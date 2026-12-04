@@ -1,0 +1,347 @@
+/**
+ * Compétences : ciblage, zones (avec jet de précision), effets, pièges,
+ * et passives déclenchées par les déplacements ou la fin d'activation.
+ */
+import { roll } from './dice.js';
+import { key, distance, inBounds, isObstacle, hasLineOfSight, reachableCells } from './grid.js';
+import {
+  fail, log, emit, getHero, activeHero, effStat, blockedCells, onField, enemiesOf, alliesOf, hasPassive,
+  triggerPassive, damage, healHero, addCondition, addMod, push, slide, freeAdjacent, relocate, autoRetreat,
+  breakEngagements, isEngaged, CONDITIONS,
+} from './core.js';
+import { strike } from './combat.js';
+import { SKILL_DEFS, skillKey } from './skillDefs.js';
+
+/** Définition (éventuellement la variante choisie) de la compétence n°`index` du héros. */
+export function skillDef(h, index, variant) {
+  const comp = h.competences[index];
+  if (!comp) return null;
+  const base = SKILL_DEFS[skillKey(h.nom, comp.nom)];
+  if (!base) return { manual: true, comp, cost: 0, note: 'Pas encore traduite en effets.' };
+  const cost = comp.pe === 'Passif' ? 0 : parseInt(comp.pe, 10) || 0;
+  const v = base.variants && variant != null ? base.variants[variant] : null;
+  return { ...base, ...(v ?? {}), comp, cost };
+}
+
+const resolveRange = (h, r) => (r === 'DIST' ? effStat(h, 'DIST') : r === 'CAC' ? effStat(h, 'CAC') : r === 'MOUV' ? effStat(h, 'MOUV') : r ?? 0);
+const needsLos = (def) => def.los ?? (def.range !== 'CAC');
+
+/** Peut-on lancer cette compétence maintenant ? Renvoie un message d'erreur ou null. */
+export function skillBlocker(s, h, index) {
+  const def = skillDef(h, index);
+  if (!def) return 'Compétence inconnue.';
+  if (def.manual) return 'Effet non automatisé.';
+  if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
+  if (h.ran) return 'Après une course, plus de compétence ce tour.';
+  if (def.activePassive) {
+    if (h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
+  } else if (h.skillsUsed.includes(index)) return 'Déjà utilisée pendant cette activation.';
+  if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
+  if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return 'Aucune cible à portée.';
+  return null;
+}
+
+const visibleTo = (h, t) => t.team === h.team || !t.invisible;
+
+/** Cibles possibles : liste de héros (id) ou de cases selon `def.target`. */
+export function skillTargets(s, h, index, variant) {
+  const def = skillDef(h, index, variant);
+  if (!def || def.target === 'self') return [];
+  const r = resolveRange(h, def.range);
+  const blockers = blockedCells(s);
+  const sees = (c) => !needsLos(def) || distance(h, c) === 0 || hasLineOfSight(h, c, blockers);
+  if (def.target === 'cell' || def.target === 'freeCell') {
+    const cells = [];
+    for (let x = 0; x < s.map.width; x++) {
+      for (let y = 0; y < s.map.height; y++) {
+        const d = distance(h, { x, y });
+        if (d === 0 || d > r || isObstacle(s.map, x, y)) continue;
+        if (def.target === 'freeCell' && blockers.has(key(x, y))) continue;
+        if (sees({ x, y })) cells.push({ x, y });
+      }
+    }
+    return cells;
+  }
+  return onField(s).filter((t) => {
+    if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
+    if (def.target === 'ally' && (t.team !== h.team || t.id === h.id)) return false;
+    if (def.target === 'allyOrSelf' && t.team !== h.team) return false;
+    if (distance(h, t) > r) return false;
+    if (def.leap === 'toTarget' && !freeAdjacent(s, t, h, h.id).length && distance(h, t) > 1) return false;
+    return sees(t);
+  }).map((t) => t.id);
+}
+
+/** Cases de portée à afficher (bleu / bleu pâle hors de vue). */
+export function skillRangeCells(s, h, index, variant) {
+  const def = skillDef(h, index, variant);
+  if (!def || def.target === 'self') return [];
+  const r = resolveRange(h, def.range);
+  const blockers = blockedCells(s);
+  const cells = [];
+  for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
+    for (let y = Math.max(0, h.y - r); y <= Math.min(s.map.height - 1, h.y + r); y++) {
+      const d = distance(h, { x, y });
+      if (d > r || (d === 0 && def.target !== 'allyOrSelf') || isObstacle(s.map, x, y)) continue;
+      cells.push({ x, y, los: !needsLos(def) || d === 0 || hasLineOfSight(h, { x, y }, blockers) });
+    }
+  }
+  return cells;
+}
+
+/** Cases touchées par une zone centrée sur `c` (ou autour de `origin` pour les rayons). */
+export function areaCells(s, h, area, c) {
+  const cells = [];
+  const add = (x, y) => { if (inBounds(s.map, x, y) && !isObstacle(s.map, x, y)) cells.push({ x, y }); };
+  if (area.shape === 'radius') {
+    const r = area.r === 'CAC' ? effStat(h, 'CAC') : area.r;
+    const o = c ?? h;
+    for (let x = o.x - r; x <= o.x + r; x++) {
+      for (let y = o.y - r; y <= o.y + r; y++) if (distance(o, { x, y }) <= r) add(x, y);
+    }
+  } else if (area.shape === 'square') {
+    const lo = -Math.floor((area.size - 1) / 2);
+    for (let dx = lo; dx < lo + area.size; dx++) for (let dy = lo; dy < lo + area.size; dy++) add(c.x + dx, c.y + dy);
+  } else if (area.shape === 'line') {
+    const dx = c.x - h.x, dy = c.y - h.y;
+    const [sx, sy] = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+    for (let i = 1; i <= area.length; i++) add(h.x + sx * i, h.y + sy * i);
+  }
+  return cells;
+}
+
+/** Héros d'une zone filtrés selon `affects`, lanceur exclu. */
+function heroesIn(s, h, cells, affects) {
+  const set = new Set(cells.map((c) => key(c.x, c.y)));
+  return onField(s).filter((t) => t.id !== h.id && set.has(key(t.x, t.y))
+    && (affects === 'all' || (affects === 'enemies' ? t.team !== h.team : t.team === h.team)));
+}
+
+/**
+ * Jet de précision des règles : 1D6 ≥ 3 réussi ; sinon déviation de 1D3 cases,
+ * direction 1D4 (1 face, 2 arrière, 3 gauche, 4 droite) vue depuis le lanceur.
+ */
+function precision(s, h, c, rng) {
+  const d = roll(6, rng);
+  if (d >= 3) return { cell: c, die: d };
+  const dist = roll(3, rng), dir = roll(4, rng);
+  const dx = c.x - h.x, dy = c.y - h.y;
+  const fwd = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+  const vec = { 1: fwd, 2: [-fwd[0], -fwd[1]], 3: [fwd[1], -fwd[0]], 4: [-fwd[1], fwd[0]] }[dir];
+  const cell = {
+    x: Math.min(s.map.width - 1, Math.max(0, c.x + vec[0] * dist)),
+    y: Math.min(s.map.height - 1, Math.max(0, c.y + vec[1] * dist)),
+  };
+  const dirLabel = { 1: 'en avant', 2: 'en arrière', 3: 'à gauche', 4: 'à droite' }[dir];
+  log(s, `Jet de précision raté (${d}) : la zone dévie de ${dist} case(s) ${dirLabel}.`);
+  emit(s, { type: 'text', heroId: h.id, text: `Dévié ${dirLabel}` });
+  return { cell, die: d, deviation: { dist, dir } };
+}
+
+/** Applique une liste d'effets d'un lanceur `h` sur `t`. */
+function applyEffects(s, h, t, effects, rng) {
+  for (const e of effects ?? []) {
+    if (!t.alive) return;
+    if (e.dmg) { log(s, `${t.nom} perd ${e.dmg} PV.`, 'attack'); damage(s, t, e.dmg, 0, h); }
+    if (e.heal) healHero(s, t, e.heal);
+    if (e.arm) { const before = t.arm; t.arm = Math.min(t.stats.ARM, t.arm + e.arm); if (t.arm > before) emit(s, { type: 'text', heroId: t.id, text: `+${t.arm - before} 🛡` }); }
+    if (e.cond) addCondition(s, t, e.cond);
+    if (e.mod) {
+      const v = e.mod.v === 'BASE' ? t.stats[e.mod.stat] : e.mod.v;
+      const until = e.until ?? (t.team !== h.team ? 'next' : 'tdj');
+      addMod(s, t, { ...e.mod, v, until, src: h.nom });
+      emit(s, { type: 'text', heroId: t.id, text: `${v > 0 ? '+' : ''}${v} ${e.mod.stat.replace('DMG_ONCE', 'DMG').replace('DMG_EACH', 'DMG/dé').replace('ATTACKER_ATT', 'ATT adverse')}` });
+    }
+    if (e.pe) { s.pe[t.team] = Math.max(0, s.pe[t.team] + e.pe); emit(s, { type: 'text', heroId: t.id, text: `${e.pe} PE` }); log(s, `L'équipe de ${t.nom} perd ${-e.pe} PE.`, 'condition'); }
+    if (e.cleanse) {
+      const n = e.cleanse === 'all' ? t.conditions.length : e.cleanse;
+      if (n > 0 && t.conditions.length) {
+        const removed = t.conditions.slice(0, n).map((c) => c.nom);
+        t.conditions = t.conditions.slice(n);
+        log(s, `${t.nom} est libéré de : ${removed.join(', ')}.`, 'heal');
+        emit(s, { type: 'text', heroId: t.id, text: 'Purifié' });
+      }
+    }
+    if (e.next) {
+      const cur = t.nextAttack ?? {};
+      t.nextAttack = {
+        att: (cur.att ?? 0) + (e.next.att ?? 0), dmgOnce: (cur.dmgOnce ?? 0) + (e.next.dmgOnce ?? 0),
+        dmgEach: (cur.dmgEach ?? 0) + (e.next.dmgEach ?? 0), conds: [...(cur.conds ?? []), ...(e.next.conds ?? [])],
+        ignoreArmor: cur.ignoreArmor || e.next.ignoreArmor,
+      };
+    }
+    if (e.push) { const n = push(s, t, h, e.push); log(s, `${t.nom} est repoussé de ${n} case(s).`); }
+    if (e.pull) {
+      const spot = freeAdjacent(s, h, t, t.id)[0];
+      if (spot) { relocate(s, t, spot.x, spot.y, 'pull'); log(s, `${t.nom} est attiré au contact de ${h.nom}.`); }
+    }
+    if (e.strike) {
+      const extra = e.strike.extraFromTarget ? effStat(t, 'ATT') : 0;
+      strike(s, h, t, { kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, label: `(${h.lastSkill})` }, rng);
+    }
+    if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
+    if (e.bonusMove) { t.bonusMove = e.bonusMove; log(s, `${t.nom} peut se déplacer de ${e.bonusMove} case(s) gratuitement.`); }
+    if (e.flee) flee(s, t, rng);
+  }
+}
+
+function flee(s, h, rng) {
+  const dist = roll(3, rng), dir = roll(4, rng);
+  const foe = enemiesOf(s, h).sort((a, b) => distance(a, h) - distance(b, h))[0] ?? { x: h.x + 1, y: h.y };
+  const dx = h.x - foe.x, dy = h.y - foe.y;
+  const away = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+  const vec = { 1: away, 2: [-away[0], -away[1]], 3: [away[1], -away[0]], 4: [-away[1], away[0]] }[dir];
+  log(s, `${h.nom} prend la fuite : ${dist} case(s), direction ${dir}.`);
+  slide(s, h, vec[0], vec[1], dist);
+}
+
+/**
+ * Lance la compétence n°`index` du héros actif.
+ * action : { index, variant?, targetId?, cell?, cell2? }
+ */
+export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
+  const h = activeHero(s);
+  if (!h) fail('Aucun héros activé.');
+  const def = skillDef(h, index, variant);
+  const blocker = skillBlocker(s, h, index);
+  if (blocker) fail(blocker);
+  if (def.variants && variant == null) fail('Choisissez une option.');
+  const name = def.comp.nom;
+  h.lastSkill = name;
+
+  // Validation de la cible.
+  let target = null, at = null;
+  if (def.target === 'cell' || def.target === 'freeCell') {
+    if (!cell || !skillTargets(s, h, index, variant).some((c) => c.x === cell.x && c.y === cell.y)) fail('Case hors de portée.');
+    at = cell;
+  } else if (def.target !== 'self') {
+    if (!skillTargets(s, h, index, variant).includes(targetId)) fail('Cible invalide ou hors de portée.');
+    target = getHero(s, targetId);
+  }
+  if (def.moveTarget) {
+    const allowed = moveTargetCells(s, h, index, targetId);
+    if (!cell2 || !allowed.some((c) => c.x === cell2.x && c.y === cell2.y)) fail('Choisissez une case d\'arrivée valide.');
+  }
+
+  // Coût.
+  s.pe[h.team] -= def.cost;
+  h.peSpent += def.cost;
+  if (def.activePassive) h.passiveUsed.push(name); else h.skillsUsed.push(index);
+  log(s, `${h.nom} lance ${name}${def.cost ? ` (${def.cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill');
+  emit(s, { type: 'skill', heroId: h.id, name });
+  s.lastEvent = { type: 'skill', heroId: h.id, name, targetId: target?.id };
+
+  // Bonds.
+  if (def.leap === 'cell') {
+    relocate(s, h, at.x, at.y, 'leap');
+    afterMove(s, h, [at], rng);
+  } else if (def.leap === 'toTarget' && distance(h, target) > 1) {
+    const spot = freeAdjacent(s, target, h, h.id)[0];
+    if (spot) { relocate(s, h, spot.x, spot.y, 'leap'); afterMove(s, h, [spot], rng); }
+  }
+
+  // Pièges.
+  if (def.trap) {
+    const cells = areaCells(s, h, def.area, at);
+    s.traps.push({ id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, effects: def.effects });
+    log(s, `${h.nom} pose un piège (${name}).`, 'skill');
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Zones.
+  if (def.area) {
+    let center = at;
+    let deviation = null;
+    if (def.area.precision && at) {
+      const p = precision(s, h, at, rng);
+      center = p.cell; deviation = p.deviation ?? null;
+      s.lastEvent = { ...s.lastEvent, precision: p.die, deviation, cell: center };
+    }
+    const origin = def.area.at === 'self' ? null : center;
+    const cells = areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : center));
+    emit(s, { type: 'area', cells });
+    const hit = heroesIn(s, h, cells, def.area.affects);
+    if (!hit.length) log(s, 'La zone ne touche personne.');
+    hit.forEach((t) => applyEffects(s, h, t, def.effects, rng));
+  } else if (target) {
+    applyEffects(s, h, target, def.effects, rng);
+    if (def.moveTarget && target.alive) {
+      relocate(s, target, cell2.x, cell2.y, 'forced');
+      log(s, `${target.nom} est déplacé.`);
+      if (target.team !== h.team) afterMove(s, target, [cell2], rng);
+    }
+  }
+  applyEffects(s, h, h, def.self, rng);
+}
+
+/** Cases d'arrivée possibles pour un déplacement imposé (Mauvais présage, Purgatoire…). */
+export function moveTargetCells(s, h, index, targetId) {
+  const def = skillDef(h, index);
+  const t = targetId && getHero(s, targetId);
+  if (!def?.moveTarget || !t) return [];
+  const n = def.moveTarget === 'MOUV' ? effStat(h, 'MOUV') : def.moveTarget;
+  return [...reachableCells(s.map, t, n, blockedCells(s, t.id)).values()].map(({ x, y }) => ({ x, y }));
+}
+
+// ---------------------------------------------------------------------------
+// Passives déclenchées
+// ---------------------------------------------------------------------------
+
+/** Après qu'un héros a fini de bouger (marche, course, bond ou déplacement imposé). */
+export function afterMove(s, mover, path, rng) {
+  if (!mover.alive) return;
+  // Pièges ennemis traversés.
+  const pathKeys = new Set(path.map((c) => key(c.x, c.y)));
+  for (const trap of [...s.traps]) {
+    if (trap.team === mover.team || !trap.cells.some((c) => pathKeys.has(key(c.x, c.y)))) continue;
+    s.traps = s.traps.filter((t) => t !== trap);
+    log(s, `${mover.nom} déclenche le piège ${trap.name} !`, 'attack');
+    emit(s, { type: 'text', heroId: mover.id, text: 'Piège !' });
+    const owner = getHero(s, trap.owner) ?? mover;
+    applyEffects(s, owner, mover, trap.effects, rng);
+    if (!mover.alive) return;
+  }
+  // Brise glaciale : les ennemis adjacents à l'arrivée prennent -4 MOUV.
+  if (hasPassive(mover, 'briseGlaciale')) {
+    const near = enemiesOf(s, mover).filter((e) => distance(e, mover) <= 1);
+    if (near.length && triggerPassive(mover, 'briseGlaciale')) {
+      log(s, `${mover.nom} : Brise glaciale.`);
+      near.forEach((e) => applyEffects(s, mover, e, [{ mod: { stat: 'MOUV', v: -4 } }], rng));
+    }
+  }
+  // Réactions des ennemis du héros qui vient de bouger.
+  for (const e of enemiesOf(s, mover)) {
+    if (!mover.alive || !e.alive) break;
+    const d = distance(e, mover);
+    if (d <= effStat(e, 'CAC') && hasPassive(e, 'riposteRageuse') && triggerPassive(e, 'riposteRageuse')) {
+      log(s, `${e.nom} : Riposte rageuse !`, 'attack');
+      strike(s, e, mover, { kind: 'melee', dice: 2, consumeNext: false, label: 'riposte contre' }, rng);
+    }
+    if (mover.alive && d <= 2 && hasPassive(e, 'becEtOngle') && triggerPassive(e, 'becEtOngle')) {
+      log(s, `Le faucon de ${e.nom} attaque ${mover.nom} !`, 'attack');
+      strike(s, e, mover, { kind: 'melee', dice: 2, noDefense: true, consumeNext: false, label: '(faucon) attaque' }, rng);
+    }
+    for (const [id, n, label] of [['regardSournois', 2, 'Regard sournois'], ['fuite', 3, 'Fuite']]) {
+      if (mover.alive && d <= 2 && hasPassive(e, id) && triggerPassive(e, id)) {
+        const die = roll(6, rng);
+        if (die >= 4) {
+          breakEngagements(s, e);
+          if (autoRetreat(s, e, n)) log(s, `${e.nom} : ${label} (${die}), s'éloigne de ${n} case(s).`);
+        } else log(s, `${e.nom} : ${label} raté (${die}).`);
+      }
+    }
+  }
+}
+
+/** Fin d'activation : passives et expiration des bonus « pendant l'activation ». */
+export function onActivationEnd(s, h) {
+  if (h.alive && hasPassive(h, 'donMereNature') && h.pv < h.stats.PV) {
+    healHero(s, h, 1);
+    log(s, `${h.nom} : Don de mère nature (+1 PV).`, 'heal');
+  }
+  h.mods = h.mods.filter((m) => m.until !== 'activation' && m.until !== 'next');
+  h.bonusMove = 0;
+}
+
+export { isEngaged, CONDITIONS, alliesOf };

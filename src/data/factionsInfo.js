@@ -1,0 +1,11 @@
+/** Présentation des factions (orientations de gameplay tirées des règles v1.0.0). */
+export const FACTIONS_INFO = {
+  'dévian': { nom: 'Dévian', icon: '🌑', color: '#8b5cf6', orientation: 'Solides, avec beaucoup de contrôle de terrain : ils jouent serré pour infliger un maximum de malus de déplacement.' },
+  drakko: { nom: 'Drakko', icon: '🐉', color: '#f97316', orientation: 'Mobiles, avec une force de frappe exceptionnelle : ils boostent leur attaque pour finir vite le combat.' },
+  elfe: { nom: 'Elfe', icon: '🍃', color: '#22c55e', orientation: 'Mobilité inégalée, régénération de PV et contrôle de zone. Difficiles à toucher.' },
+  gnome: { nom: 'Gnome', icon: '🍄', color: '#eab308', orientation: 'Forte capacité de frappe et d\'amélioration. Leur contrôle du terrain enlise l\'ennemi.' },
+  kawap: { nom: 'Kawap', icon: '🌀', color: '#06b6d4', orientation: 'Très grosse puissance magique et contrôle des ennemis, avec beaucoup de boosts.' },
+  nain: { nom: 'Nain', icon: '⚒️', color: '#a16207', orientation: 'Grands bagarreurs au CàC comme à moyenne distance. Leurs armures compensent leur lenteur.' },
+  nalga: { nom: 'Nalga', icon: '🪓', color: '#dc2626', orientation: 'Guerriers qui se régénèrent sur un critique au CàC, avec une allonge exceptionnelle.' },
+  scribs: { nom: 'Scribs', icon: '📜', color: '#a78bfa', orientation: 'Mobiles comme les elfes, ils jouent à distance par la magie et le contrôle des ennemis.' },
+};

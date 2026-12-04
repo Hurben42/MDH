@@ -1,0 +1,996 @@
+{
+  "HerosData": [
+    {
+      "nom": "Sukel",
+      "faction": "scribs",
+      "role": "Mage",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 4,
+        "ATT": 1,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 4,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Gribouillage",
+          "pe": "Passif",
+          "description": "Lorsqu'un alié est à distance, vous gagnez **+1 DEG** sur un dé réussi d'attaque à distance uniquement."
+        },
+        {
+          "nom": "Pluie contagieuse",
+          "pe": "4 PE",
+          "description": "Vous incantez ce sort qui provoque **-2 MOUV** et la condition **empoisonnement** à tous les héros se trouvant autour de vous sur 2 pouces."
+        },
+        {
+          "nom": "Piqure",
+          "pe": "Passif",
+          "description": "Lorsqu'un ennemi blesse par un coup critique n'importe quel héros de votre équipe dans la limite de votre capacité de distance, vous lui infligez l'une des conditions suivantes au choix: **aveuglement** / **empoisonnement** / **immobilisation**."
+        },
+        {
+          "nom": "Chemin de croix",
+          "pe": "3 PE",
+          "description": "Vous doublez votre capacité de **MOUV** et vous augmentez votre capacité de sortilège de **+1D SORT** durant ce tour de jeu."
+        },
+        {
+          "nom": "Tempête de l'ombre",
+          "pe": "5 PE",
+          "description": "Vous sélectionnez un ennemi à porté et lui infligez **-3 PV** et la condition **aveuglement**."
+        }
+      ]
+    },
+    {
+      "nom": "Kujom",
+      "faction": "scribs",
+      "role": "Archer",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 1,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 1,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Oeil du faucon",
+          "pe": "2 PE",
+          "description": "Vous augmenter votre capacité d'attaque à distance de **+2 DIST**."
+        },
+        {
+          "nom": "Griffes acérées",
+          "pe": "3 PE",
+          "description": "Cela augmente votre distance de 2 pouces et vos dégâts de **+2 DMG** sur un dé réussi uniquement lors d'une attaque à distance."
+        },
+        {
+          "nom": "Bec et ongle",
+          "pe": "Passif",
+          "description": "Lorsqu'un ennemi se trouve à 2 pouces ou moins, votre faucon l'attaque avec **2D ATT** sans esquive passive."
+        },
+        {
+          "nom": "Migration",
+          "pe": "2 PE",
+          "description": "Vous augmenter votre capacité de déplacement de **+2 MOUV**."
+        },
+        {
+          "nom": "Vol plané",
+          "pe": "3 PE",
+          "description": "Votre faucon plane et se jette sur votre cible à distance ce qui inflige **-3 PV** et **-3 MOUV**."
+        }
+      ]
+    },
+    {
+      "nom": "Koav",
+      "faction": "scribs",
+      "role": "Chasseur",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 2,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 3,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Vélocité",
+          "pe": "3 PE",
+          "description": "Vous augmenter votre capacité de défense de **+1D DEF** et votre capacité d'attaque de **+1D ATT**."
+        },
+        {
+          "nom": "Regard sournoi",
+          "pe": "Passif",
+          "description": "Si un ennemi est à 2 pouces ou moins, vous lancer 1D6 pour tenter une **esquive gratuite** de 2 pouces."
+        },
+        {
+          "nom": "Eclaboussure",
+          "pe": "2 PE",
+          "description": "Vous lancez de la peinture. Votre cible reçoit les conditions **épuisement** et **immobilisation**."
+        },
+        {
+          "nom": "Mauvais présage",
+          "pe": "2 PE",
+          "description": "Vous augmenter votre capacité de déplacement de **+2 MOUV**."
+        },
+        {
+          "nom": "Nid de vipères",
+          "pe": "4 PE",
+          "description": "Inflige aux ennemis touchés **-2 PV** et la condition **empoisonnement**."
+        }
+      ]
+    },
+    {
+      "nom": "Aata",
+      "faction": "nalga",
+      "role": "Tank",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 10,
+        "DEF": 4,
+        "MOUV": 4,
+        "ATT": 4,
+        "CAC": 3,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Souffre douleur",
+          "pe": "4 PE",
+          "description": "Vous sélectionnez un ennemi se trouvant à portée de CàC et vous lui infligez **-2 PV** et la condition **immobilisation**."
+        },
+        {
+          "nom": "Regain victorieux",
+          "pe": "Passif",
+          "description": "Lorsque vous réalisez un coup critique, vous régénérez **+1 PV**."
+        },
+        {
+          "nom": "Saccageur",
+          "pe": "2 PE",
+          "description": "Tremblement de terre sur 2 pouces qui blesse l'intégralité des héros à distance de **-2 PV**."
+        },
+        {
+          "nom": "Hurlements anciens",
+          "pe": "4 PE",
+          "description": "Vous régénérez votre armure de **+1 ARM** et vous augmentez votre allonge de **+1 pouce**."
+        },
+        {
+          "nom": "Tranchoir courroucé",
+          "pe": "Passif",
+          "description": "Au CàC : 1) **3D ATT gratuit**, 2) **-2 MOUV** et **-1PV**, ou 3) **+2D ATT**."
+        }
+      ]
+    },
+    {
+      "nom": "Hunapo",
+      "faction": "nalga",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 10,
+        "DEF": 3,
+        "MOUV": 2,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Saut brutal",
+          "pe": "3 PE",
+          "description": "Bond de 3 pouces et inflige la condition **immobilisation**."
+        },
+        {
+          "nom": "Rage",
+          "pe": "2 PE",
+          "description": "Augmente le mouvement de **+2 MOUV**."
+        },
+        {
+          "nom": "Regain victorieux",
+          "pe": "Passif",
+          "description": "Lorsque vous réalisez un coup critique, vous régénérez **+1 PV**."
+        },
+        {
+          "nom": "Bain de sang",
+          "pe": "3 PE",
+          "description": "Zone CàC: **-2 PV**, **-2 MOUV** et **saignement**. Vous devenez **immobilisé** avec **-1D DEF**."
+        }
+      ]
+    },
+    {
+      "nom": "Marama",
+      "faction": "nalga",
+      "role": "Assassin",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 6,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 4,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 2
+      },
+      "competences": [
+        {
+          "nom": "Tapi dans l'ombre",
+          "pe": "2 PE",
+          "description": "Vous devenez **invisible** et augmentez votre capacité de mouvement de **+2 MOUV**."
+        },
+        {
+          "nom": "Regain victorieux",
+          "pe": "Passif",
+          "description": "Lorsque vous réalisez un coup critique, vous régénérez **+1 PV**."
+        },
+        {
+          "nom": "Poudre d'escampette",
+          "pe": "2 PE",
+          "description": "Vous prenez la fuite (distance **1D3**, orientation **1D4**)."
+        },
+        {
+          "nom": "Griffes acérées",
+          "pe": "2 PE",
+          "description": "Vous augmentez votre force de frappe de **+2 DEG** sur un dé réussi au CàC."
+        },
+        {
+          "nom": "Sombre vengence",
+          "pe": "Passif",
+          "description": "Action déclenchée chaque fois qu'un ennemi vous blesse."
+        }
+      ]
+    },
+    {
+      "nom": "Faria",
+      "faction": "nain",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 19,
+        "ARMURE": 2,
+        "DEF": 4,
+        "MOUV": 6,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Riposte rageuse",
+          "pe": "Passif",
+          "description": "Contre-attaque avec **2D ATT** chaque ennemi rentrant dans votre zone de CàC."
+        },
+        {
+          "nom": "Traquenard",
+          "pe": "5 PE",
+          "description": "Zone piégée de 3 pouces : inflige **-3 MOUV** et la condition **empoisonnement**."
+        },
+        {
+          "nom": "Hébétement",
+          "pe": "1 PE",
+          "description": "Cible un ennemi à distance : condition **épuisement**."
+        },
+        {
+          "nom": "Camouflage",
+          "pe": "3 PE",
+          "description": "Déplacement sous camouflage : **+2 MOUV**, **+1 DMG** sur un dé réussi et devient **invisible**."
+        },
+        {
+          "nom": "Salve ravageuse",
+          "pe": "5 PE",
+          "description": "Cible à distance : condition **saignement**. Génère **+2D ATT** et **+2 DIST** sur la prochaine attaque."
+        }
+      ]
+    },
+    {
+      "nom": "Baldur",
+      "faction": "nain",
+      "role": "Archer",
+      "stats": {
+        "PV": 16,
+        "ARMURE": 2,
+        "DEF": 4,
+        "MOUV": 4,
+        "ATT": 3,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Tir frénétique",
+          "pe": "2 PE",
+          "description": "Balles explosives : **+1 DMG** sur un dé réussi à distance."
+        },
+        {
+          "nom": "Visée ajustée",
+          "pe": "Passif",
+          "description": "Permet de relancer **1D ATT** manqué à distance."
+        },
+        {
+          "nom": "Brume",
+          "pe": "1 PE",
+          "description": "Cible un ennemi à distance : condition **aveuglement**."
+        },
+        {
+          "nom": "Combustion",
+          "pe": "3 PE",
+          "description": "Augmente vos dégâts à distance de **+1DMG** sur chaque dé réussi."
+        },
+        {
+          "nom": "Pétarade",
+          "pe": "3 PE",
+          "description": "Rayon de 2 pouces : inflige **-2 PV** et la condition **brûlure**."
+        }
+      ]
+    },
+    {
+      "nom": "Thorak",
+      "faction": "nain",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 20,
+        "ARMURE": 4,
+        "DEF": 2,
+        "MOUV": 4,
+        "ATT": 4,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Allonge",
+          "pe": "3 PE",
+          "description": "Augmente votre zone de corps à corps de **1 pouce supplémentaire**."
+        },
+        {
+          "nom": "Cri barbare",
+          "pe": "2 PE",
+          "description": "Ennemis en zone de CàC battent en retraite de **3 pouces**."
+        },
+        {
+          "nom": "Double tranchant",
+          "pe": "1 PE",
+          "description": "Cible au CàC : condition **saignement**."
+        },
+        {
+          "nom": "Frisson",
+          "pe": "3 PE",
+          "description": "Amélioration de **+1D ATT** pour tous les alliés à portée."
+        }
+      ]
+    },
+    {
+      "nom": "Gramdah",
+      "faction": "kawap",
+      "role": "Mage",
+      "stats": {
+        "PV": 17,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 6,
+        "ATT": 1,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 6,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Vent violent",
+          "pe": "2 PE",
+          "description": "Vent tournoyant : vous gagner **+2 MOUV**."
+        },
+        {
+          "nom": "À bout de souffle",
+          "pe": "4 PE",
+          "description": "Cible perd **-3 MOUV** et **-1 PE**."
+        },
+        {
+          "nom": "Illumination",
+          "pe": "1 PE",
+          "description": "Cible à max 5 pouces : condition **aveuglement**."
+        },
+        {
+          "nom": "Purificateur",
+          "pe": "3 PE",
+          "description": "Enlève toutes les conditions actives d'un allié. Régénère **+1 PV**."
+        },
+        {
+          "nom": "Colère des dieux",
+          "pe": "5 PE",
+          "description": "Explosion rayon 3 pouces : inflige **-3 PV** et la condition **brûlure**."
+        }
+      ]
+    },
+    {
+      "nom": "Kaliana",
+      "faction": "kawap",
+      "role": "Mage",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 5,
+        "MOUV": 7,
+        "ATT": 3,
+        "CAC": 1,
+        "DIST": 7,
+        "SORT": 6,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Rayon brûlant",
+          "pe": "2 PE",
+          "description": "Aura de 2 pouces : **-1 PV** à chaque ennemi dans la zone."
+        },
+        {
+          "nom": "Totem ancestral",
+          "pe": "Passif",
+          "description": "Sort d'un combat automatiquement après l'attaque ennemie. Recul jusqu'à **4 pouces**."
+        },
+        {
+          "nom": "Afflux de mana",
+          "pe": "Passif",
+          "description": "Gagnez **+2 DMG** sur un dé réussi d'attaque à distance."
+        }
+      ]
+    },
+    {
+      "nom": "Bawal",
+      "faction": "kawap",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 2,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 6,
+        "CAC": 3,
+        "DIST": 3,
+        "SORT": 3,
+        "PE": 2
+      },
+      "competences": [
+        {
+          "nom": "insaisissable",
+          "pe": "Passif",
+          "description": "Lancez 1D6 pour tenter d'annuler l'action de l'attaquant (**+4**). L'action est avortée et le coup en PE dépensé."
+        },
+        {
+          "nom": "Chef de meute",
+          "pe": "3 PE",
+          "description": "Cri destabilisant qui pousse tous les ennemis de **2 pouces**."
+        },
+        {
+          "nom": "Charge électrique",
+          "pe": "1 PE",
+          "description": "Augmente vos dégâts de **+1 DMG** sur un dé réussi."
+        },
+        {
+          "nom": "Court-jus",
+          "pe": "3 PE",
+          "description": "Charge gratuite à max 5 pouces : inflige **-1 PV** et la condition **épuisement**. Ajoute **+1D ATT**."
+        }
+      ]
+    },
+    {
+      "nom": "Muryn",
+      "faction": "gnome",
+      "role": "Archer",
+      "stats": {
+        "PV": 20,
+        "ARMURE": 5,
+        "DEF": 2,
+        "MOUV": 4,
+        "ATT": 3,
+        "CAC": 2,
+        "DIST": 4,
+        "SORT": 0,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Défense renforcée",
+          "pe": "Passif",
+          "description": "Oblige l'ennemi à relancer un de ses dés réussis."
+        },
+        {
+          "nom": "Déluge",
+          "pe": "4 PE",
+          "description": "Augmente vos dégâts de **+2 DMG** sur un dé réussi et provoque la condition **saignement**."
+        },
+        {
+          "nom": "Assaut",
+          "pe": "2 PE",
+          "description": "Augmente capacité de mouvement de **+1 MOUV** et dégâts CàC de **+1 DMG**."
+        },
+        {
+          "nom": "Détermination sanglante",
+          "pe": "4 PE",
+          "description": "Augmente vos dégâts à distance de **+2 DMG** sur chaque dé réussi."
+        },
+        {
+          "nom": "Pluie explosive",
+          "pe": "5 PE",
+          "description": "Rayon de 3 pouces : inflige **-3 PV** et la condition **brûlure**."
+        }
+      ]
+    },
+    {
+      "nom": "Berim",
+      "faction": "gnome",
+      "role": "Tank",
+      "stats": {
+        "PV": 18,
+        "ARMURE": 6,
+        "DEF": 2,
+        "MOUV": 4,
+        "ATT": 3,
+        "CAC": 1,
+        "DIST": 2,
+        "SORT": 0,
+        "PE": 2
+      },
+      "competences": [
+        {
+          "nom": "Grappin",
+          "pe": "3 PE",
+          "description": "Tire l'ennemi (max 3 pouces) au CàC et lui inflige **-1 PV**."
+        },
+        {
+          "nom": "Rage au ventre",
+          "pe": "Passif",
+          "description": "Sur coup critique, ajoute **+1 DMG** au dé."
+        },
+        {
+          "nom": "Coup de tête",
+          "pe": "2 PE",
+          "description": "Coup dévastateur : **-1 PV** et la condition **saignement**."
+        },
+        {
+          "nom": "Jeu de jambe",
+          "pe": "3 PE",
+          "description": "Augmenter votre capacité de défense de **+1D DEF**."
+        },
+        {
+          "nom": "Tremblements",
+          "pe": "4 PE",
+          "description": "Cible à max 3 pouces : inflige **-2 PV**, **-2 MOUV** et la condition **immobilisation**. Gagne **1D DEF**."
+        }
+      ]
+    },
+    {
+      "nom": "Duna",
+      "faction": "gnome",
+      "role": "Guerrière",
+      "stats": {
+        "PV": 17,
+        "ARMURE": 4,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Double lame",
+          "pe": "2 PE",
+          "description": "Permet de relancer jusqu'à deux dés échoués lors d'une attaque."
+        },
+        {
+          "nom": "Casse genoux",
+          "pe": "3 PE",
+          "description": "Charge un ennemi : inflige **-1PV** et **-4 MOUV**."
+        },
+        {
+          "nom": "Droit dans les yeux",
+          "pe": "1 PE",
+          "description": "Cible immobilisée par le regard : condition **immobilisation**."
+        }
+      ]
+    },
+    {
+      "nom": "Malfuri",
+      "faction": "elfe",
+      "role": "Tank",
+      "stats": {
+        "PV": 17,
+        "ARMURE": 2,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 2,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Don de mère nature",
+          "pe": "Passif",
+          "description": "À la fin de chaque activation, vous régénérez de **+1 PV**."
+        },
+        {
+          "nom": "Métamorphose",
+          "pe": "4 PE",
+          "description": "Forme d'ours : l'attaquant perd **-1D ATT** et **-1D SORT** durant le tour."
+        },
+        {
+          "nom": "Enraciner",
+          "pe": "1 PE",
+          "description": "Cible à distance de MOUV : condition **immobilisation**."
+        },
+        {
+          "nom": "Griffure infectée",
+          "pe": "3 PE",
+          "description": "Attaque au CàC : inflige **-1 PV** et la condition **saignement**."
+        },
+        {
+          "nom": "Rugissement",
+          "pe": "5 PE",
+          "description": "Autour de vous : inflige **-2 PV** et **-2 MOUV** à tous les ennemis à portée de CàC."
+        }
+      ]
+    },
+    {
+      "nom": "Nerdaël",
+      "faction": "elfe",
+      "role": "Soutien",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 3,
+        "DEF": 4,
+        "MOUV": 6,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": "3/5+",
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Eau de source",
+          "pe": "3 PE",
+          "description": "Enlève toutes les conditions actives à un allié à max 3 pouces."
+        },
+        {
+          "nom": "Rapidité féline",
+          "pe": "1 PE",
+          "description": "Vous et votre cible augmentez votre capacité de déplacement de **+2 MOUV**."
+        },
+        {
+          "nom": "Aura naturelle",
+          "pe": "Passif",
+          "description": "Alliés à distance augmentent leurs dégâts de **+1 DMG** sur un dé réussi."
+        },
+        {
+          "nom": "Reflet lunaire",
+          "pe": "3 PE",
+          "description": "Augmente votre capacité de sortilège de **+1D SORT**."
+        },
+        {
+          "nom": "Sommeil réparateur",
+          "pe": "3 PE",
+          "description": "Restaure **+1 PV** à un allié mais lui impose la condition **immobilisation**."
+        }
+      ]
+    },
+    {
+      "nom": "Galmir",
+      "faction": "elfe",
+      "role": "Chasseur",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 7,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Flèche mortelle",
+          "pe": "3 PE",
+          "description": "Prochaine attaque à distance : **+1 DEG** sur dé réussi et condition **empoisonnement**."
+        },
+        {
+          "nom": "Paralysie",
+          "pe": "4 PE",
+          "description": "Poussière paralysante rayon 3 pouces : ennemis perdent **1 PE** et reçoivent condition **immobilisation**."
+        },
+        {
+          "nom": "Marcheur avisé",
+          "pe": "2 PE",
+          "description": "Augmentez votre capacité de mouvement de **+2 MOUV**."
+        },
+        {
+          "nom": "Visée chirurgicale",
+          "pe": "3 PE",
+          "description": "Cible à distance : inflige **-2 PV** et la condition **saignement**."
+        },
+        {
+          "nom": "Tir multiple",
+          "pe": "4 PE",
+          "description": "Rayon 3 pouces : inflige **-2 PV**. Mouvement de retrait gratuit de **2 pouces**."
+        }
+      ]
+    },
+    {
+      "nom": "Trakna",
+      "faction": "drakko",
+      "role": "Archer",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 3,
+        "DEF": 2,
+        "MOUV": 7,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 0,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Piège de feu",
+          "pe": "3 PE",
+          "description": "Piège sur 2 pouces : inflige **-1 PV** et la condition **brûlure**."
+        },
+        {
+          "nom": "Aura protectrice",
+          "pe": "Passif",
+          "description": "Aucun coup critique ne peut être généré contre vous."
+        },
+        {
+          "nom": "Oeil du dragon",
+          "pe": "Passif",
+          "description": "Ennemi à distance touché par un critique : vous gagnez **+1 DEG** sur un dé réussi."
+        },
+        {
+          "nom": "Souffle aveuglant",
+          "pe": "4 PE",
+          "description": "Longueur 3 pouces : inflige **-2 PV** et condition **aveuglement** (ennemis et alliés)."
+        },
+        {
+          "nom": "Feu de joie",
+          "pe": "5 PE",
+          "description": "Vous inflige conditions **brûlure** et **immobilisation**. Alliés gagnent **+3D ATT**."
+        }
+      ]
+    },
+    {
+      "nom": "Jikh",
+      "faction": "drakko",
+      "role": "Archer",
+      "stats": {
+        "PV": 10,
+        "ARMURE": 5,
+        "DEF": 2,
+        "MOUV": 8,
+        "ATT": 6,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Enflammade",
+          "pe": "1 PE",
+          "description": "Cible à distance : condition **brûlure**."
+        },
+        {
+          "nom": "Aura protectrice",
+          "pe": "Passif",
+          "description": "Aucun coup critique ne peut être généré contre vous."
+        },
+        {
+          "nom": "Bombardement",
+          "pe": "3 PE",
+          "description": "Bombes sur 2 pouces : conditions **brûlure** et **immobilisation**, et **-1 PV**."
+        },
+        {
+          "nom": "Fuite",
+          "pe": "Passif",
+          "description": "Possibilité de fuir de **3 pouces** sur un résultat **1D6 >= 4+**."
+        },
+        {
+          "nom": "Cri intimidant",
+          "pe": "3 PE",
+          "description": "Ennemis sur 4 pouces : condition **immobilisation**. Force de frappe **+1 DEG** sur dé réussi."
+        }
+      ]
+    },
+    {
+      "nom": "Brakkar",
+      "faction": "drakko",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 1,
+        "DEF": 1,
+        "MOUV": 5,
+        "ATT": 7,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 2
+      },
+      "competences": [
+        {
+          "nom": "Piège de feu",
+          "pe": "2 PE",
+          "description": "Piège de feu sur 2 pouces : **-1 PV** et la condition **brûlure**."
+        },
+        {
+          "nom": "Aura protectrice",
+          "pe": "Passif",
+          "description": "Aucun coup critique ne peut être généré sur votre héros."
+        },
+        {
+          "nom": "Couverture émaillée",
+          "pe": "Passif",
+          "description": "Vous ignorez l'armure de votre adversaire au corps à corps."
+        },
+        {
+          "nom": "Enfumage",
+          "pe": "1 PE",
+          "description": "Cible à distance : conditions **aveuglement** et **immobilisation**."
+        },
+        {
+          "nom": "Regain",
+          "pe": "4 PE",
+          "description": "Cible à max 5 pouces : restaure **+1 PV** et enlève toutes les conditions actives."
+        }
+      ]
+    },
+    {
+      "nom": "Hönur",
+      "faction": "dévian",
+      "role": "Tank",
+      "stats": {
+        "PV": 20,
+        "ARMURE": 6,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 2,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 3,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Brise glaciale",
+          "pe": "Passif",
+          "description": "Applique **-4 MOUV** à tous les ennemis à 1 pouce de vous lors de vos déplacements."
+        },
+        {
+          "nom": "Porte étendard",
+          "pe": "3 PE",
+          "description": "Alliés à max 3 pouces gagnent **+1D ATT** sur ce tour."
+        },
+        {
+          "nom": "Chaud devant",
+          "pe": "2 PE",
+          "description": "Augmentez votre capacité de mouvement de **+2 MOUV**."
+        },
+        {
+          "nom": "Hurlement barbare",
+          "pe": "4 PE",
+          "description": "Augmente vos dégâts de **+2 DMG** sur un dé réussi."
+        },
+        {
+          "nom": "Donnant donnant",
+          "pe": "5 PE",
+          "description": "Ajoute les dés d'attaque de la cible à votre attaque. Inflige **-2 PV** et condition **immobilisation**."
+        }
+      ]
+    },
+    {
+      "nom": "Virgil",
+      "faction": "dévian",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 20,
+        "ARMURE": 2,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 3,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Balafre",
+          "pe": "3 PE",
+          "description": "Infligez-vous **-2 PV** pour gagner **+3 DMG** au CàC. Condition **saignement** pour l'ennemi."
+        },
+        {
+          "nom": "Perse muraille",
+          "pe": "Passif",
+          "description": "Ignorez un dé de défense lors d'une charge."
+        },
+        {
+          "nom": "Mutilation",
+          "pe": "2 PE",
+          "description": "Infligez-vous **-1 PV** pour gagner **+2 DMG** pour la prochaine attaque."
+        },
+        {
+          "nom": "Paix intérieure",
+          "pe": "3 PE",
+          "description": "Gagnez **+1D ATT** et **+1 DMG** on un dé réussi. Impose condition **immobilisation**."
+        },
+        {
+          "nom": "Bond dévastateur",
+          "pe": "4 PE",
+          "description": "Bond vers cible (max 4 pouces) : inflige **-2 PV** et **-4 MOUV** dans un rayon de 2 pouces."
+        }
+      ]
+    },
+    {
+      "nom": "Frigg",
+      "faction": "dévian",
+      "role": "Mage",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 2,
+        "DEF": 4,
+        "MOUV": 6,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 3,
+        "SORT": 4,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Mauvais présage",
+          "pe": "3 PE",
+          "description": "Fait bouger un ennemi de **4 pouces** et lui inflige la condition **épuisement**."
+        },
+        {
+          "nom": "Purgatoire",
+          "pe": "2 PE",
+          "description": "Allié à portée : esquive de **2 pouces** et enlève jusqu'à **2 conditions actives**."
+        },
+        {
+          "nom": "Dormez!",
+          "pe": "2 PE",
+          "description": "Cible à distance : conditions **immobilisation** et **épuisement**."
+        },
+        {
+          "nom": "Chant envoutant",
+          "pe": "3 PE",
+          "description": "Contrôlez la cible et lui ordonner de se déplacer en suivant votre capacité maximale de **MOUV**."
+        }
+      ]
+    }
+  ]
+}

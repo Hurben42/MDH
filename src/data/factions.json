@@ -1,0 +1,454 @@
+{
+  "factions": [
+    {
+      "id": "kawap",
+      "nom": "Kawap",
+      "description": "Puissance magique et contrôle de terrain.",
+      "heros": [
+        {
+          "nom": "Gramd'ah",
+          "sexe": "Femme",
+          "role": "Mage",
+          "type": "Capitaine",
+          "stats": { "ATT": 1, "DEF": 4, "SORT": 6, "DIST": 6, "MOUV": 6, "PE": 5, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Vent violent", "cout": 2, "effet": "+2 MOUV" },
+              { "nom": "À bout de souffle", "cout": 4, "effet": "-3 MOUV, -1 PE (réattribué)" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Illumination", "cout": 1, "effet": "Condition Aveuglement (5 pouces)" },
+              { "seuil": 6, "nom": "Purificateur", "cout": 3, "effet": "Cleanse allié, +1 PV pour soi" },
+              { "seuil": 10, "nom": "Colère des dieux", "cout": 5, "effet": "AOE 3 pouces, -3 PV, Brûlure" }
+            ]
+          }
+        },
+        {
+          "nom": "Kaliana",
+          "sexe": "Femme",
+          "role": "Mage",
+          "type": "Héros",
+          "stats": { "ATT": 3, "DEF": 5, "SORT": 6, "DIST": 7, "MOUV": 3, "PE": 3, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Rayon brûlant", "cout": 2, "effet": "Aura 2 pouces, -1 PV aux ennemis" },
+              { "nom": "Totem ancestral", "cout": 0, "effet": "Passif: Permet de sortir d'un combat" }
+            ],
+            "verso": [
+              { "seuil": 5, "nom": "Oeil du faucon", "cout": 0, "effet": "+1 PV et +1 DMG distance" },
+              { "seuil": 10, "nom": "Braisier", "cout": 3, "effet": "+2D ATT et +2 DMG distance" }
+            ]
+          }
+        },
+        {
+          "nom": "Bawal",
+          "sexe": "Homme",
+          "role": "Guerrier",
+          "type": "Héros",
+          "stats": { "ATT": 6, "DEF": 3, "SORT": 3, "DIST": 3, "MOUV": 3, "PE": 2, "CAC": 3 },
+          "capacites": {
+            "recto": [
+              { "nom": "Insaisissable", "cout": 0, "effet": "Passif: 1D6 (4+) pour annuler action CàC" },
+              { "nom": "Chef de meute", "cout": 3, "effet": "Pousse ennemis de 2 pouces" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Charge électrique", "cout": 1, "effet": "+1 DMG" },
+              { "seuil": 6, "nom": "Court-jus", "cout": 3, "effet": "Charge 5 pouces, -1 PV, Épuisement, +1D ATT" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "devian",
+      "nom": "Dévian",
+      "description": "Sacrifice de PV et entrave glaciale.",
+      "heros": [
+        {
+          "nom": "Hönur",
+          "role": "Tank",
+          "type": "Capitaine",
+          "stats": { "ATT": 2, "DEF": 3, "SORT": 3, "DIST": 0, "MOUV": 3, "PE": 5, "CAC": 2 },
+          "capacites": {
+            "recto": [
+              { "nom": "Brise glaciale", "cout": 0, "effet": "Passif: -4 MOUV aux ennemis à 1 pouce" },
+              { "nom": "Porte étendard", "cout": 3, "effet": "+1D ATT alliés (3 pouces)" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Chaud devant", "cout": 2, "effet": "+2 MOUV" },
+              { "seuil": 6, "nom": "Hurlement barbare", "cout": 4, "effet": "+2 DMG" },
+              { "seuil": 10, "nom": "Donnant donnant", "cout": 5, "effet": "Vole dés ATT cible, -2 PV, Immobilisation" }
+            ]
+          }
+        },
+        {
+          "nom": "Virgil",
+          "role": "Guerrier",
+          "type": "Héros",
+          "stats": { "ATT": 3, "DEF": 3, "SORT": 0, "DIST": 0, "MOUV": 4, "PE": 3, "CAC": 2 },
+          "capacites": {
+            "recto": [
+              { "nom": "Balafre", "cout": 3, "effet": "-2 PV soi, +3 DMG CàC, Saignement" },
+              { "nom": "Perse muraille", "cout": 0, "effet": "Passif: Ignore 1 dé de défense en charge" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Paix intérieure", "cout": 3, "effet": "+1D ATT, +1 DMG, Immobilisation" },
+              { "seuil": 10, "nom": "Bond dévastateur", "cout": 4, "effet": "Saut 4 p, AOE 2p: -2 PV, -4 MOUV" }
+            ]
+          }
+        },
+        {
+          "nom": "Frigg",
+          "role": "Mage",
+          "type": "Héros",
+          "stats": { "ATT": 2, "DEF": 4, "SORT": 4, "DIST": 3, "MOUV": 6, "PE": 3, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Mauvais présage", "cout": 3, "effet": "Pousse 4 pouces, Épuisement" },
+              { "nom": "Purgatoire", "cout": 2, "effet": "Allié: Esquive 2p, Cleanse 2 conditions" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Dormez!", "cout": 2, "effet": "Immobilisation + Épuisement" },
+              { "seuil": 6, "nom": "Chant envoûtant", "cout": 3, "effet": "Contrôle déplacement cible (1D4 direction)" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "drakko",
+      "nom": "Drakko",
+      "description": "Maîtres du feu et protection anti-critique.",
+      "heros": [
+        {
+          "nom": "Trakna",
+          "role": "Archer",
+          "type": "Capitaine",
+          "stats": { "ATT": 5, "DEF": 2, "SORT": 0, "DIST": 6, "MOUV": 7, "PE": 5, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Piège de feu", "cout": 3, "effet": "AOE 2 pouces, -1 PV, Brûlure" },
+              { "nom": "Aura protectrice", "cout": 0, "effet": "Passif: Annule les coups critiques reçus" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Oeil du dragon", "cout": 0, "effet": "Critique distance -> +1 DMG" },
+              { "seuil": 6, "nom": "Souffle aveuglant", "cout": 4, "effet": "Ligne 3p, -2 PV, Aveuglement" },
+              { "seuil": 10, "nom": "Feu de joie", "cout": 5, "effet": "Alliés +3D ATT, Soi: Brûlure + Immo" }
+            ]
+          }
+        },
+        {
+          "nom": "Jikh",
+          "role": "Archer",
+          "type": "Héros",
+          "stats": { "ATT": 6, "DEF": 2, "SORT": 0, "DIST": 5, "MOUV": 8, "PE": 3, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Enflammade", "cout": 1, "effet": "Condition Brûlure à distance" },
+              { "nom": "Fuite", "cout": 0, "effet": "Passif: 1D6 (4+) pour fuir de 3 pouces" }
+            ],
+            "verso": [
+              { "seuil": 10, "nom": "Cri intimidant", "cout": 3, "effet": "AOE 4p: Immobilisation, +1 DMG" }
+            ]
+          }
+        },
+        {
+          "nom": "Brakkar",
+          "role": "Guerrier",
+          "type": "Héros",
+          "stats": { "ATT": 7, "DEF": 1, "SORT": 0, "DIST": 5, "MOUV": 5, "PE": 2, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Piège de feu", "cout": 2, "effet": "AOE 2 pouces, -1 PV, Brûlure" },
+              { "nom": "Aura protectrice", "cout": 0, "effet": "Passif: Annule les coups critiques" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Couverture émaillée", "cout": 0, "effet": "Passif: Ignore l'armure au CàC" },
+              { "seuil": 6, "nom": "Enfumage", "cout": 1, "effet": "Aveuglement + Immobilisation" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "elfe",
+      "nom": "Elfe",
+      "description": "Régénération naturelle et archerie précise.",
+      "heros": [
+        {
+          "nom": "Malfuri",
+          "role": "Tank",
+          "type": "Capitaine",
+          "stats": { "ATT": 2, "DEF": 3, "SORT": 0, "DIST": 0, "MOUV": 5, "PE": 5, "CAC": 2 },
+          "capacites": {
+            "recto": [
+              { "nom": "Don de mère nature", "cout": 0, "effet": "Passif: +1 PV à chaque fin d'activation" },
+              { "nom": "Métamorphose", "cout": 4, "effet": "Forme ours: Ennemis -1D ATT/SORT" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Enraciner", "cout": 1, "effet": "Immobilisation à distance" },
+              { "seuil": 6, "nom": "Griffure infectée", "cout": 3, "effet": "-1 PV, Saignement CàC" },
+              { "seuil": 10, "nom": "Rugissement", "cout": 5, "effet": "AOE CàC: -2 PV, -2 MOUV" }
+            ]
+          }
+        },
+        {
+          "nom": "Nerdaël",
+          "role": "Soutien",
+          "type": "Héros",
+          "stats": { "ATT": 2, "DEF": 4, "SORT": "3/5+", "DIST": 6, "MOUV": 6, "PE": 3, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Eau de source", "cout": 3, "effet": "Cleanse conditions + soin" },
+              { "nom": "Légèreté", "cout": 2, "effet": "Soi+Allié: +2 MOUV" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Aura naturelle", "cout": 0, "effet": "Passif: Alliés distance +1 DMG" },
+              { "seuil": 6, "nom": "Reflet lunaire", "cout": 3, "effet": "+1D SORT" },
+              { "seuil": 10, "nom": "Sommeil réparateur", "cout": 3, "effet": "Allié +1 PV, Immobilisation" }
+            ]
+          }
+        },
+        {
+          "nom": "Galmir",
+          "role": "Chasseur",
+          "type": "Héros",
+          "stats": { "ATT": 4, "DEF": 3, "SORT": 0, "DIST": 6, "MOUV": 7, "PE": 4, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Flèche mortelle", "cout": 3, "effet": "+1 DMG, Empoisonnement" },
+              { "nom": "Paralysie", "cout": 4, "effet": "AOE 3p: -1 PE, Immobilisation" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Marcheur avisé", "cout": 2, "effet": "+2 MOUV" },
+              { "seuil": 6, "nom": "Visée chirurgicale", "cout": 3, "effet": "-2 PV, Saignement distance" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "gnome",
+      "nom": "Gnome",
+      "description": "Défense tactique et explosifs.",
+      "heros": [
+        {
+          "nom": "Muryn",
+          "role": "Archer",
+          "type": "Capitaine",
+          "stats": { "ATT": 3, "DEF": 2, "SORT": 0, "DIST": 4, "MOUV": 4, "PE": 5, "CAC": 2 },
+          "capacites": {
+            "recto": [
+              { "nom": "Défense renforcée", "cout": 0, "effet": "Passif: Force relance dé réussi ennemi" },
+              { "nom": "Déluge", "cout": 4, "effet": "+2 DMG, Saignement" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Assaut", "cout": 2, "effet": "+1 MOUV, +1 DMG CàC" },
+              { "seuil": 6, "nom": "Détermination sanglante", "cout": 4, "effet": "+2 DMG distance" },
+              { "seuil": 10, "nom": "Pluie explosive", "cout": 5, "effet": "AOE 3p: -3 PV, Brûlure" }
+            ]
+          }
+        },
+        {
+          "nom": "Berim",
+          "role": "Tank",
+          "type": "Héros",
+          "stats": { "ATT": 3, "DEF": 2, "SORT": 0, "DIST": 2, "MOUV": 4, "PE": 2, "CAC": 2 },
+          "capacites": {
+            "recto": [
+              { "nom": "Grappin", "cout": 3, "effet": "Tire l'ennemi au CàC, -1 PV" },
+              { "nom": "Rage au ventre", "cout": 0, "effet": "Passif: Critique -> +1 DMG" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Coup de tête", "cout": 2, "effet": "-1 PV, Saignement" },
+              { "seuil": 6, "nom": "Jeu de jambe", "cout": 3, "effet": "+1D DEF" },
+              { "seuil": 10, "nom": "Tremblements", "cout": 4, "effet": "Move 3p, -2 PV, -2 MOUV, Immo, +1D DEF" }
+            ]
+          }
+        },
+        {
+          "nom": "Duna",
+          "role": "Guerrière",
+          "type": "Héros",
+          "stats": { "ATT": 4, "DEF": 3, "SORT": 0, "DIST": 0, "MOUV": 3, "PE": 3, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Double lame", "cout": 2, "effet": "Relance 2 dés ATT échoués" },
+              { "nom": "Casse genoux", "cout": 3, "effet": "Charge 3p: -1 PV, -4 MOUV" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Droit dans les yeux", "cout": 1, "effet": "Condition Immobilisation" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "nain",
+      "nom": "Nain",
+      "description": "Robustesse et combat rapproché.",
+      "heros": [
+        {
+          "nom": "Faria",
+          "role": "Guerrier",
+          "type": "Capitaine",
+          "stats": { "ATT": 5, "DEF": 4, "SORT": 0, "DIST": 5, "MOUV": 6, "PE": 5, "CAC": 2 },
+          "capacites": {
+            "recto": [
+              { "nom": "Riposte rageuse", "cout": 0, "effet": "Passif: Contre-attaque 2D ATT si engagé" },
+              { "nom": "Traquenard", "cout": 5, "effet": "AOE 3p: -3 MOUV, Empoisonnement" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Hébétement", "cout": 1, "effet": "Condition Épuisement" },
+              { "seuil": 6, "nom": "Camouflage", "cout": 3, "effet": "+2 MOUV, +1 DMG, Invisible" },
+              { "seuil": 10, "nom": "Salve ravageuse", "cout": 5, "effet": "Saignement, +2D ATT, +2 DIST next" }
+            ]
+          }
+        },
+        {
+          "nom": "Baldur",
+          "role": "Archer",
+          "type": "Héros",
+          "stats": { "ATT": 3, "DEF": 4, "SORT": 0, "DIST": 6, "MOUV": 4, "PE": 3, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Tir frénétique", "cout": 2, "effet": "Balles explosives: +1 DMG" },
+              { "nom": "Visée ajustée", "cout": 0, "effet": "Passif: Relance 1 dé distance échoué" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Brume", "cout": 1, "effet": "Condition Aveuglement" },
+              { "seuil": 6, "nom": "Combustion", "cout": 3, "effet": "+1 DMG distance" },
+              { "seuil": 10, "nom": "Pétarade", "cout": 3, "effet": "AOE 2p: -2 PV, Brûlure" }
+            ]
+          }
+        },
+        {
+          "nom": "Thorak",
+          "role": "Guerrier",
+          "type": "Héros",
+          "stats": { "ATT": 4, "DEF": 2, "SORT": 0, "DIST": 0, "MOUV": 3, "PE": 4, "CAC": 2 },
+          "capacites": {
+            "recto": [
+              { "nom": "Allonge", "cout": 3, "effet": "+1 pouce de zone CàC" },
+              { "nom": "Cri barbare", "cout": 2, "effet": "Repousse ennemis de 3 pouces" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Double tranchant", "cout": 1, "effet": "Saignement au CàC" },
+              { "seuil": 6, "nom": "Frisson", "cout": 3, "effet": "+1D ATT alliés en zone" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "nalga",
+      "nom": "Nalga",
+      "description": "Vampirisme et puissance physique.",
+      "heros": [
+        {
+          "nom": "Aata",
+          "role": "Tank",
+          "type": "Capitaine",
+          "stats": { "ATT": 4, "DEF": 4, "SORT": 0, "DIST": 0, "MOUV": 2, "PE": 5, "CAC": 3 },
+          "capacites": {
+            "recto": [
+              { "nom": "Souffre douleur", "cout": 4, "effet": "-2 PV, Immobilisation CàC" },
+              { "nom": "Regain victorieux", "cout": 0, "effet": "Passif: Critique -> +1 PV" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Saccageur", "cout": 2, "effet": "AOE 2p: -2 PV distance" },
+              { "seuil": 6, "nom": "Hurlements anciens", "cout": 4, "effet": "+1 ARM, +1 pouce allonge" },
+              { "seuil": 10, "nom": "Tranchoir courroucé", "cout": 0, "effet": "Passif: Bonus gratuits si ennemi au CàC" }
+            ]
+          }
+        },
+        {
+          "nom": "Hunapo",
+          "role": "Guerrier",
+          "type": "Héros",
+          "stats": { "ATT": 5, "DEF": 3, "SORT": 0, "DIST": 0, "MOUV": 2, "PE": 3, "CAC": 2 },
+          "capacites": {
+            "recto": [
+              { "nom": "Saut brutal", "cout": 3, "effet": "Bond 3p, Immobilisation cible" },
+              { "nom": "Rage", "cout": 2, "effet": "+2 MOUV" }
+            ],
+            "verso": [
+              { "seuil": 6, "nom": "Regain victorieux", "cout": 0, "effet": "Passif: Critique -> +1 PV" },
+              { "seuil": 10, "nom": "Bain de sang", "cout": 3, "effet": "AOE CàC: -2 PV, -2 MOUV, Saignement. Soi: Immo, -1D DEF" }
+            ]
+          }
+        },
+        {
+          "nom": "Marama",
+          "role": "Assassin",
+          "type": "Héros",
+          "stats": { "ATT": 4, "DEF": 3, "SORT": 0, "DIST": 0, "MOUV": 3, "PE": 2, "CAC": 3 },
+          "capacites": {
+            "recto": [
+              { "nom": "Tapi dans l'ombre", "cout": 2, "effet": "Invisible, +2 MOUV" },
+              { "nom": "Regain victorieux", "cout": 0, "effet": "Passif: Critique -> +1 PV" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Poudre d'escampette", "cout": 2, "effet": "Fuite aléatoire 1D3" },
+              { "seuil": 6, "nom": "Griffes acérées", "cout": 2, "effet": "+2 DMG sur dé réussi" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scribs",
+      "nom": "Scribs",
+      "description": "Sorts d'encre et harcèlement.",
+      "heros": [
+        {
+          "nom": "Sukel",
+          "role": "Mage",
+          "type": "Capitaine",
+          "stats": { "ATT": 1, "DEF": 4, "SORT": 4, "DIST": 6, "MOUV": 4, "PE": 5, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Gribouillage", "cout": 0, "effet": "Passif: Allié à distance -> +1 DMG" },
+              { "nom": "Pluie contagieuse", "cout": 4, "effet": "AOE 2p: -2 MOUV, Empoisonnement" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Piqûre", "cout": 0, "effet": "Passif: Critique ennemi -> Applique Malus au choix" },
+              { "seuil": 6, "nom": "Chemin de croix", "cout": 3, "effet": "Double MOUV, +1D SORT" },
+              { "seuil": 10, "nom": "Tempête de l'ombre", "cout": 5, "effet": "-3 PV, Aveuglement, Pousse 4p (4+)" }
+            ]
+          }
+        },
+        {
+          "nom": "Kujom",
+          "role": "Archer",
+          "type": "Héros",
+          "stats": { "ATT": 3, "DEF": 3, "SORT": 0, "DIST": 6, "MOUV": 6, "PE": 3, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Migration", "cout": 2, "effet": "+2 MOUV" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Bec et ongle", "cout": 0, "effet": "Passif: Attaque auto faucon 2D ATT (2 pouces)" },
+              { "seuil": 10, "nom": "Vol plané", "cout": 3, "effet": "-3 PV, -3 MOUV à distance" }
+            ]
+          }
+        },
+        {
+          "nom": "Koav",
+          "role": "Chasseur",
+          "type": "Héros",
+          "stats": { "ATT": 3, "DEF": 4, "SORT": 0, "DIST": 6, "MOUV": 5, "PE": 4, "CAC": 1 },
+          "capacites": {
+            "recto": [
+              { "nom": "Vélocité", "cout": 3, "effet": "+1D DEF, +1D ATT" },
+              { "nom": "Regard sournois", "cout": 0, "effet": "Passif: Esquive gratuite 2p si ennemi proche" }
+            ],
+            "verso": [
+              { "seuil": 3, "nom": "Éclaboussure", "cout": 2, "effet": "Peinture: Épuisement + Immobilisation" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "Conditions": [
+    {
+      "nom": "Poison",
+      "malus": "-1 PV par tour de jeu",
+      "duree": "Intemporelle",
+      "cout_suppression": "1 PE"
+    },
+    {
+      "nom": "Immobilisation",
+      "malus": "0 MOUV",
+      "duree": "1 tour de jeu",
+      "cout_suppression": "Impossible"
+    },
+    {
+      "nom": "Saignement",
+      "malus": "-1 PV par tour de jeu",
+      "duree": "Intemporelle",
+      "cout_suppression": "1 PE"
+    },
+    {
+      "nom": "Epuisement",
+      "malus": "-1 PE",
+      "duree": "Instantané",
+      "cout_suppression": "-"
+    },
+    {
+      "nom": "Aveuglement",
+      "malus": "DIST = 0",
+      "duree": "1 tour de jeu",
+      "cout_suppression": "Impossible"
+    },
+    {
+      "nom": "Brûlure",
+      "malus": "-1 PV par tour de jeu",
+      "duree": "Intemporelle",
+      "cout_suppression": "1 PE"
+    }
+  ]
+}

@@ -1,0 +1,470 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { roleIcon } from '../ui/constants';
+
+/**
+ * Plateau isométrique (canvas).
+ * - Redessiné à chaque rendu React ; boucle d'animation active uniquement
+ *   pendant un déplacement ou des dégâts flottants.
+ * - Glisser pour déplacer la caméra, molette pour zoomer.
+ *
+ * highlights = {
+ *   move: Set<"x,y">, path: [{x,y}], zone: [{x,y}], zoneTeam,
+ *   range: [{x,y,los}], targets: Set<heroId>, heal: Set<heroId>, los: {from,to}|null,
+ * }
+ * anim = { heroId, path: [{x,y}] (départ inclus), start }
+ * floaters = [{ id, x, y, text, color, start, big? }]
+ */
+
+const C = {
+  grass: ['#86b35a', '#7daa52'], dirt: ['#c3a06c', '#b8955f'],
+  edgeTop: '#5d7f3a', soilL: '#7a5a36', soilR: '#5e4429', soilDark: '#3f2d1b',
+  grid: 'rgba(30, 45, 15, 0.28)',
+  move: 'rgba(80, 200, 90, 0.55)', path: 'rgba(170, 255, 150, 0.85)',
+  range: 'rgba(70, 130, 230, 0.5)', rangeNoLos: 'rgba(70, 130, 230, 0.18)',
+  zoneA: 'rgba(59, 130, 246, 0.6)', zoneB: 'rgba(239, 68, 68, 0.6)',
+  target: 'rgba(235, 60, 60, 0.7)', heal: 'rgba(45, 212, 191, 0.65)',
+  area: 'rgba(255, 150, 40, 0.65)', trapPreview: 'rgba(251, 146, 60, 0.45)',
+  teamA: '#3b82f6', teamB: '#ef4444', gold: '#ffd54a',
+};
+
+
+const STEP_MS = 130;
+const FLOAT_MS = 1400;
+
+const hash = (x, y, s = 0) => {
+  const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+/** Terrain décoratif généré à partir des coordonnées (stable d'une partie à l'autre). */
+function buildTerrain(map) {
+  const cells = [];
+  for (let x = 0; x < map.width; x++) {
+    for (let y = 0; y < map.height; y++) {
+      const n = (hash(x, y) + hash(x + 1, y) + hash(x, y + 1) + hash(x - 1, y) + hash(x, y - 1)) / 5;
+      cells.push({ x, y, dirt: n < 0.36, r: hash(x, y, 3) });
+    }
+  }
+  const kinds = ['rock', 'tree', 'crate'];
+  const obstacles = map.obstacles.map((o) => ({ ...o, kind: o.kind ?? kinds[Math.floor(hash(o.x, o.y, 9) * 3)] }));
+  return { cells, obstacles };
+}
+
+export default function IsoBoard({
+  map, heroes, activeHeroId, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [],
+  onCellClick, onHover, onZoom,
+}) {
+  const wrapRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const drag = useRef(null);
+  const terrain = useMemo(() => buildTerrain(map), [map]);
+
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(wrapRef.current);
+    return () => ro.disconnect();
+  }, []);
+
+  // Zoom à 100 % → caméra recentrée.
+  useEffect(() => { if (zoom === 1) setPan({ x: 0, y: 0 }); }, [zoom]);
+
+  const W = map.width, H = map.height;
+  const fit = Math.min((size.w * 0.92 * 2) / (W + H), (size.h * 0.78 * 4) / (W + H));
+  const tw = Math.max(20, fit * zoom), th = tw / 2;
+  const originX = size.w / 2 + ((H - W) * tw) / 4 + pan.x;
+  const originY = (size.h - ((W + H) * th) / 2) / 2 + th * 0.5 + pan.y;
+  const toScreen = (x, y) => ({ px: originX + ((x - y) * tw) / 2, py: originY + ((x + y) * th) / 2 });
+
+  // Position affichée d'un héros (interpolée pendant un déplacement).
+  const heroPos = (h, now) => {
+    const anim = anims.find((a) => a.heroId === h.id);
+    if (anim && anim.path.length > 1) {
+      const t = (now - anim.start) / STEP_MS;
+      if (t < anim.path.length - 1) {
+        const i = Math.max(0, Math.floor(t)), f = Math.max(0, t - i);
+        const a = anim.path[i], b = anim.path[i + 1];
+        return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, moving: true };
+      }
+    }
+    return { x: h.x, y: h.y, moving: false };
+  };
+
+  const draw = (now) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !size.w) return false;
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(size.w * dpr) || canvas.height !== Math.round(size.h * dpr)) {
+      canvas.width = Math.round(size.w * dpr);
+      canvas.height = Math.round(size.h * dpr);
+      canvas.style.width = `${size.w}px`;
+      canvas.style.height = `${size.h}px`;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size.w, size.h);
+    let busy = false;
+
+    const {
+      move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
+      area = [], areaTrap = false, traps = [], cellTargets = [],
+    } = highlights;
+    const areaSet = new Set(area.map((c) => `${c.x},${c.y}`));
+    const cellTargetSet = new Set(cellTargets.map((c) => `${c.x},${c.y}`));
+    const trapCells = new Map();
+    traps.forEach((t) => t.cells.forEach((c) => trapCells.set(`${c.x},${c.y}`, t.team)));
+    const zoneSet = new Set(zone.map((c) => `${c.x},${c.y}`));
+    const pathSet = new Set(path.map((c) => `${c.x},${c.y}`));
+    const rangeMap = new Map(range.map((c) => [`${c.x},${c.y}`, c]));
+    const living = heroes.filter((h) => h.alive && h.placed);
+    const heroCell = new Map(living.map((h) => [`${h.x},${h.y}`, h]));
+    const obstacleSet = new Set(terrain.obstacles.map((o) => `${o.x},${o.y}`));
+
+    const diamond = (px, py, lift = 0, inset = 0) => {
+      const w = tw / 2 - inset * 2, hh = th / 2 - inset;
+      ctx.beginPath();
+      ctx.moveTo(px, py - lift + inset);
+      ctx.lineTo(px + w, py + th / 2 - lift);
+      ctx.lineTo(px, py + th - lift - inset);
+      ctx.lineTo(px - w, py + th / 2 - lift);
+      ctx.closePath();
+      return hh;
+    };
+    const faces = (px, py, top, bottom, colL, colR) => {
+      ctx.beginPath();
+      ctx.moveTo(px - tw / 2, py + th / 2 - top); ctx.lineTo(px, py + th - top);
+      ctx.lineTo(px, py + th + bottom); ctx.lineTo(px - tw / 2, py + th / 2 + bottom);
+      ctx.closePath(); ctx.fillStyle = colL; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(px + tw / 2, py + th / 2 - top); ctx.lineTo(px, py + th - top);
+      ctx.lineTo(px, py + th + bottom); ctx.lineTo(px + tw / 2, py + th / 2 + bottom);
+      ctx.closePath(); ctx.fillStyle = colR; ctx.fill();
+    };
+
+    // --- 1. Socle de terre sous le plateau ---------------------------------
+    const thick = th * 0.75;
+    for (let i = 0; i < W; i++) {
+      const { px, py } = toScreen(i, H - 1);
+      faces(px, py, 0, thick, C.soilL, C.soilL);
+    }
+    for (let j = 0; j < H; j++) {
+      const { px, py } = toScreen(W - 1, j);
+      faces(px, py, 0, thick, C.soilR, C.soilR);
+    }
+
+    // --- 2. Sol, surbrillances, grille -------------------------------------
+    for (const cell of terrain.cells) {
+      const { x, y } = cell;
+      const k = `${x},${y}`;
+      const { px, py } = toScreen(x, y);
+      const pal = cell.dirt ? C.dirt : C.grass;
+      diamond(px, py);
+      ctx.fillStyle = pal[(x + y) % 2];
+      ctx.fill();
+
+      // Petits détails : touffes d'herbe ou cailloux.
+      if (!obstacleSet.has(k) && tw > 34) {
+        if (!cell.dirt && cell.r > 0.55) {
+          ctx.strokeStyle = 'rgba(40, 80, 20, 0.45)'; ctx.lineWidth = 1;
+          const gx = px + (cell.r - 0.75) * tw * 0.6, gy = py + th * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(gx - 3, gy); ctx.lineTo(gx - 4, gy - 5);
+          ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - 7);
+          ctx.moveTo(gx + 3, gy); ctx.lineTo(gx + 4, gy - 5);
+          ctx.stroke();
+        } else if (cell.dirt && cell.r > 0.6) {
+          ctx.fillStyle = 'rgba(90, 65, 35, 0.4)';
+          ctx.beginPath(); ctx.ellipse(px + (cell.r - 0.8) * tw * 0.5, py + th * 0.6, 2.5, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      let overlay = null;
+      if (zoneSet.has(k)) overlay = zoneTeam === 'B' ? C.zoneB : C.zoneA;
+      const rc = rangeMap.get(k);
+      if (rc) overlay = rc.los ? C.range : C.rangeNoLos;
+      if (cellTargetSet.has(k)) overlay = C.range;
+      if (areaSet.has(k)) overlay = areaTrap ? C.trapPreview : C.area;
+      if (move.has(k)) overlay = pathSet.has(k) ? C.path : C.move;
+      const h = heroCell.get(k);
+      if (h && heal.has(h.id)) overlay = C.heal;
+      if (h && targets.has(h.id)) overlay = C.target;
+      if (overlay) {
+        diamond(px, py, 0, 1);
+        ctx.fillStyle = overlay; ctx.fill();
+      }
+      // Pièges posés : hachures orange.
+      const trapTeam = trapCells.get(k);
+      if (trapTeam) {
+        ctx.save();
+        diamond(px, py, 0, 2); ctx.clip();
+        ctx.strokeStyle = trapTeam === 'A' ? 'rgba(96, 165, 250, 0.75)' : 'rgba(251, 146, 60, 0.8)';
+        ctx.lineWidth = 2;
+        for (let i = -tw; i < tw; i += 7) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
+        ctx.restore();
+      }
+      diamond(px, py);
+      ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.stroke();
+    }
+
+    // Éclair des zones qui viennent d'être lancées.
+    for (const f of flashes) {
+      const t = (now - f.start) / 900;
+      if (t < 0 || t >= 1) continue;
+      busy = true;
+      for (const c of f.cells) {
+        const { px, py } = toScreen(c.x, c.y);
+        diamond(px, py, 0, 1);
+        ctx.fillStyle = `rgba(255, 140, 40, ${0.75 * (1 - t)})`; ctx.fill();
+      }
+    }
+
+    // Case survolée + coût en cases du chemin.
+    if (hover && !obstacleSet.has(`${hover.x},${hover.y}`)) {
+      const { px, py } = toScreen(hover.x, hover.y);
+      diamond(px, py, 0, 1);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();
+      if (path.length && move.has(`${hover.x},${hover.y}`)) {
+        ctx.font = `800 ${Math.round(th * 0.55)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+        ctx.strokeText(String(path.length), px, py + th / 2);
+        ctx.fillStyle = '#fff'; ctx.fillText(String(path.length), px, py + th / 2);
+      }
+    }
+
+    // --- 3. Ligne de vue vers la cible survolée ----------------------------
+    if (los) {
+      const a = toScreen(los.from.x, los.from.y), b = toScreen(los.to.x, los.to.y);
+      ctx.save();
+      ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.moveTo(a.px, a.py + th / 2); ctx.lineTo(b.px, b.py + th / 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // --- 4. Décor et héros, de l'arrière vers l'avant ----------------------
+    const heroDraw = living.map((h) => ({ layer: 'hero', h, ...heroPos(h, now) }));
+    if (heroDraw.some((d) => d.moving)) busy = true;
+    const objects = [
+      ...terrain.obstacles.map((o) => ({ ...o, layer: 'obstacle' })),
+      ...heroDraw,
+    ].sort((a, b) => a.x + a.y - (b.x + b.y) || (a.layer === 'obstacle' ? -1 : 1));
+
+    const hidesHero = (o) => heroDraw.some((d) => {
+      const depth = o.x + o.y - (d.x + d.y);
+      return depth > 0 && depth <= 2.5 && Math.abs(o.x - o.y - (d.x - d.y)) <= 1.5;
+    });
+
+    for (const o of objects) {
+      const { px, py } = toScreen(o.x, o.y);
+      if (o.layer === 'obstacle') {
+        ctx.save();
+        if (hidesHero(o)) ctx.globalAlpha = 0.4;
+        drawObstacle(ctx, o, px, py, tw, th, diamond, faces);
+        ctx.restore();
+      } else {
+        const hovered = hover && hover.x === o.h.x && hover.y === o.h.y;
+        drawHero(ctx, o.h, px, py + th / 2, tw, {
+          active: o.h.id === activeHeroId, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now,
+        });
+      }
+    }
+
+    // --- 5. Textes flottants (dégâts, soins) -------------------------------
+    for (const f of floaters) {
+      const t = (now - f.start) / FLOAT_MS;
+      if (t >= 1 || t < 0) continue;
+      busy = true;
+      const { px, py } = toScreen(f.x, f.y);
+      const y = py + th / 2 - tw * 0.75 - t * tw * 0.6;
+      ctx.save();
+      ctx.globalAlpha = 1 - t * t;
+      const size = Math.round(tw * (f.big ? 0.36 : 0.28) * (t < 0.12 ? 0.6 + t * 3.3 : 1));
+      ctx.font = `900 ${size}px system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.strokeText(f.text, px, y);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, px, y);
+      ctx.restore();
+    }
+
+    // Le héros actif a un halo pulsant : on garde la boucle tant qu'il y en a un.
+    return busy || !!activeHeroId || floaters.some((f) => now - f.start < 0);
+  };
+
+  // Dessin à chaque rendu ; la boucle ne tourne que pendant les animations.
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => { if (drawRef.current(performance.now())) raf = requestAnimationFrame(tick); };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  });
+
+  const pick = (clientX, clientY) => {
+    const rect = canvasRef.current.getBoundingClientRect();
+    const mx = clientX - rect.left, my = clientY - rect.top;
+    // Les pions dépassent de leur case : on teste d'abord les héros, du premier plan vers l'arrière.
+    const living = heroes.filter((h) => h.alive && h.placed).sort((a, b) => b.x + b.y - (a.x + a.y));
+    for (const h of living) {
+      const { px, py } = toScreen(h.x, h.y);
+      const cy = py + th / 2 - tw * 0.3;
+      if (Math.hypot(mx - px, my - cy) < tw * 0.27) return { x: h.x, y: h.y };
+    }
+    const u = (mx - originX) / (tw / 2), v = (my - originY) / (th / 2);
+    const x = Math.floor((v + u) / 2), y = Math.floor((v - u) / 2);
+    return x >= 0 && y >= 0 && x < W && y < H ? { x, y } : null;
+  };
+
+  const onPointerDown = (e) => { drag.current = { x: e.clientX, y: e.clientY, pan, moved: false }; };
+  const onPointerMove = (e) => {
+    const d = drag.current;
+    if (d && (e.buttons & 1)) {
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (d.moved || Math.hypot(dx, dy) > 6) {
+        d.moved = true;
+        setPan({ x: d.pan.x + dx, y: d.pan.y + dy });
+        return;
+      }
+    }
+    // On ne prévient le parent que quand la case survolée change (évite un rendu par pixel).
+    const c = pick(e.clientX, e.clientY);
+    if (c?.x !== hover?.x || c?.y !== hover?.y) onHover?.(c);
+  };
+  const onPointerUp = (e) => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.moved) return;
+    const c = pick(e.clientX, e.clientY);
+    if (c) onCellClick?.(c);
+  };
+
+  return (
+    <div ref={wrapRef} className="iso-board"
+      onWheel={(e) => onZoom?.(Math.min(2.5, Math.max(0.6, zoom * (e.deltaY < 0 ? 1.1 : 0.9))))}>
+      <canvas
+        ref={canvasRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={() => { drag.current = null; onHover?.(null); }}
+      />
+    </div>
+  );
+}
+
+function drawObstacle(ctx, o, px, py, tw, th, diamond, faces) {
+  if (o.kind === 'tree') {
+    // Ombre, tronc, feuillage.
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath(); ctx.ellipse(px, py + th * 0.55, tw * 0.32, th * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5b3a1e';
+    ctx.fillRect(px - tw * 0.05, py - th * 0.5, tw * 0.1, th * 1.05);
+    const blobs = [[0, -1.35, 0.3], [-0.16, -1.0, 0.24], [0.17, -1.05, 0.24], [0, -0.85, 0.22]];
+    for (const [dx, dy, r] of blobs) {
+      const cx = px + dx * tw, cy = py + dy * th;
+      const g = ctx.createRadialGradient(cx - r * tw * 0.3, cy - r * tw * 0.3, 2, cx, cy, r * tw);
+      g.addColorStop(0, '#6fbf4e'); g.addColorStop(1, '#2f6b26');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, r * tw, 0, Math.PI * 2); ctx.fill();
+    }
+    return;
+  }
+  if (o.kind === 'crate') {
+    const lift = th * 0.9;
+    faces(px, py, lift, 0, '#8a5a2b', '#6e4520');
+    diamond(px, py, lift);
+    ctx.fillStyle = '#a8713a'; ctx.fill();
+    ctx.strokeStyle = '#4a2e14'; ctx.lineWidth = 1.5; ctx.stroke();
+    // Planches.
+    ctx.strokeStyle = 'rgba(60, 35, 15, 0.6)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px - tw / 2, py + th / 2 - lift / 2); ctx.lineTo(px, py + th - lift / 2); ctx.lineTo(px + tw / 2, py + th / 2 - lift / 2);
+    ctx.moveTo(px - tw / 4, py + th * 0.75 - lift); ctx.lineTo(px - tw / 4, py + th * 0.75);
+    ctx.moveTo(px + tw / 4, py + th * 0.75 - lift); ctx.lineTo(px + tw / 4, py + th * 0.75);
+    ctx.stroke();
+    return;
+  }
+  // Rocher : bloc biseauté gris.
+  const lift = th * 1.05;
+  faces(px, py, lift, 0, '#6d717c', '#4f535c');
+  diamond(px, py, lift, 2);
+  const g = ctx.createLinearGradient(px, py - lift, px, py + th - lift);
+  g.addColorStop(0, '#a3a8b3'); g.addColorStop(1, '#7c818c');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(40, 42, 48, 0.7)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.strokeStyle = 'rgba(40, 42, 48, 0.45)';
+  ctx.beginPath();
+  ctx.moveTo(px - tw * 0.12, py - lift + th * 0.35); ctx.lineTo(px + tw * 0.02, py - lift + th * 0.55); ctx.lineTo(px - tw * 0.04, py - lift + th * 0.7);
+  ctx.stroke();
+}
+
+function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now }) {
+  const r = tw * 0.25;
+  const color = h.team === 'A' ? C.teamA : C.teamB;
+  const bob = moving ? Math.abs(Math.sin(now / 70)) * r * 0.25 : 0;
+  const headY = cy - r * 1.2 - bob;
+  ctx.save();
+  if (h.activated && !active) ctx.globalAlpha = 0.65;
+  if (h.invisible) ctx.globalAlpha = 0.35;
+
+  // Ombre + socle de l'équipe (anneau doré pulsant si actif).
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.2, r * 0.58, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = Math.max(3, r * 0.22);
+  ctx.strokeStyle = color;
+  ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.05, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+  if (active) {
+    const p = 0.5 + 0.5 * Math.sin(now / 300);
+    ctx.strokeStyle = `rgba(255, 213, 74, ${0.5 + 0.5 * p})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.35, r * 0.66, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Corps : médaillon avec l'icône du rôle.
+  ctx.beginPath(); ctx.arc(cx, headY, r, 0, Math.PI * 2);
+  const g = ctx.createRadialGradient(cx - r * 0.35, headY - r * 0.4, r * 0.1, cx, headY, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, color); g.addColorStop(1, shade(color));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = active ? 3 : 2;
+  ctx.strokeStyle = active ? C.gold : target ? '#ffffff' : 'rgba(0,0,0,0.65)';
+  ctx.stroke();
+  ctx.font = `${Math.round(r * 1.05)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(roleIcon(h.role), cx, headY + r * 0.06);
+  if (h.isCaptain) {
+    ctx.font = `900 ${Math.round(r * 0.75)}px system-ui`;
+    ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+    ctx.strokeText('★', cx + r * 0.85, headY - r * 0.8);
+    ctx.fillStyle = C.gold; ctx.fillText('★', cx + r * 0.85, headY - r * 0.8);
+  }
+
+  // Barres PV / armure.
+  const bw = r * 2.3, bh = Math.max(4, r * 0.24), bx = cx - bw / 2, by = headY - r - bh * 2.8;
+  ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+  const pct = h.pv / h.stats.PV;
+  ctx.fillStyle = pct > 0.5 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';
+  ctx.fillRect(bx, by, bw * pct, bh);
+  if (h.stats.ARM > 0) {
+    ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx - 1, by + bh + 1, bw + 2, bh * 0.6 + 2);
+    ctx.fillStyle = '#93c5fd'; ctx.fillRect(bx, by + bh + 2, bw * (h.arm / h.stats.ARM), bh * 0.6);
+  }
+
+  // Nom au-dessus du héros actif ou survolé.
+  if (active || hovered) {
+    ctx.font = `700 ${Math.max(11, Math.round(r * 0.6))}px system-ui, sans-serif`;
+    const label = h.nom, lw = ctx.measureText(label).width + 10, ly = by - bh - 6;
+    ctx.fillStyle = 'rgba(10,12,16,0.85)';
+    ctx.fillRect(cx - lw / 2, ly - 8, lw, 16);
+    ctx.fillStyle = active ? C.gold : '#fff';
+    ctx.fillText(label, cx, ly);
+  }
+  ctx.restore();
+}
+
+function shade(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c) => Math.round(c * 0.45);
+  return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+}
