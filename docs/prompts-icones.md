@@ -1,0 +1,377 @@
+# Icônes des actions et compétences
+
+Une icône **carrée** par action de base et par compétence, dans le style « carré coloré + symbole » :
+fond uni de couleur riche, un seul symbole fort et centré, aplats vectoriels, légère lueur sur la magie, aucun texte.
+Le dessin doit dire **ce que fait** la compétence (voir la description de chaque ligne).
+
+**Cohérence entre factions** : la planche des Scribs est déjà générée et validée ; joins-la comme **référence de style**
+à chaque nouvelle planche (même rendu, même épaisseur de symbole, mêmes cadres dorés pour les passifs).
+
+## Code couleur (fond de l'icône)
+
+| Fond | Sens |
+|---|---|
+| **cramoisi** (deep crimson) | dégâts, attaque |
+| **orange brûlé** (burnt orange) | feu, brûlure, explosion |
+| **vert olive sombre** + symbole vert acide (dark olive) | poison, saignement dans la durée |
+| **indigo profond** (deep indigo) | contrôle : immobilisation, aveuglement, épuisement, déplacement forcé |
+| **moutarde / ocre** (mustard ochre) | bonus sur soi (ATT, DMG, DEF, SORT, allonge) |
+| **sarcelle** (teal) | mouvement : +MOUV, bond, fuite |
+| **émeraude** (emerald) | soutien aux alliés : soin, purification, bonus d'équipe |
+| **violet sombre** (dark violet) | furtivité, invisibilité |
+| **ardoise + fin cadre doré** (charcoal slate, thin gold frame) | **passif** (se déclenche tout seul) |
+
+## Fichiers
+
+`src/assets/icons/actions/<action>.png` et `src/assets/icons/<faction>/<héros>-<n>.png`,
+où `<n>` est la position de la compétence sur la carte du héros (1 à 5). Exemple : `src/assets/icons/scribs/sukel-2.png`.
+
+Une planche par faction (et une pour les actions), découpée avec le mode `--opaque` (les icônes sont des carrés pleins) :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/scribs sukel-1 sukel-2 sukel-3 sukel-4 sukel-5 kujom-1 …
+```
+
+Les icônes sont lues de gauche à droite, ligne par ligne, dans l'ordre de la liste.
+Une compétence identique chez plusieurs héros (« Regain victorieux », « Aura protectrice », « Piège de feu ») n'est générée
+qu'une fois : il suffit de copier le fichier.
+
+## Gabarit de prompt
+
+Gabarit commun (déjà appliqué ci-dessous : chaque planche contient son prompt complet, prêt à coller).
+Remplacer `[N]` et `[LISTE]` (une ligne par icône, dans l'ordre) :
+
+```text
+Game ability icon sheet: exactly [N] square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+[LISTE]
+```
+
+## Planche 0 : actions de base (5 icônes)
+
+```text
+Game ability icon sheet: exactly 5 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) melee attack: a sword swinging with a bright curved slash arc; deep crimson background.
+2) ranged attack: an arrow flying into the center of a bullseye target; deep crimson background.
+3) run: a winged boot with speed lines; teal background.
+4) disengage: a U-turn arrow curving backward away from two crossed blades; deep indigo background.
+5) heal: a glowing leaf cupping a drop of light with a small plus shape; emerald background.
+```
+
+Fichiers : `melee`, `ranged`, `run`, `disengage`, `heal`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/actions melee ranged run disengage heal
+```
+
+## Planche Scribs (15 icônes)
+
+```text
+Game ability icon sheet: exactly 15 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Sukel – Gribouillage (passive: bonus damage at range when an ally is near): a quill drawing a glowing scribble spiral that turns into an arrowhead; charcoal slate background with a thin gold frame.
+2) Sukel – Pluie contagieuse (poison rain around the caster, slows everyone): a small dark cloud raining green poison drops in a circle; dark olive background, acid green drops.
+3) Sukel – Piqûre (passive: punishes an enemy critical hit): a bone needle stinging a red star-shaped critical burst; charcoal slate background with a thin gold frame.
+4) Sukel – Chemin de croix (doubles movement, extra spell die): glowing footprints forming a crossroads with a small magic spark; teal background.
+5) Sukel – Tempête de l'ombre (damage and blindness on one enemy): a swirling black shadow storm around a closed eye, with lightning; deep crimson background.
+6) Kujom – Œil du faucon (longer range): a sharp hawk eye with a long dotted arrow trajectory; mustard ochre background.
+7) Kujom – Griffes acérées (longer range and stronger arrows): hawk talons gripping an arrow; mustard ochre background.
+8) Kujom – Bec et ongle (passive: the hawk attacks nearby enemies): a hawk diving beak first with talons out; charcoal slate background with a thin gold frame.
+9) Kujom – Migration (more movement): a small flock of birds in V formation with motion lines; teal background.
+10) Kujom – Vol plané (the hawk swoops on a distant target, damage and slow): a gliding hawk swooping onto a target with an impact burst; deep crimson background.
+11) Koav – Vélocité (more defense and attack): a dagger crossed over a small round shield with speed lines; mustard ochre background.
+12) Koav – Regard sournois (passive: free dodge when an enemy comes close): a sly glowing eye with a sidestep arrow; charcoal slate background with a thin gold frame.
+13) Koav – Éclaboussure (paint splash: exhausted and immobilized): a splash of black ink pinning a foot to the ground; deep indigo background.
+14) Koav – Mauvais présage (more movement): a black crow feather with a forward motion arrow; teal background.
+15) Koav – Nid de vipères (area damage and poison): coiled vipers in a nest ring with venom drops; dark olive background, acid green venom.
+```
+
+Fichiers : `sukel-1 … sukel-5 kujom-1 … kujom-5 koav-1 … koav-5`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/scribs sukel-1 sukel-2 sukel-3 sukel-4 sukel-5 kujom-1 kujom-2 kujom-3 kujom-4 kujom-5 koav-1 koav-2 koav-3 koav-4 koav-5
+```
+
+## Planche Nalga (12 icônes — « Regain victorieux » une seule fois, à copier pour Hunapo et Marama)
+
+```text
+Game ability icon sheet: exactly 12 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Aata – Souffre-douleur (melee damage and immobilization): a heavy cleaver blow pinning a chained foot; deep crimson background.
+2) Regain victorieux (passive: heals on a critical hit): a star-shaped critical burst turning into a red heart; charcoal slate background with a thin gold frame.
+3) Aata – Saccageur (earthquake hurting everyone around): a stomping foot sending cracked ground shockwave rings; deep crimson background.
+4) Aata – Hurlements anciens (armor back and longer reach): a roaring tribal skull mask with sound waves and a shield plate; mustard ochre background.
+5) Aata – Tranchoir courroucé (free melee fury, three options): a huge cleaver with three slash marks; deep crimson background with a thin gold frame.
+6) Hunapo – Saut brutal (leap that immobilizes): a leaping arc landing in cracked ground with chains; teal background.
+7) Hunapo – Rage (more movement): two furious glowing eyes with flaming speed lines; teal background.
+8) Hunapo – Bain de sang (area bleeding, user becomes rooted): a spinning axe inside a whirl of blood drops; deep crimson background.
+9) Marama – Tapi dans l'ombre (invisible and faster): a hooded figure dissolving into shadow smoke; dark violet background.
+10) Marama – Poudre d'escampette (random escape): a puff of smoke with a fleeing footprint trail; teal background.
+11) Marama – Griffes acérées (stronger melee hits): three sharp claw slashes; mustard ochre background.
+12) Marama – Sombre vengeance (passive: strikes back when wounded): a dark dagger rising out of a blood drop; charcoal slate background with a thin gold frame.
+```
+
+Fichiers : `aata-1 aata-2 aata-3 aata-4 aata-5 hunapo-1 hunapo-2 hunapo-4 marama-1 marama-3 marama-4 marama-5`
+(puis copier `aata-2` en `hunapo-3` et `marama-2`).
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/nalga aata-1 aata-2 aata-3 aata-4 aata-5 hunapo-1 hunapo-2 hunapo-4 marama-1 marama-3 marama-4 marama-5
+```
+
+## Planche Nains (14 icônes)
+
+```text
+Game ability icon sheet: exactly 14 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Faria – Riposte rageuse (passive: counterattacks enemies entering melee range): a shield with a sword strike bouncing back; charcoal slate background with a thin gold frame.
+2) Faria – Traquenard (trap zone: slowed and poisoned): a spiked bear trap dripping green poison; dark olive background, acid green drips.
+3) Faria – Hébétement (exhausts a distant enemy): dizzy stars circling a dented helmet; deep indigo background.
+4) Faria – Camouflage (faster, stronger and invisible): a bear-pelt hood fading into shadow with footprints; dark violet background.
+5) Faria – Salve ravageuse (bleeding and a boosted next attack): a volley of three heavy bolts with blood drops; deep crimson background.
+6) Baldur – Tir frénétique (explosive bullets): an exploding bullet with a burst; burnt orange background.
+7) Baldur – Visée ajustée (passive: reroll a missed shot): a crosshair over a die with a circular reroll arrow; charcoal slate background with a thin gold frame.
+8) Baldur – Brume (blinds a distant enemy): a billowing grey smoke cloud covering an eye; deep indigo background.
+9) Baldur – Combustion (every hit burns harder): a hand cannon barrel bursting with flames; burnt orange background.
+10) Baldur – Pétarade (area damage and burning): a bundle of round bombs with lit fuses exploding; burnt orange background.
+11) Thorak – Allonge (longer melee reach): a long-hafted axe with a double-headed arrow showing the extended reach; mustard ochre background.
+12) Thorak – Cri barbare (enemies in melee range retreat): a roaring bearded face with shockwave arrows pushing outward; deep indigo background.
+13) Thorak – Double tranchant (melee bleeding): a double-bladed cleaver axe dripping blood; deep crimson background.
+14) Thorak – Frisson (allies in range attack better): a war horn blowing over three raised weapons; emerald background.
+```
+
+Fichiers : `faria-1 … faria-5 baldur-1 … baldur-5 thorak-1 … thorak-4`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/nain faria-1 faria-2 faria-3 faria-4 faria-5 baldur-1 baldur-2 baldur-3 baldur-4 baldur-5 thorak-1 thorak-2 thorak-3 thorak-4
+```
+
+## Planche Kawap (12 icônes)
+
+```text
+Game ability icon sheet: exactly 12 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Gramd'ah – Vent violent (more movement): a swirling wind gust spiral with feathers; teal background.
+2) Gramd'ah – À bout de souffle (target loses movement and energy): a gasping mouth with its breath being pulled away and a broken spark; deep indigo background.
+3) Gramd'ah – Illumination (blinds a target): a blinding radiant sun flare over a squinting eye; deep indigo background.
+4) Gramd'ah – Purificateur (cleanses an ally and heals a little): a glowing feather washing away dark drops with sparkles; emerald background.
+5) Gramd'ah – Colère des dieux (explosion with burning): a lightning bolt striking down into a fiery explosion; burnt orange background.
+6) Kaliana – Rayon brûlant (burning aura around the caster): a ring of burning rays radiating from a center; burnt orange background.
+7) Kaliana – Totem ancestral (passive: escapes melee after being attacked): a carved feathered totem with a backward arrow; charcoal slate background with a thin gold frame.
+8) Kaliana – Afflux de mana (passive: stronger ranged hits): a glowing mana droplet flowing into an arrowhead; charcoal slate background with a thin gold frame.
+9) Bawal – Insaisissable (passive: can cancel an enemy action): a ghostly afterimage dodging a blade that snaps in two; charcoal slate background with a thin gold frame.
+10) Bawal – Chef de meute (pushes enemies back): a howling wolf head with shockwave push arrows; deep indigo background.
+11) Bawal – Charge électrique (stronger hits): a spear tip crackling with electricity; mustard ochre background.
+12) Bawal – Court-jus (electric charge: damage and exhaustion): a lightning-charged dash arrow hitting a target; deep crimson background.
+```
+
+Fichiers : `gramdah-1 … gramdah-5 kaliana-1 kaliana-2 kaliana-3 bawal-1 … bawal-4`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/kawap gramdah-1 gramdah-2 gramdah-3 gramdah-4 gramdah-5 kaliana-1 kaliana-2 kaliana-3 bawal-1 bawal-2 bawal-3 bawal-4
+```
+
+## Planche Gnomes (13 icônes)
+
+```text
+Game ability icon sheet: exactly 13 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Muryn – Défense renforcée (passive: the enemy must reroll a successful die): a mushroom-capped shield deflecting a die; charcoal slate background with a thin gold frame.
+2) Muryn – Déluge (stronger hits and bleeding): a rain of crossbow bolts with blood drops; deep crimson background.
+3) Muryn – Assaut (more movement and melee damage): a charging boot with a small hammer; mustard ochre background.
+4) Muryn – Détermination sanglante (every ranged hit stronger): a crossbow bolt with a blood-red trail; mustard ochre background.
+5) Muryn – Pluie explosive (area damage and burning): round bombs falling and exploding on the ground; burnt orange background.
+6) Berim – Grappin (pulls an enemy into melee): a grappling hook and chain pulling with an arrow toward the user; deep indigo background.
+7) Berim – Rage au ventre (passive: critical hits hit harder): an angry fist over a star-shaped critical burst; charcoal slate background with a thin gold frame.
+8) Berim – Coup de tête (head butt with bleeding): a helmeted head butt impact with a blood drop; deep crimson background.
+9) Berim – Jeu de jambe (better defense): nimble boots in front of a shield; mustard ochre background.
+10) Berim – Tremblements (damage, slow and immobilization): a fist pounding cracked ground with tremor rings; deep crimson background.
+11) Duna – Double lame (reroll two failed dice): two crossed short blades over two dice; mustard ochre background.
+12) Duna – Casse-genoux (charge that cripples movement): a cracked knee guard with impact lines; deep indigo background.
+13) Duna – Droit dans les yeux (immobilizes with a stare): intense staring eyes with chains; deep indigo background.
+```
+
+Fichiers : `muryn-1 … muryn-5 berim-1 … berim-5 duna-1 duna-2 duna-3`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/gnome muryn-1 muryn-2 muryn-3 muryn-4 muryn-5 berim-1 berim-2 berim-3 berim-4 berim-5 duna-1 duna-2 duna-3
+```
+
+## Planche Elfes (15 icônes)
+
+```text
+Game ability icon sheet: exactly 15 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Malfuri – Don de mère nature (passive: regenerates every activation): a leaf sprouting from a heart; charcoal slate background with a thin gold frame.
+2) Malfuri – Métamorphose (bear form, the attacker loses dice): a roaring bear head emerging from leaves; mustard ochre background.
+3) Malfuri – Enraciner (immobilizes): roots wrapping around a foot; deep indigo background.
+4) Malfuri – Griffure infectée (melee bleeding): bear claw slashes dripping red; deep crimson background.
+5) Malfuri – Rugissement (damage and slow around the user): a roaring bear with a circular shockwave; deep crimson background.
+6) Nerdaël – Eau de source (cleanses an ally): a flowing spring water droplet washing away dark stains; emerald background.
+7) Nerdaël – Rapidité féline (user and ally move further): two cat paw prints with speed lines; teal background.
+8) Nerdaël – Aura naturelle (passive: nearby allies hit harder): a glowing halo of leaves around an arrowhead; charcoal slate background with a thin gold frame.
+9) Nerdaël – Reflet lunaire (extra spell die): a crescent moon reflected in still water with a sparkle; mustard ochre background.
+10) Nerdaël – Sommeil réparateur (heals an ally who falls asleep): a closed sleeping eye with a leaf, a small heart and sleep swirls; emerald background.
+11) Galmir – Flèche mortelle (next arrow poisons): an arrow with a dripping green poisoned tip; dark olive background, acid green poison.
+12) Galmir – Paralysie (paralyzing dust: energy loss and immobilization): a cloud of glittering paralyzing dust; deep indigo background.
+13) Galmir – Marcheur avisé (more movement): a leaf-wrapped boot on a forward path; teal background.
+14) Galmir – Visée chirurgicale (precise shot with bleeding): an arrow piercing the exact center of a target with a blood drop; deep crimson background.
+15) Galmir – Tir multiple (area arrows and a free retreat): a fan of three arrows spreading out; deep crimson background.
+```
+
+Fichiers : `malfuri-1 … malfuri-5 nerdael-1 … nerdael-5 galmir-1 … galmir-5`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/elfe malfuri-1 malfuri-2 malfuri-3 malfuri-4 malfuri-5 nerdael-1 nerdael-2 nerdael-3 nerdael-4 nerdael-5 galmir-1 galmir-2 galmir-3 galmir-4 galmir-5
+```
+
+## Planche Drakko (12 icônes — « Piège de feu » et « Aura protectrice » une seule fois)
+
+```text
+Game ability icon sheet: exactly 12 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Piège de feu (fire trap): a trap plate with flames bursting up from it; burnt orange background.
+2) Aura protectrice (passive: no critical hits against the user): a dragon scale shield with a crossed-out star-shaped critical burst; charcoal slate background with a thin gold frame.
+3) Trakna – Œil du dragon (passive: bonus damage after a critical): a fiery slit-pupil dragon eye; charcoal slate background with a thin gold frame.
+4) Trakna – Souffle aveuglant (breath line: damage and blindness): a cone of blinding dragon fire breath; burnt orange background.
+5) Trakna – Feu de joie (the user burns, allies attack much better): a bonfire surrounded by raised weapons; emerald background.
+6) Jikh – Enflammade (sets a target on fire): a flaming arrow; burnt orange background.
+7) Jikh – Bombardement (bombs: burning and immobilization): a winged bomb falling with a fiery trail; burnt orange background.
+8) Jikh – Fuite (passive: chance to run away): dragon footprints running away in a puff of dust; charcoal slate background with a thin gold frame.
+9) Jikh – Cri intimidant (enemies around are immobilized): a screaming dragon head with shockwaves; deep indigo background.
+10) Brakkar – Couverture émaillée (passive: ignores armor in melee): an enamelled curved sword piercing through a cracked armor plate; charcoal slate background with a thin gold frame.
+11) Brakkar – Enfumage (blinds and immobilizes): a thick smoke cloud with two smoldering embers; deep indigo background.
+12) Brakkar – Regain (heals and cleanses an ally): a glowing ember heart with rising sparks; emerald background.
+```
+
+Fichiers : `trakna-1 trakna-2 trakna-3 trakna-4 trakna-5 jikh-1 jikh-3 jikh-4 jikh-5 brakkar-3 brakkar-4 brakkar-5`
+(puis copier `trakna-1` en `brakkar-1`, et `trakna-2` en `jikh-2` et `brakkar-2`).
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/drakko trakna-1 trakna-2 trakna-3 trakna-4 trakna-5 jikh-1 jikh-3 jikh-4 jikh-5 brakkar-3 brakkar-4 brakkar-5
+```
+
+## Planche Dévian (14 icônes)
+
+```text
+Game ability icon sheet: exactly 14 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Hönur – Brise glaciale (passive: freezes the movement of nearby enemies): a frosty wind swirl freezing footprints; charcoal slate background with a thin gold frame.
+2) Hönur – Porte étendard (allies attack better): a tattered war banner with a glowing rune; emerald background.
+3) Hönur – Chaud devant (more movement): a heavy armored boot stomping forward in a spray of snow; teal background.
+4) Hönur – Hurlement barbare (stronger hits): a howling helm with an icy breath shockwave; mustard ochre background.
+5) Hönur – Donnant donnant (steals the target's attack dice, damage and immobilization): a gauntlet snatching glowing dice from another hand; deep crimson background.
+6) Virgil – Balafre (hurts himself for a huge blow, enemy bleeds): a scarred mask with a fresh bleeding slash; deep crimson background.
+7) Virgil – Perce-muraille (passive: ignores a defense die when charging): a hammer smashing through a stone wall; charcoal slate background with a thin gold frame.
+8) Virgil – Mutilation (hurts himself for a stronger next attack): a blood drop flowing into a hammer head; mustard ochre background.
+9) Virgil – Paix intérieure (calm power boost, rooted in place): calm closed eyes with a snowflake and an anchor; mustard ochre background.
+10) Virgil – Bond dévastateur (leap with an icy shockwave): a giant leaping arc ending in an ice shockwave crater; deep crimson background.
+11) Frigg – Mauvais présage (moves an enemy and exhausts it): a black raven dragging a shadowy silhouette along an arrow; deep indigo background.
+12) Frigg – Purgatoire (an ally dodges and loses conditions): an icy mist portal with an ally silhouette stepping out of breaking chains; emerald background.
+13) Frigg – Dormez ! (immobilizes and exhausts): a closed sleepy eye under a falling snowflake crescent; deep indigo background.
+14) Frigg – Chant envoûtant (takes control of the target's movement): glowing cyan song waves pulling the strings of a puppet silhouette; deep indigo background.
+```
+
+Fichiers : `honur-1 … honur-5 virgil-1 … virgil-5 frigg-1 … frigg-4`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/devian honur-1 honur-2 honur-3 honur-4 honur-5 virgil-1 virgil-2 virgil-3 virgil-4 virgil-5 frigg-1 frigg-2 frigg-3 frigg-4
+```

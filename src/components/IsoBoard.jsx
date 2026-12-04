@@ -56,7 +56,7 @@ function buildTerrain(map) {
 
 export default function IsoBoard({
   map, heroes, activeHeroId, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [],
-  onCellClick, onHover, onZoom,
+  onCellClick, onHover, onZoom, sidePanels = false,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -77,7 +77,9 @@ export default function IsoBoard({
   useEffect(() => { if (zoom === 1) setPan({ x: 0, y: 0 }); }, [zoom]);
 
   const W = map.width, H = map.height;
-  const fit = Math.min((size.w * 0.92 * 2) / (W + H), (size.h * 0.78 * 4) / (W + H));
+  // Avec les panneaux d'équipe sur les côtés, le plateau tient dans l'espace entre eux (cf. teams.css).
+  const side = sidePanels ? (size.w > 1000 ? 236 : 94) : 0;
+  const fit = Math.min(((size.w - 2 * side) * 0.96 * 2) / (W + H), (size.h * 0.78 * 4) / (W + H));
   const tw = Math.max(20, fit * zoom), th = tw / 2;
   const originX = size.w / 2 + ((H - W) * tw) / 4 + pan.x;
   const originY = (size.h - ((W + H) * th) / 2) / 2 + th * 0.5 + pan.y;
@@ -405,9 +407,11 @@ export default function IsoBoard({
  * `base` = où tombe le bas de l'image, en demi-hauteurs de case sous le centre (défaut : = width, emprise d'un cube).
  */
 const OBSTACLE_TILES = {
-  tree: { tile: 'plant', width: 1, maxHeight: 1.45, base: 0.55 },
-  crate: { tile: 'crate', width: 0.86 },
-  rock: { tile: 'rock', width: 0.95 },
+  // Planche volcanique : chaque obstacle a son socle de terre en losange ; `base` cale ce socle sur la case
+  // (mesuré sur les images : bas du socle à ~0,8 × la largeur sous la ligne de ses coins).
+  tree: { tile: 'plant', width: 0.95, maxHeight: 1.6, base: 0.76 },
+  crate: { tile: 'crate', width: 0.9, maxHeight: 1.6, base: 0.77 },
+  rock: { tile: 'rock', width: 0.95, base: 0.83 },
 };
 
 function drawObstacle(ctx, o, px, py, tw, th, diamond, faces) {

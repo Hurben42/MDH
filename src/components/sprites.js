@@ -55,6 +55,27 @@ export function heroSize(hero) {
   return { scale, sheetH };
 }
 
+// Décors de faction (fond des cartes d'équipe et de la fiche héros) : src/assets/factions/<faction>.<ext>.
+const FACTION_FILES = import.meta.glob('../assets/factions/*.{webp,jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' });
+const FACTION_URLS = Object.fromEntries(
+  Object.entries(FACTION_FILES).map(([path, url]) => [path.replace('../assets/factions/', '').replace(/\.\w+$/, ''), url]),
+);
+/** Décor de la faction du héros, ou undefined. */
+export const factionBgUrl = (hero) => FACTION_URLS[slug(hero.faction)];
+
+/** Image de face du héros pour l'interface (cartes, fiche), ou undefined. */
+export const heroImageUrl = (hero) => urlFor(hero, 'se');
+
+// Icônes des actions et compétences (docs/prompts-icones.md) : src/assets/icons/<faction>/<héros>-<n>.png, actions/<id>.png.
+const ICON_FILES = import.meta.glob('../assets/icons/*/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const ICON_URLS = Object.fromEntries(
+  Object.entries(ICON_FILES).map(([path, url]) => [path.replace('../assets/icons/', '').replace(/\.\w+$/, ''), url]),
+);
+/** Icône de la n-ième compétence (0-based) du héros, ou undefined. */
+export const skillIconUrl = (hero, index) => ICON_URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${index + 1}`];
+/** Icône d'une action de base (melee, ranged, run, disengage, heal), ou undefined. */
+export const actionIconUrl = (id) => ICON_URLS[`actions/${id}`];
+
 const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${view}`];
 
 // url → { img, box } une fois chargée et mesurée ; 'loading' ; ou null si l'image est illisible.

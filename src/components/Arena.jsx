@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import IsoBoard from './IsoBoard';
 import {
-  ActionBar, CombatLog, DicePanel, HeroInfo, PhaseOverlay, TeamGauge, Timeline, VariantPicker,
+  ActionBar, AttackPreview, CombatLog, DicePanel, PhaseOverlay, TeamGauge, Timeline, VariantPicker,
 } from './Hud';
+import { HeroSheet, TeamPanel } from './TeamPanel';
+import { actionIconUrl, skillIconUrl } from './sprites';
+import { ACTION_CATEGORY, skillCategory } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
@@ -11,6 +14,7 @@ import {
   moveTargetCells,
 } from '../engine/game';
 import './arena.css';
+import './rpg.css';
 
 const TURN_SECONDS = 60;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
@@ -43,11 +47,12 @@ function buildSlots(game, hero, options, mode) {
       enabled: options.disengage,
     },
   ];
+  slots.forEach((s) => { s.category = ACTION_CATEGORY[s.id]; s.iconUrl = actionIconUrl(s.id); });
   if (hero.heal) {
     slots.push({
       id: 'heal', icon: '🌿', name: 'Soin', cost: 'Gratuit',
       desc: `${hero.heal.dice} dés, ${hero.heal.threshold}+ pour soigner. Une fois par tour **pour toute l'équipe**.`,
-      enabled: options.heal, selected: mode?.kind === 'heal',
+      enabled: options.heal, selected: mode?.kind === 'heal', category: 'support', iconUrl: actionIconUrl('heal'),
     });
   }
   hero.competences.forEach((c, i) => {
@@ -56,7 +61,7 @@ function buildSlots(game, hero, options, mode) {
     const blocker = passive || def.manual ? null : skillBlocker(game, hero, i);
     slots.push({
       id: `skill-${i}`, index: i, def,
-      icon: def.manual ? '✎' : passive ? '✦' : def.area ? '✺' : '✸',
+      icon: def.manual ? '✎' : undefined, category: skillCategory(def), iconUrl: skillIconUrl(hero, i),
       name: c.nom,
       cost: passive ? 'Passif' : def.activePassive ? 'Passif · actif' : c.pe,
       desc: c.description,
@@ -110,6 +115,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [variantPick, setVariantPick] = useState(null);
   const [placingId, setPlacingId] = useState(null);
   const [inspectId, setInspectId] = useState(null);
+  const [sheetId, setSheetId] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [] });
   const [logOpen, setLogOpen] = useState(true);
@@ -327,7 +333,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea')) return;
+      if (e.target.closest?.('input, textarea') || sheetId) return;
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); }
       if (e.code === 'Space' && game.phase === 'BATTLE' && active) {
         e.preventDefault();
@@ -340,8 +346,8 @@ export default function Arena({ teamA, teamB, onExit }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // Héros affiché dans le panneau d'infos : survolé > inspecté dans la frise > actif.
-  const infoHero = hovered ?? (inspectId && getHero(game, inspectId)) ?? active;
+  // Héros mis en avant dans les panneaux d'équipe : survolé sur la carte, sinon dans la frise.
+  const focusId = hovered?.id ?? inspectId;
   const previewKind = attackKindOn(hovered);
   const preview = previewKind ? attackPreview(game, hovered.id, previewKind) : null;
 
@@ -369,7 +375,7 @@ export default function Arena({ teamA, teamB, onExit }) {
           map={game.map} heroes={game.heroes} activeHeroId={game.activeHeroId}
           highlights={highlights} hover={hover} zoom={zoom}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes}
-          onHover={setHover} onCellClick={onCellClick} onZoom={setZoom}
+          onHover={setHover} onCellClick={onCellClick} onZoom={setZoom} sidePanels
         />
       </div>
 
@@ -383,9 +389,9 @@ export default function Arena({ teamA, teamB, onExit }) {
         <TeamGauge game={game} team="B" />
       </div>
 
-      <div className="hud-left">
-        <HeroInfo hero={infoHero} preview={preview} />
-      </div>
+      <TeamPanel game={game} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} />
+      <TeamPanel game={game} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} />
+      <AttackPreview preview={preview} target={hovered} />
 
       <div className="hud-tools">
         <button type="button" className={`tool ${timerOn ? 'on' : ''}`} onClick={() => {
@@ -420,6 +426,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       </div>
 
       <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} />
+      {sheetId && <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)} />}
     </div>
   );
 }

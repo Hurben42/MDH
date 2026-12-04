@@ -1,7 +1,11 @@
 /* Thème global MDH */
 :root {
-  --a: #3b82f6; --b: #ef4444; --gold: #ffd54a;
-  --bg: #0f1115; --panel: #171a21; --glass: rgba(16, 19, 26, .88); --line: #2c3240; --muted: #8b90a0;
+  --a: #4f8fe0; --b: #dc4a3c; --gold: #f2c46b;
+  /* Ambiance JDR : bois sombre, bronze, parchemin. */
+  --wood-hi: #43301f; --wood: #33231a; --wood-lo: #21160f; --bronze: #a77a3e; --bronze-hi: #d9a85c;
+  --parchment: #ecdcb8; --parchment-lo: #d6bf8f; --ink: #3a2816;
+  --font-title: 'Cinzel', 'Trajan Pro', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --bg: #170f0a; --panel: #2a1c13; --glass: rgba(38, 25, 16, .93); --line: rgba(196, 150, 84, .42); --muted: #b3a185;
   color-scheme: dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: #e8e8ea;

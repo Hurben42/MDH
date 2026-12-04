@@ -1,5 +1,67 @@
 # Génération des décors de la map (tiles isométriques)
 
+## Map bêta v2 : terres volcaniques (décor `src/assets/backgrounds/arena-volcan.webp`)
+
+Le plateau est posé au milieu du décor peint (dalles de pierre poussiéreuses, fissures de lave, rochers déchiquetés,
+branches mortes aux braises, os, poteau à chaîne). Les tiles reprennent ces éléments, **mêmes noms de fichiers** qu'avant :
+le jeu les branche sans changement de code.
+
+| Fichier | Élément | Rôle |
+|---|---|---|
+| `floor-3` | dalles de pierre nues, poussière, touffe d'herbe sèche | sol par défaut |
+| `floor-1` | mêmes dalles avec quelques fines veines de lave | bord des taches |
+| `floor-2` | dalles fendues, larges fissures de lave rougeoyantes | cœur des taches (décoratif, sans effet de jeu) |
+| `plant` | arbre mort calciné aux bourgeons de braise (~1,5 case) | obstacle haut |
+| `crate` | poteau de bois à pointes avec lourde chaîne, sur un tas de pierres | obstacle |
+| `rock` | amas de rochers volcaniques déchirés, lueur de lave à la base | obstacle |
+| `sprout` | côtes blanchies et touffe d'herbe sèche | décor au sol |
+
+Joins le décor comme **référence de style** ; découpe ensuite avec
+`python3 scripts/slice-sheet.py <planche> src/assets/tiles floor-1 floor-2 floor-3 plant crate rock sprout`.
+
+```text
+Isometric game asset sheet for a fantasy tactics board game, in exactly the same hand-painted style, palette and mood
+as the reference background image: soft stylized painterly brushwork, dusty warm grey-brown stone, dusky purple shadows,
+glowing orange lava light, charred wood, bleached bones, soft light from the upper left; consistent scale and camera angle.
+All assets are separate, evenly spaced in a clean grid with generous empty space between them, nothing overlapping.
+
+Row 1, three floor tiles, each a thin square slab in true 2:1 isometric projection
+(the top face is a diamond exactly twice as wide as it is tall; the two front side faces show a thin rocky edge,
+about one tenth of the tile width), all three exactly the same size and orientation so they tile seamlessly together:
+1) dusty warm grey-brown flagstones with soft rounded cracks and a few thin glowing orange lava seams in the cracks,
+2) the same flagstones broken apart by wide glowing orange lava cracks with dark charred edges,
+3) the same flagstones plain and dusty, with a little ash and one small tuft of dry grass.
+
+Row 2, three obstacles, each standing on an area the size of one floor tile, same isometric angle:
+4) a charred dead tree with twisted bare branches and small glowing ember buds, about one and a half tiles tall,
+5) a weathered wooden stake post with sharp spikes and a heavy iron chain wrapped around it, planted in a small pile of dark stones, about one and a half tiles tall,
+6) a cluster of jagged dark volcanic rock shards with a faint orange lava glow at their base, about one tile tall.
+
+Row 3, one small decoration:
+7) a few bleached rib bones sticking out of the ground with a small tuft of dry grass, about a quarter of a tile tall.
+
+On a plain flat solid magenta (#FF00FF) background, no ground plane around the assets, no cast shadows on the background,
+no text, no labels, no signature, no watermark, no frame.
+```
+
+### Décor en 16:9 (pour les écrans larges)
+
+Le décor actuel est en portrait : sur un écran d'ordinateur on ne voit que la bande de sol autour du plateau.
+Avec le décor joint en référence :
+
+```text
+Recompose this exact background as a wide 16:9 landscape illustration, same scene, same hand-painted style, palette and lighting:
+a large empty flat area of dusty cracked flagstones with thin glowing lava seams filling the center and lower middle of the image,
+evenly lit and free of objects (a game board will be placed on it); behind it, the burning lava cave and jagged collapsed rocks
+under a dusky purple sky with smoke; on the left, the dark wooden hut with the chained post; dark rocks and charred branches
+with glowing embers in the bottom corners, kept small so they frame the scene without covering the center.
+No characters, no text, no signature, no watermark, no frame.
+```
+
+---
+
+## Map bêta v1 : plancher moussu (remplacée)
+
 Thème de la map de bêta test : **plancher en bois envahi de mousse turquoise** + **plante aux feuilles orange**,
 dans le style peint de la planche de référence (tiles épaisses, plantes peintes, lumière douce).
 

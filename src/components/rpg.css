@@ -1,0 +1,324 @@
+/*
+ * Habillage « JDR » de l'arène : panneaux de bois sombre cerclés de bronze, parchemin pour la lecture,
+ * médaillons ronds pour les compétences, titres en capitales à empattements.
+ * Chargé après arena.css et teams.css : ne fait que redéfinir l'apparence.
+ */
+
+/* --- Matières communes ----------------------------------------------------- */
+.team-gauge, .timeline, .action-bar, .dice-panel, .tool, .modal-box, .variant-picker, .hero-card,
+.sheet-left, .sheet-right, .log-toggle {
+  background:
+    repeating-linear-gradient(93deg, rgba(255, 235, 200, .022) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 45%, var(--wood-lo) 100%);
+  border: 2px solid #6f5030;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 214, 150, .12),
+    0 6px 20px rgba(0, 0, 0, .55);
+  color: #efe4cf;
+}
+/* Liseré doré intérieur des grands panneaux. */
+.action-bar, .modal-box, .timeline, .sheet-left, .sheet-right { outline: 1px solid rgba(242, 196, 107, .22); outline-offset: -6px; }
+
+.tp-title, .tg-name, .ab-title, .ab-name, .hc-name, .modal-box h2, .sheet-head h2, .hero-sheet h3, .vp-title,
+.end-btn, .dice-title, .timeline-tdj span {
+  font-family: var(--font-title); font-variant: small-caps; letter-spacing: .05em;
+}
+
+/* --- Haut : jauges d'équipe et frise des tours ----------------------------- */
+.team-gauge { border-radius: 8px; padding: 6px 14px 8px; opacity: .82; }
+.team-gauge.current { opacity: 1; border-color: var(--bronze-hi); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 1px var(--team), 0 0 20px color-mix(in srgb, var(--team) 35%, transparent); }
+.tg-name { font-size: 17px; font-weight: 700; text-shadow: 0 1px 0 #000; }
+.tg-turn { font-family: system-ui, sans-serif; font-variant: normal; border-radius: 3px; background: color-mix(in srgb, var(--team) 80%, #000); border: 1px solid rgba(255, 255, 255, .25); }
+.pe-pips i { width: 10px; height: 14px; border-radius: 50% 50% 45% 45%; transform: none; background: #1a110b; box-shadow: inset 0 0 0 1px #5a4126; }
+.pe-pips i.full { background: radial-gradient(circle at 40% 30%, #fff3c4, #f2c46b 45%, #a8741e); box-shadow: 0 0 6px rgba(242, 196, 107, .55); }
+.tg-orbs { color: #e2b8ff; }
+
+.timeline { border-radius: 10px; padding: 6px 14px 6px 8px; gap: 8px; }
+.timeline-tdj {
+  width: 54px; height: 46px; border-radius: 4px; border: 0; flex: none;
+  background: linear-gradient(var(--parchment), var(--parchment-lo)); color: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); box-shadow: none;
+}
+.timeline-tdj span { color: var(--ink); font-size: 10px; letter-spacing: .08em; }
+.timeline-tdj b { color: var(--ink); font-family: var(--font-title); font-size: 18px; }
+.portrait { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px var(--bronze), 0 3px 6px rgba(0, 0, 0, .6); }
+.portrait::before { border-color: rgba(0, 0, 0, .7); }
+.tl-name { color: #e5d6b8; font-family: var(--font-title); }
+.tl-item.active .portrait { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px var(--gold), 0 0 18px rgba(242, 196, 107, .65); }
+
+/* --- Outils (haut droite) --------------------------------------------------- */
+.tool { border-radius: 6px; border-width: 1px; padding: 5px 10px; }
+.tool:hover { border-color: var(--bronze-hi); }
+.tool.on { color: var(--gold); border-color: var(--gold); }
+
+/* --- Bas : barre d'actions en planche, compétences en médaillons ------------ */
+.action-bar { border-radius: 12px; padding: 8px 14px; gap: 14px; }
+.ab-hero, .ab-end { border-color: rgba(196, 150, 84, .3); }
+.ab-name { color: var(--gold); font-size: 16px; }
+.ab-title { font-size: 17px; }
+.counter { background: var(--wood-lo); box-shadow: inset 0 0 0 1px #5a4126; border-radius: 12px; }
+
+.slot { width: 66px; min-height: 76px; background: none; border: 0; padding: 2px 0 0; gap: 3px; justify-content: flex-start; }
+.slot:hover:not(.off) { transform: translateY(-2px); border: 0; }
+.slot .skill-icon {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px var(--bronze), 0 0 0 5px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .6);
+}
+.slot .skill-icon.framed { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px #c9a24a, 0 0 0 5px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .6); }
+.slot:hover:not(.off) .skill-icon { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px var(--bronze-hi), 0 0 14px rgba(242, 196, 107, .5); }
+.slot.selected .skill-icon { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px var(--gold), 0 0 18px rgba(242, 196, 107, .8); }
+.slot.selected { box-shadow: none; }
+.slot.off .skill-icon { filter: grayscale(.85) brightness(.7); }
+.slot.off { opacity: .55; }
+.slot.passive { background: none; border: 0; }
+.slot-key {
+  top: 0; left: 2px; z-index: 1; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--wood-lo); border: 1px solid var(--bronze); color: #e5d6b8; font-size: 9px; font-weight: 800;
+}
+.slot-cost { font-size: 9px; color: var(--gold); }
+.slot.passive .slot-cost { color: #d8c3ff; }
+
+
+/* Bouton de fin : ruban de parchemin. */
+.end-btn {
+  border: 0; border-radius: 0; padding: 10px 22px; color: var(--ink); font-size: 16px; font-weight: 700;
+  background: linear-gradient(#f3e5c4, #d8bf8a);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6));
+}
+.end-btn small { font-family: system-ui, sans-serif; font-variant: normal; letter-spacing: 0; color: #6b5638; opacity: 1; }
+.end-btn:hover { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)) brightness(1.06); }
+.turn-timer span { background: var(--wood-lo); }
+
+/* --- Aide, alertes, aperçu d'attaque ---------------------------------------- */
+.hud-hint {
+  background: linear-gradient(180deg, rgba(38, 25, 16, .95), rgba(24, 15, 10, .95)); border: 1px solid var(--bronze);
+  border-radius: 4px; color: #f3e5c4; font-family: var(--font-title); letter-spacing: .03em; padding: 6px 18px;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
+.hud-toast { background: linear-gradient(#8b1e1e, #5e1111); border: 1px solid #e07a5f; border-radius: 4px; color: #ffe8d6; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
+.attack-preview {
+  background: linear-gradient(var(--parchment), var(--parchment-lo)); color: var(--ink); border: 2px solid #8a6a3a; border-radius: 6px;
+}
+.attack-preview .hot { color: #9b1c1c; }
+
+/* --- Dés : petits cubes d'os ------------------------------------------------ */
+.dice-panel { border-radius: 10px; }
+.dice-row > span:first-child { color: #cdbb98; }
+.die { background: linear-gradient(#f3e8d0, #d3bf96); color: var(--ink); border: 1px solid #6f5030; box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+.die.hit { color: #1d4f9a; border-color: #3b6fc0; }
+.die.def { color: #17623f; border-color: #2f8f5d; }
+.die.crit { color: #8a4b00; border-color: var(--gold); box-shadow: 0 0 10px rgba(242, 196, 107, .75); }
+.die.miss { opacity: .45; }
+.dice-result .loss { color: #ffb4a8; }
+
+/* --- Journal : parchemin ----------------------------------------------------- */
+.log-toggle { border-radius: 6px 6px 0 0; color: #f3e5c4; font-family: var(--font-title); font-variant: small-caps; }
+.combat-log:not(.open) .log-toggle { border-radius: 6px; }
+.log-body {
+  background: linear-gradient(var(--parchment), var(--parchment-lo)); border: 2px solid #8a6a3a; border-radius: 6px 0 6px 6px;
+  box-shadow: inset 0 0 18px rgba(120, 80, 30, .35), 0 6px 18px rgba(0, 0, 0, .5);
+}
+.log-body > div { color: #4a3620; }
+.log-turn { color: #8a4b00 !important; font-family: var(--font-title); }
+.log-attack { color: #8b1c1c !important; }
+.log-heal { color: #136b4f !important; }
+.log-condition { color: #5b2a86 !important; }
+.log-death, .log-end { color: var(--ink) !important; }
+
+/* --- Fenêtres ---------------------------------------------------------------- */
+.modal-back { background: rgba(12, 7, 4, .66); }
+.modal-box { border-radius: 12px; border-color: #8a6a3a; }
+.modal-box h2 { color: var(--gold); font-weight: 700; text-shadow: 0 2px 0 #000; }
+.modal-box h2::before, .modal-box h2::after { content: '❖'; font-size: 12px; color: var(--bronze); margin: 0 10px; vertical-align: middle; }
+.btn { background: linear-gradient(var(--wood-hi), var(--wood-lo)); border: 1px solid var(--bronze); color: #efe4cf; border-radius: 6px; }
+.btn:hover:not(:disabled) { border-color: var(--bronze-hi); background: linear-gradient(#4f3925, var(--wood-lo)); }
+.btn.primary { background: linear-gradient(#f3e5c4, #d8bf8a); border-color: #8a6a3a; color: var(--ink); font-family: var(--font-title); font-variant: small-caps; font-size: 15px; }
+.init-dice > div { background: rgba(0, 0, 0, .25); border-color: #6f5030; }
+.end-stats > div { background: rgba(0, 0, 0, .25); border-color: #6f5030; }
+.variant-picker { border-color: var(--gold); border-radius: 10px; }
+
+/* --- Cartes d'équipe ------------------------------------------------------- */
+.tp-title { font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: none; opacity: .85; }
+.hero-card { border-radius: 10px; border-color: #6f5030; }
+.hero-card:hover { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 1px var(--bronze-hi), 0 8px 22px rgba(0, 0, 0, .55); }
+.hero-card.active { border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 1px var(--gold), 0 0 20px rgba(242, 196, 107, .5); }
+.hero-card.hovered { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 2px #f3e5c4, 0 8px 22px rgba(0, 0, 0, .55); }
+.hc-portrait {
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 3px var(--bronze), inset 0 0 12px rgba(0, 0, 0, .55);
+}
+.hc-name { font-size: 15px; font-weight: 700; color: #f3e5c4; }
+.hero-card.active .hc-name { color: var(--gold); }
+.hc-bar { background: #120b07; box-shadow: inset 0 0 0 1px #5a4126; }
+.hc-bar i { background: linear-gradient(#7ad26a, #2f7d32); }
+.hc-bar.arm i { background: linear-gradient(#9cc6f0, #3567b0); }
+.hc-pe { color: var(--gold); }
+.st { background: var(--wood-lo); }
+
+/* --- Fiche héros ------------------------------------------------------------- */
+.hero-sheet {
+  border: 2px solid #8a6a3a; border-radius: 14px; outline: 1px solid rgba(242, 196, 107, .25); outline-offset: -8px;
+  background:
+    radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--team) 26%, #6b4a2a) 0%, #3a2618 42%, #1e130c 100%);
+}
+.sheet-close { background: var(--wood-lo); border: 1px solid var(--bronze); color: #f3e5c4; }
+.sheet-head h2 { color: #f3e5c4; font-weight: 700; text-shadow: 0 2px 0 #000; }
+.sheet-sub { color: #cdbb98; }
+.hero-sheet h3 { color: var(--gold); text-transform: none; font-size: 15px; letter-spacing: .06em; display: flex; align-items: center; gap: 8px; }
+.hero-sheet h3::before, .hero-sheet h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--bronze), transparent); }
+.sheet-left, .sheet-right { border-radius: 10px; }
+.sheet-stat { background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px #5a4126; border-radius: 6px; }
+.sheet-stat span { color: #cdbb98; }
+.sheet-xp { color: #e2b8ff; }
+.sheet-pedestal { background: radial-gradient(ellipse, rgba(242, 196, 107, .25) 0%, rgba(0, 0, 0, .45) 70%, transparent 72%); box-shadow: 0 0 0 2px var(--bronze); }
+.bar { background: #120b07; box-shadow: inset 0 0 0 1px #5a4126; }
+.bar.pv .bar-fill { background: linear-gradient(#7ad26a, #2f7d32); }
+.bar.arm .bar-fill { background: linear-gradient(#9cc6f0, #3567b0); }
+
+/* --- Décors de faction : fond des cartes d'équipe et de la fiche héros ------- */
+.hero-card.has-bg {
+  background:
+    linear-gradient(90deg, rgba(20, 13, 8, .15) 0%, rgba(20, 13, 8, .78) 40%, rgba(20, 13, 8, .93) 100%),
+    var(--faction-bg) center 32% / cover;
+}
+.hero-card.right.has-bg {
+  background:
+    linear-gradient(270deg, rgba(20, 13, 8, .15) 0%, rgba(20, 13, 8, .78) 40%, rgba(20, 13, 8, .93) 100%),
+    var(--faction-bg) center 32% / cover;
+}
+/* Le héros se détache directement sur le décor de sa faction. */
+.hero-card.has-bg .hc-portrait {
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--team) 30%, transparent) 0%, transparent 70%);
+}
+.hero-sheet.has-bg {
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(14, 9, 6, 0) 0%, rgba(14, 9, 6, .18) 45%, rgba(14, 9, 6, .72) 100%),
+    var(--faction-bg) center 40% / cover;
+}
+.hero-sheet.has-bg .sheet-left, .hero-sheet.has-bg .sheet-right {
+  background: linear-gradient(180deg, rgba(51, 35, 26, .84), rgba(26, 17, 11, .9));
+  backdrop-filter: blur(3px);
+}
+.hero-sheet.has-bg .sheet-head h2, .hero-sheet.has-bg .sheet-sub { text-shadow: 0 2px 6px #000, 0 0 2px #000; }
+.hero-sheet.has-bg .sheet-glow { opacity: .55; }
+
+/* --- Fiche : nom sur parchemin ------------------------------------------------ */
+.hero-sheet { width: min(1160px, 96vw); height: min(720px, 92vh); grid-template-columns: 230px 1fr 480px; }
+.sheet-head { margin-bottom: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sheet-banner {
+  position: relative; display: inline-flex; align-items: center; gap: 12px; padding: 6px 64px 9px;
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 80, 30, .05) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #f7ebcd 0%, #e3cc9c 55%, #cdb07a 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 50%, 100% 100%, 0 100%, 26px 50%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .45), inset 0 -4px 0 rgba(120, 80, 30, .35);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .7));
+}
+.sheet-banner::before, .sheet-banner::after {
+  content: ''; position: absolute; top: 6px; bottom: 6px; width: 2px; background: rgba(120, 80, 30, .4);
+}
+.sheet-banner::before { left: 40px; }
+.sheet-banner::after { right: 40px; }
+.hero-sheet .sheet-banner h2 {
+  margin: 0; color: var(--ink); font-size: 32px; font-weight: 700; line-height: 1.1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .6);
+}
+.sheet-seal {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: radial-gradient(circle at 35% 30%, #e8705e, #a3231f 55%, #5c0e0c);
+  color: #f8d98f; font-size: 17px; text-shadow: 0 1px 1px #000;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, .45), inset 0 0 0 2px rgba(0, 0, 0, .25);
+}
+.sheet-captain { color: var(--gold); font-weight: 800; }
+.hero-sheet .sheet-sub { font-size: 14px; color: #ead9b8; }
+
+/* --- Fiche : passifs (bandes de parchemin) ------------------------------------ */
+.passive-list, .skill-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.passive-row {
+  display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: 6px;
+  background: linear-gradient(180deg, #f3e5c4, #dcc596); color: var(--ink);
+  border: 1px dashed #9a7432; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 2px 6px rgba(0, 0, 0, .4);
+}
+.passive-row.manual { opacity: .75; }
+.passive-row .skill-icon { border-radius: 50%; box-shadow: 0 0 0 2px #f3e5c4, 0 0 0 3px #b8893f; }
+.pr-head { display: flex; align-items: baseline; gap: 8px; }
+.pr-head b { font-family: var(--font-title); font-variant: small-caps; font-size: 15px; color: #2e1f10; }
+.pr-head em { font-style: italic; font-size: 11px; color: #7a5a2a; }
+.passive-row p { margin: 1px 0 0; font-size: 12.5px; line-height: 1.35; color: #3e2c18; }
+.passive-row p b { color: #1f140a; }
+.passive-row .sk-info { color: #7a5a2a; }
+
+/* --- Fiche : compétences actives (une ligne chacune) ---------------------------- */
+.skill-row {
+  --cat: #946a0c;
+  display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px 8px 8px; border-radius: 8px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 30%, #24170f) 0%, rgba(24, 15, 10, .9) 55%);
+  border: 1px solid color-mix(in srgb, var(--cat) 50%, #6f5030); border-left: 4px solid var(--cat);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+.skill-row .skill-icon { border-radius: 10px; box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 3px var(--bronze), 0 3px 8px rgba(0, 0, 0, .5); }
+.skill-row > div { flex: 1; min-width: 0; }
+.sr-head { display: flex; align-items: center; gap: 7px; }
+.sr-head b { font-family: var(--font-title); font-variant: small-caps; font-size: 15px; color: #f8ecd2; text-shadow: 0 1px 2px #000; }
+.sr-head em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 900; color: var(--gold); white-space: nowrap; }
+.sc-tag {
+  font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: #fff; white-space: nowrap;
+  background: var(--cat); border: 1px solid rgba(255, 255, 255, .25); border-radius: 3px; padding: 1px 5px;
+}
+.skill-row p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; color: #ece0c8; }
+.skill-row p b { color: #fff; }
+.sk-info { cursor: help; font-size: 12px; color: #b9b4ff; }
+
+@media (max-width: 1000px) {
+  /* Une seule colonne qui défile : chaque bloc garde sa hauteur naturelle (pas d'écrasement). */
+  .hero-sheet { grid-template-columns: 1fr; grid-template-rows: auto 240px auto auto; overflow-y: auto; }
+  .hero-sheet .sheet-left, .hero-sheet .sheet-right { min-height: auto; overflow: visible; }
+  .hero-sheet .sheet-banner h2 { font-size: 24px; }
+}
+
+
+/* --- Portraits : le visage du héros dans le médaillon ---------------------------- */
+.portrait-face { position: absolute; inset: 3px; border-radius: 50%; overflow: hidden; }
+.portrait-face img {
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 0;
+  transform: scale(1.7); transform-origin: 50% 6%;
+}
+
+/* --- Barre d'actions : médaillons sans nom (le nom est dans l'infobulle) --------- */
+.slot { width: 60px; min-height: 68px; gap: 5px; }
+.slot-cost { font-size: 10px; font-weight: 800; }
+
+/* --- Infobulle des actions et compétences --------------------------------------- */
+.slot-tip {
+  --cat: #946a0c;
+  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 30; width: 340px;
+  pointer-events: none; text-align: left; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(180deg, #2a1c13, #1b120c); color: #efe4cf;
+  border: 2px solid color-mix(in srgb, var(--cat) 60%, #8a6a3a);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 12px 30px rgba(0, 0, 0, .65);
+}
+.tip-head {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 75%, #1b120c), color-mix(in srgb, var(--cat) 25%, #1b120c));
+  border-bottom: 1px solid rgba(0, 0, 0, .4);
+}
+.tip-head .skill-icon { border-radius: 10px; box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 3px var(--bronze-hi); }
+.tip-name {
+  font-family: var(--font-title); font-variant: small-caps; font-size: 19px; font-weight: 700; color: #fff8e8;
+  line-height: 1.1; text-shadow: 0 1px 3px #000;
+}
+.tip-tags { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.tip-cat {
+  font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #fff;
+  background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .3); border-radius: 3px; padding: 1px 6px;
+}
+.tip-cost { font-size: 13px; font-weight: 900; color: var(--gold); text-shadow: 0 1px 2px #000; }
+.slot-tip p { margin: 0; padding: 0 14px; }
+.tip-desc { padding-top: 10px !important; font-size: 14px; line-height: 1.45; color: #f3ead6; }
+.tip-desc b { color: #fff; }
+.tip-note { padding-top: 8px !important; font-size: 12px; line-height: 1.35; color: #b9b4ff; }
+.tip-foot { padding-top: 8px !important; font-size: 12px; font-style: italic; color: #cdbb98; }
+.tip-reason { margin-top: 8px !important; padding: 6px 14px !important; font-size: 12.5px; font-weight: 700; color: #ffd0c8; background: rgba(155, 28, 28, .35); }
+.slot-tip > :last-child { padding-bottom: 12px !important; }
+.slot-tip > .tip-reason:last-child { padding-bottom: 6px !important; }

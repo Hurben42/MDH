@@ -1,36 +1,36 @@
 .selection {
   height: 100vh; display: flex; flex-direction: column; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 0%, #2c3a2a 0%, #12160f 60%, #0a0d0a 100%);
+  background: radial-gradient(ellipse at 50% 0%, #4a3020 0%, #22150d 60%, #120a06 100%);
 }
 .sel-header { text-align: center; padding: 14px 16px 6px; }
-.sel-header h1 { margin: 0; font-size: 34px; font-weight: 900; letter-spacing: .08em; color: var(--gold); text-shadow: 0 2px 0 #5a3d00, 0 0 24px rgba(255, 213, 74, .25); }
+.sel-header h1 { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 36px; font-weight: 700; letter-spacing: .08em; color: var(--gold); text-shadow: 0 2px 0 #5a3d00, 0 0 24px rgba(255, 213, 74, .25); }
 .sel-header h1 span { color: #e8e8ea; font-weight: 300; }
 .sel-header p { margin: 4px 0 0; font-size: 13px; }
 
 .sel-columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 8px 12px; }
-.sel-col { min-height: 0; display: flex; flex-direction: column; gap: 10px; background: rgba(16, 19, 26, .82); border: 1px solid var(--line); border-top: 3px solid var(--team); border-radius: 12px; padding: 12px; }
+.sel-col { min-height: 0; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, rgba(58, 40, 26, .92), rgba(30, 20, 13, .92)); border: 1px solid var(--line); border-top: 3px solid var(--team); border-radius: 12px; padding: 12px; }
 .sel-col-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.sel-col-head h2 { margin: 0; font-size: 20px; font-weight: 900; color: var(--team); }
+.sel-col-head h2 { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 22px; font-weight: 700; color: var(--team); }
 
 .team-slots { display: flex; gap: 6px; }
-.team-slot { display: flex; align-items: center; gap: 6px; min-width: 104px; padding: 5px 9px; border-radius: 22px; border: 1px dashed #4b5262; background: #10141b; color: var(--muted); cursor: default; font-size: 12px; font-weight: 700; }
+.team-slot { display: flex; align-items: center; gap: 6px; min-width: 104px; padding: 5px 9px; border-radius: 22px; border: 1px dashed #6f5030; background: #1d130c; color: var(--muted); cursor: default; font-size: 12px; font-weight: 700; }
 .team-slot.captain { border-color: rgba(255, 213, 74, .5); }
-.team-slot.filled { border-style: solid; border-color: var(--team); color: #e8e8ea; cursor: pointer; background: color-mix(in srgb, var(--team) 18%, #10141b); }
+.team-slot.filled { border-style: solid; border-color: var(--team); color: #e8e8ea; cursor: pointer; background: color-mix(in srgb, var(--team) 18%, #1d130c); }
 .team-slot.filled.captain { border-color: var(--gold); }
 .team-slot.filled:hover { text-decoration: line-through; }
 .ts-icon { font-size: 15px; }
 
 .faction-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.faction { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 8px; border: 1px solid #3a4150; background: #1a1f29; color: #e8e8ea; font-weight: 700; font-size: 13px; cursor: pointer; text-transform: capitalize; }
+.faction { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 8px; border: 1px solid #6f5030; background: #2c1f15; color: #e8e8ea; font-weight: 700; font-size: 13px; cursor: pointer; text-transform: capitalize; }
 .faction:hover { border-color: var(--fc); }
-.faction.on { border-color: var(--fc); background: color-mix(in srgb, var(--fc) 22%, #1a1f29); box-shadow: 0 0 12px color-mix(in srgb, var(--fc) 35%, transparent); }
+.faction.on { border-color: var(--fc); background: color-mix(in srgb, var(--fc) 22%, #2c1f15); box-shadow: 0 0 12px color-mix(in srgb, var(--fc) 35%, transparent); }
 .faction-icon { font-size: 18px; }
-.faction-blurb { margin: 0; font-size: 13px; padding: 7px 10px; border-left: 3px solid var(--fc); background: #10141b; border-radius: 0 8px 8px 0; color: #cfd3dc; }
+.faction-blurb { margin: 0; font-size: 13px; padding: 7px 10px; border-left: 3px solid var(--fc); background: #1d130c; border-radius: 0 8px 8px 0; color: #cfd3dc; }
 .faction-blurb b { color: var(--fc); }
 
 .hero-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; align-content: start; padding: 2px; }
 .empty { grid-column: 1 / -1; text-align: center; padding: 40px 0; }
-.hero-pick { position: relative; border: 1px solid #3a4150; border-radius: 10px; padding: 10px; background: linear-gradient(#1d222c, #161a22); cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; }
+.hero-pick { position: relative; border: 1px solid #6f5030; border-radius: 10px; padding: 10px; background: linear-gradient(#3a281a, #24170f); cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; }
 .hero-pick:hover { transform: translateY(-2px); border-color: #6b7280; }
 .hero-pick.cap { border-color: rgba(255, 213, 74, .45); }
 .hero-pick.on { border-color: var(--team); box-shadow: 0 0 0 1px var(--team), 0 0 16px color-mix(in srgb, var(--team) 35%, transparent); }
@@ -41,10 +41,10 @@
 .hp-name { font-weight: 900; font-size: 16px; }
 .hp-role { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .hp-cap { color: var(--gold); font-weight: 800; }
-.hp-check { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; border: 1px solid #4b5262; color: var(--muted); }
+.hp-check { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; border: 1px solid #6f5030; color: var(--muted); }
 .hero-pick.on .hp-check { background: var(--team); border-color: var(--team); color: #fff; }
 .hp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 8px 0; }
-.hp-stats span { display: flex; align-items: center; gap: 2px; font-size: 10px; color: var(--muted); background: #10141b; border-radius: 5px; padding: 2px 4px; }
+.hp-stats span { display: flex; align-items: center; gap: 2px; font-size: 10px; color: var(--muted); background: #1d130c; border-radius: 5px; padding: 2px 4px; }
 .hp-stats i { font-style: normal; font-size: 10px; }
 .hp-stats b { margin-left: auto; color: #e8e8ea; font-size: 12px; }
 .hp-skills { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }

@@ -1,0 +1,161 @@
+/* Panneaux d'équipe sur les côtés du plateau, et fiche héros en grand. */
+
+/* --- Icônes carrées d'actions / compétences ------------------------------- */
+.skill-icon {
+  --size: 44px; position: relative; width: var(--size); height: var(--size); flex: none; border-radius: 8px; overflow: hidden;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--bg) 70%, #fff) 0%, var(--bg) 55%, color-mix(in srgb, var(--bg) 60%, #000) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 2px 6px rgba(0, 0, 0, .4);
+}
+.skill-icon.framed { box-shadow: inset 0 0 0 2px #c9a24a, inset 0 0 0 3px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4); }
+.skill-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.si-glyph { font-size: calc(var(--size) * .48); line-height: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+
+/* --- Panneaux d'équipe ---------------------------------------------------- */
+.team-panel {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 214px; display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none; z-index: 5;
+}
+.team-panel > * { pointer-events: auto; }
+.team-panel.left { left: 10px; }
+.team-panel.right { right: 10px; }
+.tp-title {
+  font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--team);
+  text-shadow: 0 1px 3px #000; padding: 0 4px; opacity: .75;
+}
+.team-panel.right .tp-title { text-align: right; }
+.team-panel.current .tp-title { opacity: 1; }
+
+.hero-card {
+  display: flex; align-items: stretch; gap: 8px; padding: 6px; text-align: left; cursor: pointer; color: #e8e8ea; font: inherit;
+  background: linear-gradient(180deg, rgba(20, 24, 32, .92), rgba(12, 14, 19, .92));
+  border: 1px solid color-mix(in srgb, var(--team) 45%, #2a2f3a); border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45); transition: transform .15s, box-shadow .15s, opacity .2s, filter .2s;
+}
+.hero-card.right { flex-direction: row-reverse; text-align: right; }
+.hero-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--team), 0 8px 22px rgba(0, 0, 0, .55); }
+.hero-card.hovered { box-shadow: 0 0 0 2px #fff, 0 8px 22px rgba(0, 0, 0, .55); }
+.hero-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(255, 213, 74, .45); }
+.hero-card.done { opacity: .62; }
+.hero-card.dead { filter: grayscale(1); opacity: .5; }
+
+.hc-portrait {
+  position: relative; width: 70px; height: 78px; flex: none; border-radius: 9px; overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--team) 55%, #fff) 0%, transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--team) 70%, #0a2a33), color-mix(in srgb, var(--team) 35%, #050a10));
+  display: grid; place-items: center;
+}
+/* Cadrage sur le haut du corps : image agrandie depuis le haut. */
+.hc-art {
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 0;
+  transform: scale(1.55); transform-origin: 50% 4%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5));
+}
+.hc-emoji { font-size: 34px; }
+.hc-star { position: absolute; top: 2px; left: 4px; color: var(--gold); font-size: 15px; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+.hero-card.right .hc-star { left: auto; right: 4px; }
+.hc-ko { position: absolute; inset: auto 0 0; background: rgba(0, 0, 0, .75); color: #fca5a5; font-size: 11px; font-weight: 900; text-align: center; padding: 2px 0; }
+
+.hc-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; justify-content: center; }
+.hero-card.right .hc-body { align-items: flex-end; }
+.hc-name { font-weight: 900; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.hero-card.active .hc-name { color: var(--gold); }
+.hc-bar { position: relative; display: block; width: 100%; height: 12px; border-radius: 4px; background: #07090c; overflow: hidden; }
+.hc-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#4ade80, #15803d); transition: width .35s; }
+.hero-card.right .hc-bar i { inset: 0 0 0 auto; }
+.hc-bar b { position: relative; display: block; font-size: 10px; line-height: 12px; padding: 0 5px; text-shadow: 0 1px 2px #000; }
+.hc-bar.arm { height: 4px; }
+.hc-bar.arm i { background: linear-gradient(#93c5fd, #2563eb); }
+.hc-res { display: flex; gap: 8px; font-size: 11px; font-weight: 800; }
+.hc-pe { color: #fde68a; }
+.hc-arm { color: #93c5fd; }
+.hc-states { display: flex; flex-wrap: wrap; gap: 3px; }
+.hero-card.right .hc-states { justify-content: flex-end; }
+.st {
+  display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; font-size: 11px; padding: 1px 4px;
+  background: #2a2f3a; border: 1px solid transparent;
+}
+.st i { font-style: normal; font-size: 12px; line-height: 1; }
+.st-cond { background: #3b1d5e; border-color: #7c3aed; }
+.st-buff { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+.st-debuff { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+.st-info { background: #334155; border-color: #64748b; }
+
+/* --- Aperçu d'attaque (au-dessus de la barre d'actions) ------------------ */
+.attack-preview {
+  position: absolute; bottom: 138px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
+  background: rgba(40, 8, 12, .9); border: 1px solid rgba(239, 68, 68, .6); border-radius: 10px; padding: 6px 12px;
+  font-size: 12px; display: flex; gap: 12px; align-items: center; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+}
+.attack-preview b { font-size: 13px; }
+.attack-preview .hot { color: #fca5a5; }
+
+/* --- Fiche héros en grand ------------------------------------------------- */
+.sheet-back {
+  position: absolute; inset: 0; z-index: 60; display: grid; place-items: center;
+  background: rgba(4, 6, 10, .72); backdrop-filter: blur(3px); animation: fade .2s ease-out;
+}
+.hero-sheet {
+  position: relative; width: min(1040px, 94vw); height: min(660px, 90vh); border-radius: 18px; overflow: hidden;
+  display: grid; grid-template-columns: 250px 1fr 340px; grid-template-rows: auto 1fr; gap: 0 18px; padding: 18px 22px;
+  background:
+    radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--team) 38%, #0d1726) 0%, #0b1220 55%, #070b13 100%);
+  border: 1px solid color-mix(in srgb, var(--team) 50%, #2a2f3a); box-shadow: 0 30px 80px rgba(0, 0, 0, .7);
+}
+.sheet-close {
+  position: absolute; top: 12px; right: 14px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  background: rgba(0, 0, 0, .45); color: #e8e8ea; border: 1px solid var(--line); font-size: 16px; font-weight: 900;
+}
+.sheet-close:hover { border-color: #fff; }
+.sheet-head { grid-column: 1 / -1; text-align: center; margin-bottom: 6px; }
+.sheet-head h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: .02em; display: inline-flex; gap: 10px; align-items: center; }
+.sheet-sub { color: #aeb4c2; text-transform: capitalize; font-size: 14px; }
+.sheet-team { color: var(--team); font-weight: 800; }
+.hero-sheet h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: #9aa1b0; margin: 14px 0 8px; }
+
+.sheet-left, .sheet-right {
+  background: rgba(8, 11, 18, .72); border: 1px solid var(--line); border-radius: 14px; padding: 14px; overflow-y: auto; min-height: 0;
+}
+.sheet-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.sheet-stat { display: flex; align-items: center; gap: 6px; background: #10141b; border-radius: 8px; padding: 6px 8px; font-size: 12px; }
+.sheet-stat i { font-style: normal; }
+.sheet-stat span { color: var(--muted); flex: 1; }
+.sheet-stat b { font-size: 16px; }
+.sheet-stat small { color: var(--muted); font-size: 10px; }
+.sheet-stat.bonus b { color: #86efac; }
+.sheet-stat.malus b { color: #f87171; }
+.sheet-xp { margin-top: 10px; color: #f0abfc; font-weight: 800; font-size: 13px; }
+.sheet-states { display: flex; flex-direction: column; gap: 6px; }
+.sheet-states .st { display: grid; grid-template-columns: 20px 1fr; padding: 5px 8px; font-size: 12px; text-align: left; }
+.sheet-states .st em { grid-column: 2; font-style: normal; font-size: 11px; opacity: .8; }
+
+.sheet-center { position: relative; display: grid; place-items: end center; min-height: 0; padding-bottom: 28px; }
+.sheet-glow {
+  position: absolute; inset: 10% 5% 18%; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--team) 45%, #fff3) 0%, transparent 65%); filter: blur(10px);
+}
+.sheet-pedestal {
+  position: absolute; bottom: 10px; left: 50%; width: 70%; height: 46px; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 255, 255, .16) 0%, rgba(0, 0, 0, .5) 70%, transparent 72%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--team) 60%, transparent);
+}
+.sheet-art { position: relative; max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .6)); }
+.sheet-emoji { position: relative; font-size: 140px; align-self: center; }
+.sheet-ko { position: absolute; top: 40%; font-size: 30px; font-weight: 900; color: #fca5a5; text-shadow: 0 2px 8px #000; transform: rotate(-8deg); }
+
+
+/* --- Écrans étroits ------------------------------------------------------- */
+@media (max-width: 1000px) {
+  /* Cartes compactes : portrait, PV et états (le nom est dans l'infobulle et la fiche). */
+  .team-panel { width: 78px; gap: 6px; }
+  .tp-title { font-size: 10px; letter-spacing: .06em; }
+  .hero-card, .hero-card.right { flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; text-align: center; }
+  .hc-portrait { width: 100%; height: 60px; }
+  .hc-name, .hc-res { display: none; }
+  .hero-card.right .hc-body { align-items: stretch; }
+  .hc-bar b { font-size: 9px; padding: 0 2px; }
+  .hc-states, .hero-card.right .hc-states { justify-content: center; }
+  .hero-sheet { grid-template-columns: 1fr; grid-template-rows: auto 260px auto auto; overflow-y: auto; height: 90vh; }
+  .sheet-center { grid-row: 2; }
+  .sheet-left, .sheet-right { overflow: visible; margin-top: 10px; }
+}

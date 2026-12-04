@@ -3,10 +3,11 @@
  * Purement présentatifs : ils lisent l'état du moteur et remontent des intentions.
  */
 import { useState } from 'react';
-import { roleIcon, TEAM_LABEL, CONDITION_STYLE } from '../ui/constants';
-import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, effStat } from '../engine/game';
-
-const XP_TIERS = [3, 6, 10];
+import { roleIcon, TEAM_LABEL } from '../ui/constants';
+import SkillIcon from './SkillIcon';
+import { heroImageUrl } from './sprites';
+import { CATEGORY_STYLE } from '../ui/heroUi';
+import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE } from '../engine/game';
 
 /** Texte des cartes : **gras** → <b>. */
 export const RichText = ({ text }) => (
@@ -18,7 +19,9 @@ export function Portrait({ hero, size = 44, onClick, title }) {
   return (
     <button type="button" className={`portrait team-${hero.team} ${hero.alive ? '' : 'dead'}`}
       style={{ '--size': `${size}px`, '--pv': `${pct}%` }} onClick={onClick} title={title ?? hero.nom}>
-      <span className="portrait-icon">{hero.alive ? roleIcon(hero.role) : '☠'}</span>
+      {heroImageUrl(hero)
+        ? <span className="portrait-face"><img src={heroImageUrl(hero)} alt="" draggable={false} /></span>
+        : <span className="portrait-icon">{hero.alive ? roleIcon(hero.role) : '☠'}</span>}
       {hero.isCaptain && <span className="portrait-star">★</span>}
     </button>
   );
@@ -90,75 +93,20 @@ export function TeamGauge({ game, team }) {
 }
 
 // ---------------------------------------------------------------------------
-// Panneau d'informations du héros survolé / actif
+// Aperçu de l'attaque sur l'ennemi survolé
 // ---------------------------------------------------------------------------
 
-export function HeroInfo({ hero, preview }) {
-  if (!hero) return null;
-  const nextTier = XP_TIERS.find((t) => hero.xp < t);
+export function AttackPreview({ preview, target }) {
+  if (!preview || !target) return null;
   return (
-    <div className={`hero-info team-${hero.team}`}>
-      <div className="hi-head">
-        <Portrait hero={hero} size={48} />
-        <div>
-          <div className="hi-name">{hero.nom}{hero.isCaptain && <span className="hi-cap">Capitaine</span>}</div>
-          <div className="hi-sub">{hero.role} · {hero.faction} · {TEAM_LABEL[hero.team]}</div>
-        </div>
-      </div>
-      <Bar value={hero.pv} max={hero.stats.PV} kind="pv" label="PV" />
-      {hero.stats.ARM > 0 && <Bar value={hero.arm} max={hero.stats.ARM} kind="arm" label="Armure" />}
-      <div className="hi-stats">
-        <Stat icon="⚔" label="ATT" v={effStat(hero, 'ATT')} base={hero.stats.ATT} />
-        <Stat icon="🛡" label="DEF" v={effStat(hero, 'DEF')} base={hero.stats.DEF} />
-        <Stat icon="👣" label="MOUV" v={effStat(hero, 'MOUV')} base={hero.stats.MOUV} />
-        <Stat icon="↔" label="CàC" v={effStat(hero, 'CAC')} base={hero.stats.CAC} />
-        <Stat icon="🎯" label="DIST" v={effStat(hero, 'DIST')} base={hero.stats.DIST} />
-        <Stat icon="⚡" label="PE" v={hero.stats.PE} />
-      </div>
-      <div className="hi-tags">
-        {hero.conditions.map((c) => (
-          <span key={c.nom} className="chip cond" title={CONDITIONS[c.nom]?.removable ? 'Supprimable pour 1 PE en fin de tour' : 'Ne peut pas être supprimée'}>
-            {CONDITION_STYLE[c.nom]?.icon} {c.nom}{c.turns ? ` (${c.turns})` : ''}
-          </span>
-        ))}
-        {hero.engagedWith.length > 0 && <span className="chip warn">⚔️ Engagé au CàC</span>}
-        {hero.invisible && <span className="chip invis">Invisible</span>}
-        {hero.mods.map((m, i) => (
-          <span key={i} className={`chip ${m.v > 0 ? 'buff' : 'debuff'}`} title={`${m.src ?? ''} · ${UNTIL[m.until] ?? ''}`}>
-            {m.v > 0 ? '+' : ''}{m.v} {STAT_LABEL[m.stat] ?? m.stat}{m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}
-          </span>
-        ))}
-        {hero.nextAttack && <span className="chip buff" title="Prochaine attaque">⚡ Prochaine attaque{nextLabel(hero.nextAttack)}</span>}
-        <span className="chip xp">{hero.xp} XP{nextTier ? ` / ${nextTier}` : ' · max'}</span>
-        {!hero.alive && <span className="chip dead">Hors combat</span>}
-      </div>
-      {preview && (
-        <div className="hi-preview">
-          <div className="hi-preview-title">{preview.kind === 'melee' ? '⚔ Attaque au CàC' : '🎯 Attaque à distance'}</div>
-          <div>{preview.att} dés ATT contre {preview.def} dés DEF{preview.ignoreArmor && ' · armure ignorée'}</div>
-          <div className="hi-odds">
-            <span>~{preview.expected.toFixed(1)} PV perdus</span>
-            {preview.expectedDamage - preview.expected > 0.05 && (
-              <span className="muted">🛡 ~{(preview.expectedDamage - preview.expected).toFixed(1)}</span>
-            )}
-            <span className={preview.killChance > 0.5 ? 'hot' : ''}>{Math.round(preview.killChance * 100)} % de K.O.</span>
-          </div>
-        </div>
-      )}
+    <div className="attack-preview">
+      <span>{preview.kind === 'melee' ? '⚔' : '🎯'} <b>{target.nom}</b></span>
+      <span>{preview.att} dés ATT contre {preview.def} DEF{preview.ignoreArmor && ' · armure ignorée'}</span>
+      <b>~{preview.expected.toFixed(1)} PV</b>
+      <b className={preview.killChance > 0.5 ? 'hot' : ''}>{Math.round(preview.killChance * 100)} % de K.O.</b>
     </div>
   );
 }
-
-const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC' };
-const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin de sa prochaine activation', activation: 'pendant cette activation' };
-const nextLabel = (n) => [n.att && ` +${n.att}D ATT`, n.dmgOnce && ` +${n.dmgOnce} DMG`, n.dmgEach && ` +${n.dmgEach} DMG/dé`, n.conds?.length && ` ${n.conds.join(', ')}`]
-  .filter(Boolean).join(' ·');
-
-const Stat = ({ icon, label, v, base }) => (
-  <div className={`stat ${base !== undefined && v < base ? 'malus' : ''} ${base !== undefined && v > base ? 'bonus' : ''}`}>
-    <span className="stat-icon">{icon}</span><span className="stat-label">{label}</span><b>{v}</b>
-  </div>
-);
 
 export function Bar({ value, max, kind, label }) {
   return (
@@ -227,22 +175,30 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         {slots.map((s, i) => (
           <button key={s.id} type="button"
             className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${s.enabled || s.passive ? '' : 'off'}`}
-            aria-disabled={!s.enabled} onClick={() => onSlot(s)}
+            aria-disabled={!s.enabled} aria-label={s.name} onClick={() => onSlot(s)}
             onMouseEnter={() => setTip(s)} onMouseLeave={() => setTip(null)}>
             <span className="slot-key">{i + 1}</span>
-            <span className="slot-icon">{s.icon}</span>
-            <span className="slot-name">{s.name}</span>
-            <span className="slot-cost">{s.cost}</span>
+            <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={46} title="" />
+            <span className="slot-cost">{s.passive ? 'Passif' : s.cost}</span>
           </button>
         ))}
       </div>
       {tip && (
-        <div className="slot-tip">
-          <b>{tip.name}</b> <em>{tip.cost}</em>
-          <span><RichText text={tip.desc} /></span>
-          {tip.note && <span className="tip-note">⚙ {tip.note}</span>}
-          {tip.passive && <span className="soon-tag">{tip.used ? 'Déjà déclenchée ce tour.' : 'Passive : se déclenche automatiquement.'}</span>}
-          {tip.reason && <span className="tip-reason">{tip.reason}</span>}
+        <div className="slot-tip" style={{ '--cat': CATEGORY_STYLE[tip.category]?.bg }}>
+          <div className="tip-head">
+            <SkillIcon url={tip.iconUrl} category={tip.category} glyph={tip.icon} size={44} title="" />
+            <div>
+              <div className="tip-name">{tip.name}</div>
+              <div className="tip-tags">
+                <span className="tip-cat">{CATEGORY_STYLE[tip.category]?.label}</span>
+                {!tip.passive && <span className="tip-cost">{tip.cost}</span>}
+              </div>
+            </div>
+          </div>
+          <p className="tip-desc"><RichText text={tip.desc} /></p>
+          {tip.note && <p className="tip-note">⚙ {tip.note}</p>}
+          {tip.passive && <p className="tip-foot">{tip.used ? 'Déjà déclenchée ce tour.' : 'Se déclenche automatiquement.'}</p>}
+          {tip.reason && <p className="tip-reason">⛔ {tip.reason}</p>}
         </div>
       )}
       <div className="ab-end">

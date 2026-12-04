@@ -2,7 +2,7 @@
 """
 Découpe une planche d'éléments générée par IA (fond uni ou faux damier) en PNG détourés.
 
-    python3 scripts/slice-sheet.py <planche> <dossier_sortie> nom1 nom2 ...
+    python3 scripts/slice-sheet.py [--opaque] <planche> <dossier_sortie> nom1 nom2 ...
 
 Les éléments sont lus ligne par ligne, de gauche à droite, et nommés dans cet ordre.
 Avec un seul nom, toute l'image est un seul élément (personnage seul avec ses éclaboussures détachées).
@@ -83,9 +83,13 @@ def components(mask, w, h, diag=False):
 
 
 def main():
-    if len(sys.argv) < 4:
+    args = sys.argv[1:]
+    # --opaque : éléments pleins (icônes carrées) ; on découpe sans rien rendre transparent.
+    opaque = '--opaque' in args
+    args = [a for a in args if a != '--opaque']
+    if len(args) < 3:
         sys.exit(__doc__)
-    src, out_dir, names = sys.argv[1], sys.argv[2], sys.argv[3:]
+    src, out_dir, names = args[0], args[1], args[2:]
     w, h, px = read_rgba(src)
     n = w * h
 
@@ -110,9 +114,10 @@ def main():
     vivid = all(max(c) - min(c) > 80 for c in refs)
     tol = TOL_VIVID if vivid else TOL
     is_bg = bytearray(1 if px[p * 4 + 3] < 10 or dist(p) <= tol else 0 for p in range(n))
+    orig = bytearray(px) if opaque else None
 
     # 2. Fond relié au bord + grands trous enclavés → transparent.
-    min_hole = 6 if vivid else n * MIN_HOLE
+    min_hole = float('inf') if opaque else 6 if vivid else n * MIN_HOLE
     clear = bytearray(n)
     for comp in components(is_bg, w, h):
         touches = any(p % w in (0, w - 1) or p // w in (0, h - 1) for p in comp)
@@ -186,7 +191,11 @@ def main():
             px[i + 3] = round(px[i + 3] * a)
 
     # 3. Morceaux visibles, regroupés quand ils sont proches (feuilles détachées, mousse…).
-    solid = bytearray(1 if px[p * 4 + 3] > 24 else 0 for p in range(n))
+    if opaque:
+        solid = bytearray(0 if clear[p] else 1 for p in range(n))
+        px = orig  # pixels d'origine, intacts
+    else:
+        solid = bytearray(1 if px[p * 4 + 3] > 24 else 0 for p in range(n))
     boxes = []
     for comp in components(solid, w, h, diag=True):
         if len(comp) < n * MIN_PART * 0.05:
@@ -241,8 +250,9 @@ def main():
     sizes = json.load(open(sizes_path)) if os.path.exists(sizes_path) else {}
     sheet = os.path.basename(src)
     for name, (x0, y0, x1, y1, _, core) in zip(names, ordered):
-        x0, y0 = max(0, x0 - 2), max(0, y0 - 2)
-        x1, y1 = min(w - 1, x1 + 2), min(h - 1, y1 + 2)
+        pad = 0 if opaque else 2
+        x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
+        x1, y1 = min(w - 1, x1 + pad), min(h - 1, y1 + pad)
         cw, ch = x1 - x0 + 1, y1 - y0 + 1
         crop = bytearray()
         for y in range(y0, y1 + 1):
@@ -253,9 +263,10 @@ def main():
         sizes[name] = {'sheet': sheet, 'h': core}
     # Hauteur de chaque personnage sur sa planche (hors runes / gouttes détachées) : le jeu garde
     # les proportions entre héros d'une même planche.
-    with open(sizes_path, 'w') as f:
-        json.dump(sizes, f, indent=2, ensure_ascii=False, sort_keys=True)
-        f.write('\n')
+    if not opaque:  # icônes : pas de tailles à conserver
+        with open(sizes_path, 'w') as f:
+            json.dump(sizes, f, indent=2, ensure_ascii=False, sort_keys=True)
+            f.write('\n')
 
 
 if __name__ == '__main__':
