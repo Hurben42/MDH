@@ -1,0 +1,222 @@
+/**
+ * Images isométriques des héros (voir docs/prompts-personnages.md).
+ *
+ * Fichiers : src/assets/heroes/<faction>/<nom>-se.png (vue de face, tournée vers le bas-droite)
+ *            src/assets/heroes/<faction>/<nom>-ne.png (vue de dos, tournée vers le haut-droite, optionnelle)
+ * Les deux autres directions sont obtenues par miroir horizontal. Sans image, le plateau garde le médaillon.
+ */
+
+// Liste connue à la compilation : aucune requête pour les héros sans image, et ajout à chaud en dev.
+const FILES = import.meta.glob('../assets/heroes/*/*.{png,webp,jpg,jpeg}', { eager: true, query: '?url', import: 'default' });
+const URLS = Object.fromEntries(
+  Object.entries(FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace(/\.\w+$/, ''), url]),
+);
+
+// Décors de la carte : src/assets/tiles/<nom>.png (planche découpée par scripts/slice-sheet.py).
+const TILE_FILES = import.meta.glob('../assets/tiles/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const TILE_URLS = Object.fromEntries(
+  Object.entries(TILE_FILES).map(([path, url]) => [path.replace('../assets/tiles/', '').replace(/\.\w+$/, ''), url]),
+);
+
+/** Image de décor (`floor-1`, `plant`, `crate`…) prête à dessiner, ou null (→ rendu dessiné à la main). */
+export function tileSprite(name, onReady) {
+  const url = TILE_URLS[name];
+  return url ? load(url, onReady) : null;
+}
+
+/** « Dévian » → « devian », « Gramd'ah » → « gramdah », « Nerdaël » → « nerdael ». */
+export const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction)}/${slug(hero.nom)}-${view}.png`;
+
+const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${view}`];
+
+// url → { img, box } une fois chargée et mesurée ; 'loading' ; ou null si l'image est illisible.
+const cache = new Map();
+
+/** Taille de travail : bien assez pour l'affichage, et rapide à détourer. */
+const WORK_SIZE = 640;
+
+/**
+ * Prépare l'image : réduction, puis suppression du fond si elle n'a pas de vraie transparence
+ * (les IA livrent souvent un fond blanc, gris ou un faux damier dessiné dans l'image).
+ */
+function prepare(img) {
+  const k = Math.min(1, WORK_SIZE / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const image = ctx.getImageData(0, 0, w, h);
+  if (removeBackground(image.data, w, h)) ctx.putImageData(image, 0, 0);
+  return c;
+}
+
+/** Couleurs dominantes du bord de l'image (fond uni ou cases d'un damier). */
+function borderColors(d, w, h) {
+  const bins = new Map();
+  let total = 0;
+  const add = (x, y) => {
+    const i = (y * w + x) * 4;
+    const key = `${d[i] >> 4},${d[i + 1] >> 4},${d[i + 2] >> 4}`;
+    const b = bins.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+    b.n++; b.r += d[i]; b.g += d[i + 1]; b.b += d[i + 2];
+    bins.set(key, b); total++;
+  };
+  for (let x = 0; x < w; x++) { add(x, 0); add(x, h - 1); }
+  for (let y = 1; y < h - 1; y++) { add(0, y); add(w - 1, y); }
+  return [...bins.values()].filter((b) => b.n >= total * 0.04).map((b) => [b.r / b.n, b.g / b.n, b.b / b.n]);
+}
+
+/** Rend transparent le fond relié au bord, et les trous de fond enclavés assez grands. Modifie `d`. */
+function removeBackground(d, w, h) {
+  const n = w * h;
+  let opaqueBorder = 0, border = 0;
+  for (let x = 0; x < w; x++) { border += 2; opaqueBorder += (d[x * 4 + 3] > 250) + (d[((h - 1) * w + x) * 4 + 3] > 250); }
+  if (opaqueBorder < border * 0.9) return false; // vraie transparence : rien à faire
+
+  const refs = borderColors(d, w, h);
+  const TOL = 22;
+  const dist = (p) => {
+    let best = Infinity;
+    for (const [r, g, b] of refs) best = Math.min(best, Math.max(Math.abs(d[p * 4] - r), Math.abs(d[p * 4 + 1] - g), Math.abs(d[p * 4 + 2] - b)));
+    return best;
+  };
+  const isBg = new Uint8Array(n);
+  for (let p = 0; p < n; p++) isBg[p] = dist(p) <= TOL ? 1 : 0;
+
+  // Composantes connexes de fond : celles qui touchent le bord, ou les grands trous (ex. entre un bâton et le corps).
+  const clear = new Uint8Array(n), seen = new Uint8Array(n);
+  const stack = new Int32Array(n);
+  const minHole = n * 0.0008;
+  for (let s = 0; s < n; s++) {
+    if (!isBg[s] || seen[s]) continue;
+    let top = 0, size = 0, touches = false;
+    stack[top++] = s; seen[s] = 1;
+    const members = [];
+    while (top) {
+      const p = stack[--top];
+      members.push(p); size++;
+      const x = p % w, y = (p - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) touches = true;
+      if (x > 0 && isBg[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[top++] = p - 1; }
+      if (x < w - 1 && isBg[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[top++] = p + 1; }
+      if (y > 0 && isBg[p - w] && !seen[p - w]) { seen[p - w] = 1; stack[top++] = p - w; }
+      if (y < h - 1 && isBg[p + w] && !seen[p + w]) { seen[p + w] = 1; stack[top++] = p + w; }
+    }
+    if (touches || size >= minHole) for (const p of members) clear[p] = 1;
+  }
+
+  for (let p = 0; p < n; p++) {
+    if (clear[p]) { d[p * 4 + 3] = 0; continue; }
+    // Bord adouci : un pixel de contour proche du fond devient semi-transparent (pas de liseré blanc).
+    const x = p % w;
+    const nearClear = (x > 0 && clear[p - 1]) || (x < w - 1 && clear[p + 1]) || (p >= w && clear[p - w]) || (p < n - w && clear[p + w]);
+    if (nearClear) {
+      const a = Math.min(1, dist(p) / (TOL * 3));
+      d[p * 4 + 3] = Math.round(d[p * 4 + 3] * a);
+    }
+  }
+  return true;
+}
+
+/** Boîte des pixels visibles (fractions de l'image) : on s'affranchit des marges laissées par l'IA. */
+function measure(img) {
+  const S = 256;
+  const k = S / Math.max(img.width, img.height);
+  const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > 24) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return { x: 0, y: 0, w: 1, h: 1 };
+  return { x: x0 / w, y: y0 / h, w: (x1 - x0 + 1) / w, h: (y1 - y0 + 1) / h };
+}
+
+function load(url, onReady) {
+  const hit = cache.get(url);
+  if (hit !== undefined) return hit === 'loading' ? null : hit;
+  cache.set(url, 'loading');
+  const img = new Image();
+  img.onload = () => {
+    let sprite;
+    try {
+      const canvas = prepare(img);
+      sprite = { img: canvas, w: canvas.width, h: canvas.height, box: measure(canvas), sizes: new Map() };
+    } catch {
+      sprite = { img, w: img.naturalWidth, h: img.naturalHeight, box: { x: 0, y: 0, w: 1, h: 1 }, sizes: new Map() };
+    }
+    cache.set(url, sprite);
+    onReady();
+  };
+  img.onerror = () => cache.set(url, null);
+  img.src = url;
+  return null;
+}
+
+/**
+ * Version de l'image déjà réduite à `heightPx` pixels réels (arrondi à 4 px), mise en cache :
+ * le plateau se redessine en continu, on évite de refaire une réduction de qualité à chaque image.
+ */
+export function spriteAtHeight(sprite, heightPx) {
+  const hPx = Math.max(8, Math.round(heightPx / 4) * 4);
+  let c = sprite.sizes.get(hPx);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.height = hPx;
+    c.width = Math.max(1, Math.round((sprite.w * hPx) / sprite.h));
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sprite.img, 0, 0, c.width, c.height);
+    if (sprite.sizes.size >= 8) sprite.sizes.delete(sprite.sizes.keys().next().value);
+    sprite.sizes.set(hPx, c);
+  }
+  return c;
+}
+
+/**
+ * Orientation à l'écran : 'se' (bas-droite, +x), 'sw' (bas-gauche, +y), 'ne' (haut-droite, −y), 'nw' (haut-gauche, −x).
+ */
+export function dirFrom(dx, dy) {
+  if (!dx && !dy) return null;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'se' : 'nw';
+  return dy > 0 ? 'sw' : 'ne';
+}
+
+/** Un héros immobile regarde l'ennemi vivant le plus proche. */
+export function idleDir(hero, heroes) {
+  let best = null, bd = Infinity;
+  for (const o of heroes) {
+    if (!o.alive || !o.placed || o.team === hero.team) continue;
+    const d = Math.abs(o.x - hero.x) + Math.abs(o.y - hero.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return (best && dirFrom(best.x - hero.x, best.y - hero.y)) ?? (hero.team === 'A' ? 'se' : 'nw');
+}
+
+/**
+ * Image à dessiner pour ce héros dans cette direction : { img, box, flip } ou null (→ médaillon).
+ * Sans vue de dos, on garde la vue de face en conservant le côté gauche/droite.
+ */
+export function heroSprite(hero, dir, onReady) {
+  const front = urlFor(hero, 'se'), back = urlFor(hero, 'ne');
+  const wantBack = dir === 'ne' || dir === 'nw';
+  const flip = dir === 'sw' || dir === 'nw';
+  const url = wantBack ? (back ?? front) : (front ?? back);
+  if (!url) return null;
+  const s = load(url, onReady);
+  return s && { ...s, flip };
+}

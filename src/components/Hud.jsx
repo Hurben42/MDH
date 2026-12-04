@@ -3,7 +3,7 @@
  * Purement présentatifs : ils lisent l'état du moteur et remontent des intentions.
  */
 import { useState } from 'react';
-import { roleIcon, TEAM_LABEL } from '../ui/constants';
+import { roleIcon, TEAM_LABEL, CONDITION_STYLE } from '../ui/constants';
 import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, effStat } from '../engine/game';
 
 const XP_TIERS = [3, 6, 10];
@@ -118,10 +118,10 @@ export function HeroInfo({ hero, preview }) {
       <div className="hi-tags">
         {hero.conditions.map((c) => (
           <span key={c.nom} className="chip cond" title={CONDITIONS[c.nom]?.removable ? 'Supprimable pour 1 PE en fin de tour' : 'Ne peut pas être supprimée'}>
-            {c.nom}{c.turns ? ` (${c.turns})` : ''}
+            {CONDITION_STYLE[c.nom]?.icon} {c.nom}{c.turns ? ` (${c.turns})` : ''}
           </span>
         ))}
-        {hero.engagedWith.length > 0 && <span className="chip warn">Engagé au CàC</span>}
+        {hero.engagedWith.length > 0 && <span className="chip warn">⚔️ Engagé au CàC</span>}
         {hero.invisible && <span className="chip invis">Invisible</span>}
         {hero.mods.map((m, i) => (
           <span key={i} className={`chip ${m.v > 0 ? 'buff' : 'debuff'}`} title={`${m.src ?? ''} · ${UNTIL[m.until] ?? ''}`}>

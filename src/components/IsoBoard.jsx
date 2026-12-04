@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { roleIcon } from '../ui/constants';
+import { roleIcon, CONDITION_STYLE } from '../ui/constants';
+import { heroSprite, tileSprite, idleDir, dirFrom, spriteAtHeight } from './sprites';
 
 /**
  * Plateau isométrique (canvas).
@@ -42,7 +43,10 @@ function buildTerrain(map) {
   for (let x = 0; x < map.width; x++) {
     for (let y = 0; y < map.height; y++) {
       const n = (hash(x, y) + hash(x + 1, y) + hash(x, y + 1) + hash(x - 1, y) + hash(x, y - 1)) / 5;
-      cells.push({ x, y, dirt: n < 0.36, r: hash(x, y, 3) });
+      const dirt = n < 0.36, r = hash(x, y, 3);
+      // Tiles : bois nu par défaut, mousse en taches (cœur très moussu, bord en mousse moyenne), quelques touffes isolées.
+      const floor = n < 0.33 ? 'floor-2' : n < 0.43 || r > 0.84 ? 'floor-1' : 'floor-3';
+      cells.push({ x, y, dirt, r, floor, sprout: !dirt && hash(x, y, 5) > 0.86 });
     }
   }
   const kinds = ['rock', 'tree', 'crate'];
@@ -59,6 +63,8 @@ export default function IsoBoard({
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
+  const [, setSpritesLoaded] = useState(0);
+  const onSpriteReady = () => setSpritesLoaded((n) => n + 1);
   const terrain = useMemo(() => buildTerrain(map), [map]);
 
   useEffect(() => {
@@ -85,7 +91,7 @@ export default function IsoBoard({
       if (t < anim.path.length - 1) {
         const i = Math.max(0, Math.floor(t)), f = Math.max(0, t - i);
         const a = anim.path[i], b = anim.path[i + 1];
-        return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, moving: true };
+        return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, moving: true, dir: dirFrom(b.x - a.x, b.y - a.y) };
       }
     }
     return { x: h.x, y: h.y, moving: false };
@@ -153,11 +159,27 @@ export default function IsoBoard({
       faces(px, py, 0, thick, C.soilR, C.soilR);
     }
 
-    // --- 2. Sol, surbrillances, grille -------------------------------------
+    /** Image de décor : largeur visible `width` (bornée par `maxHeight`), centrée sur cx, calée par son haut ou sa base. */
+    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY }) => {
+      const { box, w: iw, h: ih } = sprite;
+      const s = Math.min(width / (box.w * iw), maxHeight / (box.h * ih));
+      const img = spriteAtHeight(sprite, ih * s * dpr);
+      const dy = topY !== undefined ? topY - box.y * ih * s : baseY - (box.y + box.h) * ih * s;
+      ctx.drawImage(img, cx - (box.x + box.w / 2) * iw * s, dy, iw * s, ih * s);
+    };
+
+    // --- 2. Sol (de l'arrière vers l'avant : l'épaisseur d'une tile passe sous ses voisines) ---
     for (const cell of terrain.cells) {
       const { x, y } = cell;
       const k = `${x},${y}`;
       const { px, py } = toScreen(x, y);
+      const floor = tileSprite(cell.floor, onSpriteReady);
+      if (floor) {
+        drawFit(floor, px, { width: tw * 1.01, topY: py - 0.5 });
+        const sprout = cell.sprout && !obstacleSet.has(k) && tileSprite('sprout', onSpriteReady);
+        if (sprout) drawFit(sprout, px + (cell.r - 0.5) * tw * 0.3, { width: tw * 0.3, baseY: py + th * (0.55 + (cell.r - 0.5) * 0.2) });
+        continue;
+      }
       const pal = cell.dirt ? C.dirt : C.grass;
       diamond(px, py);
       ctx.fillStyle = pal[(x + y) % 2];
@@ -178,7 +200,13 @@ export default function IsoBoard({
           ctx.beginPath(); ctx.ellipse(px + (cell.r - 0.8) * tw * 0.5, py + th * 0.6, 2.5, 1.5, 0, 0, Math.PI * 2); ctx.fill();
         }
       }
+    }
 
+    // --- 3. Surbrillances et grille, par-dessus tout le sol -------------------
+    for (const cell of terrain.cells) {
+      const { x, y } = cell;
+      const k = `${x},${y}`;
+      const { px, py } = toScreen(x, y);
       let overlay = null;
       if (zoneSet.has(k)) overlay = zoneTeam === 'B' ? C.zoneB : C.zoneA;
       const rc = rangeMap.get(k);
@@ -260,12 +288,21 @@ export default function IsoBoard({
       if (o.layer === 'obstacle') {
         ctx.save();
         if (hidesHero(o)) ctx.globalAlpha = 0.4;
-        drawObstacle(ctx, o, px, py, tw, th, diamond, faces);
+        const look = OBSTACLE_TILES[o.kind];
+        const sprite = look && tileSprite(look.tile, onSpriteReady);
+        if (sprite) {
+          // Base posée sur la case : pointe avant de l'emprise au coin bas du losange (réduit à `width`).
+          drawFit(sprite, px, {
+            width: tw * look.width, maxHeight: tw * (look.maxHeight ?? Infinity),
+            baseY: py + th / 2 + (th / 2) * (look.base ?? look.width),
+          });
+        } else drawObstacle(ctx, o, px, py, tw, th, diamond, faces);
         ctx.restore();
       } else {
         const hovered = hover && hover.x === o.h.x && hover.y === o.h.y;
+        const sprite = heroSprite(o.h, o.dir ?? idleDir(o.h, heroes), onSpriteReady);
         drawHero(ctx, o.h, px, py + th / 2, tw, {
-          active: o.h.id === activeHeroId, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now,
+          active: o.h.id === activeHeroId, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite,
         });
       }
     }
@@ -309,6 +346,11 @@ export default function IsoBoard({
     const living = heroes.filter((h) => h.alive && h.placed).sort((a, b) => b.x + b.y - (a.x + a.y));
     for (const h of living) {
       const { px, py } = toScreen(h.x, h.y);
+      if (heroSprite(h, 'se', onSpriteReady)) {
+        const feet = py + th / 2;
+        if (Math.abs(mx - px) < tw * 0.28 && my < feet + th * 0.15 && my > feet - tw * SPRITE_HEIGHT) return { x: h.x, y: h.y };
+        continue;
+      }
       const cy = py + th / 2 - tw * 0.3;
       if (Math.hypot(mx - px, my - cy) < tw * 0.27) return { x: h.x, y: h.y };
     }
@@ -353,6 +395,16 @@ export default function IsoBoard({
     </div>
   );
 }
+
+/**
+ * Images des obstacles (src/assets/tiles) : largeur visible et hauteur max en largeurs de case ;
+ * `base` = où tombe le bas de l'image, en demi-hauteurs de case sous le centre (défaut : = width, emprise d'un cube).
+ */
+const OBSTACLE_TILES = {
+  tree: { tile: 'plant', width: 1, maxHeight: 1.45, base: 0.55 },
+  crate: { tile: 'crate', width: 0.86 },
+  rock: { tile: 'rock', width: 0.95 },
+};
 
 function drawObstacle(ctx, o, px, py, tw, th, diamond, faces) {
   if (o.kind === 'tree') {
@@ -400,7 +452,14 @@ function drawObstacle(ctx, o, px, py, tw, th, diamond, faces) {
   ctx.stroke();
 }
 
-function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now }) {
+/**
+ * Taille maximale d'un personnage dessiné, en largeurs de case : l'image tient dans cette boîte.
+ * Un héros debout est limité par la hauteur, une pose large (accroupi, ailes…) par la largeur.
+ */
+const SPRITE_HEIGHT = 1.2;
+const SPRITE_WIDTH = 0.9;
+
+function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sprite }) {
   const r = tw * 0.25;
   const color = h.team === 'A' ? C.teamA : C.teamB;
   const bob = moving ? Math.abs(Math.sin(now / 70)) * r * 0.25 : 0;
@@ -422,26 +481,50 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now }) 
     ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.35, r * 0.66, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
-  // Corps : médaillon avec l'icône du rôle.
-  ctx.beginPath(); ctx.arc(cx, headY, r, 0, Math.PI * 2);
-  const g = ctx.createRadialGradient(cx - r * 0.35, headY - r * 0.4, r * 0.1, cx, headY, r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, color); g.addColorStop(1, shade(color));
-  ctx.fillStyle = g; ctx.fill();
-  ctx.lineWidth = active ? 3 : 2;
-  ctx.strokeStyle = active ? C.gold : target ? '#ffffff' : 'rgba(0,0,0,0.65)';
-  ctx.stroke();
-  ctx.font = `${Math.round(r * 1.05)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(roleIcon(h.role), cx, headY + r * 0.06);
-  if (h.isCaptain) {
+  const star = (x, y) => {
     ctx.font = `900 ${Math.round(r * 0.75)}px system-ui`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = '#000';
-    ctx.strokeText('★', cx + r * 0.85, headY - r * 0.8);
-    ctx.fillStyle = C.gold; ctx.fillText('★', cx + r * 0.85, headY - r * 0.8);
+    ctx.strokeText('★', x, y);
+    ctx.fillStyle = C.gold; ctx.fillText('★', x, y);
+  };
+
+  let bodyTop;
+  if (sprite) {
+    // Corps : image du héros, pieds posés au centre de la case, hauteur visible normalisée.
+    if (target) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.25, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    const { box, flip, w: iw, h: ih } = sprite;
+    const k = Math.min((tw * SPRITE_HEIGHT) / (box.h * ih), (tw * SPRITE_WIDTH) / (box.w * iw));
+    const img = spriteAtHeight(sprite, ih * k * (window.devicePixelRatio || 1));
+    const feetY = cy + r * 0.12 - bob;
+    ctx.save();
+    ctx.translate(cx, 0);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -(box.x + box.w / 2) * iw * k, feetY - (box.y + box.h) * ih * k, iw * k, ih * k);
+    ctx.restore();
+    bodyTop = feetY - box.h * ih * k;
+  } else {
+    // Corps : médaillon avec l'icône du rôle.
+    ctx.beginPath(); ctx.arc(cx, headY, r, 0, Math.PI * 2);
+    const g = ctx.createRadialGradient(cx - r * 0.35, headY - r * 0.4, r * 0.1, cx, headY, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, color); g.addColorStop(1, shade(color));
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = active ? 3 : 2;
+    ctx.strokeStyle = active ? C.gold : target ? '#ffffff' : 'rgba(0,0,0,0.65)';
+    ctx.stroke();
+    ctx.font = `${Math.round(r * 1.05)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(roleIcon(h.role), cx, headY + r * 0.06);
+    if (h.isCaptain) star(cx + r * 0.85, headY - r * 0.8);
+    bodyTop = headY - r;
   }
 
   // Barres PV / armure.
-  const bw = r * 2.3, bh = Math.max(4, r * 0.24), bx = cx - bw / 2, by = headY - r - bh * 2.8;
+  const bw = r * 2.3, bh = Math.max(4, r * 0.24), bx = cx - bw / 2, by = bodyTop - bh * 2.8;
+  if (sprite && h.isCaptain) star(bx - r * 0.45, by + bh / 2);
   ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
   const pct = h.pv / h.stats.PV;
   ctx.fillStyle = pct > 0.5 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';
@@ -451,16 +534,51 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now }) 
     ctx.fillStyle = '#93c5fd'; ctx.fillRect(bx, by + bh + 2, bw * (h.arm / h.stats.ARM), bh * 0.6);
   }
 
+  // Pastilles d'état au-dessus des barres.
+  const badges = statusBadges(h);
+  const bs = Math.max(16, Math.round(r * 0.75));
+  let top = by - 1;
+  if (badges.length) {
+    const rowY = by - bs / 2 - 4;
+    const startX = cx - ((badges.length - 1) * (bs + 2)) / 2;
+    ctx.globalAlpha = 1; // lisibles même sur un héros invisible ou déjà activé
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    badges.forEach((b, i) => {
+      const bx2 = startX + i * (bs + 2);
+      ctx.beginPath(); ctx.arc(bx2, rowY, bs / 2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(10,12,16,0.9)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = b.color; ctx.stroke();
+      if (b.glyph) {
+        ctx.font = `900 ${Math.round(bs * 0.7)}px system-ui, sans-serif`;
+        ctx.fillStyle = b.color; ctx.fillText(b.glyph, bx2, rowY + 1);
+      } else {
+        ctx.font = `${Math.round(bs * 0.7)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+        ctx.fillText(b.icon, bx2, rowY + 1);
+      }
+    });
+    top = rowY - bs / 2;
+  }
+
   // Nom au-dessus du héros actif ou survolé.
   if (active || hovered) {
     ctx.font = `700 ${Math.max(11, Math.round(r * 0.6))}px system-ui, sans-serif`;
-    const label = h.nom, lw = ctx.measureText(label).width + 10, ly = by - bh - 6;
+    const label = h.nom, lw = ctx.measureText(label).width + 10, ly = top - 11;
     ctx.fillStyle = 'rgba(10,12,16,0.85)';
     ctx.fillRect(cx - lw / 2, ly - 8, lw, 16);
     ctx.fillStyle = active ? C.gold : '#fff';
     ctx.fillText(label, cx, ly);
   }
   ctx.restore();
+}
+
+/** Pastilles affichées sur le plateau : conditions, engagement, bonus et malus. */
+function statusBadges(h) {
+  const out = h.conditions.map((c) => ({ ...(CONDITION_STYLE[c.nom] ?? { icon: '●', color: '#e5e7eb' }) }));
+  if (h.invisible) out.push({ icon: '👻', color: '#e5e7eb' });
+  if (h.engagedWith.length) out.push({ icon: '⚔️', color: '#fbbf24' });
+  if (h.mods.some((m) => m.v > 0) || h.nextAttack) out.push({ glyph: '▲', color: '#4ade80' });
+  if (h.mods.some((m) => m.v < 0)) out.push({ glyph: '▼', color: '#f87171' });
+  return out;
 }
 
 function shade(hex) {
