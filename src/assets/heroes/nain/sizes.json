@@ -1,0 +1,14 @@
+{
+  "baldur-se": {
+    "h": 518,
+    "sheet": "nains.png"
+  },
+  "faria-se": {
+    "h": 586,
+    "sheet": "nains.png"
+  },
+  "thorak-se": {
+    "h": 661,
+    "sheet": "nains.png"
+  }
+}

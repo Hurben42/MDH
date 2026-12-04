@@ -69,9 +69,105 @@ un héros sans image garde son médaillon.
 
 C'est ce bloc qui garantit que les 24 héros ont l'air de sortir du même jeu. Ne le modifie qu'une fois pour tous.
 
-### Style validé (d'après le rendu de Sukel) — à utiliser
+### Style v4 « low-poly vectoriel » — planche de faction (choisi le 2026-12-04) — À UTILISER
 
-Joins l'image de Sukel (`src/assets/heroes/scribs/sukel-se.webp`) comme **référence de style** quand l'outil le permet.
+Aplats vectoriels taillés en facettes, **aucun contour**, 2 à 3 tons par matière, proportions trapues et exagérées.
+**Une image = toute la faction** (3 héros côte à côte), puis découpe automatique :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/heroes/<faction> <héros1>-se <héros2>-se <héros3>-se
+```
+
+(les héros sont lus de gauche à droite ; supprimer les anciennes images `.webp` du même héros pour éviter les doublons).
+
+Tailles en jeu : le script écrit `sizes.json` (hauteur de chaque héros sur sa planche) ; les héros d'une même planche
+gardent leurs proportions, le plus grand fait la taille de base. Échelle par faction (`FACTION_SCALE` : Dévian ×1,25,
+Nains ×0,8) et correction par héros (`HERO_SCALE`) dans `src/components/sprites.js`.
+
+Gabarit — remplacer `[FACTION]`, `[FACTION LOOK]` et les trois `[CHARACTER …]` :
+
+```text
+Character lineup sheet for a fantasy tactics video game: exactly three full-body characters of the [FACTION] faction,
+standing side by side in a single row, evenly spaced with wide empty gaps between them so that nothing touches or overlaps,
+same scale and same ground line, each character entirely visible from head to feet, nothing cropped,
+every character in a 3/4 view seen from slightly above, body and face turned toward the bottom-right of the image.
+
+Art style, to follow exactly: flat 2D vector illustration in a low-poly faceted style, every form built from large angular
+polygonal facets like geometric papercraft; no outlines at all, no line art, shapes defined only by color;
+each material painted with only 2 or 3 flat tones (a light facet, a mid tone, a darker shadow facet) separated by hard straight edges;
+no gradients, no texture, no noise, no painterly brushwork, no glow halos;
+soft light from the upper left, planes facing left are lighter;
+exaggerated chunky cartoon proportions: massive upper body, big hands and forearms, short sturdy legs, small heads sunk into the shoulders,
+simple bold readable silhouettes with few large shapes; hair, fur and feathers drawn as jagged triangular shards,
+spots, scales and blood as small scattered triangular chips; eyes as tiny bright dots;
+muted slightly desaturated palette with warm earthy tones, plus one small saturated accent per character.
+
+[FACTION LOOK]
+
+From left to right:
+1) [CHARACTER 1]
+2) [CHARACTER 2]
+3) [CHARACTER 3]
+
+Isolated on a fully transparent background (PNG with alpha channel): no background color, no floor, no ground line drawn,
+no cast shadow, no contact shadow, no scenery, no text, no labels, no names, no signature, no watermark, no frame.
+```
+
+Si l'outil ne sait pas produire de vraie transparence, remplacer le dernier paragraphe par
+`on a plain flat solid magenta (#FF00FF) background, no floor, no cast shadow, no text, no watermark` :
+sans contours, un élément blanc (os, yeux) collé à un fond blanc serait effacé au détourage ; le magenta, absent des personnages, se retire proprement.
+
+#### Exemple rempli : Scribs
+
+```text
+[FACTION] = Scribs
+[FACTION LOOK] = Faction look (Scribs, voodoo tribe): grey-green skin, gaunt but long-armed hunched bodies with oversized clawed hands; faces hidden behind carved bone-colored bird-skull masks with beaks and tiny glowing yellow eyes; manes of black jagged feathers; tattered charcoal and faded burgundy loincloths, round bone medallion belts; black ink drips and pale green poison as the saturated accents.
+[CHARACTER 1] = Sukel, the captain shaman, tallest of the three, the biggest crown of black feathers and small bones, holding a tall crooked wooden staff topped with a big black quill burning with pale green flame.
+[CHARACTER 2] = Kujom, the archer, lean, a crude bone-and-wood bow in hand, a quiver of black-feathered arrows, a ragged grey hawk perched on his shoulder.
+[CHARACTER 3] = Koav, the hunter, small and crouched ready to pounce, one clawed hand throwing a splash of pale green poison, a black snake coiled around the other arm, a curved bone dagger at the hip.
+```
+
+#### Exemple rempli : Dévian
+
+```text
+[FACTION] = Devian
+[FACTION LOOK] = Faction look (Devian, frozen north): towering massive giants, the bulkiest of all factions, enormous shoulders and fists, short thick legs; huge mantles of dark charcoal fur drawn as big jagged shards; slate-grey stone-like skin and worn iron plates with a few dull copper rivets; faces hidden behind faceless iron helms, cracked stone masks or a band of dark blue war paint; tiny glowing icy cyan eyes; pale blue ice shards and a little white snow on shoulders and weapons; icy cyan runes as the saturated accents.
+[CHARACTER 1] = Hönur, the captain and standard-bearer, the biggest of the three, a faceless iron helm with a glowing cyan slit and a crown of iron spikes, heavy iron plates on the arms covered in ice shards, planting a tall wooden pole topped with a spearhead that carries a tattered dark slate banner with a glowing cyan rune.
+[CHARACTER 2] = Virgil, the warrior, hunched and ready to leap, a cracked iron mask with a red diagonal scar and two cyan eye dots, bandaged forearms, holding with both hands a huge stone war hammer crusted with ice shards and marked with a glowing cyan rune.
+[CHARACTER 3] = Frigg, the frost seeress, a tall strong woman, long pale blond braids, a dark blue war-paint band across her glowing cyan eyes, mouth open in a chant with a puff of cold breath, fur mantle over a grey chainmail tunic, a tall wooden staff topped with a bird skull and icicles, her other hand raised releasing small floating cyan runes.
+```
+
+#### Exemple rempli : Nains
+
+```text
+[FACTION] = Dwarves
+[FACTION LOOK] = Faction look (Dwarves, mountain clans): short and extremely wide, about three heads tall, much smaller than the other factions but built like boulders, enormous forearms and fists, tiny stubby legs; faces visible with big noses, bushy eyebrows and huge beards or thick braids drawn as chunky triangular shards; warm tan skin, rusty orange or ash-brown hair, steel-grey riveted iron pauldrons and spiked bracers, dark brown leather, a touch of teal cloth; oversized weapons almost as big as their owners; glowing teal runes as the saturated accents.
+[CHARACTER 1] = Faria, the captain, a stout broad-shouldered dwarf woman with no beard, stern frowning face, platinum-blond hair in thick braids, a big brown bear pelt worn as a cloak with the bear's head over her shoulder like a hood, bulky ivory-white plate armor with dull gold trim and a round gold medallion on the belt, one fist resting on a massive square stone warhammer with a glowing teal rune at its center, the other hand holding a short golden clan sceptre.
+[CHARACTER 2] = Baldur, the gunner, round and stocky, long braided ash-brown beard, round iron helmet with brass goggles pushed up, holding a short wide-mouthed hand cannon with a puff of grey smoke at the muzzle and teal runes on the barrel, a bandolier of round black powder bombs with small orange sparking fuses across his chest.
+[CHARACTER 3] = Thorak, the berserker, the widest of the three, bare muscular chest with scars, bald head with a spiky crest and a huge braided rusty orange beard tied with iron rings, grim squinting glare, spiked iron bracers, carrying over his shoulder a gigantic double-bladed cleaver axe taller than himself, teal loincloth under a heavy leather belt.
+```
+
+### Style v3 « croquis dark fantasy » (remplacé par le v4)
+
+Trait encré à la main, couleurs plates et ternes, yeux et magie lumineux.
+Le style est **décrit** (pas de nom d'artiste dans le prompt) ; dès que tu as un premier héros réussi dans ce style,
+joins-le comme référence de style pour tous les suivants **de sa faction**.
+
+Un prompt = **style commun** + **apparence de la faction** (palette, morphologie, visages ; voir section 3) + **ligne du héros**.
+
+```text
+2D dark fantasy character concept art, single full-body character standing, 3/4 view seen from slightly above,
+body turned toward the bottom-right of the image.
+Hand-drawn look: loose confident black ink linework with varying line weight, slightly sketchy rough strokes,
+sharp jagged angular shapes, torn and tattered edges.
+Flat muted desaturated colors, simple cel shading with one flat darker shadow tone, almost no gradients,
+no painterly rendering, no shine. A few glowing magical accents (eyes, runes, spells) are the brightest spots of the image.
+Strong readable silhouette, centered, entire body visible from head to feet, nothing cropped,
+plain pure white background, no ground, no floor, no cast shadow, no scenery,
+no text, no signature, no watermark, no logo, no frame.
+```
+
+### Style v2 (d'après le premier rendu de Sukel), remplacé par le v3
 
 ```text
 Fantasy tactics game character art, single full-body character standing, 3/4 view seen from slightly above,
@@ -109,8 +205,22 @@ text, watermark, logo, frame, border, front view, side view, top-down view, phot
 Gabarit : **[bloc de style commun]** + `Character: <description du héros>`.
 Le capitaine de chaque faction (★) porte une tenue plus ornée : c'est déjà dans sa description.
 
-### Scribs — encre, peinture et harcèlement à distance
-Accents : violet lavande `#a78bfa`, encre noire, taches de peinture.
+### Scribs — style v3 : sorciers vaudous masqués, encre et poison
+Identité : **masque vaudou en bois en forme de crâne d'oiseau à bec**, yeux ronds lumineux jaunes, **crinière de grandes
+plumes noires déchiquetées**, peau gris-vert, pagne sombre, ceinture à médaillon rond, jambières de plumes noires.
+Magie : **flammes fantomatiques vert pâle** et **encre noire** qui coule.
+
+Apparence de faction (à coller entre le style commun et la ligne du héros) :
+`Faction look (Scribs, voodoo tribe): palette of ash grey, sage green, olive, dusty bone, faded burgundy and charcoal black; gaunt lanky creature-like anatomy with long thin limbs, slightly hunched posture, oversized clawed hands and long clawed feet; faces hidden behind carved masks.`
+
+- **Sukel ★** (Mage, capitaine)
+  `Character: Sukel, captain shaman of the Scribs, a tall lanky voodoo witch doctor, grey-green skin, wearing a large carved wooden bird-skull mask with a long hooked beak and two round glowing yellow eyes, an imposing crown of huge jagged black feathers mixed with small bones and hanging fetishes (the most ornate headdress of his tribe), bare wiry torso with black tribal ink markings, tattered charcoal loincloth, leather belt with a big round carved medallion, feather-wrapped shins, holding a tall gnarled staff topped with a giant black quill dripping black ink and burning with pale green ghostly flames, scraps of scribbled parchment tied to the staff.`
+- **Kujom** (Archer)
+  `Character: Kujom, archer of the Scribs, lean and wiry, grey-green skin, wearing a narrow carved wooden bird-skull mask with a short sharp beak and two round glowing yellow eyes, a spiky crest of black feathers, bare torso with black ink markings, cloth arm wraps, dark tattered loincloth, belt with a round medallion, black feather leg wraps, holding a crude bow made of bent bone and dark wood, a quiver of arrows fletched with black feathers dripping black ink, a gaunt ragged hawk with glowing green eyes perched on his shoulder.`
+- **Koav** (Chasseur)
+  `Character: Koav, hunter of the Scribs, small wiry and sneaky, crouched ready-to-pounce stance, grey-green skin, wearing a carved wooden bird-skull mask with a jagged fanged beak and two round glowing yellow eyes, a wild mane of black feathers, bare torso with black ink markings, dark tattered loincloth, belt hung with small gourds and glass vials of glowing green poison, one clawed hand raised throwing a splash of black ink and green poison, a thin black viper with glowing green eyes coiled around the other arm, curved bone dagger at the hip, black feather leg wraps.`
+
+#### Anciennes descriptions Scribs (style v2)
 
 - **Sukel ★** (Mage, capitaine)
   `Character: Sukel, captain ink mage of the Scribs, slender scholar in long layered robes stained with ink and paint splashes, lavender and black palette, holding a giant quill-staff dripping dark ink, floating scroll pages around him, ornate captain collar and sash, mysterious hooded face.`
@@ -129,8 +239,22 @@ Accents : rouge sang sombre `#dc2626` (en accent seulement), os, cuir, tatouages
 - **Marama** (Assassin)
   `Character: Marama, Nalga female assassin, lithe, dark hooded leather outfit with bone ornaments, clawed gauntlets with long sharp claws, crouched stealthy pose, half of the body fading into shadow smoke, glowing eyes.`
 
-### Nain — robustes, CàC et moyenne distance
-Accents : bronze `#a16207`, acier, fourrure.
+### Nain — style v3 : clans des montagnes, armes démesurées et runes
+Identité : **trapus et massifs** (environ quatre têtes de haut), épaules très larges, avant-bras et mains énormes,
+**visages visibles**, barbes fournies et tresses, **armes démesurées**, épaulières de fer rivetées, brassards cloutés,
+**runes turquoise lumineuses** comme seule magie. Faria : peau d'ours avec la tête en capuche (référence 3).
+
+Apparence de faction (à coller entre le style commun et la ligne du héros) :
+`Faction look (Dwarves, mountain clans): short stocky squat proportions about four heads tall, very broad shoulders, huge forearms and hands, short sturdy legs; faces visible, with big bushy beards or thick braids; palette of steel grey, slate, worn iron, dark leather, warm tan skin, rusty orange or ash-brown hair and a touch of teal cloth; heavy riveted iron pauldrons and spiked bracers; oversized weapons; glowing teal runes are the only magical light.`
+
+- **Faria ★** (Guerrière, capitaine) — femme
+  `Character: Faria, captain of the dwarves, a stout broad-shouldered dwarf woman, no beard, stern frowning face, platinum-blond hair pulled back into thick braids, wearing a huge brown bear pelt as a cloak with the bear's head draped over her shoulder like a hood (mark of the captain), bulky ivory-white plate armor with dull gold trim and a round gold face-medallion on the belt, one gauntlet resting on a massive square stone-and-steel warhammer whose head has a glowing teal rune core, the other hand holding a short golden clan sceptre with a small teal gem, fur at the waist, heavy armored boots.`
+- **Baldur** (Archer, tireur)
+  `Character: Baldur, gunner of the dwarves, stocky and round, long braided ash-brown beard, round riveted iron helmet with brass goggles pushed up, heavy riveted iron pauldrons, holding a short wide-mouthed hand cannon blunderbuss with a smoking barrel and teal runes engraved on it, a bandolier of round black powder bombs with lit sparkling fuses across the chest, small puffs of grey smoke around the gun, leather apron, chunky armored boots.`
+- **Thorak** (Guerrier)
+  `Character: Thorak, berserker of the dwarves, extremely broad and muscular, bare chest with old scars, bald head with a spiky crest of rusty orange hair and a huge rusty orange beard tied with iron rings, grim squinting glare, spiked iron bracers and a spiked shoulder strap, carrying over his shoulder a gigantic long-hafted double-bladed cleaver axe taller than himself, teal loincloth under a heavy leather belt with iron plates, wrapped dark trousers and bare stubby feet.`
+
+#### Anciennes descriptions Nains (avant le style v3)
 
 - **Faria ★** (Guerrier, capitaine)
   `Character: Faria, captain dwarf warrior, stocky female dwarf with braided red hair, ornate bronze and steel plate armor, war hammer and round shield with runes, fur cape, proud captain helmet.`
@@ -179,14 +303,28 @@ Accents : orange `#f97316`, écailles, braises.
 - **Brakkar** (Guerrier)
   `Character: Brakkar, dragonkin warrior, massive, thick orange scales, enamelled shield and heavy curved sword, smoke rising from the nostrils, glowing ember cracks on the armor.`
 
-### Dévian — sacrifice de PV et entrave glaciale
-Accents : violet `#8b5cf6`, glace, givre.
+### Dévian — style v3 : colosses du grand Nord, givre et fourrure
+Identité : **colosses massifs**, épaules énormes sous des **manteaux de fourrure sombre hirsute**, armures de **fer et de pierre
+gris ardoise**, visages cachés par des **heaumes sans visage, masques de pierre ou peinture de guerre bleue**,
+**yeux cyan glacé lumineux**. Petits rivets ambre ternes. Magie : givre et runes cyan.
+
+Apparence de faction (à coller entre le style commun et la ligne du héros) :
+`Faction look (Devian, frozen north): cold palette of slate blue-grey, charcoal, dark shaggy fur, faded brown leather and worn iron, with a few small dull amber metal studs; icy cyan glow for eyes and magic; massive heavy-set builds with broad shoulders, thick limbs and huge fur mantles, grounded stance; faces hidden behind iron helms, stone masks or blue war paint; a few frost crystals and cold breath.`
+
+- **Hönur ★** (Tank, capitaine)
+  `Character: Hönur, captain and standard-bearer of the Devian, a towering frost giant warlord, the biggest of his clan, enormous mantle of dark shaggy fur over slate-grey stone-and-iron plate armor, huge armored gauntlets, a faceless rounded iron helm with a single vertical slit glowing icy cyan and a crown of short jagged iron spikes (captain), frost crystals growing on the armor edges, one hand planting a tall pole bearing a tattered dark slate banner with a pale glowing rune, wide leather belt with dull amber studs, fur-wrapped legs.`
+- **Virgil** (Guerrier)
+  `Character: Virgil, warrior of the Devian, a hulking brute with stone-grey skin like cracked rock, thick shaggy fur mantle, a cracked iron mask with two glowing icy cyan eyes and a deep diagonal scar slashed across the mask, bandaged forearms and leather bracers, carrying a massive stone-headed war hammer on a long haft, knees bent as if about to leap, torn dark loincloth over heavy leather trousers, fur-wrapped boots.`
+- **Frigg** (Mage) — femme
+  `Character: Frigg, frost seeress of the Devian, a tall strong woman, long pale blond hair in heavy braids, a band of dark blue war paint across her eyes like a mask, glowing icy cyan eyes, heavy fur mantle over a dark leather and chainmail tunic, layered tattered skirts and fur boots, holding a tall staff topped with a frozen raven skull and hanging bone charms, her other hand raised releasing small floating glowing cyan runes, mouth open in a haunting chant, cold breath.`
+
+#### Anciennes descriptions Dévian (avant le style v3)
 
 - **Hönur ★** (Tank, capitaine)
   `Character: Hönur, captain frost tank of the Devian, towering armored figure in frosted dark violet plate armor, carrying a tattered war banner on a pole, icy mist around the feet, horned captain helm with frost crystals.`
 - **Virgil** (Guerrier)
   `Character: Virgil, Devian warrior, scarred face, dark violet and steel armor covered with frost, large jagged sword, ice wall shards on the shoulder guards, calm deadly stance.`
-- **Frigg** (Mage)
+- **Frigg** (Mage, femme)
   `Character: Frigg, Devian frost witch, pale skin, long dark violet robes edged with ice, holding a staff topped with a frozen skull, singing pose with ghostly musical runes, cold blue breath.`
 
 ---

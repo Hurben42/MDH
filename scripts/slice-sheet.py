@@ -5,8 +5,12 @@ Découpe une planche d'éléments générée par IA (fond uni ou faux damier) en
     python3 scripts/slice-sheet.py <planche> <dossier_sortie> nom1 nom2 ...
 
 Les éléments sont lus ligne par ligne, de gauche à droite, et nommés dans cet ordre.
+Avec un seul nom, toute l'image est un seul élément (personnage seul avec ses éclaboussures détachées).
+Le fond peut être blanc, gris, un faux damier ou une couleur unie (magenta conseillé) : la couleur du fond
+est retirée des pixels de contour pour éviter les liserés.
 Dépendances : Python 3 (bibliothèque standard) + `sips` (macOS) pour lire webp/png/jpg.
 """
+import json
 import os
 import struct
 import subprocess
@@ -16,6 +20,7 @@ import zlib
 from collections import Counter
 
 TOL = 22          # écart max (par canal) avec une couleur de fond
+TOL_VIVID = 70    # idem quand le fond est une couleur vive (magenta…)
 MIN_HOLE = 0.0008  # trou de fond enclavé à retirer, en fraction de l'image
 MIN_PART = 0.0004  # morceau minimal conservé, en fraction de l'image
 MERGE_GAP = 12     # deux morceaux plus proches que ça (px) forment un seul élément
@@ -100,22 +105,85 @@ def main():
         i = p * 4
         return min(max(abs(px[i] - r), abs(px[i + 1] - g), abs(px[i + 2] - b)) for r, g, b in refs)
 
-    is_bg = bytearray(1 if px[p * 4 + 3] < 10 or dist(p) <= TOL else 0 for p in range(n))
+    # Fond coloré (magenta…) : sa couleur n'existe pas dans les personnages, on peut être plus large
+    # (mélanges rosés autour des runes, des éclats fins) et retirer même les petites poches enfermées.
+    vivid = all(max(c) - min(c) > 80 for c in refs)
+    tol = TOL_VIVID if vivid else TOL
+    is_bg = bytearray(1 if px[p * 4 + 3] < 10 or dist(p) <= tol else 0 for p in range(n))
 
     # 2. Fond relié au bord + grands trous enclavés → transparent.
+    min_hole = 6 if vivid else n * MIN_HOLE
     clear = bytearray(n)
     for comp in components(is_bg, w, h):
         touches = any(p % w in (0, w - 1) or p // w in (0, h - 1) for p in comp)
-        if touches or len(comp) >= n * MIN_HOLE:
+        if touches or len(comp) >= min_hole:
             for p in comp:
                 clear[p] = 1
     for p in range(n):
         if clear[p]:
             px[p * 4 + 3] = 0
+
+    # Bords : les pixels de contour mélangent personnage et fond (liseré blanc, rose sur fond magenta…).
+    # On estime leur opacité par rapport à un pixel intérieur voisin, puis on retire la couleur du fond.
+    band = bytearray(n)
+    reach = range(-3, 4) if vivid else range(-2, 3)
+    for p in range(n):
+        if clear[p]:
             continue
-        x = p % w
-        if (x > 0 and clear[p - 1]) or (x < w - 1 and clear[p + 1]) or (p >= w and clear[p - w]) or (p < n - w and clear[p + w]):
-            px[p * 4 + 3] = round(px[p * 4 + 3] * min(1, dist(p) / (TOL * 3)))
+        x, y = p % w, p // w
+        for dy in reach:
+            for dx in reach:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and clear[ny * w + nx]:
+                    band[p] = 1
+                    break
+            if band[p]:
+                break
+
+    def nearest_ref(p):
+        i = p * 4
+        return min(refs, key=lambda c: max(abs(px[i] - c[0]), abs(px[i + 1] - c[1]), abs(px[i + 2] - c[2])))
+
+    fixes = []
+    for p in range(n):
+        if not band[p]:
+            continue
+        x, y = p % w, p // w
+        bg = nearest_ref(p)
+        # Couleur « pure » de référence : le pixel voisin le plus éloigné du fond (intérieur de préférence ;
+        # sur un éclat très fin, un pixel de bord fait l'affaire).
+        inner, best = None, -1
+        for dy in (-4, -3, -2, -1, 0, 1, 2, 3, 4):
+            for dx in (-4, -3, -2, -1, 0, 1, 2, 3, 4):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h:
+                    q = ny * w + nx
+                    if not clear[q] and (vivid or not band[q]):
+                        j = q * 4
+                        d = max(abs(px[j] - bg[0]), abs(px[j + 1] - bg[1]), abs(px[j + 2] - bg[2]))
+                        if d > best:
+                            best, inner = d, q
+        i = p * 4
+        c = (px[i], px[i + 1], px[i + 2])
+        if inner is None:
+            a = min(1, dist(p) / (TOL * 3))
+            fixes.append((p, c, a))
+            continue
+        j = inner * 4
+        f = (px[j], px[j + 1], px[j + 2])
+        fb = [f[k] - bg[k] for k in range(3)]
+        norm = sum(v * v for v in fb) or 1
+        a = max(0.0, min(1.0, sum((c[k] - bg[k]) * fb[k] for k in range(3)) / norm))
+        if a > 0.04:
+            c = tuple(max(0, min(255, round(bg[k] + (c[k] - bg[k]) / a))) for k in range(3))
+        fixes.append((p, c, a))
+    for p, c, a in fixes:
+        i = p * 4
+        if a < 0.08:
+            px[i + 3] = 0
+        else:
+            px[i], px[i + 1], px[i + 2] = c
+            px[i + 3] = round(px[i + 3] * a)
 
     # 3. Morceaux visibles, regroupés quand ils sont proches (feuilles détachées, mousse…).
     solid = bytearray(1 if px[p * 4 + 3] > 24 else 0 for p in range(n))
@@ -124,7 +192,7 @@ def main():
         if len(comp) < n * MIN_PART * 0.05:
             continue
         xs = [p % w for p in comp]; ys = [p // w for p in comp]
-        boxes.append([min(xs), min(ys), max(xs), max(ys), len(comp)])
+        boxes.append([min(xs), min(ys), max(xs), max(ys), len(comp), max(ys) - min(ys) + 1])
     merged = True
     while merged:
         merged = False
@@ -132,12 +200,23 @@ def main():
             for j in range(i + 1, len(boxes)):
                 a, b = boxes[i], boxes[j]
                 if a[0] - MERGE_GAP <= b[2] and b[0] - MERGE_GAP <= a[2] and a[1] - MERGE_GAP <= b[3] and b[1] - MERGE_GAP <= a[3]:
-                    boxes[i] = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), a[4] + b[4]]
+                    boxes[i] = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), a[4] + b[4],
+                                max(a[3], b[3]) - min(a[1], b[1]) + 1]
                     del boxes[j]
                     merged = True
                     break
             if merged:
                 break
+    # Plus de morceaux que de noms (runes flottantes, gouttes…) : les plus gros sont les éléments,
+    # chaque petit morceau rejoint l'élément le plus proche horizontalement.
+    if len(boxes) > len(names) >= 1:
+        boxes.sort(key=lambda b: -b[4])
+        anchors, extra = boxes[:len(names)], boxes[len(names):]
+        for e in extra:
+            ex = (e[0] + e[2]) / 2
+            a = min(anchors, key=lambda a: 0 if a[0] <= ex <= a[2] else min(abs(ex - a[0]), abs(ex - a[2])))
+            a[0], a[1], a[2], a[3], a[4] = min(a[0], e[0]), min(a[1], e[1]), max(a[2], e[2]), max(a[3], e[3]), a[4] + e[4]
+        boxes = anchors
     boxes = [b for b in boxes if b[4] >= n * MIN_PART]
 
     # 4. Ordre de lecture : lignes (centres verticaux proches), puis gauche → droite.
@@ -150,10 +229,18 @@ def main():
         else:
             rows.append([cy, [b]])
     ordered = [b for _, r in rows for b in sorted(r, key=lambda b: b[0])]
+    if len(names) == 1 and ordered:
+        # Image d'un seul personnage : tous les morceaux (éclaboussures, gouttes…) lui appartiennent.
+        ordered = [[min(b[0] for b in ordered), min(b[1] for b in ordered),
+                    max(b[2] for b in ordered), max(b[3] for b in ordered), sum(b[4] for b in ordered),
+                    max(b[5] for b in ordered)]]
 
     print(f'{len(ordered)} élément(s) trouvé(s) pour {len(names)} nom(s)')
     os.makedirs(out_dir, exist_ok=True)
-    for name, (x0, y0, x1, y1, _) in zip(names, ordered):
+    sizes_path = os.path.join(out_dir, 'sizes.json')
+    sizes = json.load(open(sizes_path)) if os.path.exists(sizes_path) else {}
+    sheet = os.path.basename(src)
+    for name, (x0, y0, x1, y1, _, core) in zip(names, ordered):
         x0, y0 = max(0, x0 - 2), max(0, y0 - 2)
         x1, y1 = min(w - 1, x1 + 2), min(h - 1, y1 + 2)
         cw, ch = x1 - x0 + 1, y1 - y0 + 1
@@ -163,6 +250,12 @@ def main():
         path = os.path.join(out_dir, f'{name}.png')
         write_png(path, cw, ch, crop)
         print(f'  {name}.png  {cw}×{ch}  (x={x0}, y={y0})')
+        sizes[name] = {'sheet': sheet, 'h': core}
+    # Hauteur de chaque personnage sur sa planche (hors runes / gouttes détachées) : le jeu garde
+    # les proportions entre héros d'une même planche.
+    with open(sizes_path, 'w') as f:
+        json.dump(sizes, f, indent=2, ensure_ascii=False, sort_keys=True)
+        f.write('\n')
 
 
 if __name__ == '__main__':

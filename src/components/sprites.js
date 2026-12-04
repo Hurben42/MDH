@@ -30,6 +30,31 @@ export const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
 
 export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction)}/${slug(hero.nom)}-${view}.png`;
 
+/**
+ * Taille des héros à l'écran, en multiple de la taille de base.
+ * - Faction : les colosses plus grands, les petits peuples plus petits.
+ * - Héros : correction ponctuelle (pose accroupie…) pour les images faites une par une.
+ */
+const FACTION_SCALE = { devian: 1.25, nain: 0.8 };
+const HERO_SCALE = { 'scribs/koav': 0.8 };
+
+// Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
+const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: true, import: 'default' });
+
+/**
+ * Échelle et, si le héros vient d'une planche, la hauteur du plus grand héros de cette planche (pixels source) :
+ * tous les héros d'une même planche partagent alors la même échelle et gardent leurs proportions.
+ */
+export function heroSize(hero) {
+  const f = slug(hero.faction), n = slug(hero.nom);
+  const scale = (FACTION_SCALE[f] ?? 1) * (HERO_SCALE[`${f}/${n}`] ?? 1);
+  const sizes = SIZE_FILES[`../assets/heroes/${f}/sizes.json`] ?? {};
+  const me = sizes[`${n}-se`];
+  if (!me) return { scale, sheetH: null };
+  const sheetH = Math.max(...Object.values(sizes).filter((s) => s.sheet === me.sheet).map((s) => s.h));
+  return { scale, sheetH };
+}
+
 const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${view}`];
 
 // url → { img, box } une fois chargée et mesurée ; 'loading' ; ou null si l'image est illisible.
@@ -154,9 +179,10 @@ function load(url, onReady) {
     let sprite;
     try {
       const canvas = prepare(img);
-      sprite = { img: canvas, w: canvas.width, h: canvas.height, box: measure(canvas), sizes: new Map() };
+      // s0 : pixels de travail par pixel source (l'image est réduite à WORK_SIZE).
+      sprite = { img: canvas, w: canvas.width, h: canvas.height, s0: canvas.width / img.naturalWidth, box: measure(canvas), sizes: new Map() };
     } catch {
-      sprite = { img, w: img.naturalWidth, h: img.naturalHeight, box: { x: 0, y: 0, w: 1, h: 1 }, sizes: new Map() };
+      sprite = { img, w: img.naturalWidth, h: img.naturalHeight, s0: 1, box: { x: 0, y: 0, w: 1, h: 1 }, sizes: new Map() };
     }
     cache.set(url, sprite);
     onReady();

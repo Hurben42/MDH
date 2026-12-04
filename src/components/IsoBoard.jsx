@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE } from '../ui/constants';
-import { heroSprite, tileSprite, idleDir, dirFrom, spriteAtHeight } from './sprites';
+import { heroSprite, heroSize, tileSprite, idleDir, dirFrom, spriteAtHeight } from './sprites';
 
 /**
  * Plateau isométrique (canvas).
@@ -148,15 +148,17 @@ export default function IsoBoard({
       ctx.closePath(); ctx.fillStyle = colR; ctx.fill();
     };
 
-    // --- 1. Socle de terre sous le plateau ---------------------------------
-    const thick = th * 0.75;
-    for (let i = 0; i < W; i++) {
-      const { px, py } = toScreen(i, H - 1);
-      faces(px, py, 0, thick, C.soilL, C.soilL);
-    }
-    for (let j = 0; j < H; j++) {
-      const { px, py } = toScreen(W - 1, j);
-      faces(px, py, 0, thick, C.soilR, C.soilR);
+    // --- 1. Socle de terre sous le plateau (rendu dessiné uniquement : les tiles ont leur propre épaisseur) ---
+    if (!terrain.cells.some((c) => tileSprite(c.floor, onSpriteReady))) {
+      const thick = th * 0.75;
+      for (let i = 0; i < W; i++) {
+        const { px, py } = toScreen(i, H - 1);
+        faces(px, py, 0, thick, C.soilL, C.soilL);
+      }
+      for (let j = 0; j < H; j++) {
+        const { px, py } = toScreen(W - 1, j);
+        faces(px, py, 0, thick, C.soilR, C.soilR);
+      }
     }
 
     /** Image de décor : largeur visible `width` (bornée par `maxHeight`), centrée sur cx, calée par son haut ou sa base. */
@@ -303,6 +305,7 @@ export default function IsoBoard({
         const sprite = heroSprite(o.h, o.dir ?? idleDir(o.h, heroes), onSpriteReady);
         drawHero(ctx, o.h, px, py + th / 2, tw, {
           active: o.h.id === activeHeroId, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite,
+          size: heroSize(o.h),
         });
       }
     }
@@ -348,7 +351,8 @@ export default function IsoBoard({
       const { px, py } = toScreen(h.x, h.y);
       if (heroSprite(h, 'se', onSpriteReady)) {
         const feet = py + th / 2;
-        if (Math.abs(mx - px) < tw * 0.28 && my < feet + th * 0.15 && my > feet - tw * SPRITE_HEIGHT) return { x: h.x, y: h.y };
+        const { scale } = heroSize(h);
+        if (Math.abs(mx - px) < tw * 0.28 * scale && my < feet + th * 0.15 && my > feet - tw * SPRITE_HEIGHT * scale) return { x: h.x, y: h.y };
         continue;
       }
       const cy = py + th / 2 - tw * 0.3;
@@ -453,13 +457,13 @@ function drawObstacle(ctx, o, px, py, tw, th, diamond, faces) {
 }
 
 /**
- * Taille maximale d'un personnage dessiné, en largeurs de case : l'image tient dans cette boîte.
- * Un héros debout est limité par la hauteur, une pose large (accroupi, ailes…) par la largeur.
+ * Taille de base d'un personnage dessiné, en largeurs de case (multipliée par l'échelle de faction / de héros,
+ * voir heroSize dans sprites.js). La largeur n'est qu'un garde-fou contre les images très étalées.
  */
 const SPRITE_HEIGHT = 1.2;
-const SPRITE_WIDTH = 0.9;
+const SPRITE_WIDTH = 1.6;
 
-function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sprite }) {
+function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sprite, size = { scale: 1, sheetH: null } }) {
   const r = tw * 0.25;
   const color = h.team === 'A' ? C.teamA : C.teamB;
   const bob = moving ? Math.abs(Math.sin(now / 70)) * r * 0.25 : 0;
@@ -497,7 +501,13 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sp
       ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.25, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
     }
     const { box, flip, w: iw, h: ih } = sprite;
-    const k = Math.min((tw * SPRITE_HEIGHT) / (box.h * ih), (tw * SPRITE_WIDTH) / (box.w * iw));
+    // Héros d'une planche : même échelle pour toute la planche (le plus grand fait la hauteur de base),
+    // sinon chaque image est mise à la hauteur de base. La largeur ne sert que de garde-fou.
+    const baseH = tw * SPRITE_HEIGHT * size.scale;
+    const k = Math.min(
+      size.sheetH ? baseH / (size.sheetH * sprite.s0) : baseH / (box.h * ih),
+      (tw * SPRITE_WIDTH * size.scale) / (box.w * iw),
+    );
     const img = spriteAtHeight(sprite, ih * k * (window.devicePixelRatio || 1));
     const feetY = cy + r * 0.12 - bob;
     ctx.save();
