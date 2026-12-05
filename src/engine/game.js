@@ -17,7 +17,7 @@
 
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
 import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle } from './grid.js';
-import { DEFAULT_MAP } from './maps.js';
+import { DEFAULT_MAP, arenaById, pickOtherArena } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, isEngaged, enemiesOf, grantXp, breakEngagements,
@@ -133,13 +133,15 @@ export function canSpend(s, h, n) {
 }
 
 const isActive = (s, h) => s.phase === 'BATTLE' && h && h.id === s.activeHeroId;
+/** Pas spectral (Alfred) : se téléporte au lieu de marcher, même engagé au corps à corps. */
+export const teleports = (h) => !!h?.passives?.includes('pasSpectral');
 const canTarget = (h, t) => t.team === h.team || !t.invisible;
 
 /** Résumé de ce que le héros actif peut faire (pour les boutons de l'interface). */
 export function heroOptions(s, heroId = s.activeHeroId) {
   const h = getHero(s, heroId);
   if (!isActive(s, h)) return null;
-  const free = !h.moved && !isEngaged(h);
+  const free = !h.moved && (!isEngaged(h) || teleports(h));
   return {
     walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || (h.moved && h.bonusMove > 0),
     run: free && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
@@ -160,15 +162,30 @@ export function moveBudget(s) {
   if (!isActive(s, h)) return 0;
   // Déplacement gratuit accordé par une compétence (ex. Tir multiple), même après avoir bougé.
   if (h.moved && h.bonusMove > 0) return h.bonusMove;
-  if (h.moved || isEngaged(h)) return 0;
+  if (h.moved || (isEngaged(h) && !teleports(h))) return 0;
   return h.runRange ?? effStat(h, 'MOUV');
+}
+
+/** Cases de téléportation : toute case libre à `max` cases ou moins (distance de déplacement), par-dessus tout. */
+function teleportCells(s, h, max) {
+  const blocked = blockedCells(s, h.id);
+  const cells = new Map();
+  for (let x = Math.max(0, h.x - max); x <= Math.min(s.map.width - 1, h.x + max); x++) {
+    for (let y = Math.max(0, h.y - max); y <= Math.min(s.map.height - 1, h.y + max); y++) {
+      const d = distance(h, { x, y });
+      if (d === 0 || d > max || blocked.has(key(x, y))) continue;
+      cells.set(key(x, y), { x, y, dist: d, prev: null });
+    }
+  }
+  return cells;
 }
 
 /** Cases où le héros actif peut se déplacer (Map clé -> nœud). */
 export function moveOptions(s) {
   const h = activeHero(s);
   const max = moveBudget(s);
-  return max > 0 ? reachableCells(s.map, h, max, blockedCells(s, h.id)) : new Map();
+  if (max <= 0) return new Map();
+  return teleports(h) ? teleportCells(s, h, max) : reachableCells(s.map, h, max, blockedCells(s, h.id));
 }
 
 /** Cases piégées par l'adversaire du héros actif : le chemin automatique les contourne si possible. */
@@ -185,6 +202,8 @@ export function movePath(s, x, y, via = null) {
   const h = activeHero(s);
   const max = moveBudget(s);
   if (!h || max <= 0) return [];
+  // Téléportation : un seul « pas », la case d'arrivée.
+  if (teleports(h)) return moveOptions(s).has(key(x, y)) ? [{ x, y }] : [];
   const blocked = blockedCells(s, h.id);
   const end = via?.at?.(-1);
   if (end && end.x === x && end.y === y && isValidPath(s.map, h, via, max, blocked)) return via.map((c) => ({ x: c.x, y: c.y }));
@@ -204,6 +223,7 @@ export function extendMoveTrail(s, trail, cell) {
   const max = moveBudget(s);
   if (!h || max <= 0 || !cell) return trail;
   if (cell.x === h.x && cell.y === h.y) return [];
+  if (teleports(h)) return movePath(s, cell.x, cell.y);
   const i = trail.findIndex((c) => c.x === cell.x && c.y === cell.y);
   if (i >= 0) return trail.slice(0, i + 1);
   const blocked = blockedCells(s, h.id);
@@ -461,6 +481,21 @@ const handlers = {
     log(s, `Le joueur ${s.firstPlayer} commence et place le premier héros.`);
   },
 
+  /**
+   * Le vainqueur de l'initiative peut, au lieu de commencer, changer d'arène : une autre arène est tirée
+   * (`mapId` si l'écran l'a déjà tirée pour l'animer) et c'est le perdant du jet qui commence.
+   */
+  CHANGE_ARENA(s, { mapId }, rng) {
+    if (s.phase !== 'CHOOSE_FIRST') fail('Pas de choix d\'ordre en cours.');
+    const next = mapId != null ? arenaById(mapId) : pickOtherArena(s.map.id, rng);
+    if (!next || next.id === s.map.id) fail('Il faut une autre arène.');
+    s.map = next;
+    s.firstPlayer = OTHER[s.initiative.winner];
+    s.currentPlayer = s.firstPlayer;
+    s.phase = 'PLACEMENT';
+    log(s, `Le joueur ${s.initiative.winner} change d'arène : ${next.nom}. Le joueur ${s.firstPlayer} commence et place le premier héros.`);
+  },
+
   PLACE(s, { heroId, x, y }) {
     if (s.phase !== 'PLACEMENT') fail('Ce n\'est pas la phase de placement.');
     const h = getHero(s, heroId);
@@ -491,7 +526,7 @@ const handlers = {
   START_RUN(s, _a, rng) {
     const h = requireActive(s);
     if (h.moved) fail(`${h.nom} s'est déjà déplacé ce tour.`);
-    if (isEngaged(h)) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
+    if (isEngaged(h) && !teleports(h)) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
     if (effStat(h, 'MOUV') <= 0) fail(`${h.nom} ne peut pas bouger.`);
     if (h.runRange) fail('La course est déjà lancée.');
     spend(s, h, 1);
@@ -507,15 +542,18 @@ const handlers = {
     const h = requireActive(s);
     const bonus = h.moved && h.bonusMove > 0;
     if (h.moved && !bonus) fail(`${h.nom} s'est déjà déplacé ce tour.`);
-    if (!bonus && isEngaged(h)) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
+    const tele = teleports(h);
+    if (!bonus && isEngaged(h) && !tele) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
     const path = movePath(s, x, y, via);
     if (!path.length) fail('Case hors de portée.');
     const from = { x: h.x, y: h.y };
-    if (bonus) { h.bonusMove = 0; breakEngagements(s, h); }
+    if (bonus) h.bonusMove = 0;
+    if (bonus || tele) breakEngagements(s, h);
     Object.assign(h, { x, y, moved: true });
     s.lastEvent = { type: 'move', heroId: h.id, path };
-    s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: 'walk' });
-    log(s, `${h.nom} ${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s).`, 'info', { heroId: h.id, action: 'move' });
+    s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: tele ? 'teleport' : 'walk' });
+    const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
+    log(s, `${h.nom} ${how}.`, 'info', { heroId: h.id, action: 'move' });
     afterMove(s, h, path, rng);
   },
 

@@ -193,6 +193,26 @@ export function fxSprite(name, onReady) {
   }
   return img.complete && img.naturalWidth ? { img, ...meta } : null;
 }
+/** Un effet a-t-il sa bande d'images (src/assets/fx/<nom>.png) ? */
+export const hasFx = (name) => !!(FX_FILES[`../assets/fx/${name}.png`] && FX_META[name]);
+
+// Sprits d'Alfred (docs/prompts-necro.md, étape 3) : src/assets/fx/sprits/sprit-<feu|air>.png.
+const SPRIT_FILES = import.meta.glob('../assets/fx/sprits/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const SPRIT_IMAGES = new Map();
+/** Image du Sprit `kind` ('feu' | 'air'), ou null (le plateau le dessine alors à la main). */
+export function spritSprite(kind, onReady) {
+  const url = Object.entries(SPRIT_FILES).find(([path]) => path.includes(`/sprit-${kind}.`))?.[1];
+  if (!url) return null;
+  let img = SPRIT_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => onReady?.();
+    img.src = url;
+    SPRIT_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? img : null;
+}
+
 /** Charge d'avance toutes les bandes d'effets : pas d'image manquante au premier sort lancé. */
 export const preloadFx = (onReady) => Object.keys(FX_META).forEach((name) => fxSprite(name, onReady));
 

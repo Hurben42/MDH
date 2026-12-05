@@ -68,6 +68,7 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.target === 'cell' || def.target === 'freeCell') action.cell = targets.find((t) => t.x === 6 && t.y === 5) ?? targets[0];
       else if (def.target !== 'self') action.targetId = targets.includes('B:E1') ? 'B:E1' : targets[0];
       if (def.moveTarget) action.cell2 = moveTargetCells(s, h, index, action.targetId)[0];
+      if (def.sprits) action.sprits = targets.slice(0, def.sprits).map((c, i) => ({ x: c.x, y: c.y, kind: i % 2 ? 'air' : 'feu' }));
       try {
         const next = applyAction(s, action, dice(3, 5, 6, 2, 4, 1));
         assert.equal(next.pe.A, TEAM_PE - skillDef(h, index).cost, `${raw.nom}|${c.nom} : coût`);

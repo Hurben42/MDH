@@ -5,6 +5,7 @@ export const FACTIONS_INFO = {
   elfe: { nom: 'Elfe', icon: '🍃', color: '#22c55e', orientation: 'Mobilité inégalée, régénération de PV et contrôle de zone. Difficiles à toucher.' },
   gnome: { nom: 'Gnome', icon: '🍄', color: '#eab308', orientation: 'Forte capacité de frappe et d\'amélioration. Leur contrôle du terrain enlise l\'ennemi.' },
   kawap: { nom: 'Kawap', icon: '🌀', color: '#9b5cf6', orientation: 'Très grosse puissance magique et contrôle des ennemis, avec beaucoup de boosts.' },
+  'nécro': { nom: 'Nécro', icon: '💀', color: '#2dd4bf', orientation: 'Contrôle des héros et du terrain par la magie nécromantique : invocations d\'esprits, et un corps à corps rude et tranchant.' },
   nain: { nom: 'Nain', icon: '⚒️', color: '#a16207', orientation: 'Grands bagarreurs au CàC comme à moyenne distance. Leurs armures compensent leur lenteur.' },
   nalga: { nom: 'Nalga', icon: '🪓', color: '#2f8fe0', orientation: 'Guerriers qui se régénèrent sur un critique au CàC, avec une allonge exceptionnelle.' },
   scribs: { nom: 'Scribs', icon: '📜', color: '#a78bfa', orientation: 'Mobiles comme les elfes, ils jouent à distance par la magie et le contrôle des ennemis.' },

@@ -38,6 +38,20 @@ export const SKILL_FX = {
   'Faria|Camouflage': 'fumee',
   'Nerdaël|Eau de source': 'eau', 'Gramdah|Purificateur': 'eau', 'Brakkar|Regain': 'eau', 'Nerdaël|Sommeil réparateur': 'eau',
   'Frigg|Purgatoire': 'eau',
+  // Nécro.
+  'Alfred|Marionnette': 'malediction',
+  'Herni|Croc de chaîne': 'taillade', 'Herni|Ventre spectral': 'onde', 'Herni|Hachoir': 'taillade', 'Herni|Festin d\'âmes': 'sang',
+  'Slam|Ruée': 'taillade', 'Slam|Tourbillon rouillé': 'taillade', 'Slam|Exécution': 'taillade',
+};
+
+/**
+ * Zones qui ne viennent pas d'une compétence du même nom (explosion d'un Sprit, Fracas) : nom de la zone → effets
+ * possibles, le premier dont la bande existe (la bande propre, puis un effet existant en attendant).
+ */
+export const AREA_FX = {
+  'Sprit de feu': ['sprit-feu', 'brasier'],
+  'Sprit d\'air': ['sprit-air', 'vent'],
+  Fracas: ['seisme'],
 };
 
 /**
@@ -66,6 +80,8 @@ export const FX_STYLE = {
   aura: { glow: 0.35 },
   vent: {},
   eau: { glow: 0.2 },
+  'sprit-feu': { over: true, glow: 0.3, shake: 0.02 },
+  'sprit-air': { glow: 0.2 },
 };
 
 /** Durée de chaque image (ms) : départ, montée, apogée, retombée, dernières traces (qui s'effacent). */
@@ -96,5 +112,11 @@ export function fxFrame(elapsed, frames = FX_FRAME_MS.length) {
 /** Au-delà de ce nombre de cases, une zone couvre le plateau : l'effet se joue sur le lanceur, pas étiré dessus. */
 export const FX_MAX_CELLS = 40;
 
-/** Effet de la compétence `name` lancée par le héros `nom`, ou undefined. */
-export const skillFx = (nom, name) => SKILL_FX[`${nom}|${name}`];
+/**
+ * Effet de la compétence (ou de la zone) `name` lancée par le héros `nom`, ou undefined. `has` : l'effet a-t-il ses
+ * images (pour choisir parmi les effets possibles d'une zone).
+ */
+export const skillFx = (nom, name, has = () => true) => SKILL_FX[`${nom}|${name}`] ?? AREA_FX[name]?.find(has);
+
+/** Sprits : délai entre deux Sprits qui apparaissent, puis temps avant qu'ils n'explosent tous ensemble (ms). */
+export const SPRIT_STEP_MS = 260, SPRIT_HOLD_MS = 520;

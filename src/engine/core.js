@@ -196,7 +196,8 @@ export function healHero(s, h, amount, healer = h) {
   return h.pv - before;
 }
 
-export function addCondition(s, h, nom) {
+/** Inflige une condition ; `turns` remplace sa durée par défaut (Téléportation majeure : jusqu'au tour suivant). */
+export function addCondition(s, h, nom, turns) {
   const def = CONDITIONS[nom];
   if (!def) fail(`Condition inconnue : ${nom}`);
   if (!h.alive) return;
@@ -207,9 +208,10 @@ export function addCondition(s, h, nom) {
     log(s, `${h.nom} subit Épuisement (-1 PE pour son équipe).`, 'condition');
     return;
   }
+  const n = turns ?? def.turns;
   const existing = h.conditions.find((c) => c.nom === nom);
-  if (existing) { if (def.turns) existing.turns = def.turns; return; }
-  h.conditions.push(def.turns ? { nom, turns: def.turns } : { nom });
+  if (existing) { if (n) existing.turns = Math.max(existing.turns ?? 0, n); return; }
+  h.conditions.push(n ? { nom, turns: n } : { nom });
   log(s, `${h.nom} subit ${nom}.`, 'condition');
 }
 

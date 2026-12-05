@@ -46,13 +46,14 @@ export const diceRevealMs = (ev) => (ev?.type === 'attack' ? diceTimeline(ev).re
 
 /**
  * Lecture des dés d'un jet d'attaque pour l'affichage : nature de chaque face et parades appariées.
- * Les 6 en trop par rapport à `ev.crits` (Aura protectrice) comptent comme de simples touches ;
+ * Un critique est un 6 (un 5 ou un 6 avec Exécution : `ev.critMin`). Ceux en trop par rapport à `ev.crits`
+ * (Aura protectrice) comptent comme de simples touches ;
  * chaque parade utilisée annule une touche (les critiques passent toujours).
  */
 export function readAttackRoll(ev) {
   let critsLeft = ev.crits;
   const atk = ev.atkDice.map((v) => {
-    if (v === 6 && critsLeft > 0) { critsLeft--; return { v, face: 'crit' }; }
+    if (v >= (ev.critMin ?? 6) && critsLeft > 0) { critsLeft--; return { v, face: 'crit' }; }
     return { v, face: v >= 4 ? 'hit' : 'miss' };
   });
   const def = ev.defDice.map((v) => ({ v, face: v === 6 ? 'def-crit' : v >= 4 ? 'def' : 'miss' }));

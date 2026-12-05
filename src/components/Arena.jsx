@@ -7,7 +7,7 @@ import { CombatLog, JournalModal } from './Journal';
 import { DicePanel } from './DicePanel';
 import { chanceVerdictMs, diceRevealMs } from '../ui/dice';
 import { FX, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
-import { FX_DELAY_MS, FX_MAX_CELLS, skillFx } from '../ui/skillFx';
+import { FX_DELAY_MS, FX_MAX_CELLS, SPRIT_HOLD_MS, SPRIT_STEP_MS, skillFx } from '../ui/skillFx';
 import { heldView } from '../ui/heldView';
 import { rangesFrom } from '../ui/rangePreview';
 import { arenaTheme } from '../ui/arenaThemes';
@@ -17,7 +17,7 @@ import { HeroSheet, TeamPanel } from './TeamPanel';
 import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
-import { actionIconUrl, iconUrl, skillIconUrl, slug } from './sprites';
+import { actionIconUrl, hasFx, iconUrl, skillIconUrl, slug } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
@@ -162,11 +162,13 @@ function visualsFrom(next, t0) {
   const delay = diceRevealMs(next.lastEvent);
   // Après un jet de chance (Venin…), ses effets (condition, texte) attendent le verdict du dé dans le panneau.
   let chanceWait = 0;
+  // Sprits d'Alfred : ils apparaissent un à un, puis explosent ; leurs effets attendent l'explosion.
+  let spritWait = 0, explodeAt = 0, explosions = 0;
   const float = (heroId, text, color, big = false) => {
     const h = getHero(next, heroId);
     if (!h) return;
     const n = (perHero[heroId] = (perHero[heroId] ?? 0) + 1) - 1;
-    floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start: t0 + delay + chanceWait + n * 230 });
+    floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start: t0 + delay + chanceWait + spritWait + n * 230 });
   };
   // Animations des héros : le coup porte (`impactAt`) quand les dés sont posés, et après un éventuel bond.
   let impactAt = t0 + delay, attacks = 0, lastAttack = null;
@@ -216,7 +218,7 @@ function visualsFrom(next, t0) {
         break;
       // XP gagnée : annoncée sur le héros une fois les dégâts imputés (un seul « +N » par héros et par action).
       case 'xp': xpGain[ev.heroId] = (xpGain[ev.heroId] ?? 0) + ev.amount; break;
-      case 'heal': float(ev.heroId, `+${ev.amount}`, '#4ade80', true); pose(ev.heroId, 'heal', t0 + delay); break;
+      case 'heal': float(ev.heroId, `+${ev.amount}`, '#4ade80', true); pose(ev.heroId, 'heal', t0 + delay + spritWait); break;
       case 'cond': float(ev.heroId, ev.nom, '#d8b4fe'); break;
       case 'crit': float(ev.heroId, 'Critique !', '#ffd54a', true); break;
       case 'ko':
@@ -230,7 +232,7 @@ function visualsFrom(next, t0) {
         float(ev.heroId, ev.name, '#ffd54a'); pose(ev.heroId, 'cast', t0);
         // Compétence sans zone dotée d'un effet : il se joue sous la cible (sous le lanceur s'il se vise lui-même),
         // sauf si une zone suit.
-        const fx = skillFx(getHero(next, ev.heroId)?.nom, ev.name);
+        const fx = skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx);
         if (fx) soloFx = { fx, heroId: ev.heroId, targetId: ev.targetId ?? ev.heroId };
         break;
       }
@@ -239,15 +241,30 @@ function visualsFrom(next, t0) {
         // Un seul « Éveil ! » par héros, même s'il franchit plusieurs paliers d'un coup.
         if (ev.skill == null && !awakenShown.has(ev.heroId)) { awakenShown.add(ev.heroId); float(ev.heroId, ev.text ?? 'Éveil !', '#c4a1ff', true); }
         break;
-      case 'area':
+      case 'sprits': {
+        // Chaque Sprit se pose à son tour sur sa case, puis tous explosent l'un après l'autre (zones qui suivent).
+        const first = t0 + 220;
+        explodeAt = first + (ev.sprits.length - 1) * SPRIT_STEP_MS + SPRIT_HOLD_MS;
+        ev.sprits.forEach((sp, i) => flashes.push({
+          cells: [{ x: sp.x, y: sp.y }], start: first + i * SPRIT_STEP_MS, until: explodeAt + i * SPRIT_EXPLODE_GAP_MS, quiet: true, sprit: sp.kind,
+        }));
+        spritWait = explodeAt - t0;
+        impactAt = Math.max(impactAt, explodeAt);
+        break;
+      }
+      case 'area': {
         soloFx = null;
+        // Explosion d'un Sprit : à son tour, une fois tous les Sprits posés ; un Sprit d'air soigne (vert d'eau).
+        const at = explodeAt ? explodeAt + explosions++ * SPRIT_EXPLODE_GAP_MS : t0;
         // L'effet au sol attend que le lanceur ait atterri (bond) ; un piège qui se referme n'a pas de geste à attendre.
         flashes.push({
-          cells: ev.cells, start: t0, fx: skillFx(getHero(next, ev.heroId)?.nom, ev.name),
+          cells: ev.cells, start: at, fx: skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx),
           fxCells: ev.cells.length > FX_MAX_CELLS && getHero(next, ev.heroId) ? [{ x: getHero(next, ev.heroId).x, y: getHero(next, ev.heroId).y }] : undefined,
-          fxStart: Math.max(t0 + FX_DELAY_MS, moveEnds[ev.heroId] ?? 0),
+          fxStart: explodeAt ? at : Math.max(t0 + FX_DELAY_MS, moveEnds[ev.heroId] ?? 0),
+          tone: ev.name === "Sprit d'air" ? '94, 234, 212' : undefined,
         });
         break;
+      }
       default:
     }
   }
@@ -280,6 +297,8 @@ const arenaBackdrop = (map) => arenaTheme(map).backdrop;
 const DICE_TOP_BAND = 270;
 /** Délai avant la fenêtre « Éveil » : un instant après l'action, ou après l'impact quand l'éveil vient d'une attaque. */
 const AWAKEN_SHOW_MS = 280, AWAKEN_AFTER_HIT_MS = 1100;
+/** Écart entre les explosions de deux Sprits (ms). */
+const SPRIT_EXPLODE_GAP_MS = 160;
 /** Délai entre l'imputation des dégâts et l'annonce de l'XP gagnée sur le héros. */
 const XP_AFTER_HIT_MS = 650;
 
@@ -447,6 +466,19 @@ export default function Arena({ teamA, teamB, onExit }) {
         return { traps, move: new Set(moveTargetOptions.map((c) => `${c.x},${c.y}`)), path: hover && moveTargetOptions.some((c) => sameCell(c, hover)) ? [hover] : [] };
       }
       const range = skillRangeCells(game, active, mode.index, mode.variant);
+      // Sprits d'Alfred : chaque case visée en reçoit un, qui explosera sur les 3 × 3 cases autour.
+      if (skill.sprits) {
+        const placed = mode.sprits ?? [];
+        const free = skillCellTargets.filter((c) => !placed.some((p) => sameCell(p, c)));
+        const kind = mode.spritKind ?? 'feu';
+        const blast = (c) => areaCells(game, active, { shape: 'square', size: 3 }, c);
+        const hoverOk = hover && free.some((c) => sameCell(c, hover));
+        return {
+          traps, range, cellTargets: free, sprits: placed,
+          area: [...placed.flatMap(blast), ...(hoverOk ? blast(hover) : [])],
+          tone: rgbOf(kind === 'air' ? GROUND_COLOR.support : GROUND_COLOR.attack),
+        };
+      }
       let area = [];
       if (skill.area) {
         if (skill.area.at === 'self' && skill.target === 'self') area = areaCells(game, active, skill.area, null);
@@ -497,6 +529,8 @@ export default function Arena({ teamA, teamB, onExit }) {
     return inMelee ? 'melee' : inRanged ? 'ranged' : null;
   };
 
+  /** Sprits : le genre du prochain Sprit posé (feu ou air). */
+  const setSpritKind = (spritKind) => setMode((m) => (m?.kind === 'skill' ? { ...m, spritKind } : m));
   const castSkill = (extra) => dispatch({ type: 'USE_SKILL', index: mode.index, variant: mode.variant, ...extra });
 
   const onCellClick = (cell) => {
@@ -513,6 +547,16 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (mode.targetId) {
         if (moveTargetOptions.some((c) => sameCell(c, cell))) castSkill({ targetId: mode.targetId, cell2: cell });
         else setError('Choisissez une case verte.');
+        return;
+      }
+      if (skill.sprits) {
+        const placed = mode.sprits ?? [];
+        // Un clic sur un Sprit déjà posé le reprend.
+        if (placed.some((p) => sameCell(p, cell))) { setMode({ ...mode, sprits: placed.filter((p) => !sameCell(p, cell)) }); return; }
+        if (!skillCellTargets.some((c) => sameCell(c, cell))) { setError('Un Sprit se pose sur une case libre, à portée (Échap pour annuler).'); return; }
+        const sprits = [...placed, { x, y, kind: mode.spritKind ?? 'feu' }];
+        if (sprits.length >= skill.sprits) castSkill({ sprits });
+        else setMode({ ...mode, sprits });
         return;
       }
       if (['cell', 'freeCell'].includes(skill.target)) {
@@ -625,6 +669,8 @@ export default function Arena({ teamA, teamB, onExit }) {
     const onKey = (e) => {
       if (e.target.closest?.('input, textarea') || sheetId || roundModal || journalOpen || awakened.length) return;
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); }
+      // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
+      if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
       if (e.key === 'r' || e.key === 'R') turnBoard();
       if (e.code === 'Space' && game.phase === 'BATTLE' && active) {
         e.preventDefault();
@@ -650,6 +696,10 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (skill) {
       const label = skill.comp.nom;
       if (mode.targetId) return `${label} : choisissez la case d'arrivée de ${getHero(game, mode.targetId).nom} · Échap`;
+      if (skill.sprits) {
+        const n = (mode.sprits?.length ?? 0) + 1;
+        return `${label} : posez le Sprit${skill.sprits > 1 ? ` ${n}/${skill.sprits}` : ''} · Échap`;
+      }
       if (skill.target === 'cell') return `${label} : visez une case${skill.area?.precision ? ' (jet de précision : 3+ sur 1D6)' : ''} · Échap`;
       if (skill.target === 'freeCell') return `${label} : choisissez la case d'arrivée · Échap`;
       return `${label} : choisissez ${skill.target === 'enemy' ? 'un ennemi' : 'un allié'} · Échap`;
@@ -718,7 +768,18 @@ export default function Arena({ teamA, teamB, onExit }) {
       <AttackPreview preview={preview} target={hovered} />
 
       <DicePanel game={game} dock={diceDock(game, boardView)} />
-      {hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
+      {hint ? (
+        <div className="hud-hint">
+          {hint}
+          {skill?.sprits && !mode.targetId && (
+            <span className="sprit-pick">
+              {[['feu', '🔥 Feu (F)', '−2 PV aux ennemis autour'], ['air', '💨 Air (A)', '+2 PV aux alliés autour']].map(([k, label, tip]) => (
+                <button key={k} type="button" title={tip} className={(mode.spritKind ?? 'feu') === k ? 'on' : ''} onClick={() => setSpritKind(k)}>{label}</button>
+              ))}
+            </span>
+          )}
+        </div>
+      ) : highlights.rings?.length > 0 && (
         <div className="hud-hint range-legend">
           <span>{highlights.ringFrom ? 'Portées depuis cette case' : 'Portées'} :</span>
           {highlights.rings.map((r) => (

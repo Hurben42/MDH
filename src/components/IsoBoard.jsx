@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE } from '../ui/constants';
 import {
-  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx,
+  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -253,7 +253,7 @@ export default function IsoBoard({
     const anim = anims.find((a) => a.heroId === h.id);
     const m = anim && movePose(anim, now);
     // Poussé ou attiré, un héros glisse sans se retourner ; sinon il regarde où il va.
-    if (m) return { x: m.x, y: m.y, moving: true, lift: m.lift, dir: m.slide ? null : dirFrom(m.dx, m.dy) };
+    if (m) return { x: m.x, y: m.y, moving: true, lift: m.lift, dir: m.slide ? null : dirFrom(m.dx, m.dy), fade: m.fade };
     return { x: h.x, y: h.y, moving: false, lift: 0 };
   };
 
@@ -576,7 +576,7 @@ export default function IsoBoard({
       for (const c of f.cells) {
         const { px, py } = toScreen(c.x, c.y);
         diamond(px, py, 0, 1);
-        ctx.fillStyle = `rgba(255, 140, 40, ${0.75 * (1 - t)})`; ctx.fill();
+        ctx.fillStyle = `rgba(${f.tone ?? '255, 140, 40'}, ${0.75 * (1 - t)})`; ctx.fill();
       }
     }
     drawFx(false);
@@ -632,16 +632,26 @@ export default function IsoBoard({
     const fxOf = (h) => heroFx.filter((e) => e.heroId === h.id);
     const shown = heroes.filter((h) => h.placed && (h.alive || koShowing(fxOf(h), now)));
     const heroDraw = shown.map((h) => {
-      const pos = heroPos(h, now), pose = heroPose(fxOf(h), now);
+      const pos = heroPos(h, now);
+      let pose = heroPose(fxOf(h), now);
+      // Téléportation : le héros s'efface puis réapparaît.
+      if (pos.fade != null) pose = { ...pose, alpha: (pose.alpha ?? 1) * Math.max(0.04, pos.fade) };
       return {
         layer: 'hero', h, ...pos, pose, x: pos.x + pose.ox, y: pos.y + pose.oy,
         dir: pos.dir ?? (pose.face ? dirFrom(pose.face.dx, pose.face.dy) : null),
       };
     });
     if (activeSince.current.id !== activeHeroId) activeSince.current = { id: activeHeroId, at: now };
+    // Sprits d'Alfred : ceux qu'il est en train de poser, et ceux de son dernier sort, jusqu'à leur explosion.
+    const spritDraw = [
+      ...(highlights.sprits ?? []).map((c) => ({ x: c.x, y: c.y, kind: c.kind, born: -Infinity, until: Infinity })),
+      ...flashes.filter((f) => f.sprit && now < f.until).map((f) => ({ ...f.cells[0], kind: f.sprit, born: f.start, until: f.until })),
+    ].filter((sp) => now >= sp.born).map((sp) => ({ ...sp, layer: 'sprit' }));
+    if (spritDraw.length || flashes.some((f) => f.sprit && now < f.until)) busy = true;
     const objects = [
       ...terrain.obstacles.map((o) => ({ ...o, layer: 'obstacle' })),
       ...heroDraw,
+      ...spritDraw,
     ].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y) || (a.layer === 'obstacle' ? -1 : 1));
     const ambient = !calm && (theme.ambient || theme.mist || theme.animated?.length);
 
@@ -664,6 +674,16 @@ export default function IsoBoard({
 
     for (const o of objects) {
       const { px, py } = toScreen(o.x, o.y);
+      if (o.layer === 'sprit') {
+        // Il surgit (petit rebond), flotte, puis enfle et blanchit juste avant d'exploser.
+        const age = now - o.born, left = o.until - now;
+        const pop = age < SPRIT_POP_MS ? Math.sin((age / SPRIT_POP_MS) * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) : 1;
+        const swell = left < SPRIT_SWELL_MS ? 1 - left / SPRIT_SWELL_MS : 0;
+        drawSprit(ctx, o.kind, px, py + th / 2, tw, calm ? 0 : now, {
+          scale: pop * (1 + swell * 0.45), glow: swell, img: spritSprite(o.kind, onSpriteReady),
+        });
+        continue;
+      }
       if (o.layer === 'obstacle') {
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
@@ -844,6 +864,61 @@ export default function IsoBoard({
  * shape 'tree' : tronc et feuillage [tronc, clair, sombre] ; 'mound' : dôme ; sinon un bloc [dessus, gauche, droite]
  * haut de `height` demi-cases, resserré de `inset` (piliers, statues).
  */
+/** Sprits : durée de leur apparition, et du gonflement qui annonce l'explosion (ms). */
+const SPRIT_POP_MS = 240, SPRIT_SWELL_MS = 200;
+const SPRIT_COLORS = {
+  feu: { deep: '#9a3412', body: '#f97316', core: '#fde68a', glow: '249, 115, 22' },
+  air: { deep: '#0f766e', body: '#5eead4', core: '#ecfeff', glow: '94, 234, 212' },
+};
+
+/**
+ * Un Sprit posé sur sa case (`cy` : centre de la case à l'écran) : son image (src/assets/fx/sprits/) ou, à défaut,
+ * une petite flamme vivante aux yeux sombres, qui flotte au-dessus de son ombre. `glow` (0 → 1) : il va exploser.
+ */
+function drawSprit(ctx, kind, px, cy, tw, now, { scale = 1, glow = 0, img = null } = {}) {
+  const pal = SPRIT_COLORS[kind] ?? SPRIT_COLORS.feu;
+  const bob = Math.sin(now / 260 + px * 0.05) * tw * 0.035;
+  const r = tw * 0.13 * scale;
+  if (r <= 0) return;
+  ctx.save();
+  // Ombre au sol, et halo coloré.
+  ctx.beginPath(); ctx.ellipse(px, cy, r * 1.3, r * 0.55, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fill();
+  const by = cy - tw * 0.2 + bob;
+  const halo = ctx.createRadialGradient(px, by - r, 0, px, by - r, r * (3 + glow * 2));
+  halo.addColorStop(0, `rgba(${pal.glow}, ${0.55 + glow * 0.4})`); halo.addColorStop(1, `rgba(${pal.glow}, 0)`);
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(px, by - r, r * (3 + glow * 2), 0, Math.PI * 2); ctx.fill();
+  if (img) {
+    const h = tw * 0.62 * scale, w = (h * img.naturalWidth) / img.naturalHeight;
+    ctx.drawImage(img, px - w / 2, by + r - h, w, h);
+  } else {
+    // Corps : une goutte de flamme dont la pointe ondule.
+    const sway = Math.sin(now / 180 + px) * r * 0.35;
+    const flame = (k) => {
+      ctx.beginPath();
+      ctx.moveTo(px - r * k, by);
+      ctx.bezierCurveTo(px - r * k, by - r * 1.3 * k, px + sway - r * 0.25 * k, by - r * 1.7 * k, px + sway, by - r * 2.5 * k);
+      ctx.bezierCurveTo(px + sway + r * 0.25 * k, by - r * 1.7 * k, px + r * k, by - r * 1.3 * k, px + r * k, by);
+      ctx.arc(px, by, r * k, 0, Math.PI);
+      ctx.closePath();
+    };
+    const body = ctx.createLinearGradient(0, by + r, 0, by - r * 2.5);
+    body.addColorStop(0, pal.deep); body.addColorStop(0.55, pal.body); body.addColorStop(1, pal.core);
+    flame(1); ctx.fillStyle = body; ctx.fill();
+    flame(0.55); ctx.fillStyle = pal.core; ctx.globalAlpha *= 0.55 + glow * 0.45; ctx.fill();
+    ctx.globalAlpha = 1;
+    // Yeux.
+    ctx.fillStyle = 'rgba(20, 10, 20, 0.85)';
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(px + sx * r * 0.38, by - r * 0.35, r * 0.13, r * 0.22, 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // Juste avant l'explosion : un éclat blanc.
+  if (glow) {
+    ctx.globalAlpha = glow * 0.8; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(px, by - r * 0.8, r * (0.6 + glow), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawObstacle(ctx, look, px, py, tw, th, diamond, faces) {
   const [c0, c1, c2] = look?.colors ?? ['#a3a8b3', '#6d717c', '#4f535c'];
   ctx.fillStyle = 'rgba(0,0,0,0.28)';

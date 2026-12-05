@@ -69,11 +69,15 @@ const pathLength = (path) => {
   return d;
 };
 
+/** Téléportation (Pas spectral, Téléportation majeure) : le héros s'efface sur sa case et réapparaît à l'arrivée. */
+export const TELEPORT_MS = 520;
+
 /** Durée d'un déplacement : au pas pour la marche, selon la distance pour un bond ou une poussée. */
 export function moveDuration(a) {
   const n = a.path.length - 1;
   if (n < 1) return 0;
   if (!a.kind || a.kind === 'walk') return n * STEP_MS;
+  if (a.kind === 'teleport') return TELEPORT_MS;
   const d = pathLength(a.path);
   if (a.kind === 'leap') return Math.max(320, d * 95);
   return Math.max(200, d * (isSlide(a.kind) ? 75 : 110));
@@ -82,12 +86,18 @@ export function moveDuration(a) {
 /**
  * Position d'un héros en cours de déplacement, ou null s'il est arrivé.
  * Avant `start` (déplacement qui attend la fin d'un jet de dés), le héros patiente sur sa case de départ.
- * Renvoie { x, y, lift, dx, dy, slide } : (dx, dy) = sens de la marche, `slide` = glissade subie.
+ * Renvoie { x, y, lift, dx, dy, slide, fade? } : (dx, dy) = sens de la marche, `slide` = glissade subie,
+ * `fade` = opacité pendant une téléportation.
  */
 export function movePose(a, now) {
   const n = a.path.length - 1, ms = moveDuration(a);
   if (n < 1 || now >= a.start + ms) return null;
   const p = clamp01((now - a.start) / ms);
+  if (a.kind === 'teleport') {
+    const at = p < 0.5 ? a.path[0] : a.path[n], to = a.path[n], from = a.path[0];
+    // `fade` : opacité du héros, 1 → 0 au départ puis 0 → 1 à l'arrivée.
+    return { x: at.x, y: at.y, lift: 0, dx: to.x - from.x, dy: to.y - from.y, slide: false, fade: Math.abs(1 - p * 2) };
+  }
   const slide = isSlide(a.kind);
   const t = (slide ? easeOut(p) : p) * n;
   const i = Math.min(n - 1, Math.floor(t)), f = t - i;

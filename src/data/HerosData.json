@@ -998,6 +998,130 @@
           "description": "Contrôlez la cible et lui ordonner de se déplacer en suivant votre capacité maximale de **MOUV**."
         }
       ]
+    },
+    {
+      "nom": "Alfred",
+      "faction": "nécro",
+      "role": "Mage",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 3,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 1,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 5,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Pas spectral",
+          "pe": "Passif",
+          "description": "Alfred ne marche pas : il **se téléporte** sur une case libre à **MOUV** cases ou moins, par-dessus les obstacles et les héros. Il ignore l'engagement au corps à corps et les pièges."
+        },
+        {
+          "nom": "Sprit errant",
+          "pe": "2 PE",
+          "description": "Alfred invoque **1 Sprit** de **feu** ou d'**air** sur une case libre à portée de **DIST**. Il explose aussitôt sur **1 case autour de lui** : un Sprit de feu inflige **-2 PV** aux ennemis, un Sprit d'air rend **+2 PV** aux alliés."
+        },
+        {
+          "nom": "Téléportation majeure",
+          "pe": "3 PE",
+          "description": "Alfred se téléporte sur **n'importe quelle case libre** du plateau. Il perd **1 PV** et subit la condition **immobilisation** jusqu'à la fin du tour suivant."
+        },
+        {
+          "nom": "Marionnette",
+          "pe": "3 PE",
+          "description": "Les fils nécromantiques saisissent un ennemi à portée de **DIST** : Alfred le **déplace de 3 cases** où il veut."
+        },
+        {
+          "nom": "Pluie nécrotique",
+          "pe": "4 PE",
+          "description": "Alfred invoque **3 Sprits**, un par un, sur des cases libres et différentes à portée de **DIST**, en choisissant pour chacun **feu** ou **air**. Une fois les trois posés, ils explosent ensemble sur **1 case autour d'eux** : **-2 PV** aux ennemis par Sprit de feu, **+2 PV** aux alliés par Sprit d'air (les zones se cumulent)."
+        }
+      ]
+    },
+    {
+      "nom": "Herni",
+      "faction": "nécro",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 18,
+        "ARMURE": 5,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Grognement",
+          "pe": "Passif",
+          "description": "Après avoir attaqué au corps à corps, Herni gagne **+1D DEF** jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Croc de chaîne",
+          "pe": "2 PE",
+          "description": "Herni lance sa chaîne sur un ennemi en ligne de vue à **4 cases** ou moins et le **tire au contact** : ils sont engagés au corps à corps."
+        },
+        {
+          "nom": "Ventre spectral",
+          "pe": "3 PE",
+          "description": "Les tentacules de son ventre spectral attirent **tous les ennemis à 2 cases** ou moins d'**1 case** vers Herni et leur infligent **-2 MOUV**."
+        },
+        {
+          "nom": "Hachoir",
+          "pe": "3 PE",
+          "description": "Herni attaque au corps à corps avec **+2D ATT** et inflige **+1 DMG** par critique."
+        },
+        {
+          "nom": "Festin d'âmes",
+          "pe": "4 PE",
+          "description": "Herni attaque au corps à corps en **ignorant l'armure**. Si la cible est mise hors de combat, il **récupère 4 PV**."
+        }
+      ]
+    },
+    {
+      "nom": "Slam",
+      "faction": "nécro",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 4,
+        "DEF": 4,
+        "MOUV": 6,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 2
+      },
+      "competences": [
+        {
+          "nom": "Fracas",
+          "pe": "Passif",
+          "description": "Quand Slam fait un **critique** au corps à corps, il inflige la condition **immobilisation** aux ennemis sur **3×3 cases** autour de sa cible."
+        },
+        {
+          "nom": "Ruée",
+          "pe": "2 PE",
+          "description": "Slam fond sur un ennemi à portée de **MOUV**, en **ignorant l'engagement**, et l'attaque au corps à corps."
+        },
+        {
+          "nom": "Tourbillon rouillé",
+          "pe": "3 PE",
+          "description": "Slam fait tournoyer sa grande épée et attaque au corps à corps **tous les ennemis à son contact**."
+        },
+        {
+          "nom": "Exécution",
+          "pe": "5 PE",
+          "description": "Slam attaque au corps à corps avec **+3D ATT** ; ses dés font un **critique sur 5+**."
+        }
+      ]
     }
   ]
 }

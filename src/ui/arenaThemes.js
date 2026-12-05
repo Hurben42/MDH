@@ -159,6 +159,20 @@ export const ARENA_THEMES = {
     ambient: { move: 'float', count: 28, colors: ['#fff1c4', '#f0d48a'], size: 1.5, speed: 0.3 },
     mist: null,
   },
+  necro: {
+    backdrop: 'radial-gradient(ellipse at 50% 40%, #243a3a, #0a1012 78%)',
+    ground: ['#5d5a63', '#56535c'], alt: ['#3d5552', '#384f4c'], grid: 'rgba(8, 20, 20, 0.32)',
+    obstacles: {
+      tombe: { ...img('tombe', 0.85, 1.6, 0.86), ...tall(['#a9a6b0', '#7c7985', '#5e5b66'], 2.2) },
+      gibet: { ...img('gibet', 0.9, 2.3, 0.88), ...tall(['#5a4636', '#3e3026', '#2c221b'], 3) },
+      mausolee: { ...img('mausolee', 1, 2.3, 0.96), ...block(['#8e8a98', '#66626f', '#4c4955'], 3.4) },
+    },
+    decor: [{ tile: 'decor-ossements', chance: 0.05, width: 0.5 }, { tile: 'decor-bougies', chance: 0.04, width: 0.4 }],
+    // Une dalle fendue d'où une âme s'échappe de temps en temps, puis y retourne.
+    animated: [{ name: 'anim-ames', on: 'alt', chance: 0.07, fallback: 'flame', every: 7, width: 0.75 }],
+    ambient: { move: 'rise', count: 30, colors: ['#7ff5e0', '#c9fff4'], size: 1.8, speed: 0.35 },
+    mist: { color: '120, 220, 200', every: 12, lasts: 6, radius: 2.4 },
+  },
 };
 
 /** Thème d'une carte (celui des Terres de lave pour une carte inconnue). */

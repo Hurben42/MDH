@@ -5,7 +5,7 @@ import {
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview,
 } from './game.js';
-import { DEPLOYMENTS } from './maps.js';
+import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
 import { hasLineOfSight, key } from './grid.js';
 
@@ -91,6 +91,18 @@ test('initiative puis placement alterné, puis TDJ 1 avec 10 PE', () => {
   assert.equal(s.tdj, 1);
   assert.deepEqual(s.pe, { A: TEAM_PE, B: TEAM_PE });
   assert.equal(s.currentPlayer, 'A');
+});
+
+test('changer d\'arène : jamais la même, et le perdant du jet commence', () => {
+  for (const a of ARENAS) for (let i = 0; i < 20; i++) assert.notEqual(pickOtherArena(a.id, () => i / 20).id, a.id);
+  let s = createGame({ teamA, teamB, map: DEFAULT_MAP });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1)); // A gagne
+  assert.throws(() => applyAction(s, { type: 'CHANGE_ARENA', mapId: DEFAULT_MAP.id }));
+  s = applyAction(s, { type: 'CHANGE_ARENA' }, () => 0.99);
+  assert.notEqual(s.map.id, DEFAULT_MAP.id);
+  assert.equal(s.phase, 'PLACEMENT');
+  assert.equal(s.firstPlayer, 'B');
+  assert.equal(s.currentPlayer, 'B');
 });
 
 test('marche limitée au MOUV, contourne les obstacles, une seule fois', () => {

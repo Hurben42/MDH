@@ -15,14 +15,17 @@
  *  self     appliqués au lanceur
  *  leap     'toTarget' : le lanceur bondit à côté de la cible ; 'cell' : sur la case visée
  *  moveTarget  la cible est déplacée sur une case choisie (≤ n, ou 'MOUV' du lanceur)
+ *  teleport le bond est une téléportation (affichage)
+ *  sprits   nombre de Sprits à poser (Alfred) : l'action porte `sprits: [{ x, y, kind: 'feu' | 'air' }]`
  *  trap     la zone devient un piège déclenché par le premier ennemi qui y entre
  *  passive  identifiant de passive gérée par le moteur
  *  activePassive  passive à déclencher soi-même (gratuite, 1 fois par tour)
  *  variants choix proposés au joueur
  *  manual   effet trop flou pour être automatisé (affiché seulement)
  *
- * Effets : dmg (PV directs), heal, arm, cond, mod {stat, v, scope}, pe, cleanse,
- *          next (prochaine attaque), push, pull, strike, invisible, bonusMove, flee.
+ * Effets : dmg (PV directs), heal, arm, cond (+ turns), mod {stat, v, scope}, pe, cleanse,
+ *          next (prochaine attaque), push, pull (au contact), pullBy (n cases vers le lanceur), engage,
+ *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill }, invisible, bonusMove, flee.
  */
 
 const M = (stat, v, scope) => ({ mod: { stat, v, scope } });
@@ -241,6 +244,40 @@ export const SKILL_DEFS = {
   'Frigg|Purgatoire': { target: 'allyOrSelf', range: 'DIST', moveTarget: 2, effects: [{ cleanse: 2 }] },
   'Frigg|Dormez!': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { cond: 'Epuisement' }] },
   'Frigg|Chant envoutant': { target: 'enemy', range: 'DIST', moveTarget: 'MOUV', effects: [], note: 'Vous déplacez la cible (jusqu\'à votre MOUV).' },
+
+  // ---------------------------------------------------------------- Nécro
+  'Alfred|Pas spectral': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases, distance de déplacement) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
+  'Alfred|Sprit errant': {
+    target: 'freeCell', range: 'DIST', los: false, sprits: 1,
+    note: '1 Sprit (feu ou air) sur une case libre à portée DIST, sans ligne de vue ; explosion 3×3 : feu -2 PV aux ennemis, air +2 PV aux alliés.',
+  },
+  'Alfred|Téléportation majeure': {
+    target: 'freeCell', range: 99, los: false, leap: 'cell', teleport: true,
+    self: [{ dmg: 1 }, { cond: 'Immobilisation', turns: 2 }],
+    note: 'N\'importe quelle case libre ; -1 PV et Immobilisation jusqu\'à la fin du tour de jeu suivant.',
+  },
+  'Alfred|Marionnette': { target: 'enemy', range: 'DIST', moveTarget: 3, effects: [], note: 'Déplace la cible de 3 cases au choix (effet magique).' },
+  'Alfred|Pluie nécrotique': {
+    target: 'freeCell', range: 'DIST', los: false, sprits: 3,
+    note: '3 Sprits sur 3 cases libres différentes à portée DIST ; ils explosent ensemble (3×3 chacun, les zones se cumulent).',
+  },
+
+  'Herni|Grognement': { passive: 'grognement', note: 'Après sa première attaque au CàC du tour : +1D DEF jusqu\'à la fin du tour de jeu.' },
+  'Herni|Croc de chaîne': { target: 'enemy', range: 4, effects: [{ pull: true }, { engage: true }], note: 'Tire la cible au contact (ligne de vue, 4 cases) ; ils sont engagés.' },
+  'Herni|Ventre spectral': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
+    effects: [{ pullBy: 1 }, MOUV(-2)], note: 'Ennemis à 2 cases (distance de déplacement) : attirés d\'1 case vers Herni, -2 MOUV.',
+  },
+  'Herni|Hachoir': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critBonus: 1 } }] },
+  'Herni|Festin d\'âmes': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true, healOnKill: 4 } }] },
+
+  'Slam|Fracas': { passive: 'fracas', note: 'Critique au CàC : Immobilisation aux ennemis sur 3×3 autour de la cible.' },
+  'Slam|Ruée': {
+    target: 'enemy', range: 'MOUV', los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
+    note: 'Charge à portée de MOUV (ignore l\'engagement), puis attaque au CàC.',
+  },
+  'Slam|Tourbillon rouillé': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }] },
+  'Slam|Exécution': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 3, critMin: 5 } }], note: '+3D ATT, critique sur 5+.' },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -249,10 +286,22 @@ export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
  * Traits innés : des passives propres à un héros, hors de ses cartes de compétence, actives dès le départ.
  * `id` : passive du moteur (hasPassive) ; `nom` et `description` : affichés comme ses autres passifs.
  */
+/** Passif d'armée des Nécro : chaque héros de la faction l'a. */
+const VOILE_NECROTIQUE = {
+  id: 'voileNecrotique', nom: 'Voile nécrotique', glyph: '👻',
+  description: 'Passif d\'armée. Chaque fois qu\'un effet **magique** ennemi le vise ou le prend dans sa zone, lance **1D6** : sur **5+**, il l\'ignore.',
+};
+
 export const INNATE_PASSIVES = {
   Malfuri: [{
     id: 'venin', nom: 'Venin', glyph: '🧪',
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
+  }],
+  Alfred: [VOILE_NECROTIQUE],
+  Herni: [VOILE_NECROTIQUE],
+  Slam: [VOILE_NECROTIQUE, {
+    id: 'fardeauMaudit', nom: 'Fardeau maudit', glyph: '⛓',
+    description: 'Défaut. **Une fois par tour de jeu**, quand un ennemi lui inflige un **critique** au corps à corps, son équipe **perd 1 orbe**.',
   }],
 };
 /** Traits innés du héros (nom du héros), ou []. */

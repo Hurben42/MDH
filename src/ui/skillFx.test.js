@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SKILL_FX, FX_STYLE, FX_FRAME_MS, FX_TOTAL_MS, fxFrame, skillFx } from './skillFx.js';
+import { SKILL_FX, AREA_FX, FX_STYLE, FX_FRAME_MS, FX_TOTAL_MS, fxFrame, skillFx } from './skillFx.js';
 import { SKILL_DEFS } from '../engine/skillDefs.js';
 
 const meta = JSON.parse(readFileSync(new URL('../assets/fx/fx.json', import.meta.url)));
@@ -32,4 +32,11 @@ test('chaque compétence reliée à un effet a une zone ou une cible, et l\'effe
   }
   assert.equal(skillFx('Aata', 'Saccageur'), 'seisme');
   assert.equal(skillFx('Aata', 'Rage'), undefined);
+});
+
+test('une zone sans compétence (Sprit, Fracas) prend le premier effet qui a ses images', () => {
+  for (const list of Object.values(AREA_FX)) assert.ok(list.some((fx) => meta[fx] && FX_STYLE[fx]));
+  assert.equal(skillFx('Alfred', 'Sprit de feu', (fx) => !!meta[fx]), 'sprit-feu');
+  assert.equal(skillFx('Alfred', 'Sprit de feu', (fx) => fx !== 'sprit-feu'), 'brasier');
+  assert.equal(skillFx('Slam', 'Fracas', (fx) => !!meta[fx]), 'seisme');
 });

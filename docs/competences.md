@@ -251,3 +251,34 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Purgatoire | 2 PE | Allié à portée : esquive de 2 pouces et enlève jusqu'à 2 conditions actives. | un allié ou soi · portée DIST · déplace la cible (2) → retire 2 condition(s) |  |
 | Dormez! | 2 PE | Cible à distance : conditions immobilisation et épuisement. | un ennemi · portée DIST → Immobilisation, Epuisement |  |
 | Chant envoutant | 3 PE | Contrôlez la cible et lui ordonner de se déplacer en suivant votre capacité maximale de MOUV. | un ennemi · portée DIST · déplace la cible (MOUV) | Vous déplacez la cible (jusqu'à votre MOUV). |
+
+## Nécro
+
+### Alfred (Mage, capitaine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Pas spectral | Passif | Alfred ne marche pas : il se téléporte sur une case libre à MOUV cases ou moins, par-dessus les obstacles et les héros. Il ignore l'engagement au corps à corps et les pièges. | ✦ Passive automatique | Se téléporte (jusqu'à MOUV cases, distance de déplacement) au lieu de marcher : ignore obstacles, héros, engagement et pièges. |
+| Sprit errant | 2 PE | Alfred invoque 1 Sprit de feu ou d'air sur une case libre à portée de DIST. Il explose aussitôt sur 1 case autour de lui : un Sprit de feu inflige -2 PV aux ennemis, un Sprit d'air rend +2 PV aux alliés. | une case libre · portée DIST | 1 Sprit (feu ou air) sur une case libre à portée DIST, sans ligne de vue ; explosion 3×3 : feu -2 PV aux ennemis, air +2 PV aux alliés. |
+| Téléportation majeure | 3 PE | Alfred se téléporte sur n'importe quelle case libre du plateau. Il perd 1 PV et subit la condition immobilisation jusqu'à la fin du tour suivant. | une case libre · 99 case(s) · bond sur la case · lanceur : -1 PV, Immobilisation | N'importe quelle case libre ; -1 PV et Immobilisation jusqu'à la fin du tour de jeu suivant. |
+| Marionnette | 3 PE | Les fils nécromantiques saisissent un ennemi à portée de DIST : Alfred le déplace de 3 cases où il veut. | un ennemi · portée DIST · déplace la cible (3) | Déplace la cible de 3 cases au choix (effet magique). |
+| Pluie nécrotique | 4 PE | Alfred invoque 3 Sprits, un par un, sur des cases libres et différentes à portée de DIST, en choisissant pour chacun feu ou air. Une fois les trois posés, ils explosent ensemble sur 1 case autour d'eux : -2 PV aux ennemis par Sprit de feu, +2 PV aux alliés par Sprit d'air (les zones se cumulent). | une case libre · portée DIST | 3 Sprits sur 3 cases libres différentes à portée DIST ; ils explosent ensemble (3×3 chacun, les zones se cumulent). |
+
+### Herni (Guerrier)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Grognement | Passif | Après avoir attaqué au corps à corps, Herni gagne +1D DEF jusqu'à la fin du tour de jeu. | ✦ Passive automatique | Après sa première attaque au CàC du tour : +1D DEF jusqu'à la fin du tour de jeu. |
+| Croc de chaîne | 2 PE | Herni lance sa chaîne sur un ennemi en ligne de vue à 4 cases ou moins et le tire au contact : ils sont engagés au corps à corps. | un ennemi · 4 case(s) → attire au contact, {"engage":true} | Tire la cible au contact (ligne de vue, 4 cases) ; ils sont engagés. |
+| Ventre spectral | 3 PE | Les tentacules de son ventre spectral attirent tous les ennemis à 2 cases ou moins d'1 case vers Herni et leur infligent -2 MOUV. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → {"pullBy":1}, -2 MOUV | Ennemis à 2 cases (distance de déplacement) : attirés d'1 case vers Herni, -2 MOUV. |
+| Hachoir | 3 PE | Herni attaque au corps à corps avec +2D ATT et inflige +1 DMG par critique. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+| Festin d'âmes | 4 PE | Herni attaque au corps à corps en ignorant l'armure. Si la cible est mise hors de combat, il récupère 4 PV. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+
+### Slam (Guerrier)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Fracas | Passif | Quand Slam fait un critique au corps à corps, il inflige la condition immobilisation aux ennemis sur 3×3 cases autour de sa cible. | ✦ Passive automatique | Critique au CàC : Immobilisation aux ennemis sur 3×3 autour de la cible. |
+| Ruée | 2 PE | Slam fond sur un ennemi à portée de MOUV, en ignorant l'engagement, et l'attaque au corps à corps. | un ennemi · portée = MOUV · charge à côté de la cible → attaque (ATT + ATT de la cible), {"engage":true} | Charge à portée de MOUV (ignore l'engagement), puis attaque au CàC. |
+| Tourbillon rouillé | 3 PE | Slam fait tournoyer sa grande épée et attaque au corps à corps tous les ennemis à son contact. | sur soi · zone : allonge autour du lanceur, ennemis → attaque (ATT + ATT de la cible) |  |
+| Exécution | 5 PE | Slam attaque au corps à corps avec +3D ATT ; ses dés font un critique sur 5+. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | +3D ATT, critique sur 5+. |

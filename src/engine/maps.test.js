@@ -5,21 +5,21 @@ import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena } from './maps.j
 const key = (c) => `${c.x},${c.y}`;
 
 test('il y a une arène par faction, chacune avec son nom', () => {
-  assert.equal(ARENAS.length, 8);
-  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 8);
-  assert.equal(new Set(ARENAS.map((a) => a.faction)).size, 8);
+  assert.equal(ARENAS.length, 9);
+  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 9);
+  assert.equal(new Set(ARENAS.map((a) => a.faction)).size, 9);
   assert.equal(DEFAULT_MAP, arenaById('drakko'));
 });
 
 test('le tirage au sort couvre toutes les arènes', () => {
   assert.equal(pickArena(() => 0), ARENAS[0]);
-  assert.equal(pickArena(() => 0.999999), ARENAS[7]);
-  assert.equal(pickArena(() => 1), ARENAS[7]);
+  assert.equal(pickArena(() => 0.999999), ARENAS.at(-1));
+  assert.equal(pickArena(() => 1), ARENAS.at(-1));
   assert.ok(ARENAS.includes(pickArena()));
 });
 
-test('chaque disposition de déploiement sert à deux arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
-  for (const d of Object.keys(DEPLOYMENTS)) assert.equal(ARENAS.filter((a) => a.deploy === d).length, 2, d);
+test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
+  for (const d of Object.keys(DEPLOYMENTS)) assert.ok([2, 3].includes(ARENAS.filter((a) => a.deploy === d).length), d);
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
     assert.ok(A.length >= 3);
     assert.deepEqual(B.map(key).sort(), A.map((c) => `${11 - c.x},${11 - c.y}`).sort());

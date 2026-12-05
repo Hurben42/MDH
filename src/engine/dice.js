@@ -7,10 +7,10 @@ export const roll = (sides, rng = Math.random) => Math.floor(rng() * sides) + 1;
 export const rollMany = (n, sides, rng = Math.random) =>
   Array.from({ length: Math.max(0, n) }, () => roll(sides, rng));
 
-/** Dé d'attaque : 1-3 loupé, 4-5 touche, 6 critique (non défendable). */
-export const readAttackDice = (dice) => ({
-  hits: dice.filter((v) => v === 4 || v === 5).length,
-  crits: dice.filter((v) => v === 6).length,
+/** Dé d'attaque : 1-3 loupé, 4-5 touche, 6 critique (non défendable). `critMin` : critique dès cette valeur (Exécution : 5). */
+export const readAttackDice = (dice, critMin = 6) => ({
+  hits: dice.filter((v) => v >= 4 && v < critMin).length,
+  crits: dice.filter((v) => v >= critMin).length,
 });
 
 /** Dé de défense : 1-3 loupé, 4-6 défendu (6 = défense critique). */

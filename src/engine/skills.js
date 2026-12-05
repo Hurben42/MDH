@@ -3,13 +3,13 @@
  * et passives déclenchées par les déplacements ou la fin d'activation.
  */
 import { roll } from './dice.js';
-import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reachableCells } from './grid.js';
+import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reachableCells, DIRS } from './grid.js';
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, onField, enemiesOf, alliesOf, hasPassive,
   triggerPassive, damage, healHero, addCondition, addMod, push, slide, freeAdjacent, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp,
 } from './core.js';
-import { strike, spellBonus, chanceRoll } from './combat.js';
+import { strike, spellBonus, chanceRoll, veilIgnores } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 
@@ -159,7 +159,7 @@ function applyEffects(s, h, t, effects, rng) {
     }
     if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
     if (e.arm) { const before = t.arm; t.arm = Math.min(t.stats.ARM, t.arm + e.arm); if (t.arm > before) emit(s, { type: 'text', heroId: t.id, text: `+${t.arm - before} 🛡` }); }
-    if (e.cond) { addCondition(s, t, e.cond); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
+    if (e.cond) { addCondition(s, t, e.cond, e.turns); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
     if (e.mod) {
       const v = e.mod.v === 'BASE' ? t.stats[e.mod.stat] : e.mod.v;
       const until = e.until ?? (t.team !== h.team ? 'next' : 'tdj');
@@ -189,14 +189,43 @@ function applyEffects(s, h, t, effects, rng) {
       const spot = freeAdjacent(s, h, t, t.id)[0];
       if (spot) { relocate(s, t, spot.x, spot.y, 'pull'); log(s, `${t.nom} est attiré au contact de ${h.nom}.`); }
     }
+    if (e.pullBy) {
+      const n = drawToward(s, t, h, e.pullBy);
+      if (n) log(s, `${t.nom} est attiré de ${n} case(s) vers ${h.nom}.`);
+    }
     if (e.strike) {
-      const extra = e.strike.extraFromTarget ? effStat(t, 'ATT') : 0;
-      strike(s, h, t, { kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill) }, rng);
+      const extra = (e.strike.extraFromTarget ? effStat(t, 'ATT') : 0) + (e.strike.extraDice ?? 0);
+      strike(s, h, t, {
+        kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice,
+        critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill,
+        label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
+      }, rng);
+    }
+    if (e.engage && h.alive && t.alive && distance(h, t) <= effStat(h, 'CAC')) {
+      if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
+      if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
     }
     if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
     if (e.bonusMove) { t.bonusMove = e.bonusMove; log(s, `${t.nom} peut se déplacer de ${e.bonusMove} case(s) gratuitement.`); }
     if (e.flee) flee(s, t, rng);
   }
+}
+
+/** Attire `t` de `n` cases vers `h`, case par case, tant qu'une case libre l'en rapproche. Renvoie le nombre de cases. */
+function drawToward(s, t, h, n) {
+  let moved = 0;
+  const from = { x: t.x, y: t.y };
+  let at = from;
+  const blocked = blockedCells(s, t.id);
+  for (; moved < n; moved++) {
+    const next = DIRS.map(([dx, dy]) => ({ x: at.x + dx, y: at.y + dy }))
+      .filter((c) => inBounds(s.map, c.x, c.y) && !blocked.has(key(c.x, c.y)) && distance(c, h) < distance(at, h))
+      .sort((a, b) => distance(a, h) - distance(b, h))[0];
+    if (!next) break;
+    at = next;
+  }
+  if (moved) relocate(s, t, at.x, at.y, 'pull');
+  return moved;
 }
 
 function flee(s, h, rng) {
@@ -213,7 +242,7 @@ function flee(s, h, rng) {
  * Lance la compétence n°`index` du héros actif.
  * action : { index, variant?, targetId?, cell?, cell2? }
  */
-export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
+export function castSkill(s, { index, variant, targetId, cell, cell2, sprits }, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
   const def = skillDef(h, index, variant);
@@ -225,7 +254,17 @@ export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
 
   // Validation de la cible.
   let target = null, at = null;
-  if (def.target === 'cell' || def.target === 'freeCell') {
+  if (def.sprits) {
+    const allowed = skillTargets(s, h, index, variant);
+    if (!Array.isArray(sprits) || sprits.length !== def.sprits) fail(`Posez ${def.sprits} Sprit(s).`);
+    const seen = new Set();
+    for (const sp of sprits) {
+      if (!SPRIT_KINDS[sp?.kind]) fail('Un Sprit est de feu ou d\'air.');
+      if (!allowed.some((c) => c.x === sp.x && c.y === sp.y)) fail('Un Sprit se pose sur une case libre, à portée.');
+      if (seen.has(key(sp.x, sp.y))) fail('Deux Sprits ne peuvent pas partager une case.');
+      seen.add(key(sp.x, sp.y));
+    }
+  } else if (def.target === 'cell' || def.target === 'freeCell') {
     if (!cell || !skillTargets(s, h, index, variant).some((c) => c.x === cell.x && c.y === cell.y)) fail('Case hors de portée.');
     at = cell;
   } else if (def.target !== 'self') {
@@ -247,9 +286,16 @@ export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
   emit(s, { type: 'skill', heroId: h.id, name, targetId: target?.id });
   s.lastEvent = { type: 'skill', heroId: h.id, name, targetId: target?.id };
 
+  // Sprits : posés un par un, ils explosent ensemble (3×3 chacun).
+  if (def.sprits) {
+    summonSprits(s, h, sprits, rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Bonds.
   if (def.leap === 'cell') {
-    relocate(s, h, at.x, at.y, 'leap');
+    relocate(s, h, at.x, at.y, def.teleport ? 'teleport' : 'leap');
     afterMove(s, h, [at], rng);
   } else if (def.leap === 'toTarget' && distance(h, target) > 1) {
     const spot = freeAdjacent(s, target, h, h.id)[0];
@@ -279,8 +325,9 @@ export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
     emit(s, { type: 'area', cells, heroId: h.id, name });
     const hit = heroesIn(s, h, cells, def.area.affects);
     if (!hit.length) log(s, 'La zone ne touche personne.');
-    hit.forEach((t) => applyEffects(s, h, t, def.effects, rng));
+    hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, def.effects, rng); });
   } else if (target) {
+    if (veilIgnores(s, h, target, rng)) { applyEffects(s, h, h, def.self, rng); return; }
     applyEffects(s, h, target, def.effects, rng);
     if (def.moveTarget && target.alive) {
       relocate(s, target, cell2.x, cell2.y, 'forced');
@@ -289,6 +336,26 @@ export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
     }
   }
   applyEffects(s, h, h, def.self, rng);
+}
+
+/** Les deux Sprits d'Alfred : le feu blesse les ennemis, l'air soigne les alliés (lanceur compris). */
+export const SPRIT_KINDS = {
+  feu: { nom: 'Sprit de feu', affects: 'enemies', effects: [{ dmg: 2 }] },
+  air: { nom: 'Sprit d\'air', affects: 'allies', effects: [{ heal: 2 }] },
+};
+
+function summonSprits(s, h, sprits, rng) {
+  emit(s, { type: 'sprits', heroId: h.id, sprits: sprits.map(({ x, y, kind }) => ({ x, y, kind })) });
+  s.lastEvent = { ...s.lastEvent, sprits };
+  for (const sp of sprits) {
+    const kind = SPRIT_KINDS[sp.kind];
+    const cells = areaCells(s, h, { shape: 'square', size: 3 }, sp);
+    emit(s, { type: 'area', cells, heroId: h.id, name: kind.nom });
+    const set = new Set(cells.map((c) => key(c.x, c.y)));
+    const hit = onField(s).filter((t) => set.has(key(t.x, t.y)) && (kind.affects === 'enemies' ? t.team !== h.team : t.team === h.team));
+    log(s, `${kind.nom} explose${hit.length ? ` : ${hit.map((t) => t.nom).join(', ')}` : ', sans toucher personne'}.`, 'skill');
+    hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, kind.effects, rng); });
+  }
 }
 
 /** Cases d'arrivée possibles pour un déplacement imposé (Mauvais présage, Purgatoire…). */
@@ -307,8 +374,8 @@ export function moveTargetCells(s, h, index, targetId) {
 /** Après qu'un héros a fini de bouger (marche, course, bond ou déplacement imposé). */
 export function afterMove(s, mover, path, rng) {
   if (!mover.alive) return;
-  // Pièges ennemis traversés.
-  const pathKeys = new Set(path.map((c) => key(c.x, c.y)));
+  // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
+  const pathKeys = new Set(hasPassive(mover, 'pasSpectral') ? [] : path.map((c) => key(c.x, c.y)));
   for (const trap of [...s.traps]) {
     if (trap.team === mover.team || !trap.cells.some((c) => pathKeys.has(key(c.x, c.y)))) continue;
     s.traps = s.traps.filter((t) => t !== trap);

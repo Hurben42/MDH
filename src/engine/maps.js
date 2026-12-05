@@ -22,7 +22,7 @@ const tagged = (...parts) => parts.flatMap((cells, i) => cells.map((c) => ({ ...
 
 /**
  * Dispositions de déploiement. Le joueur 1 se place côté x = 0 (bord gauche du plateau à l'écran), le joueur 2 en
- * face, sur le reflet de sa zone. Chaque disposition sert à deux arènes.
+ * face, sur le reflet de sa zone. Chaque disposition sert à deux arènes (le bord à trois).
  *  - bord   : la disposition de base, une bande de 2 × 6 cases au milieu de son bord ;
  *  - coins  : ses deux coins, 3 × 3 cases chacun, où il répartit ses héros comme il veut ;
  *  - postes : trois postes de 2 × 2 cases le long de son bord, un seul héros par poste (`zone`) ;
@@ -89,6 +89,10 @@ export const ARENAS = [
   // Bibliothèque (10) : deux rayonnages de trois armoires terminés en L par une pile de livres, deux piles isolées.
   arena('scribs', 'Grande bibliothèque', 'Scribs', 'equerre',
     [[4, 2, 'armoire'], [4, 3, 'armoire'], [4, 4, 'armoire'], [5, 4, 'pile'], [3, 8, 'pile']]),
+  // Ossuaire (10) : un mausolée au centre (4 cases), deux paires de pierres tombales, deux cages de gibet.
+  arena('necro', 'Ossuaire des âmes', 'Nécro', 'bord',
+    [[3, 3, 'tombe'], [4, 3, 'tombe'], [2, 8, 'gibet']],
+    [[5, 5, 'mausolee', 2]]),
 ];
 
 export const arenaById = (id) => ARENAS.find((a) => a.id === id);
@@ -96,6 +100,12 @@ export const arenaById = (id) => ARENAS.find((a) => a.id === id);
 /** Arène tirée au sort (`rng` : nombre dans [0, 1[, Math.random par défaut). */
 export function pickArena(rng = Math.random) {
   return ARENAS[Math.min(ARENAS.length - 1, Math.floor(rng() * ARENAS.length))];
+}
+
+/** Une autre arène que `currentId`, tirée au sort (changement d'arène par le vainqueur de l'initiative). */
+export function pickOtherArena(currentId, rng = Math.random) {
+  const others = ARENAS.filter((a) => a.id !== currentId);
+  return others[Math.min(others.length - 1, Math.floor(rng() * others.length))];
 }
 
 /** Carte par défaut (tests, partie créée sans arène) : les Terres de lave. */

@@ -84,4 +84,14 @@ export const FACTIONS_LORE = {
       { hero: 'Frigg', index: 3, text: 'Prend le contrôle du déplacement adverse' },
     ],
   },
+  'nécro': {
+    tagline: 'Nécromants et revenants : esprits invoqués, contrôle du terrain et corps à corps tranchant.',
+    strengths: ['Résistent à la magie (5+ pour l\'ignorer)', 'Invocations qui soignent ou blessent en zone', 'Frappes lourdes au corps à corps'],
+    weaknesses: ['Peu d\'attaque à distance', 'Herni est le plus lent du jeu'],
+    skills: [
+      { hero: 'Alfred', index: 4, text: '3 Sprits de feu ou d\'air qui explosent' },
+      { hero: 'Herni', index: 1, text: 'Sa chaîne tire l\'ennemi au contact' },
+      { hero: 'Slam', index: 0, text: 'Un critique immobilise en 3×3' },
+    ],
+  },
 };

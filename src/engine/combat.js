@@ -4,9 +4,9 @@
  * passives offensives et défensives.
  */
 import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
-import { diagDistance } from './grid.js';
+import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
-  log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition,
+  log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod,
   alliesOf, onField, breakEngagements, autoRetreat, XP_CRIT, bonusXp, castsMagic, rangedStat,
 } from './core.js';
 import { passiveIndex } from './skillDefs.js';
@@ -26,6 +26,26 @@ export function chanceRoll(s, h, { passive, need = 4, targetId = null, ok, ko },
   if (s.lastEvent) s.lastEvent = { ...s.lastEvent, chances: [...(s.lastEvent.chances ?? []), entry] };
   else s.lastEvent = { type: 'chance', heroId: h.id, chances: [entry] };
   return { die, success };
+}
+
+/** La magie : attaque magique et compétences des mages et des soigneurs. */
+export const isMagicCaster = (h) => !!h.isMage || !!h.heal;
+
+/**
+ * Voile nécrotique (passif d'armée des Nécro) : quand un effet magique de `h` vise ou touche `t`, ennemi, 1D6 : sur 5+,
+ * `t` l'ignore. Renvoie true si l'effet est ignoré. Le jet est montré comme les autres jets de chance.
+ */
+export function veilIgnores(s, h, t, rng) {
+  if (!t?.alive || t.team === h.team || !hasPassive(t, 'voileNecrotique') || !isMagicCaster(h)) return false;
+  const { die, success } = chanceRoll(s, t, {
+    passive: 'voileNecrotique', need: 5, targetId: h.id,
+    ok: { text: 'Voile !', detail: `${t.nom} ignore la magie de ${h.nom}` }, ko: { text: 'Raté', detail: 'il fallait 5+' },
+  }, rng);
+  if (success) {
+    log(s, `Voile nécrotique de ${t.nom} (${die}) : la magie de ${h.nom} est ignorée.`, 'info', { heroId: t.id, targetId: h.id, die });
+    emit(s, { type: 'text', heroId: t.id, text: 'Voile !' });
+  } else log(s, `Voile nécrotique de ${t.nom} (${die}) : raté.`, 'info', { heroId: t.id, targetId: h.id, die });
+  return success;
 }
 
 /**
@@ -76,7 +96,10 @@ export const ignoresArmor = (h, kind) => (kind === 'melee' && hasPassive(h, 'cou
  * Renvoie le détail du jet (aussi stocké dans s.lastEvent pour l'affichage des dés).
  */
 export function strike(s, h, t, opts, rng) {
-  const { kind = 'melee', noDefense = false, consumeNext = true, label, skill = null, passive = false } = opts;
+  const {
+    kind = 'melee', noDefense = false, consumeNext = true, label, skill = null, passive = false,
+    critMin = 6, critBonus = 0, healOnKill = 0,
+  } = opts;
   // Passives qui ont modifié ce jet (affichées avec les dés) : { heroId, skill }.
   const modifiers = [];
   const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
@@ -98,6 +121,17 @@ export function strike(s, h, t, opts, rng) {
     log(s, `${t.nom} tente d'être insaisissable (${d}) : raté.`);
   }
 
+  // Voile nécrotique : l'attaque magique d'un mage peut être ignorée (5+). Le jet raté reste affiché avec l'attaque.
+  let veil = null;
+  if (kind === 'ranged' && castsMagic(h)) {
+    const before = s.lastEvent;
+    if (veilIgnores(s, h, t, rng)) {
+      if (consumeNext) h.nextAttack = null;
+      return null;
+    }
+    if (s.lastEvent !== before) { veil = s.lastEvent.chances.at(-1); s.lastEvent = before; }
+  }
+
   const n = attackDice(h, t, opts);
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
@@ -116,7 +150,7 @@ export function strike(s, h, t, opts, rng) {
     if (j >= 0) { atkDice[j] = roll(6, rng); noteMod(t, 'defenseRenforcee'); }
   }
 
-  let { hits, crits } = readAttackDice(atkDice);
+  let { hits, crits } = readAttackDice(atkDice, critMin);
   // Aura protectrice : aucun critique contre ce héros (ils deviennent des touches normales).
   if (crits > 0 && hasPassive(t, 'auraProtectrice')) { hits += crits; crits = 0; noteMod(t, 'auraProtectrice'); }
 
@@ -127,10 +161,10 @@ export function strike(s, h, t, opts, rng) {
 
   const through = Math.max(0, hits - blocks) + crits;
   const bonus = damageBonus(s, h, kind, t);
-  const rageAuVentre = hasPassive(h, 'rageAuVentre') ? crits : 0;
-  if (rageAuVentre && through > 0) noteMod(h, 'rageAuVentre');
+  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + crits * critBonus;
+  if (hasPassive(h, 'rageAuVentre') && crits && through > 0) noteMod(h, 'rageAuVentre');
   const dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre : 0;
-  const ignoreArmor = ignoresArmor(h, kind);
+  const ignoreArmor = ignoresArmor(h, kind) || !!opts.ignoreArmor;
   const absorbed = ignoreArmor ? 0 : Math.min(t.arm, dmg);
   const pvLoss = dmg - absorbed;
 
@@ -139,7 +173,10 @@ export function strike(s, h, t, opts, rng) {
     bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre : 0, rerolled, ignoreArmor,
   };
   const magic = kind === 'ranged' && castsMagic(h);
-  s.lastEvent = { type: 'attack', kind, magic, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, dodge, ...result };
+  s.lastEvent = {
+    type: 'attack', kind, magic, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, dodge, critMin, ...result,
+    ...(veil ? { chances: [veil] } : {}),
+  };
   // Pour l'animation du plateau : qui frappe qui, et si le coup porte.
   emit(s, { type: 'attack', kind, heroId: h.id, targetId: t.id, hit: dmg > 0 });
   if (crits > 0) emit(s, { type: 'crit', heroId: t.id });
@@ -169,6 +206,11 @@ export function strike(s, h, t, opts, rng) {
   }
 
   afterStrike(s, h, t, kind, result);
+  // Festin d'âmes : la cible tombe, le lanceur se soigne.
+  if (healOnKill && !t.alive && h.alive) {
+    const n = healHero(s, h, healOnKill);
+    if (n) log(s, `${h.nom} dévore l'âme de ${t.nom} : +${n} PV.`, 'heal');
+  }
   // Venin (Malfuri) : après l'attaque, 1D6 ; sur 4+ la cible est empoisonnée.
   if (hasPassive(h, 'venin') && t.alive) {
     const { die: d, success } = chanceRoll(s, h, {
@@ -185,6 +227,35 @@ export function strike(s, h, t, opts, rng) {
 
 /** Passives déclenchées par un coup porté. */
 function afterStrike(s, h, t, kind, r) {
+  // Grognement : après sa première attaque au CàC du tour, +1D DEF jusqu'à la fin du tour de jeu.
+  if (kind === 'melee' && h.alive && hasPassive(h, 'grognement') && triggerPassive(h, 'grognement')) {
+    addMod(s, h, { stat: 'DEF', v: 1, until: 'tdj', src: 'Grognement' });
+    emit(s, { type: 'text', heroId: h.id, text: '+1 DEF' });
+    log(s, `${h.nom} : Grognement (+1D DEF jusqu'à la fin du tour).`);
+  }
+  // Fracas : un critique au CàC immobilise les ennemis sur 3×3 autour de la cible.
+  if (kind === 'melee' && r.crits > 0 && hasPassive(h, 'fracas')) {
+    const cells = [];
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const x = t.x + dx, y = t.y + dy;
+        if (inBounds(s.map, x, y) && !isObstacle(s.map, x, y)) cells.push({ x, y });
+      }
+    }
+    const set = new Set(cells.map((c) => key(c.x, c.y)));
+    const hit = onField(s).filter((e) => e.team !== h.team && set.has(key(e.x, e.y)));
+    emit(s, { type: 'area', cells, heroId: h.id, name: 'Fracas' });
+    log(s, `${h.nom} : Fracas !${hit.length ? ` ${hit.map((e) => e.nom).join(', ')} immobilisé(s).` : ''}`, 'condition');
+    hit.forEach((e) => addCondition(s, e, 'Immobilisation'));
+    if (hit.length) bonusXp(s, h, 'cond');
+  }
+  // Fardeau maudit : un critique subi au CàC fait perdre une orbe à son équipe (une fois par tour de jeu).
+  if (kind === 'melee' && r.crits > 0 && t.team !== h.team && hasPassive(t, 'fardeauMaudit')
+    && (s.orbs?.[t.team] ?? 0) > 0 && triggerPassive(t, 'fardeauMaudit')) {
+    s.orbs[t.team] -= 1;
+    emit(s, { type: 'text', heroId: t.id, text: '-1 orbe' });
+    log(s, `${t.nom} : Fardeau maudit, son équipe perd 1 orbe.`, 'condition');
+  }
   // Regain victorieux : +1 PV sur un critique.
   if (r.crits > 0 && triggerPassive(h, 'regainVictorieux')) {
     healHero(s, h, 1);
