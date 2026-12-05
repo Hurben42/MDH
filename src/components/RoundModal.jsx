@@ -7,7 +7,6 @@
  */
 import { useEffect, useState } from 'react';
 import { roundSummary } from '../engine/game';
-import { ORB_AWAKEN_COST, skillRank } from '../engine/ranks';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { TEAM_LABEL } from '../ui/constants';
 import { factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
@@ -93,20 +92,14 @@ function AwakenList({ game, onOpenHero }) {
     for (const h of heroes) {
       if (h.awaken?.length) rows.push({ h, why: `${h.awaken.length} point${h.awaken.length > 1 ? 's' : ''} d'éveil` });
     }
-    if (game.orbs[team] >= ORB_AWAKEN_COST) {
-      for (const h of heroes) {
-        const lockedII = h.competences.some((c, i) => !h.unlocked?.includes(i) && skillRank(c) === 2);
-        if (lockedII && !h.awaken?.length) rows.push({ h, why: `rang II avec ${ORB_AWAKEN_COST} orbes`, orbs: true });
-      }
-    }
   }
   if (!rows.length) return null;
   return (
     <div className="rm-awaken">
       <h4>Éveils disponibles</h4>
       <ul>
-        {rows.map(({ h, why, orbs }) => (
-          <li key={`${h.id}-${orbs ? 'o' : 'x'}`} className={`team-${h.team}`}>
+        {rows.map(({ h, why }) => (
+          <li key={h.id} className={`team-${h.team}`}>
             {heroImageUrl(h) && <img src={heroImageUrl(h)} alt="" />}
             <b>{h.nom}</b>
             <span>{why}</span>

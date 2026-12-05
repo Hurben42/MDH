@@ -12,16 +12,90 @@ const URLS = Object.fromEntries(
   Object.entries(FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace(/\.\w+$/, ''), url]),
 );
 
-// Décors de la carte : src/assets/tiles/<nom>.png (planche découpée par scripts/slice-sheet.py).
-const TILE_FILES = import.meta.glob('../assets/tiles/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
+// Décors des arènes : src/assets/tiles/<arène>/<nom>.png (planche découpée par scripts/slice-sheet.py).
+const TILE_FILES = import.meta.glob('../assets/tiles/*/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
 const TILE_URLS = Object.fromEntries(
   Object.entries(TILE_FILES).map(([path, url]) => [path.replace('../assets/tiles/', '').replace(/\.\w+$/, ''), url]),
 );
 
-/** Image de décor (`floor-1`, `plant`, `crate`…) prête à dessiner, ou null (→ rendu dessiné à la main). */
-export function tileSprite(name, onReady) {
-  const url = TILE_URLS[name];
+/** Image de décor d'une arène (`floor-1`, `statue`, `decor-fleurs`…) prête à dessiner, ou null (→ rendu dessiné à la main). */
+export function tileSprite(arena, name, onReady) {
+  const url = TILE_URLS[`${arena}/${name}`];
   return url ? load(url, onReady) : null;
+}
+
+// Tuiles animées : src/assets/tiles/<arène>/anim-<nom>.png (bande d'images, écrite par scripts/fx-sheet.py --tuiles)
+// et anim.json ({ 'anim-<nom>': { frames, w, h, ax, ay, rx } }).
+const ANIM_META = import.meta.glob('../assets/tiles/*/anim.json', { eager: true, import: 'default' });
+const ANIM_IMAGES = new Map();
+
+// Socle rocheux sous le plateau : src/assets/tiles/<arène>/socle.png et socle.json (scripts/socle-sheet.py).
+// Chargé en pleine résolution : il est dessiné aussi large que le plateau.
+const SOCLE_META = import.meta.glob('../assets/tiles/*/socle.json', { eager: true, import: 'default' });
+const SOCLE_IMAGES = new Map();
+
+/** L'arène a-t-elle un socle (connu sans attendre le chargement de l'image) ? */
+export const hasSocle = (arena) => !!SOCLE_META[`../assets/tiles/${arena}/socle.json`];
+
+/** Socle d'une arène : { img, w, h, left, mid, right } (pointes du V en pixels de l'image), ou null. */
+export function socleSprite(arena, onReady) {
+  const url = TILE_URLS[`${arena}/socle`], meta = SOCLE_META[`../assets/tiles/${arena}/socle.json`];
+  if (!url || !meta) return null;
+  let img = SOCLE_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = onReady;
+    img.src = url;
+    SOCLE_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? { img, ...meta } : null;
+}
+
+// Plateau peint d'un seul tenant (dessus 12 × 12, épaisseur et socle) : src/assets/tiles/<arène>/plateau.png et
+// plateau.json (scripts/plateau-sheet.py). Il remplace les dalles, le petit décor et le socle de l'arène.
+const PLATEAU_META = import.meta.glob('../assets/tiles/*/plateau*.json', { eager: true, import: 'default' });
+const PLATEAU_IMAGES = new Map();
+
+/** L'arène a-t-elle un plateau peint (connu sans attendre le chargement de l'image) ? */
+export const hasPlateau = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau.json`];
+
+/** L'arène a-t-elle un plateau peint pour la vue opposée (plateau-180.png et plateau-180.json) ? */
+export const hasPlateau180 = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau-180.json`] && !!TILE_URLS[`${arena}/plateau-180`];
+
+/** Image du plateau peint de l'arène (illustration de l'écran d'initiative), ou undefined. */
+export const plateauUrl = (arena) => TILE_URLS[`${arena}/plateau`];
+
+/**
+ * Plateau peint : { img, w, h, top, left, right, turned } (coins du dessus du plateau en pixels de l'image), ou null.
+ * Vue opposée (`view` 180) : plateau-180.png s'il existe ; sinon le plateau de face, avec `turned` (le dessin tourne
+ * alors le dessus d'un demi-tour).
+ */
+export function plateauSprite(arena, onReady, view = 0) {
+  const name = view === 180 && hasPlateau180(arena) ? 'plateau-180' : 'plateau';
+  const url = TILE_URLS[`${arena}/${name}`], meta = PLATEAU_META[`../assets/tiles/${arena}/${name}.json`];
+  if (!url || !meta) return null;
+  let img = PLATEAU_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = onReady;
+    img.src = url;
+    PLATEAU_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? { img, ...meta, turned: view === 180 && name === 'plateau' } : null;
+}
+
+/** Bande d'une tuile animée : { img, frames, w, h, ax, ay, rx }, ou null (→ animation dessinée à la main). */
+export function animTileSprite(arena, name, onReady) {
+  const url = TILE_URLS[`${arena}/${name}`], meta = ANIM_META[`../assets/tiles/${arena}/anim.json`]?.[name];
+  if (!url || !meta) return null;
+  let img = ANIM_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => onReady?.();
+    img.src = url;
+    ANIM_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? { img, ...meta } : null;
 }
 
 /** « Dévian » → « devian », « Gramd'ah » → « gramdah », « Nerdaël » → « nerdael ». */
@@ -35,10 +109,14 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
  * - Faction : les colosses plus grands, les petits peuples plus petits.
  * - Héros : correction ponctuelle (pose accroupie…) pour les images faites une par une.
  */
-// Dévian et Nains : images très larges (carrure massive), réduites pour tenir dans leur case.
+// Nains : images très larges (carrure massive), réduites pour tenir dans leur case.
+// Dévian : géants du nord. La hauteur de base de leur planche est celle de Hönur AVEC la bannière qui dépasse
+// dans son dos (son corps n'en fait que les quatre cinquièmes) ; Frigg garde ainsi sa taille d'avant.
 // Gnomes : le plus petit peuple ; Berim (mi-homme) reste le plus grand de sa planche.
-const FACTION_SCALE = { devian: 0.85, nain: 0.56, gnome: 0.425 };
-const HERO_SCALE = { 'scribs/koav': 0.8 };
+// Scribs : petit peuple chétif, de la taille des Gnomes et des Nains. La hauteur de base de leur planche est
+// celle de Sukel AVEC les écritures enflammées au-dessus de son bâton (son corps n'en fait que les trois quarts).
+const FACTION_SCALE = { devian: 1.08, nain: 0.56, gnome: 0.425, scribs: 0.79 };
+const HERO_SCALE = {};
 
 // Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
 const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: true, import: 'default' });
@@ -56,6 +134,67 @@ export function heroSize(hero) {
   const sheetH = Math.max(...Object.values(sizes).filter((s) => s.sheet === me.sheet).map((s) => s.h));
   return { scale, sheetH };
 }
+
+// Poses d'animation (docs/prompts-personnages.md § 6, découpées et calées par scripts/pose-sheet.py) :
+// src/assets/heroes/<faction>/poses/<nom>-<pose>.png et poses.json ({ <nom>: { ref, scale?, rest?, frames: { <pose>: { ax, ay } } } }).
+const POSE_FILES = import.meta.glob('../assets/heroes/*/poses/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const POSE_URLS = Object.fromEntries(
+  Object.entries(POSE_FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace('/poses/', '/').replace(/\.\w+$/, ''), url]),
+);
+const POSE_META = import.meta.glob('../assets/heroes/*/poses/poses.json', { eager: true, import: 'default' });
+
+/**
+ * Pose dessinée du héros pour le plateau : « idle » (repos), « prep », « strike », « hurt » ou « ko ».
+ * Renvoie { img…, flip, frame, ax, ay, rel } ou null si le héros n'a pas de poses, ou s'il garde son image `-se` au repos
+ * (`rest: "se"` dans poses.json) : l'image `-se` est alors dessinée, animée à la main.
+ * - frame : la pose renvoyée (celle de repos tant que la pose demandée manque ou n'est pas chargée) ;
+ * - (ax, ay) : point d'appui dans l'image d'origine, à poser au centre de la case ;
+ * - rel : pixels de la planche de faction par pixel de la planche de poses (le repos fait la taille de l'image `-se`).
+ */
+export function heroPoseSprite(hero, frame, dir, onReady) {
+  const f = slug(hero.faction), n = slug(hero.nom);
+  const meta = POSE_META[`../assets/heroes/${f}/poses/poses.json`]?.[n];
+  const se = SIZE_FILES[`../assets/heroes/${f}/sizes.json`]?.[`${n}-se`];
+  if (!meta || !se) return null;
+  const flip = dir === 'sw' || dir === 'nw';
+  const rel = (se.h / meta.ref) * (meta.scale ?? 1);
+  let found = null;
+  // Toutes les poses du héros sont chargées d'avance : pas d'image manquante au premier coup porté.
+  for (const [name, at] of Object.entries(meta.frames)) {
+    const url = POSE_URLS[`${f}/${n}-${name}`];
+    const s = url && load(url, onReady);
+    if (s && (name === frame || (name === 'idle' && !found))) found = { ...s, flip, frame: name, ax: at.ax, ay: at.ay, rel };
+  }
+  // « rest: "se" » : au repos, le héros garde son illustration `-se` (poses trop petites pour servir d'image fixe).
+  if (found?.frame === 'idle' && meta.rest === 'se') return null;
+  return found;
+}
+
+// Effets au sol des compétences (docs/prompts-personnages.md § 7, découpés par scripts/fx-sheet.py) :
+// src/assets/fx/<effet>.png (les images de l'animation côte à côte) et fx.json ({ <effet>: { frames, w, h, ax, ay, rx } }).
+const FX_FILES = import.meta.glob('../assets/fx/*.png', { eager: true, query: '?url', import: 'default' });
+const FX_META = Object.values(import.meta.glob('../assets/fx/fx.json', { eager: true, import: 'default' }))[0] ?? {};
+const FX_IMAGES = new Map();
+
+/**
+ * Bande d'animation d'un effet, prête à dessiner : { img, frames, w, h, ax, ay, rx }, ou null (effet inconnu ou
+ * image pas encore chargée : `onReady` au chargement). (ax, ay) : centre de la zone au sol dans une image ;
+ * rx : demi-largeur de l'effet à son apogée.
+ */
+export function fxSprite(name, onReady) {
+  const url = FX_FILES[`../assets/fx/${name}.png`], meta = FX_META[name];
+  if (!url || !meta) return null;
+  let img = FX_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => onReady?.();
+    img.src = url;
+    FX_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? { img, ...meta } : null;
+}
+/** Charge d'avance toutes les bandes d'effets : pas d'image manquante au premier sort lancé. */
+export const preloadFx = (onReady) => Object.keys(FX_META).forEach((name) => fxSprite(name, onReady));
 
 // Décors de faction (fond des cartes d'équipe et de la fiche héros) : src/assets/factions/<faction>.<ext>.
 const FACTION_FILES = import.meta.glob('../assets/factions/*.{webp,jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' });

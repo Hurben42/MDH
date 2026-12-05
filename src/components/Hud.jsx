@@ -6,10 +6,11 @@ import { useState } from 'react';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
-import { factionEmblemUrl, heroImageUrl } from './sprites';
+import { factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
 import { CATEGORY_STYLE, heroStatuses } from '../ui/heroUi';
 import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE } from '../engine/game';
 import GameIcon, { LockIcon } from './GameIcon';
+import InitiativeModal from './InitiativeModal';
 
 /** Texte des cartes : **gras** → <b>. */
 export const RichText = ({ text }) => (
@@ -78,18 +79,29 @@ export function Timeline({ game, onPick, onInspect }) {
 // Réserves de PE des deux joueurs
 // ---------------------------------------------------------------------------
 
-export function TeamGauge({ game, team }) {
+/** `onOrbs` : ouvre l'échange d'orbes (seulement pour l'équipe dont c'est le tour, pendant le combat). */
+export function TeamGauge({ game, team, onOrbs = null }) {
   const current = game.currentPlayer === team && game.phase !== 'END';
+  const shop = onOrbs && current && game.phase === 'BATTLE';
+  const orbs = <><GameIcon name="ui/orbe" size={18} fallback="◆" /><b>{game.orbs[team]}</b></>;
   return (
     <div className={`team-gauge team-${team} ${current ? 'current' : ''}`}>
-      <div className="tg-name">{TEAM_LABEL[team]}{current && <span className="tg-turn">à jouer</span>}</div>
-      <div className="tg-row">
-        <div className="pe-pips" title="Points d'énergie de l'équipe pour ce tour">
-          {Array.from({ length: TEAM_PE }, (_, i) => <i key={i} className={i < game.pe[team] ? 'full' : ''} />)}
+      <div className="tg-name">{TEAM_LABEL[team]}{current && <span className="tg-turn">Actif</span>}</div>
+      <div className="tg-pe-row">
+        <div className="tg-pe-bar" style={{ '--seg': TEAM_PE }} role="meter" aria-valuemin={0} aria-valuemax={TEAM_PE}
+          aria-valuenow={game.pe[team]} aria-label="Points d'énergie de l'équipe" title="Points d'énergie de l'équipe pour ce tour">
+          <i style={{ width: `${(game.pe[team] / TEAM_PE) * 100}%` }} />
         </div>
         <span className="tg-pe">{game.pe[team]} PE</span>
-        <span className="tg-orbs" title="Orbes d'équipe (améliorations)"><GameIcon name="ui/orbe" size={16} fallback="◆" /> {game.orbs[team]}</span>
       </div>
+      {shop
+        ? (
+          <button type="button" className={`tg-orbs-btn ${game.orbs[team] >= 3 ? 'ready' : ''}`} onClick={onOrbs}
+            title="Échanger les orbes de l'équipe : XP, PE, bonus d'équipe">
+            {orbs}<span>Dépenser</span>
+          </button>
+        )
+        : <span className="tg-orbs-btn idle" title="Orbes d'équipe : à dépenser pendant votre tour">{orbs}<span>orbe{game.orbs[team] > 1 ? 's' : ''}</span></span>}
     </div>
   );
 }
@@ -103,7 +115,7 @@ export function AttackPreview({ preview, target }) {
   return (
     <div className="attack-preview">
       <span>{preview.kind === 'melee' ? '⚔' : '🎯'} <b>{target.nom}</b></span>
-      <span>{preview.att} dés ATT contre {preview.def} DEF{preview.ignoreArmor && ' · armure ignorée'}</span>
+      <span>{preview.att} dés {preview.kind === 'melee' ? 'ATT' : preview.magic ? 'SORT' : 'TIR'} contre {preview.def} DEF{preview.ignoreArmor && ' · armure ignorée'}</span>
       <b>~{preview.expected.toFixed(1)} PV</b>
       <b className={preview.killChance > 0.5 ? 'hot' : ''}>{Math.round(preview.killChance * 100)} % de K.O.</b>
     </div>
@@ -123,27 +135,70 @@ export function Bar({ value, max, kind, label }) {
 // Barre d'actions façon « barre de sorts »
 // ---------------------------------------------------------------------------
 
+const RANK_NAME = ['I', 'II', 'III'];
+
+/** Actions de la barre regroupées : actions de base, puis une rangée par rang de compétence (numéros clavier conservés). */
+function groupSlots(actions) {
+  const groups = [];
+  actions.forEach((slot, i) => {
+    const key = slot.rank == null ? 'base' : `rank-${slot.rank}`;
+    let g = groups.find((x) => x.key === key);
+    if (!g) groups.push(g = { key, label: slot.rank == null ? 'Actions' : `Rang ${RANK_NAME[slot.rank - 1]}`, slots: [] });
+    g.slots.push({ slot, n: i + 1 });
+  });
+  return groups;
+}
+
 /**
  * slots : [{ id, icon, name, cost, enabled, selected, desc, soon }]
  */
 export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview }) {
   const [tip, setTip] = useState(null);
+  // Compétence éveillable « armée » par un premier clic : le second clic confirme l'éveil.
+  const [armed, setArmed] = useState(null);
   if (placement) {
+    const team = placement.heroes;
+    const placed = team.filter((h) => h.placed).length;
+    const emblem = factionEmblemUrl(team[0]?.faction);
     return (
-      <div className="action-bar">
-        <div className="ab-hero">
-          <div className="ab-title">Placement</div>
-          <div className="muted small">{TEAM_LABEL[game.currentPlayer]} : choisissez un héros puis une case colorée.</div>
+      <div className="action-bar placement-bar">
+        <div className="pl-head">
+          {emblem && <img className="pl-emblem" src={emblem} alt="" draggable={false} />}
+          <div>
+            <div className="ab-title">Placement · {TEAM_LABEL[game.currentPlayer]}</div>
+            <div className="pl-progress" aria-label={`${placed} héros placés sur ${team.length}`}>
+              {team.map((h) => <i key={h.id} className={h.placed ? 'on' : ''} />)}
+              <span>{placed}/{team.length} placés</span>
+            </div>
+            <div className="pl-hint">Choisissez un héros, puis une case de votre zone.</div>
+          </div>
         </div>
-        <div className="ab-slots">
-          {placement.heroes.map((h) => (
-            <button key={h.id} type="button" className={`slot ${h.id === placement.selectedId ? 'selected' : ''}`}
-              disabled={h.placed} onClick={() => placement.onSelect(h.id)}>
-              <span className="slot-icon">{roleIcon(h.role)}</span>
-              <span className="slot-name">{h.nom}</span>
-              {h.placed && <span className="slot-cost">placé</span>}
-            </button>
-          ))}
+        <div className="pl-heroes">
+          {team.map((h) => {
+            const selected = h.id === placement.selectedId, art = heroImageUrl(h), bg = factionBgUrl(h);
+            return (
+              <button key={h.id} type="button" disabled={h.placed} onClick={() => placement.onSelect(h.id)}
+                className={`pl-hero team-${h.team} ${selected ? 'selected' : ''} ${h.placed ? 'placed' : ''} ${bg ? 'has-bg' : ''}`}
+                style={bg ? { '--faction-bg': `url("${bg}")` } : undefined}
+                aria-pressed={selected} aria-label={`${h.nom}${h.placed ? ' (déjà placé)' : ''}`}>
+                <span className="pl-art">
+                  {art ? <img src={art} alt="" draggable={false} /> : <span className="pl-glyph">{roleIcon(h.role)}</span>}
+                </span>
+                {h.isCaptain && <span className="pl-crown" title="Capitaine"><GameIcon name="ui/capitaine" size={18} fallback="★" /></span>}
+                <span className="pl-info">
+                  <b className="pl-name">{h.nom}{h.role && <small className="pl-role">{h.role}</small>}</b>
+                  <span className="pl-stats">
+                    <span title="Points de vie"><StatIcon stat="pv" size={14} />{h.stats.PV}</span>
+                    <span title="Déplacement"><StatIcon stat="mouv" size={14} />{h.stats.MOUV}</span>
+                    {h.stats.DIST > 0
+                      ? <span title="Portée de tir"><StatIcon stat="dist" size={14} />{h.stats.DIST}</span>
+                      : <span title="Allonge au corps à corps"><StatIcon stat="cac" size={14} />{h.stats.CAC}</span>}
+                  </span>
+                  <span className="pl-state">{h.placed ? '✓ Placé' : selected ? 'Cliquez une case' : 'À placer'}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     );
@@ -160,8 +215,36 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
     );
   }
   const mouv = options.mouvLeft;
+  // Les passifs se déclenchent seuls : ils quittent la rangée d'actions (et sa numérotation au clavier).
+  const passives = slots.filter((s) => s.passive), actions = slots.filter((s) => !s.passive);
+  const renderSlot = (s, key = null) => {
+    const isArmed = !!s.awaken && armed === `${hero.id}/${s.id}`;
+    const awakenCls = s.awaken ? `awakenable by-xp ${isArmed ? 'armed' : ''}` : '';
+    return (
+      <button key={s.id} type="button"
+        className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
+        aria-disabled={!s.enabled && !s.awaken} aria-label={s.awaken ? `Éveiller ${s.name}` : s.name}
+        onClick={() => {
+          if (!s.awaken) { onSlot(s); return; }
+          if (isArmed) { setArmed(null); setTip(null); onSlot(s, { confirmed: true }); } else setArmed(`${hero.id}/${s.id}`);
+        }}
+        onMouseEnter={() => { setTip(s); onPreview?.(s); }}
+        onMouseLeave={() => { setTip(null); setArmed(null); onPreview?.(null); }}>
+        {key != null && <span className="slot-key">{key}</span>}
+        <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={s.passive ? 38 : 46} title="" />
+        {s.locked && !s.awaken && <LockIcon size={s.passive ? 16 : 20} className="slot-lock" />}
+        {s.awaken && <span className="slot-awaken" aria-hidden="true">✦</span>}
+        {(!s.passive || s.awaken || s.locked) && (
+          <span className="slot-cost">
+            {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')
+              : s.locked ? 'Verrouillée' : s.used ? 'Utilisée' : s.cost}
+          </span>
+        )}
+      </button>
+    );
+  };
   return (
-    <div className="action-bar">
+    <div className={`action-bar ${passives.length ? 'has-passives' : ''}`}>
       <div className={`ab-hero ${heroImageUrl(hero) ? 'has-bust' : ''}`}>
         {heroImageUrl(hero)
           ? (
@@ -180,17 +263,19 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
           </div>
         </div>
       </div>
+      {passives.length > 0 && (
+        // Passifs du héros, au-dessus de son nom : des bulles sans légende (le titre suffit), détail au survol.
+        <div className="ab-passives">
+          <div className="abp-title">Passifs</div>
+          <div className="abp-row">{passives.map((s) => renderSlot(s))}</div>
+        </div>
+      )}
       <div className="ab-slots">
-        {slots.map((s, i) => (
-          <button key={s.id} type="button"
-            className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${s.locked ? 'locked' : ''} ${s.enabled || s.passive ? '' : 'off'}`}
-            aria-disabled={!s.enabled} aria-label={s.name} onClick={() => onSlot(s)}
-            onMouseEnter={() => { setTip(s); onPreview?.(s); }} onMouseLeave={() => { setTip(null); onPreview?.(null); }}>
-            <span className="slot-key">{i + 1}</span>
-            <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={46} title="" />
-            {s.locked && <LockIcon size={20} className="slot-lock" />}
-            <span className="slot-cost">{s.locked ? `Rang ${['I', 'II', 'III'][s.rank - 1]}` : s.used ? 'Utilisée' : s.passive ? 'Passif' : s.cost}</span>
-          </button>
+        {groupSlots(actions).map((g) => (
+          <div key={g.key} className={`ab-group ${g.key}`}>
+            <div className="ab-group-title">{g.label}</div>
+            <div className="ab-group-row">{g.slots.map(({ slot, n }) => renderSlot(slot, n))}</div>
+          </div>
         ))}
       </div>
       {tip && (
@@ -204,11 +289,22 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                 {!tip.passive && <span className="tip-cost">{tip.cost}</span>}
               </div>
             </div>
+            {tip.dice > 0 && (
+              <span className="tip-dice" title={`${tip.dice} dé${tip.dice > 1 ? 's' : ''} lancé${tip.dice > 1 ? 's' : ''}`}>
+                <b>{tip.dice}</b><GameIcon name="ui/des" size={26} fallback="🎲" />
+              </span>
+            )}
           </div>
           <p className="tip-desc"><RichText text={tip.desc} /></p>
           {tip.note && <p className="tip-note"><GameIcon name="ui/regle" size={14} fallback="⚙" /> {tip.note}</p>}
           {tip.passive && <p className="tip-foot">{tip.used ? 'Déjà déclenchée ce tour.' : 'Se déclenche automatiquement.'}</p>}
-          {tip.reason && <p className="tip-reason">⛔ {tip.reason}</p>}
+          {tip.awaken
+            ? (
+              <p className="tip-awaken">
+                ✦ <b>Éveil disponible</b> (1 point d'éveil) : cliquez deux fois pour éveiller cette compétence.
+              </p>
+            )
+            : tip.reason && <p className="tip-reason">⛔ {tip.reason}</p>}
         </div>
       )}
       <div className="ab-end">
@@ -222,8 +318,6 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
 // ---------------------------------------------------------------------------
 // Dés du dernier jet
 // ---------------------------------------------------------------------------
-
-export const Die = ({ v, cls }) => <span className={`die ${cls}`}>{v}</span>;
 
 export function VariantPicker({ def, onPick, onCancel }) {
   return (
@@ -242,39 +336,8 @@ export function VariantPicker({ def, onPick, onCancel }) {
 // ---------------------------------------------------------------------------
 
 export function PhaseOverlay({ game, dispatch, onExit }) {
-  if (game.phase === 'INITIATIVE') {
-    return (
-      <Modal title="Initiative">
-        <p>Chaque joueur lance 2D6. Le plus haut score choisit qui commence (égalité : on relance).</p>
-        <button type="button" className="btn primary" onClick={() => dispatch({ type: 'ROLL_INITIATIVE' })}><GameIcon name="ui/des" size={20} fallback="🎲" /> Lancer les dés</button>
-      </Modal>
-    );
-  }
-  if (game.phase === 'CHOOSE_FIRST') {
-    const { A, B, winner, rerolls } = game.initiative;
-    return (
-      <Modal title="Initiative">
-        <div className="init-dice">
-          {['A', 'B'].map((t) => {
-            const d = t === 'A' ? A : B;
-            return (
-              <div key={t} className={`team-${t} ${winner === t ? 'win' : ''}`}>
-                <span>{TEAM_LABEL[t]}</span>
-                <div>{d.map((v, i) => <Die key={i} v={v} cls="hit" />)}</div>
-                <b>{d[0] + d[1]}</b>
-              </div>
-            );
-          })}
-        </div>
-        {rerolls > 0 && <p className="muted">{rerolls} relance(s) pour égalité.</p>}
-        <p><b className={`team-${winner}`}>{TEAM_LABEL[winner]}</b> gagne l'initiative. Qui commence ?</p>
-        <div className="modal-actions">
-          <button type="button" className="btn primary" onClick={() => dispatch({ type: 'CHOOSE_FIRST', startFirst: true })}>Je commence</button>
-          <button type="button" className="btn" onClick={() => dispatch({ type: 'CHOOSE_FIRST', startFirst: false })}>L'adversaire commence</button>
-        </div>
-      </Modal>
-    );
-  }
+  // Même composant pour le lancer et le choix : il garde le fil du duel de dés d'une phase à l'autre.
+  if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} />;
   if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} />;
   if (game.phase === 'END') {
     const stats = (t) => teamHeroes(game, t).filter((h) => h.alive).length;

@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""
+Détoure un plateau peint d'un seul tenant (docs/prompts-arenes.md, « Plateau peint d'un seul tenant »).
+
+    python3 scripts/plateau-sheet.py [--gabarit] [--180] <image> <arène>
+    ex. python3 scripts/plateau-sheet.py plateau-lave.png drakko
+
+--180 : plateau de la VUE OPPOSÉE (peint sur docs/gabarits/plateau-<arène>-180.png) : écrit plateau-180.png et
+plateau-180.json au lieu de plateau.png et plateau.json.
+
+L'image a été peinte sur le gabarit docs/gabarits/plateau-<arène>.png (scripts/plateau-gabarit.mjs), fond magenta
+(ou jaune).
+Le script garde tout ce qui n'est pas le fond et écrit dans src/assets/tiles/<arène>/ :
+  - plateau.png : le plateau et son socle, recadrés au plus près ;
+  - plateau.json : sa taille et trois coins du dessus du plateau (`top`, `left`, `right`, en pixels), que le jeu cale
+    sur les coins du plateau 12 × 12.
+
+Les coins sont d'abord ceux du gabarit (mis à l'échelle de l'image), puis affinés sur l'image : pointe du haut
+(premier pixel plein près du milieu) et pointes gauche et droite (pixels pleins les plus à l'écart, à hauteur du
+coin attendu). --gabarit garde les coins du gabarit tels quels, si l'affinage se trompe (éclaboussure qui dépasse…).
+"""
+import importlib.util
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PAD = 2
+# Gabarit (scripts/plateau-gabarit.mjs) : image de 1536 px, coins du dessus du plateau.
+G_SIZE = 1536
+G_TOP, G_LEFT, G_RIGHT = (768, 140), (128, 460), (1408, 460)
+
+
+def load_slicer():
+    spec = importlib.util.spec_from_file_location('slice_sheet', os.path.join(HERE, 'slice-sheet.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180')]
+    keep = '--gabarit' in sys.argv
+    name = 'plateau-180' if '--180' in sys.argv else 'plateau'
+    if len(args) != 2:
+        sys.exit(__doc__)
+    sheet, arena = args
+    sl = load_slicer()
+    w, h, px = sl.read_rgba(sheet)
+    border = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    bg = [sum(px[(y * w + x) * 4 + c] for x, y in border) // len(border) for c in range(3)]
+    pink = bg[0] > 180 and bg[2] > 180 and bg[1] < 90
+    yellow = bg[0] > 180 and bg[1] > 180 and bg[2] < 90
+
+    mask = bytearray(w * h)
+    for p in range(w * h):
+        r, g, b = px[p * 4], px[p * 4 + 1], px[p * 4 + 2]
+        if max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) <= sl.TOL_VIVID:
+            continue
+        if pink and min(r, b) > 130 and min(r, b) - g > 80:  # liseré encore franchement magenta
+            continue
+        if yellow and min(r, g) > 150 and min(r, g) - b > 90:  # idem sur fond jaune
+            continue
+        mask[p] = 1
+    # Le fond est ce qui touche le bord de l'image. Une zone « couleur de fond » enfermée dans le plateau (halo
+    # lumineux d'un champignon vert-jaune sur fond jaune, reflet rose…) n'est retirée que si elle est vraiment
+    # de la couleur du fond.
+    outside = bytearray(w * h)
+    stack = [y * w + x for x, y in border if not mask[y * w + x]]
+    for p in stack:
+        outside[p] = 1
+    while stack:
+        p = stack.pop()
+        x, y = p % w, p // w
+        for q in (p - 1 if x > 0 else -1, p + 1 if x < w - 1 else -1, p - w if y > 0 else -1, p + w if y < h - 1 else -1):
+            if q >= 0 and not mask[q] and not outside[q]:
+                outside[q] = 1
+                stack.append(q)
+    for p in range(w * h):
+        if not mask[p] and not outside[p]:
+            r, g, b = px[p * 4], px[p * 4 + 1], px[p * 4 + 2]
+            if max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) > 30:
+                mask[p] = 1
+    for comp in sl.components(mask, w, h, diag=True):
+        if len(comp) < 40:
+            for p in comp:
+                mask[p] = 0
+
+    k = w / G_SIZE
+    top, left, right = [(x * k, y * k) for x, y in (G_TOP, G_LEFT, G_RIGHT)]
+    if not keep:
+        # Pointe du haut : premier pixel plein dans une bande centrale étroite.
+        band = range(int(top[0] - 0.03 * w), int(top[0] + 0.03 * w))
+        ys = [y for y in range(int(top[1] + 0.08 * h)) if any(mask[y * w + x] for x in band)]
+        if ys:
+            y = ys[0]
+            xs = [x for x in band if mask[y * w + x]]
+            top = (sum(xs) / len(xs), y)
+        # Pointes gauche et droite : pixel plein le plus à l'écart, dans une bande de hauteur autour du coin attendu.
+        rows = range(int(left[1] - 0.04 * h), int(left[1] + 0.04 * h))
+        lx = [(x, y) for y in rows for x in range(int(left[0] + 0.1 * w)) if mask[y * w + x]]
+        rx = [(x, y) for y in rows for x in range(int(right[0] - 0.1 * w), w) if mask[y * w + x]]
+        if lx:
+            x0 = min(x for x, _ in lx)
+            left = (x0, min(y for x, y in lx if x == x0))
+        if rx:
+            x1 = max(x for x, _ in rx)
+            right = (x1, min(y for x, y in rx if x == x1))
+
+    xs = [p % w for p in range(w * h) if mask[p]]
+    ys = [p // w for p in range(w * h) if mask[p]]
+    x0, x1 = max(0, min(xs) - PAD), min(w - 1, max(xs) + PAD)
+    y0, y1 = max(0, min(ys) - PAD), min(h - 1, max(ys) + PAD)
+    cw, ch = x1 - x0 + 1, y1 - y0 + 1
+    out = bytearray(cw * ch * 4)
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if mask[y * w + x]:
+                s, d = (y * w + x) * 4, ((y - y0) * cw + (x - x0)) * 4
+                r, g, b = px[s], px[s + 1], px[s + 2]
+                a = 255
+                if pink and r > g + 10 and b > g + 10:
+                    # Reflet du fond magenta (coulée translucide, liseré) : on retire la part de magenta, et le pixel
+                    # devient d'autant plus transparent qu'il était rose.
+                    spill = min(r, b) - g
+                    r, b = r - spill, b - spill
+                    a = max(0, 255 - int(spill * 2.2))
+                out[d:d + 3] = bytes((r, g, b))
+                out[d + 3] = a
+
+    shift = lambda p: [round(p[0] - x0, 1), round(p[1] - y0, 1)]
+    meta = {'w': cw, 'h': ch, 'top': shift(top), 'left': shift(left), 'right': shift(right)}
+    out_dir = os.path.join(HERE, '..', 'src', 'assets', 'tiles', arena)
+    os.makedirs(out_dir, exist_ok=True)
+    sl.write_png(os.path.join(out_dir, f'{name}.png'), cw, ch, out)
+    json.dump(meta, open(os.path.join(out_dir, f'{name}.json'), 'w'), indent=1)
+    print(f'{arena}: {name} {cw}×{ch}, coins haut {meta["top"]}, gauche {meta["left"]}, droite {meta["right"]}'
+          f' (gabarit : {[round(v * k) for v in G_TOP]}, {[round(v * k) for v in G_LEFT]}, {[round(v * k) for v in G_RIGHT]})')
+
+
+if __name__ == '__main__':
+    main()

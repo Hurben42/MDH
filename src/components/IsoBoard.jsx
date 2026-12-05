@@ -1,20 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE } from '../ui/constants';
-import { heroSprite, heroSize, tileSprite, idleDir, dirFrom, spriteAtHeight, iconImage } from './sprites';
+import {
+  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx,
+} from './sprites';
+import PLATEAUX from '../data/plateaux.json';
+
+/** Plateau peint sans animation prévue. */
+const NO_PLAN = { anims: {} };
+import { heroPose, koShowing, movePose } from '../ui/heroAnim';
+import { FX_STYLE, fxFrame } from '../ui/skillFx';
+import { arenaTheme, tileAnimProgress, mistAt } from '../ui/arenaThemes';
+import { awakenOptions } from '../engine/ranks';
 
 /**
  * Plateau isométrique (canvas).
- * - Redessiné à chaque rendu React ; boucle d'animation active uniquement
- *   pendant un déplacement ou des dégâts flottants.
+ * - Redessiné à chaque rendu React ; la boucle d'animation tourne tant qu'un héros est sur le plateau
+ *   (respiration au repos, déplacements, attaques, textes flottants).
  * - Glisser pour déplacer la caméra, molette pour zoomer.
  *
  * highlights = {
  *   move: Set<"x,y">, path: [{x,y}], zone: [{x,y}], zoneTeam,
  *   range: [{x,y,los}], targets: Set<heroId>, heal: Set<heroId>, los: {from,to}|null,
  * }
- * anim = { heroId, path: [{x,y}] (départ inclus), start }
+ * anim = { heroId, path: [{x,y}] (départ inclus), start, kind }
+ * heroFx = [{ heroId, kind, start, dx, dy }] : attaque, coup reçu, esquive, K.O.… (voir ui/heroAnim.js)
  * floaters = [{ id, x, y, text, color, start, big? }]
  */
+
+/** Part de la largeur de la zone que couvre un effet au sol à son apogée. */
+const FX_COVER = 1.1;
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const C = {
   grass: ['#86b35a', '#7daa52'], dirt: ['#c3a06c', '#b8955f'],
@@ -28,30 +43,64 @@ const C = {
   teamA: '#3b82f6', teamB: '#ef4444', gold: '#ffd54a',
 };
 
-
-const STEP_MS = 130;
 const FLOAT_MS = 1400;
+/** Durée de l'annonce d'un gain d'XP sur le héros. */
+const XP_FLOAT_MS = 1900;
 
 const hash = (x, y, s = 0) => {
   const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
   return n - Math.floor(n);
 };
 
-/** Terrain décoratif généré à partir des coordonnées (stable d'une partie à l'autre). */
-function buildTerrain(map) {
+/**
+ * Terrain décoratif généré à partir des coordonnées (stable d'une partie à l'autre), aux couleurs de l'arène.
+ * Chaque case : son sol (`floor`, `alt` = dans une tache), un éventuel petit décor (`decor`) et, pour les
+ * TUILES ANIMÉES, `anim` (une entrée de `theme.animated`, voir src/ui/arenaThemes.js).
+ */
+function buildTerrain(map, theme, plan = null) {
+  // Plateau peint : le sol est dans l'image ; seules les animations restent, aux positions du plan
+  // (src/data/plateaux.json) : une case entière, ou une position fractionnaire mesurée sur l'image peinte
+  // (3.45, 5.65 = entre deux cases), pour tomber pile sur le motif peint.
+  if (plan) {
+    const spots = Object.entries(plan.anims ?? {}).flatMap(([name, list]) => {
+      const look = (theme.animated ?? []).find((a) => a.name === name) ?? { name, width: 0.6 };
+      return list.map(([x, y]) => ({ x, y, anim: look, seed: hash(Math.round(x * 10), Math.round(y * 10), 13) }));
+    });
+    const cells = [];
+    for (let x = 0; x < map.width; x++) {
+      for (let y = 0; y < map.height; y++) cells.push({ x, y, alt: false, r: hash(x, y, 3), floor: null, decor: null, anim: null, seed: hash(x, y, 13) });
+    }
+    return { cells, spots, obstacles: buildTerrain(map, theme).obstacles };
+  }
+  const blocked = new Set(map.obstacles.map((o) => `${o.x},${o.y}`));
+  const pick = (list, r) => {
+    let acc = 0;
+    for (const item of list ?? []) { acc += item.chance; if (r < acc) return item; }
+    return null;
+  };
+  // Étendue des taches du sol : seuils du cœur et du bord (bruit de 0 à 1), rareté des cases de bord isolées.
+  const mix = { core: 0.33, edge: 0.43, stray: 0.84, ...theme.floorMix };
   const cells = [];
   for (let x = 0; x < map.width; x++) {
     for (let y = 0; y < map.height; y++) {
       const n = (hash(x, y) + hash(x + 1, y) + hash(x, y + 1) + hash(x - 1, y) + hash(x, y - 1)) / 5;
-      const dirt = n < 0.36, r = hash(x, y, 3);
-      // Tiles : bois nu par défaut, mousse en taches (cœur très moussu, bord en mousse moyenne), quelques touffes isolées.
-      const floor = n < 0.33 ? 'floor-2' : n < 0.43 || r > 0.84 ? 'floor-1' : 'floor-3';
-      cells.push({ x, y, dirt, r, floor, sprout: !dirt && hash(x, y, 5) > 0.86 });
+      const r = hash(x, y, 3);
+      // Sol courant par défaut, taches (cœur `floor-2`, bord `floor-1`), quelques cases de bord isolées.
+      const alt = n < mix.edge - 0.07;
+      const floor = n < mix.core ? 'floor-2' : n < mix.edge || r > mix.stray ? 'floor-1' : 'floor-3';
+      const free = !blocked.has(`${x},${y}`);
+      const anim = free ? pick((theme.animated ?? []).filter((a) => a.on === 'any' || (a.on === 'alt') === alt), hash(x, y, 11)) : null;
+      const decor = free && !anim ? pick(theme.decor, hash(x, y, 5)) : null;
+      cells.push({ x, y, alt, r, floor, decor, anim, seed: hash(x, y, 13) });
     }
   }
-  const kinds = ['rock', 'tree', 'crate'];
-  const obstacles = map.obstacles.map((o) => ({ ...o, kind: o.kind ?? kinds[Math.floor(hash(o.x, o.y, 9) * 3)] }));
-  return { cells, obstacles };
+  // Décors : un par case, sauf les grands (`props`), dessinés une seule fois au milieu de leurs cases.
+  const kinds = Object.keys(theme.obstacles);
+  const obstacles = [
+    ...map.obstacles.filter((o) => !o.part).map((o) => ({ ...o, size: 1, kind: o.kind ?? kinds[Math.floor(hash(o.x, o.y, 9) * kinds.length)] })),
+    ...(map.props ?? []).map((p) => ({ ...p, x: p.x + (p.size - 1) / 2, y: p.y + (p.size - 1) / 2, cells: map.obstacles.filter((o) => o.part && o.kind === p.kind) })),
+  ];
+  return { cells, spots: [], obstacles };
 }
 
 /**
@@ -74,21 +123,47 @@ function tinted(img, color) {
   }
   return c;
 }
+/**
+ * Sol adouci (thème `floorTone` : { sat, light }) : couleurs désaturées et assombries, calculées une fois par image.
+ * Sur les arènes au sol chargé (mine, atelier), le plateau s'efface ainsi derrière les obstacles et les héros.
+ */
+const TONED = new WeakMap();
+function toned(img, tone) {
+  let c = TONED.get(img);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const data = g.getImageData(0, 0, c.width, c.height), d = data.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      for (let k = 0; k < 3; k++) d[i + k] = (l + (d[i + k] - l) * tone.sat) * tone.light;
+    }
+    g.putImageData(data, 0, 0);
+    TONED.set(img, c);
+  }
+  return c;
+}
 /** Couleurs des silhouettes : gris pour le décor, couleur d'équipe pour les héros. */
 const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 
 export default function IsoBoard({
-  map, heroes, activeHeroId, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [],
-  onCellClick, onHover, onZoom, sidePanels = false, xray = false,
+  map, heroes, activeHeroId, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
+  onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
+  const activeSince = useRef({ id: null, at: 0 }); // début de l'activation en cours (petit sursaut du héros)
   const [, setSpritesLoaded] = useState(0);
   const onSpriteReady = () => setSpritesLoaded((n) => n + 1);
-  const terrain = useMemo(() => buildTerrain(map), [map]);
+  const theme = arenaTheme(map);
+  const plan = hasPlateau(map.id) ? PLATEAUX[map.id] ?? NO_PLAN : null;
+  const terrain = useMemo(() => buildTerrain(map, theme, plan), [map, theme, plan]);
+  useEffect(() => { preloadFx(); }, []);
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
@@ -105,21 +180,28 @@ export default function IsoBoard({
   const fit = Math.min(((size.w - 2 * side) * 0.96 * 2) / (W + H), (size.h * 0.78 * 4) / (W + H));
   const tw = Math.max(20, fit * zoom), th = tw / 2;
   const originX = size.w / 2 + ((H - W) * tw) / 4 + pan.x;
-  const originY = (size.h - ((W + H) * th) / 2) / 2 + th * 0.5 + pan.y;
-  const toScreen = (x, y) => ({ px: originX + ((x - y) * tw) / 2, py: originY + ((x + y) * th) / 2 });
+  // Une arène qui a son socle rocheux remonte un peu : on voit davantage l'île sous le plateau.
+  const lift = hasSocle(map.id) || plan ? size.h * 0.07 : 0;
+  const originY = (size.h - ((W + H) * th) / 2) / 2 + th * 0.5 - lift + pan.y;
+  // Vue opposée (view = 180) : le plateau est vu depuis le coin d'en face. La case (x, y) s'affiche à la place de
+  // (W-1-x, H-1-y) ; `project` place une position de la vue, `toScreen` une case du jeu, `depth` donne l'ordre de dessin.
+  const flip = view === 180;
+  const vx = (x) => (flip ? W - 1 - x : x), vy = (y) => (flip ? H - 1 - y : y);
+  const project = (x, y) => ({ px: originX + ((x - y) * tw) / 2, py: originY + ((x + y) * th) / 2 });
+  const toScreen = (x, y) => project(vx(x), vy(y));
+  const depth = (x, y) => vx(x) + vy(y);
+  /** Direction du héros à l'écran : en vue opposée, regarder vers +x (se) se voit comme regarder vers nw. */
+  const screenDir = (d) => (flip && d ? { se: 'nw', nw: 'se', sw: 'ne', ne: 'sw' }[d] : d);
+  // L'interface autour du plateau suit la vue (zoom, caméra) : elle range le panneau de dés à l'écart du duel.
+  useEffect(() => { onView?.({ oy: originY, tw, h: size.h }); }, [onView, originY, tw, size.h]);
 
   // Position affichée d'un héros (interpolée pendant un déplacement).
   const heroPos = (h, now) => {
     const anim = anims.find((a) => a.heroId === h.id);
-    if (anim && anim.path.length > 1) {
-      const t = (now - anim.start) / STEP_MS;
-      if (t < anim.path.length - 1) {
-        const i = Math.max(0, Math.floor(t)), f = Math.max(0, t - i);
-        const a = anim.path[i], b = anim.path[i + 1];
-        return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, moving: true, dir: dirFrom(b.x - a.x, b.y - a.y) };
-      }
-    }
-    return { x: h.x, y: h.y, moving: false };
+    const m = anim && movePose(anim, now);
+    // Poussé ou attiré, un héros glisse sans se retourner ; sinon il regarde où il va.
+    if (m) return { x: m.x, y: m.y, moving: true, lift: m.lift, dir: m.slide ? null : dirFrom(m.dx, m.dy) };
+    return { x: h.x, y: h.y, moving: false, lift: 0 };
   };
 
   const draw = (now) => {
@@ -137,6 +219,57 @@ export default function IsoBoard({
     ctx.clearRect(0, 0, size.w, size.h);
     let busy = false;
 
+    // Effets au sol des compétences en cours (séisme, explosion, flammes…) : où ils en sont, et où les poser.
+    const playing = [];
+    let shake = 0;
+    for (const f of flashes) {
+      const step = f.fx ? fxFrame(now - f.fxStart) : null;
+      if (f.fx && now < f.fxStart) busy = true;
+      if (!step) continue;
+      busy = true;
+      const pts = (f.fxCells ?? f.cells).map((c) => toScreen(c.x, c.y));
+      const xs = pts.map((p) => p.px), ys = pts.map((p) => p.py);
+      const style = FX_STYLE[f.fx] ?? {};
+      playing.push({
+        name: f.fx, step, style,
+        cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 + th / 2,
+        // L'effet couvre la zone ; sous une cible seule, il déborde un peu de sa case.
+        width: Math.max(Math.max(...xs) - Math.min(...xs) + tw, tw * 2.2),
+      });
+      shake = Math.max(shake, (style.shake ?? 0) * step.shake);
+    }
+    // Secousse du plateau : tout le dessin tremble de quelques pixels, de moins en moins fort.
+    if (shake && !reducedMotion()) {
+      ctx.translate(Math.sin(now / 17) * shake * tw, Math.cos(now / 23) * shake * tw * 0.6);
+    }
+    // Les images de départ et de fin (fissures, braises, flaques) sont à plat : sous les héros. Entre les deux,
+    // l'effet a du volume : sa moitié arrière passe derrière les héros, sa moitié avant devant eux (ou tout
+    // l'effet devant, pour ce qui tombe du ciel ou éclate).
+    const drawFx = (front) => {
+      for (const e of playing) {
+        const s = fxSprite(e.name, onSpriteReady);
+        if (!s) continue;
+        const flat = e.step.index === 0 || e.step.index === s.frames - 1;
+        const cut = Math.round(s.ay);
+        const [top, bottom] = flat ? [0, front ? 0 : s.h]
+          : e.style.over ? [0, front ? s.h : 0]
+            : front ? [cut, s.h] : [0, cut];
+        if (bottom <= top) continue;
+        const k = ((e.width * FX_COVER) / (2 * s.rx)) * e.step.scale;
+        const x = e.cx - s.ax * k, y = e.cy - (s.ay - top) * k;
+        const blit = () => ctx.drawImage(s.img, e.step.index * s.w, top, s.w, bottom - top, x, y, s.w * k, (bottom - top) * k);
+        ctx.save();
+        ctx.globalAlpha = e.step.alpha;
+        blit();
+        if (e.style.glow) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = e.step.alpha * e.style.glow;
+          blit();
+        }
+        ctx.restore();
+      }
+    };
+
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
       area = [], areaTrap = false, traps = [], cellTargets = [],
@@ -150,7 +283,8 @@ export default function IsoBoard({
     const rangeMap = new Map(range.map((c) => [`${c.x},${c.y}`, c]));
     const living = heroes.filter((h) => h.alive && h.placed);
     const heroCell = new Map(living.map((h) => [`${h.x},${h.y}`, h]));
-    const obstacleSet = new Set(terrain.obstacles.map((o) => `${o.x},${o.y}`));
+    const obstacleSet = new Set(map.obstacles.map((o) => `${o.x},${o.y}`));
+    const calm = reducedMotion();
 
     const diamond = (px, py, lift = 0, inset = 0) => {
       const w = tw / 2 - inset * 2, hh = th / 2 - inset;
@@ -173,61 +307,103 @@ export default function IsoBoard({
       ctx.closePath(); ctx.fillStyle = colR; ctx.fill();
     };
 
-    // --- 1. Socle de terre sous le plateau (rendu dessiné uniquement : les tiles ont leur propre épaisseur) ---
-    if (!terrain.cells.some((c) => tileSprite(c.floor, onSpriteReady))) {
+    // --- 1. Socle rocheux sous le plateau : l'île de l'arène, dont le V du haut épouse les deux bords avant.
+    // Le V de l'image est souvent moins pentu que celui du plateau : chaque moitié est cisaillée verticalement
+    // (les colonnes glissent, les verticales restent droites) pour que ses pointes tombent sur les coins.
+    // Plateau peint : une seule image, posée par transformation affine (ses trois coins du haut sur ceux du plateau).
+    const plateau = plan && plateauSprite(map.id, onSpriteReady, view);
+    const socle = !plan && socleSprite(map.id, onSpriteReady);
+    if (plateau) {
+      const T = project(0, 0), Rc = project(W, 0), Lc = project(0, H);
+      const ax = plateau.right[0] - plateau.top[0], ay = plateau.right[1] - plateau.top[1];
+      const bx = plateau.left[0] - plateau.top[0], by = plateau.left[1] - plateau.top[1];
+      const ex = Rc.px - T.px, ey = Rc.py - T.py, fx = Lc.px - T.px, fy = Lc.py - T.py;
+      const det = ax * by - ay * bx;
+      // M · (a, b) = (e, f) : M = [e f] · [a b]⁻¹
+      const m11 = (ex * by - fx * ay) / det, m21 = (fx * ax - ex * bx) / det;
+      const m12 = (ey * by - fy * ay) / det, m22 = (fy * ax - ey * bx) / det;
+      ctx.save();
+      ctx.transform(m11, m12, m21, m22, T.px - m11 * plateau.top[0] - m21 * plateau.top[1], T.py - m12 * plateau.top[0] - m22 * plateau.top[1]);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(plateau.img, 0, 0, plateau.w, plateau.h);
+      // Vue opposée sans plateau peint pour elle : le dessus de l'image de face, tourné d'un demi-tour sur son centre
+      // (le sol vu depuis l'autre coin) ; l'épaisseur et le socle restent ceux de l'image.
+      if (plateau.turned) {
+        const [tx, ty] = plateau.top, [lx, ly] = plateau.left, [rx, ry] = plateau.right;
+        const bx2 = lx + rx - tx, by2 = ly + ry - ty;
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(rx, ry); ctx.lineTo(bx2, by2); ctx.lineTo(lx, ly); ctx.closePath();
+        ctx.clip();
+        ctx.transform(-1, 0, 0, -1, tx + bx2, ty + by2);
+        ctx.drawImage(plateau.img, 0, 0, plateau.w, plateau.h);
+      }
+      ctx.restore();
+    } else if (socle) {
+      const lip = th * 0.1; // le haut du socle passe sous l'épaisseur des dalles
+      const L = project(0, H - 1), B = project(W - 1, H - 1), R = project(W - 1, 0);
+      const left = { x: L.px - tw / 2, y: L.py + th / 2 + lip }, mid = { x: B.px, y: B.py + th + lip }, right = { x: R.px + tw / 2, y: R.py + th / 2 + lip };
+      const s = (right.x - left.x) / (socle.right[0] - socle.left[0]);
+      for (const [tip, from, to] of [[left, socle.left, -1], [right, socle.right, 1]]) {
+        const shear = ((tip.y - mid.y) - s * (from[1] - socle.mid[1])) / (from[0] - socle.mid[0]);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(to < 0 ? 0 : mid.x - 0.5, 0, to < 0 ? mid.x + 0.5 : size.w - mid.x + 0.5, size.h);
+        ctx.clip();
+        ctx.transform(s, shear, 0, s, mid.x - s * socle.mid[0], mid.y - shear * socle.mid[0] - s * socle.mid[1]);
+        ctx.drawImage(socle.img, 0, 0, socle.w, socle.h);
+        ctx.restore();
+      }
+    } else if (!plan && !terrain.cells.some((c) => tileSprite(map.id, c.floor, onSpriteReady))) {
       const thick = th * 0.75;
       for (let i = 0; i < W; i++) {
-        const { px, py } = toScreen(i, H - 1);
+        const { px, py } = project(i, H - 1);
         faces(px, py, 0, thick, C.soilL, C.soilL);
       }
       for (let j = 0; j < H; j++) {
-        const { px, py } = toScreen(W - 1, j);
+        const { px, py } = project(W - 1, j);
         faces(px, py, 0, thick, C.soilR, C.soilR);
       }
     }
 
     /** Image de décor : largeur visible `width` (bornée par `maxHeight`), centrée sur cx, calée par son haut ou sa base. */
-    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY, tint }) => {
+    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY, tint, tone }) => {
       const { box, w: iw, h: ih } = sprite;
       const s = Math.min(width / (box.w * iw), maxHeight / (box.h * ih));
       const base = spriteAtHeight(sprite, ih * s * dpr);
-      const img = tint ? tinted(base, tint) : base;
+      const img = tint ? tinted(base, tint) : tone ? toned(base, tone) : base;
       const dy = topY !== undefined ? topY - box.y * ih * s : baseY - (box.y + box.h) * ih * s;
       ctx.drawImage(img, cx - (box.x + box.w / 2) * iw * s, dy, iw * s, ih * s);
     };
 
     // --- 2. Sol (de l'arrière vers l'avant : l'épaisseur d'une tile passe sous ses voisines) ---
-    for (const cell of terrain.cells) {
+    const cellsBackToFront = flip ? [...terrain.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : terrain.cells;
+    for (const cell of cellsBackToFront) {
       const { x, y } = cell;
-      const k = `${x},${y}`;
       const { px, py } = toScreen(x, y);
-      const floor = tileSprite(cell.floor, onSpriteReady);
-      if (floor) {
-        drawFit(floor, px, { width: tw * 1.01, topY: py - 0.5 });
-        const sprout = cell.sprout && !obstacleSet.has(k) && tileSprite('sprout', onSpriteReady);
-        if (sprout) drawFit(sprout, px + (cell.r - 0.5) * tw * 0.3, { width: tw * 0.3, baseY: py + th * (0.55 + (cell.r - 0.5) * 0.2) });
-        continue;
+      const floor = cell.floor && tileSprite(map.id, cell.floor, onSpriteReady);
+      if (floor) drawFit(floor, px, { width: tw * 1.01, topY: py - 0.5, tone: theme.floorTone });
+      else if (!plateau) {
+        diamond(px, py);
+        ctx.fillStyle = (cell.alt ? theme.alt : theme.ground)[(x + y) % 2];
+        ctx.fill();
       }
-      const pal = cell.dirt ? C.dirt : C.grass;
-      diamond(px, py);
-      ctx.fillStyle = pal[(x + y) % 2];
-      ctx.fill();
+      // Petit décor au sol (image seulement : rien n'est dessiné à sa place tant qu'elle manque).
+      const decor = cell.decor && tileSprite(map.id, cell.decor.tile, onSpriteReady);
+      if (decor) {
+        const w = cell.decor.width ?? 0.45;
+        drawFit(decor, px + (cell.r - 0.5) * tw * 0.3, { width: tw * w, baseY: py + th * (0.55 + (cell.r - 0.5) * 0.2) });
+      }
+      // Tuile animée : sa bande d'images, ou l'animation dessinée à la main tant qu'elle manque.
+      if (cell.anim) {
+        const u = calm ? null : tileAnimProgress(cell.anim, now, cell.seed);
+        drawTileAnim(ctx, cell.anim, u, animTileSprite(map.id, cell.anim.name, onSpriteReady), px, py + th / 2, tw, cell.seed);
+      }
+    }
 
-      // Petits détails : touffes d'herbe ou cailloux.
-      if (!obstacleSet.has(k) && tw > 34) {
-        if (!cell.dirt && cell.r > 0.55) {
-          ctx.strokeStyle = 'rgba(40, 80, 20, 0.45)'; ctx.lineWidth = 1;
-          const gx = px + (cell.r - 0.75) * tw * 0.6, gy = py + th * 0.55;
-          ctx.beginPath();
-          ctx.moveTo(gx - 3, gy); ctx.lineTo(gx - 4, gy - 5);
-          ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - 7);
-          ctx.moveTo(gx + 3, gy); ctx.lineTo(gx + 4, gy - 5);
-          ctx.stroke();
-        } else if (cell.dirt && cell.r > 0.6) {
-          ctx.fillStyle = 'rgba(90, 65, 35, 0.4)';
-          ctx.beginPath(); ctx.ellipse(px + (cell.r - 0.8) * tw * 0.5, py + th * 0.6, 2.5, 1.5, 0, 0, Math.PI * 2); ctx.fill();
-        }
-      }
+    // Animations d'un plateau peint, à leurs positions mesurées (centre de case = coordonnée entière).
+    for (const spot of terrain.spots) {
+      const { px, py } = toScreen(spot.x, spot.y);
+      const u = calm ? null : tileAnimProgress(spot.anim, now, spot.seed);
+      drawTileAnim(ctx, spot.anim, u, animTileSprite(map.id, spot.anim.name, onSpriteReady), px, py + th / 2, tw, spot.seed);
     }
 
     // --- 3. Surbrillances et grille, par-dessus tout le sol -------------------
@@ -249,6 +425,16 @@ export default function IsoBoard({
         diamond(px, py, 0, 1);
         ctx.fillStyle = overlay; ctx.fill();
       }
+      // Vue dégagée : cases bloquantes (décor infranchissable) en gris foncé hachuré, comme les pièges.
+      if (xray && obstacleSet.has(k)) {
+        ctx.save();
+        diamond(px, py, 0, 1); ctx.fillStyle = 'rgba(28, 28, 32, 0.62)'; ctx.fill();
+        diamond(px, py, 0, 2); ctx.clip();
+        ctx.strokeStyle = 'rgba(150, 150, 160, 0.7)';
+        ctx.lineWidth = 2;
+        for (let i = -tw; i < tw; i += 7) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
+        ctx.restore();
+      }
       // Pièges posés : hachures orange.
       const trapTeam = trapCells.get(k);
       if (trapTeam) {
@@ -260,13 +446,13 @@ export default function IsoBoard({
         ctx.restore();
       }
       diamond(px, py);
-      ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
     }
 
     // Éclair des zones qui viennent d'être lancées.
     for (const f of flashes) {
       const t = (now - f.start) / 900;
-      if (t < 0 || t >= 1) continue;
+      if (t < 0 || t >= 1 || f.quiet) continue;
       busy = true;
       for (const c of f.cells) {
         const { px, py } = toScreen(c.x, c.y);
@@ -274,6 +460,7 @@ export default function IsoBoard({
         ctx.fillStyle = `rgba(255, 140, 40, ${0.75 * (1 - t)})`; ctx.fill();
       }
     }
+    drawFx(false);
 
     // Case survolée + coût en cases du chemin.
     if (hover && !obstacleSet.has(`${hover.x},${hover.y}`)) {
@@ -299,67 +486,102 @@ export default function IsoBoard({
     }
 
     // --- 4. Décor et héros, de l'arrière vers l'avant ----------------------
-    const heroDraw = living.map((h) => ({ layer: 'hero', h, ...heroPos(h, now) }));
-    if (heroDraw.some((d) => d.moving)) busy = true;
+    // Un héros mis K.O. reste dessiné jusqu'à la fin de sa chute.
+    const fxOf = (h) => heroFx.filter((e) => e.heroId === h.id);
+    const shown = heroes.filter((h) => h.placed && (h.alive || koShowing(fxOf(h), now)));
+    const heroDraw = shown.map((h) => {
+      const pos = heroPos(h, now), pose = heroPose(fxOf(h), now);
+      return {
+        layer: 'hero', h, ...pos, pose, x: pos.x + pose.ox, y: pos.y + pose.oy,
+        dir: pos.dir ?? (pose.face ? dirFrom(pose.face.dx, pose.face.dy) : null),
+      };
+    });
+    if (activeSince.current.id !== activeHeroId) activeSince.current = { id: activeHeroId, at: now };
     const objects = [
       ...terrain.obstacles.map((o) => ({ ...o, layer: 'obstacle' })),
       ...heroDraw,
-    ].sort((a, b) => a.x + a.y - (b.x + b.y) || (a.layer === 'obstacle' ? -1 : 1));
+    ].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y) || (a.layer === 'obstacle' ? -1 : 1));
+    const ambient = !calm && (theme.ambient || theme.mist || theme.animated?.length);
 
     // Cases à garder visibles : case survolée, zone de l'action, chemin de déplacement.
     const focusCells = [
       ...(hover ? [hover] : []), ...area, ...path,
     ];
     /** Un élément dessiné devant (profondeur `depth`) dont l'image couvre une case à garder visible. */
-    const coversFocus = (depth, left, right, top, bottom, self) => focusCells.some((c) => {
-      if (c.x + c.y >= depth || (self && c.x === self.x && c.y === self.y)) return false;
+    const coversFocus = (front, left, right, top, bottom, self) => focusCells.some((c) => {
+      if (depth(c.x, c.y) >= front || (self && c.x === self.x && c.y === self.y)) return false;
       const p = toScreen(c.x, c.y);
       const cy = p.py + th / 2;
       return p.px + tw * 0.3 > left && p.px - tw * 0.3 < right && cy > top && cy - th * 0.3 < bottom;
     });
 
     const hidesHero = (o) => heroDraw.some((d) => {
-      const depth = o.x + o.y - (d.x + d.y);
-      return depth > 0 && depth <= 2.5 && Math.abs(o.x - o.y - (d.x - d.y)) <= 1.5;
+      const ahead = depth(o.x, o.y) - depth(d.x, d.y);
+      return ahead > 0 && ahead <= 2.5 && Math.abs(o.x - o.y - (d.x - d.y)) <= 1.5;
     });
 
     for (const o of objects) {
       const { px, py } = toScreen(o.x, o.y);
       if (o.layer === 'obstacle') {
         ctx.save();
-        const look = OBSTACLE_TILES[o.kind];
-        const sprite = look && tileSprite(look.tile, onSpriteReady);
-        const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1);
-        const half = (tw * (look?.width ?? 1)) / 2;
+        const look = theme.obstacles[o.kind], size = o.size ?? 1;
+        const sprite = look && tileSprite(map.id, look.tile, onSpriteReady);
+        const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size;
+        const half = (tw * (look?.width ?? 1) * size) / 2;
         // Décor devant la zone visée (ou vue dégagée) : silhouette grise translucide.
-        const ghost = xray || coversFocus(o.x + o.y, px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2), baseY);
+        const ghost = xray || coversFocus(depth(o.x, o.y), px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2) * size, baseY);
         if (ghost) ctx.globalAlpha = GHOST.alpha;
         else if (hidesHero(o)) ctx.globalAlpha = 0.4;
         if (sprite) {
           // Base posée sur la case : pointe avant de l'emprise au coin bas du losange (réduit à `width`).
           drawFit(sprite, px, {
-            width: tw * look.width, maxHeight: tw * (look.maxHeight ?? Infinity), baseY, tint: ghost ? GHOST.obstacle : undefined,
+            width: tw * look.width * size, maxHeight: tw * (look.maxHeight ?? Infinity) * size, baseY, tint: ghost ? GHOST.obstacle : undefined,
           });
-        } else drawObstacle(ctx, o, px, py, tw, th, diamond, faces);
+        } else {
+          // Rendu dessiné : un grand décor est fait d'un bloc par case, de l'arrière vers l'avant.
+          const spots = o.cells ? [...o.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : [o];
+          for (const c of spots) { const p = toScreen(c.x, c.y); drawObstacle(ctx, look, p.px, p.py, tw, th, diamond, faces); }
+        }
+        // Décor animé (arbre en feu, gisement qui brille) : l'animation est posée dessus.
+        if (look?.anim && !ghost) {
+          const u = calm ? null : tileAnimProgress(look.anim, now, hash(o.x, o.y, 17));
+          const [ax, ay] = look.anim.at ?? [0, -0.6];
+          drawTileAnim(ctx, look.anim, u, animTileSprite(map.id, look.anim.name, onSpriteReady), px + ax * tw * size, py + th / 2 + ay * tw * size, tw * size, hash(o.x, o.y, 17));
+        }
         ctx.restore();
       } else {
         const hovered = hover && hover.x === o.h.x && hover.y === o.h.y;
-        const sprite = heroSprite(o.h, o.dir ?? idleDir(o.h, heroes), onSpriteReady);
+        const dir = screenDir(o.dir ?? idleDir(o.h, heroes));
+        const sprite = heroSprite(o.h, dir, onSpriteReady);
+        // Héros doté de poses dessinées : celle du moment (repos, élan, frappe, coup reçu, K.O.) remplace l'image fixe.
+        const poseSprite = sprite && heroPoseSprite(o.h, o.pose.frame ?? 'idle', dir, onSpriteReady);
         const size = heroSize(o.h);
         // Héros devant la zone visée (ou vue dégagée) : silhouette à la couleur de son équipe.
         const feet = py + th / 2;
         const halfW = tw * 0.45 * size.scale;
         const ghost = !hovered && o.h.id !== activeHeroId
-          && (xray || coversFocus(o.h.x + o.h.y, px - halfW, px + halfW, feet - tw * SPRITE_HEIGHT * size.scale, feet, o.h));
-        drawHero(ctx, o.h, px, feet, tw, {
-          active: o.h.id === activeHeroId, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite,
+          && (xray || coversFocus(depth(o.h.x, o.h.y), px - halfW, px + halfW, feet - tw * SPRITE_HEIGHT * size.scale, feet, o.h));
+        const active = o.h.id === activeHeroId;
+        drawHero(ctx, o.h, px + o.pose.sx * tw, feet, tw, {
+          active, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite, poseSprite,
           size, ghost: ghost ? GHOST[o.h.team] : null, icon: (path) => iconImage(path, onSpriteReady),
+          lift: o.lift, pose: o.pose, activeFor: active ? now - activeSince.current.at : Infinity,
         });
       }
     }
 
+    drawFx(true);
+
+    // --- Ambiance de l'arène : nappe qui passe sur une zone, puis particules sur tout l'écran -----------
+    if (!calm) {
+      const mist = mistAt(theme.mist, now, map);
+      if (mist) drawMist(ctx, theme.mist, mist, now, toScreen(mist.x, mist.y), tw);
+      if (theme.ambient) drawAmbient(ctx, theme.ambient, now, size.w, size.h);
+    }
+
     // --- 5. Textes flottants (dégâts, soins) -------------------------------
     for (const f of floaters) {
+      if (f.xp) { if (drawXpGain(ctx, f, now, toScreen(f.x, f.y), tw, iconImage('stats/xp', onSpriteReady))) busy = true; continue; }
       const t = (now - f.start) / FLOAT_MS;
       if (t >= 1 || t < 0) continue;
       busy = true;
@@ -376,11 +598,12 @@ export default function IsoBoard({
       ctx.restore();
     }
 
-    // Le héros actif a un halo pulsant : on garde la boucle tant qu'il y en a un.
-    return busy || !!activeHeroId || floaters.some((f) => now - f.start < 0);
+    // Les héros respirent au repos : la boucle tourne tant qu'il y en a un sur le plateau.
+    // Une arène vivante (tuiles animées, particules) redessine aussi en continu.
+    return busy || !!ambient || shown.length > 0 || floaters.some((f) => now - f.start < 0);
   };
 
-  // Dessin à chaque rendu ; la boucle ne tourne que pendant les animations.
+  // Dessin à chaque rendu ; la boucle s'arrête quand plus rien ne bouge (plateau vide).
   const drawRef = useRef(draw);
   drawRef.current = draw;
   useEffect(() => {
@@ -394,12 +617,12 @@ export default function IsoBoard({
   const groundAt = (mx, my) => {
     const u = (mx - originX) / (tw / 2), v = (my - originY) / (th / 2);
     const x = Math.floor((v + u) / 2), y = Math.floor((v - u) / 2);
-    return x >= 0 && y >= 0 && x < W && y < H ? { x, y } : null;
+    return x >= 0 && y >= 0 && x < W && y < H ? { x: vx(x), y: vy(y) } : null;
   };
 
   /** Le héros dont l'image est sous le point, du premier plan vers l'arrière (les pions dépassent de leur case). */
   const heroAtPoint = (mx, my) => {
-    const living = heroes.filter((h) => h.alive && h.placed).sort((a, b) => b.x + b.y - (a.x + a.y));
+    const living = heroes.filter((h) => h.alive && h.placed).sort((a, b) => depth(b.x, b.y) - depth(a.x, a.y));
     for (const h of living) {
       const { px, py } = toScreen(h.x, h.y);
       if (heroSprite(h, 'se', onSpriteReady)) {
@@ -475,61 +698,168 @@ export default function IsoBoard({
 }
 
 /**
- * Images des obstacles (src/assets/tiles) : largeur visible et hauteur max en largeurs de case ;
- * `base` = où tombe le bas de l'image, en demi-hauteurs de case sous le centre (défaut : = width, emprise d'un cube).
+ * Obstacle dessiné à la main, tant que son image manque : `look` vient du thème de l'arène (src/ui/arenaThemes.js).
+ * shape 'tree' : tronc et feuillage [tronc, clair, sombre] ; 'mound' : dôme ; sinon un bloc [dessus, gauche, droite]
+ * haut de `height` demi-cases, resserré de `inset` (piliers, statues).
  */
-const OBSTACLE_TILES = {
-  // Planche volcanique : chaque obstacle a son socle de terre en losange ; `base` cale ce socle sur la case
-  // (mesuré sur les images : bas du socle à ~0,8 × la largeur sous la ligne de ses coins).
-  tree: { tile: 'plant', width: 0.95, maxHeight: 1.6, base: 0.76 },
-  crate: { tile: 'crate', width: 0.9, maxHeight: 1.6, base: 0.77 },
-  rock: { tile: 'rock', width: 0.95, base: 0.83 },
-};
-
-function drawObstacle(ctx, o, px, py, tw, th, diamond, faces) {
-  if (o.kind === 'tree') {
-    // Ombre, tronc, feuillage.
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.beginPath(); ctx.ellipse(px, py + th * 0.55, tw * 0.32, th * 0.3, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#5b3a1e';
+function drawObstacle(ctx, look, px, py, tw, th, diamond, faces) {
+  const [c0, c1, c2] = look?.colors ?? ['#a3a8b3', '#6d717c', '#4f535c'];
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(px, py + th * 0.55, tw * 0.34, th * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+  if (look?.shape === 'tree') {
+    ctx.fillStyle = c0;
     ctx.fillRect(px - tw * 0.05, py - th * 0.5, tw * 0.1, th * 1.05);
-    const blobs = [[0, -1.35, 0.3], [-0.16, -1.0, 0.24], [0.17, -1.05, 0.24], [0, -0.85, 0.22]];
-    for (const [dx, dy, r] of blobs) {
+    for (const [dx, dy, r] of [[0, -1.35, 0.3], [-0.16, -1.0, 0.24], [0.17, -1.05, 0.24], [0, -0.85, 0.22]]) {
       const cx = px + dx * tw, cy = py + dy * th;
       const g = ctx.createRadialGradient(cx - r * tw * 0.3, cy - r * tw * 0.3, 2, cx, cy, r * tw);
-      g.addColorStop(0, '#6fbf4e'); g.addColorStop(1, '#2f6b26');
+      g.addColorStop(0, c1); g.addColorStop(1, c2);
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(cx, cy, r * tw, 0, Math.PI * 2); ctx.fill();
     }
     return;
   }
-  if (o.kind === 'crate') {
-    const lift = th * 0.9;
-    faces(px, py, lift, 0, '#8a5a2b', '#6e4520');
-    diamond(px, py, lift);
-    ctx.fillStyle = '#a8713a'; ctx.fill();
-    ctx.strokeStyle = '#4a2e14'; ctx.lineWidth = 1.5; ctx.stroke();
-    // Planches.
-    ctx.strokeStyle = 'rgba(60, 35, 15, 0.6)'; ctx.lineWidth = 1;
+  if (look?.shape === 'mound') {
+    const hgt = th * (look.height ?? 1.2), cy = py + th * 0.55;
+    const g = ctx.createLinearGradient(px - tw * 0.4, cy - hgt, px + tw * 0.4, cy);
+    g.addColorStop(0, c0); g.addColorStop(0.6, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(px - tw / 2, py + th / 2 - lift / 2); ctx.lineTo(px, py + th - lift / 2); ctx.lineTo(px + tw / 2, py + th / 2 - lift / 2);
-    ctx.moveTo(px - tw / 4, py + th * 0.75 - lift); ctx.lineTo(px - tw / 4, py + th * 0.75);
-    ctx.moveTo(px + tw / 4, py + th * 0.75 - lift); ctx.lineTo(px + tw / 4, py + th * 0.75);
-    ctx.stroke();
+    ctx.moveTo(px - tw * 0.42, cy);
+    ctx.bezierCurveTo(px - tw * 0.4, cy - hgt * 1.25, px + tw * 0.4, cy - hgt * 1.25, px + tw * 0.42, cy);
+    ctx.ellipse(px, cy, tw * 0.42, th * 0.3, 0, 0, Math.PI); ctx.fill();
     return;
   }
-  // Rocher : bloc biseauté gris.
-  const lift = th * 1.05;
-  faces(px, py, lift, 0, '#6d717c', '#4f535c');
-  diamond(px, py, lift, 2);
-  const g = ctx.createLinearGradient(px, py - lift, px, py + th - lift);
-  g.addColorStop(0, '#a3a8b3'); g.addColorStop(1, '#7c818c');
-  ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = 'rgba(40, 42, 48, 0.7)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.strokeStyle = 'rgba(40, 42, 48, 0.45)';
-  ctx.beginPath();
-  ctx.moveTo(px - tw * 0.12, py - lift + th * 0.35); ctx.lineTo(px + tw * 0.02, py - lift + th * 0.55); ctx.lineTo(px - tw * 0.04, py - lift + th * 0.7);
-  ctx.stroke();
+  // Bloc resserré autour du centre de la case (les aides `faces` / `diamond` dessinent une case entière).
+  const k = 1 - (look?.inset ?? 0) * 2, lift = (th * (look?.height ?? 1.8)) / k;
+  ctx.save();
+  ctx.translate(px, py + th / 2); ctx.scale(k, k); ctx.translate(-px, -(py + th / 2));
+  faces(px, py, lift, 0, c1, c2);
+  diamond(px, py, lift);
+  ctx.fillStyle = c0; ctx.fill();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Tuile animée, centrée en (cx, cy) sur une case de largeur `tw`. `u` : avancement de 0 à 1, ou null au repos.
+ * Avec sa bande d'images (`sprite`), on montre l'image du moment (la première au repos) ; sinon l'animation est
+ * dessinée à la main selon `anim.fallback` : 'glint' (éclat), 'bubble' (bulle qui crève), 'crack' (fissure),
+ * 'flame' (flammes), 'ripple' (onde).
+ */
+function drawTileAnim(ctx, anim, u, sprite, cx, cy, tw, seed) {
+  if (sprite) {
+    if (u == null && anim.idle === false) return; // rien à montrer au repos (tourbillon, bouffée de vapeur)
+    const index = u == null ? 0 : Math.min(sprite.frames - 1, Math.floor(u * sprite.frames));
+    const k = (tw * (anim.width ?? 0.9)) / (2 * sprite.rx);
+    ctx.drawImage(sprite.img, index * sprite.w, 0, sprite.w, sprite.h, cx - sprite.ax * k, cy - sprite.ay * k, sprite.w * k, sprite.h * k);
+    return;
+  }
+  const ox = (seed - 0.5) * tw * 0.3, x = cx + ox, y = cy;
+  ctx.save();
+  switch (anim.fallback) {
+    case 'crack': {
+      // Flaque de glace, toujours là ; la fissure la traverse puis s'efface.
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath(); ctx.ellipse(x, y, tw * 0.26, tw * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+      if (u == null) break;
+      const grow = Math.min(1, u * 2.2);
+      ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1;
+      ctx.strokeStyle = '#3f6f8f'; ctx.lineWidth = Math.max(1, tw * 0.018);
+      ctx.beginPath();
+      for (const [dx, dy] of [[-0.22, -0.03], [0.2, 0.05], [0.05, -0.09], [-0.08, 0.1]]) {
+        ctx.moveTo(x, y); ctx.lineTo(x + dx * tw * grow * 0.5, y + dy * tw * grow * 0.3); ctx.lineTo(x + dx * tw * grow, y + dy * tw * grow * 0.8);
+      }
+      ctx.stroke();
+      break;
+    }
+    case 'bubble': {
+      if (u == null) break;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = Math.max(1, tw * 0.015);
+      if (u < 0.7) {
+        const r = tw * 0.02 + tw * 0.06 * (u / 0.7);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.beginPath(); ctx.arc(x, y - r * 0.6, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        const v = (u - 0.7) / 0.3;
+        ctx.globalAlpha = 1 - v;
+        ctx.beginPath(); ctx.ellipse(x, y, tw * (0.08 + 0.14 * v), tw * (0.04 + 0.07 * v), 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      break;
+    }
+    case 'ripple': {
+      if (u == null) break;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'; ctx.lineWidth = Math.max(1, tw * 0.014);
+      for (const d of [0, 0.5]) {
+        const v = (u + d) % 1;
+        ctx.globalAlpha = 0.8 * (1 - v);
+        ctx.beginPath(); ctx.ellipse(x, y, tw * (0.05 + 0.25 * v), tw * (0.025 + 0.125 * v), 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      break;
+    }
+    case 'flame': {
+      if (u == null) break;
+      for (let i = 0; i < 3; i++) {
+        const w = Math.sin((u + i / 3) * Math.PI * 2), hgt = tw * (0.26 + 0.07 * w) * (1 - i * 0.22), fx = cx + (i - 1) * tw * 0.09 * (1 + w * 0.2);
+        ctx.fillStyle = ['#ff7a2a', '#ffb24a', '#ffe08a'][i];
+        ctx.beginPath(); ctx.moveTo(fx - tw * 0.07, cy); ctx.quadraticCurveTo(fx + w * tw * 0.04, cy - hgt * 0.6, fx, cy - hgt);
+        ctx.quadraticCurveTo(fx - w * tw * 0.04, cy - hgt * 0.5, fx + tw * 0.07, cy); ctx.closePath(); ctx.fill();
+      }
+      break;
+    }
+    default: { // 'glint' : éclat à quatre branches qui s'allume et s'éteint
+      if (u == null) break;
+      const a = Math.sin(u * Math.PI), r = tw * 0.1 * a, gy = y - tw * 0.04;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(x, gy - r); ctx.quadraticCurveTo(x, gy, x + r, gy); ctx.quadraticCurveTo(x, gy, x, gy + r);
+      ctx.quadraticCurveTo(x, gy, x - r, gy); ctx.quadraticCurveTo(x, gy, x, gy - r); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/** Nappe d'ambiance (brouillard givrant, vapeur…) : quelques volutes floues qui dérivent sur une zone du plateau. */
+function drawMist(ctx, mist, at, now, { px, py }, tw) {
+  const R = mist.radius * tw;
+  ctx.save();
+  for (let i = 0; i < 6; i++) {
+    const a = hash(i, at.cycle, 21) * Math.PI * 2, d = hash(i, at.cycle, 22) * R * 0.6;
+    const x = px + Math.cos(a) * d + Math.sin(now / 1700 + i) * tw * 0.25, y = py + Math.sin(a) * d * 0.5 + Math.cos(now / 2100 + i * 2) * tw * 0.1;
+    const r = R * (0.45 + hash(i, at.cycle, 23) * 0.35);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${mist.color}, ${0.34 * at.alpha})`); g.addColorStop(1, `rgba(${mist.color}, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Particules d'ambiance sur tout l'écran. Leur position ne dépend que de l'heure : rien à mémoriser.
+ * move 'fall' (neige, pétales), 'rise' (braises, vapeur), 'drift' (sable porté par le vent), 'float' (lucioles, poussières).
+ */
+function drawAmbient(ctx, amb, now, w, h) {
+  const t = now / 1000;
+  ctx.save();
+  for (let i = 0; i < amb.count; i++) {
+    const a = hash(i, 1, 31), b = hash(i, 2, 31), c = hash(i, 3, 31);
+    const v = amb.speed * (0.6 + c * 0.8), r = amb.size * (0.6 + c * 0.9);
+    const wrap = (n) => ((n % 1) + 1) % 1;
+    let x, y, alpha = 0.55 + c * 0.4;
+    if (amb.move === 'fall') { x = wrap(a + Math.sin(t * (0.4 + c) + i) * 0.015 + t * 0.008) * w; y = wrap(b + t * v * 0.09) * h; }
+    else if (amb.move === 'rise') { x = wrap(a + Math.sin(t * (0.5 + c) + i) * 0.012) * w; y = wrap(b - t * v * 0.08) * h; alpha *= 0.5 + 0.5 * Math.sin(t * 2 + i); }
+    else if (amb.move === 'drift') { x = wrap(a + t * v * 0.06) * w; y = wrap(b + Math.sin(t * 0.6 + i) * 0.02) * h; }
+    else { x = (a + Math.sin(t * (0.2 + c * 0.3) * amb.speed * 2 + i) * 0.03) * w; y = (b + Math.cos(t * (0.15 + a * 0.3) * amb.speed * 2 + i * 2) * 0.04) * h; alpha *= 0.5 + 0.5 * Math.sin(t * (0.8 + c) + i * 3); }
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.fillStyle = amb.colors[i % amb.colors.length];
+    ctx.beginPath();
+    if (amb.shape === 'streak') ctx.ellipse(x, y, r * 5, r * 0.6, 0.08, 0, Math.PI * 2);
+    else if (amb.shape === 'petal') ctx.ellipse(x, y, r * 1.5, r * 0.7, t * (0.6 + c) + i, 0, Math.PI * 2);
+    else ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /**
@@ -540,20 +870,78 @@ function drawObstacle(ctx, o, px, py, tw, th, diamond, faces) {
 const SPRITE_HEIGHT = 1.2;
 const SPRITE_WIDTH = 1.25;
 
-function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sprite, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null }) {
+/** Décalage de la respiration propre à chaque héros (ils ne respirent pas tous en même temps). */
+const breathPhase = (id) => [...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) * 1.7;
+
+/** Sursaut du héros qui vient d'être activé, puis onde dorée qui s'élargit autour de son socle. */
+const ACTIVATE_HOP_MS = 260, ACTIVATE_RING_MS = 480;
+
+/**
+ * Gain d'XP annoncé sur le héros : un anneau doré part de ses pieds, des éclats montent, et un médaillon
+ * « logo XP +N » surgit au-dessus de sa tête, s'y tient un instant puis s'élève en s'effaçant.
+ * Renvoie true tant que l'animation est en cours.
+ */
+function drawXpGain(ctx, f, now, { px, py }, tw, icon) {
+  const t = (now - f.start) / XP_FLOAT_MS;
+  if (t < 0 || t >= 1) return false;
+  const th = tw / 2, feet = py + th / 2;
+  ctx.save();
+  // Anneau doré au sol.
+  if (t < 0.45) {
+    const u = t / 0.45;
+    ctx.globalAlpha = 0.9 * (1 - u);
+    ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(2, tw * 0.07 * (1 - u));
+    ctx.beginPath(); ctx.ellipse(px, feet, tw * (0.25 + 0.5 * u), tw * (0.125 + 0.25 * u), 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Éclats qui montent le long du héros.
+  for (let i = 0; i < 7; i++) {
+    const u = t * 1.6 - i * 0.07;
+    if (u <= 0 || u >= 1) continue;
+    const x = px + Math.sin(i * 2.4) * tw * 0.34, y = feet - u * tw * (0.8 + (i % 3) * 0.18), r = tw * 0.045 * (1 - u * 0.5);
+    ctx.globalAlpha = 1 - u;
+    ctx.fillStyle = i % 2 ? '#fff6c8' : '#ffd54a';
+    ctx.beginPath(); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.6); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
+  }
+  // Médaillon : il surgit (rebond), tient, puis s'élève et s'efface.
+  const pop = t < 0.1 ? (t / 0.1) * 1.3 : t < 0.18 ? 1.3 - ((t - 0.1) / 0.08) * 0.3 : 1;
+  const out = t > 0.7 ? (t - 0.7) / 0.3 : 0;
+  const size = tw * 0.4 * pop, y = feet - tw * 1.2 - out * tw * 0.35;
+  ctx.globalAlpha = 1 - out * out;
+  ctx.font = `900 ${Math.round(size)}px system-ui, sans-serif`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const iw = icon ? size * 1.15 : 0, gap = icon ? size * 0.12 : 0, w = iw + gap + ctx.measureText(f.text).width;
+  const pad = size * 0.3, x0 = px - w / 2;
+  ctx.fillStyle = 'rgba(21, 13, 8, 0.82)'; ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(1.5, size * 0.07);
+  ctx.beginPath(); ctx.roundRect(x0 - pad, y - size * 0.72, w + pad * 2, size * 1.44, size * 0.72); ctx.fill(); ctx.stroke();
+  if (icon) ctx.drawImage(icon, x0, y - iw / 2, iw, iw);
+  ctx.lineWidth = Math.max(2, size * 0.14); ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+  ctx.strokeText(f.text, x0 + iw + gap, y);
+  ctx.fillStyle = f.color; ctx.fillText(f.text, x0 + iw + gap, y);
+  ctx.restore();
+  return true;
+}
+
+function drawHero(ctx, h, cx, cy, tw, {
+  active, target, hovered, moving, now, sprite, poseSprite = null, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null,
+  lift = 0, pose = null, activeFor = Infinity,
+}) {
   const r = tw * 0.25;
   // Activation terminée ce tour : socle gris (plus activable), au lieu de la couleur d'équipe.
   const done = h.activated && !active;
   const color = done ? '#8a8a8a' : h.team === 'A' ? C.teamA : C.teamB;
-  const bob = moving ? Math.abs(Math.sin(now / 70)) * r * 0.25 : 0;
-  const headY = cy - r * 1.2 - bob;
+  // Hauteur au-dessus du sol : pas de marche ou bond, effets (attaque, esquive…), sursaut d'activation.
+  const hop = activeFor < ACTIVATE_HOP_MS ? Math.sin((Math.PI * activeFor) / ACTIVATE_HOP_MS) * 0.06 : 0;
+  const up = (lift + (pose?.lift ?? 0) + hop) * tw;
+  const headY = cy - r * 1.2 - up;
   ctx.save();
   if (done) ctx.globalAlpha = 0.65;
   if (h.invisible) ctx.globalAlpha = 0.35;
+  ctx.globalAlpha *= pose?.alpha ?? 1; // K.O. : le héros s'efface
 
-  // Ombre + socle de l'équipe (anneau doré pulsant si actif).
+  // Ombre (plus petite quand le héros décolle) + socle de l'équipe (anneau doré pulsant si actif).
+  const shadow = 1 - Math.min(0.45, up / (tw * 1.2));
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.2, r * 0.58, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.2 * shadow, r * 0.58 * shadow, 0, 0, Math.PI * 2); ctx.fill();
   ctx.lineWidth = Math.max(3, r * 0.22);
   ctx.strokeStyle = color;
   ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.05, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
@@ -562,6 +950,12 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sp
     ctx.strokeStyle = `rgba(255, 213, 74, ${0.5 + 0.5 * p})`;
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.35, r * 0.66, 0, 0, Math.PI * 2); ctx.stroke();
+    if (activeFor < ACTIVATE_RING_MS) {
+      const t = activeFor / ACTIVATE_RING_MS, grow = 1.35 + 1.1 * (1 - (1 - t) ** 3);
+      ctx.strokeStyle = `rgba(255, 213, 74, ${0.9 * (1 - t)})`;
+      ctx.lineWidth = 3 * (1 - t) + 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * grow, r * grow * 0.49, 0, 0, Math.PI * 2); ctx.stroke();
+    }
   }
 
   const star = (x, y) => {
@@ -594,14 +988,36 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sp
       size.sheetH ? baseH / (size.sheetH * sprite.s0) : baseH / (box.h * ih),
       (tw * SPRITE_WIDTH) / (box.w * iw),
     );
-    const img = spriteAtHeight(sprite, ih * k * (window.devicePixelRatio || 1));
-    const feetY = cy + r * 0.12 - bob;
+    const dpr = window.devicePixelRatio || 1;
+    const feetY = cy + r * 0.12 - up;
+    // Au repos, le héros respire : il s'étire d'un rien en hauteur, les pieds restant au sol.
+    const breath = moving || pose?.dying ? 1 : 1 + 0.014 * Math.sin(now / 850 + breathPhase(h.id));
+    // Image fixe : pieds au bas de la boîte visible. Pose dessinée : même échelle que l'image fixe (la pose de repos
+    // a sa hauteur), posée sur son point d'appui ; elle peut dépasser en largeur (arme tendue, héros à terre).
+    let img, ix, iy, dw, dh;
+    if (poseSprite) {
+      const kp = (k * sprite.s0 * poseSprite.rel) / poseSprite.s0;
+      img = spriteAtHeight(poseSprite, poseSprite.h * kp * dpr);
+      dw = poseSprite.w * kp; dh = poseSprite.h * kp;
+      ix = -poseSprite.ax * poseSprite.s0 * kp; iy = -poseSprite.ay * poseSprite.s0 * kp;
+    } else {
+      img = spriteAtHeight(sprite, ih * k * dpr);
+      dw = iw * k; dh = ih * k;
+      ix = -(box.x + box.w / 2) * iw * k; iy = -(box.y + box.h) * ih * k;
+    }
     ctx.save();
-    ctx.translate(cx, 0);
-    if (flip) ctx.scale(-1, 1);
+    ctx.translate(cx, feetY); // origine aux pieds : la chute (K.O.) pivote autour d'eux
+    // Sans pose « à terre », la chute est une rotation de l'image debout.
+    if (pose?.rot && poseSprite?.frame !== 'ko') ctx.rotate(pose.rot);
+    ctx.scale(flip ? -1 : 1, breath);
     // Silhouette (héros qui masque la zone visée) : image teintée à la couleur de l'équipe, translucide.
     if (ghost) ctx.globalAlpha = Math.min(ctx.globalAlpha, GHOST.alpha);
-    ctx.drawImage(ghost ? tinted(img, ghost) : img, -(box.x + box.w / 2) * iw * k, feetY - (box.y + box.h) * ih * k, iw * k, ih * k);
+    ctx.drawImage(ghost ? tinted(img, ghost) : img, ix, iy, dw, dh);
+    // Éclair de couleur par-dessus l'image : coup reçu, parade, soin, compétence.
+    if (pose?.flash && !ghost) {
+      ctx.globalAlpha *= pose.flash.alpha;
+      ctx.drawImage(tinted(img, pose.flash.color), ix, iy, dw, dh);
+    }
     ctx.restore();
     bodyTop = feetY - box.h * ih * k;
   } else {
@@ -620,9 +1036,31 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sp
     bodyTop = headY - r;
   }
 
+  // En train de tomber : plus de barres ni de pastilles.
+  if (pose?.dying) { ctx.restore(); return; }
+
   // Barres PV / armure.
   const bw = r * 2.3, bh = Math.max(4, r * 0.24), bx = cx - bw / 2, by = bodyTop - bh * 2.8;
   if (sprite && h.isCaptain) star(bx - r * 0.45, by + bh / 2);
+  // Point d'éveil à dépenser : losange violet qui pulse au bout de la barre de vie.
+  if (awakenOptions(h).length) {
+    const ax = bx + bw + r * 0.5, ay = by + bh / 2, beat = 0.5 + 0.5 * Math.sin(now / 240);
+    const ar = Math.max(6, r * 0.34) * (1 + 0.14 * beat);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = '#c4a1ff'; ctx.shadowBlur = 6 + 10 * beat;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay - ar); ctx.lineTo(ax + ar * 0.8, ay); ctx.lineTo(ax, ay + ar); ctx.lineTo(ax - ar * 0.8, ay);
+    ctx.closePath();
+    ctx.fillStyle = '#7c3aed'; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#f3e9ff'; ctx.stroke();
+    // Chevron « monter d'un rang ».
+    ctx.beginPath();
+    ctx.moveTo(ax - ar * 0.34, ay + ar * 0.16); ctx.lineTo(ax, ay - ar * 0.28); ctx.lineTo(ax + ar * 0.34, ay + ar * 0.16);
+    ctx.lineWidth = Math.max(1.5, ar * 0.2); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.restore();
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
   const pct = h.pv / h.stats.PV;
   ctx.fillStyle = pct > 0.5 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';

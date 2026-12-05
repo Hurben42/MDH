@@ -1,0 +1,20 @@
+{
+ "anim-mithril": {
+  "frames": 5,
+  "w": 271,
+  "h": 112,
+  "ax": 129,
+  "ay": 74,
+  "rx": 120,
+  "manual": true
+ },
+ "anim-eclat": {
+  "frames": 5,
+  "w": 255,
+  "h": 239,
+  "ax": 112,
+  "ay": 212,
+  "rx": 98,
+  "manual": true
+ }
+}

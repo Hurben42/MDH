@@ -15,7 +15,7 @@ import { CONDITION_STYLE } from '../ui/constants';
 import { DieNumber, RollDetail } from './DicePanel';
 import './journal.css';
 
-const ACTIONS = ['melee', 'ranged', 'heal', 'run', 'disengage'];
+const ACTIONS = ['melee', 'ranged', 'magic', 'heal', 'run', 'disengage'];
 const KIND_GLYPH = { death: '☠', condition: '✦', end: '🏆', attack: '⚔', heal: '✚' };
 const KIND_ICON = { death: 'ui/ko', end: 'ui/victoire', heal: 'ui/soin' };
 /** Icône d'état d'une ligne « X subit Poison. » (nom de la condition dans le texte). */

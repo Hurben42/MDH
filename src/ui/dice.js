@@ -5,12 +5,16 @@
  * textes flottants du plateau (les dégâts n'apparaissent qu'une fois le résultat connu).
  */
 export const DICE_TIMING = { land: 560, step: 120, defGap: 140, roll: 460, resolve: 280, result: 360, hold: 3800 };
+/** Jet d'esquive (Insaisissable) : le dé 3D se pose (~1,5 s), puis le verdict ; un jet d'attaque qui suit attend. */
+export const DODGE_TIMING = { land: 1550, verdict: 1750, hold: 5000 };
 
 export function diceTimeline(ev) {
   const T = DICE_TIMING;
   const nA = ev.atkDice?.length ?? 0, nD = ev.defDice?.length ?? 0;
-  const atkLand = (i) => T.land + i * T.step;
-  const atkEnd = nA ? atkLand(nA - 1) : 0;
+  // Esquive ratée avant l'attaque : ses dés attendent que le dé d'esquive soit posé.
+  const offset = ev.dodge ? DODGE_TIMING.verdict : 0;
+  const atkLand = (i) => offset + T.land + i * T.step;
+  const atkEnd = nA ? atkLand(nA - 1) : offset;
   const defStart = atkEnd + T.defGap;
   const defLand = (j) => defStart + T.roll + j * T.step;
   const defEnd = nD ? defLand(nD - 1) : atkEnd;
@@ -20,7 +24,7 @@ export function diceTimeline(ev) {
 }
 
 /** Délai avant d'afficher les dégâts d'un évènement sur le plateau (0 si ce n'est pas un jet d'attaque). */
-export const diceRevealMs = (ev) => (ev?.type === 'attack' ? diceTimeline(ev).result : 0);
+export const diceRevealMs = (ev) => (ev?.type === 'attack' ? diceTimeline(ev).result : ev?.type === 'dodge' ? DODGE_TIMING.verdict : 0);
 
 /**
  * Lecture des dés d'un jet d'attaque pour l'affichage : nature de chaque face et parades appariées.

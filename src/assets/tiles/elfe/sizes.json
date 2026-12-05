@@ -1,0 +1,34 @@
+{
+  "arbre": {
+    "h": 473,
+    "sheet": "tuiles.png"
+  },
+  "colonne": {
+    "h": 449,
+    "sheet": "tuiles.png"
+  },
+  "decor-champignons": {
+    "h": 126,
+    "sheet": "tuiles.png"
+  },
+  "decor-fleurs": {
+    "h": 140,
+    "sheet": "tuiles.png"
+  },
+  "floor-1": {
+    "h": 228,
+    "sheet": "tuiles.png"
+  },
+  "floor-2": {
+    "h": 227,
+    "sheet": "tuiles.png"
+  },
+  "floor-3": {
+    "h": 227,
+    "sheet": "tuiles.png"
+  },
+  "statue": {
+    "h": 477,
+    "sheet": "tuiles.png"
+  }
+}

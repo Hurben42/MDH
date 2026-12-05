@@ -4,43 +4,57 @@
  * passives offensives et défensives.
  */
 import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
-import { distance } from './grid.js';
+import { diagDistance } from './grid.js';
 import {
   log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition,
-  alliesOf, onField, breakEngagements, autoRetreat, XP_CRIT, bonusXp,
+  alliesOf, onField, breakEngagements, autoRetreat, XP_CRIT, bonusXp, castsMagic, rangedStat,
 } from './core.js';
 import { passiveIndex } from './skillDefs.js';
 
 /**
- * Bonus de dégâts applicables pour une attaque de `h` (« sur un dé réussi » = une fois,
- * « sur chaque dé réussi » = par dé qui passe).
+ * Bonus propres aux sorts offensifs de `h` sur `t` (ennemi) : Afflux de mana +2, Gribouillage +1 si un allié est à
+ * portée. `elite` : compter aussi le bonus d'élite aux sorts (SORT_ONCE) ; l'attaque magique ne le compte pas, elle
+ * le reçoit déjà comme toute attaque (DMG_ONCE).
  */
-export function damageBonus(s, h, kind) {
+export function spellBonus(s, h, t, { elite = true } = {}) {
+  if (!t || t.team === h.team) return 0;
+  let n = elite ? modSum(h, 'SORT_ONCE') : 0;
+  if (hasPassive(h, 'affluxMana')) n += 2;
+  if (hasPassive(h, 'gribouillage') && alliesOf(s, h).some((a) => diagDistance(a, h) <= effStat(h, 'DIST'))) n += 1;
+  return n;
+}
+
+/**
+ * Bonus de dégâts applicables pour une attaque de `h` (« sur un dé réussi » = une fois,
+ * « sur chaque dé réussi » = par dé qui passe). L'attaque magique (mage, `kind` 'ranged') prend les bonus
+ * « à distance » et ceux de ses sorts.
+ */
+export function damageBonus(s, h, kind, t = null) {
   const scope = kind === 'ranged' ? 'ranged' : 'melee';
   let once = modSum(h, 'DMG_ONCE', scope) + (h.nextAttack?.dmgOnce ?? 0);
+  if (kind === 'ranged' && castsMagic(h)) once += spellBonus(s, h, t, { elite: false });
   let each = modSum(h, 'DMG_EACH', scope) + (h.nextAttack?.dmgEach ?? 0);
-  if (kind === 'ranged') {
-    if (hasPassive(h, 'gribouillage') && alliesOf(s, h).some((a) => distance(a, h) <= effStat(h, 'DIST'))) once += 1;
-    if (hasPassive(h, 'affluxMana')) once += 2;
-  }
   // Aura naturelle : les alliés à portée d'un héros qui la possède frappent plus fort.
-  if (alliesOf(s, h).some((a) => hasPassive(a, 'auraNaturelle') && distance(a, h) <= effStat(a, 'DIST'))) once += 1;
+  if (alliesOf(s, h).some((a) => hasPassive(a, 'auraNaturelle') && diagDistance(a, h) <= effStat(a, 'DIST'))) once += 1;
   return { once, each };
 }
 
-/** Nombre de dés d'attaque pour une attaque de `h` sur `t`. */
-export function attackDice(h, t, { dice, extraDice = 0 } = {}) {
-  const base = dice ?? effStat(h, 'ATT') + (h.nextAttack?.att ?? 0);
+/**
+ * Dés d'attaque de `h` sur `t` : ATT au corps à corps ; à distance (`kind`), TIR, ou SORT pour l'attaque magique
+ * d'un mage. Sauf nombre imposé (`dice`).
+ */
+export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee' } = {}) {
+  const base = dice ?? effStat(h, kind === 'ranged' ? rangedStat(h) : 'ATT') + (h.nextAttack?.att ?? 0);
   return Math.max(0, base + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
 }
 
-export const ignoresArmor = (h, kind) => (kind === 'ranged' && h.isMage)
-  || (kind === 'melee' && hasPassive(h, 'couvertureEmaillee'))
+// Les mages lancent des sorts et ne tirent pas : plus de « tir magique qui ignore l'armure ».
+export const ignoresArmor = (h, kind) => (kind === 'melee' && hasPassive(h, 'couvertureEmaillee'))
   || !!h.nextAttack?.ignoreArmor;
 
 /**
  * Frappe `t` avec `h`.
- * opts : kind ('melee' | 'ranged'), dice (remplace l'ATT), extraDice, noDefense,
+ * opts : kind ('melee' | 'ranged'), dice (remplace l'ATT ou le TIR), extraDice, noDefense,
  *        consumeNext (consomme la « prochaine attaque » préparée), label.
  * Renvoie le détail du jet (aussi stocké dans s.lastEvent pour l'affichage des dés).
  */
@@ -50,13 +64,17 @@ export function strike(s, h, t, opts, rng) {
   const modifiers = [];
   const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
 
-  // Insaisissable : 1D6, sur 4+ l'attaque est annulée.
+  // Insaisissable : 1D6, sur 4+ l'attaque est annulée. Le jet est montré à l'écran (dé animé et compétence),
+  // réussi (évènement « dodge ») comme raté (`dodge` joint au jet d'attaque qui suit).
+  let dodge = null;
   if (hasPassive(t, 'insaisissable') && triggerPassive(t, 'insaisissable')) {
     const d = roll(6, rng);
-    if (d >= 4) {
+    dodge = { heroId: t.id, die: d, skill: passiveIndex(t, 'insaisissable'), success: d >= 4 };
+    if (dodge.success) {
       log(s, `${t.nom} est insaisissable (${d}) : l'attaque de ${h.nom} est annulée.`, 'attack', { heroId: t.id, targetId: h.id, action: 'dodge', die: d });
+      emit(s, { type: 'dodge', heroId: t.id, byId: h.id, kind });
       emit(s, { type: 'text', heroId: t.id, text: 'Esquive !' });
-      s.lastEvent = { type: 'dodge', heroId: h.id, targetId: t.id, die: d };
+      s.lastEvent = { type: 'dodge', kind, heroId: h.id, targetId: t.id, die: d, skill: dodge.skill };
       if (consumeNext) h.nextAttack = null;
       return null;
     }
@@ -91,7 +109,7 @@ export function strike(s, h, t, opts, rng) {
   if (kind === 'melee' && h.moved && hasPassive(h, 'perseMuraille') && blocks > 0) { blocks -= 1; noteMod(h, 'perseMuraille'); }
 
   const through = Math.max(0, hits - blocks) + crits;
-  const bonus = damageBonus(s, h, kind);
+  const bonus = damageBonus(s, h, kind, t);
   const rageAuVentre = hasPassive(h, 'rageAuVentre') ? crits : 0;
   if (rageAuVentre && through > 0) noteMod(h, 'rageAuVentre');
   const dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre : 0;
@@ -103,15 +121,18 @@ export function strike(s, h, t, opts, rng) {
     atkDice, defDice, hits, crits, blocks, defCrits, damage: dmg, absorbed, pvLoss,
     bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre : 0, rerolled, ignoreArmor,
   };
-  s.lastEvent = { type: 'attack', kind, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, ...result };
+  const magic = kind === 'ranged' && castsMagic(h);
+  s.lastEvent = { type: 'attack', kind, magic, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, dodge, ...result };
+  // Pour l'animation du plateau : qui frappe qui, et si le coup porte.
+  emit(s, { type: 'attack', kind, heroId: h.id, targetId: t.id, hit: dmg > 0 });
   if (crits > 0) emit(s, { type: 'crit', heroId: t.id });
   if (dmg === 0) emit(s, { type: 'text', heroId: t.id, text: 'Paré' });
 
-  const what = label ?? (kind === 'melee' ? 'attaque au CàC' : 'tire sur');
+  const what = label ?? (kind === 'melee' ? 'attaque au CàC' : castsMagic(h) ? 'lance une attaque magique sur' : 'tire sur');
   const detail = dmg === 0 ? 'aucun dégât'
     : `${dmg} dégât(s)${result.bonus ? ` (dont +${result.bonus} de bonus)` : ''}${absorbed ? `, ${absorbed} sur l'armure` : ''}${ignoreArmor ? ' (armure ignorée)' : ''}`;
   log(s, `${h.nom} ${what} ${t.nom} : ${detail}.`, 'attack', {
-    heroId: h.id, targetId: t.id, action: kind, label, skill, passive,
+    heroId: h.id, targetId: t.id, action: magic ? 'magic' : kind, label, skill, passive,
     roll: { kind, atkDice, defDice, hits, crits, blocks, damage: dmg, absorbed, pvLoss, bonus: result.bonus, ignoreArmor, modifiers },
   });
 
@@ -131,6 +152,14 @@ export function strike(s, h, t, opts, rng) {
   }
 
   afterStrike(s, h, t, kind, result);
+  // Venin (Malfuri) : après l'attaque, 1D6 ; sur 4+ la cible est empoisonnée.
+  if (hasPassive(h, 'venin') && t.alive) {
+    const d = roll(6, rng);
+    if (d >= 4) {
+      log(s, `Venin de ${h.nom} (${d}) : ${t.nom} est empoisonné.`, 'condition', { heroId: h.id, targetId: t.id, die: d });
+      addCondition(s, t, 'Poison');
+    } else log(s, `Venin de ${h.nom} (${d}) : ${t.nom} y échappe.`, 'info', { heroId: h.id, targetId: t.id, die: d });
+  }
   return result;
 }
 
@@ -150,7 +179,7 @@ function afterStrike(s, h, t, kind, r) {
   if (r.crits > 0 && r.damage > 0) {
     for (const guard of onField(s)) {
       if (guard.team !== t.team || guard.team === h.team) continue;
-      if (distance(guard, t) <= effStat(guard, 'DIST') && hasPassive(guard, 'piqure') && triggerPassive(guard, 'piqure')) {
+      if (diagDistance(guard, t) <= effStat(guard, 'DIST') && hasPassive(guard, 'piqure') && triggerPassive(guard, 'piqure')) {
         const cond = kind === 'ranged' ? 'Aveuglement' : 'Immobilisation';
         log(s, `${guard.nom} : Piqûre sur ${h.nom}.`);
         addCondition(s, h, cond);

@@ -4,14 +4,15 @@
 import { useEffect } from 'react';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import { CATEGORY_STYLE, heroStatuses, skillCategory, UNTIL_SHORT } from '../ui/heroUi';
-import { effStat, skillDef, teamHeroes } from '../engine/game';
-import { factionBgUrl, heroImageUrl, skillIconUrl } from './sprites';
-import { RichText } from './Hud';
+import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
+import { innatePassives } from '../engine/skillDefs';
+import { factionBgUrl, factionEmblemUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
+import { RichText, TeamGauge } from './Hud';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import './teams.css';
 import GameIcon, { LockIcon } from './GameIcon';
-import { nextTier as nextXpTier, skillRank, RANK_LABEL, ORB_AWAKEN_COST, unlockHint } from '../engine/ranks';
+import { awakenOptions, nextTier as nextXpTier, skillRank, RANK_LABEL, unlockHint } from '../engine/ranks';
 
 
 /** Décor de la faction en variable CSS (utilisé par rpg.css). */
@@ -55,24 +56,30 @@ const xpTitle = (h) => {
 
 function HeroCard({ hero, active, hovered, side, onOpen }) {
   const pvPct = Math.max(0, (hero.pv / hero.stats.PV) * 100);
+  // Éveil possible tout de suite, avec un point d'éveil du héros.
+  const awakenXp = awakenOptions(hero).length > 0;
   const cls = [
     'hero-card', `team-${hero.team}`, side,
     active && 'active', hovered && 'hovered', hero.activated && !active && 'done', !hero.alive && 'dead',
-    factionBgUrl(hero) && 'has-bg',
+    factionBgUrl(hero) && 'has-bg', awakenXp && 'can-awaken',
   ].filter(Boolean).join(' ');
   return (
-    <button type="button" className={cls} onClick={() => onOpen(hero.id)} title={`Fiche de ${hero.nom}`}
+    <button type="button" className={cls} onClick={() => onOpen(hero.id)}
+      title={awakenXp ? `${hero.nom} peut éveiller une compétence : ouvrir sa fiche` : `Fiche de ${hero.nom}`}
       style={bgStyle(hero)}>
       <span className="hc-portrait">
         <HeroPortrait hero={hero} />
         {hero.isCaptain && <span className="hc-star" title="Capitaine"><GameIcon name="ui/capitaine" size={18} fallback="★" /></span>}
         {!hero.alive && <span className="hc-ko">K.O.</span>}
-        {hero.alive && hero.awaken?.length > 0 && <span className="hc-awaken" title="Point d'éveil : ouvrez la fiche pour éveiller une compétence">Éveil</span>}
       </span>
       <span className="hc-body">
         <span className="hc-name">{hero.nom}</span>
-        <span className="hc-bar pv"><i style={{ width: `${pvPct}%` }} /><b>{hero.pv}/{hero.stats.PV}</b></span>
-        {hero.stats.ARM > 0 && <span className="hc-bar arm"><i style={{ width: `${(hero.arm / hero.stats.ARM) * 100}%` }} /></span>}
+        <span className="hc-bar pv" title={`Points de vie : ${hero.pv} / ${hero.stats.PV}`}><i style={{ width: `${pvPct}%` }} /><b>{hero.pv}/{hero.stats.PV} PV</b></span>
+        {hero.stats.ARM > 0 && (
+          <span className="hc-bar arm" title={`Armure : ${hero.arm} / ${hero.stats.ARM} (absorbe les dégâts avant les PV)`}>
+            <i style={{ width: `${(hero.arm / hero.stats.ARM) * 100}%` }} /><b>{hero.arm}/{hero.stats.ARM} Armure</b>
+          </span>
+        )}
         <span className="hc-res">
           <span className="hc-pe" title="PE apportés à la réserve de l'équipe"><StatIcon stat="pe" size={16} />{hero.stats.PE}</span>
           {hero.stats.ARM > 0 && <span className="hc-arm" title="Armure"><StatIcon stat="armure" size={16} />{hero.arm}</span>}
@@ -81,19 +88,36 @@ function HeroCard({ hero, active, hovered, side, onOpen }) {
         <span className="hc-bar xp" title={xpTitle(hero)}><i style={{ width: `${xpProgress(hero.xp) * 100}%` }} /></span>
         <StatusChips hero={hero} />
       </span>
+      {/* Appel à l'action sur toute la largeur de la carte, sous le portrait et les jauges. */}
+      {awakenXp && <span className="hc-cta">✦ Éveiller une compétence</span>}
     </button>
   );
 }
 
-/** Colonne d'équipe : titre, cartes des héros, puis `children` en bas de colonne (le journal, côté droit). */
-export function TeamPanel({ game, team, side, hoveredId, onOpen, children }) {
+/**
+ * Colonne d'équipe : un seul bloc par faction, centré verticalement — emblème de la faction en haut au milieu,
+ * joueur, PE et orbes, puis les cartes des héros. `children` se range en bas de colonne (le journal, côté droit).
+ */
+export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, children }) {
+  const heroes = teamHeroes(game, team);
+  const emblem = factionEmblemUrl(heroes[0]?.faction);
   return (
     <div className={`team-panel ${side} team-${team} ${game.currentPlayer === team ? 'current' : ''}`}>
-      <div className="tp-title">{TEAM_LABEL[team]}</div>
-      {teamHeroes(game, team).map((h) => (
-        <HeroCard key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId}
-          onOpen={onOpen} />
-      ))}
+      <div className="tp-center">
+        <section className={`team-block ${emblem ? 'has-emblem' : ''}`} aria-label={TEAM_LABEL[team]}>
+          <span className="tb-beam" aria-hidden />
+          {emblem && (
+            <span className="tb-crest" aria-hidden>
+              <span className="tb-crest-ring" />
+              <img className="tb-emblem" src={emblem} alt="" draggable={false} />
+            </span>
+          )}
+          <TeamGauge game={game} team={team} onOrbs={onOrbs} />
+          {heroes.map((h) => (
+            <HeroCard key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} />
+          ))}
+        </section>
+      </div>
       {children}
     </div>
   );
@@ -101,8 +125,8 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, children }) {
 
 /** Icône de statistique pour un bonus/malus (les bonus de dégâts prennent l'icône d'attaque). */
 const MOD_STAT = {
-  ATT: 'att', DEF: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist', SORT: 'sort', PE: 'pe',
-  DMG_ONCE: 'att', DMG_EACH: 'att', ATTACKER_ATT: 'def', REROLL: 'att',
+  ATT: 'att', TIR: 'tir', DEF: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist', SORT: 'sort', PE: 'pe',
+  DMG_ONCE: 'att', DMG_EACH: 'att', ATTACKER_ATT: 'def', REROLL: 'att', SORT_ONCE: 'sort',
 };
 
 /** États au-dessus du personnage : icône, effet court dessous, détail au survol (ou au focus clavier). */
@@ -141,9 +165,13 @@ function StateBadges({ hero }) {
   );
 }
 
-/** Caractéristiques de la fiche : clé, nom, précision. SORT n'apparaît que pour les héros qui en ont. */
+/**
+ * Caractéristiques de la fiche : clé, nom, précision. TIR n'apparaît que pour les héros qui tirent,
+ * SORT que pour ceux qui en ont.
+ */
 const STATS = [
-  ['ATT', 'Attaque', 'dés lancés en attaque'],
+  ['ATT', 'Attaque', 'dés lancés au corps à corps'],
+  ['TIR', 'Tir', 'dés lancés à distance'],
   ['DEF', 'Défense', 'dés lancés en défense'],
   ['MOUV', 'Mouvement', 'cases par déplacement'],
   ['CAC', 'Allonge', 'portée au corps à corps'],
@@ -163,7 +191,7 @@ function Gauge({ stat, kind, value, max, title }) {
 }
 
 /** Fiche en grand : personnage au centre, caractéristiques à gauche, compétences à droite. */
-export function HeroSheet({ hero, onClose, preview = false, orbs = 0, onAwaken = null }) {
+export function HeroSheet({ hero, onClose, preview = false, onAwaken = null }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
@@ -174,6 +202,7 @@ export function HeroSheet({ hero, onClose, preview = false, orbs = 0, onAwaken =
   const skills = hero.competences.map((c, i) => ({ c, i, def: skillDef(hero, i) }));
   const isPassive = ({ def }) => !def || def.manual || (def.passive && !def.activePassive);
   const passives = skills.filter(isPassive);
+  const innate = innatePassives(hero.nom);
   const actives = skills.filter((sk) => !isPassive(sk));
   return (
     <div className="sheet-back" onClick={onClose}>
@@ -205,8 +234,8 @@ export function HeroSheet({ hero, onClose, preview = false, orbs = 0, onAwaken =
             {hero.stats.ARM > 0 && <Gauge stat="armure" kind="arm" value={hero.arm} max={hero.stats.ARM} title="Armure : absorbe les dégâts avant les PV" />}
           </div>
           <ul className="sheet-stats">
-            {STATS.filter(([k]) => k !== 'SORT' || hero.stats.SORT > 0).map(([k, label, hint]) => {
-              const v = effStat(hero, k), base = hero.stats[k];
+            {STATS.filter(([k]) => (k !== 'SORT' || hero.stats.SORT > 0) && (k !== 'TIR' || hero.stats.TIR > 0)).map(([k, label, hint]) => {
+              const v = effStat(hero, k), base = baseStat(hero, k);
               return (
                 <li key={k} className={`sheet-stat ${v > base ? 'bonus' : v < base ? 'malus' : ''}`}>
                   <StatIcon stat={k} size={28} />
@@ -237,7 +266,7 @@ export function HeroSheet({ hero, onClose, preview = false, orbs = 0, onAwaken =
         </section>
 
         <section className="sheet-right">
-          {passives.length > 0 && (
+          {passives.length + innate.length > 0 && (
             <>
               <h3>Passifs</h3>
               <ul className="passive-list">
@@ -251,6 +280,18 @@ export function HeroSheet({ hero, onClose, preview = false, orbs = 0, onAwaken =
                         {def?.note && <span className="sk-info" title={def.note}><GameIcon name="ui/regle" size={15} fallback="⚙" /></span>}
                       </div>
                       <p><RichText text={c.description} /></p>
+                    </div>
+                  </li>
+                ))}
+                {innate.map((p) => (
+                  <li key={p.id} className="passive-row">
+                    <SkillIcon url={iconUrl(`${slug(hero.faction)}/${slug(hero.nom)}-${p.id}`)} category="passive" glyph={p.glyph} size={34} />
+                    <div>
+                      <div className="pr-head">
+                        <b>{p.nom}</b>
+                        <em>Se déclenche seul</em>
+                      </div>
+                      <p><RichText text={p.description} /></p>
                     </div>
                   </li>
                 ))}
@@ -274,7 +315,6 @@ export function HeroSheet({ hero, onClose, preview = false, orbs = 0, onAwaken =
                     const cat = skillCategory(def);
                     const locked = hero.unlocked && !hero.unlocked.includes(i);
                     const byXp = locked && hero.awaken?.some((max) => max >= rank);
-                    const byOrbs = locked && rank === 2 && orbs >= ORB_AWAKEN_COST;
                     return (
                       <li key={c.nom} className={`skill-row ${locked ? 'locked' : ''}`} style={{ '--cat': CATEGORY_STYLE[cat].bg }}>
                         <span className="sr-icon">
@@ -292,14 +332,9 @@ export function HeroSheet({ hero, onClose, preview = false, orbs = 0, onAwaken =
                           {locked && (
                             <div className="sr-unlock">
                               {!preview && onAwaken && byXp && (
-                                <button type="button" className="btn primary awaken-btn" onClick={() => onAwaken(i, 'xp')}>Éveiller (point d'éveil)</button>
+                                <button type="button" className="btn primary awaken-btn" onClick={() => onAwaken(i)}>Éveiller (point d'éveil)</button>
                               )}
-                              {!preview && onAwaken && byOrbs && (
-                                <button type="button" className="btn awaken-btn" onClick={() => onAwaken(i, 'orbs')}>
-                                  Éveiller ({ORB_AWAKEN_COST} <GameIcon name="ui/orbe" size={14} fallback="◆" />)
-                                </button>
-                              )}
-                              {!(byXp || byOrbs) || preview || !onAwaken ? <small>Verrouillée : {unlockHint(rank)}.</small> : null}
+                              {!byXp || preview || !onAwaken ? <small>Verrouillée : {unlockHint(rank)}.</small> : null}
                             </div>
                           )}
                         </div>

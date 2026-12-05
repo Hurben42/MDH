@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame, applyAction, getHero, skillBlocker } from './game.js';
 import { grantXp, bonusXp } from './core.js';
-import { initialUnlocked, skillRank } from './ranks.js';
+import { awakenOptions, initialUnlocked, skillRank } from './ranks.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -77,14 +77,12 @@ test('paliers d\'XP : 3 XP → rang II, 6 XP → rang III, la Maîtrise à 10 XP
   assert.equal(g2.pv, 12, 'Maîtrise : soin de 2 PV');
 });
 
-test('orbes : 2 orbes éveillent un rang II, jamais un rang III', () => {
-  let s = battle();
-  s.orbs.A = 2;
-  assert.throws(() => applyAction(s, { type: 'AWAKEN', heroId: 'A:Gramdah', index: idx('Gramdah', 'Colère des dieux'), source: 'orbs' }), /rang II/);
-  s = applyAction(s, { type: 'AWAKEN', heroId: 'A:Gramdah', index: idx('Gramdah', 'Purificateur'), source: 'orbs' });
-  assert.equal(s.orbs.A, 0);
-  assert.ok(getHero(s, 'A:Gramdah').unlocked.includes(idx('Gramdah', 'Purificateur')));
-  assert.throws(() => applyAction(s, { type: 'AWAKEN', heroId: 'A:Kaliana', index: 0, source: 'orbs' }), /déjà éveillée/);
+test('orbes : elles n\'éveillent pas directement une compétence, même en nombre', () => {
+  const s = battle();
+  s.orbs.A = 10;
+  assert.deepEqual(awakenOptions(getHero(s, 'A:Gramdah')), []);
+  assert.throws(() => applyAction(s, { type: 'AWAKEN', heroId: 'A:Gramdah', index: idx('Gramdah', 'Purificateur'), source: 'orbs' }), /point d'éveil/);
+  assert.equal(s.orbs.A, 10);
 });
 
 test('XP de bonus : une fois par activation et par type', () => {
@@ -94,4 +92,39 @@ test('XP de bonus : une fois par activation et par type', () => {
   bonusXp(s, k, 'cond');
   bonusXp(s, k, 'heal');
   assert.equal(k.xp, 2);
+});
+
+test('éveil automatique : un point qui n\'a qu\'une compétence possible la débloque tout seul', () => {
+  // Gramdah n'a qu'une compétence de rang II : à 3 XP, elle s'éveille sans rien demander.
+  let s = structuredClone(battle());
+  grantXp(s, getHero(s, 'A:Gramdah'), 3);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Kaliana' });
+  const g = getHero(s, 'A:Gramdah');
+  assert.ok(g.unlocked.includes(idx('Gramdah', 'Purificateur')));
+  assert.deepEqual(g.awaken, []);
+  const ev = s.events.find((e) => e.type === 'awaken' && e.heroId === 'A:Gramdah');
+  assert.deepEqual([ev.skill, ev.auto], [idx('Gramdah', 'Purificateur'), true]);
+
+  // À 6 XP, deux ultimes restent : le joueur choisit. Une fois l'une prise, le point suivant n'a plus qu'un choix.
+  s = structuredClone(s);
+  grantXp(s, getHero(s, 'A:Gramdah'), 3);
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  assert.deepEqual(getHero(s, 'A:Gramdah').awaken, [3]);
+  s = applyAction(s, { type: 'AWAKEN', heroId: 'A:Gramdah', index: idx('Gramdah', 'Colère des dieux') });
+  s = structuredClone(s);
+  grantXp(s, getHero(s, 'A:Gramdah'), 4); // 10 XP : dernier point, dernière compétence
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Faria' });
+  const done = getHero(s, 'A:Gramdah');
+  assert.equal(done.unlocked.length, done.competences.length);
+  assert.deepEqual(done.awaken, []);
+});
+
+test('éveil automatique : avec deux compétences du même rang, le choix reste au joueur', () => {
+  let s = structuredClone(battle());
+  grantXp(s, getHero(s, 'A:Bawal'), 3); // Bawal a deux compétences de rang II
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Kaliana' });
+  assert.deepEqual(getHero(s, 'A:Bawal').awaken, [2]);
+  assert.deepEqual(awakenOptions(getHero(s, 'A:Bawal')).map((o) => [o.rank, o.byXp]), [[2, true], [2, true]]);
+  // Sans point d'éveil, rien à éveiller.
+  assert.deepEqual(awakenOptions(getHero(s, 'A:Gramdah')), []);
 });

@@ -1,0 +1,34 @@
+{
+  "algue": {
+    "h": 484,
+    "sheet": "tuiles.png"
+  },
+  "corail": {
+    "h": 387,
+    "sheet": "tuiles.png"
+  },
+  "decor-coquillage": {
+    "h": 119,
+    "sheet": "tuiles.png"
+  },
+  "decor-nenuphar": {
+    "h": 138,
+    "sheet": "tuiles.png"
+  },
+  "floor-1": {
+    "h": 229,
+    "sheet": "tuiles.png"
+  },
+  "floor-2": {
+    "h": 229,
+    "sheet": "tuiles.png"
+  },
+  "floor-3": {
+    "h": 228,
+    "sheet": "tuiles.png"
+  },
+  "souche": {
+    "h": 412,
+    "sheet": "tuiles.png"
+  }
+}

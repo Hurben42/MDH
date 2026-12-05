@@ -6,12 +6,14 @@
  */
 import { useEffect, useState } from 'react';
 import { getHero, skillDef } from '../engine/game';
-import { DICE_TIMING, diceTimeline, readAttackRoll } from '../ui/dice';
+import { DICE_TIMING, DODGE_TIMING, diceTimeline, readAttackRoll } from '../ui/dice';
 import { diceIconUrl, heroImageUrl, skillIconUrl } from './sprites';
 import { skillCategory } from '../ui/heroUi';
 import { roleIcon } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
+import PipDie from './Die3D';
+import { RichText } from './Hud';
 import './dice.css';
 
 /** Symboles de secours tant que la planche des faces n'est pas générée. */
@@ -154,7 +156,7 @@ function Duel({ game, ev }) {
         ) : (
           <div className="duel-vs">
             <FaceSymbol face={ev.kind === 'ranged' ? 'hit-ranged' : 'hit-melee'} size={30} />
-            <small>{ev.kind === 'ranged' ? 'Tir' : 'Corps à corps'}</small>
+            <small>{ev.magic ? 'Attaque magique' : ev.kind === 'ranged' ? 'Tir' : 'Corps à corps'}</small>
           </div>
         )}
         <span className="duel-arrow" aria-hidden="true" />
@@ -183,13 +185,59 @@ function RollModifiers({ game, mods }) {
   );
 }
 
-function AttackRoll({ game, ev }) {
+/**
+ * Jet d'esquive (Insaisissable) : la compétence du défenseur, expliquée pour l'adversaire, et son dé 3D qui roule
+ * puis se pose ; ensuite le verdict (4+ : l'attaque est annulée). `compact` : ligne au-dessus d'un jet d'attaque
+ * (esquive ratée, l'attaque suit).
+ */
+function DodgeBlock({ game, dodge, attackerId, t, compact = false }) {
+  const hero = getHero(game, dodge.heroId), attacker = getHero(game, attackerId);
+  if (!hero) return null;
+  const comp = hero.competences[dodge.skill];
+  const done = t >= DODGE_TIMING.verdict;
+  return (
+    <div className={`dodge-block team-${hero.team} ${compact ? 'compact' : ''}`}>
+      <div className="dg-skill">
+        <SkillIcon url={dodge.skill >= 0 ? skillIconUrl(hero, dodge.skill) : null} category="passive" size={compact ? 30 : 44} title="" />
+        <div>
+          <b>{comp?.nom ?? 'Esquive'}</b>
+          <small>Passif de <span className={`team-${hero.team}`}>{hero.nom}</span>{compact ? '' : ' : 1D6, sur 4+ l\'attaque est annulée'}</small>
+          {!compact && comp?.description && <p><RichText text={comp.description} /></p>}
+        </div>
+      </div>
+      <div className="dg-roll">
+        <PipDie value={dodge.die} size={compact ? 36 : 50} />
+        {done && (
+          <span className={`dg-verdict ${dodge.success ? 'ok' : 'ko'}`}>
+            {dodge.success ? <>Esquive !<small>L'attaque de {attacker?.nom} est annulée</small></> : <>Raté<small>il fallait 4+</small></>}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DodgeRoll({ game, ev, dock }) {
+  const t = useElapsed(DODGE_TIMING.hold);
+  const [side] = useState(dock);
+  return (
+    <div className={`dice-panel dice-roll dodge-roll dock-${side}`} style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
+      {/* Le duel montre l'attaque ; la compétence d'esquive (celle du défenseur) est présentée juste dessous. */}
+      <Duel game={game} ev={{ ...ev, skill: null }} />
+      <DodgeBlock game={game} dodge={{ heroId: ev.targetId, die: ev.die, skill: ev.skill, success: true }} attackerId={ev.heroId} t={t} />
+    </div>
+  );
+}
+
+function AttackRoll({ game, ev, dock }) {
   const tl = diceTimeline(ev);
   const t = useElapsed(tl.end);
+  const [side] = useState(dock); // le panneau ne change pas de bord pendant le jet
   const resolved = t >= tl.resolve, showResult = t >= tl.result;
   return (
-    <div className={`dice-panel dice-roll ${showResult ? 'done' : ''}`} style={{ '--vanish-at': `${tl.end}ms` }}>
+    <div className={`dice-panel dice-roll dock-${side} ${showResult ? 'done' : ''} ${ev.dodge ? 'has-dodge' : ''}`} style={{ '--vanish-at': `${tl.end}ms` }}>
       <Duel game={game} ev={ev} />
+      {ev.dodge && <DodgeBlock game={game} dodge={ev.dodge} attackerId={ev.heroId} t={t} compact />}
       <RollRows ev={ev} t={t} tl={tl} resolved={resolved} />
       {resolved && <RollModifiers game={game} mods={ev.modifiers} />}
       <RollOutcome ev={ev} sumOn={resolved} resultOn={showResult} />
@@ -212,17 +260,18 @@ export function RollDetail({ roll, game }) {
 export const DieNumber = ({ v, cls }) => <span className={`d3 num landed ${cls}`}>{v}</span>;
 const Num = DieNumber;
 
-export function DicePanel({ game }) {
+/** `dock` : bord où ranger le jet d'attaque (« top », ou « bottom » quand le duel se joue en haut de l'écran). */
+export function DicePanel({ game, dock = 'top' }) {
   const ev = game.lastEvent;
   if (!ev || !['attack', 'heal', 'run', 'skill', 'dodge'].includes(ev.type)) return null;
-  if (ev.type === 'attack') return <AttackRoll key={game.log.length} game={game} ev={ev} />;
+  if (ev.type === 'attack') return <AttackRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
+  if (ev.type === 'dodge') return <DodgeRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   const who = getHero(game, ev.heroId);
   const target = ev.targetId && getHero(game, ev.targetId);
   if (ev.type === 'skill' && ev.precision == null) return null;
   return (
     <div className="dice-panel dice-roll small" key={game.log.length}>
       {ev.type === 'run' && <div className="dr-line"><b className={`team-${who.team}`}>{who.nom}</b> court : MOUV + <Num v={ev.die} cls="f-hit" /></div>}
-      {ev.type === 'dodge' && <div className="dr-line"><b className={`team-${target.team}`}>{target.nom}</b> esquive <b className={`team-${who.team}`}>{who.nom}</b> : <Num v={ev.die} cls="f-def" /></div>}
       {ev.type === 'skill' && (
         <div className="dr-line">
           <b className={`team-${who.team}`}>{who.nom}</b> · {ev.name} · précision <Num v={ev.precision} cls={ev.precision >= 3 ? 'f-hit' : 'f-miss'} />

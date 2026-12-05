@@ -30,7 +30,7 @@ const MOUV = (v) => M('MOUV', v);
 
 export const SKILL_DEFS = {
   // ---------------------------------------------------------------- Scribs
-  'Sukel|Gribouillage': { passive: 'gribouillage', note: '+1 DMG (une fois) à distance si un allié est dans sa portée DIST.' },
+  'Sukel|Gribouillage': { passive: 'gribouillage', note: '+1 DMG à chaque ennemi touché par ses sorts de dégâts, si un allié est dans sa portée DIST.' },
   'Sukel|Pluie contagieuse': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'all' },
     effects: [MOUV(-2), { cond: 'Poison' }],
@@ -40,7 +40,7 @@ export const SKILL_DEFS = {
   'Sukel|Chemin de croix': { target: 'self', self: [M('MOUV', 'BASE'), M('SORT', 1)], note: 'MOUV doublé (+MOUV de base) et +1D SORT jusqu\'à la fin du tour.' },
   'Sukel|Tempête de l\'ombre': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Aveuglement' }] },
 
-  'Kujom|Oeil du faucon': { target: 'self', self: [M('DIST', 2)] },
+  'Kujom|Oeil du faucon': { target: 'self', self: [M('TIR', 2)], note: '+2 dés de tir.' },
   'Kujom|Griffes acérées': { target: 'self', self: [M('DIST', 2), M('DMG_ONCE', 2, 'ranged')] },
   'Kujom|Bec et ongle': { passive: 'becEtOngle', note: 'Quand un ennemi termine un déplacement à 2 cases ou moins : 2D ATT sans jet de défense. 1 fois par tour.' },
   'Kujom|Migration': { target: 'self', self: [MOUV(2)] },
@@ -128,7 +128,7 @@ export const SKILL_DEFS = {
 
   'Kaliana|Rayon brûlant': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 1 }] },
   'Kaliana|Totem ancestral': { passive: 'totemAncestral', note: 'Après une attaque au CàC subie : se désengage et recule automatiquement (≤ 4). 1 fois par tour.' },
-  'Kaliana|Afflux de mana': { passive: 'affluxMana', note: '+2 DMG (une fois) sur ses attaques à distance.' },
+  'Kaliana|Afflux de mana': { passive: 'affluxMana', note: '+2 DMG à chaque ennemi touché par ses sorts de dégâts.' },
 
   'Bawal|insaisissable': { passive: 'insaisissable', note: '1D6 à chaque attaque subie (1 fois par tour) : sur 4+, l\'attaque est annulée.' },
   'Bawal|Chef de meute': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'enemies' }, effects: [{ push: 2 }], note: 'Rayon non précisé : ennemis à 3 cases ou moins.' },
@@ -241,6 +241,19 @@ export const SKILL_DEFS = {
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
+
+/**
+ * Traits innés : des passives propres à un héros, hors de ses cartes de compétence, actives dès le départ.
+ * `id` : passive du moteur (hasPassive) ; `nom` et `description` : affichés comme ses autres passifs.
+ */
+export const INNATE_PASSIVES = {
+  Malfuri: [{
+    id: 'venin', nom: 'Venin', glyph: '🧪',
+    description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
+  }],
+};
+/** Traits innés du héros (nom du héros), ou []. */
+export const innatePassives = (heroNom) => INNATE_PASSIVES[heroNom] ?? [];
 
 /** Position (0-based) sur la carte du héros de la compétence qui porte la passive `id`, ou -1. */
 export const passiveIndex = (h, id) => (h.competences ?? []).findIndex((c) => SKILL_DEFS[skillKey(h.nom, c.nom)]?.passive === id);

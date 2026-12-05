@@ -19,7 +19,7 @@
         {
           "nom": "Gribouillage",
           "pe": "Passif",
-          "description": "Lorsqu'un alié est à distance, vous gagnez **+1 DEG** sur un dé réussi d'attaque à distance uniquement."
+          "description": "Lorsqu'un allié est à distance, vos sorts de dégâts infligent **+1 DMG** à chaque ennemi touché."
         },
         {
           "nom": "Pluie contagieuse",
@@ -53,6 +53,7 @@
         "DEF": 4,
         "MOUV": 5,
         "ATT": 1,
+        "TIR": 3,
         "CAC": 1,
         "DIST": 6,
         "SORT": 0,
@@ -62,7 +63,7 @@
         {
           "nom": "Oeil du faucon",
           "pe": "2 PE",
-          "description": "Vous augmenter votre capacité d'attaque à distance de **+2 DIST**."
+          "description": "Vous augmentez votre capacité d'attaque à distance de **+2 TIR**."
         },
         {
           "nom": "Griffes acérées",
@@ -96,6 +97,7 @@
         "DEF": 4,
         "MOUV": 5,
         "ATT": 3,
+        "TIR": 3,
         "CAC": 1,
         "DIST": 6,
         "SORT": 0,
@@ -306,6 +308,7 @@
         "DEF": 4,
         "MOUV": 4,
         "ATT": 3,
+        "TIR": 3,
         "CAC": 1,
         "DIST": 6,
         "SORT": 0,
@@ -449,7 +452,7 @@
         {
           "nom": "Afflux de mana",
           "pe": "Passif",
-          "description": "Gagnez **+2 DMG** sur un dé réussi d'attaque à distance."
+          "description": "Vos sorts de dégâts infligent **+2 DMG** à chaque ennemi touché."
         }
       ]
     },
@@ -501,6 +504,7 @@
         "DEF": 2,
         "MOUV": 4,
         "ATT": 3,
+        "TIR": 3,
         "CAC": 2,
         "DIST": 4,
         "SORT": 0,
@@ -705,7 +709,8 @@
         "ARMURE": 0,
         "DEF": 3,
         "MOUV": 7,
-        "ATT": 4,
+        "ATT": 2,
+        "TIR": 3,
         "CAC": 1,
         "DIST": 6,
         "SORT": 0,
@@ -749,6 +754,7 @@
         "DEF": 2,
         "MOUV": 7,
         "ATT": 5,
+        "TIR": 5,
         "CAC": 1,
         "DIST": 6,
         "SORT": 0,
@@ -792,6 +798,7 @@
         "DEF": 2,
         "MOUV": 8,
         "ATT": 6,
+        "TIR": 6,
         "CAC": 1,
         "DIST": 5,
         "SORT": 0,

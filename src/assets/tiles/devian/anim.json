@@ -1,0 +1,20 @@
+{
+ "anim-glace": {
+  "frames": 5,
+  "w": 319,
+  "h": 210,
+  "ax": 162,
+  "ay": 140,
+  "rx": 152,
+  "manual": true
+ },
+ "anim-bulle": {
+  "frames": 5,
+  "w": 303,
+  "h": 187,
+  "ax": 151,
+  "ay": 127,
+  "rx": 146,
+  "manual": true
+ }
+}

@@ -1,0 +1,30 @@
+{
+  "armoire": {
+    "h": 527,
+    "sheet": "tuiles.png"
+  },
+  "decor-livres": {
+    "h": 157,
+    "sheet": "tuiles.png"
+  },
+  "decor-papyrus": {
+    "h": 154,
+    "sheet": "tuiles.png"
+  },
+  "floor-1": {
+    "h": 229,
+    "sheet": "tuiles.png"
+  },
+  "floor-2": {
+    "h": 230,
+    "sheet": "tuiles.png"
+  },
+  "floor-3": {
+    "h": 232,
+    "sheet": "tuiles.png"
+  },
+  "pile": {
+    "h": 392,
+    "sheet": "tuiles.png"
+  }
+}

@@ -1,0 +1,192 @@
+/**
+ * Habillage des arènes (src/engine/maps.js) : ce que le plateau dessine pour chacune.
+ * Les images viennent de src/assets/tiles/<arène>/ (docs/prompts-arenes.md) ;
+ * tant qu'une image manque, le plateau dessine l'élément à la main avec les couleurs du thème.
+ *
+ * Un thème :
+ *  - backdrop  : fond de l'écran autour du plateau (CSS), sobre pour que le plateau ressorte ;
+ *  - floorMix  : étendue des taches du sol, si les réglages par défaut ne conviennent pas (voir buildTerrain) ;
+ *  - floorTone : { sat, light } pour adoucir un sol trop chargé (saturation et luminosité, 1 = inchangé) ;
+ *  - ground, alt : les deux couleurs du sol courant et celles de ses taches (damier discret) ; grid : traits de la grille ;
+ *  - obstacles : décor de chaque `kind` de la carte : { tile, width, maxHeight, base } pour l'image (voir IsoBoard),
+ *                { shape, colors, height } pour le rendu dessiné, et `anim` s'il porte une animation (arbre en feu) ;
+ *  - decor     : petits décors au sol, sans effet de jeu : { tile, chance } ;
+ *  - animated  : LES TUILES ANIMÉES de l'arène (voir ci-dessous) ;
+ *  - ambient   : particules sur tout l'écran (neige, braises, sable…) ;
+ *  - mist      : nappe qui apparaît quelques secondes sur une zone du plateau, disparaît, puis revient ailleurs.
+ *
+ * Tuiles animées. C'est une classe à part, reconnaissable partout au préfixe `anim-` :
+ *  - ici, dans `animated` : { name: 'anim-…', on, chance, fallback, loop?, every?, width? } ;
+ *  - dans les fichiers : src/assets/tiles/<arène>/anim-….png (bande d'images) et anim.json, écrits par
+ *    `scripts/fx-sheet.py --tuiles <arène>` ;
+ *  - sur le plateau : la case porte `cell.anim` (voir buildTerrain dans IsoBoard).
+ * `on` : où la tuile peut apparaître ('alt' = dans les taches du sol, 'ground' = sur le sol courant, 'any').
+ * `chance` : part des cases concernées. `loop` : animation continue (eau, flammes) ; sinon elle se joue une fois
+ * toutes les `every` secondes environ (fissure, bulle), chaque case à son rythme.
+ * `idle: false` : rien n'est dessiné au repos (sinon la première image reste affichée entre deux animations).
+ * `fallback` : animation dessinée à la main tant que la bande manque ('glint', 'bubble', 'crack', 'flame', 'ripple').
+ */
+
+const block = (colors, height = 1.8) => ({ shape: 'block', colors, height });
+const tall = (colors, height = 2.8) => ({ shape: 'block', colors, height, inset: 0.22 });
+const tree = (colors) => ({ shape: 'tree', colors });
+const mound = (colors, height = 1.2) => ({ shape: 'mound', colors, height });
+/** Réglages d'image par défaut d'un obstacle : largeur visible et hauteur max en cases, bas du socle. */
+const img = (tile, width = 0.95, maxHeight = 1.6, base = 0.8) => ({ tile, width, maxHeight, base });
+
+export const ARENA_THEMES = {
+  nain: {
+    backdrop: 'radial-gradient(ellipse at 50% 40%, #4a4038, #17120f 75%)',
+    ground: ['#7d7468', '#746b60'], alt: ['#5f5a56', '#57524e'], grid: 'rgba(20, 16, 12, 0.3)',
+    // Sol chargé et de la même teinte que les statues : taches de mithril rares, sol éteint pour que le décor ressorte.
+    floorMix: { core: 0.24, edge: 0.31, stray: 0.97 },
+    floorTone: { sat: 0.5, light: 0.78 },
+    obstacles: {
+      statue: { ...img('statue', 0.92, 2.2, 0.92), ...tall(['#d8b25a', '#8f8475', '#6e6558']) },
+      // Le gisement brille : éclat dessiné par le jeu (la bande `anim-eclat` montre un cristal entier, posé au sol).
+      gisement: { ...img('gisement', 0.98, 1.3, 0.9), ...mound(['#9fd8e8', '#6c7a86', '#4d5861']), anim: { name: 'anim-scintille', fallback: 'glint', every: 3, at: [0.04, -0.62] } },
+      colosse: { ...img('colosse', 0.98, 2.4, 0.98), ...tall(['#e3bd62', '#8f8475', '#6e6558'], 4.2) },
+    },
+    decor: [{ tile: 'decor-outils', chance: 0.03, width: 0.5 }, { tile: 'decor-chariot', chance: 0.025, width: 0.55 }],
+    animated: [
+      { name: 'anim-mithril', on: 'alt', chance: 0.12, fallback: 'glint', every: 5, width: 0.6 },
+      { name: 'anim-eclat', on: 'ground', chance: 0.015, fallback: 'glint', every: 6, width: 0.42 },
+    ],
+    ambient: { move: 'float', count: 26, colors: ['#ffe9a8', '#bfeeff'], size: 1.6, speed: 0.5 },
+    mist: { color: '150, 130, 105', every: 16, lasts: 6, radius: 2.2 },
+  },
+  kawap: {
+    backdrop: 'linear-gradient(180deg, #e8b46a 0%, #d99a52 45%, #a8683a 100%)',
+    ground: ['#e2bf82', '#dab678'], alt: ['#cfa468', '#c69b60'], grid: 'rgba(90, 55, 20, 0.25)',
+    obstacles: {
+      tipi: { ...img('tipi', 1.3, 2, 1.12), ...tall(['#f0dcb4', '#c9a36c', '#a57f4c'], 3) },
+      // Le totem est mesuré ailes comprises : sa largeur dépasse la case, son socle n'en occupe que les deux tiers.
+      totem: { ...img('totem', 1.15, 2.2, 0.72), ...tall(['#c0462e', '#8a5a2b', '#6e4520'], 3.2) },
+    },
+    decor: [{ tile: 'decor-squelette', chance: 0.04, width: 0.8 }, { tile: 'decor-cactus', chance: 0.06, width: 0.5 }],
+    animated: [{ name: 'anim-sable', on: 'alt', chance: 0.14, fallback: 'ripple', every: 7, width: 0.6, idle: false }],
+    ambient: { move: 'drift', count: 34, colors: ['#f6dfae', '#e9c98c'], size: 1.4, speed: 1.6, shape: 'streak' },
+    mist: { color: '226, 190, 130', every: 13, lasts: 5, radius: 2.4 },
+  },
+  devian: {
+    backdrop: 'linear-gradient(180deg, #9db8d0 0%, #6f8fae 50%, #33475e 100%)',
+    ground: ['#e8f1f7', '#dde9f1'], alt: ['#a9d3ea', '#9dcbe4'], grid: 'rgba(40, 70, 100, 0.25)',
+    obstacles: {
+      monticule: { ...img('monticule', 0.98, 1.2, 0.8), ...mound(['#ffffff', '#d7e4ee', '#b9cddc'], 1.5) },
+      glace: { ...img('glace', 0.92, 1.5, 0.82), ...block(['#d6f1fb', '#8fc7e2', '#6aaed0'], 2) },
+      rune: { ...img('rune', 0.9, 1.8, 0.8), ...tall(['#8e98a6', '#6b7482', '#525a66'], 2.6) },
+      epave: { ...img('epave', 1, 1.6, 0.9), ...block(['#7a5a3c', '#5b4129', '#48331f'], 2.2) },
+    },
+    decor: [{ tile: 'decor-neige', chance: 0.08, width: 0.45 }, { tile: 'decor-glacons', chance: 0.06, width: 0.4 }],
+    animated: [
+      { name: 'anim-glace', on: 'alt', chance: 0.16, fallback: 'crack', every: 9, width: 0.66 },
+      { name: 'anim-bulle', on: 'alt', chance: 0.1, fallback: 'bubble', every: 6, width: 0.6 },
+    ],
+    ambient: { move: 'fall', count: 70, colors: ['#ffffff', '#e6f3ff'], size: 2.2, speed: 0.7 },
+    mist: { color: '225, 240, 255', every: 12, lasts: 6, radius: 2.6 },
+  },
+  elfe: {
+    backdrop: 'radial-gradient(ellipse at 50% 35%, #7fae62, #1d3a24 80%)',
+    ground: ['#86b35a', '#7daa52'], alt: ['#a9c46a', '#a0bc62'], grid: 'rgba(30, 45, 15, 0.28)',
+    obstacles: {
+      arbre: { ...img('arbre', 1.3, 2.4, 0.9), ...tree(['#5b3a1e', '#6fbf4e', '#2f6b26']) },
+      colonne: { ...img('colonne', 0.8, 2.2, 0.88), ...tall(['#f2efe6', '#cfcabb', '#aaa594'], 3) },
+      statue: { ...img('statue', 0.98, 2.3, 0.9), ...tall(['#b9c7a6', '#8f9a86', '#6f7a68'], 2.8) },
+    },
+    decor: [{ tile: 'decor-fleurs', chance: 0.1, width: 0.5 }, { tile: 'decor-champignons', chance: 0.05, width: 0.45 }],
+    animated: [{ name: 'anim-fleurs', on: 'any', chance: 0.06, fallback: 'glint', every: 7, width: 0.6 }],
+    ambient: { move: 'fall', count: 30, colors: ['#ffd3e2', '#fff3b0', '#d8f0a8'], size: 2.6, speed: 0.35, shape: 'petal' },
+    mist: { color: '255, 246, 190', every: 15, lasts: 6, radius: 2.2 },
+  },
+  gnome: {
+    backdrop: 'radial-gradient(ellipse at 50% 40%, #6b5a48, #1c1713 78%)',
+    ground: ['#8b7f72', '#82766a'], alt: ['#a0764a', '#976e44'], grid: 'rgba(20, 14, 8, 0.32)',
+    // Dalles, caisses et machines sont toutes cuivrées : sol éteint et peu de plaques à grille.
+    floorMix: { core: 0.24, edge: 0.31, stray: 0.97 },
+    floorTone: { sat: 0.5, light: 0.8 },
+    obstacles: {
+      poteau: { ...img('poteau', 0.5, 2.3, 0.85), ...tall(['#f3c969', '#5b5148', '#463e37'], 3.2) },
+      caisse: { ...img('caisse', 0.92, 1.4, 0.88), ...block(['#a8713a', '#8a5a2b', '#6e4520'], 1.6) },
+      machine: { ...img('machine', 1, 2, 0.92), ...block(['#b98a4e', '#6f6a66', '#55504c'], 2.4), anim: { name: 'anim-vapeur', fallback: 'bubble', loop: true, width: 0.26, at: [0.02, -0.89] } },
+    },
+    decor: [{ tile: 'decor-rouages', chance: 0.03, width: 0.5 }, { tile: 'decor-boulons', chance: 0.025, width: 0.45 }],
+    animated: [{ name: 'anim-grille', on: 'alt', chance: 0.15, fallback: 'bubble', every: 6, width: 0.45 }],
+    ambient: { move: 'rise', count: 22, colors: ['#e8e2d6', '#cfc6b6'], size: 3.4, speed: 0.35 },
+    mist: { color: '230, 224, 212', every: 10, lasts: 4, radius: 1.8 },
+  },
+  drakko: {
+    backdrop: 'radial-gradient(ellipse at 50% 40%, #5a2a1c, #170c09 78%)',
+    ground: ['#6a5a52', '#62534b'], alt: ['#8a3a22', '#7e3520'], grid: 'rgba(20, 10, 8, 0.3)',
+    obstacles: {
+      // L'arbre calciné brûle à son pied : la branche en feu de la bande `anim-flammes`, en boucle.
+      arbre: { ...img('arbre', 1.15, 2.2, 0.88), ...tree(['#3a2a22', '#e2622a', '#7a2a16']), anim: { name: 'anim-flammes', fallback: 'flame', loop: true, width: 0.5, at: [0.12, -0.02] } },
+      poteau: { ...img('poteau', 0.78, 2, 0.88), ...tall(['#6e4a2e', '#4e3420', '#3a2618'], 2.6) },
+      caisse: { ...img('caisse', 0.98, 1.5, 0.9), ...block(['#a8713a', '#8a5a2b', '#6e4520'], 1.8) },
+    },
+    decor: [{ tile: 'decor-os', chance: 0.05, width: 0.55 }],
+    animated: [
+      { name: 'anim-lave', on: 'alt', chance: 0.2, fallback: 'bubble', every: 5, width: 0.6 },
+      { name: 'anim-flammes', on: 'ground', chance: 0.03, fallback: 'flame', loop: true, width: 0.5 },
+    ],
+    ambient: { move: 'rise', count: 40, colors: ['#ffb24a', '#ff7a2a', '#ffe08a'], size: 1.8, speed: 0.6 },
+    mist: { color: '60, 44, 40', every: 14, lasts: 5, radius: 2.2 },
+  },
+  nalga: {
+    backdrop: 'radial-gradient(ellipse at 50% 40%, #2f4a44, #0f1716 78%)',
+    ground: ['#5f7350', '#586c4a'], alt: ['#3f6f73', '#39686c'], grid: 'rgba(10, 30, 25, 0.32)',
+    obstacles: {
+      algue: { ...img('algue', 0.95, 2.2, 0.9), ...tree(['#2f4a3a', '#6fae7a', '#6a4a8a']) },
+      corail: { ...img('corail', 1, 1.7, 0.9), ...mound(['#a070c0', '#7a5296', '#5c3e74'], 1.8) },
+      souche: { ...img('souche', 1.05, 1.6, 0.9), ...block(['#6a5a48', '#4e4234', '#3c3328'], 1.6) },
+    },
+    decor: [{ tile: 'decor-nenuphar', chance: 0.08, width: 0.55 }, { tile: 'decor-coquillage', chance: 0.05, width: 0.45 }],
+    animated: [
+      { name: 'anim-eau', on: 'alt', chance: 0.25, fallback: 'ripple', loop: true, width: 0.82 },
+      { name: 'anim-vase', on: 'ground', chance: 0.05, fallback: 'bubble', every: 6, width: 0.7 },
+    ],
+    ambient: { move: 'float', count: 30, colors: ['#b6ffb0', '#d7b6ff'], size: 2, speed: 0.4 },
+    mist: { color: '150, 200, 150', every: 11, lasts: 6, radius: 2.6 },
+  },
+  scribs: {
+    backdrop: 'radial-gradient(ellipse at 50% 35%, #5a4430, #17100b 80%)',
+    ground: ['#e6e0d4', '#dcd5c8'], alt: ['#b9b2a6', '#aea79b'], grid: 'rgba(40, 30, 20, 0.28)',
+    obstacles: {
+      armoire: { ...img('armoire', 0.9, 2.3, 0.9), ...tall(['#8a5a2b', '#6e4520', '#57361a'], 3.2), inset: 0 },
+      pile: { ...img('pile', 1, 1.4, 0.9), ...block(['#b0483a', '#7a5a8a', '#3f6f8a'], 1.3) },
+    },
+    decor: [{ tile: 'decor-livres', chance: 0.05, width: 0.5 }, { tile: 'decor-papyrus', chance: 0.05, width: 0.5 }],
+    animated: [{ name: 'anim-pages', on: 'any', chance: 0.05, fallback: 'glint', every: 7, width: 0.5 }],
+    ambient: { move: 'float', count: 28, colors: ['#fff1c4', '#f0d48a'], size: 1.5, speed: 0.3 },
+    mist: null,
+  },
+};
+
+/** Thème d'une carte (celui des Terres de lave pour une carte inconnue). */
+export const arenaTheme = (map) => ARENA_THEMES[map?.id] ?? ARENA_THEMES.drakko;
+
+/** Durée d'une animation de tuile jouée une fois (ms), et durée d'un tour de boucle pour les animations continues. */
+export const TILE_ANIM_MS = 1300, TILE_LOOP_MS = 900;
+
+/**
+ * Où en est une tuile animée : avancement de 0 à 1 dans son animation, ou null si elle est au repos.
+ * `seed` (0 à 1, propre à la case) décale chaque case : elles ne s'animent jamais toutes ensemble.
+ */
+export function tileAnimProgress(anim, now, seed) {
+  if (anim.loop) return ((now + seed * TILE_LOOP_MS * 7) % TILE_LOOP_MS) / TILE_LOOP_MS;
+  const period = (anim.every ?? 6) * 1000 * (0.7 + seed * 0.6);
+  const t = (now + seed * period) % period;
+  return t < TILE_ANIM_MS ? t / TILE_ANIM_MS : null;
+}
+
+/**
+ * Nappe d'ambiance (brouillard givrant, vapeur…) à l'instant `now` : { x, y, alpha } en cases, ou null entre deux
+ * apparitions. Elle surgit sur une zone tirée au sort, tient quelques secondes, s'efface, puis revient ailleurs.
+ */
+export function mistAt(mist, now, map) {
+  if (!mist) return null;
+  const period = mist.every * 1000, cycle = Math.floor(now / period), t = (now % period) / 1000;
+  if (t >= mist.lasts) return null;
+  const rnd = (s) => { const n = Math.sin(cycle * 91.7 + s * 47.3) * 43758.5453; return n - Math.floor(n); };
+  const fade = Math.min(1, t / 1.2, (mist.lasts - t) / 1.5);
+  return { x: 1 + rnd(1) * (map.width - 3), y: 1 + rnd(2) * (map.height - 3), alpha: Math.max(0, fade), cycle };
+}

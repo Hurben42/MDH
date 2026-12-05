@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   createGame, applyAction, getHero, skillDef, skillTargets, skillBlocker, moveTargetCells, effStat,
-  rangedTargets, RuleError, TEAM_PE, attackPreview,
+  rangedTargets, RuleError, TEAM_PE,
 } from './game.js';
 import { SKILL_DEFS, skillKey } from './skillDefs.js';
 
@@ -82,7 +82,7 @@ test('toutes les compétences actives se lancent sans planter', () => {
 test('dégâts directs + condition, et une seule utilisation par activation', () => {
   const sukel = byName('Sukel');
   const i = skillIndex(sukel, 'Tempête de l\'ombre');
-  let s = battle([sukel, plain('X'), plain('Y')], [plain('E', { ARMURE: 5 }), plain('F'), plain('G')], { 'A:Sukel': [5, 5], 'B:E': [8, 5] });
+  let s = battle([sukel, plain('X'), plain('Y')], [plain('E', { ARMURE: 5 }), plain('F'), plain('G')], { 'A:Sukel': [3, 5], 'B:E': [6, 5], 'A:X': [11, 11], 'A:Y': [10, 11] });
   s = act(s, 'A:Sukel');
   s = applyAction(s, { type: 'USE_SKILL', index: i, targetId: 'B:E' });
   const e = getHero(s, 'B:E');
@@ -197,7 +197,15 @@ test('passives : Aura protectrice, Insaisissable, Regain victorieux', () => {
   s = act(s, 'A:Att');
   s = applyAction(s, { type: 'MELEE', targetId: 'B:Bawal' }, dice(5, 6, 6));
   assert.equal(s.lastEvent.type, 'dodge');
+  assert.equal(s.lastEvent.die, 5);
+  assert.equal(bawal.competences[s.lastEvent.skill].nom, 'insaisissable', 'la compétence est jointe pour l\'affichage');
   assert.equal(getHero(s, 'B:Bawal').pv, 15);
+  // Esquive ratée : l'attaque passe, avec le jet d'esquive joint (affiché avant les dés d'attaque).
+  s = battle([plain('Att'), plain('X'), plain('Y')], [bawal, plain('F'), plain('G')], { 'A:Att': [5, 5], 'B:Bawal': [6, 5] });
+  s = act(s, 'A:Att');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:Bawal' }, dice(2, 6, 6));
+  assert.equal(s.lastEvent.type, 'attack');
+  assert.deepEqual([s.lastEvent.dodge.die, s.lastEvent.dodge.success], [2, false]);
 
   const aata = byName('Aata');
   s = battle([aata, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Aata': [5, 5], 'B:E': [6, 5] });
@@ -264,13 +272,19 @@ test('passive non automatisée : affichée mais pas lançable', () => {
   assert.match(skillBlocker(s, getHero(s, 'A:Marama'), skillIndex(marama, 'Sombre vengence')), /non automatisé/);
 });
 
-test('aperçu : tient compte des bonus de dégâts', () => {
+test('passives de mages : Afflux de mana et Gribouillage renforcent les sorts de dégâts', () => {
   const kaliana = byName('Kaliana');
-  let s = battle([kaliana, plain('X'), plain('Y')], [plain('E', { PV: 3 }), plain('F'), plain('G')], { 'A:Kaliana': [2, 5], 'B:E': [6, 5] });
+  let s = battle([kaliana, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Kaliana': [5, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Kaliana');
-  const p = attackPreview(s, 'B:E', 'ranged');
-  assert.equal(p.bonus, 2, 'Afflux de mana');
-  assert.ok(p.killChance > 0.5);
+  s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(kaliana, 'Rayon brûlant') });
+  assert.equal(getHero(s, 'B:E').pv, 20 - 1 - 2, 'Rayon brûlant 1 + Afflux de mana 2');
+  assert.equal(getHero(s, 'A:X').pv, 20, 'les alliés ne sont pas touchés');
+
+  const sukel = byName('Sukel');
+  s = battle([sukel, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Sukel': [5, 5], 'A:X': [5, 6], 'B:E': [8, 5] });
+  s = act(s, 'A:Sukel');
+  s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(sukel, 'Tempête de l\'ombre'), targetId: 'B:E' });
+  assert.equal(getHero(s, 'B:E').pv, 20 - 3 - 1, 'Tempête de l\'ombre 3 + Gribouillage 1 (allié à portée)');
 });
 
 test('le moteur reste pur avec les compétences', () => {
@@ -279,4 +293,16 @@ test('le moteur reste pur avec les compétences', () => {
   const snap = JSON.stringify(s);
   applyAction(s, { type: 'USE_SKILL', index: skillIndex(sukel, 'Pluie contagieuse') });
   assert.equal(JSON.stringify(s), snap);
+});
+
+test('venin de Malfuri : 1D6 après chaque attaque, la cible est empoisonnée sur 4+', () => {
+  const malfuri = byName('Malfuri');
+  const run = (face) => {
+    let s = battle([malfuri, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Malfuri': [5, 5], 'B:E': [6, 5] });
+    s = act(s, 'A:Malfuri');
+    s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(face));
+    return getHero(s, 'B:E').conditions.some((c) => c.nom === 'Poison');
+  };
+  assert.equal(run(5), true, '5 au dé de venin : empoisonné');
+  assert.equal(run(2), false, '2 au dé de venin : rien');
 });

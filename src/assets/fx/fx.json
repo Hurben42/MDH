@@ -1,0 +1,164 @@
+{
+ "seisme": {
+  "frames": 5,
+  "w": 251,
+  "h": 155,
+  "ax": 127,
+  "ay": 118,
+  "rx": 105,
+  "manual": true
+ },
+ "explosion": {
+  "frames": 5,
+  "w": 276,
+  "h": 150,
+  "ax": 140,
+  "ay": 128,
+  "rx": 115,
+  "manual": true
+ },
+ "brasier": {
+  "frames": 5,
+  "w": 250,
+  "h": 135,
+  "ax": 126,
+  "ay": 112,
+  "rx": 115,
+  "manual": true
+ },
+ "poison": {
+  "frames": 5,
+  "w": 251,
+  "h": 140,
+  "ax": 127,
+  "ay": 109,
+  "rx": 120,
+  "manual": true
+ },
+ "onde": {
+  "frames": 5,
+  "w": 296,
+  "h": 128,
+  "ax": 152,
+  "ay": 92,
+  "rx": 135,
+  "manual": true
+ },
+ "foudre": {
+  "frames": 5,
+  "w": 247,
+  "h": 153,
+  "ax": 127,
+  "ay": 132,
+  "rx": 119,
+  "manual": true
+ },
+ "sang": {
+  "frames": 5,
+  "w": 285,
+  "h": 156,
+  "ax": 146,
+  "ay": 130,
+  "rx": 120,
+  "manual": true
+ },
+ "ombre": {
+  "frames": 5,
+  "w": 267,
+  "h": 163,
+  "ax": 142,
+  "ay": 135,
+  "rx": 125,
+  "manual": true
+ },
+ "fumee": {
+  "frames": 5,
+  "w": 281,
+  "h": 153,
+  "ax": 142,
+  "ay": 126,
+  "rx": 130,
+  "manual": true
+ },
+ "peinture": {
+  "frames": 5,
+  "w": 289,
+  "h": 142,
+  "ax": 150,
+  "ay": 116,
+  "rx": 125,
+  "manual": true
+ },
+ "taillade": {
+  "frames": 5,
+  "w": 279,
+  "h": 114,
+  "ax": 147,
+  "ay": 100,
+  "rx": 135,
+  "manual": true
+ },
+ "malediction": {
+  "frames": 5,
+  "w": 281,
+  "h": 168,
+  "ax": 146,
+  "ay": 128,
+  "rx": 125,
+  "manual": true
+ },
+ "givre": {
+  "frames": 5,
+  "w": 268,
+  "h": 158,
+  "ax": 142,
+  "ay": 122,
+  "rx": 120,
+  "manual": true
+ },
+ "fleches": {
+  "frames": 5,
+  "w": 244,
+  "h": 159,
+  "ax": 134,
+  "ay": 132,
+  "rx": 110,
+  "manual": true
+ },
+ "racines": {
+  "frames": 5,
+  "w": 269,
+  "h": 154,
+  "ax": 143,
+  "ay": 126,
+  "rx": 115,
+  "manual": true
+ },
+ "aura": {
+  "frames": 5,
+  "w": 263,
+  "h": 145,
+  "ax": 140,
+  "ay": 118,
+  "rx": 120,
+  "manual": true
+ },
+ "vent": {
+  "frames": 5,
+  "w": 291,
+  "h": 143,
+  "ax": 159,
+  "ay": 112,
+  "rx": 125,
+  "manual": true
+ },
+ "eau": {
+  "frames": 5,
+  "w": 268,
+  "h": 157,
+  "ax": 144,
+  "ay": 121,
+  "rx": 122,
+  "manual": true
+ }
+}

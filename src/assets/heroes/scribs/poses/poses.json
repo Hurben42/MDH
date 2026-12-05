@@ -1,0 +1,96 @@
+{
+  "koav": {
+    "frames": {
+      "hurt": {
+        "ax": 111,
+        "ay": 251,
+        "manual": true
+      },
+      "idle": {
+        "ax": 121,
+        "ay": 260,
+        "manual": true
+      },
+      "ko": {
+        "ax": 163,
+        "ay": 75
+      },
+      "prep": {
+        "ax": 116,
+        "ay": 234,
+        "manual": true
+      },
+      "strike": {
+        "ax": 132,
+        "ay": 242,
+        "manual": true
+      }
+    },
+    "ref": 259,
+    "rest": "se",
+    "sheet": "scribs-poses.png"
+  },
+  "kujom": {
+    "frames": {
+      "hurt": {
+        "ax": 125,
+        "ay": 279,
+        "manual": true
+      },
+      "idle": {
+        "ax": 121,
+        "ay": 276,
+        "manual": true
+      },
+      "ko": {
+        "ax": 158,
+        "ay": 120
+      },
+      "prep": {
+        "ax": 89,
+        "ay": 278,
+        "manual": true
+      },
+      "strike": {
+        "ax": 129,
+        "ay": 280,
+        "manual": true
+      }
+    },
+    "ref": 275,
+    "rest": "se",
+    "sheet": "scribs-poses.png"
+  },
+  "sukel": {
+    "frames": {
+      "hurt": {
+        "ax": 122,
+        "ay": 292,
+        "manual": true
+      },
+      "idle": {
+        "ax": 131,
+        "ay": 307,
+        "manual": true
+      },
+      "ko": {
+        "ax": 154,
+        "ay": 95
+      },
+      "prep": {
+        "ax": 159,
+        "ay": 259,
+        "manual": true
+      },
+      "strike": {
+        "ax": 160,
+        "ay": 263,
+        "manual": true
+      }
+    },
+    "ref": 306,
+    "rest": "se",
+    "scale": 0.84,
+    "sheet": "scribs-poses.png"
+  }
+}

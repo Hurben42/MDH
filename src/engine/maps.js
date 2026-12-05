@@ -1,19 +1,102 @@
-/** Cartes de combat. Les zones de départ servent à la phase de placement. */
+/**
+ * Cartes de combat : une arène par faction, tirée au sort en début de partie.
+ * Les zones de départ servent à la phase de placement. Le moteur ne connaît que la grille (`obstacles`) ;
+ * l'habillage de chaque arène (sol, décors, tuiles animées, ambiance) est décrit dans src/ui/arenaThemes.js.
+ *
+ * Une arène : { id, nom, faction, width, height, obstacles, props, deploy, startZones }
+ *  - obstacles : toutes les cases infranchissables, qui bloquent aussi la ligne de vue : { x, y, kind },
+ *    `kind` étant le décor dessiné sur la case (statue, tipi, caisse…) ;
+ *  - props : les grands décors posés sur plusieurs cases : { x, y, size, kind } (coin arrière, côté en cases).
+ *    Leurs cases figurent dans `obstacles` avec `part: true` (elles ne sont pas dessinées une à une) ;
+ *  - deploy : la disposition de déploiement (voir DEPLOYMENTS), startZones : les cases de départ qui en découlent.
+ */
 
+const SIZE = 12;
 const zone = (xs, ys) => xs.flatMap((x) => ys.map((y) => ({ x, y })));
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+/** Symétrique d'une case par rapport au centre du plateau : la zone du joueur 2 est le reflet de celle du joueur 1. */
+const mirror = (c) => ({ ...c, x: SIZE - 1 - c.x, y: SIZE - 1 - c.y });
+const both = (a) => ({ A: a, B: a.map(mirror) });
+/** Numérote les sous-zones (`zone`) : une case ne dit à quelle zone elle appartient que s'il y en a plusieurs. */
+const tagged = (...parts) => parts.flatMap((cells, i) => cells.map((c) => ({ ...c, zone: i })));
 
-export const DEFAULT_MAP = {
-  id: 'arene',
-  nom: 'Arène',
-  width: 12,
-  height: 12,
-  obstacles: [
-    { x: 5, y: 5 }, { x: 5, y: 6 }, { x: 6, y: 5 },
-    { x: 3, y: 8 }, { x: 8, y: 3 }, { x: 2, y: 2 }, { x: 9, y: 9 },
-  ],
-  startZones: {
-    A: zone([0, 1], range(3, 8)),
-    B: zone([10, 11], range(3, 8)),
-  },
+/**
+ * Dispositions de déploiement. Le joueur 1 se place côté x = 0 (bord gauche du plateau à l'écran), le joueur 2 en
+ * face, sur le reflet de sa zone. Chaque disposition sert à deux arènes.
+ *  - bord   : la disposition de base, une bande de 2 × 6 cases au milieu de son bord ;
+ *  - coins  : ses deux coins, 3 × 3 cases chacun, où il répartit ses héros comme il veut ;
+ *  - postes : trois postes de 2 × 2 cases le long de son bord, un seul héros par poste (`zone`) ;
+ *  - equerre: un L de 2 cases de large, grande branche le long de son bord, petite branche sur le bord voisin.
+ */
+export const DEPLOYMENTS = {
+  bord: both(zone([0, 1], range(3, 8))),
+  coins: both([...zone(range(0, 2), range(0, 2)), ...zone(range(0, 2), range(9, 11))]),
+  postes: both(tagged(zone([0, 1], [0, 1]), zone([0, 1], [5, 6]), zone([0, 1], [10, 11]))),
+  equerre: both([...zone([0, 1], range(3, 11)), ...zone(range(2, 4), [10, 11])]),
 };
+
+/**
+ * Construit une arène. `half` : la moitié des obstacles, [x, y, kind] ; l'autre moitié est son symétrique par
+ * rapport au centre du plateau, pour qu'aucun joueur ne soit avantagé. `big` : [x, y, kind, size], tels quels.
+ * `deploy` : la disposition de déploiement (DEPLOYMENTS).
+ */
+function arena(id, nom, faction, deploy, half, big = []) {
+  const obstacles = [];
+  for (const [x, y, kind] of half) {
+    obstacles.push({ x, y, kind }, { x: SIZE - 1 - x, y: SIZE - 1 - y, kind });
+  }
+  const props = big.map(([x, y, kind, size]) => ({ x, y, kind, size }));
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
+  }
+  return { id, nom, faction, width: SIZE, height: SIZE, obstacles, props, deploy, startZones: DEPLOYMENTS[deploy] };
+}
+
+// Chaque arène a son relief : de 4 bloquants épars (désert) à 10 (bibliothèque), parfois regroupés en L ou en U
+// pour former un abri ou un couloir. Et sa disposition de déploiement : bord (lave, désert), coins (clairière, lac),
+// postes (atelier, marécage), équerre (mines, bibliothèque).
+export const ARENAS = [
+  // Mines (5) : une statue colossale au centre (4 cases), deux statues, deux gisements de mithril.
+  arena('nain', 'Mines de mithril', 'Nain', 'equerre',
+    [[3, 2, 'statue'], [2, 9, 'gisement']],
+    [[5, 5, 'colosse', 2]]),
+  // Désert (4) : presque nu, deux tipis et deux totems qui bouchent la vue.
+  arena('kawap', 'Désert aride', 'Kawap', 'bord',
+    [[4, 3, 'tipi'], [3, 8, 'totem']]),
+  // Lac givré (9) : l'épave d'un drakkar prise dans la glace (4 cases), deux congères en L autour d'une pierre
+  // runique, deux blocs de glace.
+  arena('devian', 'Lac givré', 'Dévian', 'coins',
+    [[3, 2, 'rune'], [3, 4, 'monticule'], [4, 3, 'monticule'], [2, 8, 'glace']],
+    [[5, 5, 'epave', 2]]),
+  // Clairière (10) : deux ruines en U (colonnes autour d'une statue, flanquées d'arbres), ouvertes vers le bord.
+  arena('elfe', 'Clairière des anciens', 'Elfe', 'coins',
+    [[4, 2, 'arbre'], [4, 3, 'colonne'], [5, 3, 'statue'], [6, 3, 'colonne'], [6, 2, 'arbre']]),
+  // Atelier (10) : deux piles de caisses en L, deux machines au centre, deux lampadaires.
+  arena('gnome', 'Atelier à vapeur', 'Gnome', 'postes',
+    [[3, 4, 'caisse'], [3, 5, 'caisse'], [4, 5, 'caisse'], [5, 6, 'machine'], [5, 2, 'poteau']]),
+  // Terres de lave (7) : le tracé de la bêta, des caisses en L au centre (ce L n'est pas symétrique), deux arbres
+  // calcinés et deux poteaux.
+  {
+    ...arena('drakko', 'Terres de lave', 'Drakko', 'bord', []),
+    obstacles: [
+      { x: 5, y: 5, kind: 'caisse' }, { x: 5, y: 6, kind: 'caisse' }, { x: 6, y: 5, kind: 'caisse' },
+      { x: 3, y: 8, kind: 'arbre' }, { x: 8, y: 3, kind: 'arbre' }, { x: 2, y: 2, kind: 'poteau' }, { x: 9, y: 9, kind: 'poteau' },
+    ],
+  },
+  // Marécage (6) : grandes algues, coraux, deux souches noyées au centre.
+  arena('nalga', 'Marécage des profondeurs', 'Nalga', 'postes',
+    [[3, 4, 'algue'], [4, 8, 'corail'], [5, 6, 'souche']]),
+  // Bibliothèque (10) : deux rayonnages de trois armoires terminés en L par une pile de livres, deux piles isolées.
+  arena('scribs', 'Grande bibliothèque', 'Scribs', 'equerre',
+    [[4, 2, 'armoire'], [4, 3, 'armoire'], [4, 4, 'armoire'], [5, 4, 'pile'], [3, 8, 'pile']]),
+];
+
+export const arenaById = (id) => ARENAS.find((a) => a.id === id);
+
+/** Arène tirée au sort (`rng` : nombre dans [0, 1[, Math.random par défaut). */
+export function pickArena(rng = Math.random) {
+  return ARENAS[Math.min(ARENAS.length - 1, Math.floor(rng() * ARENAS.length))];
+}
+
+/** Carte par défaut (tests, partie créée sans arène) : les Terres de lave. */
+export const DEFAULT_MAP = arenaById('drakko');

@@ -1,0 +1,85 @@
+{
+  "baldur": {
+    "frames": {
+      "hurt": {
+        "ax": 122,
+        "ay": 381
+      },
+      "idle": {
+        "ax": 176,
+        "ay": 377
+      },
+      "ko": {
+        "ax": 242,
+        "ay": 156
+      },
+      "prep": {
+        "ax": 180,
+        "ay": 349
+      },
+      "strike": {
+        "ax": 182,
+        "ay": 380
+      }
+    },
+    "ref": 376,
+    "sheet": "baldur-poses.png"
+  },
+  "faria": {
+    "frames": {
+      "hurt": {
+        "ax": 202,
+        "ay": 371
+      },
+      "idle": {
+        "ax": 185,
+        "ay": 372,
+        "manual": true
+      },
+      "ko": {
+        "ax": 242,
+        "ay": 162
+      },
+      "prep": {
+        "ax": 233,
+        "ay": 473
+      },
+      "strike": {
+        "ax": 175,
+        "ay": 355,
+        "manual": true
+      }
+    },
+    "ref": 384,
+    "sheet": "faria-poses.png"
+  },
+  "thorak": {
+    "frames": {
+      "hurt": {
+        "ax": 172,
+        "ay": 330,
+        "manual": true
+      },
+      "idle": {
+        "ax": 183,
+        "ay": 426
+      },
+      "ko": {
+        "ax": 244,
+        "ay": 150
+      },
+      "prep": {
+        "ax": 218,
+        "ay": 507,
+        "manual": true
+      },
+      "strike": {
+        "ax": 157,
+        "ay": 340,
+        "manual": true
+      }
+    },
+    "ref": 425,
+    "sheet": "thorak-poses.png"
+  }
+}

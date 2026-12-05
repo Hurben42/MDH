@@ -49,11 +49,33 @@ export function modSum(h, stat, scope) {
   return h.mods.reduce((n, m) => (m.stat === stat && (!m.scope || !scope || m.scope === scope) ? n + m.v : n), 0);
 }
 
-/** Stats effectives : base de la carte + bonus/malus en cours, puis conditions. */
+/** Valeur de base d'une stat (celle de la carte). */
+export const baseStat = (h, stat) => h.stats[stat] ?? 0;
+
+/**
+ * Attaque magique : un mage sans TIR ne tire pas, il frappe à distance avec sa puissance de SORT
+ * (même portée DIST, ligne de vue requise). Les soigneurs (SORT « n/x+ ») gardent leur soin.
+ */
+export const castsMagic = (h) => !!h.isMage && !h.heal && !(baseStat(h, 'TIR') > 0) && baseStat(h, 'SORT') > 0;
+
+/** Stat dont viennent les dés d'une attaque à distance : TIR, ou SORT pour l'attaque magique. */
+export const rangedStat = (h) => (castsMagic(h) ? 'SORT' : 'TIR');
+
+/**
+ * Stats effectives : base de la carte + bonus/malus en cours, puis conditions.
+ * TIR : dés lancés à distance. Un héros sans TIR ne tire pas (il n'attaque qu'au corps à corps) ; pour ceux qui
+ * tirent, les bonus d'ATT (bannière, frénésie…) valent pour toute attaque et s'ajoutent aussi au TIR.
+ */
+// Allonge plafonnée à 2 : au corps à corps les diagonales comptent, une allonge de 2 couvre déjà un carré de 5 × 5.
+export const MAX_CAC = 2;
+
 export function effStat(h, stat) {
   if (stat === 'MOUV' && hasCondition(h, 'Immobilisation')) return 0;
   if (stat === 'DIST' && hasCondition(h, 'Aveuglement')) return 0;
-  return Math.max(0, (h.stats[stat] ?? 0) + modSum(h, stat));
+  if (stat === 'TIR' && !(baseStat(h, 'TIR') > 0)) return 0;
+  const mods = modSum(h, stat) + (stat === 'TIR' ? modSum(h, 'ATT') : 0);
+  const v = Math.max(0, baseStat(h, stat) + mods);
+  return stat === 'CAC' ? Math.min(MAX_CAC, v) : v;
 }
 
 /** Cases infranchissables : décor + héros vivants (sauf `exceptId`). */
@@ -76,14 +98,16 @@ export function track(s, h, field, n = 1) {
   st[field] += n;
 }
 
-export function grantXp(s, h, amount) {
+/** XP gagnée par `h`. `orb: false` : pas d'orbe en retour (XP achetée avec des orbes). */
+export function grantXp(s, h, amount, { orb = true } = {}) {
   if (amount <= 0 || !h) return;
   const before = h.xp;
   h.xp += amount;
   track(s, h, 'xp', amount);
+  emit(s, { type: 'xp', heroId: h.id, amount });
   for (const tier of XP_TIERS) if (before < tier && h.xp >= tier) reachTier(s, h, tier);
   // Une seule orbe par héros et par activation, même s'il gagne plusieurs XP.
-  if (!s.orbHeroes.includes(h.id)) {
+  if (orb && !s.orbHeroes.includes(h.id)) {
     s.orbHeroes.push(h.id);
     s.orbs[h.team] += 1;
   }
@@ -141,7 +165,8 @@ export function damage(s, target, pvLoss, armorLoss, source) {
   const pvDone = Math.min(target.pv, pvLoss), armDone = Math.min(target.arm, armorLoss);
   target.arm = Math.max(0, target.arm - armorLoss);
   target.pv = Math.max(0, target.pv - pvLoss);
-  if (pvLoss > 0 || armorLoss > 0) emit(s, { type: 'damage', heroId: target.id, pv: pvLoss, arm: armorLoss });
+  // `lost` : ce que les jauges perdent vraiment (les dégâts peuvent dépasser ce qu'il restait).
+  if (pvLoss > 0 || armorLoss > 0) emit(s, { type: 'damage', heroId: target.id, pv: pvLoss, arm: armorLoss, lost: { pv: pvDone, arm: armDone } });
   const byEnemy = source && source.team !== target.team;
   track(s, target, 'taken', pvDone);
   if (byEnemy) { track(s, source, 'dealt', pvDone); track(s, source, 'armor', armDone); }

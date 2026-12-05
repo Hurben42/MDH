@@ -1,0 +1,95 @@
+{
+  "galmir": {
+    "frames": {
+      "hurt": {
+        "ax": 125,
+        "ay": 224,
+        "manual": true
+      },
+      "idle": {
+        "ax": 108,
+        "ay": 226,
+        "manual": true
+      },
+      "ko": {
+        "ax": 178,
+        "ay": 65
+      },
+      "prep": {
+        "ax": 110,
+        "ay": 226,
+        "manual": true
+      },
+      "strike": {
+        "ax": 106,
+        "ay": 216,
+        "manual": true
+      }
+    },
+    "ref": 225,
+    "rest": "se",
+    "sheet": "elfe-poses.png"
+  },
+  "malfuri": {
+    "frames": {
+      "hurt": {
+        "ax": 135,
+        "ay": 240,
+        "manual": true
+      },
+      "idle": {
+        "ax": 97,
+        "ay": 240,
+        "manual": true
+      },
+      "ko": {
+        "ax": 180,
+        "ay": 106
+      },
+      "prep": {
+        "ax": 129,
+        "ay": 227,
+        "manual": true
+      },
+      "strike": {
+        "ax": 109,
+        "ay": 216,
+        "manual": true
+      }
+    },
+    "ref": 239,
+    "rest": "se",
+    "sheet": "elfe-poses.png"
+  },
+  "nerdael": {
+    "frames": {
+      "hurt": {
+        "ax": 118,
+        "ay": 219,
+        "manual": true
+      },
+      "idle": {
+        "ax": 86,
+        "ay": 220,
+        "manual": true
+      },
+      "ko": {
+        "ax": 180,
+        "ay": 64
+      },
+      "prep": {
+        "ax": 140,
+        "ay": 218,
+        "manual": true
+      },
+      "strike": {
+        "ax": 95,
+        "ay": 181,
+        "manual": true
+      }
+    },
+    "ref": 219,
+    "rest": "se",
+    "sheet": "elfe-poses.png"
+  }
+}

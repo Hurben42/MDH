@@ -8,29 +8,29 @@
  *
  * Choix validés (règles ambiguës) :
  *  - 10 PE partagés par joueur et par TDJ, sans plafond par héros.
- *  - 1 pouce = 1 case ; distances en Manhattan.
- *  - Une attaque de base (CàC ou distance) par activation, gratuite.
+ *  - 1 pouce = 1 case ; déplacement et CàC sans diagonale, tir et sorts diagonales comprises.
+ *  - Une attaque de base (CàC, tir ou attaque magique) par activation, pour 1 PE (ATTACK_COST).
  *  - Les obstacles et les héros bloquent la ligne de vue.
  *  - « +X DMG sur un dé réussi » = une fois par attaque ; « sur chaque dé » = par dé.
  *  - Zones « rayon N » = carré N×N visé, avec jet de précision.
  */
 
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
-import { key, distance, reachableCells, pathTo, hasLineOfSight, isObstacle } from './grid.js';
+import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle } from './grid.js';
 import { DEFAULT_MAP } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
-  hasCondition, heroAt, effStat, blockedCells, isEngaged, enemiesOf, grantXp, breakEngagements,
-  damage, addCondition, emit, track, STAT_FIELDS, bonusXp,
+  hasCondition, heroAt, effStat, baseStat, blockedCells, isEngaged, enemiesOf, grantXp, breakEngagements,
+  damage, addCondition, addMod, modSum, emit, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, MAX_CAC,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
-import { SKILL_DEFS, skillKey } from './skillDefs.js';
-import { initialUnlocked, skillRank, ORB_AWAKEN_COST, RANK_LABEL } from './ranks.js';
+import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
+import { initialUnlocked, skillRank, RANK_LABEL } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd } from './skills.js';
 
 export {
   TEAM_PE, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
-  effStat, blockedCells, addCondition, isObstacle,
+  effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat,
 };
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
@@ -62,12 +62,16 @@ export function makeHero(raw, team) {
     isMage: raw.role === 'Mage',
     heal,
     stats: {
-      PV: s.PV, ARM: arm, ATT: s.ATT ?? 0, DEF: s.DEF ?? 0, MOUV: s.MOUV ?? 0,
-      CAC: s.CAC || 1, DIST: s.DIST ?? 0, SORT: heal ? heal.dice : Number(s.SORT) || 0, PE: s.PE ?? 0,
+      PV: s.PV, ARM: arm, ATT: s.ATT ?? 0, TIR: s.TIR ?? 0, DEF: s.DEF ?? 0, MOUV: s.MOUV ?? 0,
+      CAC: Math.min(MAX_CAC, s.CAC || 1), DIST: s.DIST ?? 0, SORT: heal ? heal.dice : Number(s.SORT) || 0, PE: s.PE ?? 0,
     },
     competences,
-    // Passives actives seulement si la compétence est éveillée (en pratique : rang I, donc dès le départ).
-    passives: competences.map((c, i) => unlocked.includes(i) && SKILL_DEFS[skillKey(raw.nom, c.nom)]?.passive).filter(Boolean),
+    // Passives actives seulement si la compétence est éveillée (en pratique : rang I, donc dès le départ),
+    // plus les traits innés du héros (innatePassives).
+    passives: [
+      ...competences.map((c, i) => unlocked.includes(i) && SKILL_DEFS[skillKey(raw.nom, c.nom)]?.passive).filter(Boolean),
+      ...innatePassives(raw.nom).map((p) => p.id),
+    ],
     unlocked, // index des compétences éveillées (utilisables)
     awaken: [], // points d'éveil en attente : rang maximal que chacun peut débloquer
     mastery: false,
@@ -120,6 +124,9 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP }) {
 // Sélecteurs
 // ---------------------------------------------------------------------------
 
+/** Coût en PE d'une attaque de base (corps à corps, tir ou attaque magique). */
+export const ATTACK_COST = 1;
+
 /** Plus de plafond par héros : seule la réserve de l'équipe compte (et la course bloque). */
 export function canSpend(s, h, n) {
   return !h.ran && s.pe[h.team] >= n;
@@ -137,8 +144,9 @@ export function heroOptions(s, heroId = s.activeHeroId) {
     walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || (h.moved && h.bonusMove > 0),
     run: free && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
     disengage: isEngaged(h) && !h.moved && canSpend(s, h, 1),
-    melee: !h.attacked && meleeTargets(s).length > 0,
-    ranged: !h.attacked && rangedTargets(s).length > 0,
+    melee: !h.attacked && canSpend(s, h, ATTACK_COST) && meleeTargets(s).length > 0,
+    ranged: !h.attacked && canSpend(s, h, ATTACK_COST) && rangedTargets(s).length > 0,
+    attackPe: canSpend(s, h, ATTACK_COST),
     heal: !!h.heal && !s.healUsed[h.team] && healTargets(s).length > 0,
     engaged: isEngaged(h),
     peLeft: h.ran ? 0 : s.pe[h.team],
@@ -146,34 +154,95 @@ export function heroOptions(s, heroId = s.activeHeroId) {
   };
 }
 
+/** Nombre de pas que le héros actif peut encore faire (0 s'il ne peut pas bouger). */
+export function moveBudget(s) {
+  const h = activeHero(s);
+  if (!isActive(s, h)) return 0;
+  // Déplacement gratuit accordé par une compétence (ex. Tir multiple), même après avoir bougé.
+  if (h.moved && h.bonusMove > 0) return h.bonusMove;
+  if (h.moved || isEngaged(h)) return 0;
+  return h.runRange ?? effStat(h, 'MOUV');
+}
+
 /** Cases où le héros actif peut se déplacer (Map clé -> nœud). */
 export function moveOptions(s) {
   const h = activeHero(s);
-  if (!isActive(s, h)) return new Map();
-  // Déplacement gratuit accordé par une compétence (ex. Tir multiple), même après avoir bougé.
-  if (h.moved && h.bonusMove > 0) return reachableCells(s.map, h, h.bonusMove, blockedCells(s, h.id));
-  if (h.moved || isEngaged(h)) return new Map();
-  const max = h.runRange ?? effStat(h, 'MOUV');
-  return reachableCells(s.map, h, max, blockedCells(s, h.id));
+  const max = moveBudget(s);
+  return max > 0 ? reachableCells(s.map, h, max, blockedCells(s, h.id)) : new Map();
 }
 
-export function movePath(s, x, y) {
-  return pathTo(moveOptions(s), x, y);
+/** Cases piégées par l'adversaire du héros actif : le chemin automatique les contourne si possible. */
+export function dangerCells(s, team = activeHero(s)?.team) {
+  return new Set(s.traps.filter((t) => t.team !== team).flatMap((t) => t.cells.map((c) => key(c.x, c.y))));
 }
 
+/**
+ * Chemin du héros actif vers (x, y). `via` : tracé choisi par le joueur (cases successives, départ exclu) ;
+ * s'il est valable et finit sur (x, y), il est suivi tel quel. Sinon : le chemin le plus sûr (le moins de pièges
+ * ennemis traversés, puis le plus court).
+ */
+export function movePath(s, x, y, via = null) {
+  const h = activeHero(s);
+  const max = moveBudget(s);
+  if (!h || max <= 0) return [];
+  const blocked = blockedCells(s, h.id);
+  const end = via?.at?.(-1);
+  if (end && end.x === x && end.y === y && isValidPath(s.map, h, via, max, blocked)) return via.map((c) => ({ x: c.x, y: c.y }));
+  return safestPath(s.map, h, { x, y }, max, blocked, dangerCells(s, h.team));
+}
+
+/**
+ * Tracé de déplacement guidé par la souris : `trail` (cases, départ exclu) suit les cases survolées.
+ * - revenir sur une case du tracé (ou sur le héros) le raccourcit jusqu'à elle ;
+ * - une case voisine du bout du tracé s'y ajoute si le mouvement le permet ;
+ * - une case plus loin : le tracé est prolongé par le chemin le plus sûr depuis son bout s'il tient dans le
+ *   mouvement restant, sinon il est recalculé depuis le héros.
+ * Une case hors de portée laisse le tracé tel quel.
+ */
+export function extendMoveTrail(s, trail, cell) {
+  const h = activeHero(s);
+  const max = moveBudget(s);
+  if (!h || max <= 0 || !cell) return trail;
+  if (cell.x === h.x && cell.y === h.y) return [];
+  const i = trail.findIndex((c) => c.x === cell.x && c.y === cell.y);
+  if (i >= 0) return trail.slice(0, i + 1);
+  const blocked = blockedCells(s, h.id);
+  if (!moveOptions(s).has(key(cell.x, cell.y))) return trail;
+  const last = trail.at(-1) ?? h;
+  const left = max - trail.length;
+  if (left > 0 && distance(last, cell) === 1) return [...trail, { x: cell.x, y: cell.y }];
+  if (left > 0) {
+    // On ne repasse ni par le héros ni par le tracé déjà fait.
+    const avoid = new Set([...blocked, key(h.x, h.y), ...trail.map((c) => key(c.x, c.y))]);
+    const more = safestPath(s.map, last, cell, left, avoid, dangerCells(s, h.team));
+    if (more.length) {
+      const whole = [...trail, ...more];
+      // On garde le prolongement s'il ne traverse pas plus de pièges que le chemin direct.
+      const danger = dangerCells(s, h.team);
+      const hits = (p) => p.filter((c) => danger.has(key(c.x, c.y))).length;
+      if (hits(whole) <= hits(movePath(s, cell.x, cell.y))) return whole;
+    }
+  }
+  return movePath(s, cell.x, cell.y);
+}
+
+// Après une course, plus d'attaque, même gratuite : ni au corps à corps, ni au tir.
 export function meleeTargets(s) {
   const h = activeHero(s);
-  if (!isActive(s, h) || h.attacked) return [];
+  if (!isActive(s, h) || h.attacked || h.ran) return [];
   return enemiesOf(s, h).filter((e) => canTarget(h, e) && distance(h, e) <= effStat(h, 'CAC'));
 }
 
 export function rangedTargets(s) {
   const h = activeHero(s);
-  if (!isActive(s, h) || h.attacked) return [];
+  // Engagé au corps à corps : ni tir ni attaque magique, seulement le CàC (ou se désengager).
+  if (!isActive(s, h) || h.attacked || h.ran || isEngaged(h)) return [];
+  // Pas d'attaque à distance sans DIST (portée) ni dés : TIR pour les tireurs, SORT pour l'attaque magique des
+  // mages. La DIST seule ne sert qu'aux compétences et aux soins.
   const dist = effStat(h, 'DIST');
-  if (dist <= 0) return [];
+  if (dist <= 0 || effStat(h, rangedStat(h)) <= 0) return [];
   const blockers = blockedCells(s);
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && distance(h, e) <= dist && hasLineOfSight(h, e, blockers));
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
 }
 
 export function healTargets(s) {
@@ -181,7 +250,7 @@ export function healTargets(s) {
   if (!isActive(s, h) || !h.heal || s.healUsed[h.team]) return [];
   const blockers = blockedCells(s);
   return s.heroes.filter((a) => a.alive && a.placed && a.team === h.team
-    && distance(h, a) <= effStat(h, 'DIST') && hasLineOfSight(h, a, blockers));
+    && diagDistance(h, a) <= effStat(h, 'DIST') && hasLineOfSight(h, a, blockers));
 }
 
 /**
@@ -196,7 +265,7 @@ export function actionRangeCells(s, kind) {
   const cells = [];
   for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
     for (let y = Math.max(0, h.y - r); y <= Math.min(s.map.height - 1, h.y + r); y++) {
-      const d = distance(h, { x, y });
+      const d = (kind === 'melee' ? distance : diagDistance)(h, { x, y });
       if (d > r || (d === 0 && kind !== 'heal') || isObstacle(s.map, x, y)) continue;
       cells.push({ x, y, los: kind === 'melee' || d === 0 || hasLineOfSight(h, { x, y }, blockers) });
     }
@@ -208,12 +277,12 @@ export function actionRangeCells(s, kind) {
 export function attackPreview(s, targetId, kind) {
   const h = activeHero(s), t = getHero(s, targetId);
   if (!h || !t) return null;
-  const att = attackDice(h, t);
+  const att = attackDice(h, t, { kind });
   const def = effStat(t, 'DEF');
-  const bonus = damageBonus(s, h, kind);
+  const bonus = damageBonus(s, h, kind, t);
   const ignoreArmor = ignoresArmor(h, kind);
   return {
-    kind, ignoreArmor, att, def, bonus: bonus.once, bonusEach: bonus.each,
+    kind, magic: kind === 'ranged' && castsMagic(h), ignoreArmor, att, def, bonus: bonus.once, bonusEach: bonus.each,
     ...attackOdds({
       att, def, armor: t.arm, ignoreArmor, pv: t.pv, once: bonus.once, each: bonus.each,
       critsAsHits: t.passives.includes('auraProtectrice'), critBonus: h.passives.includes('rageAuVentre') ? 1 : 0,
@@ -221,11 +290,39 @@ export function attackPreview(s, targetId, kind) {
   };
 }
 
-/** Cases de départ libres pour l'équipe qui place. */
+/**
+ * Échange d'orbes d'équipe, pendant le tour de l'équipe :
+ *  - xp    (3) : +1 XP à un de ses héros (sans orbe en retour) ;
+ *  - pe    (4) : +1 PE pour le tour de jeu en cours ;
+ *  - bonus (6) : un bonus pour toute l'équipe jusqu'à la fin du tour de jeu, au choix (`stat`) ;
+ *  - elite (10) : +1 dégât sur un dé réussi au corps à corps et au tir, et +1 à ses sorts (dégâts et soins),
+ *                 pour toute l'équipe jusqu'à la fin du tour de jeu.
+ * Les orbes n'éveillent pas de compétence directement : l'XP achetée (3 orbes) fait atteindre les paliers d'éveil.
+ */
+export const ORB_SHOP = {
+  xp: { cost: 3, label: '+1 XP', detail: 'à un héros de votre choix' },
+  pe: { cost: 4, label: '+1 PE', detail: 'à dépenser pendant ce tour' },
+  bonus: { cost: 6, label: 'Bonus d\'équipe', detail: 'au choix, jusqu\'à la fin du tour', choices: { ATT: 1, DIST: 1, TIR: 1, MOUV: 2 } },
+  elite: { cost: 10, label: 'Bonus d\'élite', detail: '+1 DMG sur 1 dé d\'ATT et de TIR, +1 aux sorts, jusqu\'à la fin du tour' },
+};
+
+/** Ce que l'équipe `team` peut acheter maintenant avec ses orbes : { offre: true | false }. */
+export function orbOffers(s, team = s.currentPlayer) {
+  const open = s.phase === 'BATTLE' && team === s.currentPlayer;
+  return Object.fromEntries(Object.entries(ORB_SHOP).map(([k, o]) => [k, open && (s.orbs[team] ?? 0) >= o.cost]));
+}
+
+/**
+ * Cases de départ libres pour l'équipe qui place. Quand la zone est découpée en postes (`zone` sur les cases),
+ * un poste où l'équipe a déjà placé un héros est complet.
+ */
 export function placementCells(s, team = s.currentPlayer) {
   if (s.phase !== 'PLACEMENT') return [];
+  const cells = s.map.startZones[team];
   const blocked = blockedCells(s);
-  return s.map.startZones[team].filter((c) => !blocked.has(key(c.x, c.y)));
+  const placed = new Set(teamHeroes(s, team).filter((h) => h.placed).map((h) => key(h.x, h.y)));
+  const full = new Set(cells.filter((c) => c.zone != null && placed.has(key(c.x, c.y))).map((c) => c.zone));
+  return cells.filter((c) => !blocked.has(key(c.x, c.y)) && !full.has(c.zone));
 }
 
 /** Héros que le joueur courant peut activer. */
@@ -340,12 +437,16 @@ function requireActive(s) {
 const handlers = {
   ROLL_INITIATIVE(s, _a, rng) {
     if (s.phase !== 'INITIATIVE') fail('L\'initiative a déjà été lancée.');
-    let A, B, rerolls = 0;
-    do {
-      A = rollMany(2, 6, rng); B = rollMany(2, 6, rng); rerolls++;
-    } while (A[0] + A[1] === B[0] + B[1] && rerolls < 50);
+    // `ties` garde les lancers à égalité (rejoués), pour que l'écran puisse les montrer avant le lancer décisif.
+    let A, B;
+    const ties = [];
+    for (;;) {
+      A = rollMany(2, 6, rng); B = rollMany(2, 6, rng);
+      if (A[0] + A[1] !== B[0] + B[1] || ties.length >= 49) break;
+      ties.push({ A, B });
+    }
     const winner = A[0] + A[1] > B[0] + B[1] ? 'A' : 'B';
-    s.initiative = { A, B, winner, rerolls: rerolls - 1 };
+    s.initiative = { A, B, winner, rerolls: ties.length, ties };
     s.phase = 'CHOOSE_FIRST';
     s.currentPlayer = winner;
     log(s, `Initiative : A ${A.join('+')} / B ${B.join('+')} → le joueur ${winner} choisit.`);
@@ -402,12 +503,12 @@ const handlers = {
     log(s, `${h.nom} court : MOUV ${effStat(h, 'MOUV')} + 1D6 (${die}) = ${h.runRange}.`, 'info', { heroId: h.id, action: 'run', die });
   },
 
-  MOVE(s, { x, y }, rng) {
+  MOVE(s, { x, y, path: via }, rng) {
     const h = requireActive(s);
     const bonus = h.moved && h.bonusMove > 0;
     if (h.moved && !bonus) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     if (!bonus && isEngaged(h)) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
-    const path = movePath(s, x, y);
+    const path = movePath(s, x, y, via);
     if (!path.length) fail('Case hors de portée.');
     const from = { x: h.x, y: h.y };
     if (bonus) { h.bonusMove = 0; breakEngagements(s, h); }
@@ -431,7 +532,9 @@ const handlers = {
     const h = requireActive(s);
     const t = getHero(s, targetId);
     if (h.attacked) fail(`${h.nom} a déjà attaqué pendant cette activation.`);
+    if (h.ran) fail(`${h.nom} a couru : plus d'attaque possible ce tour.`);
     if (!meleeTargets(s).some((e) => e.id === targetId)) fail('Cible hors d\'allonge.');
+    spend(s, h, ATTACK_COST);
     h.attacked = true;
     strike(s, h, t, { kind: 'melee' }, rng);
     if (h.alive && t.alive && distance(h, t) <= effStat(h, 'CAC')) {
@@ -444,7 +547,11 @@ const handlers = {
     const h = requireActive(s);
     const t = getHero(s, targetId);
     if (h.attacked) fail(`${h.nom} a déjà attaqué pendant cette activation.`);
+    const what = castsMagic(h) ? 'd\'attaque magique' : 'de tir';
+    if (h.ran) fail(`${h.nom} a couru : plus ${what} possible ce tour.`);
+    if (isEngaged(h)) fail(`${h.nom} est engagé au corps à corps : pas ${what}. Attaquez au CàC ou désengagez-vous (1 PE).`);
     if (!rangedTargets(s).some((e) => e.id === targetId)) fail('Cible hors de portée ou hors de vue.');
+    spend(s, h, ATTACK_COST);
     h.attacked = true;
     strike(s, h, t, { kind: 'ranged' }, rng);
   },
@@ -456,6 +563,8 @@ const handlers = {
     const t = getHero(s, targetId);
     if (!healTargets(s).some((a) => a.id === targetId)) fail('Allié hors de portée.');
     const r = resolveHeal({ dice: effStat(h, 'SORT'), threshold: h.heal.threshold, rng });
+    // Bonus d'élite (orbes) : +1 PV sur un soin réussi.
+    if (r.amount > 0) r.amount += modSum(h, 'SORT_ONCE');
     const before = t.pv;
     t.pv = Math.min(t.stats.PV, t.pv + r.amount);
     s.healUsed[h.team] = true;
@@ -465,6 +574,47 @@ const handlers = {
     s.lastEvent = { type: 'heal', heroId: h.id, targetId: t.id, ...r, healed: t.pv - before };
     if (t.pv > before) emit(s, { type: 'heal', heroId: t.id, amount: t.pv - before });
     log(s, `${h.nom} soigne ${t.nom} : +${t.pv - before} PV.`, 'heal', { heroId: h.id, targetId: t.id, action: 'heal', heal: { ...r, healed: t.pv - before, threshold: h.heal.threshold } });
+  },
+
+  SPEND_ORBS(s, { offer, heroId, stat }) {
+    const team = s.currentPlayer, o = ORB_SHOP[offer];
+    if (s.phase !== 'BATTLE') fail('Les orbes s\'échangent pendant le combat.');
+    if (!o) fail('Échange inconnu.');
+    if ((s.orbs[team] ?? 0) < o.cost) fail(`Il faut ${o.cost} orbes.`);
+    const squad = teamHeroes(s, team).filter((h) => h.alive);
+    const who = `Le joueur ${team}`;
+    if (offer === 'xp') {
+      const h = getHero(s, heroId);
+      if (!h || h.team !== team || !h.alive) fail('Choisissez un de vos héros en jeu.');
+      s.orbs[team] -= o.cost;
+      grantXp(s, h, 1, { orb: false });
+      log(s, `${who} échange ${o.cost} orbes : +1 XP pour ${h.nom}.`, 'info', { heroId: h.id, action: 'orbs' });
+      return;
+    }
+    if (offer === 'pe') {
+      s.orbs[team] -= o.cost;
+      s.pe[team] += 1;
+      log(s, `${who} échange ${o.cost} orbes : +1 PE ce tour.`, 'info', { action: 'orbs' });
+      return;
+    }
+    if (offer === 'bonus') {
+      const v = o.choices[stat];
+      if (!v) fail('Choisissez le bonus : ATT, DIST, TIR ou MOUV.');
+      s.orbs[team] -= o.cost;
+      for (const h of squad) {
+        addMod(s, h, { stat, v, src: 'Orbes d\'équipe' });
+        emit(s, { type: 'text', heroId: h.id, text: `+${v} ${stat}` });
+      }
+      log(s, `${who} échange ${o.cost} orbes : +${v} ${stat} pour toute l'équipe jusqu'à la fin du tour.`, 'info', { action: 'orbs' });
+      return;
+    }
+    s.orbs[team] -= o.cost;
+    for (const h of squad) {
+      addMod(s, h, { stat: 'DMG_ONCE', v: 1, src: 'Orbes d\'élite' });
+      addMod(s, h, { stat: 'SORT_ONCE', v: 1, src: 'Orbes d\'élite' });
+      emit(s, { type: 'text', heroId: h.id, text: 'Élite !' });
+    }
+    log(s, `${who} échange ${o.cost} orbes : bonus d'élite pour toute l'équipe jusqu'à la fin du tour.`, 'info', { action: 'orbs' });
   },
 
   USE_SKILL(s, action, rng) {
@@ -490,10 +640,10 @@ const handlers = {
   },
 
   /**
-   * Éveil d'une compétence verrouillée : avec un point d'éveil du héros (rang autorisé par son palier),
-   * ou avec 2 orbes d'équipe (rang II seulement). Possible à tout moment de la partie.
+   * Éveil d'une compétence verrouillée, avec un point d'éveil du héros (rang autorisé par son palier d'XP).
+   * Possible à tout moment de la partie.
    */
-  AWAKEN(s, { heroId, index, source = 'xp' }) {
+  AWAKEN(s, { heroId, index }) {
     if (!['BATTLE', 'CLEANUP'].includes(s.phase)) fail('L\'éveil se fait pendant la partie.');
     const h = getHero(s, heroId);
     if (!h?.alive) fail('Ce héros est hors de combat.');
@@ -501,22 +651,11 @@ const handlers = {
     if (!comp) fail('Compétence inconnue.');
     if (h.unlocked.includes(index)) fail(`${comp.nom} est déjà éveillée.`);
     const rank = skillRank(comp);
-    if (source === 'orbs') {
-      if (rank !== 2) fail('Les orbes n\'éveillent que les compétences de rang II.');
-      if (s.orbs[h.team] < ORB_AWAKEN_COST) fail(`Il faut ${ORB_AWAKEN_COST} orbes d'équipe.`);
-      s.orbs[h.team] -= ORB_AWAKEN_COST;
-    } else {
-      // Le point le plus « petit » qui suffit (on garde les points de rang III pour les ultimes).
-      const fit = h.awaken.map((max, i) => ({ max, i })).filter((p) => p.max >= rank).sort((a, b) => a.max - b.max)[0];
-      if (!fit) fail(rank === 3 && h.awaken.length ? 'Le rang III demande un point du palier de 6 XP.' : 'Aucun point d\'éveil disponible pour ce rang.');
-      h.awaken = h.awaken.filter((_, i) => i !== fit.i);
-    }
-    h.unlocked = [...h.unlocked, index].sort((a, b) => a - b);
-    const passive = SKILL_DEFS[skillKey(h.nom, comp.nom)]?.passive;
-    if (passive && !h.passives.includes(passive)) h.passives.push(passive);
-    emit(s, { type: 'awaken', heroId: h.id, text: comp.nom });
-    log(s, `${h.nom} éveille ${comp.nom} (rang ${RANK_LABEL[rank - 1]}${source === 'orbs' ? `, ${ORB_AWAKEN_COST} orbes` : ''}).`, 'awaken',
-      { heroId: h.id, action: 'skill', skill: index });
+    // Le point le plus « petit » qui suffit (on garde les points de rang III pour les ultimes).
+    const fit = h.awaken.map((max, i) => ({ max, i })).filter((p) => p.max >= rank).sort((a, b) => a.max - b.max)[0];
+    if (!fit) fail(rank === 3 && h.awaken.length ? 'Le rang III demande un point du palier de 6 XP.' : 'Aucun point d\'éveil disponible pour ce rang.');
+    h.awaken = h.awaken.filter((_, i) => i !== fit.i);
+    awakenSkill(s, h, index);
   },
 
   END_TDJ(s) {
@@ -529,6 +668,40 @@ const handlers = {
  * Applique une action et renvoie le nouvel état. Ne modifie jamais `state`.
  * @throws {RuleError} si l'action est interdite par les règles.
  */
+/** Éveille la compétence `index` : acquise (passive activée), annoncée à l'interface et au journal. */
+function awakenSkill(s, h, index, { auto = false } = {}) {
+  const comp = h.competences[index], rank = skillRank(comp);
+  h.unlocked = [...h.unlocked, index].sort((a, b) => a - b);
+  const passive = SKILL_DEFS[skillKey(h.nom, comp.nom)]?.passive;
+  if (passive && !h.passives.includes(passive)) h.passives.push(passive);
+  emit(s, { type: 'awaken', heroId: h.id, text: comp.nom, skill: index, auto });
+  const how = auto ? ', seule compétence possible' : '';
+  log(s, `${h.nom} éveille ${comp.nom} (rang ${RANK_LABEL[rank - 1]}${how}).`, 'awaken', { heroId: h.id, action: 'skill', skill: index });
+}
+
+/**
+ * Pas de choix, pas de clic : un point d'éveil qui ne peut débloquer qu'une seule compétence (un seul rang II
+ * verrouillé pour un point du palier de 3 XP, une dernière compétence pour un point de 6 XP) l'éveille tout seul.
+ */
+function settleAwakenings(s) {
+  if (!['BATTLE', 'CLEANUP'].includes(s.phase)) return;
+  for (const h of s.heroes) {
+    if (!h.alive || !h.unlocked) continue;
+    for (let again = true; again && h.awaken?.length;) {
+      again = false;
+      const locked = h.competences.map((_, i) => i).filter((i) => !h.unlocked.includes(i));
+      for (const max of [...h.awaken].sort((a, b) => a - b)) {
+        const fit = locked.filter((i) => skillRank(h.competences[i]) <= max);
+        if (fit.length !== 1) continue;
+        h.awaken = h.awaken.filter((_, i) => i !== h.awaken.indexOf(max));
+        awakenSkill(s, h, fit[0], { auto: true });
+        again = true;
+        break;
+      }
+    }
+  }
+}
+
 export function applyAction(state, action, rng = Math.random) {
   if (state.phase === 'END') fail('La partie est terminée.');
   const handler = handlers[action.type];
@@ -540,5 +713,6 @@ export function applyAction(state, action, rng = Math.random) {
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);
   if (s.phase === 'BATTLE' && h && !h.alive) endActivation(s, h);
+  settleAwakenings(s);
   return s;
 }

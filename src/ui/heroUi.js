@@ -14,7 +14,7 @@ export const CATEGORY_STYLE = {
   passive: { bg: '#232a36', glyph: '✦', label: 'Passif', framed: true },
 };
 
-export const ACTION_CATEGORY = { melee: 'damage', ranged: 'damage', run: 'move', disengage: 'control', heal: 'support' };
+export const ACTION_CATEGORY = { melee: 'damage', ranged: 'damage', magic: 'damage', run: 'move', disengage: 'control', heal: 'support' };
 
 /** Catégorie d'une compétence à partir de sa définition de jeu (src/engine/skillDefs.js). */
 export function skillCategory(def) {
@@ -32,7 +32,7 @@ export function skillCategory(def) {
   return 'buff';
 }
 
-export const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC' };
+export const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC', SORT_ONCE: 'aux sorts' };
 export const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin de sa prochaine activation', activation: 'pendant cette activation' };
 /** Durées courtes (lignes d'état de la fiche). */
 export const UNTIL_SHORT = { tdj: 'fin du tour', next: 'prochaine activation', activation: 'cette activation' };

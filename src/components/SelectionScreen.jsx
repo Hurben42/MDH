@@ -155,8 +155,9 @@ function HeroStand({ hero, onOpen }) {
       <div className="hs-plate">
         <b>{isCaptain(hero) && <span className="hs-star"><GameIcon name="ui/capitaine" size={14} fallback="★" /></span>}{hero.nom}</b>
         <span className="hs-role">{hero.role}{isCaptain(hero) ? ' · Capitaine' : ''}</span>
-        <span className="hs-stats" title="PV · Attaque · Défense · Mouvement">
+        <span className="hs-stats" title={`PV · Attaque${s.TIR != null ? ' · Tir' : ''} · Défense · Mouvement`}>
           <i><StatIcon stat="pv" size={14} />{s.PV}</i><i><StatIcon stat="att" size={14} />{s.ATT}</i>
+          {s.TIR != null && <i><StatIcon stat="tir" size={14} />{s.TIR}</i>}
           <i><StatIcon stat="def" size={14} />{s.DEF}</i><i><StatIcon stat="mouv" size={14} />{s.MOUV}</i>
         </span>
         <span className="hs-more">ⓘ Fiche complète</span>

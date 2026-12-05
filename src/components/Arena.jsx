@@ -1,23 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import IsoBoard from './IsoBoard';
 import {
-  ActionBar, AttackPreview, PhaseOverlay, TeamGauge, Timeline, VariantPicker,
+  ActionBar, AttackPreview, PhaseOverlay, Timeline, VariantPicker,
 } from './Hud';
 import { CombatLog, JournalModal } from './Journal';
 import { DicePanel } from './DicePanel';
 import { diceRevealMs } from '../ui/dice';
-import { skillRank } from '../engine/ranks';
+import { FX, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
+import { FX_DELAY_MS, FX_MAX_CELLS, skillFx } from '../ui/skillFx';
+import { heldView } from '../ui/heldView';
+import { arenaTheme } from '../ui/arenaThemes';
+import { arenaById, pickArena } from '../engine/maps';
+import { awakenOptions, skillRank } from '../engine/ranks';
 import { HeroSheet, TeamPanel } from './TeamPanel';
 import RoundModal from './RoundModal';
-import { actionIconUrl, skillIconUrl } from './sprites';
+import OrbShop from './OrbShop';
+import AwakenModal from './AwakenModal';
+import { actionIconUrl, iconUrl, skillIconUrl, slug } from './sprites';
 import { ACTION_CATEGORY, skillCategory } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
-  movePath, meleeTargets, rangedTargets, healTargets, placementCells, activatable, teamHeroes,
+  movePath, extendMoveTrail, moveBudget, meleeTargets, rangedTargets, healTargets, placementCells, activatable, teamHeroes,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells,
-  moveTargetCells,
+  moveTargetCells, castsMagic,
 } from '../engine/game';
+import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
 import './rpg.css';
 import GameIcon from './GameIcon';
@@ -27,24 +35,56 @@ const TURN_SECONDS = 60;
 const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}`;
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
 
+/**
+ * Emplacement « Tir », ou « Attaque magique » pour un mage sans TIR (dés = SORT). `reason` : pourquoi il est grisé,
+ * affiché quand on clique dessus.
+ */
+function rangedSlot(hero, options, mode) {
+  const magic = castsMagic(hero);
+  const dice = magic ? hero.stats.SORT : hero.stats.TIR;
+  const can = dice > 0 && hero.stats.DIST > 0;
+  const what = magic ? 'd\'attaque magique' : 'de tir';
+  const reason = !can ? null
+    : hero.ran ? `${hero.nom} a couru : plus ${what} ce tour.`
+      : options.engaged ? `${hero.nom} est engagé au corps à corps : pas ${what}. Attaquez au CàC ou désengagez-vous (1 PE).`
+        : hero.attacked ? `${hero.nom} a déjà attaqué pendant cette activation.`
+          : !options.attackPe ? 'Plus assez de PE pour l\'équipe (1 PE).'
+            : 'Aucun ennemi à portée et en ligne de vue.';
+  return {
+    id: 'ranged', icon: magic ? '✨' : '🎯', name: magic ? 'Attaque magique' : 'Tir', cost: '1 PE', magic, dice: can ? dice : null,
+    desc: !can
+      ? 'Ce héros n\'a pas d\'attaque à distance.'
+      : magic
+        ? `Attaque de base à distance par la magie : **${dice} dés** (SORT), portée ${hero.stats.DIST}, ligne de vue requise. Impossible au corps à corps.`
+        : `Attaque de base à distance : **${dice} dés**, portée ${hero.stats.DIST}, ligne de vue requise. Impossible au corps à corps.`,
+    enabled: options.ranged, selected: mode?.kind === 'ranged',
+    reason: options.ranged ? null : reason,
+  };
+}
+
+/** Dés lancés par une compétence qui frappe (effet `strike`) : nombre fixe, sinon ATT ou TIR du héros. */
+function skillDice(hero, def) {
+  const st = def.effects?.find((e) => e.strike)?.strike;
+  if (!st) return null;
+  return st.dice ?? (st.kind === 'ranged' ? hero.stats.TIR : hero.stats.ATT) ?? null;
+}
+
 /** Barre de sorts : actions de base, puis compétences de la carte. */
 function buildSlots(game, hero, options, mode) {
   const slots = [
     {
-      id: 'melee', icon: '⚔️', name: 'Corps à corps', cost: 'Gratuit',
+      id: 'melee', icon: '⚔️', name: 'Corps à corps', cost: '1 PE', dice: hero.stats.ATT || null,
       desc: `Attaque de base sur un ennemi à portée d'allonge (${hero.stats.CAC} case${hero.stats.CAC > 1 ? 's' : ''}). Engage le combat au CàC.`,
       enabled: options.melee, selected: mode?.kind === 'melee',
+      reason: options.melee ? null
+        : hero.ran ? `${hero.nom} a couru : plus d'attaque ce tour.`
+          : hero.attacked ? `${hero.nom} a déjà attaqué pendant cette activation.`
+            : !options.attackPe ? 'Plus assez de PE pour l\'équipe (1 PE).' : 'Aucun ennemi à portée d\'allonge.',
     },
-    {
-      id: 'ranged', icon: '🎯', name: 'Tir', cost: 'Gratuit',
-      desc: hero.stats.DIST > 0
-        ? `Attaque de base à distance (portée ${hero.stats.DIST}, ligne de vue requise).${hero.isMage ? ' **Magicien** : ignore l\'armure.' : ''}`
-        : 'Ce héros n\'a pas d\'attaque à distance.',
-      enabled: options.ranged, selected: mode?.kind === 'ranged',
-    },
+    rangedSlot(hero, options, mode),
     {
       id: 'run', icon: '🏃', name: 'Course', cost: '1 PE',
-      desc: 'Déplacement de **MOUV + 1D6** cases. Ensuite, plus aucune action coûtant des PE ni passive ce tour.',
+      desc: 'Déplacement de **MOUV + 1D6** cases. Ensuite, **plus d\'attaque ni de tir**, plus aucune action coûtant des PE ni passive ce tour.',
       enabled: options.run,
     },
     {
@@ -53,14 +93,15 @@ function buildSlots(game, hero, options, mode) {
       enabled: options.disengage,
     },
   ];
-  slots.forEach((s) => { s.category = ACTION_CATEGORY[s.id]; s.iconUrl = actionIconUrl(s.id); });
+  slots.forEach((s) => { s.category = ACTION_CATEGORY[s.id]; s.iconUrl = actionIconUrl(s.magic ? 'magic' : s.id); });
   if (hero.heal) {
     slots.push({
-      id: 'heal', icon: '🌿', name: 'Soin', cost: 'Gratuit',
+      id: 'heal', icon: '🌿', name: 'Soin', cost: 'Gratuit', dice: hero.heal.dice,
       desc: `${hero.heal.dice} dés, ${hero.heal.threshold}+ pour soigner. Une fois par tour **pour toute l'équipe**.`,
       enabled: options.heal, selected: mode?.kind === 'heal', category: 'support', iconUrl: actionIconUrl('heal'),
     });
   }
+  const awakenable = awakenOptions(hero);
   hero.competences.forEach((c, i) => {
     const def = skillDef(hero, i);
     const passive = def.passive && !def.activePassive;
@@ -68,7 +109,7 @@ function buildSlots(game, hero, options, mode) {
     slots.push({
       id: `skill-${i}`, index: i, def,
       icon: def.manual ? '✎' : undefined, category: skillCategory(def), iconUrl: skillIconUrl(hero, i),
-      name: c.nom,
+      name: c.nom, dice: skillDice(hero, def),
       cost: passive ? 'Passif' : def.activePassive ? 'Passif · actif' : c.pe,
       desc: c.description,
       note: def.note,
@@ -76,11 +117,26 @@ function buildSlots(game, hero, options, mode) {
       reason: blocker,
       passive: passive && !def.manual, manual: def.manual,
       locked: !!hero.unlocked && !hero.unlocked.includes(i), rank: skillRank(c),
+      // Verrouillée mais éveillable tout de suite, avec un point d'éveil du héros : { byXp }.
+      awaken: awakenable.find((o) => o.index === i) ?? null,
       // Déjà servie : passif déclenché ce tour, passif actif lancé ce tour, ou compétence lancée pendant cette activation.
       used: passive ? hero.passiveUsed.includes(def.passive)
         : def.activePassive ? hero.passiveUsed.includes(def.comp.nom)
           : hero.skillsUsed.includes(i),
       selected: mode?.kind === 'skill' && mode.index === i,
+    });
+  });
+  // Compétences rangées par rang (I, II, III) après les actions de base : la barre les groupe par rang.
+  const base = slots.filter((sl) => sl.rank == null);
+  const skills = slots.filter((sl) => sl.rank != null).sort((a, b) => a.rank - b.rank);
+  slots.length = 0;
+  slots.push(...base, ...skills);
+  // Traits innés (ex. Venin de Malfuri) : des passifs comme les autres, hors des cartes de compétence.
+  innatePassives(hero.nom).forEach((p) => {
+    slots.push({
+      id: `innate-${p.id}`, name: p.nom, cost: 'Passif', desc: p.description, icon: p.glyph, category: 'passive',
+      iconUrl: iconUrl(`${slug(hero.faction)}/${slug(hero.nom)}-${p.id}`),
+      enabled: false, passive: true, used: false,
     });
   });
   return slots;
@@ -97,8 +153,10 @@ function modeFromSlot(slot) {
 
 /** Transforme les évènements du moteur en animations et textes flottants. */
 function visualsFrom(next, t0) {
-  const floaters = [], anims = [], flashes = [];
-  const perHero = {};
+  const floaters = [], anims = [], flashes = [], heroFx = [];
+  // Jauges retenues : les PV, l'armure et l'XP ne bougent à l'écran qu'au moment où le coup porte (`until`).
+  const holds = [], xpGain = {};
+  const perHero = {}, awakenShown = new Set();
   // Après un jet d'attaque, les dégâts n'apparaissent sur le plateau qu'une fois les dés posés.
   const delay = diceRevealMs(next.lastEvent);
   const float = (heroId, text, color, big = false) => {
@@ -107,31 +165,138 @@ function visualsFrom(next, t0) {
     const n = (perHero[heroId] = (perHero[heroId] ?? 0) + 1) - 1;
     floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start: t0 + delay + n * 230 });
   };
+  // Animations des héros : le coup porte (`impactAt`) quand les dés sont posés, et après un éventuel bond.
+  let impactAt = t0 + delay, attacks = 0, lastAttack = null;
+  const moveEnds = {};
+  let soloFx = null;
+  const pose = (heroId, kind, start, dir = { dx: 0, dy: 0 }) => heroFx.push({ heroId, kind, start, ...dir });
+  const awayFromAttacker = (heroId) => (lastAttack?.targetId === heroId ? lastAttack.dir : undefined);
   for (const ev of next.events) {
     switch (ev.type) {
-      case 'move': anims.push({ heroId: ev.heroId, path: ev.path, start: t0 }); break;
+      case 'move': {
+        // Un déplacement provoqué par une attaque (poussée, repli) attend que le coup ait porté.
+        const anim = { heroId: ev.heroId, path: ev.path, kind: ev.kind, start: attacks ? impactAt + 120 : t0 };
+        anims.push(anim);
+        moveEnds[ev.heroId] = anim.start + moveDuration(anim);
+        break;
+      }
+      case 'attack': {
+        const a = getHero(next, ev.heroId), t = getHero(next, ev.targetId);
+        if (!a || !t) break;
+        const kind = ev.kind === 'ranged' ? 'shoot' : 'lunge';
+        const dir = unitDir(a, t);
+        // Plusieurs attaques dans la même action s'enchaînent au lieu de se superposer.
+        impactAt = Math.max(t0 + delay, (moveEnds[a.id] ?? 0) + FX[kind].impact) + attacks * 260;
+        attacks += 1;
+        lastAttack = { targetId: t.id, dir };
+        pose(a.id, kind, attackStart(kind, impactAt), dir);
+        if (!ev.hit) pose(t.id, 'block', impactAt, dir);
+        break;
+      }
+      case 'dodge': {
+        const a = getHero(next, ev.byId), t = getHero(next, ev.heroId);
+        if (!a || !t) break;
+        const kind = ev.kind === 'ranged' ? 'shoot' : 'lunge';
+        const dir = unitDir(a, t);
+        // Une fois le dé d'esquive posé (`delay`), l'attaque part et le héros fait un pas de côté.
+        const at = t0 + delay + FX[kind].impact + 120;
+        pose(a.id, kind, attackStart(kind, at), dir);
+        // Pas de côté, perpendiculaire à l'attaque, juste avant qu'elle n'arrive.
+        pose(t.id, 'dodge', at - 110, { dx: -dir.dy, dy: dir.dx });
+        break;
+      }
       case 'damage':
         if (ev.arm) float(ev.heroId, `−${ev.arm} 🛡`, '#93c5fd');
         if (ev.pv) float(ev.heroId, `−${ev.pv}`, '#ff5a5a', true);
+        pose(ev.heroId, 'hit', impactAt, awayFromAttacker(ev.heroId));
+        if (impactAt > t0) holds.push({ heroId: ev.heroId, pv: ev.lost?.pv ?? ev.pv, arm: ev.lost?.arm ?? ev.arm, until: impactAt });
         break;
-      case 'heal': float(ev.heroId, `+${ev.amount}`, '#4ade80', true); break;
+      // XP gagnée : annoncée sur le héros une fois les dégâts imputés (un seul « +N » par héros et par action).
+      case 'xp': xpGain[ev.heroId] = (xpGain[ev.heroId] ?? 0) + ev.amount; break;
+      case 'heal': float(ev.heroId, `+${ev.amount}`, '#4ade80', true); pose(ev.heroId, 'heal', t0 + delay); break;
       case 'cond': float(ev.heroId, ev.nom, '#d8b4fe'); break;
       case 'crit': float(ev.heroId, 'Critique !', '#ffd54a', true); break;
-      case 'ko': float(ev.heroId, 'K.O.', '#ffffff', true); break;
+      case 'ko':
+        float(ev.heroId, 'K.O.', '#ffffff', true);
+        pose(ev.heroId, 'ko', impactAt + 140, awayFromAttacker(ev.heroId));
+        if (impactAt > t0) holds.push({ heroId: ev.heroId, alive: true, until: impactAt + 140 });
+        break;
       case 'text': float(ev.heroId, ev.text, '#e5e7eb'); break;
-      case 'skill': float(ev.heroId, ev.name, '#ffd54a'); break;
-      case 'awaken': float(ev.heroId, ev.text ?? 'Éveil !', '#c4a1ff', true); break;
-      case 'area': flashes.push({ cells: ev.cells, start: t0 }); break;
+      case 'skill': {
+        float(ev.heroId, ev.name, '#ffd54a'); pose(ev.heroId, 'cast', t0);
+        // Compétence sans zone dotée d'un effet : il se joue sous la cible (sous le lanceur s'il se vise lui-même),
+        // sauf si une zone suit.
+        const fx = skillFx(getHero(next, ev.heroId)?.nom, ev.name);
+        if (fx) soloFx = { fx, heroId: ev.heroId, targetId: ev.targetId ?? ev.heroId };
+        break;
+      }
+      // Compétence éveillée : la fenêtre de succès prend le relais (voir dispatch) ; le texte flottant annonce le point gagné.
+      case 'awaken':
+        // Un seul « Éveil ! » par héros, même s'il franchit plusieurs paliers d'un coup.
+        if (ev.skill == null && !awakenShown.has(ev.heroId)) { awakenShown.add(ev.heroId); float(ev.heroId, ev.text ?? 'Éveil !', '#c4a1ff', true); }
+        break;
+      case 'area':
+        soloFx = null;
+        // L'effet au sol attend que le lanceur ait atterri (bond) ; un piège qui se referme n'a pas de geste à attendre.
+        flashes.push({
+          cells: ev.cells, start: t0, fx: skillFx(getHero(next, ev.heroId)?.nom, ev.name),
+          fxCells: ev.cells.length > FX_MAX_CELLS && getHero(next, ev.heroId) ? [{ x: getHero(next, ev.heroId).x, y: getHero(next, ev.heroId).y }] : undefined,
+          fxStart: Math.max(t0 + FX_DELAY_MS, moveEnds[ev.heroId] ?? 0),
+        });
+        break;
       default:
     }
   }
-  return { floaters, anims, flashes };
+  const solo = soloFx && getHero(next, soloFx.targetId);
+  if (solo) {
+    flashes.push({
+      cells: [{ x: solo.x, y: solo.y }], start: t0, quiet: true, fx: soloFx.fx,
+      fxStart: Math.max(t0 + FX_DELAY_MS + delay, moveEnds[soloFx.heroId] ?? 0),
+    });
+  }
+  for (const [heroId, amount] of Object.entries(xpGain)) {
+    const h = getHero(next, heroId);
+    if (!h) continue;
+    const start = Math.max(impactAt, t0 + delay) + XP_AFTER_HIT_MS;
+    floaters.push({ id: `${t0}-xp-${heroId}`, x: h.x, y: h.y, text: `+${amount}`, color: '#ffd54a', xp: true, start });
+    holds.push({ heroId, xp: amount, until: start });
+  }
+  return { floaters, anims, flashes, heroFx, holds };
+}
+
+/** L'arène de la partie : tirée au sort, ou imposée pour un essai par l'adresse (« ?arene=devian »). */
+function drawArena() {
+  const wanted = new URLSearchParams(window.location.search).get('arene');
+  return arenaById(wanted) ?? pickArena();
+}
+/** Fond de l'écran : un dégradé sobre aux couleurs de l'arène, pour que le plateau ressorte. */
+const arenaBackdrop = (map) => arenaTheme(map).backdrop;
+
+/** Bas du bandeau de dés quand il est rangé en haut de l'écran (px) : sous la frise, environ 170 px de haut. */
+const DICE_TOP_BAND = 270;
+/** Délai avant la fenêtre « Éveil » : un instant après l'action, ou après l'impact quand l'éveil vient d'une attaque. */
+const AWAKEN_SHOW_MS = 280, AWAKEN_AFTER_HIT_MS = 1100;
+/** Délai entre l'imputation des dégâts et l'annonce de l'XP gagnée sur le héros. */
+const XP_AFTER_HIT_MS = 650;
+
+/**
+ * Bord où ranger le jet d'attaque : en haut, sauf si l'attaquant ou sa cible s'y trouvent (le duel doit rester
+ * visible sur le plateau) ; il passe alors en bas, au-dessus de la barre d'actions.
+ */
+function diceDock(game, view) {
+  const ev = game.lastEvent;
+  if (ev?.type !== 'attack' || !view) return 'top';
+  const tops = [ev.heroId, ev.targetId].map((id) => getHero(game, id)).filter((h) => h?.placed)
+    .map((h) => view.oy + ((h.x + h.y) * view.tw) / 4 - view.tw * 1.3); // haut du héros : image et barres de vie
+  return tops.length && Math.min(...tops) < DICE_TOP_BAND ? 'bottom' : 'top';
 }
 
 export default function Arena({ teamA, teamB, onExit }) {
-  const [game, setGame] = useState(() => createGame({ teamA: teamA.heroes, teamB: teamB.heroes }));
+  const [game, setGame] = useState(() => createGame({ teamA: teamA.heroes, teamB: teamB.heroes, map: drawArena() }));
   const [error, setError] = useState(null);
   const [hover, setHover] = useState(null);
+  // Tracé de déplacement suivi à la souris, valable pour un héros à une position et un mouvement donnés.
+  const [trail, setTrail] = useState({ owner: null, cells: [] });
   // null | { kind: 'melee' | 'ranged' | 'heal' } | { kind: 'skill', index, variant?, targetId? }
   const [mode, setMode] = useState(null);
   const [variantPick, setVariantPick] = useState(null);
@@ -139,7 +304,17 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [inspectId, setInspectId] = useState(null);
   const [sheetId, setSheetId] = useState(null);
   const [zoom, setZoom] = useState(1);
-  const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [] });
+  const [boardView, setBoardView] = useState(null); // origine et taille des cases à l'écran (suit le zoom et la caméra)
+  const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [], heroFx: [] });
+  // Dégâts, K.O. et XP déjà décidés par le moteur mais pas encore montrés (les dés roulent encore).
+  const [holds, setHolds] = useState([]);
+  useEffect(() => {
+    if (!holds.length) return undefined;
+    const next = Math.min(...holds.map((x) => x.until));
+    const id = setTimeout(() => setHolds((hs) => hs.filter((x) => x.until > performance.now())), Math.max(0, next - performance.now()) + 4);
+    return () => clearTimeout(id);
+  }, [holds]);
+  const shown = useMemo(() => heldView(game, holds), [game, holds]);
   const [logOpen, setLogOpen] = useState(true);
   const [timerOn, setTimerOn] = useState(false);
   const [deadline, setDeadline] = useState(null);
@@ -147,27 +322,50 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [journalOpen, setJournalOpen] = useState(false);
   const [previewSlot, setPreviewSlot] = useState(null);
   const [xrayOn, setXrayOn] = useState(false); // vue dégagée permanente (bouton)
+  const [boardTurn, setBoardTurn] = useState(0); // angle de vue du plateau : 0 (de face) ou 180 (vue opposée)
+  const [turning, setTurning] = useState(false); // courte transition du plateau quand on le tourne
+  const turnBoard = () => {
+    setTurning(true);
+    setTimeout(() => setBoardTurn((v) => (v ? 0 : 180)), 160); // on change de vue au plus fort de la transition
+    setTimeout(() => setTurning(false), 340);
+  };
+  const [orbShop, setOrbShop] = useState(null); // équipe qui échange ses orbes
   const [xrayHold, setXrayHold] = useState(false); // vue dégagée tant que Maj est maintenue // action survolée dans la barre (aperçu sur la carte)
   const [roundModal, setRoundModal] = useState(null); // n° du tour de jeu qui commence (fenêtre affichée)
+  const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
+  const awakenTimers = useRef([]);
+  useEffect(() => () => awakenTimers.current.forEach(clearTimeout), []);
 
   /** Applique une ou plusieurs actions ; affiche les refus de règle. */
   const dispatch = useCallback((...actions) => {
     try {
       let next = game;
       const t0 = performance.now();
-      const all = { floaters: [], anims: [], flashes: [] };
+      const all = { floaters: [], anims: [], flashes: [], heroFx: [], holds: [] };
+      const unlocked = [];
+      let wait = AWAKEN_SHOW_MS;
       for (const a of actions) {
         next = applyAction(next, a);
         const v = visualsFrom(next, t0);
+        for (const ev of next.events) {
+          if (ev.type !== 'awaken' || ev.skill == null) continue;
+          unlocked.push({ key: `${t0}-${unlocked.length}`, heroId: ev.heroId, index: ev.skill, auto: !!ev.auto });
+          // Éveil gagné sur une attaque : on laisse les dés se poser et le coup porter avant la fenêtre.
+          if (next.events.some((e) => e.type === 'attack')) wait = Math.max(wait, diceRevealMs(next.lastEvent) + AWAKEN_AFTER_HIT_MS);
+        }
         all.floaters.push(...v.floaters); all.anims.push(...v.anims); all.flashes.push(...v.flashes);
+        all.heroFx.push(...v.heroFx); all.holds.push(...v.holds);
       }
+      setHolds((hs) => [...hs.filter((x) => x.until > t0), ...all.holds]);
       setFx((f) => ({
-        floaters: [...f.floaters.filter((x) => t0 - x.start < 2500), ...all.floaters],
+        floaters: [...f.floaters.filter((x) => t0 - x.start < 3000), ...all.floaters],
         anims: all.anims.length ? all.anims : f.anims,
-        flashes: [...f.flashes.filter((x) => t0 - x.start < 1500), ...all.flashes],
+        flashes: [...f.flashes.filter((x) => t0 - (x.fxStart ?? x.start) < 1500), ...all.flashes],
+        heroFx: [...f.heroFx.filter((x) => t0 < fxEnd(x)), ...all.heroFx],
       }));
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
       if (next.tdj > game.tdj && next.phase !== 'END') setRoundModal(next.tdj);
+      if (unlocked.length) awakenTimers.current.push(setTimeout(() => setAwakened((q) => [...q, ...unlocked]), wait));
       setGame(next);
       setError(null);
       setMode(null);
@@ -186,6 +384,15 @@ export default function Arena({ teamA, teamB, onExit }) {
 
   const active = activeHero(game);
   const options = heroOptions(game);
+  const trailOwner = active && moveBudget(game) > 0 ? `${active.id}@${active.x},${active.y}/${moveBudget(game)}` : null;
+  const trailCells = trail.owner === trailOwner ? trail.cells : [];
+  const onHover = (cell) => {
+    setHover(cell);
+    // Le tracé ne suit la souris que quand un clic sur la carte déplacerait le héros.
+    if (!trailOwner || mode || !cell) return;
+    const next = extendMoveTrail(game, trailCells, cell);
+    if (next !== trailCells) setTrail({ owner: trailOwner, cells: next });
+  };
   const hovered = hover ? heroAt(game, hover.x, hover.y) : null;
 
   const toPlace = game.phase === 'PLACEMENT'
@@ -252,7 +459,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       };
     }
     const move = moveOptions(game);
-    const path = hover && move.has(`${hover.x},${hover.y}`) ? movePath(game, hover.x, hover.y) : [];
+    const path = hover && move.has(`${hover.x},${hover.y}`) ? movePath(game, hover.x, hover.y, trailCells) : [];
     const rangedOnly = hoveredTarget && !melee.some((t) => t.id === hoveredTarget.id) && ranged.some((t) => t.id === hoveredTarget.id);
     return {
       traps,
@@ -270,13 +477,19 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (mode?.kind === 'melee') return inMelee ? 'melee' : null;
     if (mode?.kind === 'ranged') return inRanged ? 'ranged' : null;
     if (mode) return null;
+    // Les deux possibles (ennemi au contact, pas encore engagé) : l'attaque qui lance le plus de dés
+    // (un mage ou un archer frappe à distance plutôt qu'avec son unique dé d'ATT) ; à égalité, le CàC.
+    if (inMelee && inRanged) {
+      const dice = (kind) => attackPreview(game, h.id, kind)?.att ?? 0;
+      return dice('ranged') > dice('melee') ? 'ranged' : 'melee';
+    }
     return inMelee ? 'melee' : inRanged ? 'ranged' : null;
   };
 
   const castSkill = (extra) => dispatch({ type: 'USE_SKILL', index: mode.index, variant: mode.variant, ...extra });
 
   const onCellClick = (cell) => {
-    if (fx.anims.some((a) => performance.now() - a.start < a.path.length * 130)) return;
+    if (fx.anims.some((a) => performance.now() < a.start + moveDuration(a))) return;
     const { x, y } = cell;
     if (game.phase === 'PLACEMENT') {
       if (toPlace) dispatch({ type: 'PLACE', heroId: toPlace.id, x, y });
@@ -319,11 +532,17 @@ export default function Arena({ teamA, teamB, onExit }) {
       return;
     }
     if (mode) { setMode(null); return; }
-    if (active && highlights.move?.has(`${x},${y}`)) dispatch({ type: 'MOVE', x, y });
+    if (active && highlights.move?.has(`${x},${y}`)) dispatch({ type: 'MOVE', x, y, path: movePath(game, x, y, trailCells) });
   };
 
   const slots = active && options ? buildSlots(game, active, options, mode) : [];
-  const onSlot = (s) => {
+  const onSlot = (s, { confirmed = false } = {}) => {
+    // Compétence éveillable : la barre demande deux clics (armer, confirmer) ; au clavier, on ouvre la fiche du héros.
+    if (s.awaken) {
+      if (confirmed) dispatch({ type: 'AWAKEN', heroId: active.id, index: s.index });
+      else setSheetId(active.id);
+      return;
+    }
     if (!s.enabled) { if (s.reason) setError(s.reason); return; }
     setVariantPick(null);
     if (s.id === 'run') dispatch({ type: 'START_RUN' });
@@ -343,6 +562,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   }, []);
 
   const closeJournal = useCallback(() => setJournalOpen(false), []);
+  const closeAwakened = useCallback(() => setAwakened((q) => q.slice(1)), []);
 
   // Maj maintenue : vue dégagée temporaire (relâchée, ou fenêtre quittée → vue normale).
   useEffect(() => {
@@ -389,17 +609,20 @@ export default function Arena({ teamA, teamB, onExit }) {
     </div>
   ) : null;
 
-  // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation -----------
+  // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || journalOpen) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || journalOpen || awakened.length) return;
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); }
+      if (e.key === 'r' || e.key === 'R') turnBoard();
       if (e.code === 'Space' && game.phase === 'BATTLE' && active) {
         e.preventDefault();
         dispatch({ type: 'END_ACTIVATION' });
       }
       const n = Number(e.key);
-      if (n >= 1 && n <= 9 && slots[n - 1]) onSlot(slots[n - 1]);
+      // Touches 1 à 9 : les actions de la barre, dans l'ordre affiché (les passifs n'ont pas de touche).
+      const keyed = slots.filter((sl) => !sl.passive);
+      if (n >= 1 && n <= 9 && keyed[n - 1]) onSlot(keyed[n - 1]);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -421,20 +644,40 @@ export default function Arena({ teamA, teamB, onExit }) {
       return `${label} : choisissez ${skill.target === 'enemy' ? 'un ennemi' : 'un allié'} · Échap`;
     }
     if (mode?.kind === 'melee') return 'Corps à corps : cliquez un ennemi en rouge · Échap pour annuler';
-    if (mode?.kind === 'ranged') return 'Tir : cliquez un ennemi en rouge (cases pâles = hors de vue) · Échap';
+    if (mode?.kind === 'ranged') return `${active && castsMagic(active) ? 'Attaque magique' : 'Tir'} : cliquez un ennemi en rouge (cases pâles = hors de vue) · Échap`;
     if (mode?.kind === 'heal') return 'Soin : cliquez un allié · Échap pour annuler';
     if (active.moved && active.bonusMove > 0) return `Repli gratuit : ${active.bonusMove} case(s) disponibles`;
     return null;
   })();
 
+  // Outils (chrono, vue dégagée, zoom, quitter) : en haut à droite, dans la barre du haut.
+  const hudTools = (
+    <div className="hud-tools">
+      <button type="button" className={`tool ${timerOn ? 'on' : ''}`} onClick={() => {
+        setDeadline(Date.now() + TURN_SECONDS * 1000);
+        setNow(Date.now());
+        setTimerOn((t) => !t);
+      }}
+        title={`Chrono de ${TURN_SECONDS} s par activation`}><GameIcon name="ui/chrono" size={16} fallback="⏱" /> {timerOn ? `${TURN_SECONDS} s` : 'off'}</button>
+      <button type="button" className={`tool ${xrayOn ? 'on' : ''}`} onClick={() => setXrayOn((v) => !v)} aria-pressed={xrayOn}
+        title="Vue dégagée : décors et héros en silhouettes transparentes (ou maintenir Maj)">◎ Vue dégagée</button>
+      <button type="button" className={`tool ${boardTurn ? 'on' : ''}`} onClick={turnBoard} aria-pressed={!!boardTurn}
+        title="Tourner le plateau : vue depuis le coin opposé (touche R)">⟲ {boardTurn ? 'Vue opposée' : 'Tourner'}</button>
+      <button type="button" className="tool" onClick={() => setZoom(1)} title="Molette : zoom · glisser : déplacer la vue">
+        <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
+      <button type="button" className="tool" onClick={() => { if (window.confirm('Abandonner la partie ?')) onExit(); }}>✕ Quitter</button>
+    </div>
+  );
+
   return (
-    <div className={`arena turn-${game.currentPlayer ?? 'A'}`}>
-      <div className="arena-board">
+    <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'}`} style={{ '--arena-bg': arenaBackdrop(game.map) }}>
+      <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <IsoBoard
-          map={game.map} heroes={game.heroes} activeHeroId={game.activeHeroId}
+          map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId}
           highlights={highlights} hover={hover} zoom={zoom}
-          anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes}
-          onHover={setHover} onCellClick={onCellClick} onZoom={setZoom} sidePanels xray={xrayOn || xrayHold}
+          anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
+          onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}
+          view={boardTurn}
         />
       </div>
 
@@ -445,37 +688,23 @@ export default function Arena({ teamA, teamB, onExit }) {
       ))}
 
       <div className="hud-top">
-        <TeamGauge game={game} team="A" />
-        <Timeline game={game} onInspect={setInspectId}
+        <span aria-hidden="true" />
+        <Timeline game={shown} onInspect={setInspectId}
           onPick={(h) => {
             if (game.phase === 'BATTLE' && activatable(game).some((x) => x.id === h.id)) dispatch({ type: 'ACTIVATE', heroId: h.id });
             else if (game.phase === 'PLACEMENT' && h.team === game.currentPlayer && !h.placed) setPlacingId(h.id);
           }} />
-        <TeamGauge game={game} team="B" />
+        {hudTools}
       </div>
 
-      <TeamPanel game={game} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} />
-      <TeamPanel game={game} team="B" side="right" hoveredId={focusId} onOpen={setSheetId}>
+      <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('A')} />
+      <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('B')}>
         {/* Le journal partage la colonne de droite : sous les cartes, il prend la place qui reste. */}
         <CombatLog game={game} open={logOpen} onToggle={() => setLogOpen((o) => !o)} onExpand={() => setJournalOpen(true)} />
       </TeamPanel>
       <AttackPreview preview={preview} target={hovered} />
 
-      <div className="hud-tools">
-        <button type="button" className={`tool ${timerOn ? 'on' : ''}`} onClick={() => {
-          setDeadline(Date.now() + TURN_SECONDS * 1000);
-          setNow(Date.now());
-          setTimerOn((t) => !t);
-        }}
-          title={`Chrono de ${TURN_SECONDS} s par activation`}><GameIcon name="ui/chrono" size={16} fallback="⏱" /> {timerOn ? `${TURN_SECONDS} s` : 'off'}</button>
-        <button type="button" className={`tool ${xrayOn ? 'on' : ''}`} onClick={() => setXrayOn((v) => !v)} aria-pressed={xrayOn}
-          title="Vue dégagée : décors et héros en silhouettes transparentes (ou maintenir Maj)">◎ Vue dégagée</button>
-        <button type="button" className="tool" onClick={() => setZoom(1)} title="Molette : zoom · glisser : déplacer la vue">
-          <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
-        <button type="button" className="tool" onClick={() => { if (window.confirm('Abandonner la partie ?')) onExit(); }}>✕ Quitter</button>
-      </div>
-
-      <DicePanel game={game} />
+      <DicePanel game={game} dock={diceDock(game, boardView)} />
       {hint && <div className="hud-hint">{hint}</div>}
       {error && <div className="hud-toast">{error}</div>}
 
@@ -498,11 +727,17 @@ export default function Arena({ teamA, teamB, onExit }) {
       <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} />
       {sheetId && (
         <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}
-          orbs={game.orbs[getHero(game, sheetId)?.team] ?? 0}
-          onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase) ? (index, source) => dispatch({ type: 'AWAKEN', heroId: sheetId, index, source }) : null} />
+          onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase) ? (index) => dispatch({ type: 'AWAKEN', heroId: sheetId, index }) : null} />
+      )}
+      {orbShop && game.phase === 'BATTLE' && game.currentPlayer === orbShop && (
+        <OrbShop game={game} team={orbShop} dispatch={dispatch} onClose={() => setOrbShop(null)} />
       )}
       {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} onOpenHero={(id) => { closeRoundModal(); setSheetId(id); }} />}
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
+      {awakened[0] && getHero(game, awakened[0].heroId) && (
+        <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}
+          auto={awakened[0].auto} more={awakened.length - 1} onClose={closeAwakened} />
+      )}
     </div>
   );
 }
