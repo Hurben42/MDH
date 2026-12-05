@@ -9,7 +9,8 @@
  * Choix validés (règles ambiguës) :
  *  - 10 PE partagés par joueur et par TDJ, sans plafond par héros.
  *  - 1 pouce = 1 case ; déplacement et CàC sans diagonale, tir et sorts diagonales comprises.
- *  - Une attaque de base (CàC, tir ou attaque magique) par activation, pour 1 PE (ATTACK_COST).
+ *  - Une attaque de base (CàC, tir ou attaque magique) par activation, pour 1 PE (ATTACK_COST) ; certains héros
+ *    paient plus cher leur tir ou leur attaque magique (`coutAttaqueDistance` dans HerosData : Alfred, 2 PE).
  *  - Les obstacles et les héros bloquent la ligne de vue.
  *  - « +X DMG sur un dé réussi » = une fois par attaque ; « sur chaque dé » = par dé.
  *  - Zones « rayon N » = carré N×N visé, avec jet de précision.
@@ -60,6 +61,7 @@ export function makeHero(raw, team) {
     team,
     isCaptain: s.PE === 5,
     isMage: raw.role === 'Mage',
+    rangedCost: raw.coutAttaqueDistance ?? ATTACK_COST,
     heal,
     stats: {
       PV: s.PV, ARM: arm, ATT: s.ATT ?? 0, TIR: s.TIR ?? 0, DEF: s.DEF ?? 0, MOUV: s.MOUV ?? 0,
@@ -126,6 +128,8 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP }) {
 
 /** Coût en PE d'une attaque de base (corps à corps, tir ou attaque magique). */
 export const ATTACK_COST = 1;
+/** Coût en PE du tir ou de l'attaque magique du héros (1 PE, sauf exception : Alfred, 2 PE). */
+export const rangedCost = (h) => h.rangedCost ?? ATTACK_COST;
 
 /** Plus de plafond par héros : seule la réserve de l'équipe compte (et la course bloque). */
 export function canSpend(s, h, n) {
@@ -147,8 +151,10 @@ export function heroOptions(s, heroId = s.activeHeroId) {
     run: free && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
     disengage: isEngaged(h) && !h.moved && canSpend(s, h, 1),
     melee: !h.attacked && canSpend(s, h, ATTACK_COST) && meleeTargets(s).length > 0,
-    ranged: !h.attacked && canSpend(s, h, ATTACK_COST) && rangedTargets(s).length > 0,
+    ranged: !h.attacked && canSpend(s, h, rangedCost(h)) && rangedTargets(s).length > 0,
     attackPe: canSpend(s, h, ATTACK_COST),
+    rangedPe: canSpend(s, h, rangedCost(h)),
+    rangedCost: rangedCost(h),
     heal: !!h.heal && !s.healUsed[h.team] && healTargets(s).length > 0,
     engaged: isEngaged(h),
     peLeft: h.ran ? 0 : s.pe[h.team],
@@ -589,7 +595,7 @@ const handlers = {
     if (h.ran) fail(`${h.nom} a couru : plus ${what} possible ce tour.`);
     if (isEngaged(h)) fail(`${h.nom} est engagé au corps à corps : pas ${what}. Attaquez au CàC ou désengagez-vous (1 PE).`);
     if (!rangedTargets(s).some((e) => e.id === targetId)) fail('Cible hors de portée ou hors de vue.');
-    spend(s, h, ATTACK_COST);
+    spend(s, h, rangedCost(h));
     h.attacked = true;
     strike(s, h, t, { kind: 'ranged' }, rng);
   },

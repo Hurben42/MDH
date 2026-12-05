@@ -41,9 +41,9 @@ test('Nécro : trois héros, le passif d\'armée Voile nécrotique pour chacun',
   const s = battle([byName('Alfred'), byName('Herni'), byName('Slam')], [plain('E'), plain('F'), plain('G')]);
   for (const id of ['A:Alfred', 'A:Herni', 'A:Slam']) assert.ok(getHero(s, id).passives.includes('voileNecrotique'), id);
   assert.ok(getHero(s, 'A:Alfred').isCaptain);
-  assert.deepEqual([getHero(s, 'A:Alfred').stats.PV, getHero(s, 'A:Alfred').stats.ARM], [13, 3]);
+  assert.deepEqual([getHero(s, 'A:Alfred').stats.PV, getHero(s, 'A:Alfred').stats.ARM], [10, 0]);
   assert.deepEqual([getHero(s, 'A:Herni').stats.PV, getHero(s, 'A:Herni').stats.ARM], [18, 5]);
-  assert.deepEqual([getHero(s, 'A:Slam').stats.PV, getHero(s, 'A:Slam').stats.ARM], [14, 4]);
+  assert.deepEqual([getHero(s, 'A:Slam').stats.PV, getHero(s, 'A:Slam').stats.ARM], [12, 0]);
 });
 
 test('Voile nécrotique : un sort ennemi est ignoré sur 5+, subi sinon', () => {
@@ -54,12 +54,26 @@ test('Voile nécrotique : un sort ennemi est ignoré sur 5+, subi sinon', () => 
     return s;
   };
   const ignored = run(5);
-  assert.equal(getHero(ignored, 'B:Slam').pv, 14, '5 : la magie est ignorée');
+  assert.equal(getHero(ignored, 'B:Slam').pv, 12, '5 : la magie est ignorée');
   assert.ok(!hasCondition(getHero(ignored, 'B:Slam'), 'Aveuglement'));
   assert.equal(ignored.lastEvent.chances[0].passive, 'voileNecrotique');
   const hit = run(4);
-  assert.equal(getHero(hit, 'B:Slam').pv, 10, '4 : -3 PV, +1 de Gribouillage (un allié à portée)');
+  assert.equal(getHero(hit, 'B:Slam').pv, 8, '4 : -3 PV, +1 de Gribouillage (un allié à portée)');
   assert.ok(hasCondition(getHero(hit, 'B:Slam'), 'Aveuglement'));
+});
+
+test('L\'attaque magique d\'Alfred coûte 2 PE', () => {
+  let s = battle([byName('Alfred'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Alfred': [3, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Alfred');
+  const before = s.pe.A;
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(1));
+  assert.equal(s.pe.A, before - 2);
+  // Un autre mage paie toujours 1 PE.
+  let m = battle([byName('Sukel'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Sukel': [3, 5], 'B:E': [6, 5] });
+  m = act(m, 'A:Sukel');
+  const pe = m.pe.A;
+  m = applyAction(m, { type: 'RANGED', targetId: 'B:E' }, dice(1));
+  assert.equal(m.pe.A, pe - 1);
 });
 
 test('Voile nécrotique : l\'attaque magique d\'un mage peut être ignorée, pas un tir ni un coup', () => {
@@ -94,33 +108,35 @@ test('Pas spectral : Alfred se téléporte par-dessus les héros, même engagé,
   assert.equal(s.events.find((e) => e.type === 'move').kind, 'teleport');
 });
 
-test('Pluie nécrotique (4 PE) : 3 Sprits sur des cases libres et différentes, explosions cumulées', () => {
+test('Pluie nécrotique (4 PE) : 3 Sprits sur des cases libres et différentes du carré 5×5, explosions cumulées', () => {
   const alfred = byName('Alfred');
   let s = battle([alfred, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], {
-    'A:Alfred': [2, 5], 'A:X': [3, 8], 'B:E': [6, 5], 'B:F': [11, 11], 'A:Y': [0, 0],
+    'A:Alfred': [4, 5], 'A:X': [2, 8], 'B:E': [6, 5], 'B:F': [11, 11], 'A:Y': [0, 0],
   });
   getHero(s, 'A:X').pv = 10;
   s = act(s, 'A:Alfred');
   const i = skill('Alfred', 'Pluie nécrotique');
   const cast = (sprits) => applyAction(s, { type: 'USE_SKILL', index: i, sprits });
-  assert.throws(() => cast([{ x: 6, y: 4, kind: 'feu' }, { x: 6, y: 4, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]), /partager une case/);
-  assert.throws(() => cast([{ x: 6, y: 5, kind: 'feu' }, { x: 6, y: 4, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]), /case libre/);
-  assert.throws(() => cast([{ x: 11, y: 5, kind: 'feu' }, { x: 6, y: 4, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]), /à portée/);
-  assert.throws(() => cast([{ x: 6, y: 4, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]), /Posez 3/);
+  assert.throws(() => cast([{ x: 5, y: 4, kind: 'feu' }, { x: 5, y: 4, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]), /partager une case/);
+  assert.throws(() => cast([{ x: 6, y: 5, kind: 'feu' }, { x: 5, y: 4, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]), /case libre/);
+  assert.throws(() => cast([{ x: 7, y: 5, kind: 'feu' }, { x: 5, y: 4, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]), /à portée/, '3 cases : hors du 5×5');
+  assert.throws(() => cast([{ x: 5, y: 4, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]), /Posez 3/);
   const pe = s.pe.A;
-  s = cast([{ x: 6, y: 4, kind: 'feu' }, { x: 7, y: 6, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]);
+  s = cast([{ x: 5, y: 4, kind: 'feu' }, { x: 5, y: 6, kind: 'feu' }, { x: 3, y: 7, kind: 'air' }]);
   assert.equal(s.pe.A, pe - 4, 'coûte 4 PE');
-  assert.equal(getHero(s, 'B:E').pv, 16, 'deux Sprits de feu : -2 PV chacun');
-  assert.equal(getHero(s, 'A:X').pv, 12, 'un Sprit d\'air : +2 PV');
+  assert.equal(getHero(s, 'B:E').pv, 18, 'deux Sprits de feu : -1 PV chacun');
+  assert.equal(getHero(s, 'A:X').pv, 11, 'un Sprit d\'air : +1 PV');
   assert.equal(getHero(s, 'B:F').pv, 20, 'hors zone');
   assert.equal(s.events.filter((e) => e.type === 'area').length, 3);
 });
 
-test('Sprit errant (2 PE) : un seul Sprit ; un Sprit de feu ne blesse pas les alliés', () => {
-  let s = battle([byName('Alfred'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Alfred': [2, 5], 'A:X': [5, 5], 'B:E': [6, 5] });
+test('Sprit errant (2 PE) : un seul Sprit, juste autour d\'Alfred ; un Sprit de feu ne blesse pas les alliés', () => {
+  let s = battle([byName('Alfred'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Alfred': [4, 5], 'A:X': [5, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Alfred');
-  s = applyAction(s, { type: 'USE_SKILL', index: skill('Alfred', 'Sprit errant'), sprits: [{ x: 5, y: 4, kind: 'feu' }] });
-  assert.equal(getHero(s, 'B:E').pv, 18);
+  const cast = (sp) => applyAction(s, { type: 'USE_SKILL', index: skill('Alfred', 'Sprit errant'), sprits: [sp] });
+  assert.throws(() => cast({ x: 6, y: 4, kind: 'feu' }), /à portée/, '2 cases : hors du 3×3');
+  s = cast({ x: 5, y: 4, kind: 'feu' });
+  assert.equal(getHero(s, 'B:E').pv, 19);
   assert.equal(getHero(s, 'A:X').pv, 20);
 });
 
@@ -129,7 +145,7 @@ test('Téléportation majeure : n\'importe où, -1 PV, immobilisé jusqu\'à la 
   s = act(s, 'A:Alfred');
   s = applyAction(s, { type: 'USE_SKILL', index: skill('Alfred', 'Téléportation majeure'), cell: { x: 11, y: 8 } });
   const a = getHero(s, 'A:Alfred');
-  assert.deepEqual([a.x, a.y, a.pv], [11, 8, 12]);
+  assert.deepEqual([a.x, a.y, a.pv], [11, 8, 9]);
   assert.equal(a.conditions.find((c) => c.nom === 'Immobilisation').turns, 2);
 });
 

@@ -11,7 +11,7 @@
 import { diagDistance, hasLineOfSight, isObstacle } from '../engine/grid.js';
 import { blockedCells, castsMagic, effStat, enemiesOf, getHero, isEngaged, rangedStat } from '../engine/core.js';
 import { skillDef, skillRangeCells, skillTargets } from '../engine/skills.js';
-import { ATTACK_COST } from '../engine/game.js';
+import { rangedCost } from '../engine/game.js';
 
 import { GROUND_COLOR, skillGroundColor } from './heroUi.js';
 
@@ -39,7 +39,7 @@ export function rangesFrom(s, h, cell) {
 
   // Tir ou attaque magique : DIST pour la portée, TIR ou SORT pour les dés ; pas si engagé au CàC.
   const dist = effStat(h, 'DIST');
-  if (!h.attacked && !isEngaged(h) && dist > 0 && effStat(h, rangedStat(h)) > 0 && s.pe[h.team] >= ATTACK_COST) {
+  if (!h.attacked && !isEngaged(h) && dist > 0 && effStat(h, rangedStat(h)) > 0 && s.pe[h.team] >= rangedCost(h)) {
     const cells = [];
     for (let x = Math.max(0, at.x - dist); x <= Math.min(s.map.width - 1, at.x + dist); x++) {
       for (let y = Math.max(0, at.y - dist); y <= Math.min(s.map.height - 1, at.y + dist); y++) {

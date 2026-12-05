@@ -17,6 +17,7 @@ import { HeroSheet, TeamPanel } from './TeamPanel';
 import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
+import SpritPanel from './SpritPanel';
 import { actionIconUrl, hasFx, iconUrl, skillIconUrl, slug } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
@@ -49,10 +50,10 @@ function rangedSlot(hero, options, mode) {
     : hero.ran ? `${hero.nom} a couru : plus ${what} ce tour.`
       : options.engaged ? `${hero.nom} est engagé au corps à corps : pas ${what}. Attaquez au CàC ou désengagez-vous (1 PE).`
         : hero.attacked ? `${hero.nom} a déjà attaqué pendant cette activation.`
-          : !options.attackPe ? 'Plus assez de PE pour l\'équipe (1 PE).'
+          : !options.rangedPe ? `Plus assez de PE pour l'équipe (${options.rangedCost} PE).`
             : 'Aucun ennemi à portée et en ligne de vue.';
   return {
-    id: 'ranged', icon: magic ? '✨' : '🎯', name: magic ? 'Attaque magique' : 'Tir', cost: '1 PE', magic, dice: can ? dice : null,
+    id: 'ranged', icon: magic ? '✨' : '🎯', name: magic ? 'Attaque magique' : 'Tir', cost: `${options.rangedCost ?? 1} PE`, magic, dice: can ? dice : null,
     desc: !can
       ? 'Ce héros n\'a pas d\'attaque à distance.'
       : magic
@@ -696,10 +697,7 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (skill) {
       const label = skill.comp.nom;
       if (mode.targetId) return `${label} : choisissez la case d'arrivée de ${getHero(game, mode.targetId).nom} · Échap`;
-      if (skill.sprits) {
-        const n = (mode.sprits?.length ?? 0) + 1;
-        return `${label} : posez le Sprit${skill.sprits > 1 ? ` ${n}/${skill.sprits}` : ''} · Échap`;
-      }
+      if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
       if (skill.target === 'cell') return `${label} : visez une case${skill.area?.precision ? ' (jet de précision : 3+ sur 1D6)' : ''} · Échap`;
       if (skill.target === 'freeCell') return `${label} : choisissez la case d'arrivée · Échap`;
       return `${label} : choisissez ${skill.target === 'enemy' ? 'un ennemi' : 'un allié'} · Échap`;
@@ -768,18 +766,12 @@ export default function Arena({ teamA, teamB, onExit }) {
       <AttackPreview preview={preview} target={hovered} />
 
       <DicePanel game={game} dock={diceDock(game, boardView)} />
-      {hint ? (
-        <div className="hud-hint">
-          {hint}
-          {skill?.sprits && !mode.targetId && (
-            <span className="sprit-pick">
-              {[['feu', '🔥 Feu (F)', '−2 PV aux ennemis autour'], ['air', '💨 Air (A)', '+2 PV aux alliés autour']].map(([k, label, tip]) => (
-                <button key={k} type="button" title={tip} className={(mode.spritKind ?? 'feu') === k ? 'on' : ''} onClick={() => setSpritKind(k)}>{label}</button>
-              ))}
-            </span>
-          )}
-        </div>
-      ) : highlights.rings?.length > 0 && (
+      {skill?.sprits && game.phase === 'BATTLE' ? (
+        <SpritPanel name={skill.comp.nom} cost={skill.comp.pe} iconUrl={skillIconUrl(active, mode.index)}
+          total={skill.sprits} placed={mode.sprits ?? []} kind={mode.spritKind ?? 'feu'} onKind={setSpritKind}
+          onRemove={(sp) => setMode((m) => ({ ...m, sprits: (m.sprits ?? []).filter((p) => !sameCell(p, sp)) }))}
+          onCancel={() => setMode(null)} />
+      ) : hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
         <div className="hud-hint range-legend">
           <span>{highlights.ringFrom ? 'Portées depuis cette case' : 'Portées'} :</span>
           {highlights.rings.map((r) => (

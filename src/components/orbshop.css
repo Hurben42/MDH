@@ -181,6 +181,8 @@ button.tg-orbs-btn:hover { filter: brightness(1.15); transform: translateY(-1px)
 .tg-orbs-btn.ready { animation: orb-ready 1.8s ease-in-out infinite; }
 @keyframes orb-ready { 50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 6px rgba(0, 0, 0, .5), 0 0 20px rgba(196, 161, 255, .85); } }
 .tg-orbs-btn.idle { cursor: default; filter: saturate(.45) brightness(.75); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 6px rgba(0, 0, 0, .5); }
+/* Pas assez d'orbes pour un échange : grisé, sans réaction au survol. */
+button.tg-orbs-btn:disabled { cursor: not-allowed; filter: saturate(.35) brightness(.7); transform: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 6px rgba(0, 0, 0, .5); }
 @media (prefers-reduced-motion: reduce) { .tg-orbs-btn.ready { animation: none; } }
 
 /* Barre de PE de l'équipe : une vraie jauge, découpée en autant de segments que de PE. */

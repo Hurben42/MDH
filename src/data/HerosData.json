@@ -1003,9 +1003,10 @@
       "nom": "Alfred",
       "faction": "nécro",
       "role": "Mage",
+      "coutAttaqueDistance": 2,
       "stats": {
-        "PV": 13,
-        "ARMURE": 3,
+        "PV": 10,
+        "ARMURE": 0,
         "DEF": 4,
         "MOUV": 5,
         "ATT": 1,
@@ -1023,7 +1024,7 @@
         {
           "nom": "Sprit errant",
           "pe": "2 PE",
-          "description": "Alfred invoque **1 Sprit** de **feu** ou d'**air** sur une case libre à portée de **DIST**. Il explose aussitôt sur **1 case autour de lui** : un Sprit de feu inflige **-2 PV** aux ennemis, un Sprit d'air rend **+2 PV** aux alliés."
+          "description": "Alfred invoque **1 Sprit** de **feu** ou d'**air** sur une case libre **juste autour de lui** (carré de 3 × 3 cases). Il explose aussitôt sur **1 case autour de lui** : un Sprit de feu inflige **-1 PV** aux ennemis, un Sprit d'air rend **+1 PV** aux alliés."
         },
         {
           "nom": "Téléportation majeure",
@@ -1038,7 +1039,7 @@
         {
           "nom": "Pluie nécrotique",
           "pe": "4 PE",
-          "description": "Alfred invoque **3 Sprits**, un par un, sur des cases libres et différentes à portée de **DIST**, en choisissant pour chacun **feu** ou **air**. Une fois les trois posés, ils explosent ensemble sur **1 case autour d'eux** : **-2 PV** aux ennemis par Sprit de feu, **+2 PV** aux alliés par Sprit d'air (les zones se cumulent)."
+          "description": "Alfred invoque **3 Sprits**, un par un, sur des cases libres et différentes **à 2 cases de lui au plus** (carré de 5 × 5 cases), en choisissant pour chacun **feu** ou **air**. Une fois les trois posés, ils explosent ensemble sur **1 case autour d'eux** : **-1 PV** aux ennemis par Sprit de feu, **+1 PV** aux alliés par Sprit d'air (les zones se cumulent)."
         }
       ]
     },
@@ -1090,8 +1091,8 @@
       "faction": "nécro",
       "role": "Guerrier",
       "stats": {
-        "PV": 14,
-        "ARMURE": 4,
+        "PV": 12,
+        "ARMURE": 0,
         "DEF": 4,
         "MOUV": 6,
         "ATT": 5,

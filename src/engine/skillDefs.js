@@ -248,8 +248,8 @@ export const SKILL_DEFS = {
   // ---------------------------------------------------------------- Nécro
   'Alfred|Pas spectral': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases, distance de déplacement) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
   'Alfred|Sprit errant': {
-    target: 'freeCell', range: 'DIST', los: false, sprits: 1,
-    note: '1 Sprit (feu ou air) sur une case libre à portée DIST, sans ligne de vue ; explosion 3×3 : feu -2 PV aux ennemis, air +2 PV aux alliés.',
+    target: 'freeCell', range: 1, los: false, sprits: 1,
+    note: '1 Sprit (feu ou air) sur une case libre du carré 3×3 autour d\'Alfred, sans ligne de vue ; explosion 3×3 : feu -1 PV aux ennemis, air +1 PV aux alliés.',
   },
   'Alfred|Téléportation majeure': {
     target: 'freeCell', range: 99, los: false, leap: 'cell', teleport: true,
@@ -258,8 +258,8 @@ export const SKILL_DEFS = {
   },
   'Alfred|Marionnette': { target: 'enemy', range: 'DIST', moveTarget: 3, effects: [], note: 'Déplace la cible de 3 cases au choix (effet magique).' },
   'Alfred|Pluie nécrotique': {
-    target: 'freeCell', range: 'DIST', los: false, sprits: 3,
-    note: '3 Sprits sur 3 cases libres différentes à portée DIST ; ils explosent ensemble (3×3 chacun, les zones se cumulent).',
+    target: 'freeCell', range: 2, los: false, sprits: 3,
+    note: '3 Sprits sur 3 cases libres différentes du carré 5×5 autour d\'Alfred ; ils explosent ensemble (3×3 chacun, les zones se cumulent).',
   },
 
   'Herni|Grognement': { passive: 'grognement', note: 'Après sa première attaque au CàC du tour : +1D DEF jusqu\'à la fin du tour de jeu.' },

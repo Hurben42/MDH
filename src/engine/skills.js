@@ -340,8 +340,8 @@ export function castSkill(s, { index, variant, targetId, cell, cell2, sprits }, 
 
 /** Les deux Sprits d'Alfred : le feu blesse les ennemis, l'air soigne les alliés (lanceur compris). */
 export const SPRIT_KINDS = {
-  feu: { nom: 'Sprit de feu', affects: 'enemies', effects: [{ dmg: 2 }] },
-  air: { nom: 'Sprit d\'air', affects: 'allies', effects: [{ heal: 2 }] },
+  feu: { nom: 'Sprit de feu', affects: 'enemies', effects: [{ dmg: 1 }] },
+  air: { nom: 'Sprit d\'air', affects: 'allies', effects: [{ heal: 1 }] },
 };
 
 function summonSprits(s, h, sprits, rng) {

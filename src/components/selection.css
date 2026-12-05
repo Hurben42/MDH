@@ -63,13 +63,14 @@
 .sel-vs span { font-family: var(--font-title); font-size: 34px; font-weight: 700; color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 14px rgba(242, 196, 107, .6); }
 
 /* --- Choix de la faction (emblèmes) ------------------------------------------- */
-.faction-picker { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+/* Les neuf factions sur une seule ligne, colonnes égales : médaillon et nom rétrécissent avec la largeur. */
+.faction-picker { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; align-items: start; }
 .faction-btn {
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0; border: 0; background: none; cursor: pointer;
   color: #e5d6b8; font: inherit;
 }
 .fb-medal {
-  width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center;
+  --medal: clamp(50px, 4.6vw, 74px); width: var(--medal); height: var(--medal); border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 50% 40%, #3a281a, #150d08);
   box-shadow: 0 0 0 2px #150d08, 0 0 0 3px #6f5030, 0 4px 10px rgba(0, 0, 0, .6);
   transition: transform .15s, box-shadow .15s, filter .15s;
@@ -82,8 +83,8 @@
   box-shadow: 0 0 0 2px #150d08, 0 0 0 4px var(--gold), 0 0 22px color-mix(in srgb, var(--fc) 70%, transparent);
 }
 .fb-name {
-  font-family: var(--font-title); font-variant: small-caps; font-size: 15px; font-weight: 700; letter-spacing: .04em; line-height: 1;
-  color: #f6ead0; padding: 3px 10px 4px; border-radius: 10px;
+  font-family: var(--font-title); font-variant: small-caps; font-size: clamp(11px, 0.95vw, 15px); font-weight: 700; letter-spacing: .03em; line-height: 1;
+  color: #f6ead0; padding: 3px 7px 4px; border-radius: 10px;
   background: rgba(12, 8, 5, .72); box-shadow: inset 0 0 0 1px rgba(196, 150, 84, .35);
   text-shadow: 0 1px 2px #000; white-space: nowrap;
 }
@@ -91,6 +92,8 @@
 .faction-btn.on .fb-name { color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 .emblem { object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
 .emblem.emoji { line-height: 1; }
+.fb-medal .emblem { width: calc(var(--medal) * .78); height: calc(var(--medal) * .78); }
+.fb-medal .emblem.emoji { width: auto; height: auto; font-size: clamp(26px, 2.7vw, 44px); }
 
 /* --- Titre de la faction ------------------------------------------------------ */
 .faction-title { display: flex; align-items: center; gap: 14px; }
@@ -164,8 +167,8 @@
   .sel-side, .sel-side.side-B { clip-path: none; margin: 0; padding: 12px 14px; grid-template-rows: auto auto auto 300px auto; }
   .sel-vs { position: relative; left: auto; top: auto; transform: none; margin: -20px auto; width: 64px; height: 64px; }
   .sel-vs span { font-size: 24px; }
-  .faction-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .fb-medal { width: 64px; height: 64px; }
+  .fb-medal { --medal: clamp(44px, 9vw, 64px); }
+  .fb-name { font-size: clamp(10px, 1.7vw, 14px); padding: 3px 5px 4px; }
   .faction-details { grid-template-columns: 1fr; }
 }
 

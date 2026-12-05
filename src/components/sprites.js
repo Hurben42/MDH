@@ -199,6 +199,9 @@ export const hasFx = (name) => !!(FX_FILES[`../assets/fx/${name}.png`] && FX_MET
 // Sprits d'Alfred (docs/prompts-necro.md, étape 3) : src/assets/fx/sprits/sprit-<feu|air>.png.
 const SPRIT_FILES = import.meta.glob('../assets/fx/sprits/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
 const SPRIT_IMAGES = new Map();
+/** Adresse de l'image du Sprit `kind` ('feu' | 'air'), ou undefined. */
+export const spritUrl = (kind) => Object.entries(SPRIT_FILES).find(([path]) => path.includes(`/sprit-${kind}.`))?.[1];
+
 /** Image du Sprit `kind` ('feu' | 'air'), ou null (le plateau le dessine alors à la main). */
 export function spritSprite(kind, onReady) {
   const url = Object.entries(SPRIT_FILES).find(([path]) => path.includes(`/sprit-${kind}.`))?.[1];

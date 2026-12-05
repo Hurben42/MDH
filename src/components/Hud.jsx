@@ -8,7 +8,10 @@ import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import { factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
 import { CATEGORY_STYLE, heroStatuses } from '../ui/heroUi';
-import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE } from '../engine/game';
+import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP } from '../engine/game';
+
+/** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
+const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
 import GameIcon, { LockIcon } from './GameIcon';
 import InitiativeModal from './InitiativeModal';
 
@@ -107,8 +110,12 @@ export function TeamGauge({ game, team, onOrbs = null }) {
       </div>
       {shop
         ? (
-          <button type="button" className={`tg-orbs-btn ${game.orbs[team] >= 3 ? 'ready' : ''}`} onClick={onOrbs}
-            title="Échanger les orbes de l'équipe : XP, PE, bonus d'équipe">
+          // Sous le minimum d'un échange, le bouton reste visible mais grisé et inactif.
+          <button type="button" className={`tg-orbs-btn ${game.orbs[team] >= MIN_ORBS ? 'ready' : ''}`} onClick={onOrbs}
+            disabled={game.orbs[team] < MIN_ORBS}
+            title={game.orbs[team] >= MIN_ORBS
+              ? 'Échanger les orbes de l\'équipe : XP, PE, bonus d\'équipe'
+              : `Il faut au moins ${MIN_ORBS} orbes pour un échange.`}>
             {orbs}<span>Dépenser</span>
           </button>
         )

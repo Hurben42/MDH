@@ -24,11 +24,12 @@ const isCaptain = (h) => h.stats.PE === 5;
 const teamOf = (faction) => HEROES.filter((h) => h.faction === faction).sort((a, b) => isCaptain(b) - isCaptain(a));
 const heroByName = (nom) => HEROES.find((h) => h.nom === nom);
 
+/** Emblème de la faction ; sans `size`, sa taille vient de la feuille de style (médaillons du choix de faction). */
 function Emblem({ faction, size }) {
   const url = factionEmblemUrl(faction);
   return url
-    ? <img className="emblem" src={url} alt="" draggable={false} style={{ width: size, height: size }} />
-    : <span className="emblem emoji" style={{ fontSize: size * 0.6 }}>{FACTIONS_INFO[faction]?.icon ?? '◆'}</span>;
+    ? <img className="emblem" src={url} alt="" draggable={false} style={size ? { width: size, height: size } : undefined} />
+    : <span className="emblem emoji" style={size ? { fontSize: size * 0.6 } : undefined}>{FACTIONS_INFO[faction]?.icon ?? '◆'}</span>;
 }
 
 export default function SelectionScreen({ onStartGame }) {
@@ -93,7 +94,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero }) {
             onClick={() => onPick(f)} title={FACTIONS_INFO[f]?.nom ?? f}
             onMouseEnter={() => setHovered(f)} onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered(f)} onBlur={() => setHovered(null)}>
-            <span className="fb-medal"><Emblem faction={f} size={58} /></span>
+            <span className="fb-medal"><Emblem faction={f} /></span>
             <span className="fb-name">{FACTIONS_INFO[f]?.nom ?? f}</span>
           </button>
         ))}

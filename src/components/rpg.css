@@ -585,11 +585,3 @@
 .ab-group.rank-2 .ab-group-title { color: #d8c3ff; }
 .ab-group.rank-3 .ab-group-title { color: #ffd98a; }
 .ab-group-row { display: flex; gap: 6px; }
-
-/* Sprits d'Alfred : choix du feu ou de l'air, dans la consigne. */
-.hud-hint .sprit-pick { display: inline-flex; gap: 6px; margin-left: 12px; vertical-align: middle; }
-.hud-hint .sprit-pick button {
-  font: inherit; font-size: 12px; color: #f3e5c4; background: rgba(0, 0, 0, .35); border: 1px solid rgba(205, 160, 90, .5);
-  border-radius: 3px; padding: 2px 9px; cursor: pointer;
-}
-.hud-hint .sprit-pick button.on { background: linear-gradient(#a16207, #713f12); border-color: #fbbf24; color: #fff7e0; box-shadow: 0 0 8px rgba(251, 191, 36, .45); }
