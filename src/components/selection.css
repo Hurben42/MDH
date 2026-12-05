@@ -1,67 +1,176 @@
+/* Écran de sélection : deux camps face à face, séparés par une diagonale et un médaillon « VS ». */
 .selection {
-  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 0%, #4a3020 0%, #22150d 60%, #120a06 100%);
+  height: 100vh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, #4a3020 0%, #22150d 55%, #120a06 100%);
 }
-.sel-header { text-align: center; padding: 14px 16px 6px; }
-.sel-header h1 { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 36px; font-weight: 700; letter-spacing: .08em; color: var(--gold); text-shadow: 0 2px 0 #5a3d00, 0 0 24px rgba(255, 213, 74, .25); }
-.sel-header h1 span { color: #e8e8ea; font-weight: 300; }
-.sel-header p { margin: 4px 0 0; font-size: 13px; }
-
-.sel-columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 8px 12px; }
-.sel-col { min-height: 0; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, rgba(58, 40, 26, .92), rgba(30, 20, 13, .92)); border: 1px solid var(--line); border-top: 3px solid var(--team); border-radius: 12px; padding: 12px; }
-.sel-col-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.sel-col-head h2 { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 22px; font-weight: 700; color: var(--team); }
-
-.team-slots { display: flex; gap: 6px; }
-.team-slot { display: flex; align-items: center; gap: 6px; min-width: 104px; padding: 5px 9px; border-radius: 22px; border: 1px dashed #6f5030; background: #1d130c; color: var(--muted); cursor: default; font-size: 12px; font-weight: 700; }
-.team-slot.captain { border-color: rgba(255, 213, 74, .5); }
-.team-slot.filled { border-style: solid; border-color: var(--team); color: #e8e8ea; cursor: pointer; background: color-mix(in srgb, var(--team) 18%, #1d130c); }
-.team-slot.filled.captain { border-color: var(--gold); }
-.team-slot.filled:hover { text-decoration: line-through; }
-.ts-icon { font-size: 15px; }
-
-.faction-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.faction { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 8px; border: 1px solid #6f5030; background: #2c1f15; color: #e8e8ea; font-weight: 700; font-size: 13px; cursor: pointer; text-transform: capitalize; }
-.faction:hover { border-color: var(--fc); }
-.faction.on { border-color: var(--fc); background: color-mix(in srgb, var(--fc) 22%, #2c1f15); box-shadow: 0 0 12px color-mix(in srgb, var(--fc) 35%, transparent); }
-.faction-icon { font-size: 18px; }
-.faction-blurb { margin: 0; font-size: 13px; padding: 7px 10px; border-left: 3px solid var(--fc); background: #1d130c; border-radius: 0 8px 8px 0; color: #cfd3dc; }
-.faction-blurb b { color: var(--fc); }
-
-.hero-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; align-content: start; padding: 2px; }
-.empty { grid-column: 1 / -1; text-align: center; padding: 40px 0; }
-.hero-pick { position: relative; border: 1px solid #6f5030; border-radius: 10px; padding: 10px; background: linear-gradient(#3a281a, #24170f); cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; }
-.hero-pick:hover { transform: translateY(-2px); border-color: #6b7280; }
-.hero-pick.cap { border-color: rgba(255, 213, 74, .45); }
-.hero-pick.on { border-color: var(--team); box-shadow: 0 0 0 1px var(--team), 0 0 16px color-mix(in srgb, var(--team) 35%, transparent); }
-.hero-pick.blocked { opacity: .45; cursor: not-allowed; }
-.hero-pick.blocked:hover { transform: none; }
-.hp-head { display: flex; align-items: center; gap: 10px; }
-.hp-medal { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; flex: none; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--team) 60%, #fff), var(--team) 50%, color-mix(in srgb, var(--team) 40%, #000)); border: 2px solid rgba(0, 0, 0, .5); }
-.hp-name { font-weight: 900; font-size: 16px; }
-.hp-role { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
-.hp-cap { color: var(--gold); font-weight: 800; }
-.hp-check { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; border: 1px solid #6f5030; color: var(--muted); }
-.hero-pick.on .hp-check { background: var(--team); border-color: var(--team); color: #fff; }
-.hp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 8px 0; }
-.hp-stats span { display: flex; align-items: center; gap: 2px; font-size: 10px; color: var(--muted); background: #1d130c; border-radius: 5px; padding: 2px 4px; }
-.hp-stats i { font-style: normal; font-size: 10px; }
-.hp-stats b { margin-left: auto; color: #e8e8ea; font-size: 12px; }
-.hp-skills { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.hp-skills li { display: grid; grid-template-columns: 50px 1fr; column-gap: 6px; font-size: 12px; align-items: baseline; }
-.hp-skills .cost { font-size: 10px; font-weight: 800; color: #fde68a; text-align: center; background: rgba(253, 230, 138, .1); border-radius: 4px; padding: 1px 0; }
-.hp-skills .cost.passive { color: #c4b5fd; background: rgba(196, 181, 253, .1); }
-.skill-name { font-weight: 700; }
-.skill-desc { display: none; grid-column: 2; color: #aeb3bf; font-size: 11px; line-height: 1.35; margin-bottom: 3px; }
-.hero-pick:hover .skill-desc, .hero-pick.on .skill-desc { display: block; }
-.hp-block { position: absolute; inset: auto 8px 8px 8px; text-align: center; font-size: 11px; color: var(--gold); background: rgba(0, 0, 0, .7); border-radius: 6px; padding: 3px; }
-
-.sel-footer { display: flex; justify-content: center; padding: 10px 12px 14px; }
-.sel-start { font-size: 17px; padding: 12px 34px; border-radius: 12px; }
-
-@media (max-width: 900px) {
-  .selection { height: auto; min-height: 100vh; overflow: visible; }
-  .sel-columns { grid-template-columns: 1fr; }
-  .hero-list { max-height: none; overflow: visible; }
-  .sel-footer { position: sticky; bottom: 0; background: linear-gradient(transparent, #0a0d0a 40%); }
+.sel-header { text-align: center; padding: 10px 16px 6px; }
+.sel-header h1 {
+  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 34px; font-weight: 700; letter-spacing: .08em;
+  color: var(--gold); text-shadow: 0 2px 0 #5a3d00, 0 0 24px rgba(242, 196, 107, .25);
 }
+.sel-header h1 span { color: #f3e5c4; font-weight: 400; }
+.sel-header p { margin: 2px 0 0; font-size: 13px; color: #cdbb98; }
+
+/* --- Les deux camps ------------------------------------------------------------ */
+.sel-versus { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; padding: 0 10px; }
+.sel-side {
+  --seam: 46px;
+  position: relative; min-height: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 10px;
+  padding: 12px calc(var(--seam) + 14px) 14px 18px;
+  background: linear-gradient(180deg, #33231a, #1b120c);
+  isolation: isolate; /* les deux calques ci-dessous restent sous le contenu */
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--seam)) 100%, 0 100%);
+  border-top: 3px solid var(--team);
+}
+.sel-side.side-B {
+  padding: 12px 18px 14px calc(var(--seam) + 14px);
+  clip-path: polygon(var(--seam) 0, 100% 0, 100% 100%, 0 100%);
+  margin-left: calc(var(--seam) * -1 + 10px);
+}
+.sel-side.chosen { box-shadow: inset 0 0 120px color-mix(in srgb, var(--fc) 25%, transparent); }
+/* Décor de la faction flouté et assombri : une ambiance, sans voler la vedette aux héros. */
+.sel-side::before {
+  content: ''; position: absolute; inset: -24px; z-index: -2;
+  background: var(--side-bg) center 38% / cover; filter: blur(9px) brightness(.55) saturate(.85);
+  transition: opacity .25s;
+}
+.sel-side::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--fc) 18%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(14, 9, 6, .55) 0%, rgba(14, 9, 6, .15) 40%, rgba(14, 9, 6, .35) 62%, rgba(14, 9, 6, .9) 100%);
+}
+.sel-side.previewing .faction-title, .sel-side.previewing .lineup, .sel-side.previewing .faction-details { opacity: .82; }
+.preview-tag {
+  margin-left: 10px; vertical-align: middle; font-family: system-ui, sans-serif; font-variant: normal; font-size: 11px; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: linear-gradient(#f3e5c4, #d6bf8f);
+  border-radius: 3px; padding: 2px 7px; text-shadow: none;
+}
+
+.side-head h2 {
+  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 24px; font-weight: 700; color: var(--team);
+  text-shadow: 0 2px 4px #000;
+}
+.side-B .side-head { text-align: right; }
+
+/* Médaillon « VS » sur la diagonale. */
+.sel-vs {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+  width: 86px; height: 86px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 30%, #5a3d24, #24170f 70%);
+  box-shadow: 0 0 0 3px #1b120c, 0 0 0 5px var(--bronze-hi), 0 0 30px rgba(242, 196, 107, .45), 0 10px 24px rgba(0, 0, 0, .7);
+}
+.sel-vs span { font-family: var(--font-title); font-size: 34px; font-weight: 700; color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 14px rgba(242, 196, 107, .6); }
+
+/* --- Choix de la faction (emblèmes) ------------------------------------------- */
+.faction-picker { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.faction-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  color: #e5d6b8; font: inherit;
+}
+.fb-medal {
+  width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, #3a281a, #150d08);
+  box-shadow: 0 0 0 2px #150d08, 0 0 0 3px #6f5030, 0 4px 10px rgba(0, 0, 0, .6);
+  transition: transform .15s, box-shadow .15s, filter .15s;
+  filter: saturate(.55) brightness(.85);
+}
+.faction-btn:hover .fb-medal { transform: translateY(-2px); filter: none; box-shadow: 0 0 0 2px #150d08, 0 0 0 3px var(--bronze-hi), 0 6px 14px rgba(0, 0, 0, .6); }
+/* Faction choisie : anneau doré et halo de sa couleur, sans agrandissement (le nom reste dégagé). */
+.faction-btn.on .fb-medal {
+  filter: none;
+  box-shadow: 0 0 0 2px #150d08, 0 0 0 4px var(--gold), 0 0 22px color-mix(in srgb, var(--fc) 70%, transparent);
+}
+.fb-name {
+  font-family: var(--font-title); font-variant: small-caps; font-size: 15px; font-weight: 700; letter-spacing: .04em; line-height: 1;
+  color: #f6ead0; padding: 3px 10px 4px; border-radius: 10px;
+  background: rgba(12, 8, 5, .72); box-shadow: inset 0 0 0 1px rgba(196, 150, 84, .35);
+  text-shadow: 0 1px 2px #000; white-space: nowrap;
+}
+.faction-btn:hover .fb-name { color: #fff; box-shadow: inset 0 0 0 1px var(--bronze-hi); }
+.faction-btn.on .fb-name { color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.emblem { object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
+.emblem.emoji { line-height: 1; }
+
+/* --- Titre de la faction ------------------------------------------------------ */
+.faction-title { display: flex; align-items: center; gap: 14px; }
+.faction-title h3 {
+  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 32px; font-weight: 700; color: #f8ecd2;
+  text-shadow: 0 2px 6px #000; border-bottom: 2px solid var(--fc); display: inline-block; line-height: 1.1;
+}
+.faction-title p { margin: 4px 0 0; font-size: 14px; color: #f0e4cb; text-shadow: 0 1px 3px #000; max-width: 520px; }
+
+/* --- Les trois héros ---------------------------------------------------------- */
+.lineup { display: flex; align-items: stretch; justify-content: center; gap: 6px; min-height: 0; }
+.hero-stand {
+  flex: 1; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.hero-stand:hover .hs-art img { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 10px color-mix(in srgb, var(--fc) 70%, transparent)); transform: translateY(-3px); }
+.hs-art img { transition: transform .15s, filter .15s; }
+.hs-more { font-size: 10px; font-weight: 700; color: #8a4b00; opacity: 0; transition: opacity .15s; }
+.hero-stand:hover .hs-more, .hero-stand:focus-visible .hs-more { opacity: 1; }
+.hero-stand.cap { flex: 1.2; }
+.hs-art { position: relative; width: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+.hs-art::after {
+  content: ''; position: absolute; bottom: -4px; left: 15%; right: 15%; height: 16px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%); z-index: 0;
+}
+.hs-art img { position: relative; z-index: 1; max-width: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); }
+.hs-emoji { font-size: 72px; }
+.hs-plate {
+  margin-top: 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 12px 5px; min-width: 120px;
+  background: linear-gradient(180deg, #f3e5c4, #d6bf8f); color: var(--ink);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
+.hs-plate b { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; line-height: 1.1; }
+.hs-star { color: #a3231f; margin-right: 4px; }
+.hs-role { font-size: 11px; font-style: italic; color: #6b5638; text-transform: capitalize; }
+.hs-stats { display: flex; gap: 6px; font-size: 11px; font-weight: 800; color: #3a2816; }
+.hs-stats i { font-style: normal; }
+
+/* --- Forces, faiblesses, compétences signatures ----------------------------- */
+.faction-details { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+.fd-col {
+  padding: 10px 12px; border-radius: 8px; backdrop-filter: blur(3px);
+  background: linear-gradient(180deg, rgba(51, 35, 26, .86), rgba(26, 17, 11, .9));
+  border: 1px solid #6f5030; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5);
+}
+.fd-col h4 { margin: 0 0 5px; font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: var(--gold); letter-spacing: .05em; }
+.fd-col h4:not(:first-child) { margin-top: 8px; }
+.fd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #ece0c8; }
+.fd-list li { padding-left: 18px; position: relative; }
+.fd-list li::before { position: absolute; left: 0; font-size: 11px; top: 2px; }
+.fd-list .plus::before { content: '▲'; color: #7ad26a; }
+.fd-list .minus::before { content: '▼'; color: #f87171; }
+.sig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.sig-skill { display: flex; align-items: center; gap: 10px; cursor: help; }
+.sig-skill .skill-icon { border-radius: 8px; box-shadow: 0 0 0 1px #150d08, 0 0 0 2px var(--bronze); }
+.sig-skill b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: #f8ecd2; line-height: 1.1; }
+.sig-skill span { font-size: 12px; color: #d9ccb2; }
+
+/* --- Vide ---------------------------------------------------------------------- */
+.side-empty { grid-row: 3 / -1; display: grid; place-content: center; text-align: center; gap: 6px; color: #cdbb98; }
+.side-empty p { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 24px; color: #e5d6b8; }
+
+/* --- Lancement ------------------------------------------------------------------ */
+.sel-footer { display: flex; justify-content: center; padding: 10px; }
+.sel-start { min-width: 300px; padding: 12px 30px; font-size: 18px; }
+
+/* --- Écrans étroits : les deux camps l'un sous l'autre --------------------------- */
+@media (max-width: 1000px) {
+  .selection { overflow-y: auto; height: auto; min-height: 100vh; }
+  .sel-versus { grid-template-columns: 1fr; gap: 0; }
+  .sel-side, .sel-side.side-B { clip-path: none; margin: 0; padding: 12px 14px; grid-template-rows: auto auto auto 300px auto; }
+  .sel-vs { position: relative; left: auto; top: auto; transform: none; margin: -20px auto; width: 64px; height: 64px; }
+  .sel-vs span { font-size: 24px; }
+  .faction-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fb-medal { width: 64px; height: 64px; }
+  .faction-details { grid-template-columns: 1fr; }
+}
+
+/* Focus clavier : liseré doré discret plutôt que le cadre du navigateur. */
+.hero-stand:focus { outline: none; }
+.hero-stand:focus-visible .hs-plate { box-shadow: 0 0 0 2px var(--gold); }
+.faction-btn:focus { outline: none; }
+.faction-btn:focus-visible .fb-medal { box-shadow: 0 0 0 2px #150d08, 0 0 0 4px var(--gold); }

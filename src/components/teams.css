@@ -92,7 +92,7 @@
 
 /* --- Fiche héros en grand ------------------------------------------------- */
 .sheet-back {
-  position: absolute; inset: 0; z-index: 60; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
   background: rgba(4, 6, 10, .72); backdrop-filter: blur(3px); animation: fade .2s ease-out;
 }
 .hero-sheet {

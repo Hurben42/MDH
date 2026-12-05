@@ -1,4 +1,5 @@
 import { CATEGORY_STYLE } from '../ui/heroUi';
+import './teams.css';
 
 /** Icône carrée d'une action ou compétence : l'image générée si elle existe, sinon la couleur de sa catégorie. */
 export default function SkillIcon({ url, category = 'buff', glyph, size = 44, title }) {

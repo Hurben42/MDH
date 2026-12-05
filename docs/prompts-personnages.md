@@ -147,6 +147,88 @@ sans contours, un élément blanc (os, yeux) collé à un fond blanc serait effa
 [CHARACTER 3] = Thorak, the berserker, the widest of the three, bare muscular chest with scars, bald head with a spiky crest and a huge braided rusty orange beard tied with iron rings, grim squinting glare, spiked iron bracers, carrying over his shoulder a gigantic double-bladed cleaver axe taller than himself, teal loincloth under a heavy leather belt.
 ```
 
+#### Exemple rempli : Elfes
+
+Les feuilles de Nerdaël sont décrites **rouge vin / rose ancien** et non rose vif : un rose trop proche du magenta
+serait effacé avec le fond au détourage.
+
+```text
+[FACTION] = Elves
+[FACTION LOOK] = Faction look (Elves, spirits of the ancient forest): creatures half-flesh half-nature, bodies mixing skin, fur, bark, leaves and moss; palette of moss green, fresh leaf green, bark brown, pale cream fur, with deep wine-red autumn leaves; soft cyan-green magical glow and glowing eyes as the saturated accents; leaves, fur and feathers drawn as jagged triangular shards; each of the three has a clearly different silhouette (huge bear, slender plant woman, deer centaur).
+[CHARACTER 1] = Malfuri, the captain, a huge imposing humanoid bear shapeshifter man, the tallest and bulkiest of the three, standing upright on his hind legs, thick pale cream fur with patches of moss and small leaves, a dark carved bear-skull mask over his face with two glowing cyan eyes, enormous forearms ending in long jagged claws of glowing green-cyan crystal, roots wrapping around his feet, a small crown of twisted branches with fresh leaves on his head (captain), wisps of cyan-green mist swirling around his shoulders.
+[CHARACTER 2] = Nerdaël, the healer, a slender delicate woman half human half plant, pale lime-green skin with fine leaf veins, a long mane of deep wine-red and dusty rose leaves instead of hair, two small dark almond eyes, a cloak of large brown dried leaves wrapped around her thin body, trailing vines with small wine-red leaves hanging from her arm, holding a tall thin staff of living wood topped with a glowing water droplet and a tiny crescent moon, a few floating sparkles.
+[CHARACTER 3] = Galmir, the hunter, a deer centaur man: the lower body of a slender brown deer with pale spots and thin hooved legs, the upper body of a lean man, long dark hair with a crown of orange autumn leaves, short antlers and deer ears, a long wooden longbow drawn and aiming forward with an arrow whose tip glows poison green, a big red-and-teal quiver of feathered arrows on his flank, dark sleeves and a teal and red tunic.
+```
+
+#### Exemple rempli : Drakko
+
+Tous ont des **ailes de dragon** (une variante par héros) et une **tête draconique** : Brakkar casque-crâne à plaque pâle,
+Trakna visage gris à cornes de bélier, Jikh tête sombre et lisse à longues cornes. Les ailes sont **repliées vers le haut**
+pour que les trois tiennent sur la planche sans se toucher.
+
+```text
+[FACTION] = Drakko
+[FACTION LOOK] = Faction look (Drakko, winged dragonkin): every character has a pair of large leathery dragon wings growing from the back, held raised and half-folded upward so they stay within the character's own space, and a horned draconic head; palette of charcoal black, ash grey, smoky green-grey and dusty violet cloth, worn iron plates, brick red fabric; tiny glowing yellow eyes; fire (ember orange and bright yellow flames) as the saturated accent; wing membranes drawn as flat angular panels with jagged torn edges.
+[CHARACTER 1] = Trakna, the captain, a tall fire-breathing dragonkin woman, ash-grey skin, a draconic face with pointed ears, two big curled ram-like horns and glowing yellow eyes, hair made of bright yellow flames, mouth exhaling a short burst of fire, a long brick-red corset dress torn at the hem over a dusty violet bolero with puffed sleeves, a leather belt with pouches, a gnarled charred wooden longbow on her back, each hand cradling a small ball of flame; wings: wide dragon wings whose membranes glow with orange ember veins and burn at their frayed edges (captain's wings, the most impressive).
+[CHARACTER 2] = Jikh, the bomber, a lean agile dragonkin woman crouched ready to throw, a sleek smooth charcoal dragon head with two long swept-back horns, a short beak-like snout and glowing yellow eyes, a dark hooded mantle and a smoky green tattered skirt, arms wrapped in bandages, a leather harness hung with round black incendiary grenades with lit sparking fuses, one hand raised throwing a flaming grenade; wings: smaller swept-back ash-grey dragon wings with notched holes and orange-tipped spines.
+[CHARACTER 3] = Brakkar, the warrior, a big hulking dragonkin man, a dark horned skull-helm with a pale diamond-shaped face plate and a narrow fanged maw, glowing yellow eyes, a heavy tattered dusty violet coat over black armor, huge iron gauntlets ending in claws, a long curved hooked cleaver blade of dark iron held low in one hand, smoke curling from his shoulders; wings: huge tattered grey-green bat-like dragon wings with bony claws at each joint, torn holes in the membranes.
+```
+
+#### Exemple rempli : Nalga
+
+Peuple des abysses : à la place des jambes, une **queue** (poisson pour Aata, requin pour Hunapo, serpent pour Marama),
+enroulée pour qu'ils tiennent droit. Aata : corps massif et vieilli (image 2) + tête couronnée à barbe et cheveux d'écume (image 3).
+
+```text
+[FACTION] = Nalga
+[FACTION LOOK] = Faction look (Nalga, warriors of the abyss): sea-dwelling creatures whose lower body is a long thick tail instead of legs (fish, shark or serpent), coiled under them so they stand upright; slate grey and deep sea-green skin with pale spots, fins and bony spikes; palette of slate grey, deep sea green, dark teal, muted violet cloth, worn dark iron, pale bone and pearl, with a touch of blood red; tiny glowing yellow or orange eyes; a few small white water bubbles and sea-foam splashes as the bright accents.
+[CHARACTER 1] = Aata, the captain, the oldest and by far the bulkiest of the three, a massive heavy merman with a huge barrel chest and enormous arms, aged wrinkled grey-green skin covered with faded pale spots, small barnacles and a ridge of bone spikes along his back, his face hidden by a long dark seaweed-like beard with two glowing orange eyes, wearing a jagged dark iron crown from which white sea-foam streams upward like flowing hair (captain), a muted violet loincloth on a leather strap, a thick fish tail coiled beneath him, holding upright a massive dark iron trident whose central prong is a broad cleaver blade.
+[CHARACTER 2] = Hunapo, the warrior, a lean muscular shark-man with a hammerhead shark head, small jagged teeth and two glowing yellow eyes at the tips of the head, grey-green skin, dark iron pauldrons and bracers wrapped in leather, a tattered dark loincloth with a long hanging cloth, a long dark spotted shark tail ending in a forked fin, gripping with both hands a long dark iron trident in an aggressive lunging stance, a few bubbles rising.
+[CHARACTER 3] = Marama, the assassin, a slender naga woman, grey skin, dark dreadlocks bound with gold rings, sharp glowing yellow eyes, pearl earrings and a pearl necklace, gold bracelets, a wrapped grey cloth top and a tattered dark skirt, a long deep-green spotted serpent tail curling behind her, holding two short curved blades of pale coral, half her silhouette dissolving into a wisp of dark shadow smoke.
+```
+
+#### Exemple rempli : Gnomes
+
+Ingénieurs mécaniciens : longs capuchons pointus, grands nez, barbes blanches, armures d'acier rivetées comme de petites machines
+(pistons, boulons, fentes de chaleur orange, d'après l'image 4). Berim est **nettement plus grand** que les deux autres
+(mi-homme mi-gnome) : `sizes.json` gardera cet écart. Le rose-magenta de l'arme de Muryn (image 3) est remplacé par du
+**bleu cristal** (celui de l'emblème Gnome) : un magenta serait effacé avec le fond au détourage.
+
+```text
+[FACTION] = Gnomes
+[FACTION LOOK] = Faction look (Gnomes, ingenious mechanical engineers): small wiry gnomes about three heads tall with long pointed ears, huge long noses, bushy white eyebrows and long white or grey beards drawn as jagged triangular shards; tall pointed floppy hoods and hats of dark slate grey cloth; dark gunmetal steel armor plates built like small machines, covered with big round rivets, hex bolts, little pistons and cogs, with thin glowing orange heat seams between the plates; teal-green tunics and trousers, worn brown leather straps and fingerless gloves, brass rings, goggles and lenses; palette of gunmetal grey, slate, teal green, brass and brown leather; glowing bright blue crystal cores and lenses plus the orange heat seams as the saturated accents; each of the three has a clearly different silhouette (tall broad shield-bearer, small round gunner, thin old engineer with a long staff).
+[CHARACTER 1] = Muryn, the captain gunner, short and round, a thick white beard, a dark slate hood with a captain's brass gear badge on the front and a single glowing blue monocle lens over one eye, a heavy bulky gunmetal chest plate with a glowing blue crystal core, big riveted shoulder plates, holding with both hands a long heavy mechanical rifle-launcher with a wide glowing blue muzzle, short angled fins near the muzzle and a drum magazine, a bandolier of small round brass bombs with orange glowing tips across his chest, a small puff of smoke at the muzzle.
+[CHARACTER 2] = Berim, the tank, half man half gnome, clearly taller and broader than the two others, a long gnome nose and pointed ears on a stronger human-like face, short grey beard, a dented iron half-helm under a slate hood, heavy riveted gunmetal pauldrons and leather straps, on one arm a big wooden-and-iron shield carved like a snarling deer head with glowing orange eyes, fangs and two large branching antlers, in the other hand an enormous iron grappling hook with three claws hanging from a thick heavy chain wrapped around his forearm, held casually in one hand.
+[CHARACTER 3] = Duna, the old mechanical engineer, a thin wrinkled old gnome man with a very long pointed nose, a squinting grumpy look, an extremely long grey-white beard reaching his knees, a tall bent pointed dark slate hat with brass goggles and a small brass telescope lens strapped to its front, a long dark cloak, gunmetal shoulder plates, a big brass wrench and bolts hanging from his belt, one hand on his hip, the other holding upright a tall steel engineering staff topped with a three-pronged mechanical claw with pistons and a glowing blue crystal at its joint.
+```
+
+Planche sur fond magenta conseillée (pas de rose dans la faction). Découpe :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/heroes/gnome muryn-se berim-se duna-se
+```
+
+#### Exemple rempli : Kawap
+
+Peuple reptilien (têtes de cobra ou de lézard, queue), tous à **peau jaune sablé**. Gramdah : corps, bâton et charge
+de crânes de l'image 1, tête de cobra de l'image 2. Kaliana : chamane de l'image 3. Bawal : guerrier de l'image 4,
+une lame-anneau dans **chaque** main. Les yeux roses ou violets des références passent en **ambre** et la magie en
+**turquoise** et **blanc-bleu électrique** : un rose ou un violet vif serait effacé avec le fond magenta.
+
+```text
+[FACTION] = Kawap
+[FACTION LOOK] = Faction look (Kawap, reptilian shamans of wind and lightning): slender reptile people with long tails, every one with sandy yellow scaly skin (pale yellow-beige with darker ochre scale facets and a lighter cream belly); cobra or lizard heads with small horns and scale ridges, tiny glowing amber eyes; clawed hands and feet; palette of sandy yellow, deep indigo blue cloth, olive green, dark brown leather, brass and gold, blood-red wrappings and pale bone; turquoise wind magic and white-blue electric lightning, both drawn as flat jagged angular ribbons and zigzag bolts, as the saturated accents; turquoise glowing gems and scale markings; each of the three has a clearly different silhouette (hunched old witch with a huge load of skulls, upright robed shaman, crouched agile warrior).
+[CHARACTER 1] = Gramdah, the captain, an old hunched reptilian witch woman, a cobra head with a wide hood, pale sandy scales, small swept-back horns, a few glowing turquoise chevron markings on the hood and two glowing amber eyes; carried on her bent back a huge bundle wrapped in blood-red bandages topped with three bone-white skulls and two big curved ivory horns, a little skeleton arm dangling from it; a tattered dark olive-green robe and hood flap over her shoulders with a brass medallion, gold coins and a leather pouch on her belt, long torn grey-brown skirt, bandaged shins and bare clawed feet; one clawed hand leaning on a tall crooked olive-green wooden staff whose top curls into a hook, bound with red cords, with two small brass bells and a curved bone fang hanging from it; a thin swirl of turquoise wind around the top of the staff.
+[CHARACTER 2] = Kaliana, the shaman, a slender reptilian woman standing upright, a cobra head with a big striped hood, sandy yellow scales with glowing turquoise stripes, a small forked tongue, amber eyes, a fluffy cream frill under the chin; dark charcoal spiked shoulder pads made of horn and feathers set with round glowing turquoise gems, a dark harness with turquoise stones over her chest, clawed bracers, a long deep indigo-blue skirt with a scale pattern, a brown feather fringe at the waist and a round turquoise medallion; a long tail ending in a tuft of brown fur; one clawed hand raised casting small turquoise sparks.
+[CHARACTER 3] = Bawal, the warrior, a lean wiry lizard man in a low agile crouch ready to dash, a spiky crest of turquoise fins along his head and neck, a wide grin full of small sharp teeth, glowing amber eyes, sandy yellow scales; a teal sleeveless tunic, segmented brown leather armor plates on the shoulder and the legs with brass rivets, a red belt with a brass horn flask and gold coins, a long whip-like tail; in EACH hand an identical round ring-blade (a steel hoop with a sharpened outer edge and a leather-wrapped grip across it), both crackling with jagged white-blue lightning bolts.
+```
+
+Planche sur fond magenta. Découpe :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/heroes/kawap gramdah-se kaliana-se bawal-se
+```
+
 ### Style v3 « croquis dark fantasy » (remplacé par le v4)
 
 Trait encré à la main, couleurs plates et ternes, yeux et magie lumineux.
@@ -264,6 +346,8 @@ Apparence de faction (à coller entre le style commun et la ligne du héros) :
   `Character: Thorak, dwarf warrior, very stocky, huge braided beard, long-hafted double-bladed battle axe, heavy steel armor with bronze trim, fur shoulders, roaring expression.`
 
 ### Kawap — grande puissance magique, vent et foudre
+Version à utiliser : « Exemple rempli : Kawap » (style v4, section 2). Descriptions ci-dessous conservées pour mémoire.
+
 Accents : cyan `#06b6d4`, plumes, totems.
 
 - **Gramd'ah ★** (Mage, capitaine) — femme
@@ -274,6 +358,8 @@ Accents : cyan `#06b6d4`, plumes, totems.
   `Character: Bawal, Kawap pack-leader warrior, muscular man in light tribal armor with a wolf pelt over his head and shoulders, electrified spear crackling with cyan lightning, dynamic charging pose.`
 
 ### Gnome — défense tactique et explosifs
+Version à utiliser : « Exemple rempli : Gnomes » (style v4, section 2). Descriptions ci-dessous conservées pour mémoire.
+
 Accents : jaune moutarde `#eab308`, cuivre, champignons.
 
 - **Muryn ★** (Archer, capitaine)

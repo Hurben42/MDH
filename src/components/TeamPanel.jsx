@@ -86,7 +86,7 @@ const STATS = [
 ];
 
 /** Fiche en grand : personnage au centre, caractéristiques à gauche, compétences à droite. */
-export function HeroSheet({ hero, onClose }) {
+export function HeroSheet({ hero, onClose, preview = false }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
@@ -128,9 +128,13 @@ export function HeroSheet({ hero, onClose }) {
             })}
             <div className="sheet-stat" title="PE apportés à la réserve de l'équipe"><i>⚡</i><span>PE</span><b>{hero.stats.PE}</b></div>
           </div>
-          <div className="sheet-xp">◆ {hero.xp} XP{nextTier ? ` / ${nextTier}` : ' · max'}</div>
-          <h3>États</h3>
-          <StatusChips hero={hero} detailed />
+          {!preview && (
+            <>
+              <div className="sheet-xp">◆ {hero.xp} XP{nextTier ? ` / ${nextTier}` : ' · max'}</div>
+              <h3>États</h3>
+              <StatusChips hero={hero} detailed />
+            </>
+          )}
         </section>
 
         <section className="sheet-center">

@@ -197,20 +197,26 @@ def main():
     else:
         solid = bytearray(1 if px[p * 4 + 3] > 24 else 0 for p in range(n))
     boxes = []
-    for comp in components(solid, w, h, diag=True):
+    label = [0] * n  # numéro du morceau de chaque pixel (0 = aucun)
+    for cid, comp in enumerate(components(solid, w, h, diag=True), start=1):
         if len(comp) < n * MIN_PART * 0.05:
             continue
+        for p in comp:
+            label[p] = cid
         xs = [p % w for p in comp]; ys = [p // w for p in comp]
-        boxes.append([min(xs), min(ys), max(xs), max(ys), len(comp), max(ys) - min(ys) + 1])
+        boxes.append([min(xs), min(ys), max(xs), max(ys), len(comp), max(ys) - min(ys) + 1, [cid]])
     merged = True
     while merged:
         merged = False
         for i in range(len(boxes)):
             for j in range(i + 1, len(boxes)):
                 a, b = boxes[i], boxes[j]
-                if a[0] - MERGE_GAP <= b[2] and b[0] - MERGE_GAP <= a[2] and a[1] - MERGE_GAP <= b[3] and b[1] - MERGE_GAP <= a[3]:
+                # Seuls les petits fragments (feuilles, gouttes) rejoignent un voisin : deux gros morceaux
+                # (deux personnages dont les armes se croisent) restent séparés.
+                small = min(a[4], b[4]) < 0.15 * max(a[4], b[4])
+                if small and a[0] - MERGE_GAP <= b[2] and b[0] - MERGE_GAP <= a[2] and a[1] - MERGE_GAP <= b[3] and b[1] - MERGE_GAP <= a[3]:
                     boxes[i] = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), a[4] + b[4],
-                                max(a[3], b[3]) - min(a[1], b[1]) + 1]
+                                max(a[3], b[3]) - min(a[1], b[1]) + 1, a[6] + b[6]]
                     del boxes[j]
                     merged = True
                     break
@@ -225,6 +231,7 @@ def main():
             ex = (e[0] + e[2]) / 2
             a = min(anchors, key=lambda a: 0 if a[0] <= ex <= a[2] else min(abs(ex - a[0]), abs(ex - a[2])))
             a[0], a[1], a[2], a[3], a[4] = min(a[0], e[0]), min(a[1], e[1]), max(a[2], e[2]), max(a[3], e[3]), a[4] + e[4]
+            a[6] = a[6] + e[6]
         boxes = anchors
     boxes = [b for b in boxes if b[4] >= n * MIN_PART]
 
@@ -242,21 +249,30 @@ def main():
         # Image d'un seul personnage : tous les morceaux (éclaboussures, gouttes…) lui appartiennent.
         ordered = [[min(b[0] for b in ordered), min(b[1] for b in ordered),
                     max(b[2] for b in ordered), max(b[3] for b in ordered), sum(b[4] for b in ordered),
-                    max(b[5] for b in ordered)]]
+                    max(b[5] for b in ordered), [c for b in ordered for c in b[6]]]]
 
     print(f'{len(ordered)} élément(s) trouvé(s) pour {len(names)} nom(s)')
     os.makedirs(out_dir, exist_ok=True)
     sizes_path = os.path.join(out_dir, 'sizes.json')
     sizes = json.load(open(sizes_path)) if os.path.exists(sizes_path) else {}
     sheet = os.path.basename(src)
-    for name, (x0, y0, x1, y1, _, core) in zip(names, ordered):
+    for name, (x0, y0, x1, y1, _, core, ids) in zip(names, ordered):
+        own = set(ids)
         pad = 0 if opaque else 2
         x0, y0 = max(0, x0 - pad), max(0, y0 - pad)
         x1, y1 = min(w - 1, x1 + pad), min(h - 1, y1 + pad)
         cw, ch = x1 - x0 + 1, y1 - y0 + 1
         crop = bytearray()
         for y in range(y0, y1 + 1):
-            crop += px[(y * w + x0) * 4:(y * w + x1 + 1) * 4]
+            row = bytearray(px[(y * w + x0) * 4:(y * w + x1 + 1) * 4])
+            if not opaque:
+                # Les rectangles de deux personnages peuvent se chevaucher (arme tendue) :
+                # on efface ce qui appartient à un autre élément.
+                for x in range(x0, x1 + 1):
+                    lb = label[y * w + x]
+                    if lb and lb not in own:
+                        row[(x - x0) * 4 + 3] = 0
+            crop += row
         path = os.path.join(out_dir, f'{name}.png')
         write_png(path, cw, ch, crop)
         print(f'  {name}.png  {cw}×{ch}  (x={x0}, y={y0})')

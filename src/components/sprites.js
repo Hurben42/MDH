@@ -35,7 +35,8 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
  * - Faction : les colosses plus grands, les petits peuples plus petits.
  * - Héros : correction ponctuelle (pose accroupie…) pour les images faites une par une.
  */
-const FACTION_SCALE = { devian: 1.25, nain: 0.8 };
+// Gnomes : Berim (mi-homme) est le plus grand de sa planche, Muryn et Duna restent plus petits que lui.
+const FACTION_SCALE = { devian: 1.25, nain: 0.8, gnome: 0.85 };
 const HERO_SCALE = { 'scribs/koav': 0.8 };
 
 // Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
@@ -60,8 +61,25 @@ const FACTION_FILES = import.meta.glob('../assets/factions/*.{webp,jpg,jpeg,png}
 const FACTION_URLS = Object.fromEntries(
   Object.entries(FACTION_FILES).map(([path, url]) => [path.replace('../assets/factions/', '').replace(/\.\w+$/, ''), url]),
 );
-/** Décor de la faction du héros, ou undefined. */
+/** Décor de la faction du héros (ou de { faction }), ou undefined. */
 export const factionBgUrl = (hero) => FACTION_URLS[slug(hero.faction)];
+
+// Emblèmes de faction (docs/prompts-emblemes.md) : src/assets/factions/emblems/<faction>.png.
+const EMBLEM_FILES = import.meta.glob('../assets/factions/emblems/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const EMBLEM_URLS = Object.fromEntries(
+  Object.entries(EMBLEM_FILES).map(([path, url]) => [path.replace('../assets/factions/emblems/', '').replace(/\.\w+$/, ''), url]),
+);
+/** Emblème de la faction (clé de HerosData, ex. « dévian »), ou undefined. */
+export const factionEmblemUrl = (faction) => EMBLEM_URLS[slug(faction)];
+
+/** Hauteur du héros relativement au plus grand de sa planche (1 si inconnue) : garde les proportions hors du plateau. */
+export function heroSheetRatio(hero) {
+  const sizes = SIZE_FILES[`../assets/heroes/${slug(hero.faction)}/sizes.json`] ?? {};
+  const me = sizes[`${slug(hero.nom)}-se`];
+  if (!me) return 1;
+  const max = Math.max(...Object.values(sizes).filter((s) => s.sheet === me.sheet).map((s) => s.h));
+  return me.h / max;
+}
 
 /** Image de face du héros pour l'interface (cartes, fiche), ou undefined. */
 export const heroImageUrl = (hero) => urlFor(hero, 'se');
