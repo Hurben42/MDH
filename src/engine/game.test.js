@@ -260,13 +260,13 @@ test('soin : une fois par équipe et par tour, plafonné aux PV max', () => {
   let s = battle({ 'A:Soin': [0, 2], 'A:Cap': [0, 4] });
   getHero(s, 'A:Cap').pv = 5;
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Soin' });
-  // Lanceur 3D (5+) : 6 critique, 5 soin, 2 raté. Receveur : 4 valide.
+  // Lanceur 3D (5+) : 6 critique (+2 PV), 5 soin, 2 raté. Receveur : 4 valide (+1 PV).
   s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2, 4));
-  assert.equal(getHero(s, 'A:Cap').pv, 7);
+  assert.equal(getHero(s, 'A:Cap').pv, 8);
   assert.equal(s.healUsed.A, true);
   assert.equal(heroOptions(s).heal, false);
   const r = resolveHeal({ dice: 2, threshold: 5, rng: dice(6, 6) });
-  assert.equal(r.amount, 2);
+  assert.equal(r.amount, 4, 'chaque 6 rend 2 PV');
 });
 
 test('activations alternées, PE max par héros, fin de TDJ et conditions', () => {
@@ -380,19 +380,19 @@ test('statistiques par tour : dégâts, K.O., soins, PE, cumul de la partie', ()
   assert.equal(of('B:Brute').taken, 1);
   assert.equal(of('B:Brute').ko, 1);
   assert.equal(of('B:Chef').pe, 1, 'course');
-  assert.equal(of('A:Soin').healed, 2);
+  assert.equal(of('A:Soin').healed, 3);
   assert.equal(r1.teams.A.dealt, 1);
   assert.equal(r1.teams.B.pe, 1);
   assert.equal(r1.heroes.length, 6, 'tous les héros, même inactifs');
   assert.deepEqual(roundSummary(s, 2).teams.A.dealt, 0, 'tour pas encore joué');
-  assert.equal(roundSummary(s).teams.A.healed, 2, 'cumul de la partie');
+  assert.equal(roundSummary(s).teams.A.healed, 3, 'cumul de la partie');
 
   // Journal détaillé : l'attaque garde son jet, le soin et la course leurs dés.
   const shot = s.log.find((e) => e.data?.action === 'ranged');
   assert.equal(shot.data.heroId, 'A:Tireur');
   assert.deepEqual(shot.data.roll.atkDice.length, 3);
   assert.equal(s.log.find((e) => e.data?.action === 'run').data.die, 1);
-  assert.equal(s.log.find((e) => e.data?.action === 'heal').data.heal.healed, 2);
+  assert.equal(s.log.find((e) => e.data?.action === 'heal').data.heal.healed, 3);
 });
 
 test('allonge plafonnée à 2, bonus compris', () => {

@@ -9,6 +9,7 @@
  *   10 XP → 1 point (rang II ou III) et la Maîtrise (+1 PV max, soin de 2 PV).
  * - Les orbes n'éveillent pas directement : 3 orbes achètent +1 XP (boutique d'orbes), qui rapproche du palier.
  * - Un point d'éveil qui n'a qu'une seule compétence possible (ex. un seul rang II) l'éveille tout seul.
+ * - Un palier sans compétence à sa portée (ex. 3 XP pour un héros sans rang II) ne donne pas de point.
  */
 
 export const XP_TIERS = [3, 6, 10];
@@ -35,6 +36,13 @@ export function initialUnlocked(competences = []) {
 
 /** Rang maximal qu'un point d'éveil gagné au palier `tier` peut débloquer. */
 export const tierMaxRank = (tier) => (tier >= 6 ? 3 : 2);
+
+/**
+ * Un point d'éveil de rang max `max` sert-il à quelque chose pour ce héros ? Il faut une compétence encore
+ * verrouillée de rang <= max (un héros sans rang II ne peut rien faire d'un point du palier de 3 XP).
+ */
+export const pointUsable = (hero, max) => (hero.competences ?? [])
+  .some((c, i) => !hero.unlocked?.includes(i) && skillRank(c) <= max);
 
 /** Comment débloquer une compétence verrouillée (texte pour l'interface). */
 export const unlockHint = (rank) => (rank === 3 ? 'palier de 6 XP du héros' : 'palier de 3 XP du héros (3 orbes achètent +1 XP)');

@@ -128,3 +128,23 @@ test('éveil automatique : avec deux compétences du même rang, le choix reste 
   // Sans point d'éveil, rien à éveiller.
   assert.deepEqual(awakenOptions(getHero(s, 'A:Gramdah')), []);
 });
+
+test('héros sans compétence de rang II (Brakkar) : rien à 3 XP, le point vient au palier de 6 XP', () => {
+  let s = structuredClone(battle(['Brakkar', 'Kaliana', 'Bawal']));
+  const b = getHero(s, 'A:Brakkar');
+  assert.ok(!b.competences.some((c, i) => !b.unlocked.includes(i) && skillRank(c) === 2), 'aucun rang II verrouillé');
+  grantXp(s, b, 3);
+  assert.deepEqual(b.awaken, [], 'pas de point inutilisable');
+  assert.match(s.log.at(-1).text, /aucune compétence de rang II/);
+  assert.ok(!s.events.some((e) => e.type === 'awaken'), 'pas d\'annonce « Éveil ! »');
+  // Ancienne partie avec un point de rang II déjà donné : il disparaît.
+  b.awaken = [2];
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Kaliana' });
+  assert.deepEqual(getHero(s, 'A:Brakkar').awaken, []);
+  // À 6 XP, l'ultime est à portée : il s'éveille (seule compétence possible).
+  s = structuredClone(s);
+  grantXp(s, getHero(s, 'A:Brakkar'), 3);
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  const done = getHero(s, 'A:Brakkar');
+  assert.equal(done.unlocked.length, done.competences.length);
+});

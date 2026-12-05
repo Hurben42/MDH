@@ -306,3 +306,34 @@ test('venin de Malfuri : 1D6 après chaque attaque, la cible est empoisonnée su
   assert.equal(run(5), true, '5 au dé de venin : empoisonné');
   assert.equal(run(2), false, '2 au dé de venin : rien');
 });
+
+test('venin : le jet de chance est joint au jet d\'attaque pour le panneau de dés', () => {
+  let s = battle([byName('Malfuri'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Malfuri': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Malfuri');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(5));
+  assert.equal(s.lastEvent.type, 'attack');
+  const [c] = s.lastEvent.chances;
+  assert.deepEqual([c.heroId, c.targetId, c.passive, c.die, c.need, c.success], ['A:Malfuri', 'B:E', 'venin', 5, 4, true]);
+  assert.ok(s.events.some((e) => e.type === 'chance'), 'repère pour retarder l\'affichage du poison');
+});
+
+test('Métamorphose (Malfuri, 3 PE) : +2 PV, +2 dés d\'ATT et +1 DEG sur chaque dé réussi jusqu\'à la fin du tour', () => {
+  const malfuri = byName('Malfuri');
+  let s = battle([malfuri, plain('X'), plain('Y')], [plain('E', { DEF: 0, ARMURE: 0 }), plain('F'), plain('G')], { 'A:Malfuri': [5, 5], 'B:E': [6, 5] });
+  getHero(s, 'A:Malfuri').pv -= 3;
+  const pv = getHero(s, 'A:Malfuri').pv;
+  const att = effStat(getHero(s, 'A:Malfuri'), 'ATT');
+  s = act(s, 'A:Malfuri');
+  const pe = s.pe.A;
+  s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(malfuri, 'Métamorphose') });
+  const m = getHero(s, 'A:Malfuri');
+  assert.equal(s.pe.A, pe - 3, 'coûte 3 PE');
+  assert.equal(m.pv, pv + 2, 'régénère 2 PV');
+  assert.equal(effStat(m, 'ATT'), att + 2, '+2 dés d\'ATT');
+  // Attaque au CàC : tous les dés à 5 (réussites), la cible ne pare rien.
+  const before = getHero(s, 'B:E').pv;
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1));
+  const hits = s.lastEvent.hits + s.lastEvent.crits;
+  assert.equal(s.lastEvent.atkDice.length, att + 2);
+  assert.ok(before - getHero(s, 'B:E').pv >= hits * 2 || !getHero(s, 'B:E').alive, '+1 DEG par dé réussi');
+});

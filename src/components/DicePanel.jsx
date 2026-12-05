@@ -6,8 +6,9 @@
  */
 import { useEffect, useState } from 'react';
 import { getHero, skillDef } from '../engine/game';
-import { DICE_TIMING, DODGE_TIMING, diceTimeline, readAttackRoll } from '../ui/dice';
-import { diceIconUrl, heroImageUrl, skillIconUrl } from './sprites';
+import { DICE_TIMING, DODGE_TIMING, chanceTimeline, diceTimeline, readAttackRoll } from '../ui/dice';
+import { diceIconUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
+import { innatePassives, passiveIndex } from '../engine/skillDefs';
 import { skillCategory } from '../ui/heroUi';
 import { roleIcon } from '../ui/constants';
 import SkillIcon from './SkillIcon';
@@ -194,25 +195,74 @@ function DodgeBlock({ game, dodge, attackerId, t, compact = false }) {
   const hero = getHero(game, dodge.heroId), attacker = getHero(game, attackerId);
   if (!hero) return null;
   const comp = hero.competences[dodge.skill];
-  const done = t >= DODGE_TIMING.verdict;
+  return (
+    <ChanceBlock hero={hero} compact={compact} die={dodge.die} success={dodge.success} done={t >= DODGE_TIMING.verdict}
+      name={comp?.nom ?? 'Esquive'} icon={dodge.skill >= 0 ? skillIconUrl(hero, dodge.skill) : null}
+      rule="1D6, sur 4+ l'attaque est annulée" description={comp?.description}
+      ok={{ text: 'Esquive !', detail: `L'attaque de ${attacker?.nom} est annulée` }} ko={{ text: 'Raté', detail: 'il fallait 4+' }} />
+  );
+}
+
+/** Nom, icône et description d'une passive du héros : carte de compétence, ou trait inné (Venin…). */
+function passiveInfo(hero, id) {
+  const i = passiveIndex(hero, id);
+  if (i >= 0) return { name: hero.competences[i].nom, icon: skillIconUrl(hero, i), description: hero.competences[i].description };
+  const innate = innatePassives(hero.nom).find((p) => p.id === id);
+  return {
+    name: innate?.nom ?? 'Passif', glyph: innate?.glyph, description: innate?.description,
+    icon: innate ? iconUrl(`${slug(hero.faction)}/${slug(hero.nom)}-${id}`) : null,
+  };
+}
+
+/**
+ * Jet de chance d'une passive : la compétence expliquée, son dé 3D qui roule puis se pose, puis le verdict.
+ * Sert à l'esquive (Insaisissable) comme aux passives qui suivent une attaque ou un déplacement (Venin, Fuite…).
+ * `compact` : une ligne dans un autre panneau (jet d'attaque).
+ */
+function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success, done, ok, ko, compact = false }) {
   return (
     <div className={`dodge-block team-${hero.team} ${compact ? 'compact' : ''}`}>
       <div className="dg-skill">
-        <SkillIcon url={dodge.skill >= 0 ? skillIconUrl(hero, dodge.skill) : null} category="passive" size={compact ? 30 : 44} title="" />
+        <SkillIcon url={icon} glyph={glyph} category="passive" size={compact ? 30 : 44} title="" />
         <div>
-          <b>{comp?.nom ?? 'Esquive'}</b>
-          <small>Passif de <span className={`team-${hero.team}`}>{hero.nom}</span>{compact ? '' : ' : 1D6, sur 4+ l\'attaque est annulée'}</small>
-          {!compact && comp?.description && <p><RichText text={comp.description} /></p>}
+          <b>{name}</b>
+          <small>Passif de <span className={`team-${hero.team}`}>{hero.nom}</span>{compact || !rule ? '' : ` : ${rule}`}</small>
+          {!compact && description && <p><RichText text={description} /></p>}
         </div>
       </div>
       <div className="dg-roll">
-        <PipDie value={dodge.die} size={compact ? 36 : 50} />
+        <PipDie value={die} size={compact ? 36 : 50} />
         {done && (
-          <span className={`dg-verdict ${dodge.success ? 'ok' : 'ko'}`}>
-            {dodge.success ? <>Esquive !<small>L'attaque de {attacker?.nom} est annulée</small></> : <>Raté<small>il fallait 4+</small></>}
+          <span className={`dg-verdict ${success ? 'ok' : 'ko'}`}>
+            {(success ? ok : ko)?.text}<small>{(success ? ok : ko)?.detail}</small>
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Jets de chance joints à un évènement, chacun monté à son heure (son dé roule à l'apparition). */
+function ChanceRows({ game, ev, t, after = 0, compact = false }) {
+  const tl = chanceTimeline(ev, after);
+  return (ev.chances ?? []).map((c, i) => {
+    const hero = getHero(game, c.heroId);
+    if (!hero || t < tl.start(i)) return null;
+    const info = passiveInfo(hero, c.passive);
+    return (
+      <ChanceBlock key={i} hero={hero} compact={compact} {...info} rule={`1D6, réussi sur ${c.need}+`}
+        die={c.die} success={c.success} done={t >= tl.verdict(i)} ok={c.ok} ko={c.ko} />
+    );
+  });
+}
+
+/** Panneau d'un jet de chance hors attaque (Regard sournois, Fuite… pendant un déplacement). */
+function ChanceRoll({ game, ev }) {
+  const end = chanceTimeline(ev).end;
+  const t = useElapsed(end);
+  return (
+    <div className="dice-panel dice-roll dodge-roll chance-roll dock-top" style={{ '--vanish-at': `${end}ms` }}>
+      <ChanceRows game={game} ev={ev} t={t} />
     </div>
   );
 }
@@ -241,6 +291,9 @@ function AttackRoll({ game, ev, dock }) {
       <RollRows ev={ev} t={t} tl={tl} resolved={resolved} />
       {resolved && <RollModifiers game={game} mods={ev.modifiers} />}
       <RollOutcome ev={ev} sumOn={resolved} resultOn={showResult} />
+      {ev.chances?.length > 0 && (
+        <div className="dr-chances"><ChanceRows game={game} ev={ev} t={t} after={tl.result} compact /></div>
+      )}
     </div>
   );
 }
@@ -263,9 +316,10 @@ const Num = DieNumber;
 /** `dock` : bord où ranger le jet d'attaque (« top », ou « bottom » quand le duel se joue en haut de l'écran). */
 export function DicePanel({ game, dock = 'top' }) {
   const ev = game.lastEvent;
-  if (!ev || !['attack', 'heal', 'run', 'skill', 'dodge'].includes(ev.type)) return null;
+  if (!ev || (!['attack', 'heal', 'run', 'skill', 'dodge'].includes(ev.type) && !ev.chances?.length)) return null;
   if (ev.type === 'attack') return <AttackRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.type === 'dodge') return <DodgeRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
+  if (ev.chances?.length && !(ev.type === 'skill' && ev.precision != null)) return <ChanceRoll key={game.log.length} game={game} ev={ev} />;
   const who = getHero(game, ev.heroId);
   const target = ev.targetId && getHero(game, ev.targetId);
   if (ev.type === 'skill' && ev.precision == null) return null;

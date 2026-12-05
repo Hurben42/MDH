@@ -161,7 +161,10 @@ export const SKILL_DEFS = {
 
   // ---------------------------------------------------------------- Elfes
   'Malfuri|Don de mère nature': { passive: 'donMereNature', note: '+1 PV à la fin de chacune de ses activations.' },
-  'Malfuri|Métamorphose': { target: 'self', self: [M('ATTACKER_ATT', -1)], note: 'Jusqu\'à la fin du tour, ses attaquants lancent 1 dé d\'ATT de moins.' },
+  'Malfuri|Métamorphose': {
+    target: 'self', self: [{ heal: 2 }, M('ATT', 2), M('DMG_EACH', 1)],
+    note: 'Forme d\'ours : +2 PV, puis jusqu\'à la fin du tour +2 dés d\'ATT et +1 DEG sur chaque dé réussi (toutes ses attaques).',
+  },
   'Malfuri|Enraciner': { target: 'enemy', range: 'MOUV', effects: [{ cond: 'Immobilisation' }] },
   'Malfuri|Griffure infectée': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
   'Malfuri|Rugissement': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, MOUV(-2)] },

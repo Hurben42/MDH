@@ -3,7 +3,7 @@
  * Purement présentatifs : ils lisent l'état du moteur et remontent des intentions.
  */
 import { useState } from 'react';
-import { roleIcon, TEAM_LABEL } from '../ui/constants';
+import { CONDITION_STYLE, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import { factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
@@ -12,9 +12,20 @@ import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE } from '../
 import GameIcon, { LockIcon } from './GameIcon';
 import InitiativeModal from './InitiativeModal';
 
-/** Texte des cartes : **gras** → <b>. */
+/** Racines des mots qui désignent un état (poison, empoisonnement, empoisonné…) → l'état, pour sa couleur de badge. */
+const CONDITION_WORDS = [
+  [/poison/i, 'Poison'], [/immobilis/i, 'Immobilisation'], [/saign/i, 'Saignement'],
+  [/[ée]puis/i, 'Epuisement'], [/aveugl/i, 'Aveuglement'], [/br[ûu]l/i, 'Brûlure'],
+];
+const conditionOf = (word) => CONDITION_WORDS.find(([re]) => re.test(word))?.[1];
+
+/** Texte des cartes : **gras** → <b> ; un état en gras prend la couleur de son badge (empoisonnement en vert…). */
 export const RichText = ({ text }) => (
-  <>{text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}</>
+  <>{text.split(/\*\*(.+?)\*\*/g).map((part, i) => {
+    if (!(i % 2)) return part;
+    const cond = conditionOf(part);
+    return <b key={i} className={cond ? 'cond-word' : undefined} style={cond ? { color: CONDITION_STYLE[cond].color } : undefined}>{part}</b>;
+  })}</>
 );
 
 export function Portrait({ hero, size = 44, onClick, title }) {

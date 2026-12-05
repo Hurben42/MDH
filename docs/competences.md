@@ -10,7 +10,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Gribouillage | Passif | Lorsqu'un alié est à distance, vous gagnez +1 DEG sur un dé réussi d'attaque à distance uniquement. | ✦ Passive automatique | +1 DMG (une fois) à distance si un allié est dans sa portée DIST. |
+| Gribouillage | Passif | Lorsqu'un allié est à distance, vos sorts de dégâts infligent +1 DMG à chaque ennemi touché. | ✦ Passive automatique | +1 DMG à chaque ennemi touché par ses sorts de dégâts, si un allié est dans sa portée DIST. |
 | Pluie contagieuse | 4 PE | Vous incantez ce sort qui provoque -2 MOUV et la condition empoisonnement à tous les héros se trouvant autour de vous sur 2 pouces. | sur soi · zone : 2 case(s) autour du lanceur, tous (alliés compris) → -2 MOUV, Poison | « Tous les héros » autour de vous : alliés compris. |
 | Piqure | Passif | Lorsqu'un ennemi blesse par un coup critique n'importe quel héros de votre équipe dans la limite de votre capacité de distance, vous lui infligez l'une des conditions suivantes au choix: aveuglement / empoisonnement / immobilisation. | ✦ Passive automatique | Choix automatique : Aveuglement si l'attaquant tirait à distance, sinon Immobilisation. 1 fois par tour. |
 | Chemin de croix | 3 PE | Vous doublez votre capacité de MOUV et vous augmentez votre capacité de sortilège de +1D SORT durant ce tour de jeu. | sur soi · lanceur : x2 MOUV, +1 SORT | MOUV doublé (+MOUV de base) et +1D SORT jusqu'à la fin du tour. |
@@ -20,7 +20,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Oeil du faucon | 2 PE | Vous augmenter votre capacité d'attaque à distance de +2 DIST. | sur soi · lanceur : +2 DIST |  |
+| Oeil du faucon | 2 PE | Vous augmentez votre capacité d'attaque à distance de +2 TIR. | sur soi · lanceur : +2 TIR | +2 dés de tir. |
 | Griffes acérées | 3 PE | Cela augmente votre distance de 2 pouces et vos dégâts de +2 DMG sur un dé réussi uniquement lors d'une attaque à distance. | sur soi · lanceur : +2 DIST, +2 DMG_ONCE (distance) |  |
 | Bec et ongle | Passif | Lorsqu'un ennemi se trouve à 2 pouces ou moins, votre faucon l'attaque avec 2D ATT sans esquive passive. | ✦ Passive automatique | Quand un ennemi termine un déplacement à 2 cases ou moins : 2D ATT sans jet de défense. 1 fois par tour. |
 | Migration | 2 PE | Vous augmenter votre capacité de déplacement de +2 MOUV. | sur soi · lanceur : +2 MOUV |  |
@@ -116,7 +116,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Rayon brûlant | 2 PE | Aura de 2 pouces : -1 PV à chaque ennemi dans la zone. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -1 PV |  |
 | Totem ancestral | Passif | Sort d'un combat automatiquement après l'attaque ennemie. Recul jusqu'à 4 pouces. | ✦ Passive automatique | Après une attaque au CàC subie : se désengage et recule automatiquement (≤ 4). 1 fois par tour. |
-| Afflux de mana | Passif | Gagnez +2 DMG sur un dé réussi d'attaque à distance. | ✦ Passive automatique | +2 DMG (une fois) sur ses attaques à distance. |
+| Afflux de mana | Passif | Vos sorts de dégâts infligent +2 DMG à chaque ennemi touché. | ✦ Passive automatique | +2 DMG à chaque ennemi touché par ses sorts de dégâts. |
 
 ### Bawal (Guerrier)
 
@@ -164,7 +164,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Don de mère nature | Passif | À la fin de chaque activation, vous régénérez de +1 PV. | ✦ Passive automatique | +1 PV à la fin de chacune de ses activations. |
-| Métamorphose | 4 PE | Forme d'ours : l'attaquant perd -1D ATT et -1D SORT durant le tour. | sur soi · lanceur : -1 ATTACKER_ATT | Jusqu'à la fin du tour, ses attaquants lancent 1 dé d'ATT de moins. |
+| Métamorphose | 3 PE | Forme d'ours : vous régénérez +2 PV, gagnez +2D ATT et +1 DEG sur chaque dé réussi durant le tour. | sur soi · lanceur : +2 PV, +2 ATT, +1 DMG_EACH | Forme d'ours : +2 PV, puis jusqu'à la fin du tour +2 dés d'ATT et +1 DEG sur chaque dé réussi (toutes ses attaques). |
 | Enraciner | 1 PE | Cible à distance de MOUV : condition immobilisation. | un ennemi · portée = MOUV → Immobilisation |  |
 | Griffure infectée | 3 PE | Attaque au CàC : inflige -1 PV et la condition saignement. | un ennemi · allonge CàC → -1 PV, Saignement |  |
 | Rugissement | 5 PE | Autour de vous : inflige -2 PV et -2 MOUV à tous les ennemis à portée de CàC. | sur soi · zone : allonge autour du lanceur, ennemis → -2 PV, -2 MOUV |  |

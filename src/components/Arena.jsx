@@ -5,10 +5,11 @@ import {
 } from './Hud';
 import { CombatLog, JournalModal } from './Journal';
 import { DicePanel } from './DicePanel';
-import { diceRevealMs } from '../ui/dice';
+import { chanceVerdictMs, diceRevealMs } from '../ui/dice';
 import { FX, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
 import { FX_DELAY_MS, FX_MAX_CELLS, skillFx } from '../ui/skillFx';
 import { heldView } from '../ui/heldView';
+import { rangesFrom } from '../ui/rangePreview';
 import { arenaTheme } from '../ui/arenaThemes';
 import { arenaById, pickArena } from '../engine/maps';
 import { awakenOptions, skillRank } from '../engine/ranks';
@@ -17,7 +18,7 @@ import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import { actionIconUrl, iconUrl, skillIconUrl, slug } from './sprites';
-import { ACTION_CATEGORY, skillCategory } from '../ui/heroUi';
+import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
@@ -93,11 +94,11 @@ function buildSlots(game, hero, options, mode) {
       enabled: options.disengage,
     },
   ];
-  slots.forEach((s) => { s.category = ACTION_CATEGORY[s.id]; s.iconUrl = actionIconUrl(s.magic ? 'magic' : s.id); });
+  slots.forEach((s) => { s.category = ACTION_CATEGORY[s.magic ? 'magic' : s.id]; s.iconUrl = actionIconUrl(s.magic ? 'magic' : s.id); });
   if (hero.heal) {
     slots.push({
       id: 'heal', icon: '🌿', name: 'Soin', cost: 'Gratuit', dice: hero.heal.dice,
-      desc: `${hero.heal.dice} dés, ${hero.heal.threshold}+ pour soigner. Une fois par tour **pour toute l'équipe**.`,
+      desc: `${hero.heal.dice} dés, ${hero.heal.threshold}+ pour soigner **+1 PV** (le soigné confirme sur 4+) ; un **6** rend **+2 PV** d'office. Une fois par tour **pour toute l'équipe**.`,
       enabled: options.heal, selected: mode?.kind === 'heal', category: 'support', iconUrl: actionIconUrl('heal'),
     });
   }
@@ -159,11 +160,13 @@ function visualsFrom(next, t0) {
   const perHero = {}, awakenShown = new Set();
   // Après un jet d'attaque, les dégâts n'apparaissent sur le plateau qu'une fois les dés posés.
   const delay = diceRevealMs(next.lastEvent);
+  // Après un jet de chance (Venin…), ses effets (condition, texte) attendent le verdict du dé dans le panneau.
+  let chanceWait = 0;
   const float = (heroId, text, color, big = false) => {
     const h = getHero(next, heroId);
     if (!h) return;
     const n = (perHero[heroId] = (perHero[heroId] ?? 0) + 1) - 1;
-    floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start: t0 + delay + n * 230 });
+    floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start: t0 + delay + chanceWait + n * 230 });
   };
   // Animations des héros : le coup porte (`impactAt`) quand les dés sont posés, et après un éventuel bond.
   let impactAt = t0 + delay, attacks = 0, lastAttack = null;
@@ -222,6 +225,7 @@ function visualsFrom(next, t0) {
         if (impactAt > t0) holds.push({ heroId: ev.heroId, alive: true, until: impactAt + 140 });
         break;
       case 'text': float(ev.heroId, ev.text, '#e5e7eb'); break;
+      case 'chance': chanceWait = Math.max(chanceWait, chanceVerdictMs(next.lastEvent, ev.index) - delay); break;
       case 'skill': {
         float(ev.heroId, ev.name, '#ffd54a'); pose(ev.heroId, 'cast', t0);
         // Compétence sans zone dotée d'un effet : il se joue sous la cible (sous le lanceur s'il se vise lui-même),
@@ -322,6 +326,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [journalOpen, setJournalOpen] = useState(false);
   const [previewSlot, setPreviewSlot] = useState(null);
   const [xrayOn, setXrayOn] = useState(false); // vue dégagée permanente (bouton)
+  const [rangesOn, setRangesOn] = useState(true); // aperçu des portées depuis la case survolée (bouton)
   const [boardTurn, setBoardTurn] = useState(0); // angle de vue du plateau : 0 (de face) ou 180 (vue opposée)
   const [turning, setTurning] = useState(false); // courte transition du plateau quand on le tourne
   const turnBoard = () => {
@@ -417,12 +422,12 @@ export default function Arena({ teamA, teamB, onExit }) {
     const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
     const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
     const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, active, mode.index, mode.targetId) : [];
-    const traps = game.traps.map((t) => ({ cells: t.cells, team: t.team }));
+    const traps = game.traps.map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects }));
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
     if (game.phase !== 'BATTLE' || !active) return { traps };
     const hoveredTarget = hovered && hovered.team !== active.team ? hovered : null;
     if (mode?.kind === 'heal') {
-      return { traps, range: actionRangeCells(game, 'heal'), heal: new Set(healTargets(game).map((h) => h.id)) };
+      return { traps, tone: rgbOf(GROUND_COLOR.support), range: actionRangeCells(game, 'heal'), heal: new Set(healTargets(game).map((h) => h.id)) };
     }
     if (mode?.kind === 'melee' || mode?.kind === 'ranged') {
       const list = mode.kind === 'melee' ? melee : ranged;
@@ -430,6 +435,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       return {
         traps,
         range: actionRangeCells(game, mode.kind),
+        // Portée d'une attaque en rouge, d'une attaque magique en violet.
+        tone: rgbOf(mode.kind === 'ranged' && castsMagic(active) ? GROUND_COLOR.magic : GROUND_COLOR.attack),
         targets: new Set(list.map((h) => h.id)),
         los: mode.kind === 'ranged' && inList ? { from: active, to: hoveredTarget } : null,
       };
@@ -453,7 +460,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       const enemyTargets = skillHeroTargets.filter((id) => getHero(game, id).team !== active.team);
       const allyTargets = skillHeroTargets.filter((id) => getHero(game, id).team === active.team);
       return {
-        traps, range, area, areaTrap: !!skill.trap,
+        traps, range, area, areaTrap: !!skill.trap, tone: rgbOf(skillGroundColor(skill)),
         targets: new Set(enemyTargets), heal: new Set(allyTargets),
         cellTargets: skillCellTargets,
       };
@@ -461,8 +468,12 @@ export default function Arena({ teamA, teamB, onExit }) {
     const move = moveOptions(game);
     const path = hover && move.has(`${hover.x},${hover.y}`) ? movePath(game, hover.x, hover.y, trailCells) : [];
     const rangedOnly = hoveredTarget && !melee.some((t) => t.id === hoveredTarget.id) && ranged.some((t) => t.id === hoveredTarget.id);
+    // Portées (tir, sort, compétences) depuis la case de déplacement survolée, ou depuis le héros.
+    const from = path.length ? path.at(-1) : active;
+    const reach = rangesOn ? rangesFrom(game, active, from) : null;
     return {
       traps,
+      rings: reach?.rings ?? [], ringTargets: reach?.targets, ringFrom: path.length ? from : null,
       move: new Set(move.keys()), path,
       targets: new Set([...melee, ...ranged].map((h) => h.id)),
       los: rangedOnly ? { from: active, to: hoveredTarget } : null,
@@ -661,6 +672,8 @@ export default function Arena({ teamA, teamB, onExit }) {
         title={`Chrono de ${TURN_SECONDS} s par activation`}><GameIcon name="ui/chrono" size={16} fallback="⏱" /> {timerOn ? `${TURN_SECONDS} s` : 'off'}</button>
       <button type="button" className={`tool ${xrayOn ? 'on' : ''}`} onClick={() => setXrayOn((v) => !v)} aria-pressed={xrayOn}
         title="Vue dégagée : décors et héros en silhouettes transparentes (ou maintenir Maj)">◎ Vue dégagée</button>
+      <button type="button" className={`tool ${rangesOn ? 'on' : ''}`} onClick={() => setRangesOn((v) => !v)} aria-pressed={rangesOn}
+        title="Portées : contours du tir, du sort et des compétences depuis la case survolée">◌ Portées</button>
       <button type="button" className={`tool ${boardTurn ? 'on' : ''}`} onClick={turnBoard} aria-pressed={!!boardTurn}
         title="Tourner le plateau : vue depuis le coin opposé (touche R)">⟲ {boardTurn ? 'Vue opposée' : 'Tourner'}</button>
       <button type="button" className="tool" onClick={() => setZoom(1)} title="Molette : zoom · glisser : déplacer la vue">
@@ -705,7 +718,16 @@ export default function Arena({ teamA, teamB, onExit }) {
       <AttackPreview preview={preview} target={hovered} />
 
       <DicePanel game={game} dock={diceDock(game, boardView)} />
-      {hint && <div className="hud-hint">{hint}</div>}
+      {hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
+        <div className="hud-hint range-legend">
+          <span>{highlights.ringFrom ? 'Portées depuis cette case' : 'Portées'} :</span>
+          {highlights.rings.map((r) => (
+            <span key={r.radius} className="rl-item" style={{ '--rl': r.color }}>
+              <i aria-hidden />{r.labels.join(' · ')} <b>{r.radius}</b>
+            </span>
+          ))}
+        </div>
+      )}
       {error && <div className="hud-toast">{error}</div>}
 
       <div className="hud-bottom">

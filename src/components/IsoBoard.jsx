@@ -9,6 +9,7 @@ import PLATEAUX from '../data/plateaux.json';
 const NO_PLAN = { anims: {} };
 import { heroPose, koShowing, movePose } from '../ui/heroAnim';
 import { FX_STYLE, fxFrame } from '../ui/skillFx';
+import { loopFrame, zoneBox, zoneLoop } from '../ui/zoneLoops';
 import { arenaTheme, tileAnimProgress, mistAt } from '../ui/arenaThemes';
 import { awakenOptions } from '../engine/ranks';
 
@@ -20,12 +21,64 @@ import { awakenOptions } from '../engine/ranks';
  *
  * highlights = {
  *   move: Set<"x,y">, path: [{x,y}], zone: [{x,y}], zoneTeam,
- *   range: [{x,y,los}], targets: Set<heroId>, heal: Set<heroId>, los: {from,to}|null,
+ *   range: [{x,y,los}], tone: « r, g, b » couleur de l'action (portée, zone ; bleu par défaut), targets: Set<heroId>, heal: Set<heroId>, los: {from,to}|null,
+ *   rings: [{cells, color}] (contours de portée, voir ui/rangePreview.js), ringTargets: Map<heroId, color>,
  * }
  * anim = { heroId, path: [{x,y}] (départ inclus), start, kind }
  * heroFx = [{ heroId, kind, start, dx, dy }] : attaque, coup reçu, esquive, K.O.… (voir ui/heroAnim.js)
  * floaters = [{ id, x, y, text, color, start, big? }]
  */
+
+/**
+ * Animation de secours d'un piège tant que sa bande manque : petites flammes vacillantes (feu) ou flaque verte et
+ * bulles qui montent et éclatent (traquenard), case par case.
+ */
+function drawTrapFallback(ctx, loop, cells, toScreen, tw, th, now, seed) {
+  ctx.save();
+  for (const cell of cells) {
+    const { px, py } = toScreen(cell.x, cell.y);
+    const cy = py + th / 2;
+    const k = hash(cell.x, cell.y, seed);
+    if (loop === 'piege-feu') {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255, 110, 20, 0.22)';
+      ctx.beginPath(); ctx.ellipse(px, cy, tw * 0.36, th * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      // 5 petites flammes par case, disposées comme le 5 d'un dé (4 coins du losange + le centre), un peu décalées
+      // au hasard ; dessinées de l'arrière vers l'avant pour bien se recouvrir.
+      const flames = [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]].map(([a, b], i) => {
+        const u = a * 0.27 + (hash(cell.x, cell.y, i) - 0.5) * 0.12;
+        const v = b * 0.27 + (hash(cell.x, cell.y, i + 9) - 0.5) * 0.12;
+        return { i, fx: px + ((u - v) * tw) / 2, fy: cy + ((u + v) * th) / 2 };
+      }).sort((a, b) => a.fy - b.fy);
+      for (const { i, fx, fy } of flames) {
+        const flick = Math.sin(now / 110 + (k + i) * 7) * 0.5 + 0.5;
+        const h = th * (0.16 + 0.16 * flick), w = tw * 0.035;
+        const lean = Math.sin(now / 230 + i + k * 5) * w * 0.6;
+        for (const [scale, color] of [[1, '#e2461b'], [0.6, '#ff9f1c'], [0.3, '#ffe066']]) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(fx - w * scale, fy);
+          ctx.lineTo(fx + lean * scale, fy - h * scale);
+          ctx.lineTo(fx + w * scale, fy);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+    } else {
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.32)';
+      ctx.beginPath(); ctx.ellipse(px + (k - 0.5) * tw * 0.1, cy, tw * 0.3, th * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 2; i++) {
+        const u = ((now / 1300) + k + i * 0.5) % 1;
+        const bx = px + (hash(cell.x, cell.y, i + 5) - 0.5) * tw * 0.4;
+        const by = cy - u * th * 0.5;
+        const r = th * 0.07 * (u < 0.85 ? 0.6 + u : (1 - u) * 8);
+        ctx.fillStyle = `rgba(190, 242, 100, ${0.85 * (1 - u * 0.6)})`;
+        ctx.beginPath(); ctx.arc(bx, by, Math.max(0.5, r), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
 
 /** Part de la largeur de la zone que couvre un effet au sol à son apogée. */
 const FX_COVER = 1.1;
@@ -35,10 +88,10 @@ const C = {
   grass: ['#86b35a', '#7daa52'], dirt: ['#c3a06c', '#b8955f'],
   edgeTop: '#5d7f3a', soilL: '#7a5a36', soilR: '#5e4429', soilDark: '#3f2d1b',
   grid: 'rgba(30, 45, 15, 0.28)',
-  move: 'rgba(80, 200, 90, 0.55)', path: 'rgba(170, 255, 150, 0.85)',
+  move: 'rgba(250, 204, 21, 0.42)', path: 'rgba(255, 236, 120, 0.85)',
   range: 'rgba(70, 130, 230, 0.5)', rangeNoLos: 'rgba(70, 130, 230, 0.18)',
   zoneA: 'rgba(59, 130, 246, 0.6)', zoneB: 'rgba(239, 68, 68, 0.6)',
-  target: 'rgba(235, 60, 60, 0.7)', heal: 'rgba(45, 212, 191, 0.65)',
+  target: 'rgba(235, 60, 60, 0.7)', heal: 'rgba(34, 197, 94, 0.7)',
   area: 'rgba(255, 150, 40, 0.65)', trapPreview: 'rgba(251, 146, 60, 0.45)',
   teamA: '#3b82f6', teamB: '#ef4444', gold: '#ffd54a',
 };
@@ -272,7 +325,7 @@ export default function IsoBoard({
 
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
-      area = [], areaTrap = false, traps = [], cellTargets = [],
+      area = [], areaTrap = false, traps = [], cellTargets = [], rings = [], ringTargets, tone,
     } = highlights;
     const areaSet = new Set(area.map((c) => `${c.x},${c.y}`));
     const cellTargetSet = new Set(cellTargets.map((c) => `${c.x},${c.y}`));
@@ -414,9 +467,10 @@ export default function IsoBoard({
       let overlay = null;
       if (zoneSet.has(k)) overlay = zoneTeam === 'B' ? C.zoneB : C.zoneA;
       const rc = rangeMap.get(k);
-      if (rc) overlay = rc.los ? C.range : C.rangeNoLos;
-      if (cellTargetSet.has(k)) overlay = C.range;
-      if (areaSet.has(k)) overlay = areaTrap ? C.trapPreview : C.area;
+      // Couleur de l'action (`tone`, « r, g, b ») : attaque rouge, magie violette, soin vert, état de la compétence…
+      if (rc) overlay = tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
+      if (cellTargetSet.has(k)) overlay = tone ? `rgba(${tone}, 0.5)` : C.range;
+      if (areaSet.has(k)) overlay = tone ? `rgba(${tone}, ${areaTrap ? 0.5 : 0.68})` : areaTrap ? C.trapPreview : C.area;
       if (move.has(k)) overlay = pathSet.has(k) ? C.path : C.move;
       const h = heroCell.get(k);
       if (h && heal.has(h.id)) overlay = C.heal;
@@ -449,6 +503,71 @@ export default function IsoBoard({
       ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
     }
 
+    // Pièges posés : leur animation en boucle sur toute la zone, tant qu'ils sont actifs (bande de la planche des
+    // boucles, src/ui/zoneLoops.js ; sinon flammes ou bulles dessinées à la main).
+    for (const trap of traps) {
+      if (!trap.cells?.length) continue;
+      const loop = zoneLoop(trap);
+      const seed = hash(trap.cells[0].x, trap.cells[0].y, 3) * 10;
+      const sprite = fxSprite(loop, onSpriteReady);
+      if (sprite) {
+        const box = zoneBox(trap.cells);
+        const c = toScreen(box.cx, box.cy);
+        const cy = c.py + th / 2;
+        const scale = (((box.nx + box.ny) / 2) * (tw / 2)) / sprite.rx;
+        const { frame, next, mix } = calm ? { frame: 0, next: 0, mix: 0 } : loopFrame(sprite.frames, now, seed);
+        const blit = (f, alpha) => {
+          if (alpha <= 0) return;
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(sprite.img, f * sprite.w, 0, sprite.w, sprite.h,
+            c.px - sprite.ax * scale, cy - sprite.ay * scale, sprite.w * scale, sprite.h * scale);
+        };
+        ctx.save();
+        blit(frame, 1 - mix * 0.5);
+        blit(next, mix);
+        ctx.restore();
+      } else {
+        drawTrapFallback(ctx, loop, trap.cells, toScreen, tw, th, calm ? 0 : now, seed);
+      }
+    }
+
+    // Aperçu des portées : contour de chaque portée (bords entre une case dedans et une case dehors),
+    // et les ennemis atteignables cerclés de la couleur de leur portée. Les coins se calculent en coordonnées
+    // de plateau (toScreen est linéaire), ce qui marche aussi en vue opposée.
+    if (rings.length) {
+      const corner = (x, y) => { const p = toScreen(x, y); return [p.px, p.py + th / 2]; };
+      const edges = [[1, 0, 0.5, -0.5, 0.5, 0.5], [-1, 0, -0.5, -0.5, -0.5, 0.5], [0, 1, -0.5, 0.5, 0.5, 0.5], [0, -1, -0.5, -0.5, 0.5, -0.5]];
+      ctx.save();
+      ctx.lineCap = 'round';
+      rings.forEach((ring, i) => {
+        const inside = new Set(ring.cells.map((c) => `${c.x},${c.y}`));
+        // Contours emboîtés de même tracé : un léger retrait vers l'intérieur les garde lisibles.
+        const inset = 0.06 * i;
+        ctx.beginPath();
+        for (const c of ring.cells) {
+          for (const [dx, dy, ax, ay, bx, by] of edges) {
+            if (inside.has(`${c.x + dx},${c.y + dy}`)) continue;
+            const sx = dx !== 0 ? -dx * inset : 0, sy = dy !== 0 ? -dy * inset : 0;
+            ctx.moveTo(...corner(c.x + ax + sx, c.y + ay + sy));
+            ctx.lineTo(...corner(c.x + bx + sx, c.y + by + sy));
+          }
+        }
+        ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = ring.color; ctx.stroke();
+      });
+      if (ringTargets) {
+        for (const [id, color] of ringTargets) {
+          const t = living.find((h) => h.id === id);
+          if (!t) continue;
+          const { px, py } = toScreen(t.x, t.y);
+          diamond(px, py, 0, 3);
+          ctx.setLineDash([5, 3]); ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+      ctx.restore();
+    }
+
     // Éclair des zones qui viennent d'être lancées.
     for (const f of flashes) {
       const t = (now - f.start) / 900;
@@ -461,6 +580,29 @@ export default function IsoBoard({
       }
     }
     drawFx(false);
+
+    // Chemin de déplacement : un chevron par case, pointé vers la case suivante (dessiné à plat sur le sol, en
+    // coordonnées de plateau, donc juste aussi en vue opposée). La dernière case porte le nombre de cases.
+    if (path.length > 1) {
+      const at = (x, y) => { const p = toScreen(x, y); return [p.px, p.py + th / 2]; };
+      ctx.save();
+      ctx.lineJoin = 'round';
+      for (let i = 0; i < path.length - 1; i++) {
+        const a = path[i], b = path[i + 1];
+        const dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y);
+        const px = -dy, py = dx; // perpendiculaire, dans le plan du sol
+        const pt = (f, g) => at(a.x + dx * f + px * g, a.y + dy * f + py * g);
+        ctx.beginPath();
+        ctx.moveTo(...pt(0.3, 0));
+        ctx.lineTo(...pt(-0.08, 0.26));
+        ctx.lineTo(...pt(0.02, 0));
+        ctx.lineTo(...pt(-0.08, -0.26));
+        ctx.closePath();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255, 248, 205, 0.95)'; ctx.stroke();
+        ctx.fillStyle = '#a16207'; ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // Case survolée + coût en cases du chemin.
     if (hover && !obstacleSet.has(`${hover.x},${hover.y}`)) {

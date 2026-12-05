@@ -4,7 +4,7 @@
  * travaillent sur la copie de travail créée par applyAction.
  */
 import { key, distance, reachableCells, DIRS, inBounds } from './grid.js';
-import { XP_TIERS, MASTERY_TIER, tierMaxRank, RANK_LABEL } from './ranks.js';
+import { XP_TIERS, MASTERY_TIER, tierMaxRank, RANK_LABEL, pointUsable } from './ranks.js';
 
 export const TEAM_PE = 10;
 export const OTHER = { A: 'B', B: 'A' };
@@ -116,15 +116,19 @@ export function grantXp(s, h, amount, { orb = true } = {}) {
 /** Palier d'XP atteint : point d'éveil (si une compétence reste à éveiller) ; Maîtrise au dernier palier. */
 function reachTier(s, h, tier) {
   const max = tierMaxRank(tier);
-  if (h.unlocked && h.competences.some((_, i) => !h.unlocked.includes(i))) {
+  // Pas de point si aucune compétence verrouillée n'est à sa portée (un héros sans rang II, au palier de 3 XP).
+  if (h.unlocked && pointUsable(h, max)) {
     h.awaken = [...(h.awaken ?? []), max];
     log(s, `${h.nom} atteint ${tier} XP : point d'éveil (rang ${max === 3 ? 'II ou III' : RANK_LABEL[1]}).`, 'awaken', { heroId: h.id, action: 'awaken' });
+    emit(s, { type: 'awaken', heroId: h.id, text: 'Éveil !' });
+  } else if (h.unlocked && h.competences.some((_, i) => !h.unlocked.includes(i))) {
+    log(s, `${h.nom} atteint ${tier} XP : aucune compétence de rang ${RANK_LABEL[max - 1]} à éveiller (prochain point au palier de 6 XP).`, 'awaken', { heroId: h.id, action: 'awaken' });
   }
-  emit(s, { type: 'awaken', heroId: h.id, text: 'Éveil !' });
   if (tier === MASTERY_TIER && !h.mastery) {
     h.mastery = true;
     h.stats.PV += 1;
     log(s, `${h.nom} atteint la Maîtrise : +1 PV max.`, 'awaken', { heroId: h.id, action: 'awaken' });
+    emit(s, { type: 'awaken', heroId: h.id, text: 'Maîtrise !' });
     healHero(s, h, 2);
   }
 }

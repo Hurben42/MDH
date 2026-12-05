@@ -298,7 +298,8 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null }) {
               </ul>
             </>
           )}
-          {!preview && hero.awaken?.length > 0 && (
+          {/* Seulement si un point peut vraiment éveiller une compétence verrouillée. */}
+          {!preview && hero.awaken?.length > 0 && awakenOptions(hero).length > 0 && (
             <div className="awaken-banner">
               <b>Éveil disponible</b>
               <span>{hero.awaken.length} point{hero.awaken.length > 1 ? 's' : ''} : rang {Math.max(...hero.awaken) === 3 ? 'II ou III' : 'II'} — choisissez une compétence verrouillée.</span>

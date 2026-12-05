@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { ORB_SHOP, orbOffers, teamHeroes } from '../engine/game';
 import { TEAM_LABEL } from '../ui/constants';
-import { nextTier } from '../engine/ranks';
+import { nextTier, pointUsable, tierMaxRank } from '../engine/ranks';
 import { roleIcon } from '../ui/constants';
 import { factionBgUrl, heroImageUrl } from './sprites';
 import GameIcon from './GameIcon';
@@ -128,7 +128,8 @@ function ConfirmDeal({ game, team, offerKey, orbs, onCancel, onConfirm }) {
 function XpHeroCard({ hero, on, onPick }) {
   const art = heroImageUrl(hero), bg = factionBgUrl(hero);
   const next = nextTier(hero.xp);
-  const tier = next != null && hero.xp + 1 >= next;
+  // Le palier ne donne un point que si une compétence verrouillée est à sa portée (pas de rang II : rien à 3 XP).
+  const tier = next != null && hero.xp + 1 >= next && pointUsable(hero, tierMaxRank(next));
   return (
     <button type="button" role="radio" aria-checked={on} onClick={onPick}
       className={`os-hero team-${hero.team} ${on ? 'on' : ''} ${bg ? 'has-bg' : ''}`}

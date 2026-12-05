@@ -193,3 +193,9 @@
 .dg-verdict.ko { color: #fca5a5; }
 .dodge-block.compact .dg-verdict { font-size: 16px; }
 @keyframes dg-verdict { from { opacity: 0; transform: scale(2); } }
+
+/* Jets de chance après l'attaque (Venin…) : une ligne par jet sous le résultat. */
+.dice-panel.dice-roll:not(.small) .dr-chances { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.dr-chances .dodge-block.compact { margin-bottom: 0; animation: chance-in .3s ease-out; }
+@keyframes chance-in { from { opacity: 0; transform: translateY(6px); } }
+.dice-panel.dice-roll.chance-roll:not(.small) { display: flex; flex-direction: column; gap: 10px; }

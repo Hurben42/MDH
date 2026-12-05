@@ -637,8 +637,8 @@
         },
         {
           "nom": "Métamorphose",
-          "pe": "4 PE",
-          "description": "Forme d'ours : l'attaquant perd **-1D ATT** et **-1D SORT** durant le tour."
+          "pe": "3 PE",
+          "description": "Forme d'ours : vous régénérez **+2 PV**, gagnez **+2D ATT** et **+1 DEG** sur chaque dé réussi durant le tour."
         },
         {
           "nom": "Enraciner",

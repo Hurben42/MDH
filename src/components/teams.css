@@ -281,7 +281,12 @@
 .sr-unlock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .sr-unlock small { font-size: 11px; font-style: italic; color: #cdbb98; }
 .awaken-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
-.btn.primary.awaken-btn { font-size: 13px; }
+/* Éveil = violet, comme les points d'éveil et l'XP. */
+.btn.primary.awaken-btn {
+  font-size: 13px; color: #f5edff; background: linear-gradient(#9b5cf6, #6d28b8); border-color: #c4a1ff;
+  box-shadow: 0 0 10px rgba(155, 92, 246, .45); text-shadow: 0 1px 2px rgba(30, 10, 60, .7);
+}
+.btn.primary.awaken-btn:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 0 14px rgba(196, 161, 255, .7); }
 .lock-ico { display: inline-block; flex: none; vertical-align: middle; }
 
 /* XP du héros sur sa carte d'équipe : gemme + valeur / palier, et fine jauge violette. */
@@ -441,3 +446,10 @@
   .tb-emblem { width: 34px; height: 34px; }
   .team-block .pe-pips { display: none; }
 }
+
+/* Journal dans la colonne droite : il ne dépasse jamais de la colonne (ni sur la barre d'actions, ni hors de l'écran,
+   ni sur le plateau) ; ouvert, il prend la hauteur qui reste sous le bloc J2 et défile. La colonne s'arrête au-dessus
+   de la barre d'actions. */
+.team-panel { bottom: 124px; }
+.team-panel.right .combat-log { flex: 0 1 auto; min-height: 0; width: 100%; align-self: stretch; overflow: hidden; }
+.team-panel.right .combat-log .log-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }

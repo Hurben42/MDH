@@ -20,8 +20,26 @@ export function diceTimeline(ev) {
   const defEnd = nD ? defLand(nD - 1) : atkEnd;
   const resolve = defEnd + T.resolve;
   const result = resolve + T.result;
-  return { atkLand, defStart, defLand, resolve, result, end: result + T.hold };
+  const end = Math.max(result + T.hold, chanceTimeline(ev, result).end);
+  return { atkLand, defStart, defLand, resolve, result, end };
 }
+
+/**
+ * Jets de chance joints à un évènement (Venin, Regard sournois…, voir chanceRoll du moteur) : chacun apparaît après
+ * le résultat de l'attaque (`after`, 0 sans attaque) ou après le verdict du précédent ; son dé 3D se pose, puis le
+ * verdict. `start(i)` / `verdict(i)` en ms depuis l'apparition du panneau.
+ */
+export function chanceTimeline(ev, after = 0) {
+  const n = ev?.chances?.length ?? 0;
+  const gap = after > 0 ? CHANCE_GAP : 0;
+  const start = (i) => after + gap + i * (DODGE_TIMING.verdict + CHANCE_GAP);
+  const verdict = (i) => start(i) + DODGE_TIMING.verdict;
+  return { start, verdict, end: n ? verdict(n - 1) + DODGE_TIMING.hold : after };
+}
+const CHANCE_GAP = 250;
+
+/** Moment (ms depuis l'apparition du panneau) où le verdict du jet de chance n°`i` de l'évènement s'affiche. */
+export const chanceVerdictMs = (ev, i) => chanceTimeline(ev, ev?.type === 'attack' ? diceTimeline(ev).result : 0).verdict(i);
 
 /** Délai avant d'afficher les dégâts d'un évènement sur le plateau (0 si ce n'est pas un jet d'attaque). */
 export const diceRevealMs = (ev) => (ev?.type === 'attack' ? diceTimeline(ev).result : ev?.type === 'dodge' ? DODGE_TIMING.verdict : 0);

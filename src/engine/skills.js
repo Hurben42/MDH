@@ -9,7 +9,7 @@ import {
   triggerPassive, damage, healHero, addCondition, addMod, push, slide, freeAdjacent, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp,
 } from './core.js';
-import { strike, spellBonus } from './combat.js';
+import { strike, spellBonus, chanceRoll } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 
@@ -343,8 +343,11 @@ export function afterMove(s, mover, path, rng) {
     }
     for (const [id, n, label] of [['regardSournois', 2, 'Regard sournois'], ['fuite', 3, 'Fuite']]) {
       if (mover.alive && d <= 2 && hasPassive(e, id) && triggerPassive(e, id)) {
-        const die = roll(6, rng);
-        if (die >= 4) {
+        const { die, success } = chanceRoll(s, e, {
+          passive: id, targetId: mover.id,
+          ok: { text: 'Recul !', detail: `${e.nom} s'éloigne de ${n} case(s)` }, ko: { text: 'Raté', detail: 'il fallait 4+' },
+        }, rng);
+        if (success) {
           breakEngagements(s, e);
           if (autoRetreat(s, e, n)) log(s, `${e.nom} : ${label} (${die}), s'éloigne de ${n} case(s).`);
         } else log(s, `${e.nom} : ${label} raté (${die}).`);

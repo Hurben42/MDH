@@ -12,6 +12,23 @@ import {
 import { passiveIndex } from './skillDefs.js';
 
 /**
+ * Jet de chance d'une passive (Venin, Regard sournois, Fuite…) : 1D6, réussi sur `need`+.
+ * Le jet est joint au dernier évènement (`s.lastEvent.chances`) pour que le panneau de dés l'anime après le jet
+ * d'attaque ou le déplacement qui l'a déclenché ; sans évènement en cours, il devient l'évènement (type 'chance').
+ * `ok` / `ko` : verdict affiché ({ text, detail }). Renvoie { die, success }.
+ */
+export function chanceRoll(s, h, { passive, need = 4, targetId = null, ok, ko }, rng) {
+  const die = roll(6, rng);
+  const success = die >= need;
+  const entry = { heroId: h.id, targetId, passive, die, need, success, ok, ko };
+  // Repère dans les évènements : ce qui suit (condition, recul…) n'apparaît qu'au verdict du dé.
+  emit(s, { type: 'chance', heroId: h.id, index: s.lastEvent?.chances?.length ?? 0 });
+  if (s.lastEvent) s.lastEvent = { ...s.lastEvent, chances: [...(s.lastEvent.chances ?? []), entry] };
+  else s.lastEvent = { type: 'chance', heroId: h.id, chances: [entry] };
+  return { die, success };
+}
+
+/**
  * Bonus propres aux sorts offensifs de `h` sur `t` (ennemi) : Afflux de mana +2, Gribouillage +1 si un allié est à
  * portée. `elite` : compter aussi le bonus d'élite aux sorts (SORT_ONCE) ; l'attaque magique ne le compte pas, elle
  * le reçoit déjà comme toute attaque (DMG_ONCE).
@@ -154,8 +171,11 @@ export function strike(s, h, t, opts, rng) {
   afterStrike(s, h, t, kind, result);
   // Venin (Malfuri) : après l'attaque, 1D6 ; sur 4+ la cible est empoisonnée.
   if (hasPassive(h, 'venin') && t.alive) {
-    const d = roll(6, rng);
-    if (d >= 4) {
+    const { die: d, success } = chanceRoll(s, h, {
+      passive: 'venin', targetId: t.id,
+      ok: { text: 'Empoisonné !', detail: `${t.nom} subit le poison` }, ko: { text: 'Raté', detail: 'il fallait 4+' },
+    }, rng);
+    if (success) {
       log(s, `Venin de ${h.nom} (${d}) : ${t.nom} est empoisonné.`, 'condition', { heroId: h.id, targetId: t.id, die: d });
       addCondition(s, t, 'Poison');
     } else log(s, `Venin de ${h.nom} (${d}) : ${t.nom} y échappe.`, 'info', { heroId: h.id, targetId: t.id, die: d });

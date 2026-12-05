@@ -25,7 +25,7 @@ import {
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
-import { initialUnlocked, skillRank, RANK_LABEL } from './ranks.js';
+import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd } from './skills.js';
 
 export {
@@ -687,6 +687,8 @@ function settleAwakenings(s) {
   if (!['BATTLE', 'CLEANUP'].includes(s.phase)) return;
   for (const h of s.heroes) {
     if (!h.alive || !h.unlocked) continue;
+    // Un point qui ne peut plus rien éveiller (plus de compétence verrouillée à sa portée) disparaît.
+    if (h.awaken?.length) h.awaken = h.awaken.filter((max) => pointUsable(h, max));
     for (let again = true; again && h.awaken?.length;) {
       again = false;
       const locked = h.competences.map((_, i) => i).filter((i) => !h.unlocked.includes(i));

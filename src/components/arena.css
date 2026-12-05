@@ -182,3 +182,9 @@
 .arena-board .iso-board canvas { transition: transform .16s ease-in, opacity .16s ease-in, filter .16s; }
 .arena-board.turning .iso-board canvas { transform: scaleX(.05); opacity: .35; filter: blur(2px); }
 @media (prefers-reduced-motion: reduce) { .arena-board .iso-board canvas { transition: none; } .arena-board.turning .iso-board canvas { transform: none; } }
+
+/* Légende de l'aperçu des portées (contours colorés sur le plateau). */
+.hud-hint.range-legend { display: flex; align-items: center; gap: 12px; }
+.range-legend .rl-item { display: inline-flex; align-items: center; gap: 5px; }
+.range-legend .rl-item i { width: 14px; height: 9px; border: 2px solid var(--rl); border-radius: 2px; transform: skewX(-30deg); }
+.range-legend .rl-item b { color: var(--rl); }

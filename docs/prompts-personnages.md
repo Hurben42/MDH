@@ -1518,3 +1518,93 @@ frame, no watermark.
 ```
 
 Noms conseillés pour le découpage : `sang ombre fumee peinture taillade malediction`.
+
+## 8. Boucles des pièges (zones qui restent sur le plateau)
+
+Les effets de la section 7 se jouent **une fois**, au moment où la compétence touche. Un piège, lui, reste posé
+jusqu'à ce qu'un ennemi y entre : il lui faut une animation **en boucle**, jouée sur toute sa zone tant qu'il est
+actif. Aujourd'hui, seuls les pièges restent sur le plateau ; toutes les autres compétences de zone se résolvent sur
+le coup et ont déjà leur effet de la section 7.
+
+| Boucle | Fichier | Compétences | Zone | Ce qu'on voit |
+| --- | --- | --- | --- | --- |
+| Piège de feu | `piege-feu` | Piège de feu (Trakna, Brakkar) | carré 2×2 | un tapis de braises et de petites flammes basses qui vacillent |
+| Traquenard | `piege-traquenard` | Traquenard (Faria) | carré 3×3 | des chausse-trapes de fer forgées par les nains, enduites d'un poison vert qui goutte et bouillonne (−3 MOUV et poison) |
+
+Principes, en plus de ceux de la section 7 :
+
+- **Boucle parfaite** : 4 images ; la 4ᵉ doit pouvoir enchaîner sur la 1ʳᵉ. Pas de départ ni de fin : toutes les
+  images sont au même niveau d'intensité, seules les formes bougent (flammes qui changent de forme, bulles qui
+  montent et éclatent, gouttes qui tombent).
+- **Emprise carrée** : la zone est un carré de cases, vu sur le plateau comme un **losange deux fois plus large que
+  haut** (et non une ellipse). L'effet remplit tout le losange, jusqu'aux pointes.
+- **Bas et discret** : un piège ne doit pas cacher les héros. Les flammes montent au plus à un quart de la largeur du
+  losange.
+- En jeu, la bande est étirée sur la zone (2×2 ou 3×3) et les images se fondent l'une dans l'autre ; les hachures de
+  la couleur de l'équipe restent dessous pour dire à qui est le piège.
+
+Tant qu'une boucle manque, le jeu dessine à la main une version de secours (petites flammes, flaque verte et bulles).
+
+### Intégrer la planche
+
+```bash
+python3 scripts/fx-sheet.py <planche> 4 piege-feu piege-traquenard
+```
+
+Le script écrit `src/assets/fx/piege-feu.png`, `src/assets/fx/piege-traquenard.png` et leur calage dans `fx.json`.
+Vérifier en jeu que le losange couvre bien la zone : sinon corriger `ax`, `ay` (centre du losange dans une image) et
+`rx` (demi-largeur du losange, pointe à pointe) dans `fx.json`, puis ajouter `"manual": true`. Une future compétence
+qui laisse une zone sur le plateau se relie à sa boucle dans `ZONE_LOOP` (`src/ui/zoneLoops.js`).
+
+### Planche des boucles de pièges
+
+```text
+Visual effects sprite sheet for a fantasy tactics video game: two looping ground traps, four animation frames each,
+8 images in total. Use the attached image only as a reference for the art style; do not draw that character or any
+character.
+
+Layout: a strict grid of 2 rows and 4 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, not a
+wide banner. Each row is one trap. In every row the four columns are four frames of a seamless loop that plays
+forever: frame 4 must lead smoothly back into frame 1. There is no start and no end: all four frames have the same
+size and the same intensity, only the shapes move a little from one frame to the next.
+
+Camera and ground: every trap is seen from the same 3/4 view from above as an isometric game board. The trap covers a
+square patch of flat ground, seen as a flat diamond (rhombus) about twice as wide as it is tall, with its four points
+left, right, top and bottom; never a circle, never seen from the top, never from the side. The effect fills the whole
+diamond up to its four points. In each cell the diamond is centred, and it is exactly at the same place and the same
+size in the four cells of a row, so that the frames line up when played one after the other. The diamond is about 80%
+of the width of its cell. The traps stay low: nothing rises higher than a quarter of the width of the diamond.
+
+ROW 1, fire trap: a carpet of glowing embers and low flames covering the diamond. Fire is bright yellow, orange and
+deep red; embers are dark red and orange; a few charcoal grey cinders.
+1) Low jagged flames spread evenly over the diamond, yellow at the base, orange and red at the tips, glowing orange
+   cracks in the ground between them.
+2) The same carpet, each flame leaning and changing shape slightly, a few sparks hopping up.
+3) The same carpet, other flames slightly taller, others slightly shorter, sparks a little higher.
+4) The same carpet, flames shifting back toward their shape in frame 1, sparks fading.
+
+ROW 2, dwarven ambush trap: a field of small forged iron caltrops (four-pointed spikes) and jagged iron spikes
+sticking out of the ground, coated with dripping toxic poison. Iron is dark steel grey with bronze rune marks; poison
+is acid green and yellow-green; its fumes are pale green.
+1) The caltrops and spikes scattered evenly over the whole diamond, small acid green puddles between them, two
+   bubbles swelling on the puddles.
+2) The same caltrops, green drops running down the spikes, one bubble bursting, a small pale green fume puff rising.
+3) The same caltrops, other bubbles swelling, the fume puff higher and smaller, a drop falling from a spike.
+4) The same caltrops, the puddles calm again, a new bubble starting, leading back into frame 1.
+
+Art style, for every cell: flat 2D vector illustration in a low-poly faceted style, every shape made of flat opaque
+facets with hard straight edges, 2 or 3 flat tones per material, no outlines. No gradients, no soft glow, no halo, no
+blur, no transparency, no haze: fire, smoke and fumes are drawn as solid opaque faceted shapes with sharp edges.
+Light from the upper left.
+
+Do not use any pink, magenta or purple color in the effects. No character, no creature, no weapon, no ground tiles, no
+floor texture, no scenery and no cast shadow: only the trap itself, floating on the background.
+
+Spacing: wide empty magenta gaps between the columns and between the rows; no trap touches or crosses into another
+cell, not even a spark, a drop or a puff of fume; nothing is cropped by the edges of the image.
+
+On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borders, no text, no labels, no numbers, no
+frame, no watermark.
+```
+
+Noms pour le découpage : `piege-feu piege-traquenard`.
