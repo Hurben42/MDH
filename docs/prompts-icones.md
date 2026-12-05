@@ -375,3 +375,178 @@ Découpe :
 ```bash
 python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/devian honur-1 honur-2 honur-3 honur-4 honur-5 virgil-1 virgil-2 virgil-3 virgil-4 virgil-5 frigg-1 frigg-2 frigg-3 frigg-4
 ```
+
+## Planche Statistiques (10 icônes — fiche héros en jeu)
+
+Petites icônes **sans fond** (symbole seul, comme les emblèmes de faction), pour la grille de statistiques
+de la fiche héros, des cartes d'équipe et du portrait : elles doivent se lire à **20 px**. Une couleur par statistique,
+pour les reconnaître d'un coup d'œil. Fond **vert chroma** : l'XP est violette et le magenta l'effacerait.
+
+| Fichier | Statistique | Symbole | Couleur |
+|---|---|---|---|
+| `pv` | Points de vie | cœur | rouge |
+| `armure` | Armure | plastron | acier |
+| `att` | Attaque (dés) | épée | rouge-orangé |
+| `def` | Défense (dés) | bouclier rond | bleu |
+| `mouv` | Mouvement | botte ailée | sarcelle |
+| `cac` | Allonge au corps à corps | lance + double flèche | bronze |
+| `dist` | Portée | arc et flèche | bois brun, empennage blanc |
+| `sort` | Puissance des sorts | orbe magique | cyan |
+| `pe` | Points d'énergie | éclair | jaune or |
+| `xp` | Expérience | gemme à facettes | violet |
+
+```text
+Icon sheet for a fantasy tactics video game: exactly ten small stat icons arranged in a grid of 5 columns and 2 rows,
+with very wide empty gaps, all the same size, each icon centered in its own cell, nothing touching or overlapping.
+Each icon is one single bold symbol, no background shape, no frame, no circle, no badge, no text, no letters, no numbers.
+Style: hand-painted game UI icon, chunky simplified shapes with large clean facets, 2 or 3 flat tones per material,
+a light upper-left facet and a darker lower-right facet, a thin dark brown outline around the whole symbol to stay readable
+on dark wood, small white highlight; vivid saturated colors; extremely simple silhouette, readable when shrunk to 20 pixels.
+
+Row 1, left to right:
+1) a plump red heart, glossy (health points)
+2) a steel-grey chest plate armor with a rivet on each shoulder (armor)
+3) a short broad sword pointing up, steel blade, red-orange hilt and guard (attack)
+4) a round blue shield with a steel rim and a central boss (defense)
+5) a teal leather boot with a small white wing on its heel (movement)
+
+Row 2, left to right:
+6) a short bronze spear lying diagonally with a double-headed arrow beside it (melee reach)
+7) a curved brown wooden bow with a nocked arrow with white feathers, aimed to the upper right (range)
+8) a glowing cyan magic orb with a few small sparkles around it (spell power)
+9) a thick golden yellow lightning bolt (energy points)
+10) a faceted violet gem shaped like a diamond with a white shine (experience)
+
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```
+
+Découpe (mode transparent, pas `--opaque`) :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/icons/stats pv armure att def mouv cac dist sort pe xp
+```
+
+## Planche Faces de dés (5 icônes — jets d'attaque et de défense)
+
+Les symboles des règles, affichés sur les faces des dés pendant l'animation de jet et dans le résultat.
+Même style que la planche Statistiques (symbole seul, fin contour sombre) pour rester cohérent.
+Fond **vert chroma** : aucune de ces icônes n'utilise de vert.
+
+| Fichier | Face | Symbole | Couleur |
+|---|---|---|---|
+| `hit-melee` | Touche au corps à corps (4-5) | deux épées croisées | acier, poignées rouges |
+| `hit-ranged` | Touche au tir (4-5) | flèche plantée dans une cible | rouge et blanc, flèche bois |
+| `crit` | Critique, imparable (6) | éclat en étoile avec une lame | or et orange vif |
+| `def` | Défense, parade (4-5) | bouclier rond | bleu et acier |
+| `def-crit` | Défense critique (6) | bouclier doré auréolé d'une étoile | or et bleu |
+
+```text
+Icon sheet for a fantasy tactics video game: exactly five small dice-face symbols arranged in a single row,
+with very wide empty gaps, all the same size, each icon centered in its own cell, nothing touching or overlapping.
+Each icon is one single bold symbol, no background shape, no frame, no circle, no badge, no text, no letters, no numbers.
+Style: hand-painted game UI icon, chunky simplified shapes with large clean facets, 2 or 3 flat tones per material,
+a light upper-left facet and a darker lower-right facet, a thin dark brown outline around the whole symbol to stay readable
+on an ivory die face, small white highlight; vivid saturated colors; extremely simple silhouette, readable when shrunk to 20 pixels.
+
+Left to right:
+1) two short steel swords crossed in an X, red leather grips, golden guards (melee hit)
+2) a wooden arrow with white feathers stuck in the center of a small round red and white bullseye target (ranged hit)
+3) a bright golden and orange eight-pointed starburst with a short steel blade crossing it diagonally, small white sparks (critical hit)
+4) a round blue shield with a steel rim and a central steel boss (defense)
+5) a golden kite shield with a blue center and a bright gold star shining above it, small white sparks (critical defense)
+
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```
+
+Découpe (mode transparent) :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/icons/dice hit-melee hit-ranged crit def def-crit
+```
+
+En attendant la planche, le jeu affiche des symboles de secours (⚔, ➶, ✸, ⛉, ★).
+
+## Remplacement des emojis (2 planches)
+
+Emojis encore visibles en jeu, à remplacer par des icônes du même style que les planches Statistiques et Faces de dés
+(symbole seul, fin contour brun foncé, lisible à 20 px). Les flèches ▲ ▼ des bonus/malus et la croix de fermeture ✕
+restent des symboles dessinés en CSS.
+
+| Où on les voit | Emoji actuel | Fichier |
+|---|---|---|
+| États : plateau, cartes d'équipe, fiche héros | 🧪 🩸 🔥 ⛓️ 🙈 💤 | `states/poison`, `states/saignement`, `states/brulure`, `states/immobilisation`, `states/aveuglement`, `states/epuisement` |
+| États particuliers | 👻 ⚔️ ⚡ | `states/invisible`, `states/engage`, `states/prepare` |
+| Journal, bilan de tour, K.O. | ☠ ✚ 🏆 | `ui/ko`, `ui/soin`, `ui/victoire` |
+| Capitaine (sceau, cartes, frise) | ★ | `ui/capitaine` |
+| Orbes d'équipe (jauges du haut) | ◆ | `ui/orbe` |
+| Outils et boutons | ⏱ 🔍 🎲 📊 ⚙ | `ui/chrono`, `ui/zoom`, `ui/des`, `ui/stats`, `ui/regle` |
+
+### Planche A : états — fond magenta
+
+Aucune de ces icônes n'utilise de rose ni de violet (effacés avec le fond).
+
+```text
+Icon sheet for a fantasy tactics video game: exactly nine small status-effect symbols arranged in a grid of 5 columns and 2 rows
+(the last cell of the second row left empty), with very wide empty gaps, all the same size, each icon centered in its own cell,
+nothing touching or overlapping.
+Each icon is one single bold symbol, no background shape, no frame, no circle, no badge, no text, no letters, no numbers.
+Style: hand-painted game UI icon, chunky simplified shapes with large clean facets, 2 or 3 flat tones per material,
+a light upper-left facet and a darker lower-right facet, a thin dark brown outline around the whole symbol to stay readable
+on dark wood, small white highlight; vivid saturated colors; extremely simple silhouette, readable when shrunk to 20 pixels.
+No pink, no magenta, no purple, no violet anywhere in the icons.
+
+Row 1, left to right:
+1) a round glass flask of bubbling acid-green poison with a tiny skull on its label (poison)
+2) three bright red blood drops falling, the biggest one in front (bleeding)
+3) a lively orange and yellow flame with a hot white core (burning)
+4) a heavy steel shackle with a short broken chain (immobilized)
+5) a wide open eye crossed by a dark brown cloth blindfold band (blinded)
+
+Row 2, left to right:
+6) a dull grey-blue lightning bolt cracked in two, its pieces drooping (exhausted)
+7) a pale icy-cyan translucent hooded cloak with no face inside, softly fading at the bottom (invisible)
+8) two steel blades clashing edge to edge with a small yellow spark burst where they meet (engaged in melee)
+9) a short steel sword wrapped in a rising golden aura with small golden sparkles (empowered next attack)
+
+Background: plain flat solid magenta (#FF00FF), no gradient, no shadow on the background.
+```
+
+```bash
+python3 scripts/slice-sheet.py <planche-A> src/assets/icons/states poison saignement brulure immobilisation aveuglement epuisement invisible engage prepare
+```
+
+### Planche B : partie et interface — fond vert
+
+Aucune de ces icônes n'utilise de vert.
+
+```text
+Icon sheet for a fantasy tactics video game: exactly ten small game interface symbols arranged in a grid of 5 columns and 2 rows,
+with very wide empty gaps, all the same size, each icon centered in its own cell, nothing touching or overlapping.
+Each icon is one single bold symbol, no background shape, no frame, no circle, no badge, no text, no letters, no numbers.
+Style: hand-painted game UI icon, chunky simplified shapes with large clean facets, 2 or 3 flat tones per material,
+a light upper-left facet and a darker lower-right facet, a thin dark brown outline around the whole symbol to stay readable
+on dark wood, small white highlight; vivid saturated colors; extremely simple silhouette, readable when shrunk to 20 pixels.
+No green anywhere in the icons.
+
+Row 1, left to right:
+1) a cracked ivory skull with dark eye sockets (knocked out)
+2) a plump red heart with a bright white plus sign on it and two tiny white sparkles (healing)
+3) a small golden crown with three points and a red gem (captain)
+4) a golden trophy cup with two handles on a short dark base (victory)
+5) a glowing violet-and-blue crystal orb with a small white shine (team orb)
+
+Row 2, left to right:
+6) a brass hourglass with golden sand flowing (turn timer)
+7) a brass magnifying glass with a pale blue lens (zoom)
+8) an ivory six-sided die showing three red pips on its top face, seen at a 3/4 angle (dice roll)
+9) a rolled parchment scroll half open with a red wax seal (statistics)
+10) a brass cogwheel with a small steel bolt in the center (rule note / automation)
+
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```
+
+```bash
+python3 scripts/slice-sheet.py <planche-B> src/assets/icons/ui ko soin capitaine victoire orbe chrono zoom des stats regle
+```
+
+Une fois découpées, ces icônes remplacent les emojis partout (plateau, cartes, fiche, journal, bilan de tour, outils).

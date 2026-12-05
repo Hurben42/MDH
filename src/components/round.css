@@ -1,0 +1,135 @@
+/* Fenêtre « Tour de jeu N » : bilan du tour précédent, statistiques détaillées, fermeture auto. */
+.rm-back {
+  position: absolute; inset: 0; z-index: 55; display: grid; place-items: center;
+  background: rgba(8, 5, 3, .55); backdrop-filter: blur(2px); animation: fade .2s ease-out;
+}
+.round-modal {
+  position: relative; width: min(640px, 92vw); max-height: 88vh; overflow: hidden auto; border-radius: 14px;
+  padding: 18px 24px 22px; text-align: center; color: #efe4cf;
+  background:
+    repeating-linear-gradient(93deg, rgba(255, 235, 200, .022) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 45%, var(--wood-lo) 100%);
+  border: 2px solid #8a6a3a; outline: 1px solid rgba(242, 196, 107, .25); outline-offset: -8px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .7);
+  animation: rm-in .28s cubic-bezier(.2, .9, .3, 1.2);
+}
+.round-modal.with-details { width: min(760px, 94vw); }
+@keyframes rm-in { from { transform: scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.rm-head small { display: block; color: #cdbb98; font-size: 13px; letter-spacing: .04em; }
+.rm-head h2 {
+  margin: 2px 0 14px; font-family: var(--font-title); font-variant: small-caps; font-size: 34px; font-weight: 700;
+  color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 18px rgba(242, 196, 107, .35);
+}
+
+.rm-recaps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rm-recap {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; text-align: left;
+  background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 55%, #5a4126);
+}
+/* Décor de la faction derrière le bilan, assombri pour garder le texte lisible. */
+.rm-recap.has-bg {
+  background:
+    linear-gradient(90deg, rgba(14, 9, 6, .55) 0%, rgba(14, 9, 6, .82) 45%, rgba(14, 9, 6, .9) 100%),
+    var(--faction-bg) center 35% / cover;
+}
+.rm-recap.has-bg b, .rm-recap.has-bg span { text-shadow: 0 1px 2px #000; }
+.rm-recap b { display: block; color: var(--team); font-size: 14px; }
+.rm-recap span { font-size: 12px; color: #cdbb98; white-space: nowrap; }
+.rm-recap em { font-style: normal; font-weight: 800; color: #fff; }
+.rm-emblem { flex: none; object-fit: contain; filter: drop-shadow(0 1px 2px #000); vertical-align: middle; }
+
+/* Héros du tour : carte dorée sur le décor de sa faction, le héros dépasse du cadre. */
+.rm-mvp {
+  position: relative; display: flex; align-items: flex-end; gap: 14px; margin: 26px auto 0; padding: 10px 16px 12px 138px;
+  max-width: 470px; min-height: 96px; border-radius: 12px; text-align: left;
+  background: linear-gradient(90deg, rgba(40, 26, 14, .9), rgba(20, 13, 8, .92));
+  box-shadow: inset 0 0 0 2px #c9a24a, 0 0 0 1px #150d08, 0 0 22px rgba(242, 196, 107, .35), 0 6px 16px rgba(0, 0, 0, .55);
+  overflow: visible; animation: rm-mvp-in .5s .15s cubic-bezier(.2, 1.4, .4, 1) backwards;
+}
+.rm-mvp.has-bg {
+  background:
+    linear-gradient(90deg, rgba(14, 9, 6, .35) 0%, rgba(14, 9, 6, .8) 35%, rgba(14, 9, 6, .92) 100%),
+    var(--faction-bg) center 35% / cover;
+}
+/* Reflet qui passe une fois sur la carte. */
+.rm-mvp::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 180, .22) 50%, transparent 65%) -150% 0 / 60% 100% no-repeat;
+  animation: rm-mvp-shine 1.6s .6s ease-out forwards;
+}
+@keyframes rm-mvp-in { from { transform: translateY(10px) scale(.95); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rm-mvp-shine { to { background-position: 250% 0; } }
+.rm-mvp-art {
+  position: absolute; left: 12px; bottom: 4px; height: 128px; width: 118px; object-fit: contain; object-position: bottom;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .8)) drop-shadow(0 0 10px rgba(242, 196, 107, .35));
+}
+.rm-mvp-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rm-mvp-ribbon {
+  align-self: flex-start; padding: 1px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; color: #2a1a0a; background: linear-gradient(#f6d98a, #c9a24a); box-shadow: 0 1px 2px #000;
+}
+.rm-mvp-name {
+  font-family: var(--font-title); font-variant: small-caps; font-size: 26px; line-height: 1.1; color: var(--team);
+  text-shadow: 0 2px 0 #000, 0 0 10px rgba(0, 0, 0, .6);
+}
+.rm-mvp small { color: #cdbb98; font-size: 12px; text-transform: capitalize; }
+.rm-mvp-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.rm-mvp-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 5px; border-radius: 12px; font-size: 12px; color: #e5d6b8;
+  background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px #6f5030;
+}
+.rm-mvp-chip b { font-size: 15px; color: #fff; }
+.rm-mvp-chip.att { box-shadow: inset 0 0 0 1px #b42318; }
+.rm-mvp-chip.kills { box-shadow: inset 0 0 0 1px #9ca3af; }
+.rm-mvp-chip.heal { box-shadow: inset 0 0 0 1px #22c55e; }
+.rm-mvp-chip.xp { box-shadow: inset 0 0 0 1px #9b5cf6; }
+
+.rm-foot { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+.rm-ok { min-width: 120px; padding: 8px 22px; }
+.rm-more { padding: 8px 16px; }
+
+/* Décompte de fermeture automatique. */
+.rm-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0, 0, 0, .45); }
+.rm-progress i {
+  display: block; height: 100%; background: linear-gradient(90deg, #c9a24a, var(--gold));
+  transform-origin: left; animation: rm-countdown var(--ms) linear forwards;
+}
+@keyframes rm-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Statistiques détaillées. */
+.rm-details { margin-top: 14px; text-align: left; }
+.rm-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.rm-tabs button {
+  padding: 4px 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; color: #cdbb98;
+  background: rgba(0, 0, 0, .3); border: 1px solid #5a4126;
+}
+.rm-tabs button.on { color: var(--gold); border-color: var(--gold); }
+.rm-table { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-variant-numeric: tabular-nums; }
+.rm-table thead th { padding: 2px 4px 6px; text-align: center; }
+.rm-table th[scope='row'] { text-align: left; font-weight: 600; white-space: nowrap; padding: 3px 8px; }
+.rm-table td { text-align: center; font-weight: 800; padding: 3px 4px; min-width: 44px; }
+.rm-table td small { font-size: 10px; color: #93c5fd; font-weight: 700; }
+.rm-table td.zero { color: rgba(239, 228, 207, .3); font-weight: 600; }
+.rm-table tbody tr { background: rgba(0, 0, 0, .22); }
+.rm-table tbody tr > :first-child { border-radius: 6px 0 0 6px; }
+.rm-table tbody tr > :last-child { border-radius: 0 6px 6px 0; }
+.rm-table tbody + tbody .rm-total > * { border-top: 8px solid transparent; background-clip: padding-box; }
+.rm-total { background: color-mix(in srgb, var(--team) 22%, rgba(0, 0, 0, .35)) !important; }
+.rm-total th { color: var(--team); font-family: var(--font-title); font-variant: small-caps; font-size: 15px; }
+.rm-total th .rm-emblem { margin-right: 6px; }
+.rm-face { height: 26px; width: 26px; object-fit: contain; object-position: top; vertical-align: middle; margin-right: 6px; }
+.rm-star { color: var(--gold); margin-right: 3px; }
+.rm-ko { margin-left: 6px; font-size: 10px; font-weight: 800; color: #fca5a5; border: 1px solid #b91c1c; border-radius: 4px; padding: 0 4px; }
+.rm-table tr.ko th, .rm-table tr.ko td { opacity: .6; }
+.rm-glyph { font-size: 16px; font-weight: 900; color: #e5d6b8; }
+.rm-glyph.heal { color: #4ade80; }
+
+/* Éveils disponibles en début de tour. */
+.rm-awaken { margin-top: 14px; text-align: left; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px #9b5cf6; }
+.rm-awaken h4 { margin: 0 0 6px; font-family: var(--font-title); font-variant: small-caps; font-size: 15px; color: #e3c6ff; }
+.rm-awaken ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rm-awaken li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.rm-awaken li img { height: 28px; width: 28px; object-fit: contain; object-position: top; }
+.rm-awaken li b { color: var(--team); }
+.rm-awaken li span { flex: 1; color: #cdbb98; }

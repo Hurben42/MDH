@@ -21,10 +21,11 @@ import { DEFAULT_MAP } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, blockedCells, isEngaged, enemiesOf, grantXp, breakEngagements,
-  damage, addCondition, emit,
+  damage, addCondition, emit, track, STAT_FIELDS, bonusXp,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey } from './skillDefs.js';
+import { initialUnlocked, skillRank, ORB_AWAKEN_COST, RANK_LABEL } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd } from './skills.js';
 
 export {
@@ -50,6 +51,7 @@ export function makeHero(raw, team) {
   const heal = parseHeal(s.SORT);
   const arm = s.ARMURE ?? s.ARM ?? 0;
   const competences = raw.competences ?? [];
+  const unlocked = initialUnlocked(competences);
   return {
     id: `${team}:${raw.nom}`,
     nom: raw.nom,
@@ -64,7 +66,11 @@ export function makeHero(raw, team) {
       CAC: s.CAC || 1, DIST: s.DIST ?? 0, SORT: heal ? heal.dice : Number(s.SORT) || 0, PE: s.PE ?? 0,
     },
     competences,
-    passives: competences.map((c) => SKILL_DEFS[skillKey(raw.nom, c.nom)]?.passive).filter(Boolean),
+    // Passives actives seulement si la compétence est éveillée (en pratique : rang I, donc dès le départ).
+    passives: competences.map((c, i) => unlocked.includes(i) && SKILL_DEFS[skillKey(raw.nom, c.nom)]?.passive).filter(Boolean),
+    unlocked, // index des compétences éveillées (utilisables)
+    awaken: [], // points d'éveil en attente : rang maximal que chacun peut débloquer
+    mastery: false,
     pv: s.PV,
     arm,
     x: null, y: null,
@@ -99,12 +105,14 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP }) {
     orbs: { A: 0, B: 0 },
     healUsed: { A: false, B: false },
     orbHeroes: [], // héros ayant déjà généré une orbe pendant l'activation en cours
+    bonusXp: [], // XP de bonus déjà gagnée pendant l'activation en cours (« héros:type »)
     activations: [], // ordre des activations terminées pendant le TDJ en cours
     traps: [], // pièges posés { team, owner, name, cells, effects }
     winner: null,
     lastEvent: null,
     events: [], // évènements de la dernière action (pour l'affichage)
     log: [],
+    roundStats: {}, // { [tdj]: { [heroId]: { dealt, taken, armor, healed, kills, ko, pe, skills, xp } } }
   };
 }
 
@@ -226,6 +234,23 @@ export function activatable(s) {
   return teamHeroes(s, s.currentPlayer).filter((h) => h.alive && !h.activated);
 }
 
+/**
+ * Statistiques d'un tour de jeu (`tdj`), ou de toute la partie si `tdj` est null :
+ * totaux par équipe et détail par héros (tous les héros, même sans action).
+ */
+export function roundSummary(s, tdj = null) {
+  const rounds = tdj === null ? Object.values(s.roundStats ?? {}) : [s.roundStats?.[tdj] ?? {}];
+  const zero = () => Object.fromEntries(STAT_FIELDS.map((f) => [f, 0]));
+  const heroes = s.heroes.map((h) => {
+    const st = zero();
+    for (const r of rounds) for (const f of STAT_FIELDS) st[f] += r[h.id]?.[f] ?? 0;
+    return { hero: h, stats: st };
+  });
+  const teams = { A: zero(), B: zero() };
+  for (const { hero, stats } of heroes) for (const f of STAT_FIELDS) teams[hero.team][f] += stats[f];
+  return { tdj, teams, heroes };
+}
+
 // ---------------------------------------------------------------------------
 // Tour de jeu
 // ---------------------------------------------------------------------------
@@ -237,6 +262,7 @@ function spend(s, h, n) {
   }
   s.pe[h.team] -= n;
   h.peSpent += n;
+  track(s, h, 'pe', n);
 }
 
 function startTdj(s) {
@@ -247,6 +273,7 @@ function startTdj(s) {
   s.currentPlayer = s.firstPlayer;
   s.activeHeroId = null;
   s.orbHeroes = [];
+  s.bonusXp = [];
   s.activations = [];
   s.heroes.forEach((h) => Object.assign(h, {
     activated: !h.alive, moved: false, ran: false, attacked: false, peSpent: 0, runRange: null,
@@ -281,6 +308,7 @@ function finishTdj(s) {
 function afterActivation(s) {
   s.activeHeroId = null;
   s.orbHeroes = [];
+  s.bonusXp = [];
   if (s.phase === 'END') return;
   const other = OTHER[s.currentPlayer];
   const otherLeft = teamHeroes(s, other).some((h) => h.alive && !h.activated);
@@ -371,7 +399,7 @@ const handlers = {
     h.ran = true;
     s.lastEvent = { type: 'run', heroId: h.id, die };
     emit(s, { type: 'text', heroId: h.id, text: `🏃 +${die}` });
-    log(s, `${h.nom} court : MOUV ${effStat(h, 'MOUV')} + 1D6 (${die}) = ${h.runRange}.`);
+    log(s, `${h.nom} court : MOUV ${effStat(h, 'MOUV')} + 1D6 (${die}) = ${h.runRange}.`, 'info', { heroId: h.id, action: 'run', die });
   },
 
   MOVE(s, { x, y }, rng) {
@@ -386,7 +414,7 @@ const handlers = {
     Object.assign(h, { x, y, moved: true });
     s.lastEvent = { type: 'move', heroId: h.id, path };
     s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: 'walk' });
-    log(s, `${h.nom} ${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s).`);
+    log(s, `${h.nom} ${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s).`, 'info', { heroId: h.id, action: 'move' });
     afterMove(s, h, path, rng);
   },
 
@@ -396,7 +424,7 @@ const handlers = {
     if (h.moved) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     spend(s, h, 1);
     breakEngagements(s, h);
-    log(s, `${h.nom} se désengage (1 PE).`);
+    log(s, `${h.nom} se désengage (1 PE).`, 'info', { heroId: h.id, action: 'disengage' });
   },
 
   MELEE(s, { targetId }, rng) {
@@ -431,10 +459,12 @@ const handlers = {
     const before = t.pv;
     t.pv = Math.min(t.stats.PV, t.pv + r.amount);
     s.healUsed[h.team] = true;
+    track(s, h, 'healed', t.pv - before);
     grantXp(s, h, r.crits * XP_CRIT);
+    if (t.pv > before) bonusXp(s, h, 'heal');
     s.lastEvent = { type: 'heal', heroId: h.id, targetId: t.id, ...r, healed: t.pv - before };
     if (t.pv > before) emit(s, { type: 'heal', heroId: t.id, amount: t.pv - before });
-    log(s, `${h.nom} soigne ${t.nom} : +${t.pv - before} PV.`, 'heal');
+    log(s, `${h.nom} soigne ${t.nom} : +${t.pv - before} PV.`, 'heal', { heroId: h.id, targetId: t.id, action: 'heal', heal: { ...r, healed: t.pv - before, threshold: h.heal.threshold } });
   },
 
   USE_SKILL(s, action, rng) {
@@ -457,6 +487,36 @@ const handlers = {
     s.pe[h.team] -= 1;
     h.conditions = h.conditions.filter((c) => c.nom !== condition);
     log(s, `${h.nom} se débarrasse de ${condition} (1 PE).`, 'condition');
+  },
+
+  /**
+   * Éveil d'une compétence verrouillée : avec un point d'éveil du héros (rang autorisé par son palier),
+   * ou avec 2 orbes d'équipe (rang II seulement). Possible à tout moment de la partie.
+   */
+  AWAKEN(s, { heroId, index, source = 'xp' }) {
+    if (!['BATTLE', 'CLEANUP'].includes(s.phase)) fail('L\'éveil se fait pendant la partie.');
+    const h = getHero(s, heroId);
+    if (!h?.alive) fail('Ce héros est hors de combat.');
+    const comp = h.competences[index];
+    if (!comp) fail('Compétence inconnue.');
+    if (h.unlocked.includes(index)) fail(`${comp.nom} est déjà éveillée.`);
+    const rank = skillRank(comp);
+    if (source === 'orbs') {
+      if (rank !== 2) fail('Les orbes n\'éveillent que les compétences de rang II.');
+      if (s.orbs[h.team] < ORB_AWAKEN_COST) fail(`Il faut ${ORB_AWAKEN_COST} orbes d'équipe.`);
+      s.orbs[h.team] -= ORB_AWAKEN_COST;
+    } else {
+      // Le point le plus « petit » qui suffit (on garde les points de rang III pour les ultimes).
+      const fit = h.awaken.map((max, i) => ({ max, i })).filter((p) => p.max >= rank).sort((a, b) => a.max - b.max)[0];
+      if (!fit) fail(rank === 3 && h.awaken.length ? 'Le rang III demande un point du palier de 6 XP.' : 'Aucun point d\'éveil disponible pour ce rang.');
+      h.awaken = h.awaken.filter((_, i) => i !== fit.i);
+    }
+    h.unlocked = [...h.unlocked, index].sort((a, b) => a - b);
+    const passive = SKILL_DEFS[skillKey(h.nom, comp.nom)]?.passive;
+    if (passive && !h.passives.includes(passive)) h.passives.push(passive);
+    emit(s, { type: 'awaken', heroId: h.id, text: comp.nom });
+    log(s, `${h.nom} éveille ${comp.nom} (rang ${RANK_LABEL[rank - 1]}${source === 'orbs' ? `, ${ORB_AWAKEN_COST} orbes` : ''}).`, 'awaken',
+      { heroId: h.id, action: 'skill', skill: index });
   },
 
   END_TDJ(s) {

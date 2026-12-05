@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import IsoBoard from './IsoBoard';
 import {
-  ActionBar, AttackPreview, CombatLog, DicePanel, PhaseOverlay, TeamGauge, Timeline, VariantPicker,
+  ActionBar, AttackPreview, PhaseOverlay, TeamGauge, Timeline, VariantPicker,
 } from './Hud';
+import { CombatLog, JournalModal } from './Journal';
+import { DicePanel } from './DicePanel';
+import { diceRevealMs } from '../ui/dice';
+import { skillRank } from '../engine/ranks';
 import { HeroSheet, TeamPanel } from './TeamPanel';
+import RoundModal from './RoundModal';
 import { actionIconUrl, skillIconUrl } from './sprites';
 import { ACTION_CATEGORY, skillCategory } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
@@ -15,6 +20,7 @@ import {
 } from '../engine/game';
 import './arena.css';
 import './rpg.css';
+import GameIcon from './GameIcon';
 
 const TURN_SECONDS = 60;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
@@ -69,22 +75,37 @@ function buildSlots(game, hero, options, mode) {
       enabled: !passive && !def.manual && !blocker,
       reason: blocker,
       passive: passive && !def.manual, manual: def.manual,
-      used: passive && hero.passiveUsed.includes(def.passive),
+      locked: !!hero.unlocked && !hero.unlocked.includes(i), rank: skillRank(c),
+      // Déjà servie : passif déclenché ce tour, passif actif lancé ce tour, ou compétence lancée pendant cette activation.
+      used: passive ? hero.passiveUsed.includes(def.passive)
+        : def.activePassive ? hero.passiveUsed.includes(def.comp.nom)
+          : hero.skillsUsed.includes(i),
       selected: mode?.kind === 'skill' && mode.index === i,
     });
   });
   return slots;
 }
 
+/** Mode d'affichage correspondant à une action de la barre (pour l'aperçu au survol), ou null. */
+function modeFromSlot(slot) {
+  if (['melee', 'ranged', 'heal'].includes(slot.id)) return { kind: slot.id };
+  if (slot.index !== undefined && !slot.passive && !slot.manual) {
+    return { kind: 'skill', index: slot.index, variant: slot.def.variants ? 0 : undefined };
+  }
+  return null;
+}
+
 /** Transforme les évènements du moteur en animations et textes flottants. */
 function visualsFrom(next, t0) {
   const floaters = [], anims = [], flashes = [];
   const perHero = {};
+  // Après un jet d'attaque, les dégâts n'apparaissent sur le plateau qu'une fois les dés posés.
+  const delay = diceRevealMs(next.lastEvent);
   const float = (heroId, text, color, big = false) => {
     const h = getHero(next, heroId);
     if (!h) return;
     const n = (perHero[heroId] = (perHero[heroId] ?? 0) + 1) - 1;
-    floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start: t0 + n * 230 });
+    floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start: t0 + delay + n * 230 });
   };
   for (const ev of next.events) {
     switch (ev.type) {
@@ -99,6 +120,7 @@ function visualsFrom(next, t0) {
       case 'ko': float(ev.heroId, 'K.O.', '#ffffff', true); break;
       case 'text': float(ev.heroId, ev.text, '#e5e7eb'); break;
       case 'skill': float(ev.heroId, ev.name, '#ffd54a'); break;
+      case 'awaken': float(ev.heroId, ev.text ?? 'Éveil !', '#c4a1ff', true); break;
       case 'area': flashes.push({ cells: ev.cells, start: t0 }); break;
       default:
     }
@@ -122,6 +144,11 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [timerOn, setTimerOn] = useState(false);
   const [deadline, setDeadline] = useState(null);
   const [now, setNow] = useState(() => Date.now());
+  const [journalOpen, setJournalOpen] = useState(false);
+  const [previewSlot, setPreviewSlot] = useState(null);
+  const [xrayOn, setXrayOn] = useState(false); // vue dégagée permanente (bouton)
+  const [xrayHold, setXrayHold] = useState(false); // vue dégagée tant que Maj est maintenue // action survolée dans la barre (aperçu sur la carte)
+  const [roundModal, setRoundModal] = useState(null); // n° du tour de jeu qui commence (fenêtre affichée)
 
   /** Applique une ou plusieurs actions ; affiche les refus de règle. */
   const dispatch = useCallback((...actions) => {
@@ -140,6 +167,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         flashes: [...f.flashes.filter((x) => t0 - x.start < 1500), ...all.flashes],
       }));
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
+      if (next.tdj > game.tdj && next.phase !== 'END') setRoundModal(next.tdj);
       setGame(next);
       setError(null);
       setMode(null);
@@ -169,12 +197,19 @@ export default function Arena({ teamA, teamB, onExit }) {
   const melee = useMemo(() => meleeTargets(game), [game]);
   const ranged = useMemo(() => rangedTargets(game), [game]);
   const skill = mode?.kind === 'skill' && active ? skillDef(active, mode.index, mode.variant) : null;
+  const previewMode = !mode && active && previewSlot?.heroId === active.id ? modeFromSlot(previewSlot) : null;
   // Calculs légers : refaits à chaque rendu (pas de mémoïsation nécessaire).
   const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
   const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
   const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, active, mode.index, mode.targetId) : [];
 
-  const highlights = (() => {
+  // Ce qui est surligné sur la carte pour un mode donné : le mode en cours, ou à défaut l'action survolée
+  // dans la barre (aperçu de la portée et de la zone sans cliquer).
+  const highlightsFor = (mode) => {
+    const skill = mode?.kind === 'skill' && active ? skillDef(active, mode.index, mode.variant) : null;
+    const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
+    const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
+    const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, active, mode.index, mode.targetId) : [];
     const traps = game.traps.map((t) => ({ cells: t.cells, team: t.team }));
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
     if (game.phase !== 'BATTLE' || !active) return { traps };
@@ -225,7 +260,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       targets: new Set([...melee, ...ranged].map((h) => h.id)),
       los: rangedOnly ? { from: active, to: hoveredTarget } : null,
     };
-  })();
+  };
+  const highlights = highlightsFor(mode ?? previewMode);
 
   // Quelle attaque partirait sur l'ennemi survolé ?
   const attackKindOn = (h) => {
@@ -300,6 +336,29 @@ export default function Arena({ teamA, teamB, onExit }) {
     } else setMode((m) => (m?.kind === s.id ? null : { kind: s.id }));
   };
 
+  // Fenêtre de début de tour : à sa fermeture, le chrono d'activation repart de zéro.
+  const closeRoundModal = useCallback(() => {
+    setRoundModal(null);
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, []);
+
+  const closeJournal = useCallback(() => setJournalOpen(false), []);
+
+  // Maj maintenue : vue dégagée temporaire (relâchée, ou fenêtre quittée → vue normale).
+  useEffect(() => {
+    const down = (e) => { if (e.key === 'Shift') setXrayHold(true); };
+    const up = (e) => { if (e.key === 'Shift') setXrayHold(false); };
+    const reset = () => setXrayHold(false);
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', reset);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', reset);
+    };
+  }, []);
+
   // --- Chrono par activation (optionnel) ------------------------------------
   // Le délai est fixé dans dispatch (changement d'activation) ou à l'activation du chrono.
   const onExpire = useRef(null);
@@ -333,7 +392,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || journalOpen) return;
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); }
       if (e.code === 'Space' && game.phase === 'BATTLE' && active) {
         e.preventDefault();
@@ -375,9 +434,15 @@ export default function Arena({ teamA, teamB, onExit }) {
           map={game.map} heroes={game.heroes} activeHeroId={game.activeHeroId}
           highlights={highlights} hover={hover} zoom={zoom}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes}
-          onHover={setHover} onCellClick={onCellClick} onZoom={setZoom} sidePanels
+          onHover={setHover} onCellClick={onCellClick} onZoom={setZoom} sidePanels xray={xrayOn || xrayHold}
         />
       </div>
+
+      {/* Bord de l'écran du joueur dont c'est le tour : barre lumineuse animée à sa couleur. */}
+      {['A', 'B'].map((t) => (
+        <div key={t} aria-hidden="true"
+          className={`turn-edge ${t === 'A' ? 'left' : 'right'} team-${t} ${game.currentPlayer === t && ['PLACEMENT', 'BATTLE', 'CLEANUP'].includes(game.phase) ? 'on' : ''}`} />
+      ))}
 
       <div className="hud-top">
         <TeamGauge game={game} team="A" />
@@ -390,7 +455,10 @@ export default function Arena({ teamA, teamB, onExit }) {
       </div>
 
       <TeamPanel game={game} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} />
-      <TeamPanel game={game} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} />
+      <TeamPanel game={game} team="B" side="right" hoveredId={focusId} onOpen={setSheetId}>
+        {/* Le journal partage la colonne de droite : sous les cartes, il prend la place qui reste. */}
+        <CombatLog game={game} open={logOpen} onToggle={() => setLogOpen((o) => !o)} onExpand={() => setJournalOpen(true)} />
+      </TeamPanel>
       <AttackPreview preview={preview} target={hovered} />
 
       <div className="hud-tools">
@@ -399,16 +467,17 @@ export default function Arena({ teamA, teamB, onExit }) {
           setNow(Date.now());
           setTimerOn((t) => !t);
         }}
-          title={`Chrono de ${TURN_SECONDS} s par activation`}>⏱ {timerOn ? `${TURN_SECONDS} s` : 'off'}</button>
+          title={`Chrono de ${TURN_SECONDS} s par activation`}><GameIcon name="ui/chrono" size={16} fallback="⏱" /> {timerOn ? `${TURN_SECONDS} s` : 'off'}</button>
+        <button type="button" className={`tool ${xrayOn ? 'on' : ''}`} onClick={() => setXrayOn((v) => !v)} aria-pressed={xrayOn}
+          title="Vue dégagée : décors et héros en silhouettes transparentes (ou maintenir Maj)">◎ Vue dégagée</button>
         <button type="button" className="tool" onClick={() => setZoom(1)} title="Molette : zoom · glisser : déplacer la vue">
-          🔍 {Math.round(zoom * 100)} %</button>
+          <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
         <button type="button" className="tool" onClick={() => { if (window.confirm('Abandonner la partie ?')) onExit(); }}>✕ Quitter</button>
       </div>
 
       <DicePanel game={game} />
       {hint && <div className="hud-hint">{hint}</div>}
       {error && <div className="hud-toast">{error}</div>}
-      <CombatLog entries={game.log} open={logOpen} onToggle={() => setLogOpen((o) => !o)} />
 
       <div className="hud-bottom">
         {variantPick !== null && active && (
@@ -419,6 +488,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         <ActionBar
           game={game} hero={game.phase === 'BATTLE' ? active : null} options={options} slots={slots}
           onSlot={onSlot} onEnd={() => dispatch({ type: 'END_ACTIVATION' })} timer={timer}
+          onPreview={(s) => setPreviewSlot(s && active ? { ...s, heroId: active.id } : null)}
           placement={game.phase === 'PLACEMENT' ? {
             heroes: teamHeroes(game, game.currentPlayer), selectedId: toPlace?.id, onSelect: setPlacingId,
           } : null}
@@ -426,7 +496,13 @@ export default function Arena({ teamA, teamB, onExit }) {
       </div>
 
       <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} />
-      {sheetId && <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)} />}
+      {sheetId && (
+        <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}
+          orbs={game.orbs[getHero(game, sheetId)?.team] ?? 0}
+          onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase) ? (index, source) => dispatch({ type: 'AWAKEN', heroId: sheetId, index, source }) : null} />
+      )}
+      {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} onOpenHero={(id) => { closeRoundModal(); setSheetId(id); }} />}
+      {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
     </div>
   );
 }

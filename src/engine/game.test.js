@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
-  heroOptions, addCondition, RuleError, TEAM_PE,
+  heroOptions, addCondition, RuleError, TEAM_PE, roundSummary,
 } from './game.js';
 import { resolveAttack, resolveHeal } from './dice.js';
 import { hasLineOfSight, key } from './grid.js';
@@ -224,4 +224,40 @@ test('portées affichées : CàC sans ligne de vue, distance avec', async () => 
   assert.equal(ranged.find((c) => c.x === 5 && c.y === 7).los, false, 'derrière l\'obstacle');
   assert.equal(ranged.find((c) => c.x === 5 && c.y === 4).los, true);
   assert.equal(actionRangeCells(s, 'melee').length, 4);
+});
+
+test('statistiques par tour : dégâts, K.O., soins, PE, cumul de la partie', () => {
+  let s = battle({ 'A:Mage': [5, 3], 'B:Brute': [3, 7], 'A:Soin': [0, 2], 'A:Cap': [0, 4] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Mage' });
+  getHero(s, 'B:Brute').pv = 1;
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Brute' }, dice(6, 1, 1));
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Chef' });
+  s = applyAction(s, { type: 'START_RUN' }, dice(1));
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  getHero(s, 'A:Cap').pv = 5;
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Soin' });
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2, 4));
+
+  const r1 = roundSummary(s, 1);
+  const of = (id) => r1.heroes.find((x) => x.hero.id === id).stats;
+  assert.equal(of('A:Mage').dealt, 1, 'les PV réellement retirés (1 restant)');
+  assert.equal(of('A:Mage').kills, 1);
+  assert.equal(of('A:Mage').xp, 4);
+  assert.equal(of('B:Brute').taken, 1);
+  assert.equal(of('B:Brute').ko, 1);
+  assert.equal(of('B:Chef').pe, 1, 'course');
+  assert.equal(of('A:Soin').healed, 2);
+  assert.equal(r1.teams.A.dealt, 1);
+  assert.equal(r1.teams.B.pe, 1);
+  assert.equal(r1.heroes.length, 6, 'tous les héros, même inactifs');
+  assert.deepEqual(roundSummary(s, 2).teams.A.dealt, 0, 'tour pas encore joué');
+  assert.equal(roundSummary(s).teams.A.healed, 2, 'cumul de la partie');
+
+  // Journal détaillé : l'attaque garde son jet, le soin et la course leurs dés.
+  const shot = s.log.find((e) => e.data?.action === 'ranged');
+  assert.equal(shot.data.heroId, 'A:Mage');
+  assert.deepEqual(shot.data.roll.atkDice.length, 3);
+  assert.equal(s.log.find((e) => e.data?.action === 'run').data.die, 1);
+  assert.equal(s.log.find((e) => e.data?.action === 'heal').data.heal.healed, 2);
 });

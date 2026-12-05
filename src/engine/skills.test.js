@@ -36,6 +36,8 @@ function battle(a, b, pos = {}) {
     s = applyAction(s, { type: 'PLACE', heroId: `B:${b[i].nom}`, x: 11, y: i });
   }
   for (const [id, [x, y]] of Object.entries(pos)) Object.assign(getHero(s, id), { x, y });
+  // Ces tests portent sur les effets : toutes les compétences sont éveillées (la progression a ses propres tests).
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
   return s;
 }
 const act = (s, id) => applyAction(s, { type: 'ACTIVATE', heroId: id });
@@ -212,6 +214,11 @@ test('passives de déplacement : Riposte rageuse et Bec et ongle', () => {
   s = applyAction(s, { type: 'MOVE', x: 4, y: 5 }, dice(4, 5));
   assert.equal(getHero(s, 'A:Mover').pv, 18, 'riposte 2D : deux touches');
   assert.ok(getHero(s, 'B:Faria').passiveUsed.includes('riposteRageuse'));
+  // Le jet garde la compétence d'origine (pour l'afficher dans le panneau de dés).
+  const faria2 = getHero(s, 'B:Faria');
+  assert.equal(s.lastEvent.heroId, 'B:Faria');
+  assert.equal(s.lastEvent.passive, true);
+  assert.equal(faria2.competences[s.lastEvent.skill].nom, 'Riposte rageuse');
 });
 
 test('déplacements imposés : Grappin, Cri barbare, Mauvais présage', () => {

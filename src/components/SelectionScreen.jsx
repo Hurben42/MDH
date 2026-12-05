@@ -12,8 +12,10 @@ import { skillCategory } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
 import { factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
+import StatIcon from './StatIcon';
 import { HeroSheet } from './TeamPanel';
 import './selection.css';
+import GameIcon from './GameIcon';
 
 const HEROES = herosData.HerosData;
 const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
@@ -151,10 +153,11 @@ function HeroStand({ hero, onOpen }) {
           : <span className="hs-emoji">{roleIcon(hero.role)}</span>}
       </div>
       <div className="hs-plate">
-        <b>{isCaptain(hero) && <span className="hs-star">★</span>}{hero.nom}</b>
+        <b>{isCaptain(hero) && <span className="hs-star"><GameIcon name="ui/capitaine" size={14} fallback="★" /></span>}{hero.nom}</b>
         <span className="hs-role">{hero.role}{isCaptain(hero) ? ' · Capitaine' : ''}</span>
         <span className="hs-stats" title="PV · Attaque · Défense · Mouvement">
-          <i>♥ {s.PV}</i><i>⚔ {s.ATT}</i><i>🛡 {s.DEF}</i><i>👣 {s.MOUV}</i>
+          <i><StatIcon stat="pv" size={14} />{s.PV}</i><i><StatIcon stat="att" size={14} />{s.ATT}</i>
+          <i><StatIcon stat="def" size={14} />{s.DEF}</i><i><StatIcon stat="mouv" size={14} />{s.MOUV}</i>
         </span>
         <span className="hs-more">ⓘ Fiche complète</span>
       </div>

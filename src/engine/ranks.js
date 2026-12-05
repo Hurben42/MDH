@@ -1,0 +1,43 @@
+/**
+ * Éveil des compétences (progression pendant la partie).
+ *
+ * - Rang d'une compétence, d'après son coût sur la carte : passive ou 1–2 PE = rang I (acquise d'office),
+ *   3 PE = rang II, 4–5 PE = rang III (ultime).
+ * - Au départ, le héros possède ses compétences de rang I ; s'il en a moins de deux, ses compétences
+ *   les moins chères complètent jusqu'à deux.
+ * - Paliers d'XP du héros : 3 XP → 1 point d'éveil (rang II) ; 6 XP → 1 point (rang II ou III) ;
+ *   10 XP → 1 point (rang II ou III) et la Maîtrise (+1 PV max, soin de 2 PV).
+ * - Orbes d'équipe : 2 orbes éveillent une compétence de rang II de n'importe quel héros de l'équipe.
+ */
+
+export const XP_TIERS = [3, 6, 10];
+export const ORB_AWAKEN_COST = 2;
+export const MASTERY_TIER = 10;
+export const RANK_LABEL = ['I', 'II', 'III'];
+
+/** Coût en PE inscrit sur la carte (0 pour une passive). */
+export const skillCost = (comp) => (comp?.pe === 'Passif' ? 0 : parseInt(comp?.pe, 10) || 0);
+
+/** Rang 1, 2 ou 3 d'une compétence. */
+export function skillRank(comp) {
+  const c = skillCost(comp);
+  return c <= 2 ? 1 : c === 3 ? 2 : 3;
+}
+
+/** Index des compétences acquises au départ (rang I, complété jusqu'à deux par les moins chères). */
+export function initialUnlocked(competences = []) {
+  const all = competences.map((_, i) => i);
+  const unlocked = all.filter((i) => skillRank(competences[i]) === 1);
+  const rest = all.filter((i) => !unlocked.includes(i)).sort((a, b) => skillCost(competences[a]) - skillCost(competences[b]));
+  while (unlocked.length < 2 && rest.length) unlocked.push(rest.shift());
+  return unlocked.sort((a, b) => a - b);
+}
+
+/** Rang maximal qu'un point d'éveil gagné au palier `tier` peut débloquer. */
+export const tierMaxRank = (tier) => (tier >= 6 ? 3 : 2);
+
+/** Comment débloquer une compétence verrouillée (texte pour l'interface). */
+export const unlockHint = (rank) => (rank === 3 ? 'palier de 6 XP du héros' : `palier de 3 XP du héros ou ${ORB_AWAKEN_COST} orbes d'équipe`);
+
+/** Prochain palier d'XP non atteint (ou null). */
+export const nextTier = (xp) => XP_TIERS.find((t) => xp < t) ?? null;

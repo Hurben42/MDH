@@ -7,10 +7,11 @@ import { key, distance, inBounds, isObstacle, hasLineOfSight, reachableCells } f
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, onField, enemiesOf, alliesOf, hasPassive,
   triggerPassive, damage, healHero, addCondition, addMod, push, slide, freeAdjacent, relocate, autoRetreat,
-  breakEngagements, isEngaged, CONDITIONS,
+  breakEngagements, isEngaged, CONDITIONS, track, bonusXp,
 } from './core.js';
 import { strike } from './combat.js';
-import { SKILL_DEFS, skillKey } from './skillDefs.js';
+import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
+import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 
 /** Définition (éventuellement la variante choisie) de la compétence n°`index` du héros. */
 export function skillDef(h, index, variant) {
@@ -30,6 +31,10 @@ const needsLos = (def) => def.los ?? (def.range !== 'CAC');
 export function skillBlocker(s, h, index) {
   const def = skillDef(h, index);
   if (!def) return 'Compétence inconnue.';
+  if (h.unlocked && !h.unlocked.includes(index)) {
+    const rank = skillRank(def.comp);
+    return `Verrouillée (rang ${RANK_LABEL[rank - 1]}) : à éveiller avec le ${unlockHint(rank)}.`;
+  }
   if (def.manual) return 'Effet non automatisé.';
   if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
   if (h.ran) return 'Après une course, plus de compétence ce tour.';
@@ -143,9 +148,9 @@ function applyEffects(s, h, t, effects, rng) {
   for (const e of effects ?? []) {
     if (!t.alive) return;
     if (e.dmg) { log(s, `${t.nom} perd ${e.dmg} PV.`, 'attack'); damage(s, t, e.dmg, 0, h); }
-    if (e.heal) healHero(s, t, e.heal);
+    if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
     if (e.arm) { const before = t.arm; t.arm = Math.min(t.stats.ARM, t.arm + e.arm); if (t.arm > before) emit(s, { type: 'text', heroId: t.id, text: `+${t.arm - before} 🛡` }); }
-    if (e.cond) addCondition(s, t, e.cond);
+    if (e.cond) { addCondition(s, t, e.cond); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
     if (e.mod) {
       const v = e.mod.v === 'BASE' ? t.stats[e.mod.stat] : e.mod.v;
       const until = e.until ?? (t.team !== h.team ? 'next' : 'tdj');
@@ -177,7 +182,7 @@ function applyEffects(s, h, t, effects, rng) {
     }
     if (e.strike) {
       const extra = e.strike.extraFromTarget ? effStat(t, 'ATT') : 0;
-      strike(s, h, t, { kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, label: `(${h.lastSkill})` }, rng);
+      strike(s, h, t, { kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill) }, rng);
     }
     if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
     if (e.bonusMove) { t.bonusMove = e.bonusMove; log(s, `${t.nom} peut se déplacer de ${e.bonusMove} case(s) gratuitement.`); }
@@ -226,8 +231,10 @@ export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
   // Coût.
   s.pe[h.team] -= def.cost;
   h.peSpent += def.cost;
+  track(s, h, 'pe', def.cost);
+  track(s, h, 'skills');
   if (def.activePassive) h.passiveUsed.push(name); else h.skillsUsed.push(index);
-  log(s, `${h.nom} lance ${name}${def.cost ? ` (${def.cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill');
+  log(s, `${h.nom} lance ${name}${def.cost ? ` (${def.cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'skill', skill: index });
   emit(s, { type: 'skill', heroId: h.id, name });
   s.lastEvent = { type: 'skill', heroId: h.id, name, targetId: target?.id };
 
@@ -316,11 +323,11 @@ export function afterMove(s, mover, path, rng) {
     const d = distance(e, mover);
     if (d <= effStat(e, 'CAC') && hasPassive(e, 'riposteRageuse') && triggerPassive(e, 'riposteRageuse')) {
       log(s, `${e.nom} : Riposte rageuse !`, 'attack');
-      strike(s, e, mover, { kind: 'melee', dice: 2, consumeNext: false, label: 'riposte contre' }, rng);
+      strike(s, e, mover, { kind: 'melee', dice: 2, consumeNext: false, label: 'riposte contre', skill: passiveIndex(e, 'riposteRageuse'), passive: true }, rng);
     }
     if (mover.alive && d <= 2 && hasPassive(e, 'becEtOngle') && triggerPassive(e, 'becEtOngle')) {
       log(s, `Le faucon de ${e.nom} attaque ${mover.nom} !`, 'attack');
-      strike(s, e, mover, { kind: 'melee', dice: 2, noDefense: true, consumeNext: false, label: '(faucon) attaque' }, rng);
+      strike(s, e, mover, { kind: 'melee', dice: 2, noDefense: true, consumeNext: false, label: '(faucon) attaque', skill: passiveIndex(e, 'becEtOngle'), passive: true }, rng);
     }
     for (const [id, n, label] of [['regardSournois', 2, 'Regard sournois'], ['fuite', 3, 'Fuite']]) {
       if (mover.alive && d <= 2 && hasPassive(e, id) && triggerPassive(e, id)) {

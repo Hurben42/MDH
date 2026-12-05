@@ -34,26 +34,49 @@ export function skillCategory(def) {
 
 export const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC' };
 export const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin de sa prochaine activation', activation: 'pendant cette activation' };
+/** Durées courtes (lignes d'état de la fiche). */
+export const UNTIL_SHORT = { tdj: 'fin du tour', next: 'prochaine activation', activation: 'cette activation' };
 
 const nextLabel = (n) => [n.att && `+${n.att}D ATT`, n.dmgOnce && `+${n.dmgOnce} DMG`, n.dmgEach && `+${n.dmgEach} DMG/dé`, n.conds?.length && n.conds.join(', ')]
   .filter(Boolean).join(' · ');
 
+/** Effet court d'une condition (affiché sous son icône). */
+const CONDITION_SHORT = {
+  Poison: '−1 PV/tour', Saignement: '−1 PV/tour', 'Brûlure': '−1 PV/tour',
+  Immobilisation: 'MOUV 0', Aveuglement: 'Portée 0', Epuisement: '−1 PE',
+};
+const CONDITION_EFFECT = {
+  Poison: 'Perd 1 PV à la fin de chaque tour. Supprimable pour 1 PE en fin de tour.',
+  Saignement: 'Perd 1 PV à la fin de chaque tour. Supprimable pour 1 PE en fin de tour.',
+  'Brûlure': 'Perd 1 PV à la fin de chaque tour. Supprimable pour 1 PE en fin de tour.',
+  Immobilisation: 'Ne peut plus se déplacer.',
+  Aveuglement: 'Ne peut plus tirer ni viser à distance.',
+  Epuisement: 'Son équipe perd 1 PE.',
+};
+
 /**
- * États actifs d'un héros : [{ key, icon, label, detail, tone }] ;
- * tone : 'cond' | 'buff' | 'debuff' | 'info'.
+ * États actifs d'un héros : [{ key, icon, label, short, detail, tone, stat?, turns? }] ;
+ * tone : 'cond' | 'buff' | 'debuff' | 'info' ; `short` = effet en quelques caractères (sous l'icône) ;
+ * `stat` = statistique modifiée (icône de stat) ; `turns` = tours restants.
  */
 export function heroStatuses(h) {
   const out = h.conditions.map((c) => ({
-    key: `c-${c.nom}`, icon: CONDITION_STYLE[c.nom]?.icon ?? '●', tone: 'cond',
-    label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, detail: c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression',
+    key: `c-${c.nom}`, icon: CONDITION_STYLE[c.nom]?.icon ?? '●', iconKey: CONDITION_STYLE[c.nom]?.iconKey, tone: 'cond', name: c.nom, turns: c.turns,
+    label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: CONDITION_SHORT[c.nom] ?? c.nom,
+    detail: [CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression'].filter(Boolean).join(' '),
   }));
-  if (h.invisible) out.push({ key: 'invis', icon: '👻', tone: 'info', label: 'Invisible', detail: 'Ne peut pas être ciblé' });
-  if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', tone: 'info', label: 'Engagé', detail: 'Au corps à corps : désengagement nécessaire pour marcher' });
-  h.mods.forEach((m, i) => out.push({
-    key: `m-${i}`, icon: m.v > 0 ? '▲' : '▼', tone: m.v > 0 ? 'buff' : 'debuff',
-    label: `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`,
-    detail: [m.src, UNTIL[m.until]].filter(Boolean).join(' · '),
-  }));
-  if (h.nextAttack) out.push({ key: 'next', icon: '⚡', tone: 'buff', label: 'Prochaine attaque', detail: nextLabel(h.nextAttack) });
+  if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
+  if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
+  h.mods.forEach((m, i) => {
+    const label = `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
+    out.push({
+      key: `m-${i}`, icon: m.v > 0 ? '▲' : '▼', tone: m.v > 0 ? 'buff' : 'debuff', stat: m.stat, src: m.src, until: m.until,
+      label, short: label.replace(/ \((dist\.|CàC)\)$/, ''),
+      detail: [m.src && `Source : ${m.src}`, UNTIL[m.until]].filter(Boolean).join(' · '),
+    });
+  });
+  if (h.nextAttack) {
+    out.push({ key: 'next', icon: '⚡', iconKey: 'states/prepare', tone: 'buff', label: 'Prochaine attaque', sub: 'sur la prochaine attaque', short: nextLabel(h.nextAttack) || 'Préparée', detail: `Bonus préparé pour sa prochaine attaque : ${nextLabel(h.nextAttack)}` });
+  }
   return out;
 }

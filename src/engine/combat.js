@@ -7,8 +7,9 @@ import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { distance } from './grid.js';
 import {
   log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition,
-  alliesOf, onField, breakEngagements, autoRetreat, XP_CRIT,
+  alliesOf, onField, breakEngagements, autoRetreat, XP_CRIT, bonusXp,
 } from './core.js';
+import { passiveIndex } from './skillDefs.js';
 
 /**
  * Bonus de dégâts applicables pour une attaque de `h` (« sur un dé réussi » = une fois,
@@ -44,13 +45,16 @@ export const ignoresArmor = (h, kind) => (kind === 'ranged' && h.isMage)
  * Renvoie le détail du jet (aussi stocké dans s.lastEvent pour l'affichage des dés).
  */
 export function strike(s, h, t, opts, rng) {
-  const { kind = 'melee', noDefense = false, consumeNext = true, label } = opts;
+  const { kind = 'melee', noDefense = false, consumeNext = true, label, skill = null, passive = false } = opts;
+  // Passives qui ont modifié ce jet (affichées avec les dés) : { heroId, skill }.
+  const modifiers = [];
+  const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
 
   // Insaisissable : 1D6, sur 4+ l'attaque est annulée.
   if (hasPassive(t, 'insaisissable') && triggerPassive(t, 'insaisissable')) {
     const d = roll(6, rng);
     if (d >= 4) {
-      log(s, `${t.nom} est insaisissable (${d}) : l'attaque de ${h.nom} est annulée.`, 'attack');
+      log(s, `${t.nom} est insaisissable (${d}) : l'attaque de ${h.nom} est annulée.`, 'attack', { heroId: t.id, targetId: h.id, action: 'dodge', die: d });
       emit(s, { type: 'text', heroId: t.id, text: 'Esquive !' });
       s.lastEvent = { type: 'dodge', heroId: h.id, targetId: t.id, die: d };
       if (consumeNext) h.nextAttack = null;
@@ -69,25 +73,27 @@ export function strike(s, h, t, opts, rng) {
     if (v < 4 && rerolls > 0) { rerolls--; const nv = roll(6, rng); rerolled.push(nv); return nv; }
     return v;
   });
+  if (rerolled.length && kind === 'ranged' && hasPassive(h, 'viseeAjustee')) noteMod(h, 'viseeAjustee');
   // Défense renforcée : l'attaquant relance un de ses dés réussis.
   if (hasPassive(t, 'defenseRenforcee')) {
     const i = atkDice.findIndex((v) => v === 4 || v === 5);
     const j = i >= 0 ? i : atkDice.findIndex((v) => v === 6);
-    if (j >= 0) atkDice[j] = roll(6, rng);
+    if (j >= 0) { atkDice[j] = roll(6, rng); noteMod(t, 'defenseRenforcee'); }
   }
 
   let { hits, crits } = readAttackDice(atkDice);
   // Aura protectrice : aucun critique contre ce héros (ils deviennent des touches normales).
-  if (crits > 0 && hasPassive(t, 'auraProtectrice')) { hits += crits; crits = 0; }
+  if (crits > 0 && hasPassive(t, 'auraProtectrice')) { hits += crits; crits = 0; noteMod(t, 'auraProtectrice'); }
 
   const defDice = noDefense ? [] : rollMany(effStat(t, 'DEF'), 6, rng);
   let { blocks, crits: defCrits } = readDefenseDice(defDice);
   // Perse muraille : après un déplacement (charge), un dé de défense est ignoré.
-  if (kind === 'melee' && h.moved && hasPassive(h, 'perseMuraille') && blocks > 0) blocks -= 1;
+  if (kind === 'melee' && h.moved && hasPassive(h, 'perseMuraille') && blocks > 0) { blocks -= 1; noteMod(h, 'perseMuraille'); }
 
   const through = Math.max(0, hits - blocks) + crits;
   const bonus = damageBonus(s, h, kind);
   const rageAuVentre = hasPassive(h, 'rageAuVentre') ? crits : 0;
+  if (rageAuVentre && through > 0) noteMod(h, 'rageAuVentre');
   const dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre : 0;
   const ignoreArmor = ignoresArmor(h, kind);
   const absorbed = ignoreArmor ? 0 : Math.min(t.arm, dmg);
@@ -97,14 +103,17 @@ export function strike(s, h, t, opts, rng) {
     atkDice, defDice, hits, crits, blocks, defCrits, damage: dmg, absorbed, pvLoss,
     bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre : 0, rerolled, ignoreArmor,
   };
-  s.lastEvent = { type: 'attack', kind, heroId: h.id, targetId: t.id, label, ...result };
+  s.lastEvent = { type: 'attack', kind, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, ...result };
   if (crits > 0) emit(s, { type: 'crit', heroId: t.id });
   if (dmg === 0) emit(s, { type: 'text', heroId: t.id, text: 'Paré' });
 
   const what = label ?? (kind === 'melee' ? 'attaque au CàC' : 'tire sur');
   const detail = dmg === 0 ? 'aucun dégât'
     : `${dmg} dégât(s)${result.bonus ? ` (dont +${result.bonus} de bonus)` : ''}${absorbed ? `, ${absorbed} sur l'armure` : ''}${ignoreArmor ? ' (armure ignorée)' : ''}`;
-  log(s, `${h.nom} ${what} ${t.nom} : ${detail}.`, 'attack');
+  log(s, `${h.nom} ${what} ${t.nom} : ${detail}.`, 'attack', {
+    heroId: h.id, targetId: t.id, action: kind, label, skill, passive,
+    roll: { kind, atkDice, defDice, hits, crits, blocks, damage: dmg, absorbed, pvLoss, bonus: result.bonus, ignoreArmor, modifiers },
+  });
 
   // Invisibilité rompue en attaquant.
   if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
@@ -116,7 +125,10 @@ export function strike(s, h, t, opts, rng) {
   grantXp(s, h, crits * XP_CRIT);
   grantXp(s, t, defCrits * XP_CRIT);
   damage(s, t, pvLoss, absorbed, h);
-  if (through > 0 && next?.conds) next.conds.forEach((c) => addCondition(s, t, c));
+  if (through > 0 && next?.conds?.length) {
+    next.conds.forEach((c) => addCondition(s, t, c));
+    if (t.alive) bonusXp(s, h, 'cond');
+  }
 
   afterStrike(s, h, t, kind, result);
   return result;
@@ -142,6 +154,7 @@ function afterStrike(s, h, t, kind, r) {
         const cond = kind === 'ranged' ? 'Aveuglement' : 'Immobilisation';
         log(s, `${guard.nom} : Piqûre sur ${h.nom}.`);
         addCondition(s, h, cond);
+        bonusXp(s, guard, 'cond');
       }
     }
   }

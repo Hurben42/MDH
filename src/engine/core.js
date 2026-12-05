@@ -4,6 +4,7 @@
  * travaillent sur la copie de travail créée par applyAction.
  */
 import { key, distance, reachableCells, DIRS, inBounds } from './grid.js';
+import { XP_TIERS, MASTERY_TIER, tierMaxRank, RANK_LABEL } from './ranks.js';
 
 export const TEAM_PE = 10;
 export const OTHER = { A: 'B', B: 'A' };
@@ -23,7 +24,12 @@ export const CONDITIONS = {
 export class RuleError extends Error {}
 export const fail = (msg) => { throw new RuleError(msg); };
 
-export const log = (s, text, kind = 'info') => { s.log.push({ tdj: s.tdj, text, kind }); };
+/**
+ * Journal de la partie. `data` (facultatif) décrit l'action pour le journal détaillé :
+ * { heroId, targetId, action ('melee' | 'ranged' | 'heal' | 'run' | 'disengage' | 'move' | 'skill'),
+ *   skill (index de la compétence), roll (jet d'attaque), heal (jet de soin), die (dé unique) }.
+ */
+export const log = (s, text, kind = 'info', data) => { s.log.push(data ? { tdj: s.tdj, text, kind, data } : { tdj: s.tdj, text, kind }); };
 /** Évènements de l'action en cours (dégâts, soins, déplacements…) pour l'affichage. */
 export const emit = (s, ev) => { s.events.push(ev); };
 
@@ -58,14 +64,56 @@ export function blockedCells(s, exceptId = null) {
 }
 export const isFree = (s, x, y) => inBounds(s.map, x, y) && !blockedCells(s).has(key(x, y));
 
+/** Compteurs de statistiques par héros et par tour de jeu (fenêtre de début de tour). */
+export const STAT_FIELDS = ['dealt', 'taken', 'armor', 'healed', 'kills', 'ko', 'pe', 'skills', 'xp'];
+const emptyStats = () => Object.fromEntries(STAT_FIELDS.map((f) => [f, 0]));
+
+/** Ajoute `n` au compteur `field` du héros pour le TDJ en cours (rien hors combat). */
+export function track(s, h, field, n = 1) {
+  if (!h || !n || !s.tdj || !s.roundStats) return;
+  const round = (s.roundStats[s.tdj] ??= {});
+  const st = (round[h.id] ??= emptyStats());
+  st[field] += n;
+}
+
 export function grantXp(s, h, amount) {
   if (amount <= 0 || !h) return;
+  const before = h.xp;
   h.xp += amount;
+  track(s, h, 'xp', amount);
+  for (const tier of XP_TIERS) if (before < tier && h.xp >= tier) reachTier(s, h, tier);
   // Une seule orbe par héros et par activation, même s'il gagne plusieurs XP.
   if (!s.orbHeroes.includes(h.id)) {
     s.orbHeroes.push(h.id);
     s.orbs[h.team] += 1;
   }
+}
+
+/** Palier d'XP atteint : point d'éveil (si une compétence reste à éveiller) ; Maîtrise au dernier palier. */
+function reachTier(s, h, tier) {
+  const max = tierMaxRank(tier);
+  if (h.unlocked && h.competences.some((_, i) => !h.unlocked.includes(i))) {
+    h.awaken = [...(h.awaken ?? []), max];
+    log(s, `${h.nom} atteint ${tier} XP : point d'éveil (rang ${max === 3 ? 'II ou III' : RANK_LABEL[1]}).`, 'awaken', { heroId: h.id, action: 'awaken' });
+  }
+  emit(s, { type: 'awaken', heroId: h.id, text: 'Éveil !' });
+  if (tier === MASTERY_TIER && !h.mastery) {
+    h.mastery = true;
+    h.stats.PV += 1;
+    log(s, `${h.nom} atteint la Maîtrise : +1 PV max.`, 'awaken', { heroId: h.id, action: 'awaken' });
+    healHero(s, h, 2);
+  }
+}
+
+/** XP de bonus (soin réussi, état infligé) : 1 XP, une fois par activation et par type pour chaque héros. */
+export const XP_BONUS = 1;
+export function bonusXp(s, h, kind) {
+  if (!h?.alive) return;
+  const k = `${h.id}:${kind}`;
+  s.bonusXp ??= [];
+  if (s.bonusXp.includes(k)) return;
+  s.bonusXp.push(k);
+  grantXp(s, h, XP_BONUS);
 }
 
 export function breakEngagements(s, h) {
@@ -90,24 +138,32 @@ export function checkVictory(s) {
 /** Retire `pvLoss` PV et `armorLoss` armure ; gère la mise hors combat (+3 XP au responsable). */
 export function damage(s, target, pvLoss, armorLoss, source) {
   if (!target.alive) return;
+  const pvDone = Math.min(target.pv, pvLoss), armDone = Math.min(target.arm, armorLoss);
   target.arm = Math.max(0, target.arm - armorLoss);
   target.pv = Math.max(0, target.pv - pvLoss);
   if (pvLoss > 0 || armorLoss > 0) emit(s, { type: 'damage', heroId: target.id, pv: pvLoss, arm: armorLoss });
+  const byEnemy = source && source.team !== target.team;
+  track(s, target, 'taken', pvDone);
+  if (byEnemy) { track(s, source, 'dealt', pvDone); track(s, source, 'armor', armDone); }
   if (target.pv === 0) {
     target.alive = false;
     breakEngagements(s, target);
     emit(s, { type: 'ko', heroId: target.id });
     log(s, `☠ ${target.nom} est mis hors de combat.`, 'death');
-    if (source && source.team !== target.team) grantXp(s, source, XP_KILL);
+    track(s, target, 'ko');
+    if (byEnemy) track(s, source, 'kills');
+    if (byEnemy) grantXp(s, source, XP_KILL);
     checkVictory(s);
   }
 }
 
-export function healHero(s, h, amount) {
+/** Soigne `h` ; les PV rendus sont comptés au soigneur (`healer`, par défaut le héros lui-même). */
+export function healHero(s, h, amount, healer = h) {
   if (!h.alive || amount <= 0) return 0;
   const before = h.pv;
   h.pv = Math.min(h.stats.PV, h.pv + amount);
   if (h.pv > before) emit(s, { type: 'heal', heroId: h.id, amount: h.pv - before });
+  track(s, healer, 'healed', h.pv - before);
   return h.pv - before;
 }
 

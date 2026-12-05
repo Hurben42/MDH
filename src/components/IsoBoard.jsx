@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE } from '../ui/constants';
-import { heroSprite, heroSize, tileSprite, idleDir, dirFrom, spriteAtHeight } from './sprites';
+import { heroSprite, heroSize, tileSprite, idleDir, dirFrom, spriteAtHeight, iconImage } from './sprites';
 
 /**
  * Plateau isométrique (canvas).
@@ -54,9 +54,32 @@ function buildTerrain(map) {
   return { cells, obstacles };
 }
 
+/**
+ * Silhouette d'une image (même forme, couleur unie) : décor ou héros qui masque la zone visée.
+ * Mise en cache par image et par couleur.
+ */
+const SILHOUETTES = new WeakMap();
+function tinted(img, color) {
+  let byColor = SILHOUETTES.get(img);
+  if (!byColor) { byColor = new Map(); SILHOUETTES.set(img, byColor); }
+  let c = byColor.get(color);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    byColor.set(color, c);
+  }
+  return c;
+}
+/** Couleurs des silhouettes : gris pour le décor, couleur d'équipe pour les héros. */
+const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
+
 export default function IsoBoard({
   map, heroes, activeHeroId, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [],
-  onCellClick, onHover, onZoom, sidePanels = false,
+  onCellClick, onHover, onZoom, sidePanels = false, xray = false,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -164,10 +187,11 @@ export default function IsoBoard({
     }
 
     /** Image de décor : largeur visible `width` (bornée par `maxHeight`), centrée sur cx, calée par son haut ou sa base. */
-    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY }) => {
+    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY, tint }) => {
       const { box, w: iw, h: ih } = sprite;
       const s = Math.min(width / (box.w * iw), maxHeight / (box.h * ih));
-      const img = spriteAtHeight(sprite, ih * s * dpr);
+      const base = spriteAtHeight(sprite, ih * s * dpr);
+      const img = tint ? tinted(base, tint) : base;
       const dy = topY !== undefined ? topY - box.y * ih * s : baseY - (box.y + box.h) * ih * s;
       ctx.drawImage(img, cx - (box.x + box.w / 2) * iw * s, dy, iw * s, ih * s);
     };
@@ -282,6 +306,18 @@ export default function IsoBoard({
       ...heroDraw,
     ].sort((a, b) => a.x + a.y - (b.x + b.y) || (a.layer === 'obstacle' ? -1 : 1));
 
+    // Cases à garder visibles : case survolée, zone de l'action, chemin de déplacement.
+    const focusCells = [
+      ...(hover ? [hover] : []), ...area, ...path,
+    ];
+    /** Un élément dessiné devant (profondeur `depth`) dont l'image couvre une case à garder visible. */
+    const coversFocus = (depth, left, right, top, bottom, self) => focusCells.some((c) => {
+      if (c.x + c.y >= depth || (self && c.x === self.x && c.y === self.y)) return false;
+      const p = toScreen(c.x, c.y);
+      const cy = p.py + th / 2;
+      return p.px + tw * 0.3 > left && p.px - tw * 0.3 < right && cy > top && cy - th * 0.3 < bottom;
+    });
+
     const hidesHero = (o) => heroDraw.some((d) => {
       const depth = o.x + o.y - (d.x + d.y);
       return depth > 0 && depth <= 2.5 && Math.abs(o.x - o.y - (d.x - d.y)) <= 1.5;
@@ -291,23 +327,33 @@ export default function IsoBoard({
       const { px, py } = toScreen(o.x, o.y);
       if (o.layer === 'obstacle') {
         ctx.save();
-        if (hidesHero(o)) ctx.globalAlpha = 0.4;
         const look = OBSTACLE_TILES[o.kind];
         const sprite = look && tileSprite(look.tile, onSpriteReady);
+        const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1);
+        const half = (tw * (look?.width ?? 1)) / 2;
+        // Décor devant la zone visée (ou vue dégagée) : silhouette grise translucide.
+        const ghost = xray || coversFocus(o.x + o.y, px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2), baseY);
+        if (ghost) ctx.globalAlpha = GHOST.alpha;
+        else if (hidesHero(o)) ctx.globalAlpha = 0.4;
         if (sprite) {
           // Base posée sur la case : pointe avant de l'emprise au coin bas du losange (réduit à `width`).
           drawFit(sprite, px, {
-            width: tw * look.width, maxHeight: tw * (look.maxHeight ?? Infinity),
-            baseY: py + th / 2 + (th / 2) * (look.base ?? look.width),
+            width: tw * look.width, maxHeight: tw * (look.maxHeight ?? Infinity), baseY, tint: ghost ? GHOST.obstacle : undefined,
           });
         } else drawObstacle(ctx, o, px, py, tw, th, diamond, faces);
         ctx.restore();
       } else {
         const hovered = hover && hover.x === o.h.x && hover.y === o.h.y;
         const sprite = heroSprite(o.h, o.dir ?? idleDir(o.h, heroes), onSpriteReady);
-        drawHero(ctx, o.h, px, py + th / 2, tw, {
+        const size = heroSize(o.h);
+        // Héros devant la zone visée (ou vue dégagée) : silhouette à la couleur de son équipe.
+        const feet = py + th / 2;
+        const halfW = tw * 0.45 * size.scale;
+        const ghost = !hovered && o.h.id !== activeHeroId
+          && (xray || coversFocus(o.h.x + o.h.y, px - halfW, px + halfW, feet - tw * SPRITE_HEIGHT * size.scale, feet, o.h));
+        drawHero(ctx, o.h, px, feet, tw, {
           active: o.h.id === activeHeroId, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite,
-          size: heroSize(o.h),
+          size, ghost: ghost ? GHOST[o.h.team] : null, icon: (path) => iconImage(path, onSpriteReady),
         });
       }
     }
@@ -344,25 +390,51 @@ export default function IsoBoard({
     return () => cancelAnimationFrame(raf);
   });
 
-  const pick = (clientX, clientY) => {
-    const rect = canvasRef.current.getBoundingClientRect();
-    const mx = clientX - rect.left, my = clientY - rect.top;
-    // Les pions dépassent de leur case : on teste d'abord les héros, du premier plan vers l'arrière.
+  /** Case au sol sous un point de l'écran (ou null hors du plateau). */
+  const groundAt = (mx, my) => {
+    const u = (mx - originX) / (tw / 2), v = (my - originY) / (th / 2);
+    const x = Math.floor((v + u) / 2), y = Math.floor((v - u) / 2);
+    return x >= 0 && y >= 0 && x < W && y < H ? { x, y } : null;
+  };
+
+  /** Le héros dont l'image est sous le point, du premier plan vers l'arrière (les pions dépassent de leur case). */
+  const heroAtPoint = (mx, my) => {
     const living = heroes.filter((h) => h.alive && h.placed).sort((a, b) => b.x + b.y - (a.x + a.y));
     for (const h of living) {
       const { px, py } = toScreen(h.x, h.y);
       if (heroSprite(h, 'se', onSpriteReady)) {
         const feet = py + th / 2;
         const { scale } = heroSize(h);
-        if (Math.abs(mx - px) < tw * 0.28 * scale && my < feet + th * 0.15 && my > feet - tw * SPRITE_HEIGHT * scale) return { x: h.x, y: h.y };
+        if (Math.abs(mx - px) < tw * 0.28 * scale && my < feet + th * 0.15 && my > feet - tw * SPRITE_HEIGHT * scale) return h;
         continue;
       }
       const cy = py + th / 2 - tw * 0.3;
-      if (Math.hypot(mx - px, my - cy) < tw * 0.27) return { x: h.x, y: h.y };
+      if (Math.hypot(mx - px, my - cy) < tw * 0.27) return h;
     }
-    const u = (mx - originX) / (tw / 2), v = (my - originY) / (th / 2);
-    const x = Math.floor((v + u) / 2), y = Math.floor((v - u) / 2);
-    return x >= 0 && y >= 0 && x < W && y < H ? { x, y } : null;
+    return null;
+  };
+
+  /**
+   * Case visée par la souris : le sol d'abord. Le corps d'un héros déborde sur la case derrière lui ;
+   * si cette case est jouable (déplacement, case à viser, placement), c'est elle qui est visée — le héros
+   * devient une silhouette pour la laisser voir. Sinon (attaque, soin…), le corps du héros le désigne.
+   */
+  const pick = (clientX, clientY) => {
+    const rect = canvasRef.current.getBoundingClientRect();
+    const mx = clientX - rect.left, my = clientY - rect.top;
+    const ground = groundAt(mx, my);
+    const hero = heroAtPoint(mx, my);
+    if (!hero) return ground;
+    if (ground && !(ground.x === hero.x && ground.y === hero.y)) {
+      const k = `${ground.x},${ground.y}`;
+      const { move, cellTargets = [], zone = [], range = [] } = highlights;
+      const at = (list) => list.some((c) => c.x === ground.x && c.y === ground.y);
+      // Case jouable : déplacement, case visable, placement ; et, quand on vise une case (zone, piège…),
+      // toute case de la portée, même hors de vue (la zone s'affiche et le refus est expliqué au clic).
+      const playable = move?.has(k) || at(cellTargets) || at(zone) || (cellTargets.length > 0 && at(range));
+      if (playable) return ground;
+    }
+    return { x: hero.x, y: hero.y };
   };
 
   const onPointerDown = (e) => { drag.current = { x: e.clientX, y: e.clientY, pan, moved: false }; };
@@ -462,18 +534,21 @@ function drawObstacle(ctx, o, px, py, tw, th, diamond, faces) {
 
 /**
  * Taille de base d'un personnage dessiné, en largeurs de case (multipliée par l'échelle de faction / de héros,
- * voir heroSize dans sprites.js). La largeur n'est qu'un garde-fou contre les images très étalées.
+ * voir heroSize dans sprites.js). La largeur est un plafond absolu (indépendant de l'échelle) : aucun héros
+ * ne déborde de plus d'un quart de case de chaque côté, même s'il est très large.
  */
 const SPRITE_HEIGHT = 1.2;
-const SPRITE_WIDTH = 1.6;
+const SPRITE_WIDTH = 1.25;
 
-function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sprite, size = { scale: 1, sheetH: null } }) {
+function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sprite, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null }) {
   const r = tw * 0.25;
-  const color = h.team === 'A' ? C.teamA : C.teamB;
+  // Activation terminée ce tour : socle gris (plus activable), au lieu de la couleur d'équipe.
+  const done = h.activated && !active;
+  const color = done ? '#8a8a8a' : h.team === 'A' ? C.teamA : C.teamB;
   const bob = moving ? Math.abs(Math.sin(now / 70)) * r * 0.25 : 0;
   const headY = cy - r * 1.2 - bob;
   ctx.save();
-  if (h.activated && !active) ctx.globalAlpha = 0.65;
+  if (done) ctx.globalAlpha = 0.65;
   if (h.invisible) ctx.globalAlpha = 0.35;
 
   // Ombre + socle de l'équipe (anneau doré pulsant si actif).
@@ -490,6 +565,13 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sp
   }
 
   const star = (x, y) => {
+    // Capitaine : couronne dessinée (planche « ui »), sinon une étoile.
+    const crown = icon('ui/capitaine');
+    if (crown) {
+      const s = r * 0.475; // couronne du capitaine (moitié de la taille d'origine)
+      ctx.drawImage(crown, x - s / 2, y - s / 2, s, (s * crown.naturalHeight) / crown.naturalWidth);
+      return;
+    }
     ctx.font = `900 ${Math.round(r * 0.75)}px system-ui`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = '#000';
@@ -506,18 +588,20 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sp
     }
     const { box, flip, w: iw, h: ih } = sprite;
     // Héros d'une planche : même échelle pour toute la planche (le plus grand fait la hauteur de base),
-    // sinon chaque image est mise à la hauteur de base. La largeur ne sert que de garde-fou.
+    // sinon chaque image est mise à la hauteur de base. Les héros trop larges sont réduits pour tenir dans le plafond.
     const baseH = tw * SPRITE_HEIGHT * size.scale;
     const k = Math.min(
       size.sheetH ? baseH / (size.sheetH * sprite.s0) : baseH / (box.h * ih),
-      (tw * SPRITE_WIDTH * size.scale) / (box.w * iw),
+      (tw * SPRITE_WIDTH) / (box.w * iw),
     );
     const img = spriteAtHeight(sprite, ih * k * (window.devicePixelRatio || 1));
     const feetY = cy + r * 0.12 - bob;
     ctx.save();
     ctx.translate(cx, 0);
     if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(img, -(box.x + box.w / 2) * iw * k, feetY - (box.y + box.h) * ih * k, iw * k, ih * k);
+    // Silhouette (héros qui masque la zone visée) : image teintée à la couleur de l'équipe, translucide.
+    if (ghost) ctx.globalAlpha = Math.min(ctx.globalAlpha, GHOST.alpha);
+    ctx.drawImage(ghost ? tinted(img, ghost) : img, -(box.x + box.w / 2) * iw * k, feetY - (box.y + box.h) * ih * k, iw * k, ih * k);
     ctx.restore();
     bodyTop = feetY - box.h * ih * k;
   } else {
@@ -562,7 +646,12 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sp
       ctx.beginPath(); ctx.arc(bx2, rowY, bs / 2, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(10,12,16,0.9)'; ctx.fill();
       ctx.lineWidth = 1.5; ctx.strokeStyle = b.color; ctx.stroke();
-      if (b.glyph) {
+      const img = b.iconKey ? icon(b.iconKey) : null;
+      if (img) {
+        const s = bs * 0.82, ratio = img.naturalHeight / img.naturalWidth;
+        const w = ratio > 1 ? s / ratio : s, hh = ratio > 1 ? s : s * ratio;
+        ctx.drawImage(img, bx2 - w / 2, rowY - hh / 2, w, hh);
+      } else if (b.glyph) {
         ctx.font = `900 ${Math.round(bs * 0.7)}px system-ui, sans-serif`;
         ctx.fillStyle = b.color; ctx.fillText(b.glyph, bx2, rowY + 1);
       } else {
@@ -588,8 +677,8 @@ function drawHero(ctx, h, cx, cy, tw, { active, target, hovered, moving, now, sp
 /** Pastilles affichées sur le plateau : conditions, engagement, bonus et malus. */
 function statusBadges(h) {
   const out = h.conditions.map((c) => ({ ...(CONDITION_STYLE[c.nom] ?? { icon: '●', color: '#e5e7eb' }) }));
-  if (h.invisible) out.push({ icon: '👻', color: '#e5e7eb' });
-  if (h.engagedWith.length) out.push({ icon: '⚔️', color: '#fbbf24' });
+  if (h.invisible) out.push({ icon: '👻', color: '#e5e7eb', iconKey: 'states/invisible' });
+  if (h.engagedWith.length) out.push({ icon: '⚔️', color: '#fbbf24', iconKey: 'states/engage' });
   if (h.mods.some((m) => m.v > 0) || h.nextAttack) out.push({ glyph: '▲', color: '#4ade80' });
   if (h.mods.some((m) => m.v < 0)) out.push({ glyph: '▼', color: '#f87171' });
   return out;

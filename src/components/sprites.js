@@ -35,8 +35,9 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
  * - Faction : les colosses plus grands, les petits peuples plus petits.
  * - Héros : correction ponctuelle (pose accroupie…) pour les images faites une par une.
  */
-// Gnomes : Berim (mi-homme) est le plus grand de sa planche, Muryn et Duna restent plus petits que lui.
-const FACTION_SCALE = { devian: 1.25, nain: 0.8, gnome: 0.85 };
+// Dévian et Nains : images très larges (carrure massive), réduites pour tenir dans leur case.
+// Gnomes : le plus petit peuple ; Berim (mi-homme) reste le plus grand de sa planche.
+const FACTION_SCALE = { devian: 0.85, nain: 0.56, gnome: 0.425 };
 const HERO_SCALE = { 'scribs/koav': 0.8 };
 
 // Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
@@ -84,6 +85,7 @@ export function heroSheetRatio(hero) {
 /** Image de face du héros pour l'interface (cartes, fiche), ou undefined. */
 export const heroImageUrl = (hero) => urlFor(hero, 'se');
 
+
 // Icônes des actions et compétences (docs/prompts-icones.md) : src/assets/icons/<faction>/<héros>-<n>.png, actions/<id>.png.
 const ICON_FILES = import.meta.glob('../assets/icons/*/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
 const ICON_URLS = Object.fromEntries(
@@ -93,6 +95,28 @@ const ICON_URLS = Object.fromEntries(
 export const skillIconUrl = (hero, index) => ICON_URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${index + 1}`];
 /** Icône d'une action de base (melee, ranged, run, disengage, heal), ou undefined. */
 export const actionIconUrl = (id) => ICON_URLS[`actions/${id}`];
+/** Icône de jeu par chemin : « states/poison », « ui/ko », « ui/capitaine »… (docs/prompts-icones.md), ou undefined. */
+export const iconUrl = (path) => ICON_URLS[path];
+
+/** La même icône prête à dessiner sur le plateau (image chargée à la demande, `onReady` au chargement), ou null. */
+const ICON_IMAGES = new Map();
+export function iconImage(path, onReady) {
+  const url = ICON_URLS[path];
+  if (!url) return null;
+  let img = ICON_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => onReady?.();
+    img.src = url;
+    ICON_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? img : null;
+}
+
+/** Symbole d'une face de dé (hit-melee, hit-ranged, crit, def, def-crit), ou undefined. */
+export const diceIconUrl = (face) => ICON_URLS[`dice/${face}`];
+/** Icône d'une statistique (pv, armure, att, def, mouv, cac, dist, sort, pe, xp), ou undefined. */
+export const statIconUrl = (stat) => ICON_URLS[`stats/${stat.toLowerCase()}`];
 
 const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${view}`];
 

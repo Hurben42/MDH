@@ -66,7 +66,8 @@
 .hc-bar b { position: relative; display: block; font-size: 10px; line-height: 12px; padding: 0 5px; text-shadow: 0 1px 2px #000; }
 .hc-bar.arm { height: 4px; }
 .hc-bar.arm i { background: linear-gradient(#93c5fd, #2563eb); }
-.hc-res { display: flex; gap: 8px; font-size: 11px; font-weight: 800; }
+.hc-res { display: flex; gap: 10px; font-size: 12px; font-weight: 800; }
+.hc-res > span { display: inline-flex; align-items: center; gap: 3px; }
 .hc-pe { color: #fde68a; }
 .hc-arm { color: #93c5fd; }
 .hc-states { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -116,15 +117,44 @@
 .sheet-left, .sheet-right {
   background: rgba(8, 11, 18, .72); border: 1px solid var(--line); border-radius: 14px; padding: 14px; overflow-y: auto; min-height: 0;
 }
-.sheet-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-.sheet-stat { display: flex; align-items: center; gap: 6px; background: #10141b; border-radius: 8px; padding: 6px 8px; font-size: 12px; }
-.sheet-stat i { font-style: normal; }
-.sheet-stat span { color: var(--muted); flex: 1; }
-.sheet-stat b { font-size: 16px; }
-.sheet-stat small { color: var(--muted); font-size: 10px; }
-.sheet-stat.bonus b { color: #86efac; }
-.sheet-stat.malus b { color: #f87171; }
-.sheet-xp { margin-top: 10px; color: #f0abfc; font-weight: 800; font-size: 13px; }
+/* Icônes de statistiques (StatIcon) : images non carrées, centrées dans leur case. */
+.stat-ico { display: inline-block; flex: none; object-fit: contain; vertical-align: middle; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+.stat-ico.emoji { display: inline-grid; place-items: center; line-height: 1; }
+
+/* Jauges (PV, armure, XP) : icône + barre, valeur lisible au centre. */
+.sheet-vitals { display: flex; flex-direction: column; gap: 6px; }
+.gauge { display: flex; align-items: center; gap: 8px; }
+.gauge-track {
+  position: relative; flex: 1; height: 22px; border-radius: 11px; overflow: hidden;
+  background: #120b07; box-shadow: inset 0 0 0 1px #5a4126, inset 0 2px 4px rgba(0, 0, 0, .6);
+}
+.gauge-track i { position: absolute; inset: 0 auto 0 0; border-radius: 11px; transition: width .35s; }
+.gauge-track b {
+  position: relative; display: flex; align-items: center; justify-content: center; height: 100%;
+  font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; font-variant-numeric: tabular-nums;
+}
+.gauge.pv .gauge-track i { background: linear-gradient(#e05a4a, #8e1f1a); }
+.gauge.arm .gauge-track i { background: linear-gradient(#c9d2dc, #6b7785); }
+.gauge.xp { margin-top: 10px; }
+.gauge.xp .gauge-track { height: 16px; }
+.gauge.xp .gauge-track b { font-size: 11px; }
+.gauge.xp .gauge-track i { background: linear-gradient(#b67cf7, #6b2fc0); }
+
+/* Caractéristiques : une ligne par stat, nom + précision à gauche, valeur en gros à droite. */
+.sheet-stats { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sheet-stat {
+  display: flex; align-items: center; gap: 9px; padding: 5px 10px 5px 6px; border-radius: 7px;
+  background: rgba(0, 0, 0, .32); box-shadow: inset 0 0 0 1px rgba(111, 80, 48, .7);
+}
+.ss-label { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.ss-label b { font-family: var(--font-title); font-variant: small-caps; font-size: 15px; font-weight: 700; color: #f3e5c4; letter-spacing: .02em; }
+.ss-label small { font-size: 10.5px; color: #b9a582; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ss-val { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px; }
+.ss-val small { font-size: 11px; font-weight: 700; color: #b9a582; text-decoration: line-through; }
+.sheet-stat.bonus { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .6); }
+.sheet-stat.bonus .ss-val { color: #86efac; }
+.sheet-stat.malus { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .6); }
+.sheet-stat.malus .ss-val { color: #fca5a5; }
 .sheet-states { display: flex; flex-direction: column; gap: 6px; }
 .sheet-states .st { display: grid; grid-template-columns: 20px 1fr; padding: 5px 8px; font-size: 12px; text-align: left; }
 .sheet-states .st em { grid-column: 2; font-style: normal; font-size: 11px; opacity: .8; }
@@ -159,3 +189,163 @@
   .sheet-center { grid-row: 2; }
   .sheet-left, .sheet-right { overflow: visible; margin-top: 10px; }
 }
+
+/* --- États actifs : en haut à gauche de la fiche, au-dessus des caractéristiques --------- */
+.hero-sheet .sheet-head { display: grid; grid-template-columns: 250px 1fr 340px; column-gap: 18px; align-items: start; }
+.sheet-head-main { grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sheet-head-states {
+  grid-column: 1; grid-row: 1; position: relative; z-index: 4; align-self: stretch; text-align: left;
+  padding: 6px 10px 8px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(51, 35, 26, .84), rgba(26, 17, 11, .9));
+  box-shadow: inset 0 0 0 1px #6f5030, 0 4px 12px rgba(0, 0, 0, .4);
+}
+.sheet-head-states h4 {
+  margin: 0 0 6px; font-family: var(--font-title); font-variant: small-caps; font-size: 14px; font-weight: 700;
+  color: var(--gold); letter-spacing: .04em;
+}
+.sheet-badges-none { margin: 0; font-size: 12px; font-style: italic; color: #b9a582; }
+.sheet-badges {
+  position: relative; margin: 0; padding: 0; list-style: none;
+  display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 6px 8px;
+}
+.sheet-head-states .sb { width: 52px; }
+.sheet-head-states .sb-ico { width: 38px; height: 38px; }
+.sheet-head-states .sb-emoji { font-size: 20px; }
+.sheet-head-states .sb-short { font-size: 11px; max-width: 70px; }
+.sheet-head-states .sb-tip { left: 0; transform: translate(0, -4px); }
+.sheet-head-states .sb:hover .sb-tip, .sheet-head-states .sb:focus-visible .sb-tip { transform: none; }
+.sb { position: relative; width: 70px; display: flex; flex-direction: column; align-items: center; gap: 3px; outline: none; cursor: help; --tone: #94a3b8; }
+.sb-cond { --tone: #b46cf0; }
+.sb-buff { --tone: #3ccf6e; }
+.sb-debuff { --tone: #ef5350; }
+.sb-ico {
+  position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 38%, #4a3422, #1a100a);
+  box-shadow: 0 0 0 2px #150d08, 0 0 0 4px var(--tone), 0 0 12px color-mix(in srgb, var(--tone) 55%, transparent), 0 4px 8px rgba(0, 0, 0, .6);
+  transition: transform .15s;
+}
+.sb:hover .sb-ico, .sb:focus-visible .sb-ico { transform: translateY(-2px) scale(1.06); }
+.sb-emoji { font-size: 24px; line-height: 1; filter: drop-shadow(0 1px 1px #000); }
+.sb-arrow {
+  position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-size: 10px; font-weight: 900; color: #fff; background: var(--tone); box-shadow: 0 0 0 2px #150d08;
+}
+.sb-turns {
+  position: absolute; left: -4px; top: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center;
+  font-style: normal; font-size: 11px; font-weight: 900; color: #1a100a; background: #f3e5c4; box-shadow: 0 0 0 2px #150d08;
+}
+.sb-short {
+  max-width: 90px; text-align: center; font-size: 12px; font-weight: 800; line-height: 1.15; white-space: nowrap;
+  color: color-mix(in srgb, var(--tone) 55%, #fff); text-shadow: 0 1px 2px #000, 0 0 4px #000;
+}
+.sb-tip {
+  position: absolute; top: calc(100% + 6px); left: 50%; transform: translate(-50%, -4px); z-index: 5; width: 220px;
+  padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.35; color: #efe4cf; text-align: left;
+  background: linear-gradient(180deg, var(--wood-hi), var(--wood-lo)); border: 1px solid var(--tone);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .6); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+}
+.sb-tip b { display: block; margin-bottom: 2px; color: color-mix(in srgb, var(--tone) 50%, #fff); font-family: var(--font-title); font-variant: small-caps; font-size: 14px; }
+.sb:hover .sb-tip, .sb:focus-visible .sb-tip { opacity: 1; transform: translate(-50%, 0); }
+
+/* Fiche étroite : titre puis états, sur une seule colonne (après la règle de base pour la surcharger). */
+@media (max-width: 1000px) {
+  .hero-sheet .sheet-head { grid-template-columns: 1fr; row-gap: 8px; }
+  .sheet-head-main { grid-column: 1; grid-row: 1; }
+  .sheet-head-states { grid-column: 1; grid-row: 2; }
+  /* Le personnage tient dans sa rangée (240 px) au lieu de recouvrir les caractéristiques. */
+  .hero-sheet .sheet-center { overflow: hidden; }
+  .hero-sheet .sheet-art { max-height: 210px; }
+}
+
+/* Icônes de jeu (GameIcon) : images non carrées, centrées, petite ombre pour se détacher du bois. */
+.game-ico { display: inline-block; flex: none; object-fit: contain; vertical-align: middle; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+.game-ico.emoji { display: inline-grid; place-items: center; line-height: 1; }
+
+/* --- Éveil des compétences (fiche héros) -------------------------------------------- */
+.awaken-banner {
+  display: flex; flex-direction: column; gap: 2px; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px;
+  background: linear-gradient(90deg, rgba(155, 92, 246, .35), rgba(155, 92, 246, .1));
+  box-shadow: inset 0 0 0 1px #9b5cf6, 0 0 14px rgba(155, 92, 246, .35); animation: awaken-glow 1.8s ease-in-out infinite;
+}
+.awaken-banner b { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; color: #e3c6ff; }
+.awaken-banner span { font-size: 12px; color: #efe4cf; }
+@keyframes awaken-glow { 50% { box-shadow: inset 0 0 0 1px #c4a1ff, 0 0 22px rgba(155, 92, 246, .6); } }
+.rank-group + .rank-group { margin-top: 4px; }
+.rank-group.rank-3 h3 { color: #f6c86a; }
+.sr-icon { position: relative; flex: none; display: inline-flex; }
+.sr-lock { position: absolute; right: -6px; bottom: -6px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
+.skill-row.locked { box-shadow: inset 0 0 0 1px rgba(111, 80, 48, .6); background: rgba(0, 0, 0, .28); }
+.skill-row.locked .skill-icon { filter: grayscale(.85) brightness(.65); }
+.skill-row.locked .sr-head b, .skill-row.locked p { opacity: .62; }
+.sr-unlock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.sr-unlock small { font-size: 11px; font-style: italic; color: #cdbb98; }
+.awaken-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+.btn.primary.awaken-btn { font-size: 13px; }
+.lock-ico { display: inline-block; flex: none; vertical-align: middle; }
+
+/* XP du héros sur sa carte d'équipe : gemme + valeur / palier, et fine jauge violette. */
+.hc-xp {
+  color: #e3c6ff; padding: 0 6px 0 2px; border-radius: 9px;
+  background: rgba(124, 58, 237, .28); box-shadow: inset 0 0 0 1px rgba(155, 92, 246, .7);
+}
+.hc-xp small { font-size: 10px; color: #c4a1ff; font-weight: 700; }
+.hc-bar.xp { height: 4px; }
+.hc-bar.xp i { background: linear-gradient(90deg, #7c3aed, #c4a1ff); box-shadow: 0 0 6px rgba(196, 161, 255, .7); }
+
+/* --- Colonnes d'équipe : sous les outils, jusqu'au-dessus de la barre d'actions -------------
+   Les cartes en haut ; à droite, le journal en bas de colonne prend la place qui reste (il ne recouvre plus les cartes). */
+.team-panel { top: 128px; bottom: 100px; transform: none; } /* sous la barre du haut et la ligne d'outils */
+.team-panel > .hero-card, .team-panel > .tp-title { flex: none; }
+.team-panel .combat-log {
+  position: static; margin-top: auto; align-self: flex-end; width: 320px; min-height: 0; display: flex; flex-direction: column;
+}
+.team-panel .combat-log .log-bar { flex: none; }
+.team-panel .combat-log .log-body { flex: 1 1 auto; min-height: 0; max-height: 260px; }
+@media (max-width: 1000px) {
+  .team-panel { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .team-panel .combat-log { display: none; } /* journal masqué sur écran étroit (comme avant) */
+}
+
+/* États actifs (fiche héros) : une ligne lisible par état, colorée selon son type. */
+.state-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sr {
+  --tone: #94a3b8; display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 3px; border-radius: 8px; cursor: help;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 22%, rgba(0, 0, 0, .35)), rgba(0, 0, 0, .25));
+  box-shadow: inset 3px 0 0 var(--tone);
+}
+.sr.sb-cond { --tone: #b46cf0; }
+.sr.sb-buff { --tone: #3ccf6e; }
+.sr.sb-debuff { --tone: #ef5350; }
+.sr-ico {
+  position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 38%, #4a3422, #1a100a); box-shadow: 0 0 0 1.5px var(--tone), 0 2px 4px rgba(0, 0, 0, .5);
+}
+.sr-arrow {
+  position: absolute; right: -3px; bottom: -3px; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-size: 7px; font-weight: 900; color: #fff; background: var(--tone); box-shadow: 0 0 0 1.5px #150d08;
+}
+.sr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.sr-text b { font-size: 13px; color: color-mix(in srgb, var(--tone) 35%, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-text small { font-size: 11px; color: #cdbb98; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-turns {
+  flex: none; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center;
+  font-style: normal; font-size: 11px; font-weight: 900; color: #1a100a; background: #f3e5c4;
+}
+
+/* États actifs compacts : une pastille par état (icône + nom), détail au survol. */
+.state-rows { flex-direction: row; flex-wrap: wrap; gap: 5px; }
+.sr { position: relative; gap: 5px; padding: 2px 8px 2px 2px; border-radius: 13px; outline: none; }
+.sr:hover, .sr:focus-visible { box-shadow: inset 3px 0 0 var(--tone), 0 0 0 1px var(--tone); }
+.sr .sr-ico { width: 24px; height: 24px; }
+.sr .sr-ico .stat-ico, .sr .sr-ico .game-ico { width: 17px !important; height: 17px !important; }
+.sr-name { font-size: 12px; color: color-mix(in srgb, var(--tone) 35%, #fff); white-space: nowrap; }
+.sr .sr-turns { min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
+.sr-tip {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; width: 230px; padding: 8px 10px; border-radius: 8px;
+  display: flex; flex-direction: column; gap: 3px; font-size: 12px; line-height: 1.35; color: #efe4cf; text-align: left;
+  background: linear-gradient(180deg, var(--wood-hi), var(--wood-lo)); border: 1px solid var(--tone);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .6); opacity: 0; pointer-events: none; transform: translateY(-4px); transition: opacity .15s, transform .15s;
+}
+.sr-tip > b { font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: color-mix(in srgb, var(--tone) 45%, #fff); }
+.sr-tip .sr-sub { color: #fde68a; font-weight: 700; }
+.sr:hover .sr-tip, .sr:focus-visible .sr-tip { opacity: 1; transform: none; }

@@ -3,14 +3,16 @@
  */
 import { useEffect } from 'react';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
-import { CATEGORY_STYLE, heroStatuses, skillCategory } from '../ui/heroUi';
+import { CATEGORY_STYLE, heroStatuses, skillCategory, UNTIL_SHORT } from '../ui/heroUi';
 import { effStat, skillDef, teamHeroes } from '../engine/game';
 import { factionBgUrl, heroImageUrl, skillIconUrl } from './sprites';
-import { Bar, RichText } from './Hud';
+import { RichText } from './Hud';
 import SkillIcon from './SkillIcon';
+import StatIcon from './StatIcon';
 import './teams.css';
+import GameIcon, { LockIcon } from './GameIcon';
+import { nextTier as nextXpTier, skillRank, RANK_LABEL, ORB_AWAKEN_COST, unlockHint } from '../engine/ranks';
 
-const XP_TIERS = [3, 6, 10];
 
 /** Décor de la faction en variable CSS (utilisé par rpg.css). */
 const bgStyle = (hero) => {
@@ -32,12 +34,24 @@ function StatusChips({ hero, detailed = false }) {
     <div className={detailed ? 'sheet-states' : 'hc-states'}>
       {list.map((s) => (
         <span key={s.key} className={`st st-${s.tone}`} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
-          <i>{s.icon}</i>{detailed && <><b>{s.label}</b>{s.detail && <em>{s.detail}</em>}</>}
+          <i>{s.iconKey ? <GameIcon name={s.iconKey} size={detailed ? 18 : 15} fallback={s.icon} /> : s.icon}</i>{detailed && <><b>{s.label}</b>{s.detail && <em>{s.detail}</em>}</>}
         </span>
       ))}
     </div>
   );
 }
+
+/** Progression vers le prochain palier d'XP (0 → 1), à partir du palier précédent. */
+function xpProgress(xp) {
+  const next = nextXpTier(xp);
+  if (!next) return 1;
+  const prev = [0, 3, 6, 10].filter((t) => t < next).pop() ?? 0;
+  return Math.max(0, Math.min(1, (xp - prev) / (next - prev)));
+}
+const xpTitle = (h) => {
+  const next = nextXpTier(h.xp);
+  return next ? `Expérience : ${h.xp} XP, prochain palier (point d'éveil) à ${next} XP` : `Expérience : ${h.xp} XP, Maîtrise atteinte`;
+};
 
 function HeroCard({ hero, active, hovered, side, onOpen }) {
   const pvPct = Math.max(0, (hero.pv / hero.stats.PV) * 100);
@@ -51,24 +65,28 @@ function HeroCard({ hero, active, hovered, side, onOpen }) {
       style={bgStyle(hero)}>
       <span className="hc-portrait">
         <HeroPortrait hero={hero} />
-        {hero.isCaptain && <span className="hc-star">★</span>}
+        {hero.isCaptain && <span className="hc-star" title="Capitaine"><GameIcon name="ui/capitaine" size={18} fallback="★" /></span>}
         {!hero.alive && <span className="hc-ko">K.O.</span>}
+        {hero.alive && hero.awaken?.length > 0 && <span className="hc-awaken" title="Point d'éveil : ouvrez la fiche pour éveiller une compétence">Éveil</span>}
       </span>
       <span className="hc-body">
         <span className="hc-name">{hero.nom}</span>
         <span className="hc-bar pv"><i style={{ width: `${pvPct}%` }} /><b>{hero.pv}/{hero.stats.PV}</b></span>
         {hero.stats.ARM > 0 && <span className="hc-bar arm"><i style={{ width: `${(hero.arm / hero.stats.ARM) * 100}%` }} /></span>}
         <span className="hc-res">
-          <span className="hc-pe" title="PE apportés à la réserve de l'équipe">⚡ {hero.stats.PE}</span>
-          {hero.stats.ARM > 0 && <span className="hc-arm" title="Armure">🛡 {hero.arm}</span>}
+          <span className="hc-pe" title="PE apportés à la réserve de l'équipe"><StatIcon stat="pe" size={16} />{hero.stats.PE}</span>
+          {hero.stats.ARM > 0 && <span className="hc-arm" title="Armure"><StatIcon stat="armure" size={16} />{hero.arm}</span>}
+          <span className="hc-xp" title={xpTitle(hero)}><StatIcon stat="xp" size={17} />{hero.xp}{nextXpTier(hero.xp) ? <small>/{nextXpTier(hero.xp)}</small> : null}</span>
         </span>
+        <span className="hc-bar xp" title={xpTitle(hero)}><i style={{ width: `${xpProgress(hero.xp) * 100}%` }} /></span>
         <StatusChips hero={hero} />
       </span>
     </button>
   );
 }
 
-export function TeamPanel({ game, team, side, hoveredId, onOpen }) {
+/** Colonne d'équipe : titre, cartes des héros, puis `children` en bas de colonne (le journal, côté droit). */
+export function TeamPanel({ game, team, side, hoveredId, onOpen, children }) {
   return (
     <div className={`team-panel ${side} team-${team} ${game.currentPlayer === team ? 'current' : ''}`}>
       <div className="tp-title">{TEAM_LABEL[team]}</div>
@@ -76,24 +94,83 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen }) {
         <HeroCard key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId}
           onOpen={onOpen} />
       ))}
+      {children}
     </div>
   );
 }
 
+/** Icône de statistique pour un bonus/malus (les bonus de dégâts prennent l'icône d'attaque). */
+const MOD_STAT = {
+  ATT: 'att', DEF: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist', SORT: 'sort', PE: 'pe',
+  DMG_ONCE: 'att', DMG_EACH: 'att', ATTACKER_ATT: 'def', REROLL: 'att',
+};
+
+/** États au-dessus du personnage : icône, effet court dessous, détail au survol (ou au focus clavier). */
+function StateBadges({ hero }) {
+  const list = heroStatuses(hero);
+  if (!list.length) return <p className="sheet-badges-none">Aucun état : ni bonus, ni malus.</p>;
+  // Une ligne par état : icône dans un médaillon à la couleur du type, nom, puis effet et durée.
+  const rows = list.map((st) => {
+    const isMod = st.tone === 'buff' || st.tone === 'debuff';
+    const title = st.name ?? (isMod ? st.short : st.label);
+    const sub = st.tone === 'cond'
+      ? [st.short, st.turns ? `${st.turns} tour${st.turns > 1 ? 's' : ''}` : 'jusqu\'à suppression'].join(' · ')
+      : st.sub ?? (isMod ? [st.src, UNTIL_SHORT[st.until]].filter(Boolean).join(' · ') : st.short !== title ? st.short : st.detail);
+    return { st, title, sub };
+  });
+  return (
+    <ul className="state-rows" aria-label="États actifs">
+      {rows.map(({ st, title, sub }) => (
+        <li key={st.key} className={`sr sb-${st.tone}`} tabIndex={0}>
+          <span className="sr-ico">
+            {st.stat && MOD_STAT[st.stat]
+              ? <><StatIcon stat={MOD_STAT[st.stat]} size={22} /><i className="sr-arrow">{st.icon}</i></>
+              : st.iconKey ? <GameIcon name={st.iconKey} size={22} fallback={st.icon} /> : <span className="sb-emoji">{st.icon}</span>}
+          </span>
+          <b className="sr-name">{title}</b>
+          {st.turns ? <em className="sr-turns">{st.turns}</em> : null}
+          {/* Détail au survol (ou au focus clavier) : effet, durée, source, règle complète. */}
+          <span className="sr-tip" role="tooltip">
+            <b>{st.label}</b>
+            {sub && <span className="sr-sub">{sub}</span>}
+            {st.detail && st.detail !== sub && <span>{st.detail}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Caractéristiques de la fiche : clé, nom, précision. SORT n'apparaît que pour les héros qui en ont. */
 const STATS = [
-  ['ATT', '⚔', 'Attaque (dés)'], ['DEF', '🛡', 'Défense (dés)'], ['MOUV', '👣', 'Mouvement'],
-  ['CAC', '↔', 'Allonge CàC'], ['DIST', '🎯', 'Portée'],
+  ['ATT', 'Attaque', 'dés lancés en attaque'],
+  ['DEF', 'Défense', 'dés lancés en défense'],
+  ['MOUV', 'Mouvement', 'cases par déplacement'],
+  ['CAC', 'Allonge', 'portée au corps à corps'],
+  ['DIST', 'Portée', 'portée des tirs'],
+  ['SORT', 'Sort', 'puissance des sorts'],
 ];
 
+/** Jauge avec icône : PV, armure, expérience. */
+function Gauge({ stat, kind, value, max, title }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 100;
+  return (
+    <div className={`gauge ${kind}`} title={title}>
+      <StatIcon stat={stat} size={30} />
+      <div className="gauge-track"><i style={{ width: `${pct}%` }} /><b>{value} / {max}</b></div>
+    </div>
+  );
+}
+
 /** Fiche en grand : personnage au centre, caractéristiques à gauche, compétences à droite. */
-export function HeroSheet({ hero, onClose, preview = false }) {
+export function HeroSheet({ hero, onClose, preview = false, orbs = 0, onAwaken = null }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
   if (!hero) return null;
-  const nextTier = XP_TIERS.find((t) => hero.xp < t);
+  const nextTier = nextXpTier(hero.xp);
   const skills = hero.competences.map((c, i) => ({ c, i, def: skillDef(hero, i) }));
   const isPassive = ({ def }) => !def || def.manual || (def.passive && !def.activePassive);
   const passives = skills.filter(isPassive);
@@ -104,35 +181,50 @@ export function HeroSheet({ hero, onClose, preview = false }) {
         onClick={(e) => e.stopPropagation()}>
         <button type="button" className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
         <header className="sheet-head">
-          <div className="sheet-banner">
-            {hero.isCaptain && <span className="sheet-seal" title="Capitaine">★</span>}
-            <h2>{hero.nom}</h2>
-          </div>
-          <div className="sheet-sub">
-            {hero.isCaptain && <b className="sheet-captain">Capitaine · </b>}
-            {hero.role} · {hero.faction} · <span className="sheet-team">{TEAM_LABEL[hero.team]}</span>
+          {!preview && (
+            <div className="sheet-head-states">
+              <h4>États actifs</h4>
+              <StateBadges hero={hero} />
+            </div>
+          )}
+          <div className="sheet-head-main">
+            <div className="sheet-banner">
+              {hero.isCaptain && <span className="sheet-seal" title="Capitaine"><GameIcon name="ui/capitaine" size={22} fallback="★" /></span>}
+              <h2>{hero.nom}</h2>
+            </div>
+            <div className="sheet-sub">
+              {hero.isCaptain && <b className="sheet-captain">Capitaine · </b>}
+              {hero.role} · {hero.faction} · <span className="sheet-team">{TEAM_LABEL[hero.team]}</span>
+            </div>
           </div>
         </header>
 
         <section className="sheet-left">
-          <Bar value={hero.pv} max={hero.stats.PV} kind="pv" label="PV" />
-          {hero.stats.ARM > 0 && <Bar value={hero.arm} max={hero.stats.ARM} kind="arm" label="Armure" />}
-          <div className="sheet-stats">
-            {STATS.map(([k, icon, title]) => {
+          <div className="sheet-vitals">
+            <Gauge stat="pv" kind="pv" value={hero.pv} max={hero.stats.PV} title="Points de vie" />
+            {hero.stats.ARM > 0 && <Gauge stat="armure" kind="arm" value={hero.arm} max={hero.stats.ARM} title="Armure : absorbe les dégâts avant les PV" />}
+          </div>
+          <ul className="sheet-stats">
+            {STATS.filter(([k]) => k !== 'SORT' || hero.stats.SORT > 0).map(([k, label, hint]) => {
               const v = effStat(hero, k), base = hero.stats[k];
               return (
-                <div key={k} className={`sheet-stat ${v > base ? 'bonus' : v < base ? 'malus' : ''}`} title={title}>
-                  <i>{icon}</i><span>{k === 'CAC' ? 'CàC' : k}</span><b>{v}</b>{v !== base && <small>({base})</small>}
-                </div>
+                <li key={k} className={`sheet-stat ${v > base ? 'bonus' : v < base ? 'malus' : ''}`}>
+                  <StatIcon stat={k} size={28} />
+                  <span className="ss-label"><b>{label}</b><small>{hint}</small></span>
+                  <span className="ss-val">{v}{v !== base && <small title="Valeur de base">{base}</small>}</span>
+                </li>
               );
             })}
-            <div className="sheet-stat" title="PE apportés à la réserve de l'équipe"><i>⚡</i><span>PE</span><b>{hero.stats.PE}</b></div>
-          </div>
+            <li className="sheet-stat">
+              <StatIcon stat="pe" size={28} />
+              <span className="ss-label"><b>Énergie</b><small>PE apportés à l'équipe</small></span>
+              <span className="ss-val">{hero.stats.PE}</span>
+            </li>
+          </ul>
           {!preview && (
             <>
-              <div className="sheet-xp">◆ {hero.xp} XP{nextTier ? ` / ${nextTier}` : ' · max'}</div>
-              <h3>États</h3>
-              <StatusChips hero={hero} detailed />
+              <Gauge stat="xp" kind="xp" value={hero.xp} max={nextTier ?? hero.xp}
+                title={nextTier ? `Expérience : prochain palier à ${nextTier} XP` : 'Expérience : palier maximum atteint'} />
             </>
           )}
         </section>
@@ -156,7 +248,7 @@ export function HeroSheet({ hero, onClose, preview = false }) {
                       <div className="pr-head">
                         <b>{c.nom}</b>
                         <em>{def?.manual ? 'Non automatisé' : 'Se déclenche seul'}</em>
-                        {def?.note && <span className="sk-info" title={def.note}>⚙</span>}
+                        {def?.note && <span className="sk-info" title={def.note}><GameIcon name="ui/regle" size={15} fallback="⚙" /></span>}
                       </div>
                       <p><RichText text={c.description} /></p>
                     </div>
@@ -165,26 +257,59 @@ export function HeroSheet({ hero, onClose, preview = false }) {
               </ul>
             </>
           )}
-          <h3>Compétences</h3>
-          <ul className="skill-list">
-            {actives.map(({ c, i, def }) => {
-              const cat = skillCategory(def);
-              return (
-                <li key={c.nom} className="skill-row" style={{ '--cat': CATEGORY_STYLE[cat].bg }}>
-                  <SkillIcon url={skillIconUrl(hero, i)} category={cat} size={44} />
-                  <div>
-                    <div className="sr-head">
-                      <b>{c.nom}</b>
-                      <span className="sc-tag">{CATEGORY_STYLE[cat].label}</span>
-                      {def?.note && <span className="sk-info" title={def.note}>⚙</span>}
-                      <em>{def?.activePassive ? 'Gratuit · 1/tour' : c.pe}</em>
-                    </div>
-                    <p><RichText text={c.description} /></p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          {!preview && hero.awaken?.length > 0 && (
+            <div className="awaken-banner">
+              <b>Éveil disponible</b>
+              <span>{hero.awaken.length} point{hero.awaken.length > 1 ? 's' : ''} : rang {Math.max(...hero.awaken) === 3 ? 'II ou III' : 'II'} — choisissez une compétence verrouillée.</span>
+            </div>
+          )}
+          {[1, 2, 3].map((rank) => {
+            const list = actives.filter(({ c }) => skillRank(c) === rank);
+            if (!list.length) return null;
+            return (
+              <div key={rank} className={`rank-group rank-${rank}`}>
+                <h3>Rang {RANK_LABEL[rank - 1]} · {['De base', 'Avancé', 'Ultime'][rank - 1]}</h3>
+                <ul className="skill-list">
+                  {list.map(({ c, i, def }) => {
+                    const cat = skillCategory(def);
+                    const locked = hero.unlocked && !hero.unlocked.includes(i);
+                    const byXp = locked && hero.awaken?.some((max) => max >= rank);
+                    const byOrbs = locked && rank === 2 && orbs >= ORB_AWAKEN_COST;
+                    return (
+                      <li key={c.nom} className={`skill-row ${locked ? 'locked' : ''}`} style={{ '--cat': CATEGORY_STYLE[cat].bg }}>
+                        <span className="sr-icon">
+                          <SkillIcon url={skillIconUrl(hero, i)} category={cat} size={44} />
+                          {locked && <LockIcon size={22} className="sr-lock" />}
+                        </span>
+                        <div>
+                          <div className="sr-head">
+                            <b>{c.nom}</b>
+                            <span className="sc-tag">{CATEGORY_STYLE[cat].label}</span>
+                            {def?.note && <span className="sk-info" title={def.note}><GameIcon name="ui/regle" size={15} fallback="⚙" /></span>}
+                            <em>{def?.activePassive ? 'Gratuit · 1/tour' : c.pe}</em>
+                          </div>
+                          <p><RichText text={c.description} /></p>
+                          {locked && (
+                            <div className="sr-unlock">
+                              {!preview && onAwaken && byXp && (
+                                <button type="button" className="btn primary awaken-btn" onClick={() => onAwaken(i, 'xp')}>Éveiller (point d'éveil)</button>
+                              )}
+                              {!preview && onAwaken && byOrbs && (
+                                <button type="button" className="btn awaken-btn" onClick={() => onAwaken(i, 'orbs')}>
+                                  Éveiller ({ORB_AWAKEN_COST} <GameIcon name="ui/orbe" size={14} fallback="◆" />)
+                                </button>
+                              )}
+                              {!(byXp || byOrbs) || preview || !onAwaken ? <small>Verrouillée : {unlockHint(rank)}.</small> : null}
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </section>
       </div>
     </div>

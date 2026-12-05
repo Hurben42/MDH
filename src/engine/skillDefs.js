@@ -241,3 +241,6 @@ export const SKILL_DEFS = {
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
+
+/** Position (0-based) sur la carte du héros de la compétence qui porte la passive `id`, ou -1. */
+export const passiveIndex = (h, id) => (h.competences ?? []).findIndex((c) => SKILL_DEFS[skillKey(h.nom, c.nom)]?.passive === id);

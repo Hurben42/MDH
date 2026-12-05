@@ -1,0 +1,192 @@
+/* Panneau des jets de dés : dés en ivoire qui roulent puis s'arrêtent, symboles des règles sur les faces. */
+.dice-panel.dice-roll {
+  top: 92px; min-width: 330px; padding: 10px 16px 12px; font-size: 13px;
+  animation: drop .25s ease-out, vanish .5s ease-in var(--vanish-at, 5s) forwards;
+}
+.dice-panel.dice-roll.small { min-width: 0; animation: drop .25s ease-out, vanish .5s ease-in 4s forwards; }
+
+.dr-title { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; font-size: 15px; }
+.dr-title b { font-family: var(--font-title); font-variant: small-caps; font-size: 17px; }
+.dr-title em { font-style: normal; font-size: 12px; color: #cdbb98; }
+.dr-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dr-line em { font-style: normal; color: #cdbb98; font-size: 12px; }
+
+.dr-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.dr-label { width: 66px; flex: none; display: flex; flex-direction: column; color: #cdbb98; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.dr-label small { text-transform: none; letter-spacing: 0; font-size: 10px; opacity: .75; }
+.dr-dice { display: flex; gap: 7px; min-height: 42px; align-items: center; flex-wrap: wrap; }
+
+/* Le dé. */
+.d3 {
+  position: relative; width: 40px; height: 40px; flex: none; border-radius: 9px; display: grid; place-items: center;
+  background: radial-gradient(circle at 32% 26%, #fffaf0 0%, #f1e4c6 45%, #cdb88d 100%);
+  box-shadow: inset 0 -3px 0 rgba(110, 80, 40, .45), inset 0 2px 0 rgba(255, 255, 255, .7), 0 3px 6px rgba(0, 0, 0, .55);
+  color: var(--ink); font-weight: 900; font-size: 18px;
+}
+.d3.waiting { visibility: hidden; }
+.d3 .df-sym { display: block; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); }
+.df-sym.glyph { line-height: 1; font-weight: 900; }
+.df-sym.glyph.hit-melee, .df-sym.glyph.hit-ranged { color: #b42318; }
+.df-sym.glyph.crit { color: #d97706; text-shadow: 0 0 6px rgba(251, 191, 36, .8); }
+.df-sym.glyph.def { color: #1d5fb8; }
+.df-sym.glyph.def-crit { color: #c58a00; text-shadow: 0 0 6px rgba(251, 191, 36, .8); }
+
+/* Roulement : rotation et rebonds, faces qui défilent ; arrêt : petit choc. */
+.d3.rolling { animation: d3-tumble .46s linear infinite; }
+@keyframes d3-tumble {
+  0% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-9px) rotate(calc(var(--spin) * .25)) scale(.92, 1.06); }
+  50% { transform: translateY(0) rotate(calc(var(--spin) * .5)) scale(1.06, .92); }
+  75% { transform: translateY(-5px) rotate(calc(var(--spin) * .75)) scale(.96, 1.04); }
+  100% { transform: translateY(0) rotate(var(--spin)) scale(1); }
+}
+.d3.landed { animation: d3-land .32s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes d3-land { 0% { transform: scale(1.25) rotate(-8deg); } 100% { transform: none; } }
+
+/* Faces une fois posées. */
+.d3.landed.f-miss { background: radial-gradient(circle at 32% 26%, #efe6d2 0%, #d9ccb0 60%, #b8a684 100%); opacity: .55; }
+.d3.landed.f-hit { box-shadow: inset 0 -3px 0 rgba(110, 80, 40, .45), inset 0 2px 0 rgba(255, 255, 255, .7), 0 0 0 2px #b42318, 0 3px 6px rgba(0, 0, 0, .55); }
+.d3.landed.f-crit {
+  background: radial-gradient(circle at 32% 26%, #fff8e0 0%, #f6d98a 50%, #d19a2a 100%);
+  box-shadow: inset 0 -3px 0 rgba(120, 70, 0, .45), 0 0 0 2px #f2c46b, 0 0 14px rgba(251, 191, 36, .85), 0 3px 6px rgba(0, 0, 0, .55);
+}
+.d3.landed.f-def { box-shadow: inset 0 -3px 0 rgba(110, 80, 40, .45), inset 0 2px 0 rgba(255, 255, 255, .7), 0 0 0 2px #2f6fc0, 0 3px 6px rgba(0, 0, 0, .55); }
+.d3.landed.f-def-crit {
+  background: radial-gradient(circle at 32% 26%, #fff8e0 0%, #f6d98a 50%, #d19a2a 100%);
+  box-shadow: inset 0 -3px 0 rgba(120, 70, 0, .45), 0 0 0 2px #2f6fc0, 0 0 14px rgba(96, 165, 250, .8), 0 3px 6px rgba(0, 0, 0, .55);
+}
+.d3.num.f-hit { color: #b42318; }
+.d3.num.f-def { color: #1d5fb8; }
+.d3.num.f-crit { color: #b45309; }
+.d3.num.f-miss { opacity: .5; }
+
+/* Résolution : touches annulées par les parades, parades inutiles. */
+.d3.cancelled { filter: grayscale(.9) brightness(.8); transition: filter .25s; }
+.d3-cut {
+  position: absolute; left: -4px; right: -4px; top: 50%; height: 3px; border-radius: 2px; background: #e11d1d;
+  transform: rotate(-35deg); box-shadow: 0 0 4px rgba(0, 0, 0, .6); animation: d3-cut .25s ease-out;
+}
+@keyframes d3-cut { from { transform: rotate(-35deg) scaleX(0); } to { transform: rotate(-35deg) scaleX(1); } }
+.d3.used { animation: d3-pulse .35s ease-out; }
+@keyframes d3-pulse { 50% { transform: scale(1.12); } }
+.d3.wasted { opacity: .55; }
+
+/* Bilan puis résultat, qui apparaissent l'un après l'autre. */
+.dr-sum, .dr-result { opacity: 0; transform: translateY(4px); transition: opacity .25s, transform .25s; }
+.dr-sum.on, .dr-result.on { opacity: 1; transform: none; }
+.dr-sum { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; flex-wrap: wrap; font-size: 12px; }
+.dr-sum .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px #5a4126; }
+.dr-sum .chip.crit { box-shadow: inset 0 0 0 1px #c9a24a; color: #fde68a; }
+.dr-sum .chip .df-sym.glyph { font-size: 13px !important; }
+.dr-sum .op { color: #cdbb98; font-weight: 800; }
+.dr-result { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
+.dr-result.on .dr-big { animation: dr-pop .4s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes dr-pop { from { transform: scale(.4); } to { transform: none; } }
+.dr-big { display: inline-flex; align-items: baseline; gap: 4px; font-size: 30px; line-height: 1; font-weight: 900; color: #ffb4a8; text-shadow: 0 2px 0 #000; }
+.dr-big small { font-size: 12px; font-weight: 700; color: #cdbb98; }
+.dr-big.heal { color: #86efac; }
+.dr-result.parried .dr-big { color: #93c5fd; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; }
+.dr-arm, .dr-pv { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: 15px; }
+.dr-arm { color: #cbd5e1; }
+.dr-pv { color: #fca5a5; }
+.dr-pv.safe { color: #cbd5e1; font-weight: 700; }
+.dr-note { font-style: normal; font-size: 11px; color: #c4b5fd; }
+
+@media (prefers-reduced-motion: reduce) {
+  .d3.rolling, .d3.landed, .dr-result.on .dr-big { animation: none; }
+}
+
+/* --- Duel : attaquant et cible face à face ------------------------------------------- */
+.dice-panel.dice-roll { min-width: 380px; }
+.duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; margin: -2px 0 8px; }
+.duel-side { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.duel-side b { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; color: var(--team); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.duel-portrait {
+  width: 74px; height: 70px; display: flex; align-items: flex-end; justify-content: center; overflow: visible;
+  border-bottom: 3px solid var(--team); border-radius: 0 0 50% 50% / 0 0 14px 14px;
+  background: radial-gradient(ellipse 60% 40% at 50% 100%, color-mix(in srgb, var(--team) 35%, transparent), transparent 75%);
+}
+.duel-portrait img { max-width: 92px; max-height: 84px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
+.duel-portrait span { font-size: 34px; }
+/* La cible regarde vers l'attaquant. */
+.duel-side.right .duel-portrait img { transform: scaleX(-1); }
+.duel-side.left .duel-portrait { animation: duel-lunge-l .5s ease-out; }
+.duel-side.right .duel-portrait { animation: duel-lunge-r .5s ease-out; }
+@keyframes duel-lunge-l { from { transform: translateX(-18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes duel-lunge-r { from { transform: translateX(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.duel-mid { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: center; min-width: 120px; }
+.duel-vs, .duel-skill { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.duel-vs small, .duel-skill small { font-size: 11px; color: #cdbb98; }
+.duel-skill {
+  padding: 6px 10px 5px; border-radius: 10px; max-width: 150px;
+  background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px #c9a24a, 0 0 14px rgba(242, 196, 107, .35);
+  animation: duel-skill-in .45s cubic-bezier(.2, 1.5, .4, 1);
+}
+.duel-skill.passive { box-shadow: inset 0 0 0 1px #b46cf0, 0 0 14px rgba(180, 108, 240, .4); }
+.duel-skill b { font-family: var(--font-title); font-variant: small-caps; font-size: 15px; color: var(--gold); line-height: 1.1; }
+.duel-skill.passive b { color: #e3c6ff; }
+.duel-skill .skill-icon { border-radius: 9px; box-shadow: 0 0 0 2px #150d08, 0 0 0 3px #c9a24a; }
+@keyframes duel-skill-in { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Flèche de l'attaquant vers la cible, sous le médaillon central. */
+.duel-arrow { display: block; width: 100%; height: 2px; margin-top: 6px; background: linear-gradient(90deg, transparent, #f2c46b 30%, #f2c46b); position: relative; }
+.duel-arrow::after { content: ''; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 8px solid #f2c46b; }
+
+/* Passives qui ont modifié le jet. */
+.dr-mods { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+.dr-mod {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 3px; border-radius: 12px; font-size: 12px; font-weight: 700;
+  background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px #b46cf0; color: #e3c6ff; animation: duel-skill-in .35s ease-out;
+}
+.dr-mod em { font-style: normal; color: var(--team); }
+.dr-mod .skill-icon { border-radius: 50%; }
+
+/* --- Jet d'attaque : grand panneau au centre de l'écran ----------------------------------
+   Le combat prend la vedette : panneau centré, plus grand, héros plus présents, écran légèrement assombri. */
+.dice-panel.dice-roll:not(.small) {
+  top: 50%; min-width: 540px; padding: 16px 26px 18px; font-size: 15px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 100vmax rgba(8, 5, 3, .32), 0 24px 60px rgba(0, 0, 0, .7);
+  animation: dice-in .32s cubic-bezier(.2, 1.3, .4, 1), vanish .5s ease-in var(--vanish-at, 5s) forwards;
+  z-index: 40;
+}
+@keyframes dice-in {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(.86); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+.dice-roll:not(.small) .duel { margin: -4px 0 12px; gap: 14px; }
+.dice-roll:not(.small) .duel-portrait { width: 140px; height: 128px; border-bottom-width: 4px; }
+.dice-roll:not(.small) .duel-portrait img { max-width: 170px; max-height: 150px; }
+.dice-roll:not(.small) .duel-portrait span { font-size: 56px; }
+.dice-roll:not(.small) .duel-side b { font-size: 22px; }
+.dice-roll:not(.small) .duel-mid { min-width: 160px; }
+.dice-roll:not(.small) .duel-skill { max-width: 190px; padding: 8px 12px 6px; }
+.dice-roll:not(.small) .duel-skill b { font-size: 18px; }
+.dice-roll:not(.small) .duel-skill .skill-icon { --size: 52px !important; }
+.dice-roll:not(.small) .duel-vs .df-sym { width: 40px !important; height: 40px !important; }
+.dice-roll:not(.small) .duel-vs .df-sym.glyph { font-size: 34px !important; }
+.dice-roll:not(.small) .duel-vs small, .dice-roll:not(.small) .duel-skill small { font-size: 12px; }
+
+.dice-roll:not(.small) .dr-row { gap: 14px; margin: 8px 0; }
+.dice-roll:not(.small) .dr-label { width: 80px; font-size: 12px; }
+.dice-roll:not(.small) .dr-label small { font-size: 11px; }
+.dice-roll:not(.small) .dr-dice { gap: 9px; min-height: 54px; }
+.dice-roll:not(.small) .d3 { width: 52px; height: 52px; border-radius: 11px; font-size: 22px; }
+.dice-roll:not(.small) .d3 .df-sym { width: 34px !important; height: 34px !important; }
+.dice-roll:not(.small) .d3 .df-sym.glyph { font-size: 28px !important; }
+.dice-roll:not(.small) .d3-cut { height: 4px; }
+.dice-roll:not(.small) .dr-sum { font-size: 14px; gap: 7px; margin-top: 12px; }
+.dice-roll:not(.small) .dr-result { margin-top: 12px; gap: 16px; }
+.dice-roll:not(.small) .dr-big { font-size: 44px; }
+.dice-roll:not(.small) .dr-big small { font-size: 14px; }
+.dice-roll:not(.small) .dr-result.parried .dr-big { font-size: 36px; }
+.dice-roll:not(.small) .dr-arm, .dice-roll:not(.small) .dr-pv { font-size: 18px; }
+.dice-roll:not(.small) .dr-mods { margin-top: 10px; }
+.dice-roll:not(.small) .dr-mod { font-size: 13px; }
+
+@media (max-width: 700px) {
+  .dice-panel.dice-roll:not(.small) { min-width: 0; width: 94vw; padding: 12px 14px; }
+  .dice-roll:not(.small) .duel-portrait { width: 96px; height: 90px; }
+  .dice-roll:not(.small) .duel-portrait img { max-width: 110px; max-height: 100px; }
+  .dice-roll:not(.small) .d3 { width: 42px; height: 42px; }
+}

@@ -127,7 +127,7 @@
 .hs-star { color: #a3231f; margin-right: 4px; }
 .hs-role { font-size: 11px; font-style: italic; color: #6b5638; text-transform: capitalize; }
 .hs-stats { display: flex; gap: 6px; font-size: 11px; font-weight: 800; color: #3a2816; }
-.hs-stats i { font-style: normal; }
+.hs-stats i { font-style: normal; display: inline-flex; align-items: center; gap: 2px; }
 
 /* --- Forces, faiblesses, compétences signatures ----------------------------- */
 .faction-details { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }

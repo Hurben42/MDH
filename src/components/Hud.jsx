@@ -5,9 +5,11 @@
 import { useState } from 'react';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
-import { heroImageUrl } from './sprites';
-import { CATEGORY_STYLE } from '../ui/heroUi';
+import StatIcon from './StatIcon';
+import { factionEmblemUrl, heroImageUrl } from './sprites';
+import { CATEGORY_STYLE, heroStatuses } from '../ui/heroUi';
 import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE } from '../engine/game';
+import GameIcon, { LockIcon } from './GameIcon';
 
 /** Texte des cartes : **gras** → <b>. */
 export const RichText = ({ text }) => (
@@ -21,8 +23,8 @@ export function Portrait({ hero, size = 44, onClick, title }) {
       style={{ '--size': `${size}px`, '--pv': `${pct}%` }} onClick={onClick} title={title ?? hero.nom}>
       {heroImageUrl(hero)
         ? <span className="portrait-face"><img src={heroImageUrl(hero)} alt="" draggable={false} /></span>
-        : <span className="portrait-icon">{hero.alive ? roleIcon(hero.role) : '☠'}</span>}
-      {hero.isCaptain && <span className="portrait-star">★</span>}
+        : <span className="portrait-icon">{hero.alive ? roleIcon(hero.role) : <GameIcon name="ui/ko" size={size * 0.55} fallback="☠" />}</span>}
+      {hero.isCaptain && <span className="portrait-star"><GameIcon name="ui/capitaine" size={16} fallback="★" /></span>}
     </button>
   );
 }
@@ -86,7 +88,7 @@ export function TeamGauge({ game, team }) {
           {Array.from({ length: TEAM_PE }, (_, i) => <i key={i} className={i < game.pe[team] ? 'full' : ''} />)}
         </div>
         <span className="tg-pe">{game.pe[team]} PE</span>
-        <span className="tg-orbs" title="Orbes d'équipe (améliorations)">◆ {game.orbs[team]}</span>
+        <span className="tg-orbs" title="Orbes d'équipe (améliorations)"><GameIcon name="ui/orbe" size={16} fallback="◆" /> {game.orbs[team]}</span>
       </div>
     </div>
   );
@@ -124,7 +126,7 @@ export function Bar({ value, max, kind, label }) {
 /**
  * slots : [{ id, icon, name, cost, enabled, selected, desc, soon }]
  */
-export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement }) {
+export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview }) {
   const [tip, setTip] = useState(null);
   if (placement) {
     return (
@@ -160,26 +162,34 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   const mouv = options.mouvLeft;
   return (
     <div className="action-bar">
-      <div className="ab-hero">
-        <Portrait hero={hero} size={52} />
+      <div className={`ab-hero ${heroImageUrl(hero) ? 'has-bust' : ''}`}>
+        {heroImageUrl(hero)
+          ? (
+            // Le héros entier, debout dans la barre : le haut du corps dépasse du cadre.
+            <div className="ab-bust" aria-hidden="true">
+              <img src={heroImageUrl(hero)} alt="" draggable={false} />
+            </div>
+          )
+          : <Portrait hero={hero} size={52} />}
         <div className="ab-res">
           <div className="ab-name">{hero.nom}</div>
           <div className="ab-counters">
-            <span className="counter pe" title="PE encore dépensables par ce héros">⚡ {options.peLeft}</span>
-            <span className="counter mv" title="Cases de déplacement restantes">👣 {mouv}</span>
-            <span className="counter hp" title="Points de vie">♥ {hero.pv}</span>
+            <span className="counter pe" title="PE encore dépensables par ce héros"><StatIcon stat="pe" size={16} />{options.peLeft}</span>
+            <span className="counter mv" title="Cases de déplacement restantes"><StatIcon stat="mouv" size={16} />{mouv}</span>
+            <span className="counter hp" title="Points de vie"><StatIcon stat="pv" size={16} />{hero.pv}</span>
           </div>
         </div>
       </div>
       <div className="ab-slots">
         {slots.map((s, i) => (
           <button key={s.id} type="button"
-            className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${s.enabled || s.passive ? '' : 'off'}`}
+            className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${s.locked ? 'locked' : ''} ${s.enabled || s.passive ? '' : 'off'}`}
             aria-disabled={!s.enabled} aria-label={s.name} onClick={() => onSlot(s)}
-            onMouseEnter={() => setTip(s)} onMouseLeave={() => setTip(null)}>
+            onMouseEnter={() => { setTip(s); onPreview?.(s); }} onMouseLeave={() => { setTip(null); onPreview?.(null); }}>
             <span className="slot-key">{i + 1}</span>
             <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={46} title="" />
-            <span className="slot-cost">{s.passive ? 'Passif' : s.cost}</span>
+            {s.locked && <LockIcon size={20} className="slot-lock" />}
+            <span className="slot-cost">{s.locked ? `Rang ${['I', 'II', 'III'][s.rank - 1]}` : s.used ? 'Utilisée' : s.passive ? 'Passif' : s.cost}</span>
           </button>
         ))}
       </div>
@@ -196,7 +206,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             </div>
           </div>
           <p className="tip-desc"><RichText text={tip.desc} /></p>
-          {tip.note && <p className="tip-note">⚙ {tip.note}</p>}
+          {tip.note && <p className="tip-note"><GameIcon name="ui/regle" size={14} fallback="⚙" /> {tip.note}</p>}
           {tip.passive && <p className="tip-foot">{tip.used ? 'Déjà déclenchée ce tour.' : 'Se déclenche automatiquement.'}</p>}
           {tip.reason && <p className="tip-reason">⛔ {tip.reason}</p>}
         </div>
@@ -213,74 +223,16 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
 // Dés du dernier jet
 // ---------------------------------------------------------------------------
 
-const faceClass = (v, kind) => {
-  if (kind === 'atk') return v === 6 ? 'crit' : v >= 4 ? 'hit' : 'miss';
-  return v >= 4 ? (v === 6 ? 'crit def' : 'def') : 'miss';
-};
 export const Die = ({ v, cls }) => <span className={`die ${cls}`}>{v}</span>;
-
-export function DicePanel({ game }) {
-  const ev = game.lastEvent;
-  if (!ev || !['attack', 'heal', 'run', 'skill', 'dodge'].includes(ev.type)) return null;
-  const who = getHero(game, ev.heroId);
-  const target = ev.targetId && getHero(game, ev.targetId);
-  return (
-    <div className="dice-panel" key={game.log.length}>
-      {ev.type === 'run' && <div><b>{who.nom}</b> court : MOUV + <Die v={ev.die} cls="hit" /></div>}
-      {ev.type === 'dodge' && <div><b>{target.nom}</b> esquive l'attaque de <b>{who.nom}</b> : <Die v={ev.die} cls="def" /></div>}
-      {ev.type === 'skill' && (
-        <>
-          <div className="dice-title"><b className={`team-${who.team}`}>{who.nom}</b> ✸ <b>{ev.name}</b>{target && <> → <b className={`team-${target.team}`}>{target.nom}</b></>}</div>
-          {ev.precision != null && (
-            <div className="dice-row"><span>Précision</span><Die v={ev.precision} cls={ev.precision >= 3 ? 'hit' : 'miss'} />
-              <em className="muted">{ev.deviation ? `dévie de ${ev.deviation.dist} case(s)` : 'dans le mille'}</em></div>
-          )}
-        </>
-      )}
-      {ev.type === 'attack' && (
-        <>
-          <div className="dice-title"><b className={`team-${who.team}`}>{who.nom}</b> {ev.kind === 'melee' ? '⚔' : '🎯'} <b className={`team-${target.team}`}>{target.nom}</b></div>
-          <div className="dice-row"><span>Attaque</span>{ev.atkDice.map((v, i) => <Die key={i} v={v} cls={faceClass(v, 'atk')} />)}</div>
-          <div className="dice-row"><span>Défense</span>{ev.defDice.length ? ev.defDice.map((v, i) => <Die key={i} v={v} cls={faceClass(v, 'def')} />) : <em className="muted">aucun dé</em>}</div>
-          <div className="dice-result">
-            {ev.hits} touche(s) − {ev.blocks} parade(s) + {ev.crits} critique(s){ev.bonus > 0 && <> + {ev.bonus} bonus</>} = <b>{ev.damage}</b>
-            {ev.absorbed > 0 && <> · 🛡 {ev.absorbed}</>} · <b className="loss">−{ev.pvLoss} PV</b>
-          </div>
-        </>
-      )}
-      {ev.type === 'heal' && (
-        <>
-          <div className="dice-title"><b>{who.nom}</b> 🌿 <b>{target.nom}</b></div>
-          <div className="dice-row"><span>Lanceur</span>{ev.casterDice.map((v, i) => <Die key={i} v={v} cls={v === 6 ? 'crit' : v >= who.heal.threshold ? 'hit' : 'miss'} />)}</div>
-          <div className="dice-row"><span>Receveur</span>{ev.receiverDice.length ? ev.receiverDice.map((v, i) => <Die key={i} v={v} cls={v >= 4 ? 'def' : 'miss'} />) : <em className="muted">—</em>}</div>
-          <div className="dice-result"><b className="gain">+{ev.healed} PV</b></div>
-        </>
-      )}
-    </div>
-  );
-}
 
 export function VariantPicker({ def, onPick, onCancel }) {
   return (
     <div className="variant-picker">
       <div className="vp-title">{def.comp.nom} : choisissez</div>
       {def.variants.map((v, i) => (
-        <button key={i} type="button" className="btn" onClick={() => onPick(i)}>{i + 1}) {v.label}</button>
+        <button key={i} type="button" className="btn" onClick={() => onPick(i)}>{v.label}</button>
       ))}
       <button type="button" className="btn ghost" onClick={onCancel}>Annuler</button>
-    </div>
-  );
-}
-
-export function CombatLog({ entries, open, onToggle }) {
-  return (
-    <div className={`combat-log ${open ? 'open' : ''}`}>
-      <button type="button" className="log-toggle" onClick={onToggle}>Journal {open ? '▾' : '▴'}</button>
-      {open && (
-        <div className="log-body">
-          {entries.slice(-40).map((e, i) => <div key={i} className={`log-${e.kind}`}>{e.text}</div>)}
-        </div>
-      )}
     </div>
   );
 }
@@ -294,7 +246,7 @@ export function PhaseOverlay({ game, dispatch, onExit }) {
     return (
       <Modal title="Initiative">
         <p>Chaque joueur lance 2D6. Le plus haut score choisit qui commence (égalité : on relance).</p>
-        <button type="button" className="btn primary" onClick={() => dispatch({ type: 'ROLL_INITIATIVE' })}>🎲 Lancer les dés</button>
+        <button type="button" className="btn primary" onClick={() => dispatch({ type: 'ROLL_INITIATIVE' })}><GameIcon name="ui/des" size={20} fallback="🎲" /> Lancer les dés</button>
       </Modal>
     );
   }
@@ -323,26 +275,7 @@ export function PhaseOverlay({ game, dispatch, onExit }) {
       </Modal>
     );
   }
-  if (game.phase === 'CLEANUP') {
-    const afflicted = game.heroes.filter((h) => h.alive && h.conditions.some((c) => CONDITIONS[c.nom]?.removable));
-    return (
-      <Modal title={`Fin du tour ${game.tdj}`}>
-        <p>Les PE restants peuvent supprimer un malus (1 PE chacun). Les autres sont perdus.</p>
-        {afflicted.map((h) => (
-          <div key={h.id} className="cleanse-row">
-            <b className={`team-${h.team}`}>{h.nom}</b>
-            {h.conditions.filter((c) => CONDITIONS[c.nom]?.removable).map((c) => (
-              <button type="button" key={c.nom} className="btn" disabled={game.pe[h.team] < 1}
-                onClick={() => dispatch({ type: 'CLEANSE', heroId: h.id, condition: c.nom })}>
-                Retirer {c.nom} · 1 PE (reste {game.pe[h.team]})
-              </button>
-            ))}
-          </div>
-        ))}
-        <button type="button" className="btn primary" onClick={() => dispatch({ type: 'END_TDJ' })}>Appliquer les malus et continuer</button>
-      </Modal>
-    );
-  }
+  if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} />;
   if (game.phase === 'END') {
     const stats = (t) => teamHeroes(game, t).filter((h) => h.alive).length;
     return (
@@ -353,7 +286,7 @@ export function PhaseOverlay({ game, dispatch, onExit }) {
             <div key={t} className={`team-${t}`}>
               <b>{TEAM_LABEL[t]}</b>
               <span>{stats(t)} héros debout</span>
-              <span>◆ {game.orbs[t]} orbes</span>
+              <span><GameIcon name="ui/orbe" size={16} fallback="◆" /> {game.orbs[t]} orbes</span>
               <span>{teamHeroes(game, t).reduce((n, h) => n + h.xp, 0)} XP</span>
             </div>
           ))}
@@ -365,11 +298,72 @@ export function PhaseOverlay({ game, dispatch, onExit }) {
   return null;
 }
 
-const Modal = ({ title, children }) => (
+const Modal = ({ title, children, className = '' }) => (
   <div className="modal-back">
-    <div className="modal-box">
+    <div className={`modal-box ${className}`}>
       <h2>{title}</h2>
       {children}
     </div>
   </div>
 );
+
+/**
+ * Fin du tour : chaque équipe peut dépenser ses PE restants pour retirer un malus (1 PE chacun).
+ * Par équipe : PE restants, puis chaque héros touché avec ses malus (icône, effet, bouton « Retirer »).
+ */
+function CleanupModal({ game, dispatch }) {
+  const removable = (h) => heroStatuses(h).filter((st) => st.tone === 'cond' && CONDITIONS[st.name]?.removable);
+  const dot = (h) => h.conditions.reduce((n, c) => n + (CONDITIONS[c.nom]?.dot ?? 0), 0);
+  return (
+    <Modal title={`Fin du tour ${game.tdj}`} className="cleanup-modal">
+      <p className="cu-intro">
+        Les malus de dégâts s'appliquent maintenant. Chaque équipe peut dépenser ses <b>PE restants</b> pour en retirer
+        (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.
+      </p>
+      <div className="cu-teams">
+        {['A', 'B'].map((team) => {
+          const heroes = game.heroes.filter((h) => h.team === team && h.alive && removable(h).length);
+          const faction = game.heroes.find((h) => h.team === team)?.faction;
+          const pe = game.pe[team];
+          return (
+            <section key={team} className={`cu-team team-${team}`}>
+              <header>
+                {factionEmblemUrl(faction) && <img className="cu-emblem" src={factionEmblemUrl(faction)} alt="" />}
+                <b>{TEAM_LABEL[team]}</b>
+                <span className="cu-pe" title="PE restants de l'équipe">
+                  {Array.from({ length: TEAM_PE }, (_, i) => <i key={i} className={i < pe ? 'full' : ''} />)}
+                  <em><StatIcon stat="pe" size={16} />{pe} PE</em>
+                </span>
+              </header>
+              {heroes.length === 0 && <p className="cu-none">Aucun malus à retirer.</p>}
+              {heroes.map((h) => (
+                <div key={h.id} className="cu-hero">
+                  <div className="cu-who">
+                    {heroImageUrl(h) ? <img src={heroImageUrl(h)} alt="" /> : <span>{roleIcon(h.role)}</span>}
+                    <div>
+                      <b>{h.nom}</b>
+                      <small><StatIcon stat="pv" size={13} />{h.pv}/{h.stats.PV} PV{dot(h) ? <em> · −{dot(h)} PV à la fin du tour</em> : null}</small>
+                    </div>
+                  </div>
+                  <ul className="cu-conds">
+                    {removable(h).map((st) => (
+                      <li key={st.key} title={st.detail}>
+                        <GameIcon name={st.iconKey} size={30} fallback={st.icon} />
+                        <span><b>{st.name}</b><small>{st.short}</small></span>
+                        <button type="button" className="btn cu-btn" disabled={pe < 1}
+                          onClick={() => dispatch({ type: 'CLEANSE', heroId: h.id, condition: st.name })}>
+                          Retirer · 1 <StatIcon stat="pe" size={14} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          );
+        })}
+      </div>
+      <button type="button" className="btn primary cu-go" onClick={() => dispatch({ type: 'END_TDJ' })}>Appliquer les malus et continuer</button>
+    </Modal>
+  );
+}

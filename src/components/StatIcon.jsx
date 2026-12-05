@@ -1,0 +1,14 @@
+/**
+ * Icône d'une statistique (src/assets/icons/stats, docs/prompts-icones.md), avec un emoji de secours.
+ */
+import { statIconUrl } from './sprites';
+
+const FALLBACK = { pv: '♥', armure: '🛡', arm: '🛡', att: '⚔', def: '🛡', mouv: '👣', cac: '↔', dist: '🎯', sort: '✦', pe: '⚡', xp: '◆' };
+
+export default function StatIcon({ stat, size = 20, className = '' }) {
+  const key = stat.toLowerCase() === 'arm' ? 'armure' : stat.toLowerCase();
+  const url = statIconUrl(key);
+  return url
+    ? <img className={`stat-ico ${className}`} src={url} alt="" draggable={false} style={{ width: size, height: size }} />
+    : <span className={`stat-ico emoji ${className}`} style={{ fontSize: size * 0.8 }}>{FALLBACK[key] ?? '•'}</span>;
+}
