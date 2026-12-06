@@ -21,6 +21,8 @@ export const skillCost = (comp) => (comp?.pe === 'Passif' ? 0 : parseInt(comp?.p
 
 /** Rang 1, 2 ou 3 d'une compétence. */
 export function skillRank(comp) {
+  // `rang` sur la carte : exception au barème (Donnant donnant, 4 PE mais rang II).
+  if (comp?.rang) return comp.rang;
   const c = skillCost(comp);
   return c <= 2 ? 1 : c === 3 ? 2 : 3;
 }

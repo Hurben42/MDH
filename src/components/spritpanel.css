@@ -1,6 +1,6 @@
 /* Pose des Sprits d'Alfred : panneau au-dessus de la barre d'actions (SpritPanel.jsx). */
 .sprit-panel {
-  position: absolute; bottom: 104px; left: 50%; transform: translateX(-50%); z-index: 30;
+  position: absolute; bottom: 134px; left: 50%; transform: translateX(-50%); z-index: 30;
   width: min(460px, calc(100vw - 32px)); padding: 10px 12px 10px;
   background: linear-gradient(180deg, rgba(36, 25, 17, .97), rgba(20, 13, 9, .97));
   border: 1px solid var(--bronze); border-radius: 8px; color: #f3e5c4;

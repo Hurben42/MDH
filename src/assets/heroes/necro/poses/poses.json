@@ -52,6 +52,58 @@
     "ref": 280,
     "sheet": "poses.png"
   },
+  "oktav": {
+    "frames": {
+      "hurt": {
+        "ax": 134,
+        "ay": 395
+      },
+      "idle": {
+        "ax": 108,
+        "ay": 395
+      },
+      "ko": {
+        "ax": 186,
+        "ay": 135
+      },
+      "prep": {
+        "ax": 47,
+        "ay": 411
+      },
+      "strike": {
+        "ax": 193,
+        "ay": 374
+      }
+    },
+    "ref": 394,
+    "sheet": "52.webp"
+  },
+  "philipp": {
+    "frames": {
+      "hurt": {
+        "ax": 168,
+        "ay": 348
+      },
+      "idle": {
+        "ax": 114,
+        "ay": 391
+      },
+      "ko": {
+        "ax": 178,
+        "ay": 71
+      },
+      "prep": {
+        "ax": 138,
+        "ay": 373
+      },
+      "strike": {
+        "ax": 118,
+        "ay": 347
+      }
+    },
+    "ref": 390,
+    "sheet": "52.webp"
+  },
   "slam": {
     "frames": {
       "hurt": {

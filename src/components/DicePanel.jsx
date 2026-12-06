@@ -6,11 +6,11 @@
  */
 import { useEffect, useState } from 'react';
 import { getHero, skillDef } from '../engine/game';
-import { DICE_TIMING, DODGE_TIMING, chanceTimeline, diceTimeline, readAttackRoll } from '../ui/dice';
+import { DICE_TIMING, DODGE_TIMING, chanceTimeline, diceTimeline, preRollMs, readAttackRoll } from '../ui/dice';
 import { diceIconUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
 import { innatePassives, passiveIndex } from '../engine/skillDefs';
 import { skillCategory } from '../ui/heroUi';
-import { roleIcon } from '../ui/constants';
+import { CONDITION_STYLE, roleIcon } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import PipDie from './Die3D';
@@ -191,13 +191,13 @@ function RollModifiers({ game, mods }) {
  * puis se pose ; ensuite le verdict (5+ : l'attaque est annulée). `compact` : ligne au-dessus d'un jet d'attaque
  * (esquive ratée, l'attaque suit).
  */
-function DodgeBlock({ game, dodge, attackerId, t, compact = false }) {
+function DodgeBlock({ game, dodge, attackerId, t, from = 0, compact = false }) {
   const hero = getHero(game, dodge.heroId), attacker = getHero(game, attackerId);
   if (!hero) return null;
   const comp = hero.competences[dodge.skill];
   return (
-    <ChanceBlock hero={hero} compact={compact} die={dodge.die} success={dodge.success} done={t >= DODGE_TIMING.verdict}
-      name={comp?.nom ?? 'Esquive'} icon={dodge.skill >= 0 ? skillIconUrl(hero, dodge.skill) : null}
+    <ChanceBlock hero={hero} compact={compact} die={dodge.die} success={dodge.success} done={t >= from + DODGE_TIMING.verdict}
+      name={comp?.nom ?? dodge.label ?? 'Esquive'} icon={dodge.skill >= 0 ? skillIconUrl(hero, dodge.skill) : null}
       rule="1D6, sur 5+ l'attaque est annulée" description={comp?.description}
       ok={{ text: 'Esquive !', detail: `L'attaque de ${attacker?.nom} est annulée` }} ko={{ text: 'Raté', detail: 'il fallait 5+' }} />
   );
@@ -219,14 +219,14 @@ function passiveInfo(hero, id) {
  * Sert à l'esquive (Insaisissable) comme aux passives qui suivent une attaque ou un déplacement (Venin, Fuite…).
  * `compact` : une ligne dans un autre panneau (jet d'attaque).
  */
-function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success, done, ok, ko, compact = false }) {
+function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success, done, ok, ko, origin = 'Passif', compact = false }) {
   return (
     <div className={`dodge-block team-${hero.team} ${compact ? 'compact' : ''}`}>
       <div className="dg-skill">
         <SkillIcon url={icon} glyph={glyph} category="passive" size={compact ? 30 : 44} title="" />
         <div>
           <b>{name}</b>
-          <small>Passif de <span className={`team-${hero.team}`}>{hero.nom}</span>{compact || !rule ? '' : ` : ${rule}`}</small>
+          <small>{origin} de <span className={`team-${hero.team}`}>{hero.nom}</span>{compact || !rule ? '' : ` : ${rule}`}</small>
           {!compact && description && <p><RichText text={description} /></p>}
         </div>
       </div>
@@ -239,6 +239,19 @@ function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success,
         )}
       </div>
     </div>
+  );
+}
+
+/** Aveuglement : le 1D6 d'un héros aveuglé avant son attaque au corps à corps (`blind` : { heroId, die, need, success }). */
+function BlindBlock({ game, blind, targetId, t, compact = false }) {
+  const hero = getHero(game, blind.heroId), target = getHero(game, targetId);
+  if (!hero) return null;
+  const st = CONDITION_STYLE.Aveuglement;
+  return (
+    <ChanceBlock hero={hero} compact={compact} origin="État" name="Aveuglement" icon={iconUrl(st.iconKey)} glyph={st.icon}
+      die={blind.die} success={blind.success} done={t >= DODGE_TIMING.verdict} rule={`1D6, il attaque sur ${blind.need}+`}
+      description={`Aveuglé, ${hero.nom} ne frappe qu'au contact, et seulement s'il trouve sa cible : **${blind.need}+** sur 1D6.`}
+      ok={{ text: 'Trouvé !', detail: `${hero.nom} attaque ${target?.nom ?? ''}` }} ko={{ text: 'Raté', detail: `il fallait ${blind.need}+ : attaque perdue` }} />
   );
 }
 
@@ -274,7 +287,19 @@ function DodgeRoll({ game, ev, dock }) {
     <div className={`dice-panel dice-roll dodge-roll dock-${side}`} style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
       {/* Le duel montre l'attaque ; la compétence d'esquive (celle du défenseur) est présentée juste dessous. */}
       <Duel game={game} ev={{ ...ev, skill: null }} />
-      <DodgeBlock game={game} dodge={{ heroId: ev.targetId, die: ev.die, skill: ev.skill, success: true }} attackerId={ev.heroId} t={t} />
+      <DodgeBlock game={game} dodge={{ heroId: ev.targetId, die: ev.die, skill: ev.skill, label: ev.label, success: true }} attackerId={ev.heroId} t={t} />
+    </div>
+  );
+}
+
+/** Attaque au corps à corps perdue par un héros aveuglé (jet raté) : le duel, puis le dé et son verdict. */
+function BlindRoll({ game, ev, dock }) {
+  const t = useElapsed(DODGE_TIMING.hold);
+  const [side] = useState(dock);
+  return (
+    <div className={`dice-panel dice-roll dodge-roll dock-${side}`} style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
+      <Duel game={game} ev={ev} />
+      <BlindBlock game={game} blind={{ ...ev, success: false }} targetId={ev.targetId} t={t} />
     </div>
   );
 }
@@ -284,10 +309,17 @@ function AttackRoll({ game, ev, dock }) {
   const t = useElapsed(tl.end);
   const [side] = useState(dock); // le panneau ne change pas de bord pendant le jet
   const resolved = t >= tl.resolve, showResult = t >= tl.result;
+  const pre = preRollMs(ev);
   return (
-    <div className={`dice-panel dice-roll dock-${side} ${showResult ? 'done' : ''} ${ev.dodge ? 'has-dodge' : ''}`} style={{ '--vanish-at': `${tl.end}ms` }}>
+    <div className={`dice-panel dice-roll dock-${side} ${showResult ? 'done' : ''} ${ev.dodge || ev.blind ? 'has-dodge' : ''}`} style={{ '--vanish-at': `${tl.end}ms` }}>
       <Duel game={game} ev={ev} />
-      {ev.dodge && <DodgeBlock game={game} dodge={ev.dodge} attackerId={ev.heroId} t={t} compact />}
+      {/* Jets passés avant l'attaque, dans l'ordre : Aveuglement (réussi), puis esquive (ratée). */}
+      {(ev.dodge || ev.blind) && (
+        <div className="dr-pre">
+          {ev.blind && <BlindBlock game={game} blind={ev.blind} targetId={ev.targetId} t={t} compact />}
+          {ev.dodge && t >= pre && <DodgeBlock game={game} dodge={ev.dodge} attackerId={ev.heroId} t={t} from={pre} compact />}
+        </div>
+      )}
       <RollRows ev={ev} t={t} tl={tl} resolved={resolved} />
       {resolved && <RollModifiers game={game} mods={ev.modifiers} />}
       <RollOutcome ev={ev} sumOn={resolved} resultOn={showResult} />
@@ -316,9 +348,10 @@ const Num = DieNumber;
 /** `dock` : bord où ranger le jet d'attaque (« top », ou « bottom » quand le duel se joue en haut de l'écran). */
 export function DicePanel({ game, dock = 'top' }) {
   const ev = game.lastEvent;
-  if (!ev || (!['attack', 'heal', 'run', 'skill', 'dodge'].includes(ev.type) && !ev.chances?.length)) return null;
+  if (!ev || (!['attack', 'heal', 'run', 'skill', 'dodge', 'escape', 'blind'].includes(ev.type) && !ev.chances?.length)) return null;
   if (ev.type === 'attack') return <AttackRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.type === 'dodge') return <DodgeRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
+  if (ev.type === 'blind') return <BlindRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.chances?.length && !(ev.type === 'skill' && ev.precision != null)) return <ChanceRoll key={game.log.length} game={game} ev={ev} />;
   const who = getHero(game, ev.heroId);
   const target = ev.targetId && getHero(game, ev.targetId);
@@ -326,6 +359,12 @@ export function DicePanel({ game, dock = 'top' }) {
   return (
     <div className="dice-panel dice-roll small" key={game.log.length}>
       {ev.type === 'run' && <div className="dr-line"><b className={`team-${who.team}`}>{who.nom}</b> court : MOUV + <Num v={ev.die} cls="f-hit" /></div>}
+      {ev.type === 'escape' && (
+        <div className="dr-line">
+          <b className={`team-${who.team}`}>{who.nom}</b> · {ev.name} · 1D{ev.max} <Num v={ev.die} cls="f-hit" />
+          <em>fuite de {ev.die} case{ev.die > 1 ? 's' : ''}</em>
+        </div>
+      )}
       {ev.type === 'skill' && (
         <div className="dr-line">
           <b className={`team-${who.team}`}>{who.nom}</b> · {ev.name} · précision <Num v={ev.precision} cls={ev.precision >= 3 ? 'f-hit' : 'f-miss'} />

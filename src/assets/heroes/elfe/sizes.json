@@ -1,4 +1,8 @@
 {
+  "elowen-se": {
+    "h": 839,
+    "sheet": "72.webp"
+  },
   "galmir-se": {
     "h": 767,
     "sheet": "65.webp"
@@ -10,5 +14,9 @@
   "nerdael-se": {
     "h": 713,
     "sheet": "65.webp"
+  },
+  "wyrn-se": {
+    "h": 823,
+    "sheet": "72.webp"
   }
 }

@@ -5,7 +5,7 @@
  * - Détaillé (fenêtre) : toute la partie, filtrable, avec les jets de dés de chaque attaque, soin ou course.
  */
 import { useEffect, useState } from 'react';
-import { getHero, skillDef } from '../engine/game';
+import { BLIND_NEED, getHero, skillDef } from '../engine/game';
 import { ACTION_CATEGORY, skillCategory } from '../ui/heroUi';
 import { actionIconUrl, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
@@ -37,6 +37,7 @@ function EntryIcon({ game, entry, size }) {
   if (d?.action === 'awaken') return <span className="jl-ico"><StatIcon stat="xp" size={size * 0.8} /></span>;
   if (d?.action === 'move') return <span className="jl-ico"><StatIcon stat="mouv" size={size * 0.8} /></span>;
   if (d?.action === 'dodge') return <span className="jl-ico"><StatIcon stat="def" size={size * 0.8} /></span>;
+  if (d?.action === 'blind') return <span className="jl-ico"><GameIcon name={CONDITION_STYLE.Aveuglement.iconKey} size={size * 0.85} fallback={CONDITION_STYLE.Aveuglement.icon} /></span>;
   const icon = entry.kind === 'condition' ? conditionIcon(entry.text) : KIND_ICON[entry.kind];
   if (icon) return <span className="jl-ico"><GameIcon name={icon} size={size * 0.85} fallback={KIND_GLYPH[entry.kind] ?? '•'} /></span>;
   return <span className={`jl-ico glyph k-${entry.kind}`} style={{ fontSize: size * 0.6 }}>{KIND_GLYPH[entry.kind] ?? '•'}</span>;
@@ -107,8 +108,9 @@ function EntryDice({ game, entry }) {
     const who = d.heroId && getHero(game, d.heroId);
     return (
       <div className="roll-detail inline">
-        <DieNumber v={d.die} cls={d.action === 'dodge' ? (d.die >= 4 ? 'f-def' : 'f-miss') : 'f-hit'} />
-        <em>{d.action === 'run' ? `MOUV + ${d.die}` : d.action === 'dodge' ? `${who?.nom ?? ''} : 5+ pour esquiver` : ''}</em>
+        <DieNumber v={d.die} cls={d.action === 'dodge' ? (d.die >= 4 ? 'f-def' : 'f-miss') : d.action === 'blind' && d.die < BLIND_NEED ? 'f-miss' : 'f-hit'} />
+        <em>{d.action === 'run' ? `MOUV + ${d.die}` : d.action === 'dodge' ? `${who?.nom ?? ''} : 5+ pour esquiver`
+          : d.action === 'blind' ? `${who?.nom ?? ''}, aveuglé : ${BLIND_NEED}+ pour attaquer` : ''}</em>
       </div>
     );
   }

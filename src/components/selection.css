@@ -1,8 +1,15 @@
 /* Écran de sélection : deux camps face à face, séparés par une diagonale et un médaillon « VS ». */
 .selection {
-  height: 100vh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  position: relative; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
   background: radial-gradient(ellipse at 50% 0%, #4a3020 0%, #22150d 55%, #120a06 100%);
 }
+/* Retour à l'accueil depuis le choix des factions. */
+.sel-back {
+  position: absolute; top: 12px; left: 16px; z-index: 5; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+  font-size: 12.5px; font-weight: 700; color: #f3e5c4; border: 1px solid var(--line); background: rgba(30, 20, 13, .85);
+}
+.sel-back:hover { border-color: var(--gold); color: var(--gold); }
+
 .sel-header { text-align: center; padding: 10px 16px 6px; }
 .sel-header h1 {
   margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 34px; font-weight: 700; letter-spacing: .08em;

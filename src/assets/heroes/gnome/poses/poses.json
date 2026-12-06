@@ -29,6 +29,32 @@
     "ref": 259,
     "sheet": "gnome-poses.png"
   },
+  "brumin": {
+    "frames": {
+      "hurt": {
+        "ax": 192,
+        "ay": 300
+      },
+      "idle": {
+        "ax": 146,
+        "ay": 336
+      },
+      "ko": {
+        "ax": 178,
+        "ay": 164
+      },
+      "prep": {
+        "ax": 165,
+        "ay": 325
+      },
+      "strike": {
+        "ax": 182,
+        "ay": 324
+      }
+    },
+    "ref": 335,
+    "sheet": "23.webp"
+  },
   "duna": {
     "frames": {
       "hurt": {
@@ -58,6 +84,32 @@
     },
     "ref": 279,
     "sheet": "gnome-poses.png"
+  },
+  "groum": {
+    "frames": {
+      "hurt": {
+        "ax": 118,
+        "ay": 330
+      },
+      "idle": {
+        "ax": 98,
+        "ay": 333
+      },
+      "ko": {
+        "ax": 176,
+        "ay": 132
+      },
+      "prep": {
+        "ax": 81,
+        "ay": 311
+      },
+      "strike": {
+        "ax": 110,
+        "ay": 297
+      }
+    },
+    "ref": 332,
+    "sheet": "23.webp"
   },
   "muryn": {
     "frames": {

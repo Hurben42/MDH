@@ -53,6 +53,58 @@
     "ref": 384,
     "sheet": "faria-poses.png"
   },
+  "frym": {
+    "frames": {
+      "hurt": {
+        "ax": 170,
+        "ay": 345
+      },
+      "idle": {
+        "ax": 176,
+        "ay": 355
+      },
+      "ko": {
+        "ax": 168,
+        "ay": 181
+      },
+      "prep": {
+        "ax": 146,
+        "ay": 411
+      },
+      "strike": {
+        "ax": 176,
+        "ay": 317
+      }
+    },
+    "ref": 354,
+    "sheet": "61.webp"
+  },
+  "merlo": {
+    "frames": {
+      "hurt": {
+        "ax": 164,
+        "ay": 295
+      },
+      "idle": {
+        "ax": 140,
+        "ay": 327
+      },
+      "ko": {
+        "ax": 184,
+        "ay": 110
+      },
+      "prep": {
+        "ax": 141,
+        "ay": 351
+      },
+      "strike": {
+        "ax": 170,
+        "ay": 300
+      }
+    },
+    "ref": 326,
+    "sheet": "61.webp"
+  },
   "thorak": {
     "frames": {
       "hurt": {

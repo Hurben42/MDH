@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
+import HomeScreen from './components/HomeScreen';
 import SelectionScreen from './components/SelectionScreen';
 import Arena from './components/Arena';
 import MusicControl from './components/MusicControl';
 import { hasMusic, playMusic } from './ui/music';
 
 function App() {
+  // Accueil, puis choix des factions (`picking`), puis l'arène (`players`).
+  const [picking, setPicking] = useState(false);
   const [players, setPlayers] = useState(null);
-  // Écran de choix des factions : musique du menu (l'arène lance la sienne).
+  // Accueil et choix des factions : musique du menu (l'arène lance la sienne).
   useEffect(() => { if (!players) playMusic('menu'); }, [players]);
 
   return (
@@ -15,7 +18,9 @@ function App() {
         <Arena teamA={players.a} teamB={players.b} onExit={() => setPlayers(null)} />
       ) : (
         <>
-          <SelectionScreen onStartGame={(a, b) => setPlayers({ a, b })} />
+          {picking
+            ? <SelectionScreen onStartGame={(a, b) => setPlayers({ a, b })} onBack={() => setPicking(false)} />
+            : <HomeScreen onPlay={() => setPicking(true)} />}
           {hasMusic('menu') && <div className="music-corner"><MusicControl /></div>}
         </>
       )}

@@ -3,7 +3,8 @@
  * dégâts, conditions, déplacements forcés. Toutes les fonctions « mutantes »
  * travaillent sur la copie de travail créée par applyAction.
  */
-import { key, distance, reachableCells, DIRS, inBounds } from './grid.js';
+import { roll } from './dice.js';
+import { key, distance, diagDistance, reachableCells, DIRS, inBounds } from './grid.js';
 import { XP_TIERS, MASTERY_TIER, tierMaxRank, RANK_LABEL, pointUsable } from './ranks.js';
 
 export const TEAM_PE = 10;
@@ -35,13 +36,20 @@ export const emit = (s, ev) => { s.events.push(ev); };
 
 export const getHero = (s, id) => s.heroes.find((h) => h.id === id);
 export const activeHero = (s) => (s.activeHeroId ? getHero(s, s.activeHeroId) : null);
-export const teamHeroes = (s, team) => s.heroes.filter((h) => h.team === team);
-export const hasCondition = (h, nom) => h.conditions.some((c) => c.nom === nom);
+// Le double de Wyrn (`decoy`) est une pièce sur le plateau, pas un héros de l'équipe.
+export const teamHeroes = (s, team) => s.heroes.filter((h) => h.team === team && !h.decoy);
+// Lanterne du veilleur (Oktav) : un héros dans sa lumière (`h.lantern`) ignore l'Aveuglement.
+export const hasCondition = (h, nom) => !(nom === 'Aveuglement' && h.lantern) && h.conditions.some((c) => c.nom === nom);
 export const heroAt = (s, x, y) => s.heroes.find((h) => h.alive && h.placed && h.x === x && h.y === y);
 export const isEngaged = (h) => h.engagedWith.length > 0;
+/**
+ * Engagés l'un contre l'autre et au contact, diagonale comprise : ils peuvent se frapper au corps à corps même si
+ * l'allonge (comptée sans diagonale) ne suffirait pas. Arrive quand une cible est tirée en diagonale (Croc de chaîne).
+ */
+export const inContact = (h, e) => h.engagedWith.includes(e.id) && diagDistance(h, e) <= 1;
 export const onField = (s) => s.heroes.filter((h) => h.alive && h.placed);
 export const enemiesOf = (s, h) => onField(s).filter((e) => e.team !== h.team);
-export const alliesOf = (s, h) => onField(s).filter((e) => e.team === h.team && e.id !== h.id);
+export const alliesOf = (s, h) => onField(s).filter((e) => e.team === h.team && e.id !== h.id && !e.decoy);
 export const hasPassive = (h, id) => h.passives.includes(id);
 
 /** Somme des modificateurs actifs d'un héros pour une stat (et une portée éventuelle). */
@@ -62,7 +70,8 @@ export const castsMagic = (h) => !!h.isMage && !h.heal && !(baseStat(h, 'TIR') >
 export const rangedStat = (h) => (castsMagic(h) ? 'SORT' : 'TIR');
 
 /**
- * Stats effectives : base de la carte + bonus/malus en cours, puis conditions.
+ * Stats effectives : base de la carte + bonus/malus en cours, puis conditions (Immobilisation : MOUV 0 ;
+ * Aveuglement : DIST 0 et allonge 1).
  * TIR : dés lancés à distance. Un héros sans TIR ne tire pas (il n'attaque qu'au corps à corps) ; pour ceux qui
  * tirent, les bonus d'ATT (bannière, frénésie…) valent pour toute attaque et s'ajoutent aussi au TIR.
  */
@@ -75,13 +84,24 @@ export function effStat(h, stat) {
   if (stat === 'TIR' && !(baseStat(h, 'TIR') > 0)) return 0;
   const mods = modSum(h, stat) + (stat === 'TIR' ? modSum(h, 'ATT') : 0);
   const v = Math.max(0, baseStat(h, stat) + mods);
-  return stat === 'CAC' ? Math.min(MAX_CAC, v) : v;
+  // Aveuglé : il ne frappe plus qu'au contact (allonge 1).
+  return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC, v) : v;
 }
 
 /** Cases infranchissables : décor + héros vivants (sauf `exceptId`). */
 export function blockedCells(s, exceptId = null) {
   const set = new Set(s.map.obstacles.map((o) => key(o.x, o.y)));
   s.heroes.forEach((h) => { if (h.alive && h.placed && h.id !== exceptId) set.add(key(h.x, h.y)); });
+  return set;
+}
+/**
+ * Cases qui coupent la ligne de vue (tir, sorts, soins, compétences) : les héros vivants et le décor, sauf le décor
+ * bas (`low` : piles de livres de la bibliothèque…), infranchissable mais par-dessus lequel on voit et on tire.
+ * `heroes: false` pour les soins : on soigne par-dessus les héros, alliés ou ennemis ; seul le décor gêne.
+ */
+export function sightBlockers(s, { heroes = true } = {}) {
+  const set = new Set(s.map.obstacles.filter((o) => !o.low).map((o) => key(o.x, o.y)));
+  if (heroes) s.heroes.forEach((h) => { if (h.alive && h.placed) set.add(key(h.x, h.y)); });
   return set;
 }
 export const isFree = (s, x, y) => inBounds(s.map, x, y) && !blockedCells(s).has(key(x, y));
@@ -100,7 +120,8 @@ export function track(s, h, field, n = 1) {
 
 /** XP gagnée par `h`. `orb: false` : pas d'orbe en retour (XP achetée avec des orbes). */
 export function grantXp(s, h, amount, { orb = true } = {}) {
-  if (amount <= 0 || !h) return;
+  // Sans gloire (Krimah) : jamais d'XP.
+  if (amount <= 0 || !h || hasPassive(h, 'sansGloire')) return;
   const before = h.xp;
   h.xp += amount;
   track(s, h, 'xp', amount);
@@ -166,6 +187,7 @@ export function checkVictory(s) {
 /** Retire `pvLoss` PV et `armorLoss` armure ; gère la mise hors combat (+3 XP au responsable). */
 export function damage(s, target, pvLoss, armorLoss, source) {
   if (!target.alive) return;
+  if (target.decoy) { dispelDouble(s, target); return; }
   const pvDone = Math.min(target.pv, pvLoss), armDone = Math.min(target.arm, armorLoss);
   target.arm = Math.max(0, target.arm - armorLoss);
   target.pv = Math.max(0, target.pv - pvLoss);
@@ -188,7 +210,7 @@ export function damage(s, target, pvLoss, armorLoss, source) {
 
 /** Soigne `h` ; les PV rendus sont comptés au soigneur (`healer`, par défaut le héros lui-même). */
 export function healHero(s, h, amount, healer = h) {
-  if (!h.alive || amount <= 0) return 0;
+  if (!h.alive || h.decoy || amount <= 0) return 0;
   const before = h.pv;
   h.pv = Math.min(h.stats.PV, h.pv + amount);
   if (h.pv > before) emit(s, { type: 'heal', heroId: h.id, amount: h.pv - before });
@@ -196,11 +218,107 @@ export function healHero(s, h, amount, healer = h) {
   return h.pv - before;
 }
 
+/** Le double de Wyrn en jeu, ou undefined. */
+export const doubleOf = (s, h) => s.heroes.find((d) => d.decoy && d.ownerId === h.id);
+
+/** Le double disparaît : touché par un ennemi, éclaté par Wyrn, ou Wyrn hors de combat. Il ne subit jamais rien. */
+export function dispelDouble(s, d, why = 'se dissipe') {
+  if (!s.heroes.includes(d)) return;
+  breakEngagements(s, d);
+  d.alive = false;
+  s.heroes = s.heroes.filter((h) => h !== d);
+  const owner = getHero(s, d.ownerId);
+  if (owner) { owner.double = false; owner.doubleChoice = false; }
+  emit(s, { type: 'area', cells: [{ x: d.x, y: d.y }], heroId: d.ownerId, name: 'Volte-face' });
+  if (owner?.alive) emit(s, { type: 'text', heroId: owner.id, text: 'Double dissipé' });
+  log(s, `Le double de ${d.nom} ${why}.`, 'skill');
+}
+
+/** Wyrn et son double échangent leurs cases ; Wyrn quitte ses corps à corps. */
+export function swapDouble(s, h, d) {
+  [h.x, h.y, d.x, d.y] = [d.x, d.y, h.x, h.y];
+  breakEngagements(s, h);
+}
+
+/**
+ * Après chaque action : le double montre les mêmes jauges, états et marques que le vrai Wyrn (rien ne doit les
+ * distinguer à l'écran), et disparaît si Wyrn est hors de combat.
+ */
+export function syncDoubles(s) {
+  for (const d of s.heroes.filter((h) => h.decoy)) {
+    const o = getHero(s, d.ownerId);
+    if (!o?.alive) { dispelDouble(s, d); continue; }
+    Object.assign(d, {
+      pv: o.pv, arm: o.arm, stats: { ...o.stats }, conditions: structuredClone(o.conditions), mods: structuredClone(o.mods),
+      activated: o.activated, xp: o.xp, unlocked: o.unlocked && [...o.unlocked], invisible: o.invisible, awaken: [],
+    });
+  }
+}
+
+/** Bonus de PV de la Lanterne du veilleur. */
+export const LANTERN_PV = 3;
+/**
+ * Lanterne du veilleur (Oktav) : après chaque action, les alliés à 1 case de lui (diagonales comprises) gagnent
+ * +3 PV au maximum et au compteur ; ceux qui ne sont plus dans la zone les reperdent, sans descendre sous 1 PV.
+ */
+export function syncLanterns(s) {
+  const keepers = onField(s).filter((k) => hasPassive(k, 'lanterneVeilleur'));
+  s.heroes.forEach((h) => {
+    const lit = h.alive && h.placed && !h.decoy && keepers.some((k) => k.team === h.team && k.id !== h.id && diagDistance(k, h) <= 1);
+    if (lit && !h.lantern) {
+      h.lantern = true; h.stats.PV += LANTERN_PV; h.pv += LANTERN_PV;
+      emit(s, { type: 'text', heroId: h.id, text: `+${LANTERN_PV} PV (lanterne)` });
+      log(s, `${h.nom} entre dans la lumière de la lanterne : +${LANTERN_PV} PV.`, 'heal');
+    } else if (!lit && h.lantern) {
+      h.lantern = false; h.stats.PV -= LANTERN_PV;
+      if (h.alive) {
+        h.pv = Math.max(1, h.pv - LANTERN_PV);
+        emit(s, { type: 'text', heroId: h.id, text: `-${LANTERN_PV} PV (lanterne)` });
+        log(s, `${h.nom} quitte la lumière de la lanterne : -${LANTERN_PV} PV.`, 'info');
+      }
+    }
+  });
+}
+
 /** Inflige une condition ; `turns` remplace sa durée par défaut (Téléportation majeure : jusqu'au tour suivant). */
-export function addCondition(s, h, nom, turns) {
+export function addCondition(s, h, nom, turns, rng) {
   const def = CONDITIONS[nom];
   if (!def) fail(`Condition inconnue : ${nom}`);
   if (!h.alive) return;
+  if (h.decoy) { dispelDouble(s, h); return; }
+  if (nom === 'Poison' && hasPassive(h, 'immunisePoison')) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Immunisé' });
+    log(s, `${h.nom} est immunisé contre le poison.`, 'condition');
+    return;
+  }
+  // Plumage de l'oracle (Oka) : aucun état pendant qu'on lui tire dessus (`shotGuard`, posé par strike).
+  if (h.shotGuard) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} ignore ${nom} (Plumage de l'oracle).`, 'condition');
+    return;
+  }
+  // Âme en paix (Philipp) : aucune condition ne prend.
+  if (hasPassive(h, 'amePaisible')) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} ignore ${nom} (Âme en paix).`, 'condition');
+    return;
+  }
+  // Cœur de braise (Frym) : jamais immobilisé.
+  if (nom === 'Immobilisation' && hasPassive(h, 'coeurDeBraise')) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} ignore ${nom} (Cœur de braise).`, 'condition');
+    return;
+  }
+  // Force des marées (Vanatü) : 1D6, sur 4+ la condition est ignorée.
+  if (hasPassive(h, 'forceDesMarees')) {
+    const die = roll(6, rng);
+    if (die >= 4) {
+      emit(s, { type: 'text', heroId: h.id, text: 'Résiste !' });
+      log(s, `${h.nom} résiste à ${nom} (${die}).`, 'condition');
+      return;
+    }
+    log(s, `${h.nom} tente de résister à ${nom} (${die}) : raté.`, 'condition');
+  }
   emit(s, { type: 'cond', heroId: h.id, nom });
   if (def.instant) {
     // Épuisement : -1 PE immédiat sur la réserve de l'équipe.
@@ -237,6 +355,9 @@ export function triggerPassive(h, id) {
 // Déplacements forcés
 // ---------------------------------------------------------------------------
 
+/** Inébranlable (Brumin) : aucun ennemi ne peut le repousser, l'attirer ni le déplacer. */
+export const unmovable = (h, by) => hasPassive(h, 'inebranlable') && (!by?.team || by.team !== h.team);
+
 /** Place un héros sur une case (sans contrôle) et casse ses engagements. */
 export function relocate(s, h, x, y, kind = 'forced') {
   if (h.x === x && h.y === y) return;
@@ -248,6 +369,7 @@ export function relocate(s, h, x, y, kind = 'forced') {
 
 /** Repousse `h` de `n` cases en s'éloignant de `from` (s'arrête sur un obstacle). */
 export function push(s, h, from, n) {
+  if (unmovable(h, from)) return 0;
   const dx = h.x - from.x, dy = h.y - from.y;
   const [sx, sy] = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
   let { x, y } = h, moved = 0;
@@ -273,6 +395,15 @@ export function freeAdjacent(s, c, near, exceptId = null) {
   return DIRS.map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }))
     .filter((p) => inBounds(s.map, p.x, p.y) && !blocked.has(key(p.x, p.y)))
     .sort((a, b) => distance(a, near) - distance(b, near));
+}
+
+/** Cases libres autour de `c`, diagonales comprises, triées par proximité avec `near` (à égalité, de face d'abord). */
+export function freeAround(s, c, near, exceptId = null) {
+  const blocked = blockedCells(s, exceptId);
+  const far = (p) => (p.x - near.x) ** 2 + (p.y - near.y) ** 2;
+  return [...DIRS, [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }))
+    .filter((p) => inBounds(s.map, p.x, p.y) && !blocked.has(key(p.x, p.y)))
+    .sort((a, b) => far(a) - far(b) || distance(a, c) - distance(b, c));
 }
 
 /** Recul automatique : la case atteignable (≤ n) la plus éloignée des ennemis. */

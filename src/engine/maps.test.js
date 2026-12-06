@@ -25,9 +25,21 @@ test('chaque disposition de déploiement sert à deux ou trois arènes, et le jo
     assert.deepEqual(B.map(key).sort(), A.map((c) => `${11 - c.x},${11 - c.y}`).sort());
     assert.equal(new Set(A.map(key)).size, A.length, 'case de départ en double');
   }
-  // Postes : trois postes de 2 × 2, un héros par poste.
+  // Postes : un poste par coin (10 cases) et un au milieu (6 cases), un héros par poste.
   const postes = DEPLOYMENTS.postes.A;
-  assert.deepEqual([0, 1, 2].map((z) => postes.filter((c) => c.zone === z).length), [4, 4, 4]);
+  const poste = (z) => postes.filter((c) => c.zone === z).map(key).sort();
+  const cells = (...rows) => rows.flatMap(([y, ...xs]) => xs.map((x) => `${x},${y}`)).sort();
+  assert.deepEqual(poste(0), cells([0, 0, 1, 2], [1, 0, 1, 2], [2, 0, 1], [3, 0, 1]));
+  assert.deepEqual(poste(1), cells([5, 1, 2], [6, 0, 1, 2, 3]));
+  assert.deepEqual(poste(2), cells([8, 1, 2], [9, 1, 2], [10, 0, 1, 2], [11, 0, 1, 2]));
+  assert.equal(postes.length, 26);
+  // Les autres dispositions sont des zones libres (aucun poste), dessinées case par case.
+  for (const [d, n] of [['bord', 20], ['coins', 27], ['equerre', 25]]) {
+    assert.equal(DEPLOYMENTS[d].A.length, n, d);
+    assert.ok(DEPLOYMENTS[d].A.every((c) => c.zone == null), d);
+  }
+  // Équerre : le pavé du coin évite la pile de livres de la bibliothèque (3,8) et le gisement des mines (2,9).
+  assert.ok(!DEPLOYMENTS.equerre.A.some((c) => (c.x === 3 && c.y === 8) || (c.x === 2 && c.y === 9)));
 });
 
 for (const a of ARENAS) {
@@ -56,15 +68,15 @@ for (const a of ARENAS) {
   });
 }
 
-test('plateaux peints : animations sur le plateau et hors décors ; cases du gabarit hors zones de départ et symétriques', async () => {
+test('plateaux peints : animations sur le plateau et hors décors ; cases du gabarit symétriques', async () => {
   const { default: PLATEAUX } = await import('../data/plateaux.json', { with: { type: 'json' } });
   for (const [id, plan] of Object.entries(PLATEAUX)) {
     const m = arenaById(id);
     const k = (x, y) => `${x},${y}`;
     const decor = new Set(m.obstacles.map((c) => k(c.x, c.y)));
-    const zones = new Set([...m.startZones.A, ...m.startZones.B].map((c) => k(c.x, c.y)));
     // Positions entières : celles du gabarit, choisies symétriques. Positions fractionnaires : mesurées sur l'image
-    // peinte, là où le générateur a mis le motif (pas forcément symétrique).
+    // peinte, là où le générateur a mis le motif (pas forcément symétrique). Une animation peut tomber dans une zone
+    // de départ (les zones ont été redessinées après la peinture des plateaux) : elle ne gêne pas le placement.
     const cells = Object.values(plan.anims).flat();
     const exact = cells.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y));
     const set = new Set(cells.map(([x, y]) => k(x, y)));
@@ -73,7 +85,6 @@ test('plateaux peints : animations sur le plateau et hors décors ; cases du gab
       assert.ok(x > -0.5 && y > -0.5 && x < m.width - 0.5 && y < m.height - 0.5, `${id} : (${x},${y}) hors du plateau`);
       assert.ok(!decor.has(k(Math.round(x), Math.round(y))), `${id} : (${x},${y}) sur un décor`);
       if (!exact) continue;
-      assert.ok(!zones.has(k(x, y)), `${id} : (${x},${y}) dans une zone de départ`);
       assert.ok(set.has(k(m.width - 1 - x, m.height - 1 - y)), `${id} : (${x},${y}) sans case miroir`);
     }
   }

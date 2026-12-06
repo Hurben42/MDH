@@ -61,6 +61,32 @@
     "rest": "se",
     "sheet": "nalga-poses.png"
   },
+  "kraama": {
+    "frames": {
+      "hurt": {
+        "ax": 131,
+        "ay": 284
+      },
+      "idle": {
+        "ax": 122,
+        "ay": 282
+      },
+      "ko": {
+        "ax": 179,
+        "ay": 75
+      },
+      "prep": {
+        "ax": 112,
+        "ay": 282
+      },
+      "strike": {
+        "ax": 90,
+        "ay": 241
+      }
+    },
+    "ref": 281,
+    "sheet": "37.webp"
+  },
   "marama": {
     "frames": {
       "hurt": {
@@ -92,5 +118,31 @@
     "rest": "se",
     "scale": 1.06,
     "sheet": "nalga-poses.png"
+  },
+  "vanatu": {
+    "frames": {
+      "hurt": {
+        "ax": 138,
+        "ay": 319
+      },
+      "idle": {
+        "ax": 203,
+        "ay": 317
+      },
+      "ko": {
+        "ax": 207,
+        "ay": 130
+      },
+      "prep": {
+        "ax": 138,
+        "ay": 363
+      },
+      "strike": {
+        "ax": 238,
+        "ay": 290
+      }
+    },
+    "ref": 316,
+    "sheet": "37.webp"
   }
 }

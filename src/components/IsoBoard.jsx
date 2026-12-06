@@ -325,8 +325,10 @@ export default function IsoBoard({
 
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
-      area = [], areaTrap = false, traps = [], cellTargets = [], rings = [], ringTargets, tone,
+      area = [], areaTrap = false, traps = [], cellTargets = [], rings = [], ringTargets, tone: rawTone,
     } = highlights;
+    // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
+    const tone = theme.tones?.[rawTone] ?? rawTone;
     const areaSet = new Set(area.map((c) => `${c.x},${c.y}`));
     const cellTargetSet = new Set(cellTargets.map((c) => `${c.x},${c.y}`));
     const trapCells = new Map();
@@ -470,8 +472,8 @@ export default function IsoBoard({
       // Couleur de l'action (`tone`, « r, g, b ») : attaque rouge, magie violette, soin vert, état de la compétence…
       if (rc) overlay = tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
       if (cellTargetSet.has(k)) overlay = tone ? `rgba(${tone}, 0.5)` : C.range;
-      if (areaSet.has(k)) overlay = tone ? `rgba(${tone}, ${areaTrap ? 0.5 : 0.68})` : areaTrap ? C.trapPreview : C.area;
-      if (move.has(k)) overlay = pathSet.has(k) ? C.path : C.move;
+      if (areaSet.has(k)) overlay = tone ? `rgba(${tone}, 0.72)` : areaTrap ? C.trapPreview : C.area;
+      if (move.has(k)) overlay = pathSet.has(k) ? theme.path ?? C.path : theme.move ?? C.move;
       const h = heroCell.get(k);
       if (h && heal.has(h.id)) overlay = C.heal;
       if (h && targets.has(h.id)) overlay = C.target;
@@ -534,24 +536,36 @@ export default function IsoBoard({
     // Aperçu des portées : contour de chaque portée (bords entre une case dedans et une case dehors),
     // et les ennemis atteignables cerclés de la couleur de leur portée. Les coins se calculent en coordonnées
     // de plateau (toScreen est linéaire), ce qui marche aussi en vue opposée.
+    const corner = (x, y) => { const p = toScreen(x, y); return [p.px, p.py + th / 2]; };
+    const edges = [[1, 0, 0.5, -0.5, 0.5, 0.5], [-1, 0, -0.5, -0.5, -0.5, 0.5], [0, 1, -0.5, 0.5, 0.5, 0.5], [0, -1, -0.5, -0.5, 0.5, -0.5]];
+    /** Trace (sans le peindre) le contour d'un groupe de cases, avec un retrait `inset` vers l'intérieur. */
+    const outline = (cells, inset = 0) => {
+      const inside = new Set(cells.map((c) => `${c.x},${c.y}`));
+      ctx.beginPath();
+      for (const c of cells) {
+        for (const [dx, dy, ax, ay, bx, by] of edges) {
+          if (inside.has(`${c.x + dx},${c.y + dy}`)) continue;
+          const sx = dx !== 0 ? -dx * inset : 0, sy = dy !== 0 ? -dy * inset : 0;
+          ctx.moveTo(...corner(c.x + ax + sx, c.y + ay + sy));
+          ctx.lineTo(...corner(c.x + bx + sx, c.y + by + sy));
+        }
+      }
+    };
+    // Arène au sol proche du jaune : la zone de déplacement est aussi cernée d'un trait.
+    if (theme.moveEdge && move.size) {
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      outline([...move].map((k) => { const [x, y] = k.split(',').map(Number); return { x, y }; }), 0.03);
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)'; ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = theme.moveEdge; ctx.stroke();
+      ctx.restore();
+    }
     if (rings.length) {
-      const corner = (x, y) => { const p = toScreen(x, y); return [p.px, p.py + th / 2]; };
-      const edges = [[1, 0, 0.5, -0.5, 0.5, 0.5], [-1, 0, -0.5, -0.5, -0.5, 0.5], [0, 1, -0.5, 0.5, 0.5, 0.5], [0, -1, -0.5, -0.5, 0.5, -0.5]];
       ctx.save();
       ctx.lineCap = 'round';
       rings.forEach((ring, i) => {
-        const inside = new Set(ring.cells.map((c) => `${c.x},${c.y}`));
         // Contours emboîtés de même tracé : un léger retrait vers l'intérieur les garde lisibles.
-        const inset = 0.06 * i;
-        ctx.beginPath();
-        for (const c of ring.cells) {
-          for (const [dx, dy, ax, ay, bx, by] of edges) {
-            if (inside.has(`${c.x + dx},${c.y + dy}`)) continue;
-            const sx = dx !== 0 ? -dx * inset : 0, sy = dy !== 0 ? -dy * inset : 0;
-            ctx.moveTo(...corner(c.x + ax + sx, c.y + ay + sy));
-            ctx.lineTo(...corner(c.x + bx + sx, c.y + by + sy));
-          }
-        }
+        outline(ring.cells, 0.06 * i);
         ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.stroke();
         ctx.lineWidth = 2.5; ctx.strokeStyle = ring.color; ctx.stroke();
       });
@@ -565,6 +579,21 @@ export default function IsoBoard({
           ctx.setLineDash([]);
         }
       }
+      ctx.restore();
+    }
+
+    // Zones d'une action, à sa couleur et cernées de blanc : sa portée, puis la zone visée avant le clic (piège,
+    // explosion, souffle, aura…), d'un trait plus épais pour voir d'un coup d'œil sa taille et ce qu'elle couvre.
+    const whiteEdge = (cells, width) => {
+      outline(cells, 0.03);
+      ctx.lineWidth = width * 2; ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'; ctx.stroke();
+      ctx.lineWidth = width; ctx.strokeStyle = '#fff4d6'; ctx.stroke();
+    };
+    if (area.length || (tone && range.length)) {
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (tone && range.length) whiteEdge(range, 2);
+      if (area.length) whiteEdge(area, 3);
       ctx.restore();
     }
 
@@ -684,6 +713,22 @@ export default function IsoBoard({
         });
         continue;
       }
+      if (o.layer === 'obstacle' && (o.kind === 'dune' || o.kind === 'fosse')) {
+        // Dune de Séí, fosse d'Oktav : l'image centrale de leur effet (l'objet entier, au repos), posée sur sa case.
+        const s = fxSprite(o.kind, onSpriteReady);
+        if (s) {
+          // La dune remplit toute son image et sa base est large : plus petite, et posée sur le milieu de sa base
+          // (aux 4/5 de la hauteur) plutôt que sur l'appui de l'animation, sinon elle déborde de la case.
+          const dune = o.kind === 'dune';
+          const k = dune ? (tw * 0.7) / s.w : (tw * 0.92) / (2 * s.rx), cy = py + th / 2;
+          const ax = dune ? s.w / 2 : s.ax, ay = dune ? s.h * 0.8 : s.ay;
+          ctx.save();
+          if (xray || coversFocus(depth(o.x, o.y), px - tw / 2, px + tw / 2, cy - ay * k, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
+          ctx.drawImage(s.img, 2 * s.w, 0, s.w, s.h, px - ax * k, cy - ay * k, s.w * k, s.h * k);
+          ctx.restore();
+        }
+        continue;
+      }
       if (o.layer === 'obstacle') {
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
@@ -723,7 +768,8 @@ export default function IsoBoard({
         const halfW = tw * 0.45 * size.scale;
         const ghost = !hovered && o.h.id !== activeHeroId
           && (xray || coversFocus(depth(o.h.x, o.h.y), px - halfW, px + halfW, feet - tw * SPRITE_HEIGHT * size.scale, feet, o.h));
-        const active = o.h.id === activeHeroId;
+        // Le double de Wyrn porte les mêmes marques que lui : rien ne doit les distinguer.
+        const active = o.h.id === activeHeroId || (!!o.h.ownerId && o.h.ownerId === activeHeroId);
         drawHero(ctx, o.h, px + o.pose.sx * tw, feet, tw, {
           active, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite, poseSprite,
           size, ghost: ghost ? GHOST[o.h.team] : null, icon: (path) => iconImage(path, onSpriteReady),
@@ -1220,7 +1266,7 @@ function drawHero(ctx, h, cx, cy, tw, {
     const baseH = tw * SPRITE_HEIGHT * size.scale;
     const k = Math.min(
       size.sheetH ? baseH / (size.sheetH * sprite.s0) : baseH / (box.h * ih),
-      (tw * SPRITE_WIDTH) / (box.w * iw),
+      size.wide ? Infinity : (tw * SPRITE_WIDTH) / (box.w * iw),
     );
     const dpr = window.devicePixelRatio || 1;
     const feetY = cy + r * 0.12 - up;

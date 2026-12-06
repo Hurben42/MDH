@@ -8,11 +8,14 @@ export const DICE_TIMING = { land: 560, step: 120, defGap: 140, roll: 460, resol
 /** Jet d'esquive (Insaisissable) : le dé 3D se pose (~1,5 s), puis le verdict ; un jet d'attaque qui suit attend. */
 export const DODGE_TIMING = { land: 1550, verdict: 1750, hold: 5000 };
 
+/** Durée du jet d'Aveuglement réussi qui précède une attaque (0 sans ce jet). */
+export const preRollMs = (ev) => (ev?.blind ? DODGE_TIMING.verdict : 0);
+
 export function diceTimeline(ev) {
   const T = DICE_TIMING;
   const nA = ev.atkDice?.length ?? 0, nD = ev.defDice?.length ?? 0;
-  // Esquive ratée avant l'attaque : ses dés attendent que le dé d'esquive soit posé.
-  const offset = ev.dodge ? DODGE_TIMING.verdict : 0;
+  // Jets passés avant l'attaque (Aveuglement réussi, puis esquive ratée) : ses dés attendent leur verdict.
+  const offset = preRollMs(ev) + (ev.dodge ? DODGE_TIMING.verdict : 0);
   const atkLand = (i) => offset + T.land + i * T.step;
   const atkEnd = nA ? atkLand(nA - 1) : offset;
   const defStart = atkEnd + T.defGap;
@@ -39,7 +42,8 @@ export function chanceTimeline(ev, after = 0) {
 const CHANCE_GAP = 250;
 
 /** Moment (ms depuis l'apparition du panneau) où le verdict du jet de chance n°`i` de l'évènement s'affiche. */
-export const chanceVerdictMs = (ev, i) => chanceTimeline(ev, ev?.type === 'attack' ? diceTimeline(ev).result : 0).verdict(i);
+export const chanceVerdictMs = (ev, i) => (ev?.type === 'blind' ? DODGE_TIMING.verdict
+  : chanceTimeline(ev, ev?.type === 'attack' ? diceTimeline(ev).result : 0).verdict(i));
 
 /** Délai avant d'afficher les dégâts d'un évènement sur le plateau (0 si ce n'est pas un jet d'attaque). */
 export const diceRevealMs = (ev) => (ev?.type === 'attack' ? diceTimeline(ev).result : ev?.type === 'dodge' ? DODGE_TIMING.verdict : 0);

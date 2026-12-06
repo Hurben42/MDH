@@ -5,7 +5,7 @@ import {
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview,
 } from './game.js';
-import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, pickOtherArena } from './maps.js';
+import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
 import { hasLineOfSight, key } from './grid.js';
 
@@ -29,8 +29,8 @@ const map = {
 };
 
 /** Partie prête au combat : A commence, héros placés sur les colonnes 0 et 11. */
-function battle(positions = {}) {
-  let s = createGame({ teamA, teamB, map });
+function battle(positions = {}, onMap = map) {
+  let s = createGame({ teamA, teamB, map: onMap });
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
   s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
   const order = ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer'];
@@ -65,10 +65,10 @@ test('postes de déploiement : un seul héros par poste', () => {
   const ids = (t) => s.heroes.filter((h) => h.team === t).map((h) => h.id);
   s = applyAction(s, { type: 'PLACE', heroId: ids('A')[0], x: 0, y: 0 });
   s = applyAction(s, { type: 'PLACE', heroId: ids('B')[0], x: 11, y: 11 });
-  // Le poste du coin (0..1, 0..1) est complet : ses trois autres cases ne sont plus proposées.
+  // Le poste du coin (10 cases, rangées 0 à 3) est complet : ses neuf autres cases ne sont plus proposées.
   assert.throws(() => applyAction(s, { type: 'PLACE', heroId: ids('A')[1], x: 1, y: 1 }), RuleError);
-  assert.ok(!placementCells(s).some((c) => c.y < 2));
-  assert.equal(placementCells(s).length, 8);
+  assert.ok(!placementCells(s).some((c) => c.y < 4));
+  assert.equal(placementCells(s).length, 16);
   s = applyAction(s, { type: 'PLACE', heroId: ids('A')[1], x: 1, y: 6 });
   assert.equal(s.currentPlayer, 'B');
 });
@@ -330,6 +330,21 @@ test('victoire quand une équipe n\'a plus de héros', () => {
   assert.throws(() => applyAction(s, { type: 'END_ACTIVATION' }), /terminée/);
 });
 
+test('bibliothèque : une pile de livres barre le passage, pas la ligne de vue ; une armoire barre les deux', () => {
+  const library = { ...arenaById('scribs'), startZones: map.startZones };
+  const piles = library.obstacles.filter((o) => o.low).map((o) => `${o.x},${o.y}`).sort();
+  assert.deepEqual(piles, ['3,8', '5,4', '6,7', '8,3'], 'les quatre piles de livres, et elles seules');
+  // Pile en (5,4), entre le tireur et sa cible.
+  let s = battle({ 'A:Tireur': [5, 2], 'B:Brute': [5, 6] }, library);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'il tire par-dessus la pile');
+  assert.ok(moveOptions(s).has(key(5, 3)) && !moveOptions(s).has(key(5, 4)), 'mais ne marche pas dessus');
+  // Armoire en (4,3), entre le tireur et sa cible.
+  s = battle({ 'A:Tireur': [3, 3], 'B:Brute': [6, 3] }, library);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.ok(!rangedTargets(s).some((t) => t.id === 'B:Brute'), 'l\'armoire coupe la vue');
+});
+
 test('ligne de vue', () => {
   const blockers = new Set([key(2, 2)]);
   assert.equal(hasLineOfSight({ x: 0, y: 0 }, { x: 4, y: 4 }, blockers), false);
@@ -415,6 +430,39 @@ test('allonge plafonnée à 2, bonus compris', () => {
   h.mods.push({ stat: 'CAC', v: 3 });
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
   assert.deepEqual(meleeTargets(s), [], 'à 3 cases, hors d\'allonge malgré +3');
+});
+
+test('aveuglé au CàC : allonge de 1, et 1D6 avant de frapper (4+ pour attaquer)', () => {
+  let s = battle({ 'A:Cap': [5, 0], 'B:Chef': [7, 0] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  const cap = getHero(s, 'A:Cap');
+  cap.stats.CAC = 2;
+  assert.deepEqual(meleeTargets(s).map((t) => t.id), ['B:Chef'], 'allonge 2 : la cible à 2 cases est à portée');
+  cap.conditions.push({ nom: 'Aveuglement', turns: 1 });
+  assert.equal(effStat(cap, 'CAC'), 1);
+  assert.deepEqual(meleeTargets(s), [], 'aveuglé : plus qu\'au contact');
+  Object.assign(getHero(s, 'B:Chef'), { x: 6, y: 0 });
+  assert.equal(attackPreview(s, 'B:Chef', 'melee').blindNeed, 4);
+  const pe = s.pe.A;
+
+  // 3 : raté. L'attaque est perdue pour cette activation, sans PE dépensé ni dé d'attaque lancé.
+  const miss = applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }, dice(3, 6, 6));
+  assert.deepEqual([miss.lastEvent.type, miss.lastEvent.die], ['blind', 3]);
+  assert.equal(miss.pe.A, pe);
+  assert.deepEqual([getHero(miss, 'B:Chef').arm, getHero(miss, 'B:Chef').pv], [3, 10]);
+  assert.deepEqual(getHero(miss, 'B:Chef').engagedWith, []);
+  assert.equal(heroOptions(miss).melee, false);
+  assert.throws(() => applyAction(miss, { type: 'MELEE', targetId: 'B:Chef' }, dice(6)), /déjà attaqué/);
+
+  // 4 : il attaque normalement (2 dés d'ATT : deux critiques).
+  const hit = applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }, dice(4, 6, 6));
+  assert.deepEqual([hit.lastEvent.type, hit.lastEvent.blind.die, hit.lastEvent.atkDice], ['attack', 4, [6, 6]]);
+  assert.equal(hit.pe.A, pe - 1);
+  assert.equal(getHero(hit, 'B:Chef').arm, 1);
+
+  // Sans PE pour l'attaque, pas de jet du tout.
+  s.pe.A = 0;
+  assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }, dice(6)), /PE/);
 });
 
 test('attaque de base : 1 PE au CàC comme au tir, impossible sans PE', () => {

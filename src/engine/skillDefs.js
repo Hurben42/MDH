@@ -11,25 +11,41 @@
  *           { shape: 'square', size, precision: true } — zone visée (jet de précision)
  *           { shape: 'line', length } — ligne depuis le lanceur vers la case visée
  *           affects : 'enemies' | 'allies' | 'all' (tous sauf le lanceur)
+ *           healAllies : chaque allié de la zone récupère le total des PV perdus par les héros touchés
  *  effects  appliqués à la cible ou à chaque héros de la zone
  *  self     appliqués au lanceur
  *  leap     'toTarget' : le lanceur bondit à côté de la cible ; 'cell' : sur la case visée
  *  moveTarget  la cible est déplacée sur une case choisie (≤ n, ou 'MOUV' du lanceur)
  *  teleport le bond est une téléportation (affichage)
  *  sprits   nombre de Sprits à poser (Alfred) : l'action porte `sprits: [{ x, y, kind: 'feu' | 'air' }]`
+ *  pit      la case visée reçoit une fosse (Oktav) : obstacle bas indestructible ; la valeur est le nombre maximal de fosses
+ *  bury     la cible doit être voisine d'une fosse, qui est comblée (Mise en terre)
+ *  needsCond  la cible doit subir cette condition (Grand cru : Saignement)
+ *  dune     la case visée reçoit une dune : obstacle bas (bloque le passage, pas la vue), détruit par une attaque
  *  trap     la zone devient un piège déclenché par le premier ennemi qui y entre
  *  passive  identifiant de passive gérée par le moteur
  *  activePassive  passive à déclencher soi-même (gratuite, 1 fois par tour)
+ *  stance   posture : le joueur choisit une des `variants` au début de l'activation du héros, avant toute autre
+ *           action (gratuit). La variante (`stance`) vaut pour son attaque au corps à corps de cette activation, et
+ *           elle seule : cost (son coût en PE, 0 = gratuite ; 1 par défaut), dice (dés imposés à la place de l'ATT),
+ *           extraDice (dés en plus), onHit (effets sur la cible si l'attaque passe). Ce n'est pas une attaque en plus.
  *  variants choix proposés au joueur
+ *  exclusive  groupe d'exclusion : une seule compétence du groupe par activation, les autres sont alors « épuisées »
+ *           (les trois assauts de Slam). L'attaque de base reste possible.
  *  manual   effet trop flou pour être automatisé (affiché seulement)
  *
- * Effets : dmg (PV directs), heal, arm, cond (+ turns), mod {stat, v, scope}, pe, cleanse,
- *          next (prochaine attaque), push, pull (au contact), pullBy (n cases vers le lanceur), engage,
- *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill }, invisible, bonusMove, flee.
+ * Effets : dmg (PV directs), heal, arm, breakArmor (armure à 0), cond (+ turns ; chance : 1D6 à réussir, ex. 4 = 4+), disengage (quitte le CàC), mod {stat, v, scope}, pe, cleanse,
+ *          next (prochaine attaque : att, dmgOnce, dmgEach, critBonus, conds, ignoreArmor), push, pull (au contact ; 'around' : diagonales comprises), pullBy (n cases vers le lanceur),
+ *          engage ('contact' : même en diagonale),
+ *          double ('spawn' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
+ *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, pushOnHit (cases, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove.
  */
 
 const M = (stat, v, scope) => ({ mod: { stat, v, scope } });
 const MOUV = (v) => M('MOUV', v);
+
+/** Les trois assauts de Slam s'excluent : la note commune de leurs infobulles. */
+const SLAM_ASSAUT = 'Une seule de ses trois attaques spéciales (Ruée, Tourbillon rouillé, Exécution) par activation ; son attaque au CàC reste possible.';
 
 export const SKILL_DEFS = {
   // ---------------------------------------------------------------- Scribs
@@ -58,6 +74,19 @@ export const SKILL_DEFS = {
     effects: [{ dmg: 2 }, { cond: 'Poison' }], note: 'Taille non précisée : zone 2×2 visée.',
   },
 
+  'Blac|Rature': { passive: 'rature', note: 'Seulement pour Blac : jet d\'attaque d\'un ennemi qui le vise, ou jet de défense d\'un ennemi qu\'il attaque. Se déclenche sur le premier jet où au moins la moitié des dés réussissent. 1 fois par tour de jeu.' },
+  'Blac|Biffure': { target: 'enemy', range: 'DIST', effects: [M('DEF', -2)] },
+  'Blac|Papyrus volants': {
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' },
+    effects: [{ dmg: 1 }, MOUV(-2)],
+  },
+  'Blac|Point final': { target: 'enemy', range: 'DIST', effects: [{ dmg: 4 }, { cond: 'Epuisement' }] },
+
+  'Oka|Plumage de l\'oracle': { passive: 'plumageOracle', note: 'Attaques à distance seulement (tir, attaque magique) : critiques comptés comme touches simples, aucun état infligé par l\'attaque. Les compétences ciblées ne sont pas concernées.' },
+  'Oka|Coupe-papier': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true } }] },
+  'Oka|Vol silencieux': { target: 'freeCell', range: 5, los: false, leap: 'cell' },
+  'Oka|Verdict gravé': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critMin: 5 } }] },
+
   // ---------------------------------------------------------------- Nalga
   'Aata|Souffre douleur': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { cond: 'Immobilisation' }] },
   'Aata|Regain victorieux': { passive: 'regainVictorieux', note: '+1 PV quand vous faites un critique. 1 fois par tour.' },
@@ -67,13 +96,13 @@ export const SKILL_DEFS = {
   },
   'Aata|Hurlements anciens': { target: 'self', self: [{ arm: 1 }, M('CAC', 1)] },
   'Aata|Tranchoir courroucé': {
-    activePassive: true, target: 'enemy', range: 'CAC',
+    stance: true,
     variants: [
-      { label: '3D ATT gratuits', effects: [{ strike: { dice: 3, kind: 'melee' } }] },
-      { label: '-2 MOUV et -1 PV', effects: [MOUV(-2), { dmg: 1 }] },
-      { label: '+2D ATT (prochaine attaque)', effects: [], self: [{ next: { att: 2 } }] },
+      { label: 'Attaque gratuite', detail: 'Son attaque au CàC ne coûte pas de PE et se lance à 3 dés.', stance: { cost: 0, dice: 3 } },
+      { label: '-2 MOUV et -1 PV', detail: 'Si son attaque au CàC passe, la cible subit aussi -2 MOUV et -1 PV.', stance: { onHit: [MOUV(-2), { dmg: 1 }] } },
+      { label: 'Attaque à 5D ATT pour 2 PE', detail: 'Son attaque au CàC se lance à 5 dés et coûte 2 PE au lieu de 1.', stance: { cost: 2, dice: 5 } },
     ],
-    note: 'Passive à déclencher soi-même sur un ennemi au CàC, 1 fois par tour, gratuite.',
+    note: 'À choisir au début de l\'activation d\'Aata, gratuitement : vaut pour son attaque au CàC de ce tour, pas une attaque en plus.',
   },
 
   'Hunapo|Saut brutal': {
@@ -91,9 +120,34 @@ export const SKILL_DEFS = {
 
   'Marama|Tapi dans l\'ombre': { target: 'self', self: [{ invisible: true }, MOUV(2)], note: 'Invisible : ne peut pas être ciblée jusqu\'à sa prochaine activation ou jusqu\'à ce qu\'elle attaque.' },
   'Marama|Regain victorieux': { passive: 'regainVictorieux' },
-  'Marama|Poudre d\'escampette': { target: 'self', self: [{ flee: true }], note: 'Fuite de 1D3 cases ; 1D4 : 1 = loin de l\'ennemi le plus proche, 2 = vers lui, 3 = gauche, 4 = droite.' },
+  'Marama|Poudre d\'escampette': {
+    target: 'self', escape: 3,
+    note: 'Quitte le corps à corps, puis 1D3 : Marama se téléporte sur la case libre de votre choix, à ce nombre de cases ou moins (diagonales comprises).',
+  },
   'Marama|Griffes acérées': { target: 'self', self: [M('DMG_ONCE', 2, 'melee')] },
   'Marama|Sombre vengence': { passive: 'sombreVengeance', manual: true, note: 'Effet non décrit sur la carte : non automatisé.' },
+
+  'Kraama|Regain victorieux': { passive: 'regainVictorieux' },
+  'Kraama|Pas de l\'ombre': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps.' },
+  'Kraama|Bombe d\'encre': { target: 'enemy', range: 2, effects: [{ dmg: 1 }, { cond: 'Aveuglement' }] },
+  'Kraama|Lacération': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { cond: 'Saignement' }] },
+  'Kraama|Danse des abysses': {
+    target: 'cell', range: 3, area: { shape: 'square', size: 4, affects: 'enemies' },
+    effects: [{ dmg: 2 }], note: 'Zone de 4 × 4 visée à 3 cases au plus ; Kraama revient à son point de départ, il ne change donc pas de case.',
+  },
+
+  'Vanatü|Carapace de récif': { passive: 'carapaceRecif', note: '1D6 à chaque tir ou attaque magique subi : sur 5+, l\'attaque est annulée.' },
+  'Vanatü|Force des marées': { passive: 'forceDesMarees', note: '1D6 à chaque condition reçue : sur 4+, elle est ignorée.' },
+  'Vanatü|Lame de fond': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 1 }, { push: 1 }],
+  },
+  'Vanatü|Pluie battante': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 1 }, MOUV(-2)],
+  },
+  'Vanatü|Donnant donnant': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies', healAllies: true }, effects: [{ dmg: 2 }],
+    note: 'Chaque allié de la zone récupère le total des PV perdus par les ennemis. Vanatü ne se soigne pas lui-même.',
+  },
 
   // ---------------------------------------------------------------- Nains
   'Faria|Riposte rageuse': { passive: 'riposteRageuse', note: 'Un ennemi qui finit son déplacement dans votre allonge subit 2D ATT. 1 fois par tour.' },
@@ -102,7 +156,7 @@ export const SKILL_DEFS = {
     effects: [MOUV(-3), { cond: 'Poison' }], note: 'Piège 3×3 posé à portée ; se déclenche sur le premier ennemi qui y entre.',
   },
   'Faria|Hébétement': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Epuisement' }] },
-  'Faria|Camouflage': { target: 'self', self: [MOUV(2), M('DMG_ONCE', 1), { invisible: true }] },
+  'Faria|Oracle de l\'Ours': { target: 'self', self: [MOUV(2), M('DMG_ONCE', 1)] },
   'Faria|Salve ravageuse': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Saignement' }], self: [{ next: { att: 2 } }, M('DIST', 2)] },
 
   'Baldur|Tir frénétique': { target: 'self', self: [M('DMG_ONCE', 1, 'ranged')] },
@@ -118,6 +172,26 @@ export const SKILL_DEFS = {
   'Thorak|Cri barbare': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ push: 3 }] },
   'Thorak|Double tranchant': { target: 'enemy', range: 'CAC', effects: [{ cond: 'Saignement' }] },
   'Thorak|Frisson': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1)], note: 'Thorak n\'a pas de DIST : « à portée » = 3 cases.' },
+
+  'Frym|Cœur de braise': { passive: 'coeurDeBraise', note: 'Seule l\'immobilisation est ignorée ; les malus de MOUV s\'appliquent.' },
+  'Frym|Sang bouillant': { passive: 'sangBouillant', note: '+2D ATT au corps à corps tant qu\'il a 7 PV ou moins.' },
+  'Frym|Hache embrasée': { target: 'self', self: [{ next: { dmgOnce: 1, conds: ['Brûlure'] } }], note: 'S\'applique à la prochaine attaque.' },
+  'Frym|Cornes du balrog': {
+    target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }],
+    note: 'Charge jusqu\'au contact, puis attaque ; la Rage dévorante s\'applique.',
+  },
+  'Frym|Souffle du balrog': {
+    target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' },
+    effects: [{ dmg: 3 }, { cond: 'Brûlure' }], note: 'Ligne de 4 cases dans la direction visée ; les alliés sont épargnés.',
+  },
+
+  'Merlo|Vendange': { passive: 'vendange', note: '+1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu.' },
+  'Merlo|Tournée générale': { target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1)], note: 'Alliés voisins, diagonales comprises ; pas Merlo.' },
+  'Merlo|Vin renversé': {
+    target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' },
+    effects: [{ cond: 'Epuisement' }], note: 'Ligne de 3 cases dans la direction visée : Épuisement (-1 PE) par ennemi touché.',
+  },
+  'Merlo|Grand cru': { target: 'enemy', range: 'CAC', needsCond: 'Saignement', effects: [{ dmg: 3 }], self: [{ heal: 3 }], note: 'La cible doit saigner.' },
 
   // ---------------------------------------------------------------- Kawap
   'Gramdah|Vent violent': { target: 'self', self: [MOUV(2)] },
@@ -142,6 +216,14 @@ export const SKILL_DEFS = {
     note: 'Charge : bondit à côté de la cible (≤ 5).',
   },
 
+  'Krimah|Bouclier vivant': { passive: 'bouclierVivant', note: 'Protège ses alliés adjacents (diagonales comprises), pas lui-même : l\'attaque absorbée est annulée, dégâts des compétences compris. Un jet par attaque.' },
+  'Krimah|Brise-armure': { target: 'enemy', range: 1, los: false, effects: [{ breakArmor: true }] },
+
+  'Séí|Corps de sable': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
+  'Séí|Dune': { target: 'freeCell', range: 3, los: false, dune: true, note: 'On ne peut ni la traverser à pied ni s\'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche.' },
+  'Séí|Tempête de sable': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Séí|Ensevelissement': { target: 'enemy', range: 'CAC', effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
+
   // ---------------------------------------------------------------- Gnomes
   'Muryn|Défense renforcée': { passive: 'defenseRenforcee', note: 'L\'attaquant relance automatiquement un de ses dés réussis.' },
   'Muryn|Déluge': { target: 'self', self: [{ next: { dmgOnce: 2, conds: ['Saignement'] } }], note: 'S\'applique à la prochaine attaque.' },
@@ -157,6 +239,30 @@ export const SKILL_DEFS = {
   'Berim|Coup de tête': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
   'Berim|Jeu de jambe': { target: 'self', self: [M('DEF', 1)] },
   'Berim|Tremblements': { target: 'enemy', range: 3, effects: [{ dmg: 2 }, MOUV(-2), { cond: 'Immobilisation' }], self: [M('DEF', 1)] },
+
+  'Brumin|Inébranlable': { passive: 'inebranlable', note: 'Aucun ennemi ne peut le repousser, l\'attirer ni le déplacer.' },
+  'Brumin|Salve rotative': {
+    target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' },
+    effects: [{ dmg: 2 }], note: 'Ligne de 4 cases dans la direction visée ; les alliés sont épargnés.',
+  },
+  'Brumin|Poing mécanique': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { push: 2 }] },
+  'Brumin|Ancrage': { target: 'self', self: [M('DEF', 2), { cond: 'Immobilisation' }] },
+
+  'Groum|Flaque gluante': {
+    target: 'cell', range: 4, area: { shape: 'square', size: 2, affects: 'enemies' },
+    effects: [{ cond: 'Immobilisation' }, { cond: 'Poison', chance: 4 }],
+    note: 'Empoisonnement : 1D6 par ennemi touché, réussi sur 4+.',
+  },
+  'Groum|Drain mécanique': {
+    target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'allies' },
+    effects: [{ heal: 1 }], note: 'Ligne de 4 cases dans la direction visée ; Groum ne se soigne pas lui-même.',
+  },
+  'Groum|Immunisé': { passive: 'immunisePoison', note: 'Ne peut pas être empoisonné.' },
+  'Groum|Bottes à ressort': { target: 'self', self: [MOUV(2), { disengage: true }] },
+  'Groum|Surpression': {
+    target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' },
+    effects: [{ dmg: 1 }, { cond: 'Poison' }],
+  },
 
   'Duna|Double lame': { target: 'self', self: [{ mod: { stat: 'REROLL', v: 2 }, until: 'activation' }] },
   'Duna|Casse genoux': { target: 'enemy', range: 'MOUV', los: false, leap: 'toTarget', effects: [{ dmg: 1 }, MOUV(-4)], note: 'Charge à portée de MOUV.' },
@@ -177,6 +283,17 @@ export const SKILL_DEFS = {
   'Nerdaël|Aura naturelle': { passive: 'auraNaturelle', note: 'Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque.' },
   'Nerdaël|Reflet lunaire': { target: 'self', self: [M('SORT', 1)], note: '+1 dé pour le soin de ce tour.' },
   'Nerdaël|Sommeil réparateur': { target: 'ally', range: 'DIST', effects: [{ heal: 1 }, { cond: 'Immobilisation' }] },
+
+  'Wyrn|Force du double': { passive: 'forceDuDouble' },
+  'Wyrn|Dédoublement': { target: 'freeCell', range: 1, los: false, double: 'spawn' },
+  'Wyrn|Volte-face': { target: 'self', double: 'swap' },
+  'Wyrn|Spores trompeuses': { target: 'self', double: 'burst', effects: [{ dmg: 2 }, { cond: 'Aveuglement' }] },
+  'Wyrn|Essaim de papillons': { target: 'self', double: 'swarm' },
+
+  'Elowen|Garde du loup': { passive: 'gardeDuLoup' },
+  'Elowen|Appel de la meute': { target: 'ally', range: 'DIST', effects: [M('ATT', 1)] },
+  'Elowen|Œil du chasseur': { target: 'allyOrSelf', range: 'DIST', effects: [M('CRIT', 1)] },
+  'Elowen|Lâcher le loup': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
 
   'Galmir|Flèche mortelle': { target: 'self', self: [{ next: { dmgOnce: 1, conds: ['Poison'] } }] },
   'Galmir|Paralysie': {
@@ -217,6 +334,15 @@ export const SKILL_DEFS = {
     effects: [{ dmg: 1 }, { cond: 'Brûlure' }],
   },
   'Brakkar|Aura protectrice': { passive: 'auraProtectrice' },
+  'Kalha|Aura protectrice': { passive: 'auraProtectrice' },
+  'Kalha|Crevasse de lave': { target: 'cell', range: 2, area: { shape: 'line', length: 2, affects: 'enemies' }, effects: [{ dmg: 1 }, { cond: 'Brûlure' }] },
+  'Kalha|Coup de massue': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
+  'Kalha|Éruption': { target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }, { push: 1 }] },
+  'Flink|Aura protectrice': { passive: 'auraProtectrice' },
+  'Flink|Souffle de bannissement': { target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' }, effects: [M('ATT', -1), M('DEF', -1), { push: 1 }] },
+  // `drainPe` : -1 PE par équipe touchée (pas par héros).
+  'Flink|Tourbillon de colère': { target: 'cell', range: 4, area: { shape: 'square', size: 2, affects: 'all', drainPe: 1 }, effects: [{ dmg: 2 }] },
+  'Flink|Lame ensorcelée': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, lifesteal: true } }] },
   'Brakkar|Couverture émaillée': { passive: 'couvertureEmaillee', note: 'Ignore l\'armure au CàC.' },
   'Brakkar|Enfumage': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Aveuglement' }, { cond: 'Immobilisation' }] },
   'Brakkar|Regain': { target: 'allyOrSelf', range: 5, effects: [{ heal: 1 }, { cleanse: 'all' }] },
@@ -243,6 +369,14 @@ export const SKILL_DEFS = {
   'Frigg|Mauvais présage': { target: 'enemy', range: 'DIST', moveTarget: 4, effects: [{ cond: 'Epuisement' }] },
   'Frigg|Purgatoire': { target: 'allyOrSelf', range: 'DIST', moveTarget: 2, effects: [{ cleanse: 2 }] },
   'Frigg|Dormez!': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { cond: 'Epuisement' }] },
+  'Ulf|Un-deux': { passive: 'unDeux' },
+  'Ulf|Poings glacés': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { cond: 'Aveuglement' }] },
+  'Ulf|Uppercut givré': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, pushOnHit: 2 } }, MOUV(-2)] },
+  'Ulf|L\'heure du gel': { target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' }, effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
+  'Stig|Rage des dieux': { passive: 'rageDesDieux' },
+  'Stig|Morsure du gel': { target: 'enemy', range: 3, effects: [{ dmg: 1 }, MOUV(-3)] },
+  'Stig|Fauchaison': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }] },
+  'Stig|Mort blanche': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, ignoreArmor: true, healOnKill: 3 } }] },
   'Frigg|Chant envoutant': { target: 'enemy', range: 'DIST', moveTarget: 'MOUV', effects: [], note: 'Vous déplacez la cible (jusqu\'à votre MOUV).' },
 
   // ---------------------------------------------------------------- Nécro
@@ -263,21 +397,46 @@ export const SKILL_DEFS = {
   },
 
   'Herni|Grognement': { passive: 'grognement', note: 'Après sa première attaque au CàC du tour : +1D DEF jusqu\'à la fin du tour de jeu.' },
-  'Herni|Croc de chaîne': { target: 'enemy', range: 4, effects: [{ pull: true }, { engage: true }], note: 'Tire la cible au contact (ligne de vue, 4 cases) ; ils sont engagés.' },
+  'Herni|Croc de chaîne': {
+    target: 'enemy', range: 4, los: false, effects: [{ pull: 'around' }, { engage: 'contact' }],
+    note: 'À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d\'Herni la plus proche d\'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale.',
+  },
   'Herni|Ventre spectral': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
     effects: [{ pullBy: 1 }, MOUV(-4)], note: 'Ennemis à 2 cases (distance de déplacement) : attirés d\'1 case vers Herni, -4 MOUV.',
   },
-  'Herni|Hachoir': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critBonus: 1 } }] },
+  'Herni|Hachoir': {
+    target: 'self', self: [{ next: { att: 2, critBonus: 1 } }],
+    note: 'Bonus préparé pour sa prochaine attaque au CàC : +2D ATT et +1 DMG par critique. Ce n\'est pas une attaque en plus.',
+  },
   'Herni|Festin d\'âmes': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true, healOnKill: 4 } }] },
 
   'Slam|Fracas': { passive: 'fracas', note: 'Critique au CàC : Immobilisation aux ennemis sur 3×3 autour de la cible.' },
   'Slam|Ruée': {
     target: 'enemy', range: 'MOUV', los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
-    note: 'Charge à portée de MOUV (ignore l\'engagement), puis attaque au CàC.',
+    exclusive: 'assaut', note: 'Charge à portée de MOUV (ignore l\'engagement), puis attaque au CàC. ' + SLAM_ASSAUT,
   },
-  'Slam|Tourbillon rouillé': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }] },
-  'Slam|Exécution': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 3, critMin: 5 } }], note: '+3D ATT, critique sur 5+.' },
+  'Slam|Tourbillon rouillé': {
+    target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }],
+    exclusive: 'assaut', note: SLAM_ASSAUT,
+  },
+  'Slam|Exécution': {
+    target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 3, critMin: 5 } }],
+    exclusive: 'assaut', note: '+3D ATT, critique sur 5+. ' + SLAM_ASSAUT,
+  },
+
+  'Philipp|Âme en paix': { passive: 'amePaisible', note: 'Ignore toutes les conditions (pas les déplacements forcés ni les malus de dés). +1 PV au début de chacune de ses activations.' },
+  'Philipp|Dard spectral': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { cond: 'Immobilisation', chance: 4 }] },
+  'Philipp|Essaim d\'aiguillons': {
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' },
+    effects: [{ dmg: 1 }, { cond: 'Immobilisation', chance: 4 }],
+  },
+  'Philipp|Clouage d\'âme': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation', turns: 2 }] },
+
+  'Oktav|Lanterne du veilleur': { passive: 'lanterneVeilleur', note: 'Alliés à 1 case (diagonales comprises), Oktav exclu : +3 PV au maximum et au compteur, Aveuglement ignoré. Les 3 PV repartent quand l\'allié sort de la zone (jamais sous 1 PV).' },
+  'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, xp: 1, note: 'Obstacle bas comme la dune de Séí, mais indestructible. 5 fosses au plus par Oktav : la plus ancienne se comble. Oktav traverse ses propres fosses à pied (sans s\'y arrêter) et gagne 1 XP à chaque fosse creusée.' },
+  'Oktav|Coup de pelle': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
+  'Oktav|Mise en terre': { target: 'enemy', range: 3, los: false, bury: true, effects: [{ dmg: 4 }, { cond: 'Immobilisation' }], note: 'La cible doit être voisine d\'une fosse (diagonales comprises) ; la fosse la plus proche d\'elle est comblée.' },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -293,11 +452,47 @@ const VOILE_NECROTIQUE = {
 };
 
 export const INNATE_PASSIVES = {
+  Flink: [{
+    id: 'ailesDuDemon', nom: 'Ailes du démon', glyph: '🦇',
+    description: 'Il se déplace **en volant** : il passe **par-dessus les héros et les obstacles**, même bloquants, et se pose sur une case libre.',
+  }],
+  Blac: [{
+    id: 'feuilleVolante', nom: 'Feuille volante', glyph: '🍃',
+    description: 'Se **désengager** d\'un corps à corps ne lui coûte **aucun PE**.',
+  }, {
+    id: 'sansArme', nom: 'Sans arme', glyph: '✒️',
+    description: 'Défaut. Il n\'a **pas d\'attaque au corps à corps** : il n\'attaque qu\'à distance.',
+  }],
+  Frym: [{
+    id: 'rageDevorante', nom: 'Rage dévorante', glyph: '🔥',
+    description: 'Défaut. Chaque fois qu\'il attaque au corps à corps, il **perd 1 PV**, que l\'attaque touche ou non.',
+  }],
+  Merlo: [{
+    id: 'mainCrochet', nom: 'Main-crochet', glyph: '🪝',
+    description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **saignement**.',
+  }],
+  Krimah: [{
+    id: 'sansGloire', nom: 'Sans gloire', glyph: '🚫',
+    description: 'Défaut. Il ne gagne **jamais d\'XP** et n\'a aucune compétence à éveiller.',
+  }],
+  Séí: [{
+    id: 'sablierFele', nom: 'Sablier fêlé', glyph: '⏳',
+    description: 'Défaut. **Une fois par tour de jeu**, quand un ennemi lui inflige un **critique**, son équipe **perd 1 orbe**.',
+  }],
+  Vanatü: [{
+    id: 'frappeDuSol', nom: 'Frappe du sol', glyph: '👊',
+    description: 'Il attaque en frappant le sol : son attaque au corps à corps touche aussi **tous les autres ennemis à son allonge**, chacun avec son propre jet.',
+  }],
   Malfuri: [{
     id: 'venin', nom: 'Venin', glyph: '🧪',
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
   }],
   Alfred: [VOILE_NECROTIQUE],
+  Philipp: [VOILE_NECROTIQUE, {
+    id: 'aiguillonsEntravants', nom: 'Aiguillons entravants', glyph: '📌',
+    description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **immobilisation**. Ses compétences offensives font le même jet.',
+  }],
+  Oktav: [VOILE_NECROTIQUE],
   Herni: [VOILE_NECROTIQUE],
   Slam: [VOILE_NECROTIQUE, {
     id: 'fardeauMaudit', nom: 'Fardeau maudit', glyph: '⛓',

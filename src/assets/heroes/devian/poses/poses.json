@@ -54,6 +54,58 @@
     "scale": 1.08,
     "sheet": "honur-poses.webp"
   },
+  "stig": {
+    "frames": {
+      "hurt": {
+        "ax": 170,
+        "ay": 369
+      },
+      "idle": {
+        "ax": 88,
+        "ay": 384
+      },
+      "ko": {
+        "ax": 190,
+        "ay": 101
+      },
+      "prep": {
+        "ax": 58,
+        "ay": 391
+      },
+      "strike": {
+        "ax": 192,
+        "ay": 279
+      }
+    },
+    "ref": 383,
+    "sheet": "83.webp"
+  },
+  "ulf": {
+    "frames": {
+      "hurt": {
+        "ax": 112,
+        "ay": 296
+      },
+      "idle": {
+        "ax": 152,
+        "ay": 312
+      },
+      "ko": {
+        "ax": 180,
+        "ay": 116
+      },
+      "prep": {
+        "ax": 139,
+        "ay": 292
+      },
+      "strike": {
+        "ax": 136,
+        "ay": 258
+      }
+    },
+    "ref": 311,
+    "sheet": "83.webp"
+  },
   "virgil": {
     "frames": {
       "hurt": {

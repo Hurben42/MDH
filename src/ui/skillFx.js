@@ -17,7 +17,7 @@ export const SKILL_FX = {
   'Sukel|Tempête de l\'ombre': 'ombre', 'Marama|Tapi dans l\'ombre': 'ombre',
   'Baldur|Brume': 'fumee', 'Brakkar|Enfumage': 'fumee',
   'Koav|Eclaboussure': 'peinture',
-  'Aata|Souffre douleur': 'taillade', 'Aata|Tranchoir courroucé': 'taillade', 'Hönur|Donnant donnant': 'taillade',
+  'Aata|Souffre douleur': 'taillade', 'Hönur|Donnant donnant': 'taillade',
   'Kujom|Vol plané': 'taillade', 'Duna|Casse genoux': 'taillade', 'Berim|Grappin': 'taillade',
   'Frigg|Mauvais présage': 'malediction', 'Frigg|Dormez!': 'malediction', 'Frigg|Chant envoutant': 'malediction',
   'Faria|Hébétement': 'malediction', 'Gramdah|À bout de souffle': 'malediction', 'Duna|Droit dans les yeux': 'malediction',
@@ -35,12 +35,32 @@ export const SKILL_FX = {
   // Vent : les bonus de déplacement.
   'Gramdah|Vent violent': 'vent', 'Kujom|Migration': 'vent', 'Hunapo|Rage': 'vent', 'Galmir|Marcheur avisé': 'vent',
   'Hönur|Chaud devant': 'vent', 'Nerdaël|Rapidité féline': 'vent',
-  'Faria|Camouflage': 'fumee',
+  'Faria|Oracle de l\'Ours': 'fumee',
   'Nerdaël|Eau de source': 'eau', 'Gramdah|Purificateur': 'eau', 'Brakkar|Regain': 'eau', 'Nerdaël|Sommeil réparateur': 'eau',
   'Frigg|Purgatoire': 'eau',
+  // Renforts Gnomes.
+  'Groum|Flaque gluante': 'flaque-gluante', 'Groum|Drain mécanique': 'drain', 'Groum|Surpression': 'poison',
+  'Groum|Bottes à ressort': 'vent', 'Brumin|Ancrage': 'aura', 'Brumin|Poing mécanique': 'taillade', 'Brumin|Salve rotative': 'fleches',
+  // Renforts Nalga.
+  'Kraama|Bombe d\'encre': 'fumee', 'Kraama|Lacération': 'sang', 'Kraama|Danse des abysses': 'taillade',
+  'Vanatü|Lame de fond': 'vague', 'Vanatü|Pluie battante': 'pluie', 'Vanatü|Donnant donnant': 'seisme',
+  // Renforts Kawap.
+  'Séí|Tempête de sable': 'sable', 'Séí|Ensevelissement': 'seisme', 'Krimah|Brise-armure': 'taillade',
   // Nécro.
   'Alfred|Marionnette': 'malediction',
-  'Herni|Croc de chaîne': 'taillade', 'Herni|Ventre spectral': 'onde', 'Herni|Hachoir': 'taillade', 'Herni|Festin d\'âmes': 'sang',
+  'Blac|Biffure': 'peinture', 'Blac|Papyrus volants': 'papyrus', 'Blac|Point final': 'peinture',
+  'Oka|Coupe-papier': 'taillade', 'Oka|Verdict gravé': 'plumes',
+  'Kalha|Crevasse de lave': 'lave', 'Kalha|Coup de massue': 'seisme', 'Kalha|Éruption': 'lave',
+  'Flink|Souffle de bannissement': 'colere', 'Flink|Tourbillon de colère': 'colere', 'Flink|Lame ensorcelée': 'drain',
+  'Ulf|Poings glacés': 'poings', 'Ulf|Uppercut givré': 'poings', 'Ulf|L\'heure du gel': 'poings',
+  'Stig|Morsure du gel': 'blizzard', 'Stig|Fauchaison': 'blizzard', 'Stig|Mort blanche': 'taillade',
+  'Wyrn|Volte-face': 'feuilles', 'Wyrn|Spores trompeuses': 'papillons', 'Wyrn|Essaim de papillons': 'papillons',
+  'Elowen|Appel de la meute': 'feuilles', 'Elowen|Œil du chasseur': 'feuilles', 'Elowen|Lâcher le loup': 'taillade',
+  'Frym|Cornes du balrog': 'taillade', 'Frym|Souffle du balrog': 'souffle', 'Frym|Hache embrasée': 'brasier',
+  'Merlo|Tournée générale': 'vin', 'Merlo|Vin renversé': 'vin', 'Merlo|Grand cru': 'sang',
+  'Philipp|Dard spectral': 'aiguillons', 'Philipp|Essaim d\'aiguillons': 'aiguillons', 'Philipp|Clouage d\'âme': 'aiguillons',
+  'Oktav|Coup de pelle': 'taillade', 'Oktav|Mise en terre': 'fosse',
+  'Herni|Croc de chaîne': 'taillade', 'Herni|Ventre spectral': 'onde', 'Herni|Hachoir': 'aura', 'Herni|Festin d\'âmes': 'sang',
   'Slam|Ruée': 'taillade', 'Slam|Tourbillon rouillé': 'taillade', 'Slam|Exécution': 'taillade',
 };
 
@@ -80,6 +100,24 @@ export const FX_STYLE = {
   aura: { glow: 0.35 },
   vent: {},
   eau: { glow: 0.2 },
+  'flaque-gluante': {},
+  drain: { glow: 0.2 },
+  pluie: {},
+  sable: {},
+  dune: {},
+  aiguillons: {},
+  papyrus: { over: true },
+  plumes: { over: true },
+  papillons: { over: true },
+  poings: { over: true },
+  blizzard: { over: true },
+  lave: { glow: 0.3 },
+  colere: { over: true },
+  feuilles: { over: true },
+  vin: {},
+  souffle: { glow: 0.3 },
+  fosse: {},
+  vague: {},
   'sprit-feu': { over: true, glow: 0.3, shake: 0.02 },
   'sprit-air': { glow: 0.2 },
 };
@@ -137,8 +175,24 @@ export const SKILL_SFX = {
   'Malfuri|Métamorphose': 'ours', 'Malfuri|Rugissement': 'ours',
   // Nécromancie d'Herni : les tentacules de son ventre spectral, le festin d'âmes.
   'Herni|Ventre spectral': 'necromancie', 'Herni|Festin d\'âmes': 'necromancie',
+  // Hachoir d'Herni : le râle du mort-vivant qui lève son hachoir, quand il prépare son attaque.
+  'Herni|Hachoir': 'hachoir',
   // Mauvais présage : des corbeaux.
   'Frigg|Mauvais présage': 'corbeaux', 'Koav|Mauvais présage': 'corbeaux',
+  // Le loup d'Elowen : il hurle pour la meute, ou bondit sur sa proie.
+  'Elowen|Appel de la meute': 'loup', 'Elowen|Lâcher le loup': 'loup',
+  // Blac, le greffier aux plumes de corbeau : il raye un ennemi.
+  'Blac|Biffure': 'corbeau', 'Blac|Point final': 'corbeau',
+  // Oka, l'oracle au masque de chouette : son vol, et son verdict.
+  'Oka|Vol silencieux': 'chouette', 'Oka|Verdict gravé': 'chouette',
+  // Plongeon dans un liquide : l'encre de Kraama, le vin de Merlo.
+  'Kraama|Bombe d\'encre': 'plongeon', 'Merlo|Tournée générale': 'plongeon', 'Merlo|Vin renversé': 'plongeon',
+  // Terre remuée : les fosses d'Oktav, le sable de Séí.
+  'Oktav|Fosse': 'terre', 'Oktav|Mise en terre': 'terre', 'Séí|Dune': 'terre', 'Séí|Ensevelissement': 'terre',
+  // Kalha fend le sol de sa massue.
+  'Kalha|Crevasse de lave': 'terre',
+  // Feu : la hache et le souffle de Frym.
+  'Frym|Hache embrasée': 'impact-feu',
 };
 
 /** Héroïnes : leur K.O. a un cri de femme (`mort-femme`), celui des autres un cri d'homme (`mort-homme`). */
@@ -171,6 +225,8 @@ export const MELEE_SFX = {
 /** Attaques d'un passif qui ont leur propre son (au lieu de l'épée) : héros → son. Bec et ongle : le faucon. */
 export const PASSIVE_ATTACK_SFX = {
   Kujom: 'faucon',
+  // Garde du loup : la morsure du loup d'Elowen.
+  Elowen: 'loup',
 };
 export const skillSfx = (nom, name) => SKILL_SFX[`${nom}|${name}`];
 
@@ -181,10 +237,20 @@ export const FX_SFX = {
   malediction: 'magie-noire', ombre: 'magie-noire',
   // Explosions : Pétarade (Baldur), Pluie explosive (Muryn), Bombardement (Jikh).
   explosion: 'explosion',
-  // Lames : Tranchoir courroucé, Hachoir, Exécution, Tourbillon rouillé… (sauf celles qui ont leur propre son).
+  // Lames : Souffre douleur, Exécution, Tourbillon rouillé…
   taillade: 'tranche',
   // Foudre : Colère des dieux (Gramdah), Court-jus (Bawal).
   foudre: 'foudre',
+  // Eau : Lame de fond et Pluie battante (Vanatü), Flaque gluante (Groum).
+  vague: 'eclaboussure', pluie: 'eclaboussure', 'flaque-gluante': 'eclaboussure',
+  // Terre et sable : Tempête de sable (Séí), fosse comblée.
+  sable: 'terre', fosse: 'terre',
+  // Souffle de feu : Souffle du balrog (Frym).
+  souffle: 'impact-feu',
+  // Lave (Éruption de Kalha) et colère noire de Flink.
+  lave: 'impact-feu', colere: 'magie-noire',
+  // Glace : les poings d'Ulf, le blizzard de Stig.
+  poings: 'glace', blizzard: 'neige',
 };
 
 /**
@@ -220,9 +286,11 @@ export const BUFF_SFX = {
   DEF: 'defense',
 };
 
-/** Son de certains textes flottants : un héros qui disparaît (Camouflage, invisibilité). */
+/** Son de certains textes flottants : un héros qui disparaît (Tapi dans l'ombre). */
 export const TEXT_SFX = {
   Invisible: 'invisible',
+  // Rature de Blac : le cri du corbeau.
+  'Rature !': 'corbeau',
 };
 
 /** Son des attaques magiques par faction du lanceur (sort de glace de Frigg) ; sinon `sort`. */

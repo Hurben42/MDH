@@ -30,6 +30,32 @@
     "rest": "se",
     "sheet": "drakko-poses.png"
   },
+  "flink": {
+    "frames": {
+      "hurt": {
+        "ax": 196,
+        "ay": 271
+      },
+      "idle": {
+        "ax": 189,
+        "ay": 298
+      },
+      "ko": {
+        "ax": 170,
+        "ay": 93
+      },
+      "prep": {
+        "ax": 164,
+        "ay": 332
+      },
+      "strike": {
+        "ax": 240,
+        "ay": 263
+      }
+    },
+    "ref": 297,
+    "sheet": "77.webp"
+  },
   "jikh": {
     "frames": {
       "hurt": {
@@ -60,6 +86,32 @@
     "ref": 209,
     "rest": "se",
     "sheet": "drakko-poses.png"
+  },
+  "kalha": {
+    "frames": {
+      "hurt": {
+        "ax": 136,
+        "ay": 284
+      },
+      "idle": {
+        "ax": 158,
+        "ay": 350
+      },
+      "ko": {
+        "ax": 168,
+        "ay": 135
+      },
+      "prep": {
+        "ax": 152,
+        "ay": 386
+      },
+      "strike": {
+        "ax": 182,
+        "ay": 262
+      }
+    },
+    "ref": 349,
+    "sheet": "77.webp"
   },
   "trakna": {
     "frames": {

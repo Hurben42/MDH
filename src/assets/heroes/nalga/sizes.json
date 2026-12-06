@@ -7,8 +7,16 @@
     "h": 639,
     "sheet": "Trio guerrier des profondeurs marines.png"
   },
+  "kraama-se": {
+    "h": 535,
+    "sheet": "36.webp"
+  },
   "marama-se": {
     "h": 686,
     "sheet": "Trio guerrier des profondeurs marines.png"
+  },
+  "vanatu-se": {
+    "h": 895,
+    "sheet": "36.webp"
   }
 }

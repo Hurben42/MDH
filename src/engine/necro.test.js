@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGame, applyAction, getHero, moveOptions, effStat, hasCondition, heroOptions } from './game.js';
+import {
+  createGame, applyAction, getHero, moveOptions, effStat, hasCondition, heroOptions, skillBlocker, skillExhaustedBy, attackPreview, RuleError,
+  meleeTargets, skillTargets,
+} from './game.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -35,11 +38,13 @@ function battle(a, b, pos = {}) {
 const act = (s, id) => applyAction(s, { type: 'ACTIVATE', heroId: id });
 const skill = (nom, comp) => byName(nom).competences.findIndex((c) => c.nom === comp);
 
-test('Nécro : trois héros, le passif d\'armée Voile nécrotique pour chacun', () => {
+test('Nécro : cinq héros, le passif d\'armée Voile nécrotique pour chacun', () => {
   const necro = HEROS.filter((h) => h.faction === 'nécro').map((h) => h.nom);
-  assert.deepEqual(necro.sort(), ['Alfred', 'Herni', 'Slam']);
+  assert.deepEqual(necro.sort(), ['Alfred', 'Herni', 'Oktav', 'Philipp', 'Slam']);
   const s = battle([byName('Alfred'), byName('Herni'), byName('Slam')], [plain('E'), plain('F'), plain('G')]);
   for (const id of ['A:Alfred', 'A:Herni', 'A:Slam']) assert.ok(getHero(s, id).passives.includes('voileNecrotique'), id);
+  const r = battle([byName('Philipp'), byName('Oktav'), plain('X')], [plain('E'), plain('F'), plain('G')]);
+  for (const id of ['A:Philipp', 'A:Oktav']) assert.ok(getHero(r, id).passives.includes('voileNecrotique'), id);
   assert.ok(getHero(s, 'A:Alfred').isCaptain);
   assert.deepEqual([getHero(s, 'A:Alfred').stats.PV, getHero(s, 'A:Alfred').stats.ARM], [10, 0]);
   assert.deepEqual([getHero(s, 'A:Herni').stats.PV, getHero(s, 'A:Herni').stats.ARM], [18, 5]);
@@ -161,7 +166,7 @@ test('Téléportation majeure : n\'importe où, -1 PV, immobilisé jusqu\'à la 
   assert.equal(a.conditions.find((c) => c.nom === 'Immobilisation').turns, 2);
 });
 
-test('Croc de chaîne : la cible est tirée au contact et engagée ; Ventre spectral attire et ralentit', () => {
+test('Croc de chaîne : bloquants ignorés, la cible est tirée au contact (diagonale comprise) et engagée ; Ventre spectral attire et ralentit', () => {
   const herni = byName('Herni');
   let s = battle([herni, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Herni': [3, 5], 'B:E': [7, 5] });
   s = act(s, 'A:Herni');
@@ -169,6 +174,27 @@ test('Croc de chaîne : la cible est tirée au contact et engagée ; Ventre spec
   const e = getHero(s, 'B:E');
   assert.deepEqual([e.x, e.y], [4, 5]);
   assert.ok(getHero(s, 'A:Herni').engagedWith.includes('B:E'));
+
+  // Les éléments bloquants sont ignorés : un décor et un héros entre Herni et sa cible n'arrêtent pas la chaîne.
+  let b = battle([herni, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Herni': [3, 5], 'A:X': [4, 5], 'B:E': [7, 5] });
+  b.map = { ...b.map, obstacles: [{ x: 5, y: 5 }, { x: 6, y: 5 }] };
+  b = act(b, 'A:Herni');
+  assert.ok(skillTargets(b, getHero(b, 'A:Herni'), skill('Herni', 'Croc de chaîne')).includes('B:E'));
+  b = applyAction(b, { type: 'USE_SKILL', index: skill('Herni', 'Croc de chaîne'), targetId: 'B:E' });
+  // La case de face est prise (allié X) : la cible arrive en diagonale, engagée, et ils peuvent se frapper.
+  const pulled = getHero(b, 'B:E');
+  assert.deepEqual([Math.abs(pulled.x - 3), Math.abs(pulled.y - 5)], [1, 1], 'en diagonale d\'Herni');
+  assert.ok(pulled.engagedWith.includes('A:Herni') && getHero(b, 'A:Herni').engagedWith.includes('B:E'));
+  assert.deepEqual(meleeTargets(b).map((x) => x.id), ['B:E'], 'frappe au contact, même en diagonale');
+  b = applyAction(b, { type: 'MELEE', targetId: 'B:E' }, dice(6, 6, 6, 6, 6));
+  assert.ok(getHero(b, 'B:E').pv < 20);
+
+  // Cible en diagonale : elle arrive sur la case libre la plus proche d'elle, ici la diagonale.
+  let d = battle([herni, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Herni': [3, 5], 'B:E': [6, 8] });
+  d = act(d, 'A:Herni');
+  d = applyAction(d, { type: 'USE_SKILL', index: skill('Herni', 'Croc de chaîne'), targetId: 'B:E' });
+  assert.deepEqual([getHero(d, 'B:E').x, getHero(d, 'B:E').y], [4, 6]);
+  assert.ok(getHero(d, 'B:E').engagedWith.includes('A:Herni'));
 
   let v = battle([herni, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Herni': [5, 5], 'B:E': [7, 5], 'B:F': [5, 3] });
   v = act(v, 'A:Herni');
@@ -186,13 +212,22 @@ test('Grognement : après une attaque au CàC, Herni gagne +1D DEF jusqu\'à la 
   assert.equal(effStat(getHero(s, 'A:Herni'), 'DEF'), 4);
 });
 
-test('Hachoir : +2D ATT et +1 DMG par critique ; Festin d\'âmes : ignore l\'armure et soigne sur un K.O.', () => {
+test('Hachoir : +2D ATT et +1 DMG par critique sur la prochaine attaque au CàC ; Festin d\'âmes : ignore l\'armure et soigne sur un K.O.', () => {
   const herni = byName('Herni');
   let s = battle([herni, plain('X'), plain('Y')], [plain('E', { ARMURE: 0 }), plain('F'), plain('G')], { 'A:Herni': [5, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Herni');
-  s = applyAction(s, { type: 'USE_SKILL', index: skill('Herni', 'Hachoir'), targetId: 'B:E' }, dice(6, 6, 1, 1, 1, 1, 1));
+  // Le Hachoir n'attaque plus : il prépare la prochaine attaque au CàC d'Herni.
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Herni', 'Hachoir') }, dice(6));
+  assert.equal(getHero(s, 'B:E').pv, 20, 'aucune attaque au lancement');
+  assert.equal(getHero(s, 'A:Herni').attacked, false);
+  assert.deepEqual([getHero(s, 'A:Herni').nextAttack.att, getHero(s, 'A:Herni').nextAttack.critBonus], [2, 1]);
+  assert.equal(attackPreview(s, 'B:E', 'melee').att, 7, '5 ATT + 2');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(6, 6, 1, 1, 1, 1, 1));
   assert.equal(s.lastEvent.atkDice.length, 7, '5 ATT + 2');
   assert.equal(getHero(s, 'B:E').pv, 16, '2 critiques : 2 + 2 DMG');
+  // Le bonus est consommé par cette attaque, et le Hachoir ne donne pas d'attaque en plus.
+  assert.equal(getHero(s, 'A:Herni').nextAttack, null);
+  assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:E' }), RuleError);
 
   let f = battle([herni, plain('X'), plain('Y')], [plain('E', { ARMURE: 5, PV: 3 }), plain('F'), plain('G')], { 'A:Herni': [5, 5], 'B:E': [6, 5] });
   getHero(f, 'A:Herni').pv = 10;
@@ -200,6 +235,49 @@ test('Hachoir : +2D ATT et +1 DMG par critique ; Festin d\'âmes : ignore l\'arm
   f = applyAction(f, { type: 'USE_SKILL', index: skill('Herni', 'Festin d\'âmes'), targetId: 'B:E' }, dice(5, 5, 5, 1, 1));
   assert.equal(getHero(f, 'B:E').alive, false, 'armure ignorée : 3 touches tuent');
   assert.equal(getHero(f, 'A:Herni').pv, 14, '+4 PV');
+});
+
+test('assauts de Slam : Ruée, Tourbillon rouillé ou Exécution, un seul par activation, l\'attaque au CàC reste possible', () => {
+  const start = () => act(battle([byName('Slam'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], {
+    'A:Slam': [5, 5], 'B:E': [6, 5], 'B:F': [5, 6],
+  }), 'A:Slam');
+  const [ruee, tourbillon, execution] = ['Ruée', 'Tourbillon rouillé', 'Exécution'].map((c) => skill('Slam', c));
+  const slam = (s) => getHero(s, 'A:Slam');
+
+  // Avant tout assaut, les trois sont disponibles.
+  let s = start();
+  for (const i of [ruee, tourbillon, execution]) { assert.equal(skillBlocker(s, slam(s), i), null); assert.equal(skillExhaustedBy(slam(s), i), null); }
+
+  // Le Tourbillon lancé, les deux autres sont épuisées ; lui-même est « déjà utilisé ».
+  s = applyAction(s, { type: 'USE_SKILL', index: tourbillon }, dice(1));
+  assert.equal(skillExhaustedBy(slam(s), ruee), 'Tourbillon rouillé');
+  assert.equal(skillExhaustedBy(slam(s), execution), 'Tourbillon rouillé');
+  assert.equal(skillExhaustedBy(slam(s), tourbillon), null);
+  assert.match(skillBlocker(s, slam(s), ruee), /^Épuisé/);
+  assert.match(skillBlocker(s, slam(s), execution), /^Épuisé/);
+  assert.match(skillBlocker(s, slam(s), tourbillon), /Déjà utilisée/);
+  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: execution, targetId: 'B:E' }), RuleError);
+  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: ruee, targetId: 'B:E' }), RuleError);
+  // L'attaque au corps à corps normale reste possible, une fois.
+  assert.equal(heroOptions(s).melee, true);
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(1));
+  assert.equal(slam(s).attacked, true);
+
+  // Même chose en commençant par la Ruée ou par l'Exécution.
+  s = applyAction(start(), { type: 'USE_SKILL', index: ruee, targetId: 'B:E' }, dice(1));
+  assert.match(skillBlocker(s, slam(s), tourbillon), /^Épuisé/);
+  assert.match(skillBlocker(s, slam(s), execution), /^Épuisé/);
+  s = applyAction(start(), { type: 'USE_SKILL', index: execution, targetId: 'B:E' }, dice(1));
+  assert.match(skillBlocker(s, slam(s), ruee), /^Épuisé/);
+  assert.match(skillBlocker(s, slam(s), tourbillon), /^Épuisé/);
+
+  // À l'activation suivante de Slam, tout est de nouveau disponible.
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  Object.assign(slam(s), { activated: false });
+  s.currentPlayer = 'A';
+  s.pe.A = 10;
+  s = act(s, 'A:Slam');
+  for (const i of [ruee, tourbillon, execution]) assert.equal(skillBlocker(s, slam(s), i), null);
 });
 
 test('Fracas : un critique de Slam au CàC immobilise les ennemis sur 3×3 autour de la cible', () => {

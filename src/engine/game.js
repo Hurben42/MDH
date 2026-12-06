@@ -21,13 +21,13 @@ import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, h
 import { DEFAULT_MAP, arenaById, pickOtherArena } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
-  hasCondition, heroAt, effStat, baseStat, blockedCells, isEngaged, enemiesOf, grantXp, breakEngagements,
-  damage, addCondition, addMod, modSum, emit, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, MAX_CAC,
+  hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
+  damage, healHero, syncLanterns, syncDoubles, doubleOf, swapDouble, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, MAX_CAC,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
-import { castSkill, afterMove, onActivationEnd } from './skills.js';
+import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo } from './skills.js';
 
 export {
   TEAM_PE, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
@@ -35,7 +35,7 @@ export {
 };
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, moveTargetCells,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, moveTargetCells, escapeCells, escapeArea,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -87,6 +87,8 @@ export function makeHero(raw, team) {
     engagedWith: [], // ids des héros avec qui il est au CàC
     mods: [], // bonus/malus temporaires { stat, v, scope, until, src }
     nextAttack: null, // bonus préparé pour la prochaine attaque
+    stance: null, // posture choisie pour cette activation : { index, variant } (Tranchoir courroucé)
+    escape: null, // fuite en attente de sa case d'arrivée : { index, range, max, disengaged } (Poudre d'escampette)
     invisible: false,
     passiveUsed: [], // passives déclenchées ce TDJ
     skillsUsed: [], // compétences utilisées pendant l'activation
@@ -137,8 +139,32 @@ export function canSpend(s, h, n) {
 }
 
 const isActive = (s, h) => s.phase === 'BATTLE' && h && h.id === s.activeHeroId;
+
+// --- Posture : la compétence à variantes qu'un héros choisit au début de son activation (Tranchoir courroucé) ------
+/** Compétence de posture du héros, éveillée : son n° dans sa carte, ou -1. */
+export function stanceSkill(h) {
+  return h.competences.findIndex((c, i) => SKILL_DEFS[skillKey(h.nom, c.nom)]?.stance && (!h.unlocked || h.unlocked.includes(i)));
+}
+/** Le héros actif doit-il encore choisir sa posture ? Tant que oui, il ne peut rien faire d'autre. */
+export function stancePending(s, h = activeHero(s)) {
+  return isActive(s, h) && !h.stance && !h.attacked && stanceSkill(h) >= 0;
+}
+/** Posture choisie par le héros pour cette activation : { index, variant, nom, label, detail, ...effets } ou null. */
+export function heroStance(h) {
+  if (!h?.stance) return null;
+  const comp = h.competences[h.stance.index];
+  const v = SKILL_DEFS[skillKey(h.nom, comp.nom)].variants[h.stance.variant];
+  return { ...h.stance, nom: comp.nom, label: v.label, detail: v.detail, ...v.stance };
+}
+/** Ce que la posture change à l'attaque au corps à corps : son coût en PE et ses dés. */
+const meleeCost = (h) => heroStance(h)?.cost ?? ATTACK_COST;
+const meleeStrike = (h) => { const st = heroStance(h); return { kind: 'melee', dice: st?.dice, extraDice: st?.extraDice ?? 0 }; };
 /** Pas spectral (Alfred) : se téléporte au lieu de marcher, même engagé au corps à corps. */
 export const teleports = (h) => !!h?.passives?.includes('pasSpectral');
+/** Ailes du démon (Flink) : il vole par-dessus héros et obstacles, mais reste soumis à l'engagement. */
+export const flies = (h) => !!h?.passives?.includes('ailesDuDemon');
+/** Déplacement en un seul « pas », sans chemin au sol : téléportation ou vol. */
+const hops = (h) => teleports(h) || flies(h);
 const canTarget = (h, t) => t.team === h.team || !t.invisible;
 
 /** Résumé de ce que le héros actif peut faire (pour les boutons de l'interface). */
@@ -146,13 +172,24 @@ export function heroOptions(s, heroId = s.activeHeroId) {
   const h = getHero(s, heroId);
   if (!isActive(s, h)) return null;
   const free = !h.moved && (!isEngaged(h) || teleports(h));
+  // Posture à choisir d'abord, ou fuite à terminer : aucune autre action n'est proposée.
+  if (stancePending(s, h) || h.escape) {
+    return {
+      stancePending: stancePending(s, h), escape: h.escape,
+      walk: false, run: false, disengage: false, melee: false, ranged: false, heal: false,
+      attackPe: false, rangedPe: false, rangedCost: rangedCost(h), meleeCost: meleeCost(h), engaged: isEngaged(h),
+      peLeft: h.ran ? 0 : s.pe[h.team], mouvLeft: effStat(h, 'MOUV'),
+    };
+  }
   return {
+    stance: heroStance(h), meleeCost: meleeCost(h),
     walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || (h.moved && h.bonusMove > 0),
     run: free && !teleports(h) && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
-    disengage: !teleports(h) && isEngaged(h) && !h.moved && canSpend(s, h, 1),
-    melee: !h.attacked && canSpend(s, h, ATTACK_COST) && meleeTargets(s).length > 0,
+    disengage: !teleports(h) && isEngaged(h) && !h.moved && canSpend(s, h, disengageCost(h)),
+    disengageCost: disengageCost(h),
+    melee: !h.attacked && canSpend(s, h, meleeCost(h)) && meleeTargets(s).length > 0,
     ranged: !h.attacked && canSpend(s, h, rangedCost(h)) && rangedTargets(s).length > 0,
-    attackPe: canSpend(s, h, ATTACK_COST),
+    attackPe: canSpend(s, h, meleeCost(h)),
     rangedPe: canSpend(s, h, rangedCost(h)),
     rangedCost: rangedCost(h),
     heal: !!h.heal && !s.healUsed[h.team] && healTargets(s).length > 0,
@@ -162,10 +199,13 @@ export function heroOptions(s, heroId = s.activeHeroId) {
   };
 }
 
+/** Coût en PE du désengagement : gratuit pour Blac (Feuille volante). */
+export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') ? 0 : 1);
+
 /** Nombre de pas que le héros actif peut encore faire (0 s'il ne peut pas bouger). */
 export function moveBudget(s) {
   const h = activeHero(s);
-  if (!isActive(s, h)) return 0;
+  if (!isActive(s, h) || stancePending(s, h) || h.escape) return 0;
   // Déplacement gratuit accordé par une compétence (ex. Tir multiple), même après avoir bougé.
   if (h.moved && h.bonusMove > 0) return h.bonusMove;
   if (h.moved || (isEngaged(h) && !teleports(h))) return 0;
@@ -186,12 +226,24 @@ function teleportCells(s, h, max) {
   return cells;
 }
 
+/** Fosses creusées par `h` (Oktav) : lui seul les traverse à pied, sans pouvoir s'y arrêter. */
+const ownPits = (s, h) => s.map.obstacles.filter((o) => o.pit && o.owner === h.id).map((o) => key(o.x, o.y));
+/** Cases qui arrêtent la marche de `h` : décor et héros, moins ses propres fosses. */
+function walkBlocked(s, h) {
+  const blocked = blockedCells(s, h.id);
+  ownPits(s, h).forEach((k) => blocked.delete(k));
+  return blocked;
+}
+
 /** Cases où le héros actif peut se déplacer (Map clé -> nœud). */
 export function moveOptions(s) {
   const h = activeHero(s);
   const max = moveBudget(s);
   if (max <= 0) return new Map();
-  return teleports(h) ? teleportCells(s, h, max) : reachableCells(s.map, h, max, blockedCells(s, h.id));
+  if (hops(h)) return teleportCells(s, h, max);
+  const cells = reachableCells(s.map, h, max, walkBlocked(s, h));
+  ownPits(s, h).forEach((k) => cells.delete(k));
+  return cells;
 }
 
 /** Cases piégées par l'adversaire du héros actif : le chemin automatique les contourne si possible. */
@@ -209,8 +261,9 @@ export function movePath(s, x, y, via = null) {
   const max = moveBudget(s);
   if (!h || max <= 0) return [];
   // Téléportation : un seul « pas », la case d'arrivée.
-  if (teleports(h)) return moveOptions(s).has(key(x, y)) ? [{ x, y }] : [];
-  const blocked = blockedCells(s, h.id);
+  if (hops(h)) return moveOptions(s).has(key(x, y)) ? [{ x, y }] : [];
+  if (ownPits(s, h).includes(key(x, y))) return [];
+  const blocked = walkBlocked(s, h);
   const end = via?.at?.(-1);
   if (end && end.x === x && end.y === y && isValidPath(s.map, h, via, max, blocked)) return via.map((c) => ({ x: c.x, y: c.y }));
   return safestPath(s.map, h, { x, y }, max, blocked, dangerCells(s, h.team));
@@ -229,10 +282,10 @@ export function extendMoveTrail(s, trail, cell) {
   const max = moveBudget(s);
   if (!h || max <= 0 || !cell) return trail;
   if (cell.x === h.x && cell.y === h.y) return [];
-  if (teleports(h)) return movePath(s, cell.x, cell.y);
+  if (hops(h)) return movePath(s, cell.x, cell.y);
   const i = trail.findIndex((c) => c.x === cell.x && c.y === cell.y);
   if (i >= 0) return trail.slice(0, i + 1);
-  const blocked = blockedCells(s, h.id);
+  const blocked = walkBlocked(s, h);
   if (!moveOptions(s).has(key(cell.x, cell.y))) return trail;
   const last = trail.at(-1) ?? h;
   const left = max - trail.length;
@@ -255,26 +308,44 @@ export function extendMoveTrail(s, trail, cell) {
 // Après une course, plus d'attaque, même gratuite : ni au corps à corps, ni au tir.
 export function meleeTargets(s) {
   const h = activeHero(s);
-  if (!isActive(s, h) || h.attacked || h.ran) return [];
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && distance(h, e) <= effStat(h, 'CAC'));
+  // Sans arme (Blac) : aucune attaque au corps à corps.
+  if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape || hasPassive(h, 'sansArme')) return [];
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && (distance(h, e) <= effStat(h, 'CAC') || inContact(h, e)));
 }
 
 export function rangedTargets(s) {
   const h = activeHero(s);
   // Engagé au corps à corps : ni tir ni attaque magique, seulement le CàC (ou se désengager).
-  if (!isActive(s, h) || h.attacked || h.ran || isEngaged(h)) return [];
+  if (!isActive(s, h) || h.attacked || h.ran || isEngaged(h) || h.escape) return [];
   // Pas d'attaque à distance sans DIST (portée) ni dés : TIR pour les tireurs, SORT pour l'attaque magique des
   // mages. La DIST seule ne sert qu'aux compétences et aux soins.
   const dist = effStat(h, 'DIST');
   if (dist <= 0 || effStat(h, rangedStat(h)) <= 0) return [];
-  const blockers = blockedCells(s);
+  const blockers = sightBlockers(s);
   return enemiesOf(s, h).filter((e) => canTarget(h, e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
+}
+
+/**
+ * Dunes (Séí) que le héros actif peut attaquer : [{ x, y, kind: 'melee' | 'ranged' }]. Au corps à corps à son
+ * allonge ; à distance à sa portée, en vue, s'il n'est pas engagé.
+ */
+export function duneTargets(s) {
+  const h = activeHero(s);
+  if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape) return [];
+  const dist = effStat(h, 'DIST'), shoots = !isEngaged(h) && dist > 0 && effStat(h, rangedStat(h)) > 0;
+  const blockers = sightBlockers(s);
+  return s.map.obstacles.filter((o) => o.dune).map((o) => {
+    if (distance(h, o) <= effStat(h, 'CAC') && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
+    if (shoots && diagDistance(h, o) <= dist && hasLineOfSight(h, o, blockers) && canSpend(s, h, rangedCost(h))) return { x: o.x, y: o.y, kind: 'ranged' };
+    return null;
+  }).filter(Boolean);
 }
 
 export function healTargets(s) {
   const h = activeHero(s);
   if (!isActive(s, h) || !h.heal || s.healUsed[h.team]) return [];
-  const blockers = blockedCells(s);
+  // Un soin passe par-dessus les héros (des deux camps) : seul le décor coupe la vue.
+  const blockers = sightBlockers(s, { heroes: false });
   return s.heroes.filter((a) => a.alive && a.placed && a.team === h.team
     && diagDistance(h, a) <= effStat(h, 'DIST') && hasLineOfSight(h, a, blockers));
 }
@@ -287,7 +358,7 @@ export function actionRangeCells(s, kind) {
   const h = activeHero(s);
   if (!isActive(s, h)) return [];
   const r = kind === 'melee' ? effStat(h, 'CAC') : effStat(h, 'DIST');
-  const blockers = blockedCells(s);
+  const blockers = sightBlockers(s, { heroes: kind !== 'heal' });
   const cells = [];
   for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
     for (let y = Math.max(0, h.y - r); y <= Math.min(s.map.height - 1, h.y + r); y++) {
@@ -296,22 +367,35 @@ export function actionRangeCells(s, kind) {
       cells.push({ x, y, los: kind === 'melee' || d === 0 || hasLineOfSight(h, { x, y }, blockers) });
     }
   }
+  // Ennemi engagé au contact en diagonale : sa case est à portée de frappe, même hors d'allonge.
+  if (kind === 'melee') {
+    enemiesOf(s, h).filter((e) => inContact(h, e) && !cells.some((c) => c.x === e.x && c.y === e.y))
+      .forEach((e) => cells.push({ x: e.x, y: e.y, los: true }));
+  }
   return cells;
 }
 
-/** Aperçu chiffré d'une attaque du héros actif sur `targetId` (relances non comptées). */
+/** Aveuglement : résultat minimal du 1D6 qui permet d'attaquer au corps à corps. */
+export const BLIND_NEED = 4;
+
+/**
+ * Aperçu chiffré d'une attaque du héros actif sur `targetId` (relances non comptées).
+ * `blindNeed` : aveuglé, il lui faut d'abord ce résultat sur 1D6 (les chances affichées sont celles de l'attaque
+ * une fois ce jet réussi).
+ */
 export function attackPreview(s, targetId, kind) {
   const h = activeHero(s), t = getHero(s, targetId);
   if (!h || !t) return null;
-  const att = attackDice(h, t, { kind });
+  const att = attackDice(h, t, kind === 'melee' ? meleeStrike(h) : { kind });
   const def = effStat(t, 'DEF');
   const bonus = damageBonus(s, h, kind, t);
   const ignoreArmor = ignoresArmor(h, kind);
   return {
     kind, magic: kind === 'ranged' && castsMagic(h), ignoreArmor, att, def, bonus: bonus.once, bonusEach: bonus.each,
+    blindNeed: kind === 'melee' && hasCondition(h, 'Aveuglement') ? BLIND_NEED : null,
     ...attackOdds({
       att, def, armor: t.arm, ignoreArmor, pv: t.pv, once: bonus.once, each: bonus.each,
-      critsAsHits: t.passives.includes('auraProtectrice'), critBonus: h.passives.includes('rageAuVentre') ? 1 : 0,
+      critsAsHits: t.passives.includes('auraProtectrice'), critBonus: (h.passives.includes('rageAuVentre') ? 1 : 0) + (h.nextAttack?.critBonus ?? 0),
     }),
   };
 }
@@ -364,7 +448,7 @@ export function activatable(s) {
 export function roundSummary(s, tdj = null) {
   const rounds = tdj === null ? Object.values(s.roundStats ?? {}) : [s.roundStats?.[tdj] ?? {}];
   const zero = () => Object.fromEntries(STAT_FIELDS.map((f) => [f, 0]));
-  const heroes = s.heroes.map((h) => {
+  const heroes = s.heroes.filter((h) => !h.decoy).map((h) => {
     const st = zero();
     for (const r of rounds) for (const f of STAT_FIELDS) st[f] += r[h.id]?.[f] ?? 0;
     return { hero: h, stats: st };
@@ -431,19 +515,19 @@ function startTdj(s) {
   s.activations = [];
   s.heroes.forEach((h) => Object.assign(h, {
     activated: !h.alive, moved: false, ran: false, attacked: false, peSpent: 0, runRange: null,
-    passiveUsed: [], skillsUsed: [], bonusMove: 0,
+    passiveUsed: [], skillsUsed: [], bonusMove: 0, stance: null, escape: null,
   }));
   log(s, `— Tour de jeu ${s.tdj} —`, 'turn');
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
 }
 
-const needsCleanup = (s) => s.heroes.some((h) => h.alive && s.pe[h.team] > 0
+const needsCleanup = (s) => s.heroes.some((h) => h.alive && !h.decoy && s.pe[h.team] > 0
   && h.conditions.some((c) => CONDITIONS[c.nom]?.removable));
 
 /** Fin de TDJ : malus des conditions, durées, puis TDJ suivant. */
 function finishTdj(s) {
   for (const h of s.heroes) {
-    if (!h.alive) continue;
+    if (!h.alive || h.decoy) continue;
     for (const c of h.conditions) {
       const def = CONDITIONS[c.nom];
       if (def?.dot && h.alive) {
@@ -476,14 +560,22 @@ function afterActivation(s) {
 
 function endActivation(s, h) {
   onActivationEnd(s, h);
+  h.stance = null;
+  h.escape = null;
   h.activated = true;
   s.activations.push(h.id);
   afterActivation(s);
 }
 
-function requireActive(s) {
+/**
+ * Le héros actif. Sauf `pendingOk`, il ne doit pas avoir de choix en attente : sa posture (s'il en a une) se choisit
+ * avant d'agir, et une fuite lancée se termine avant toute autre action.
+ */
+function requireActive(s, { pendingOk = false } = {}) {
   const h = activeHero(s);
   if (!isActive(s, h)) fail('Aucun héros activé.');
+  if (!pendingOk && stancePending(s, h)) fail(`Choisissez d'abord l'effet de ${h.competences[stanceSkill(h)].nom}.`);
+  if (!pendingOk && h.escape) fail(`Choisissez d'abord la case où ${h.nom} prend la fuite.`);
   return h;
 }
 
@@ -547,17 +639,47 @@ const handlers = {
 
   ACTIVATE(s, { heroId }) {
     if (s.phase !== 'BATTLE') fail('Ce n\'est pas la phase de combat.');
-    const h = getHero(s, heroId);
+    // Cliquer le double de Wyrn active Wyrn.
+    const picked = getHero(s, heroId);
+    const h = picked?.decoy ? getHero(s, picked.ownerId) : picked;
     if (!h || h.team !== s.currentPlayer) fail('Ce héros n\'appartient pas au joueur actif.');
     if (!h.alive || h.activated) fail(`${h.nom} a déjà été activé ce tour.`);
     const cur = activeHero(s);
-    if (cur && (cur.moved || cur.attacked || cur.peSpent > 0 || cur.runRange || cur.skillsUsed.length)) {
+    if (cur && (cur.moved || cur.attacked || cur.peSpent > 0 || cur.runRange || cur.skillsUsed.length || cur.stance)) {
       fail(`Terminez d'abord l'activation de ${cur.nom}.`);
     }
     s.activeHeroId = h.id;
     h.skillsUsed = [];
+    h.stance = null;
+    h.escape = null;
     // L'invisibilité dure jusqu'à la prochaine activation du héros.
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
+    // Âme en paix (Philipp) : +1 PV au début de chacune de ses activations.
+    if (hasPassive(h, 'amePaisible') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Âme en paix (+1 PV).`, 'heal');
+  },
+
+  /** Après « Dédoublement » : le joueur dit lequel des deux est le vrai Wyrn (`swap` : il prend la case du double). Sans trace à l'écran. */
+  CHOOSE_REAL(s, { swap }) {
+    const h = activeHero(s);
+    if (!h?.doubleChoice) fail('Aucun double à placer.');
+    h.doubleChoice = false;
+    if (swap) swapDouble(s, h, doubleOf(s, h));
+  },
+
+  /** Posture du héros actif pour cette activation : `variant`, le n° de l'option choisie. Gratuit, avant toute action. */
+  CHOOSE_STANCE(s, { variant }) {
+    const h = requireActive(s, { pendingOk: true });
+    const index = stanceSkill(h);
+    if (index < 0) fail(`${h.nom} n'a pas d'effet à choisir.`);
+    if (h.stance) fail('L\'effet de ce tour est déjà choisi.');
+    if (h.moved || h.attacked || h.runRange || h.peSpent > 0 || h.skillsUsed.length) fail('L\'effet se choisit au début de l\'activation.');
+    const comp = h.competences[index];
+    if (!SKILL_DEFS[skillKey(h.nom, comp.nom)].variants[variant]) fail('Choisissez une option.');
+    h.stance = { index, variant };
+    const st = heroStance(h);
+    log(s, `${h.nom} choisit ${comp.nom} : ${st.label}.`, 'skill', { heroId: h.id, action: 'skill', skill: index });
+    emit(s, { type: 'buff', heroId: h.id, stat: 'ATT' });
+    emit(s, { type: 'text', heroId: h.id, text: st.label });
   },
 
   START_RUN(s, _a, rng) {
@@ -590,8 +712,8 @@ const handlers = {
     if (bonus || tele) breakEngagements(s, h);
     Object.assign(h, { x, y, moved: true });
     s.lastEvent = { type: 'move', heroId: h.id, path };
-    s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: tele ? 'teleport' : 'walk' });
-    const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
+    s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: tele ? 'teleport' : flies(h) ? 'leap' : 'walk' });
+    const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : flies(h) ? `vole sur ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
     log(s, `${h.nom} ${how}.`, 'info', { heroId: h.id, action: 'move' });
     afterMove(s, h, path, rng);
   },
@@ -602,9 +724,10 @@ const handlers = {
     if (teleports(h)) fail(`${h.nom} n'a pas à se désengager : il se téléporte.`);
     if (!isEngaged(h)) fail(`${h.nom} n'est pas engagé.`);
     if (h.moved) fail(`${h.nom} s'est déjà déplacé ce tour.`);
-    spend(s, h, 1);
+    const cost = disengageCost(h);
+    if (cost) spend(s, h, cost);
     breakEngagements(s, h);
-    log(s, `${h.nom} se désengage (1 PE).`, 'info', { heroId: h.id, action: 'disengage' });
+    log(s, `${h.nom} se désengage (${cost ? `${cost} PE` : 'gratuit'}).`, 'info', { heroId: h.id, action: 'disengage' });
   },
 
   MELEE(s, { targetId }, rng) {
@@ -613,9 +736,40 @@ const handlers = {
     if (h.attacked) fail(`${h.nom} a déjà attaqué pendant cette activation.`);
     if (h.ran) fail(`${h.nom} a couru : plus d'attaque possible ce tour.`);
     if (!meleeTargets(s).some((e) => e.id === targetId)) fail('Cible hors d\'allonge.');
-    spend(s, h, ATTACK_COST);
+    // Posture (Tranchoir courroucé) : elle change le coût, les dés ou les suites de cette attaque.
+    const stance = heroStance(h);
+    if (!canSpend(s, h, meleeCost(h))) fail(`Plus assez de PE pour l'équipe (${meleeCost(h)} PE).`);
+    // Aveuglé : 1D6 avant de frapper. Sur 4+ il attaque ; sinon il frappe dans le vide : l'attaque de cette
+    // activation est perdue, sans dépenser de PE.
+    let blind = null;
+    if (hasCondition(h, 'Aveuglement')) {
+      const die = roll(6, rng);
+      blind = { heroId: h.id, die, need: BLIND_NEED, success: die >= BLIND_NEED };
+      if (!blind.success) {
+        h.attacked = true;
+        s.lastEvent = { type: 'blind', kind: 'melee', heroId: h.id, targetId: t.id, die, need: BLIND_NEED };
+        // Repère : le texte flottant attend le verdict du dé.
+        emit(s, { type: 'chance', heroId: h.id, index: 0 });
+        emit(s, { type: 'text', heroId: h.id, text: 'Raté !' });
+        log(s, `${h.nom}, aveuglé, cherche ${t.nom} (${die}) : raté, son attaque est perdue.`, 'attack', { heroId: h.id, targetId: t.id, action: 'blind', die });
+        return;
+      }
+      log(s, `${h.nom}, aveuglé, trouve ${t.nom} (${die}).`, 'info', { heroId: h.id, targetId: t.id, action: 'blind', die });
+    }
+    const splash = hasPassive(h, 'frappeDuSol') ? meleeTargets(s).filter((e) => e.id !== t.id) : [];
+    spend(s, h, meleeCost(h));
     h.attacked = true;
-    strike(s, h, t, { kind: 'melee' }, rng);
+    // Frappe du sol (Vanatü) : les autres ennemis à son allonge sont frappés aussi, chacun avec son jet ;
+    // la cible choisie passe en dernier, c'est son jet que les dés montrent.
+    if (splash.length) {
+      emit(s, { type: 'area', cells: [t, ...splash].map(({ x, y }) => ({ x, y })), heroId: h.id, name: 'Frappe du sol' });
+      splash.forEach((e) => { if (h.alive && e.alive) strike(s, h, e, { ...meleeStrike(h), label: '(Frappe du sol)', consumeNext: false }, rng); });
+    }
+    const result = strike(s, h, t, { ...meleeStrike(h), blind }, rng);
+    if (stance?.onHit && result?.damage > 0 && t.alive) {
+      log(s, `${stance.nom} : ${stance.label} pour ${t.nom}.`, 'skill', { heroId: h.id, targetId: t.id });
+      applyEffects(s, h, t, stance.onHit, rng);
+    }
     if (h.alive && t.alive && distance(h, t) <= effStat(h, 'CAC')) {
       if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
       if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
@@ -635,13 +789,28 @@ const handlers = {
     strike(s, h, t, { kind: 'ranged' }, rng);
   },
 
+  /** Attaque de base sur une dune : elle n'a qu'1 PV et ne se défend pas, un seul dé réussi (4+) la détruit. */
+  ATTACK_DUNE(s, { x, y }, rng) {
+    const h = requireActive(s);
+    const dune = duneTargets(s).find((d) => d.x === x && d.y === y);
+    if (!dune) fail('Dune hors de portée ou hors de vue.');
+    spend(s, h, dune.kind === 'melee' ? meleeCost(h) : rangedCost(h));
+    h.attacked = true;
+    const dice = rollMany(attackDice(h, null, dune.kind === 'melee' ? meleeStrike(h) : { kind: 'ranged' }), 6, rng);
+    const hit = dice.some((d) => d >= 4);
+    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: 'Dune' });
+    if (hit) s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.dune && o.x === x && o.y === y)) };
+    emit(s, { type: 'text', heroId: h.id, text: hit ? 'Dune détruite !' : 'Raté !' });
+    log(s, `${h.nom} attaque une dune (${dice.join(', ')}) : ${hit ? 'elle s\'effondre' : 'raté'}.`, 'attack', { heroId: h.id });
+  },
+
   HEAL(s, { targetId }, rng) {
     const h = requireActive(s);
     if (!h.heal) fail(`${h.nom} n'est pas soigneur.`);
     if (s.healUsed[h.team]) fail('Un soin a déjà été lancé par l\'équipe ce tour.');
     const t = getHero(s, targetId);
     if (!healTargets(s).some((a) => a.id === targetId)) fail('Allié hors de portée.');
-    const r = resolveHeal({ dice: effStat(h, 'SORT'), threshold: h.heal.threshold, rng });
+    const r = resolveHeal({ dice: effStat(h, 'SORT'), threshold: h.heal.threshold, critMin: modSum(h, 'CRIT') > 0 ? 5 : 6, rng });
     // Bonus d'élite (orbes) : +1 PV sur un soin réussi.
     if (r.amount > 0) r.amount += modSum(h, 'SORT_ONCE');
     const before = t.pv;
@@ -703,8 +872,14 @@ const handlers = {
     castSkill(s, action, rng);
   },
 
+  /** Fuite en cours (Poudre d'escampette) : le héros actif se téléporte sur la case libre choisie. */
+  ESCAPE_TO(s, { x, y }, rng) {
+    const h = requireActive(s, { pendingOk: true });
+    escapeTo(s, h, x, y, rng);
+  },
+
   END_ACTIVATION(s) {
-    const h = requireActive(s);
+    const h = requireActive(s, { pendingOk: true });
     log(s, `${h.nom} termine son activation.`);
     endActivation(s, h);
   },
@@ -767,7 +942,7 @@ function awakenSkill(s, h, index, { auto = false } = {}) {
 function settleAwakenings(s) {
   if (!['BATTLE', 'CLEANUP'].includes(s.phase)) return;
   for (const h of s.heroes) {
-    if (!h.alive || !h.unlocked) continue;
+    if (!h.alive || !h.unlocked || h.decoy) continue;
     // Un point qui ne peut plus rien éveiller (plus de compétence verrouillée à sa portée) disparaît.
     if (h.awaken?.length) h.awaken = h.awaken.filter((max) => pointUsable(h, max));
     for (let again = true; again && h.awaken?.length;) {
@@ -797,5 +972,7 @@ export function applyAction(state, action, rng = Math.random) {
   const h = activeHero(s);
   if (s.phase === 'BATTLE' && h && !h.alive) endActivation(s, h);
   settleAwakenings(s);
+  syncLanterns(s);
+  syncDoubles(s);
   return s;
 }

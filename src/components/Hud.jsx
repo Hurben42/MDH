@@ -2,11 +2,12 @@
  * Éléments d'interface de l'arène (frise des tours, barre de sorts, infobulles, fenêtres).
  * Purement présentatifs : ils lisent l'état du moteur et remontent des intentions.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CONDITION_STYLE, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
-import { factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
+import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
+import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses } from '../ui/heroUi';
 import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP } from '../engine/game';
 
@@ -38,7 +39,7 @@ export function Portrait({ hero, size = 44, onClick, title }) {
     <button type="button" className={`portrait team-${hero.team} ${hero.alive ? '' : 'dead'}`}
       style={{ '--size': `${size}px`, '--pv': `${pct}%` }} onClick={onClick} title={title ?? hero.nom}>
       {heroImageUrl(hero)
-        ? <span className="portrait-face"><img src={heroImageUrl(hero)} alt="" draggable={false} /></span>
+        ? <span className="portrait-face"><img {...faceFocus(hero)} src={heroImageUrl(hero)} alt="" draggable={false} /></span>
         : <span className="portrait-icon">{hero.alive ? roleIcon(hero.role) : <GameIcon name="ui/ko" size={size * 0.55} fallback="☠" />}</span>}
       {hero.isCaptain && <span className="portrait-star"><GameIcon name="ui/capitaine" size={16} fallback="★" /></span>}
     </button>
@@ -137,6 +138,7 @@ export function AttackPreview({ preview, target }) {
       <span>{preview.att} dés {preview.kind === 'melee' ? 'ATT' : preview.magic ? 'SORT' : 'TIR'} contre {preview.def} DEF{preview.ignoreArmor && ' · armure ignorée'}</span>
       <b>~{preview.expected.toFixed(1)} PV</b>
       <b className={preview.killChance > 0.5 ? 'hot' : ''}>{Math.round(preview.killChance * 100)} % de K.O.</b>
+      {preview.blindNeed && <span className="ap-blind">Aveuglé : 1D6, {preview.blindNeed}+ pour attaquer</span>}
     </div>
   );
 }
@@ -168,19 +170,58 @@ function groupSlots(actions) {
   return groups;
 }
 
+/** Largeur de l'infobulle des compétences, et largeur minimale en dessous de laquelle elle ne se range plus à gauche. */
+const TIP_WIDTH = 340, TIP_MIN_WIDTH = 250, TIP_MARGIN = 14;
+
+/** Compteur du cartouche du héros actif : icône, valeur (sur son maximum, avec une jauge, s'il y en a un) et légende. */
+const Counter = ({ kind, stat, value, max, label, title }) => (
+  <span className={`counter ${kind}`} title={title}>
+    <StatIcon stat={stat} size={18} />
+    <span className="counter-val"><b>{value}</b>{max != null && <i>/{max}</i>}</span>
+    <small>{label}</small>
+    {max != null && <span className="counter-bar"><i style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%` }} /></span>}
+  </span>
+);
+
 /**
  * slots : [{ id, icon, name, cost, enabled, selected, desc, soon }]
  */
-export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview }) {
+/**
+ * Fond de cadre de la faction de `h` derrière une barre : la classe et les variables CSS de la barre, et le calque à
+ * poser en premier enfant (ornements aux deux bouts, centre laissé sombre). Rien si la faction n'a pas son fond.
+ */
+const framing = (h) => (h && hasFactionFrame(h)
+  ? {
+    cls: 'framed', style: { '--frame-bg': `url("${factionFrameUrl(h)}")`, '--fc': FACTIONS_INFO[h.faction]?.color },
+    layer: <div className="ab-frame" aria-hidden="true" />,
+  }
+  : { cls: '', style: undefined, layer: null });
+
+export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview, stance, escape }) {
   const [tip, setTip] = useState(null);
+  // Infobulle rangée à gauche de la barre (largeur en px) quand l'écran laisse la place, sinon au-dessus (null).
+  const [tipDock, setTipDock] = useState(null);
+  // Choix en attente (posture, case de fuite) : la barre ne montre que lui, sans le bouton de fin d'activation.
+  const pending = !!stance || !!escape;
+  // Le bouton cliqué quitte alors la barre sans que la souris en sorte : son infobulle part avec lui.
+  const [wasPending, setWasPending] = useState(false);
+  if (pending !== wasPending) { setWasPending(pending); if (pending) setTip(null); }
+  const barRef = useRef(null);
+  const showTip = (s) => {
+    const room = (barRef.current?.getBoundingClientRect().left ?? 0) - 2 * TIP_MARGIN;
+    setTipDock(room >= TIP_MIN_WIDTH ? Math.min(TIP_WIDTH, Math.floor(room)) : null);
+    setTip(s);
+  };
   // Compétence éveillable « armée » par un premier clic : le second clic confirme l'éveil.
   const [armed, setArmed] = useState(null);
   if (placement) {
     const team = placement.heroes;
     const placed = team.filter((h) => h.placed).length;
     const emblem = factionEmblemUrl(team[0]?.faction);
+    const fr = framing(team[0]);
     return (
-      <div className="action-bar placement-bar">
+      <div className={`action-bar placement-bar ${fr.cls}`} style={fr.style}>
+        {fr.layer}
         <div className="pl-head">
           {emblem && <img className="pl-emblem" src={emblem} alt="" draggable={false} />}
           <div>
@@ -223,8 +264,10 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
     );
   }
   if (!hero) {
+    const fr = framing(game.heroes.find((h) => h.team === game.currentPlayer));
     return (
-      <div className="action-bar">
+      <div className={`action-bar idle-bar ${fr.cls}`} style={fr.style}>
+        {fr.layer}
         <div className="ab-hero">
           <div className="ab-title">{TEAM_LABEL[game.currentPlayer]}</div>
           <div className="muted small">Choisissez un héros à activer (sur la carte ou dans la frise).</div>
@@ -236,18 +279,20 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   const mouv = options.mouvLeft;
   // Les passifs se déclenchent seuls : ils quittent la rangée d'actions (et sa numérotation au clavier).
   const passives = slots.filter((s) => s.passive), actions = slots.filter((s) => !s.passive);
+  // Épuisée (une compétence du même groupe a servi) : ne s'affiche que sur une compétence éveillée et pas déjà utilisée.
+  const spent = (s) => s.exhausted && !s.used && !s.locked;
   const renderSlot = (s, key = null) => {
     const isArmed = !!s.awaken && armed === `${hero.id}/${s.id}`;
     const awakenCls = s.awaken ? `awakenable by-xp ${isArmed ? 'armed' : ''}` : '';
     return (
       <button key={s.id} type="button"
-        className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
+        className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${spent(s) ? 'exhausted' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
         aria-disabled={!s.enabled && !s.awaken} aria-label={s.awaken ? `Éveiller ${s.name}` : s.name}
         onClick={() => {
           if (!s.awaken) { onSlot(s); return; }
           if (isArmed) { setArmed(null); setTip(null); onSlot(s, { confirmed: true }); } else setArmed(`${hero.id}/${s.id}`);
         }}
-        onMouseEnter={() => { setTip(s); onPreview?.(s); }}
+        onMouseEnter={() => { showTip(s); onPreview?.(s); }}
         onMouseLeave={() => { setTip(null); setArmed(null); onPreview?.(null); }}>
         {key != null && <span className="slot-key">{key}</span>}
         <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={s.passive ? 38 : 46} title="" />
@@ -256,14 +301,17 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         {(!s.passive || s.awaken || s.locked) && (
           <span className="slot-cost">
             {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')
-              : s.locked ? 'Verrouillée' : s.used ? 'Utilisée' : s.cost}
+              : s.locked ? 'Verrouillée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.cost}
           </span>
         )}
       </button>
     );
   };
+  const frame = factionFrameUrl(hero), emblem = factionEmblemUrl(hero.faction);
+  const fr = framing(hero), plate = !!fr.layer;
   return (
-    <div className={`action-bar ${passives.length ? 'has-passives' : ''}`}>
+    <div ref={barRef} className={`action-bar ${fr.cls} ${passives.length && !pending ? 'has-passives' : ''}`} style={fr.style}>
+      {fr.layer}
       <div className={`ab-hero ${heroImageUrl(hero) ? 'has-bust' : ''}`}>
         {heroImageUrl(hero)
           ? (
@@ -273,32 +321,93 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             </div>
           )
           : <Portrait hero={hero} size={52} />}
-        <div className="ab-res">
-          <div className="ab-name">{hero.nom}</div>
+        {/* Cartouche du héros actif : une plaque sur le fond de cadre de sa faction. */}
+        <div className={`ab-res ${frame ? 'has-frame' : ''} ${plate ? 'plate' : ''}`}
+          style={{ '--frame-bg': frame ? `url("${frame}")` : undefined, '--fc': FACTIONS_INFO[hero.faction]?.color }}>
+          <div className="ab-name">
+            {emblem && <img className="ab-emblem" src={emblem} alt="" draggable={false} />}
+            <span>{hero.nom}</span>
+            {hero.role && <small className="ab-role">{hero.role}</small>}
+          </div>
           <div className="ab-counters">
-            <span className="counter pe" title="PE encore dépensables par ce héros"><StatIcon stat="pe" size={16} />{options.peLeft}</span>
-            <span className="counter mv" title="Cases de déplacement restantes"><StatIcon stat="mouv" size={16} />{mouv}</span>
-            <span className="counter hp" title="Points de vie"><StatIcon stat="pv" size={16} />{hero.pv}</span>
+            <Counter kind="pe" stat="pe" value={options.peLeft} label="PE" title="PE encore dépensables par ce héros" />
+            <Counter kind="mv" stat="mouv" value={mouv} label="Mouv." title="Cases de déplacement restantes" />
+            <Counter kind="hp" stat="pv" value={hero.pv} max={hero.stats.PV} label="PV" title="Points de vie" />
+            {hero.stats.ARM > 0 && <Counter kind="arm" stat="armure" value={hero.arm} max={hero.stats.ARM} label="Armure" title="Armure restante" />}
           </div>
         </div>
       </div>
-      {passives.length > 0 && (
-        // Passifs du héros, au-dessus de son nom : des bulles sans légende (le titre suffit), détail au survol.
-        <div className="ab-passives">
-          <div className="abp-title">Passifs</div>
-          <div className="abp-row">{passives.map((s) => renderSlot(s))}</div>
+      {escape ? (
+        // Fuite en cours : le dé lancé, et la case d'arrivée à cliquer sur le plateau.
+        <div className="ab-stance ab-escape" style={{ '--cat': CATEGORY_STYLE[escape.slot?.category]?.bg }}>
+          <div className="abs-head">
+            {escape.slot && <SkillIcon url={escape.slot.iconUrl} category={escape.slot.category} glyph={escape.slot.icon} size={50} title="" />}
+            <div>
+              <div className="abs-name">{escape.slot?.name ?? 'Fuite'}</div>
+              <div className="abs-hint">Choisissez la case d'arrivée</div>
+            </div>
+          </div>
+          <div className="abs-roll" title={`1D${escape.max} : ${escape.range}`}>
+            <small>1D{escape.max}</small>
+            <div className="abs-faces">
+              {Array.from({ length: escape.max }, (_, i) => <b key={i} className={i + 1 === escape.range ? 'on' : ''}>{i + 1}</b>)}
+            </div>
+          </div>
+          <p className="abs-text">
+            <b>Fuite de {escape.range} case{escape.range > 1 ? 's' : ''}.</b> Cliquez une case libre en surbrillance autour de {escape.nom} :
+            téléportation immédiate.{escape.disengaged ? ' Corps à corps quitté.' : ''}
+          </p>
         </div>
+      ) : stance ? (
+        // Posture à choisir : la barre ne montre que cette compétence et ses options, rien d'autre n'est jouable avant.
+        <div className="ab-stance" style={{ '--cat': CATEGORY_STYLE[stance.slot.category]?.bg }}>
+          <div className="abs-head">
+            <SkillIcon url={stance.slot.iconUrl} category={stance.slot.category} glyph={stance.slot.icon} size={50} title="" />
+            <div>
+              <div className="abs-name">{stance.slot.name}</div>
+              <div className="abs-hint">{stance.hint ?? 'Choisissez l\'effet de ce tour'}</div>
+            </div>
+          </div>
+          <div className="abs-choices">
+            {stance.variants.map((v, i) => (
+              <button key={v.label} type="button" className="abs-choice" onClick={() => stance.onPick(i)}>
+                <span className="slot-key">{i + 1}</span>
+                <b>{v.label}</b>
+                <small>{v.detail}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+        {passives.length > 0 && (
+          // Passifs du héros, au-dessus de son nom : des bulles sans légende (le titre suffit), détail au survol.
+          <div className="ab-passives">
+            <div className="abp-title">Passifs</div>
+            <div className="abp-row">
+              {passives.map((s) => renderSlot(s))}
+              {options.stance && (
+                // Posture choisie pour ce tour (Tranchoir courroucé) : rappelée à côté des passifs.
+                <span className="abp-stance" title={options.stance.detail}>
+                  <small>{options.stance.nom} · ce tour</small><b>{options.stance.label}</b>
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+        <div className="ab-slots">
+          {groupSlots(actions).map((g) => (
+            <div key={g.key} className={`ab-group ${g.key}`}>
+              <div className="ab-group-title">{g.label}</div>
+              <div className="ab-group-row">{g.slots.map(({ slot, n }) => renderSlot(slot, n))}</div>
+            </div>
+          ))}
+        </div>
+        </>
       )}
-      <div className="ab-slots">
-        {groupSlots(actions).map((g) => (
-          <div key={g.key} className={`ab-group ${g.key}`}>
-            <div className="ab-group-title">{g.label}</div>
-            <div className="ab-group-row">{g.slots.map(({ slot, n }) => renderSlot(slot, n))}</div>
-          </div>
-        ))}
-      </div>
       {tip && (
-        <div className="slot-tip" style={{ '--cat': CATEGORY_STYLE[tip.category]?.bg }}>
+        <div className={`slot-tip ${tipDock ? 'docked' : ''}`}
+          style={{ '--cat': CATEGORY_STYLE[tip.category]?.bg, '--tip-w': tipDock ? `${tipDock}px` : undefined }}>
           <div className="tip-head">
             <SkillIcon url={tip.iconUrl} category={tip.category} glyph={tip.icon} size={44} title="" />
             <div>
@@ -316,7 +425,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
           </div>
           <p className="tip-desc"><RichText text={tip.desc} /></p>
           {tip.note && <p className="tip-note"><GameIcon name="ui/regle" size={14} fallback="⚙" /> {tip.note}</p>}
-          {tip.passive && <p className="tip-foot">{tip.used ? 'Déjà déclenchée ce tour.' : 'Se déclenche automatiquement.'}</p>}
+          {tip.passive && <p className="tip-foot">{tip.foot ?? (tip.used ? 'Déjà déclenchée ce tour.' : 'Se déclenche automatiquement.')}</p>}
           {tip.awaken
             ? (
               <p className="tip-awaken">
@@ -326,10 +435,12 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             : tip.reason && <p className="tip-reason">⛔ {tip.reason}</p>}
         </div>
       )}
-      <div className="ab-end">
-        {timer}
-        <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<small>Espace</small></button>
-      </div>
+      {(!pending || timer) && (
+        <div className="ab-end">
+          {timer}
+          {!pending && <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<small>Espace</small></button>}
+        </div>
+      )}
     </div>
   );
 }
@@ -386,7 +497,7 @@ function CleanupModal({ game, dispatch }) {
       </p>
       <div className="cu-teams">
         {['A', 'B'].map((team) => {
-          const heroes = game.heroes.filter((h) => h.team === team && h.alive && removable(h).length);
+          const heroes = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy && removable(h).length);
           const faction = game.heroes.find((h) => h.team === team)?.faction;
           const pe = game.pe[team];
           return (

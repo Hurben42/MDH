@@ -39,14 +39,16 @@ prompts des autres selon ce que le générateur aura respecté.
 | Atelier à vapeur | Gnomes | 10 | deux piles de caisses en L, deux machines au centre, deux lampadaires | postes |
 | Terres de lave | Drakko | 7 | tracé de la bêta : caisses en L au centre, deux arbres calcinés, deux poteaux | bord |
 | Marécage des profondeurs | Nalga | 6 | deux algues, deux coraux, deux souches au centre | postes |
-| Grande bibliothèque | Scribs | 10 | deux rayonnages de trois armoires terminés en L, deux piles de livres | équerre |
+| Grande bibliothèque | Scribs | 10 | deux rayonnages de trois armoires terminés en L, deux piles de livres (basses : infranchissables, mais elles ne coupent pas la ligne de vue) | équerre |
 
 Déploiement (`DEPLOYMENTS` dans `src/engine/maps.js`), le joueur 2 ayant toujours le reflet de la zone du joueur 1 :
 
-- **bord** : la disposition de base, une bande de 2 × 6 cases au milieu de son bord ;
-- **coins** : ses deux coins, 3 × 3 cases chacun ;
-- **postes** : trois postes de 2 × 2 cases le long de son bord, **un seul héros par poste** ;
-- **équerre** : un L de 2 cases de large, la grande branche le long de son bord, la petite sur le bord voisin.
+- **bord** : une bande le long de son bord, élargie d'une case en haut et terminée en bas par un crochet vers le camp adverse (20 cases) ;
+- **coins** : ses deux coins, 3 × 3 cases chacun, et un H couché au milieu de son bord (27 cases) ;
+- **postes** : trois postes dessinés case par case (`POSTES`), **un seul héros par poste** : un dans chaque coin de son bord (10 cases) et un au milieu (6 cases : une file de 4 vers le camp adverse, épaulée de 2 cases) ;
+- **équerre** : un pavé de 5 × 5 dans un coin, moins les deux cases qu'occupe un décor (pile de livres, gisement), prolongé de 2 cases le long de son bord (25 cases).
+
+Les dispositions sont dessinées case par case dans `DEPLOYMENTS` (une chaîne par rangée).
 
 ---
 

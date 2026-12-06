@@ -1,4 +1,30 @@
 {
+  "blac": {
+    "frames": {
+      "hurt": {
+        "ax": 135,
+        "ay": 279
+      },
+      "idle": {
+        "ax": 126,
+        "ay": 281
+      },
+      "ko": {
+        "ax": 188,
+        "ay": 120
+      },
+      "prep": {
+        "ax": 134,
+        "ay": 311
+      },
+      "strike": {
+        "ax": 166,
+        "ay": 265
+      }
+    },
+    "ref": 280,
+    "sheet": "67.webp"
+  },
   "koav": {
     "frames": {
       "hurt": {
@@ -60,6 +86,32 @@
     "ref": 275,
     "rest": "se",
     "sheet": "scribs-poses.png"
+  },
+  "oka": {
+    "frames": {
+      "hurt": {
+        "ax": 162,
+        "ay": 336
+      },
+      "idle": {
+        "ax": 180,
+        "ay": 381
+      },
+      "ko": {
+        "ax": 190,
+        "ay": 99
+      },
+      "prep": {
+        "ax": 207,
+        "ay": 318
+      },
+      "strike": {
+        "ax": 210,
+        "ay": 271
+      }
+    },
+    "ref": 380,
+    "sheet": "67.webp"
   },
   "sukel": {
     "frames": {

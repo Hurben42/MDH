@@ -29,7 +29,7 @@ export function skillCategory(def) {
   if (has((e) => e.cond === 'Poison' || e.cond === 'Saignement')) return 'poison';
   if (has((e) => e.dmg || e.strike)) return 'damage';
   if (has((e) => e.cond || e.push || e.pull) || def.moveTarget) return 'control';
-  if (def.leap || self.some((e) => e.flee || e.bonusMove || e.mod?.stat === 'MOUV')) return 'move';
+  if (def.leap || def.escape || self.some((e) => e.bonusMove || e.mod?.stat === 'MOUV')) return 'move';
   return 'buff';
 }
 
@@ -67,7 +67,7 @@ export const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin 
 /** Durées courtes (lignes d'état de la fiche). */
 export const UNTIL_SHORT = { tdj: 'fin du tour', next: 'prochaine activation', activation: 'cette activation' };
 
-const nextLabel = (n) => [n.att && `+${n.att}D ATT`, n.dmgOnce && `+${n.dmgOnce} DMG`, n.dmgEach && `+${n.dmgEach} DMG/dé`, n.conds?.length && n.conds.join(', ')]
+const nextLabel = (n) => [n.att && `+${n.att}D ATT`, n.dmgOnce && `+${n.dmgOnce} DMG`, n.dmgEach && `+${n.dmgEach} DMG/dé`, n.critBonus && `+${n.critBonus} DMG/critique`, n.conds?.length && n.conds.join(', ')]
   .filter(Boolean).join(' · ');
 
 /** Effet court d'une condition (affiché sous son icône). */
@@ -80,7 +80,7 @@ const CONDITION_EFFECT = {
   Saignement: 'Perd 1 PV à la fin de chaque tour. Supprimable pour 1 PE en fin de tour.',
   'Brûlure': 'Perd 1 PV à la fin de chaque tour. Supprimable pour 1 PE en fin de tour.',
   Immobilisation: 'Ne peut plus se déplacer.',
-  Aveuglement: 'Ne peut plus tirer ni viser à distance.',
+  Aveuglement: 'Ne peut plus tirer ni viser à distance. Au corps à corps : allonge de 1 case, et 1D6 avant d\'attaquer (il frappe sur 4+).',
   Epuisement: 'Son équipe perd 1 PE.',
 };
 

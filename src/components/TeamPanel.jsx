@@ -6,7 +6,7 @@ import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import { CATEGORY_STYLE, heroStatuses, skillCategory, UNTIL_SHORT } from '../ui/heroUi';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
-import { factionBgUrl, factionEmblemUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
+import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
 import { RichText, TeamGauge } from './Hud';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
@@ -24,7 +24,7 @@ const bgStyle = (hero) => {
 function HeroPortrait({ hero, big = false }) {
   const url = heroImageUrl(hero);
   return url
-    ? <img className={big ? 'sheet-art' : 'hc-art'} src={url} alt={hero.nom} draggable={false} />
+    ? <img {...(big ? { className: 'sheet-art' } : faceFocus(hero, 'hc-art'))} src={url} alt={hero.nom} draggable={false} />
     : <span className={big ? 'sheet-emoji' : 'hc-emoji'}>{roleIcon(hero.role)}</span>;
 }
 

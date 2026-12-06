@@ -8,6 +8,9 @@
  *  - floorMix  : étendue des taches du sol, si les réglages par défaut ne conviennent pas (voir buildTerrain) ;
  *  - floorTone : { sat, light } pour adoucir un sol trop chargé (saturation et luminosité, 1 = inchangé) ;
  *  - ground, alt : les deux couleurs du sol courant et celles de ses taches (damier discret) ; grid : traits de la grille ;
+ *  - move, path, moveEdge : surlignage des cases de déplacement, du chemin survolé, et contour de la zone atteignable,
+ *                quand le jaune habituel se perd dans le sol (désert) ; tones : { « r, g, b » → « r, g, b » }, la même
+ *                substitution pour les teintes d'action (portée d'un bond, d'une fuite…) ;
  *  - obstacles : décor de chaque `kind` de la carte : { tile, width, maxHeight, base } pour l'image (voir IsoBoard),
  *                { shape, colors, height } pour le rendu dessiné, et `anim` s'il porte une animation (arbre en feu) ;
  *  - decor     : petits décors au sol, sans effet de jeu : { tile, chance } ;
@@ -58,6 +61,9 @@ export const ARENA_THEMES = {
   kawap: {
     backdrop: 'linear-gradient(180deg, #e8b46a 0%, #d99a52 45%, #a8683a 100%)',
     ground: ['#e2bf82', '#dab678'], alt: ['#cfa468', '#c69b60'], grid: 'rgba(90, 55, 20, 0.25)',
+    // Sable jaune et orange : le jaune des déplacements y disparaît. Ici ils sont turquoise, avec un contour.
+    move: 'rgba(20, 184, 196, 0.5)', path: 'rgba(190, 250, 255, 0.92)', moveEdge: '#0e7490',
+    tones: { '250, 204, 21': '20, 184, 196' },
     obstacles: {
       tipi: { ...img('tipi', 1.3, 2, 1.12), ...tall(['#f0dcb4', '#c9a36c', '#a57f4c'], 3) },
       // Le totem est mesuré ailes comprises : sa largeur dépasse la case, son socle n'en occupe que les deux tiers.

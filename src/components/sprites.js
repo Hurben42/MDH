@@ -116,7 +116,8 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
 // Scribs : petit peuple chétif, de la taille des Gnomes et des Nains. La hauteur de base de leur planche est
 // celle de Sukel AVEC les écritures enflammées au-dessus de son bâton (son corps n'en fait que les trois quarts).
 const FACTION_SCALE = { devian: 1.08, nain: 0.56, gnome: 0.425, scribs: 0.79 };
-const HERO_SCALE = {};
+// Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
+const HERO_SCALE = { 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86 };
 
 // Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
 const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: true, import: 'default' });
@@ -130,9 +131,11 @@ export function heroSize(hero) {
   const scale = (FACTION_SCALE[f] ?? 1) * (HERO_SCALE[`${f}/${n}`] ?? 1);
   const sizes = SIZE_FILES[`../assets/heroes/${f}/sizes.json`] ?? {};
   const me = sizes[`${n}-se`];
-  if (!me) return { scale, sheetH: null };
+  // `wide` : héros volontairement hors gabarit (échelle propre), dispensé du plafond de largeur du plateau.
+  const wide = (HERO_SCALE[`${f}/${n}`] ?? 1) > 1;
+  if (!me) return { scale, sheetH: null, wide };
   const sheetH = Math.max(...Object.values(sizes).filter((s) => s.sheet === me.sheet).map((s) => s.h));
-  return { scale, sheetH };
+  return { scale, sheetH, wide };
 }
 
 // Poses d'animation (docs/prompts-personnages.md § 6, découpées et calées par scripts/pose-sheet.py) :
@@ -227,6 +230,21 @@ const FACTION_URLS = Object.fromEntries(
 /** Décor de la faction du héros (ou de { faction }), ou undefined. */
 export const factionBgUrl = (hero) => FACTION_URLS[slug(hero.faction)];
 
+// Fonds de cadre de faction (docs/prompts-cadres.md) : src/assets/ui/cadres/<faction>.<ext>.
+const FRAME_FILES = import.meta.glob('../assets/ui/cadres/*.{webp,jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' });
+const FRAME_URLS = Object.fromEntries(
+  Object.entries(FRAME_FILES).map(([path, url]) => [path.replace('../assets/ui/cadres/', '').replace(/\.\w+$/, ''), url]),
+);
+/** Fond de cadre de la faction du héros : sa matière peinte si elle existe, sinon le décor de la faction. */
+export const factionFrameUrl = (hero) => FRAME_URLS[slug(hero.faction)] ?? factionBgUrl(hero);
+/** La faction a-t-elle son propre fond de cadre (une plaque déjà sombre au centre), ou le repli sur son décor ? */
+export const hasFactionFrame = (hero) => !!FRAME_URLS[slug(hero.faction)];
+
+// Logo du jeu (docs/prompts-logo.md) : src/assets/ui/logo.<ext>, facultatif.
+const LOGO_FILES = import.meta.glob('../assets/ui/logo.{png,webp}', { eager: true, query: '?url', import: 'default' });
+/** Image du logo, ou undefined tant qu'elle n'est pas générée (la page d'accueil compose alors le titre). */
+export const logoUrl = Object.values(LOGO_FILES)[0];
+
 // Emblèmes de faction (docs/prompts-emblemes.md) : src/assets/factions/emblems/<faction>.png.
 const EMBLEM_FILES = import.meta.glob('../assets/factions/emblems/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
 const EMBLEM_URLS = Object.fromEntries(
@@ -235,13 +253,46 @@ const EMBLEM_URLS = Object.fromEntries(
 /** Emblème de la faction (clé de HerosData, ex. « dévian »), ou undefined. */
 export const factionEmblemUrl = (faction) => EMBLEM_URLS[slug(faction)];
 
-/** Hauteur du héros relativement au plus grand de sa planche (1 si inconnue) : garde les proportions hors du plateau. */
+/**
+ * Hauteur du héros relativement au plus imposant de sa faction (1 si inconnue) : garde hors du plateau les proportions
+ * du plateau, échelle propre au héros comprise (HERO_SCALE).
+ */
 export function heroSheetRatio(hero) {
-  const sizes = SIZE_FILES[`../assets/heroes/${slug(hero.faction)}/sizes.json`] ?? {};
-  const me = sizes[`${slug(hero.nom)}-se`];
-  if (!me) return 1;
-  const max = Math.max(...Object.values(sizes).filter((s) => s.sheet === me.sheet).map((s) => s.h));
-  return me.h / max;
+  const f = slug(hero.faction);
+  const sizes = SIZE_FILES[`../assets/heroes/${f}/sizes.json`] ?? {};
+  if (!sizes[`${slug(hero.nom)}-se`]) return 1;
+  const sheetMax = (sheet) => Math.max(...Object.values(sizes).filter((s) => s.sheet === sheet).map((s) => s.h));
+  const tall = (key) => (sizes[key].h / sheetMax(sizes[key].sheet)) * (HERO_SCALE[`${f}/${key.replace(/-se$/, '')}`] ?? 1);
+  return tall(`${slug(hero.nom)}-se`) / Math.max(...Object.keys(sizes).map(tall));
+}
+
+/**
+ * Où se trouve le visage dans l'image `-se` des héros dont la tête n'est pas en haut au centre (machine, monstre,
+ * silhouette penchée) : x, y en % de l'image, zoom = largeur de l'image en largeurs de cadre.
+ * Sans entrée, le portrait garde le cadrage par défaut (haut du corps, centré).
+ */
+const FACE_FOCUS = {
+  'gnome/brumin': { x: 59, y: 40, zoom: 2.6 },
+  'gnome/groum': { x: 58, y: 27, zoom: 1.7 },
+  'nalga/kraama': { x: 72, y: 21, zoom: 1.7 },
+  'nalga/vanatu': { x: 80, y: 40, zoom: 2.1 },
+  'kawap/krimah': { x: 64, y: 11, zoom: 2 },
+  'kawap/sei': { x: 60, y: 14, zoom: 2.3 },
+  'devian/ulf': { x: 68, y: 17, zoom: 2.4 }, 'devian/stig': { x: 38, y: 19, zoom: 2.8 },
+  'drakko/kalha': { x: 55, y: 35, zoom: 2.4 }, 'drakko/flink': { x: 73, y: 39, zoom: 2.6 },
+  'elfe/wyrn': { x: 66, y: 32, zoom: 2.2 }, 'elfe/elowen': { x: 62, y: 26, zoom: 2.4 },
+  'scribs/blac': { x: 68, y: 40, zoom: 2.4 },
+  'scribs/oka': { x: 70, y: 16, zoom: 2.6 },
+  'nain/frym': { x: 47, y: 38, zoom: 2.6 },
+  'nain/merlo': { x: 52, y: 26, zoom: 2.4 },
+  'necro/philipp': { x: 52, y: 11, zoom: 2 },
+  'necro/oktav': { x: 31, y: 43, zoom: 2.6 },
+};
+/** Props à poser sur l'<img> d'un portrait recadré (classe `face-focus` et variables CSS), ou {} pour le cadrage par défaut. */
+export function faceFocus(hero, className = '') {
+  const f = FACE_FOCUS[`${slug(hero.faction)}/${slug(hero.nom)}`];
+  if (!f) return { className };
+  return { className: `${className} face-focus`.trim(), style: { '--fx': `${f.x}%`, '--fy': `${f.y}%`, '--fz': f.zoom } };
 }
 
 /** Image de face du héros pour l'interface (cartes, fiche), ou undefined. */
@@ -448,7 +499,7 @@ export function dirFrom(dx, dy) {
 }
 
 /**
- * Un héros immobile regarde l'ennemi vivant le plus proche. Un ennemi invisible (Camouflage, Tapi dans l'ombre)
+ * Un héros immobile regarde l'ennemi vivant le plus proche. Un ennemi invisible (Tapi dans l'ombre)
  * passe inaperçu : personne ne se tourne vers lui, même s'il vient se placer tout près.
  */
 export function idleDir(hero, heroes) {

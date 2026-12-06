@@ -23,9 +23,9 @@ import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor }
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
-  movePath, extendMoveTrail, moveBudget, meleeTargets, rangedTargets, healTargets, placementCells, activatable, teamHeroes,
+  movePath, extendMoveTrail, moveBudget, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells,
-  moveTargetCells, castsMagic, teleports,
+  moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -33,7 +33,7 @@ import './rpg.css';
 import GameIcon from './GameIcon';
 import MusicControl from './MusicControl';
 import { playMusic } from '../ui/music';
-import { preloadSfx, scheduleSfx } from '../ui/sfx';
+import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
 
 const TURN_SECONDS = 60;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
@@ -76,10 +76,19 @@ function skillDice(hero, def) {
 
 /** Barre de sorts : actions de base, puis compétences de la carte. */
 function buildSlots(game, hero, options, mode) {
+  // Posture du tour (Tranchoir courroucé) : elle change le coût ou les dés du corps à corps.
+  const stance = options.stance;
+  // Aveuglé : allonge de 1 case, et un 1D6 à réussir avant de frapper.
+  const blind = hero.conditions.some((c) => c.nom === 'Aveuglement');
+  const reach = blind ? 1 : hero.stats.CAC;
   const slots = [
     {
-      id: 'melee', icon: '⚔️', name: 'Corps à corps', cost: '1 PE', dice: hero.stats.ATT || null,
-      desc: `Attaque de base sur un ennemi à portée d'allonge (${hero.stats.CAC} case${hero.stats.CAC > 1 ? 's' : ''}). Engage le combat au CàC.`,
+      id: 'melee', icon: '⚔️', name: 'Corps à corps', cost: options.meleeCost === 0 ? 'Gratuit' : `${options.meleeCost} PE`,
+      dice: (stance?.dice ?? hero.stats.ATT + (stance?.extraDice ?? 0)) || null,
+      desc: `Attaque de base sur un ennemi à portée d'allonge (${reach} case${reach > 1 ? 's' : ''}). Engage le combat au CàC.`,
+      note: [stance && `${stance.nom} : ${stance.detail}`,
+        blind && `Aveuglé : allonge de 1 case, et 1D6 avant de frapper. Sur ${BLIND_NEED}+ il attaque, sinon son attaque est perdue (sans PE dépensé).`]
+        .filter(Boolean).join(' ') || undefined,
       enabled: options.melee, selected: mode?.kind === 'melee',
       reason: options.melee ? null
         : hero.ran ? `${hero.nom} a couru : plus d'attaque ce tour.`
@@ -95,7 +104,7 @@ function buildSlots(game, hero, options, mode) {
       hidden: teleports(hero),
     },
     {
-      id: 'disengage', icon: '↩️', name: 'Désengagement', cost: '1 PE',
+      id: 'disengage', icon: '↩️', name: 'Désengagement', cost: options.disengageCost === 0 ? 'Gratuit' : '1 PE',
       desc: 'Sortir d\'un combat au CàC pour pouvoir marcher ensuite.',
       enabled: options.disengage,
       hidden: teleports(hero),
@@ -105,14 +114,15 @@ function buildSlots(game, hero, options, mode) {
   if (hero.heal) {
     slots.push({
       id: 'heal', icon: '🌿', name: 'Soin', cost: 'Gratuit', dice: hero.heal.dice,
-      desc: `${hero.heal.dice} dés : chaque **${hero.heal.threshold}+** rend **+1 PV**, chaque **6** rend **+2 PV**. Une fois par tour **pour toute l'équipe**.`,
+      desc: `${hero.heal.dice} dés : chaque **${hero.heal.threshold}+** rend **+1 PV**, chaque **6** rend **+2 PV**. Une fois par tour **pour toute l'équipe**. Les héros ne gênent pas la vue, seul le décor la coupe.`,
       enabled: options.heal, selected: mode?.kind === 'heal', category: 'support', iconUrl: actionIconUrl('heal'),
     });
   }
   const awakenable = awakenOptions(hero);
   hero.competences.forEach((c, i) => {
     const def = skillDef(hero, i);
-    const passive = def.passive && !def.activePassive;
+    // Une posture (Tranchoir courroucé) se range avec les passifs : elle se choisit au début de l'activation.
+    const passive = (def.passive && !def.activePassive) || !!def.stance;
     const blocker = passive || def.manual ? null : skillBlocker(game, hero, i);
     slots.push({
       id: `skill-${i}`, index: i, def,
@@ -121,6 +131,9 @@ function buildSlots(game, hero, options, mode) {
       cost: passive ? 'Passif' : def.activePassive ? 'Passif · actif' : c.pe,
       desc: c.description,
       note: def.note,
+      // Pied de l'infobulle d'une posture : l'effet choisi pour ce tour.
+      foot: !def.stance ? undefined
+        : stance?.index === i ? `Ce tour : ${stance.label}. ${stance.detail}` : 'Se choisit au début de l\'activation.',
       enabled: !passive && !def.manual && !blocker,
       reason: blocker,
       passive: passive && !def.manual, manual: def.manual,
@@ -131,6 +144,8 @@ function buildSlots(game, hero, options, mode) {
       used: passive ? hero.passiveUsed.includes(def.passive)
         : def.activePassive ? hero.passiveUsed.includes(def.comp.nom)
           : hero.skillsUsed.includes(i),
+      // Épuisée : une autre compétence du même groupe d'exclusion a servi pendant cette activation (assauts de Slam).
+      exhausted: !passive && !!skillExhaustedBy(hero, i),
       selected: mode?.kind === 'skill' && mode.index === i,
     });
   });
@@ -287,7 +302,7 @@ function visualsFrom(next, t0) {
         break;
       case 'text': {
         const at = float(ev.heroId, ev.text, '#e5e7eb');
-        // Disparition (Camouflage) : son seul, sans celui des bonus qui l'accompagnent.
+        // Disparition (Tapi dans l'ombre) : son seul, sans celui des bonus qui l'accompagnent.
         if (at != null && TEXT_SFX[ev.text]) { sounds.push({ name: TEXT_SFX[ev.text], at }); buffSound = false; }
         break;
       }
@@ -433,7 +448,7 @@ const XP_AFTER_HIT_MS = 650;
  */
 function diceDock(game, view) {
   const ev = game.lastEvent;
-  if (ev?.type !== 'attack' || !view) return 'top';
+  if (!['attack', 'blind'].includes(ev?.type) || !view) return 'top';
   const tops = [ev.heroId, ev.targetId].map((id) => getHero(game, id)).filter((h) => h?.placed)
     .map((h) => view.oy + ((h.x + h.y) * view.tw) / 4 - view.tw * 1.3); // haut du héros : image et barres de vie
   return tops.length && Math.min(...tops) < DICE_TOP_BAND ? 'bottom' : 'top';
@@ -574,6 +589,15 @@ export default function Arena({ teamA, teamB, onExit }) {
     const traps = game.traps.map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects }));
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
     if (game.phase !== 'BATTLE' || !active) return { traps };
+    // Fuite en cours (Poudre d'escampette) : la grille autour du héros, et dedans les cases libres où il peut se poser.
+    if (active.escape) {
+      const cells = escapeCells(game, active);
+      return {
+        traps, tone: rgbOf(GROUND_COLOR.move),
+        range: escapeArea(game, active, active.escape.max).filter((c) => !isObstacle(game.map, c.x, c.y)).map((c) => ({ ...c, los: false })),
+        cellTargets: cells, path: hover && cells.some((c) => sameCell(c, hover)) ? [hover] : [],
+      };
+    }
     const hoveredTarget = hovered && hovered.team !== active.team ? hovered : null;
     if (mode?.kind === 'heal') {
       return { traps, tone: rgbOf(GROUND_COLOR.support), range: actionRangeCells(game, 'heal'), heal: new Set(healTargets(game).map((h) => h.id)) };
@@ -587,6 +611,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         // Portée d'une attaque en rouge, d'une attaque magique en violet.
         tone: rgbOf(mode.kind === 'ranged' && castsMagic(active) ? GROUND_COLOR.magic : GROUND_COLOR.attack),
         targets: new Set(list.map((h) => h.id)),
+        cellTargets: duneTargets(game).filter((d) => d.kind === mode.kind),
         los: mode.kind === 'ranged' && inList ? { from: active, to: hoveredTarget } : null,
       };
     }
@@ -637,6 +662,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       traps,
       rings: reach?.rings ?? [], ringTargets: reach?.targets, ringFrom: path.length ? from : null,
       move: new Set(move.keys()), path,
+      // Dunes de Séí à portée d'attaque : cases cliquables, en rouge.
+      ...(duneTargets(game).length ? { cellTargets: duneTargets(game), tone: rgbOf(GROUND_COLOR.attack) } : {}),
       targets: new Set([...melee, ...ranged].map((h) => h.id)),
       los: rangedOnly ? { from: active, to: hoveredTarget } : null,
     };
@@ -673,6 +700,13 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (game.phase !== 'BATTLE') return;
     const h = heroAt(game, x, y);
 
+    // Fuite en cours : le clic choisit la case d'arrivée, rien d'autre.
+    if (active?.escape) {
+      // Le bouton de la compétence a quitté la barre sous la souris : son aperçu ne doit pas revenir après la fuite.
+      if (escapeCells(game, active).some((c) => sameCell(c, cell))) { setPreviewSlot(null); dispatch({ type: 'ESCAPE_TO', x, y }); }
+      else setError(`Choisissez une case libre en surbrillance, à ${active.escape.range} case(s) ou moins.`);
+      return;
+    }
     if (skill) {
       if (mode.targetId) {
         if (moveTargetOptions.some((c) => sameCell(c, cell))) castSkill({ targetId: mode.targetId, cell2: cell });
@@ -716,12 +750,39 @@ export default function Arena({ teamA, teamB, onExit }) {
       setError(h.invisible ? `${h.nom} est invisible.` : active.attacked ? `${active.nom} a déjà attaqué.` : 'Cible hors de portée ou hors de vue.');
       return;
     }
+    // Dune de Séí à portée d'attaque : le clic l'attaque (elle n'a qu'1 PV).
+    if (active && (!mode || mode.kind === 'melee' || mode.kind === 'ranged') && duneTargets(game).some((d) => sameCell(d, cell))) {
+      dispatch({ type: 'ATTACK_DUNE', x, y });
+      return;
+    }
     if (mode) { setMode(null); return; }
     if (active && highlights.move?.has(`${x},${y}`)) dispatch({ type: 'MOVE', x, y, path: movePath(game, x, y, trailCells) });
   };
 
   const slots = active && options ? buildSlots(game, active, options, mode) : [];
+  // Posture à choisir (Tranchoir courroucé d'Aata) : tant que ce n'est pas fait, la barre ne montre que ce choix.
+  const stanceIndex = active && options?.stancePending ? stanceSkill(active) : -1;
+  const stanceChoice = stanceIndex >= 0 ? {
+    slot: slots.find((sl) => sl.index === stanceIndex),
+    variants: skillDef(active, stanceIndex).variants,
+    onPick: (variant) => dispatch({ type: 'CHOOSE_STANCE', variant }),
+  // Dédoublement de Wyrn : son joueur dit lequel des deux est le vrai, avant toute autre action. Rien ne le montre ensuite.
+  } : !active?.doubleChoice ? null : {
+    slot: slots.find((sl) => sl.name === 'Dédoublement') ?? slots[0],
+    hint: 'Lequel des deux est le vrai ? L\'adversaire détourne les yeux.',
+    variants: [
+      { label: 'Le vrai reste à sa place', detail: 'Le double est sur la nouvelle case' },
+      { label: 'Le vrai prend la nouvelle case', detail: 'Le double reste à l\'ancienne' },
+    ],
+    onPick: (variant) => dispatch({ type: 'CHOOSE_REAL', swap: variant === 1 }),
+  };
+  // Fuite en cours (Poudre d'escampette de Marama) : la barre montre le dé et attend la case d'arrivée.
+  const escapeChoice = !active?.escape ? null : {
+    slot: slots.find((sl) => sl.index === active.escape.index),
+    range: active.escape.range, max: active.escape.max, nom: active.nom, disengaged: active.escape.disengaged,
+  };
   const onSlot = (s, { confirmed = false } = {}) => {
+    if (stanceChoice || escapeChoice) return;
     // Compétence éveillable : la barre demande deux clics (armer, confirmer) ; au clavier, on ouvre la fiche du héros.
     if (s.awaken) {
       if (confirmed) dispatch({ type: 'AWAKEN', heroId: active.id, index: s.index });
@@ -794,6 +855,13 @@ export default function Arena({ teamA, teamB, onExit }) {
     </div>
   ) : null;
 
+  /** Le joueur termine son activation (bouton ou Espace) : un souffle le confirme. Pas au chrono écoulé. */
+  const endActivation = () => {
+    // Posture à choisir ou fuite à terminer d'abord : Espace ne fait pas passer le tour par mégarde.
+    if (stanceChoice || escapeChoice) return;
+    playSfx('fin-activation'); dispatch({ type: 'END_ACTIVATION' });
+  };
+
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
@@ -804,9 +872,12 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (e.key === 'r' || e.key === 'R') turnBoard();
       if (e.code === 'Space' && game.phase === 'BATTLE' && active) {
         e.preventDefault();
-        dispatch({ type: 'END_ACTIVATION' });
+        endActivation();
       }
       const n = Number(e.key);
+      // Posture à choisir : les touches 1, 2, 3 prennent l'option correspondante.
+      if (stanceChoice) { if (n >= 1 && n <= stanceChoice.variants.length) stanceChoice.onPick(n - 1); return; }
+      if (escapeChoice) return;
       // Touches 1 à 9 : les actions de la barre, dans l'ordre affiché (les passifs n'ont pas de touche).
       const keyed = slots.filter((sl) => !sl.passive);
       if (n >= 1 && n <= 9 && keyed[n - 1]) onSlot(keyed[n - 1]);
@@ -820,9 +891,12 @@ export default function Arena({ teamA, teamB, onExit }) {
   const previewKind = attackKindOn(hovered);
   const preview = previewKind ? attackPreview(game, hovered.id, previewKind) : null;
 
+  // Panneau de pose des Sprits ouvert : il tient lieu d'indication.
+  const spritsOpen = !!skill?.sprits && game.phase === 'BATTLE';
   const hint = (() => {
     if (game.phase === 'PLACEMENT') return toPlace && `${TEAM_LABEL[game.currentPlayer]} place ${toPlace.nom}`;
     if (game.phase !== 'BATTLE' || !active) return null;
+    if (active.escape) return `${active.competences[active.escape.index].nom} : cliquez la case libre où ${active.nom} se téléporte (${active.escape.range} case(s) ou moins)`;
     if (skill) {
       const label = skill.comp.nom;
       if (mode.targetId) return `${label} : choisissez la case d'arrivée de ${getHero(game, mode.targetId).nom} · Échap`;
@@ -899,24 +973,26 @@ export default function Arena({ teamA, teamB, onExit }) {
       <AttackPreview preview={preview} target={hovered} />
 
       <DicePanel game={game} dock={diceDock(game, boardView)} />
-      {skill?.sprits && game.phase === 'BATTLE' ? (
+      {spritsOpen ? (
         <SpritPanel name={skill.comp.nom} cost={skill.comp.pe} iconUrl={skillIconUrl(active, mode.index)}
           total={skill.sprits} placed={mode.sprits ?? []} kind={mode.spritKind ?? 'feu'} onKind={setSpritKind}
           onRemove={(sp) => setMode((m) => ({ ...m, sprits: (m.sprits ?? []).filter((p) => !sameCell(p, sp)) }))}
           onCancel={() => setMode(null)} />
-      ) : hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
-        <div className="hud-hint range-legend">
-          <span>{highlights.ringFrom ? 'Portées depuis cette case' : 'Portées'} :</span>
-          {highlights.rings.map((r) => (
-            <span key={r.radius} className="rl-item" style={{ '--rl': r.color }}>
-              <i aria-hidden />{r.labels.join(' · ')} <b>{r.radius}</b>
-            </span>
-          ))}
-        </div>
-      )}
+      ) : null}
       {error && <div className="hud-toast">{error}</div>}
 
       <div className="hud-bottom">
+        {/* Indication du moment (ou légende des portées) : posée juste au-dessus de la barre, quelle que soit sa hauteur. */}
+        {spritsOpen ? null : hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
+          <div className="hud-hint range-legend">
+            <span>{highlights.ringFrom ? 'Portées depuis cette case' : 'Portées'} :</span>
+            {highlights.rings.map((r) => (
+              <span key={r.radius} className="rl-item" style={{ '--rl': r.color }}>
+                <i aria-hidden />{r.labels.join(' · ')} <b>{r.radius}</b>
+              </span>
+            ))}
+          </div>
+        )}
         {variantPick !== null && active && (
           <VariantPicker def={skillDef(active, variantPick)}
             onPick={(v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); }}
@@ -924,7 +1000,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         )}
         <ActionBar
           game={game} hero={game.phase === 'BATTLE' ? active : null} options={options} slots={slots}
-          onSlot={onSlot} onEnd={() => dispatch({ type: 'END_ACTIVATION' })} timer={timer}
+          onSlot={onSlot} onEnd={endActivation} timer={timer} stance={stanceChoice} escape={escapeChoice}
           onPreview={(s) => setPreviewSlot(s && active ? { ...s, heroId: active.id } : null)}
           placement={game.phase === 'PLACEMENT' ? {
             heroes: teamHeroes(game, game.currentPlayer), selectedId: toPlace?.id, onSelect: setPlacingId,

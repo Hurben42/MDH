@@ -132,6 +132,82 @@
       ]
     },
     {
+      "nom": "Blac",
+      "faction": "scribs",
+      "role": "Mage",
+      "stats": {
+        "PV": 10,
+        "ARMURE": 0,
+        "DEF": 2,
+        "MOUV": 4,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 6,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Rature",
+          "pe": "Passif",
+          "description": "**Une fois par tour de jeu**, Blac fait **relancer le jet** d'un ennemi qui l'affronte : son **jet d'attaque** quand il vise Blac, ou son **jet de défense** quand Blac l'attaque. Tous les dés sont relancés, le second résultat est gardé."
+        },
+        {
+          "nom": "Biffure",
+          "pe": "2 PE",
+          "description": "Blac raye un ennemi à portée de **DIST** : **-2D DEF** jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Papyrus volants",
+          "pe": "3 PE",
+          "description": "Une nuée de papyrus tranchants s'abat sur une zone de **3 × 3 cases** à portée de **DIST** : **-1 PV** et **-2 MOUV** à chaque ennemi."
+        },
+        {
+          "nom": "Point final",
+          "pe": "4 PE",
+          "description": "Blac met un point final à un ennemi à portée de **DIST** : **-4 PV** et condition **épuisement**."
+        }
+      ]
+    },
+    {
+      "nom": "Oka",
+      "faction": "scribs",
+      "role": "Assassin",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 7,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Plumage de l'oracle",
+          "pe": "Passif",
+          "description": "Quand on **tire** sur Oka (tir ou attaque magique à distance), les **critiques adverses sont annulés** et il **ignore les états** que l'attaque lui infligerait."
+        },
+        {
+          "nom": "Coupe-papier",
+          "pe": "2 PE",
+          "description": "Oka attaque au corps à corps en **ignorant l'armure**."
+        },
+        {
+          "nom": "Vol silencieux",
+          "pe": "3 PE",
+          "description": "Oka se pose sur une case libre à **5 cases** ou moins, par-dessus les obstacles et les héros, en **ignorant l'engagement**."
+        },
+        {
+          "nom": "Verdict gravé",
+          "pe": "4 PE",
+          "description": "Oka attaque au corps à corps avec **+2D ATT** ; ses dés font un **critique sur 5+**."
+        }
+      ]
+    },
+    {
       "nom": "Aata",
       "faction": "nalga",
       "role": "Tank",
@@ -170,7 +246,7 @@
         {
           "nom": "Tranchoir courroucé",
           "pe": "Passif",
-          "description": "Au CàC : 1) **3D ATT gratuit**, 2) **-2 MOUV** et **-1PV**, ou 3) **+2D ATT**."
+          "description": "Au CàC : 1) **Attaque gratuite** à 3D ATT, 2) **-2 MOUV** et **-1PV**, ou 3) **Attaque à 5D ATT** pour 2 PE."
         }
       ]
     },
@@ -241,7 +317,7 @@
         {
           "nom": "Poudre d'escampette",
           "pe": "2 PE",
-          "description": "Vous prenez la fuite (distance **1D3**, orientation **1D4**)."
+          "description": "Vous quittez le corps à corps et prenez la fuite : **1D3** cases, sur la case libre de votre choix."
         },
         {
           "nom": "Griffes acérées",
@@ -252,6 +328,93 @@
           "nom": "Sombre vengence",
           "pe": "Passif",
           "description": "Action déclenchée chaque fois qu'un ennemi vous blesse."
+        }
+      ]
+    },
+    {
+      "nom": "Kraama",
+      "faction": "nalga",
+      "role": "Assassin",
+      "stats": {
+        "PV": 10,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Regain victorieux",
+          "pe": "Passif",
+          "description": "Lorsque vous réalisez un coup critique, vous régénérez **+1 PV**."
+        },
+        {
+          "nom": "Pas de l'ombre",
+          "pe": "2 PE",
+          "description": "Vous vous téléportez sur une case libre à **3 cases** au plus, même engagé au corps à corps."
+        },
+        {
+          "nom": "Bombe d'encre",
+          "pe": "2 PE",
+          "description": "Petite bombe lancée à **2 cases** au plus : **-1 PV** et la condition **aveuglement**."
+        },
+        {
+          "nom": "Lacération",
+          "pe": "3 PE",
+          "description": "Au CàC : **-2 PV** et la condition **saignement**."
+        },
+        {
+          "nom": "Danse des abysses",
+          "pe": "5 PE",
+          "description": "Zone de **4 × 4 cases** : vous vous téléportez sur chaque ennemi de la zone et le frappez, l'un après l'autre (**-2 PV** chacun), puis revenez à votre point de départ."
+        }
+      ]
+    },
+    {
+      "nom": "Vanatü",
+      "faction": "nalga",
+      "role": "Tank",
+      "stats": {
+        "PV": 25,
+        "ARMURE": 0,
+        "DEF": 2,
+        "MOUV": 2,
+        "ATT": 4,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Carapace de récif",
+          "pe": "Passif",
+          "description": "Chaque fois qu'un tir vous vise, lancez **1D6** : sur **5+**, vous l'ignorez."
+        },
+        {
+          "nom": "Force des marées",
+          "pe": "Passif",
+          "description": "Chaque fois que vous devriez subir une condition, lancez **1D6** : sur **4+**, vous l'ignorez."
+        },
+        {
+          "nom": "Lame de fond",
+          "pe": "2 PE",
+          "description": "Vague à **2 cases** autour de vous : **-1 PV** à chaque ennemi, repoussé d'**1 case**."
+        },
+        {
+          "nom": "Pluie battante",
+          "pe": "3 PE",
+          "description": "Pluie à **2 cases** autour de vous : **-1 PV** et **-2 MOUV** à chaque ennemi."
+        },
+        {
+          "nom": "Donnant donnant",
+          "pe": "4 PE",
+          "rang": 2,
+          "description": "Vous frappez le sol, à **2 cases** autour de vous : **-2 PV** à chaque ennemi. Chaque allié dans la zone récupère autant de PV que vous avez infligé de dégâts."
         }
       ]
     },
@@ -287,9 +450,9 @@
           "description": "Cible un ennemi à distance : condition **épuisement**."
         },
         {
-          "nom": "Camouflage",
+          "nom": "Oracle de l'Ours",
           "pe": "3 PE",
-          "description": "Déplacement sous camouflage : **+2 MOUV**, **+1 DMG** sur un dé réussi et devient **invisible**."
+          "description": "Déplacement sous camouflage : **+2 MOUV** et **+1 DMG** sur un dé réussi."
         },
         {
           "nom": "Salve ravageuse",
@@ -351,7 +514,7 @@
         "ARMURE": 4,
         "DEF": 2,
         "MOUV": 4,
-        "ATT": 4,
+        "ATT": 6,
         "CAC": 2,
         "DIST": 0,
         "SORT": 0,
@@ -377,6 +540,87 @@
           "nom": "Frisson",
           "pe": "3 PE",
           "description": "Amélioration de **+1D ATT** pour tous les alliés à portée."
+        }
+      ]
+    },
+    {
+      "nom": "Frym",
+      "faction": "nain",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 6,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 6,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Cœur de braise",
+          "pe": "Passif",
+          "description": "Frym **ignore la condition immobilisation**."
+        },
+        {
+          "nom": "Sang bouillant",
+          "pe": "Passif",
+          "description": "À **7 PV ou moins**, Frym attaque au corps à corps avec **+2D ATT**."
+        },
+        {
+          "nom": "Hache embrasée",
+          "pe": "2 PE",
+          "description": "La prochaine attaque de Frym inflige **+1 DMG** et la condition **brûlure**."
+        },
+        {
+          "nom": "Cornes du balrog",
+          "pe": "3 PE",
+          "description": "Frym charge un ennemi à **4 cases** ou moins et l'attaque au corps à corps avec **+1D ATT**. Si l'attaque blesse la cible, elle est **repoussée de 2 cases**."
+        },
+        {
+          "nom": "Souffle du balrog",
+          "pe": "4 PE",
+          "description": "Les cornes crachent le feu sur une **ligne de 4 cases** : **-3 PV** et condition **brûlure** à chaque ennemi."
+        }
+      ]
+    },
+    {
+      "nom": "Merlo",
+      "faction": "nain",
+      "role": "Assassin",
+      "stats": {
+        "PV": 17,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Vendange",
+          "pe": "Passif",
+          "description": "Merlo recueille le sang pour en faire du vin : **une fois par tour de jeu**, quand son crochet fait saigner un ennemi, son équipe **gagne 1 PE**."
+        },
+        {
+          "nom": "Tournée générale",
+          "pe": "2 PE",
+          "description": "Merlo sert son vin : les alliés à **1 case** autour de lui gagnent **+1D ATT** jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Vin renversé",
+          "pe": "3 PE",
+          "description": "Merlo verse son tonneau sur une **ligne de 3 cases** : l'équipe adverse **perd 1 PE** par ennemi touché."
+        },
+        {
+          "nom": "Grand cru",
+          "pe": "4 PE",
+          "description": "Sur un ennemi **qui saigne**, à son contact : **-3 PV**, et Merlo **récupère 3 PV**."
         }
       ]
     },
@@ -491,6 +735,73 @@
           "nom": "Court-jus",
           "pe": "3 PE",
           "description": "Charge gratuite à max 5 pouces : inflige **-1 PV** et la condition **épuisement**. Ajoute **+1D ATT**."
+        }
+      ]
+    },
+    {
+      "nom": "Krimah",
+      "faction": "kawap",
+      "role": "Tank",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 3,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Bouclier vivant",
+          "pe": "Passif",
+          "description": "Chaque fois qu'un allié dans la zone de **3 × 3** autour de vous est visé par une attaque (CàC, tir ou sort), lancez **1D6** : sur **5+**, vous l'absorbez et elle est annulée. Ne bloque pas les conditions."
+        },
+        {
+          "nom": "Brise-armure",
+          "pe": "3 PE",
+          "rang": 1,
+          "description": "Vous retirez **toute l'armure** d'un ennemi à **1 case** autour de vous."
+        }
+      ]
+    },
+    {
+      "nom": "Séí",
+      "faction": "kawap",
+      "role": "Soutien",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 5,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 4,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Corps de sable",
+          "pe": "Passif",
+          "description": "Vous vous déplacez en vous **téléportant** : ni les obstacles ni les héros ne vous gênent."
+        },
+        {
+          "nom": "Dune",
+          "pe": "2 PE",
+          "description": "Vous dressez une dune sur une case libre à **3 cases** au plus. La case devient **bloquante** mais ne coupe pas la vue. La dune a **1 PV** : une attaque qui la touche la détruit, sinon elle reste toute la partie."
+        },
+        {
+          "nom": "Tempête de sable",
+          "pe": "3 PE",
+          "description": "Tempête à **2 cases** autour de vous : condition **aveuglement** à chaque ennemi."
+        },
+        {
+          "nom": "Ensevelissement",
+          "pe": "4 PE",
+          "description": "Vous abattez vos deux poings sur un ennemi à votre allonge : **-3 PV** et la condition **immobilisation**."
         }
       ]
     },
@@ -611,6 +922,89 @@
           "nom": "Droit dans les yeux",
           "pe": "1 PE",
           "description": "Cible immobilisée par le regard : condition **immobilisation**."
+        }
+      ]
+    },
+    {
+      "nom": "Brumin",
+      "faction": "gnome",
+      "role": "Archer",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 10,
+        "DEF": 2,
+        "MOUV": 2,
+        "ATT": 3,
+        "TIR": 6,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Inébranlable",
+          "pe": "Passif",
+          "description": "Ignore tout effet ennemi qui le repousse, l'attire ou le déplace."
+        },
+        {
+          "nom": "Salve rotative",
+          "pe": "4 PE",
+          "description": "Ligne de 4 cases : inflige **-2 PV** à chaque ennemi touché."
+        },
+        {
+          "nom": "Poing mécanique",
+          "pe": "2 PE",
+          "description": "Cible au CàC : inflige **-1 PV** et la repousse de 2 cases."
+        },
+        {
+          "nom": "Ancrage",
+          "pe": "2 PE",
+          "description": "S'ancre au sol : **+2D DEF** jusqu'à la fin du tour et la condition **immobilisation**."
+        }
+      ]
+    },
+    {
+      "nom": "Groum",
+      "faction": "gnome",
+      "role": "Soutien",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 6,
+        "ATT": 1,
+        "TIR": 4,
+        "CAC": 1,
+        "DIST": 4,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Flaque gluante",
+          "pe": "3 PE",
+          "description": "Zone de 2 × 2 cases à 4 cases au plus : condition **immobilisation**, et **empoisonnement** sur 4+ (1D6)."
+        },
+        {
+          "nom": "Drain mécanique",
+          "pe": "2 PE",
+          "description": "Ligne de 4 cases : restaure **+1 PV** à chaque allié."
+        },
+        {
+          "nom": "Immunisé",
+          "pe": "Passif",
+          "description": "Ignore la condition **empoisonnement**."
+        },
+        {
+          "nom": "Bottes à ressort",
+          "pe": "1 PE",
+          "description": "Augmente la capacité de mouvement de **+2 MOUV** et quitte le corps à corps sans se désengager."
+        },
+        {
+          "nom": "Surpression",
+          "pe": "3 PE",
+          "description": "Ligne de 4 cases : inflige **-1 PV** et la condition **empoisonnement** à chaque ennemi."
         }
       ]
     },
@@ -741,6 +1135,89 @@
           "nom": "Tir multiple",
           "pe": "4 PE",
           "description": "Rayon 3 pouces : inflige **-2 PV**. Mouvement de retrait gratuit de **2 pouces**."
+        }
+      ]
+    },
+    {
+      "nom": "Wyrn",
+      "faction": "elfe",
+      "role": "Assassin",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 3,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Force du double",
+          "pe": "Passif",
+          "description": "Tant que son **double** est en jeu, Wyrn **double ses dés d'ATT** au corps à corps."
+        },
+        {
+          "nom": "Dédoublement",
+          "pe": "2 PE",
+          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Un ennemi qui attaque le double ne fait **aucun dégât** : le double **disparaît**. Un seul double à la fois."
+        },
+        {
+          "nom": "Volte-face",
+          "pe": "2 PE",
+          "rang": 2,
+          "description": "Wyrn et son double **échangent leurs places**, en **ignorant l'engagement**."
+        },
+        {
+          "nom": "Spores trompeuses",
+          "pe": "3 PE",
+          "description": "Le double **éclate** : **-2 PV** et condition **aveuglement** à chaque ennemi à **1 case** du double. Le double disparaît."
+        },
+        {
+          "nom": "Essaim de papillons",
+          "pe": "4 PE",
+          "description": "Chaque ennemi **au contact de Wyrn ou de son double** subit une **attaque au corps à corps** de Wyrn."
+        }
+      ]
+    },
+    {
+      "nom": "Elowen",
+      "faction": "elfe",
+      "role": "Chasseur",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 6,
+        "ATT": 3,
+        "TIR": 4,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Garde du loup",
+          "pe": "Passif",
+          "description": "**Une fois par tour de jeu**, un ennemi qui **termine son déplacement au contact** d'Elowen est mordu par son loup : attaque à **2D ATT**."
+        },
+        {
+          "nom": "Appel de la meute",
+          "pe": "2 PE",
+          "description": "Un allié à portée de **DIST** gagne **+1D ATT** jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Œil du chasseur",
+          "pe": "3 PE",
+          "description": "Un allié à portée de **DIST**, ou Elowen elle-même, fait un **critique sur 5+** quand il **attaque** ou quand il **soigne**, jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Lâcher le loup",
+          "pe": "4 PE",
+          "description": "Le loup bondit sur un ennemi à portée de **DIST** : **-3 PV** et condition **immobilisation**."
         }
       ]
     },
@@ -876,6 +1353,82 @@
       ]
     },
     {
+      "nom": "Kalha",
+      "faction": "drakko",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 20,
+        "ARMURE": 0,
+        "DEF": 2,
+        "MOUV": 3,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Aura protectrice",
+          "pe": "Passif",
+          "description": "Aucun coup critique ne peut être généré contre elle."
+        },
+        {
+          "nom": "Crevasse de lave",
+          "pe": "2 PE",
+          "description": "Kalha frappe le sol de sa massue : des crevasses de lave s'ouvrent sur une **ligne de 2 cases** devant elle. **-1 PV** et condition **brûlure** à chaque ennemi."
+        },
+        {
+          "nom": "Coup de massue",
+          "pe": "3 PE",
+          "description": "Kalha attaque au corps à corps avec **+1D ATT** ; la cible blessée est **repoussée de 2 cases**."
+        },
+        {
+          "nom": "Éruption",
+          "pe": "4 PE",
+          "description": "La lave jaillit sur **toutes les cases autour d'elle** : **-2 PV** et condition **brûlure** à chaque ennemi, **repoussé d'1 case**."
+        }
+      ]
+    },
+    {
+      "nom": "Flink",
+      "faction": "drakko",
+      "role": "Assassin",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 0,
+        "DEF": 2,
+        "MOUV": 7,
+        "ATT": 6,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Aura protectrice",
+          "pe": "Passif",
+          "description": "Aucun coup critique ne peut être généré contre lui."
+        },
+        {
+          "nom": "Souffle de bannissement",
+          "pe": "2 PE",
+          "description": "Flink souffle sur une **ligne de 3 cases** : chaque ennemi subit **-1D ATT** et **-1D DEF**, et **recule d'1 case**."
+        },
+        {
+          "nom": "Tourbillon de colère",
+          "pe": "3 PE",
+          "description": "Un tourbillon noir et rouge sang s'abat sur une zone de **2 × 2 cases** à **4 cases** ou moins : **-2 PV** à **tous les héros** présents, amis comme ennemis, et **-1 PE** à chaque équipe touchée."
+        },
+        {
+          "nom": "Lame ensorcelée",
+          "pe": "4 PE",
+          "description": "Flink attaque au corps à corps avec **+2D ATT** ; il **récupère 1 PV par PV retiré**."
+        }
+      ]
+    },
+    {
       "nom": "Hönur",
       "faction": "dévian",
       "role": "Tank",
@@ -1000,6 +1553,82 @@
       ]
     },
     {
+      "nom": "Ulf",
+      "faction": "dévian",
+      "role": "Mage",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 5,
+        "DEF": 2,
+        "MOUV": 6,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 4,
+        "SORT": 6,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Un-deux",
+          "pe": "Passif",
+          "description": "Après avoir lancé une **compétence sur un ennemi**, la prochaine **attaque au corps à corps** d'Ulf pendant cette activation gagne **+2D ATT**."
+        },
+        {
+          "nom": "Poings glacés",
+          "pe": "2 PE",
+          "description": "Ulf lance ses poings de glace sur un ennemi à portée de **DIST** : conditions **immobilisation** et **aveuglement**, à coup sûr."
+        },
+        {
+          "nom": "Uppercut givré",
+          "pe": "3 PE",
+          "description": "Ulf attaque au corps à corps avec **+2D ATT** ; la cible perd **2 MOUV** et, si elle est blessée, est **repoussée de 2 cases**."
+        },
+        {
+          "nom": "L'heure du gel",
+          "pe": "4 PE",
+          "description": "La montre d'Ulf s'arrête : zone de **3 × 3 cases** à portée de **DIST**, **-3 PV** et condition **immobilisation** à chaque ennemi."
+        }
+      ]
+    },
+    {
+      "nom": "Stig",
+      "faction": "dévian",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 5,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 4,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Rage des dieux",
+          "pe": "Passif",
+          "description": "Dès que Stig a **perdu 5 PV ou plus**, il est enragé : **+2D ATT**, et **+2 DEG** sur un **critique**, une fois par tour de jeu."
+        },
+        {
+          "nom": "Morsure du gel",
+          "pe": "2 PE",
+          "description": "Stig fige un ennemi à **3 cases** ou moins : **-1 PV** et **-3 MOUV**."
+        },
+        {
+          "nom": "Fauchaison",
+          "pe": "3 PE",
+          "description": "Un grand coup de faux : Stig **attaque au corps à corps chaque ennemi à son allonge**, chacun avec son jet."
+        },
+        {
+          "nom": "Mort blanche",
+          "pe": "4 PE",
+          "description": "Stig attaque au corps à corps avec **+2D ATT** en **ignorant l'armure** ; s'il met sa cible hors de combat, il récupère **3 PV**."
+        }
+      ]
+    },
+    {
       "nom": "Alfred",
       "faction": "nécro",
       "role": "Mage",
@@ -1067,7 +1696,7 @@
         {
           "nom": "Croc de chaîne",
           "pe": "2 PE",
-          "description": "Herni lance sa chaîne sur un ennemi en ligne de vue à **4 cases** ou moins et le **tire au contact** : ils sont engagés au corps à corps."
+          "description": "Herni lance sa chaîne sur un ennemi à **4 cases** ou moins, **en ignorant les éléments bloquants** (décors, héros), et le **tire au contact**, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps."
         },
         {
           "nom": "Ventre spectral",
@@ -1077,7 +1706,7 @@
         {
           "nom": "Hachoir",
           "pe": "3 PE",
-          "description": "Herni attaque au corps à corps avec **+2D ATT** et inflige **+1 DMG** par critique."
+          "description": "La prochaine attaque au corps à corps d'Herni se lance avec **+2D ATT** et inflige **+1 DMG** par critique."
         },
         {
           "nom": "Festin d'âmes",
@@ -1114,13 +1743,90 @@
         },
         {
           "nom": "Tourbillon rouillé",
-          "pe": "3 PE",
+          "pe": "5 PE",
           "description": "Slam fait tournoyer sa grande épée et attaque au corps à corps **tous les ennemis à son contact**."
         },
         {
           "nom": "Exécution",
           "pe": "5 PE",
           "description": "Slam attaque au corps à corps avec **+3D ATT** ; ses dés font un **critique sur 5+**."
+        }
+      ]
+    },
+    {
+      "nom": "Philipp",
+      "faction": "nécro",
+      "role": "Mage",
+      "coutAttaqueDistance": 2,
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 1,
+        "CAC": 1,
+        "DIST": 7,
+        "SORT": 5,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Âme en paix",
+          "pe": "Passif",
+          "description": "Philipp **ignore tous les états**. Au début de chacune de ses activations, il **récupère 1 PV**."
+        },
+        {
+          "nom": "Dard spectral",
+          "pe": "2 PE",
+          "description": "Philipp lance un aiguillon sur un ennemi à portée de **DIST** : **-2 PV**. Sur **4+**, la cible subit la condition **immobilisation**."
+        },
+        {
+          "nom": "Essaim d'aiguillons",
+          "pe": "3 PE",
+          "description": "Une nuée d'aiguillons s'abat sur une zone de **3 × 3 cases** à portée de **DIST** : **-1 PV** à chaque ennemi. Pour chacun, sur **4+**, condition **immobilisation**."
+        },
+        {
+          "nom": "Clouage d'âme",
+          "pe": "4 PE",
+          "description": "Philipp cloue l'ombre d'un ennemi à portée de **DIST** : **-3 PV** et condition **immobilisation** pendant **2 tours de jeu**."
+        }
+      ]
+    },
+    {
+      "nom": "Oktav",
+      "faction": "nécro",
+      "role": "Soutien",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 3,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Lanterne du veilleur",
+          "pe": "Passif",
+          "description": "Les alliés à **1 case** autour d'Oktav ont **+3 PV** et **ignorent la condition aveuglement** tant qu'ils restent dans cette zone. En la quittant, ils reperdent ces 3 PV (sans descendre sous 1 PV)."
+        },
+        {
+          "nom": "Fosse",
+          "pe": "2 PE",
+          "description": "Oktav creuse une **fosse** sur une case libre à **2 cases** ou moins. La case devient **bloquante** : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. **5 fosses** au plus : en creuser une sixième comble la plus ancienne. **Oktav** traverse ses propres fosses et gagne **+1 XP** à chaque fosse creusée."
+        },
+        {
+          "nom": "Coup de pelle",
+          "pe": "3 PE",
+          "description": "Oktav attaque au corps à corps avec **+1D ATT**. Si l'attaque blesse la cible, elle est **repoussée de 2 cases**."
+        },
+        {
+          "nom": "Mise en terre",
+          "pe": "4 PE",
+          "description": "Oktav précipite dans une fosse un ennemi à **3 cases** ou moins et **voisin d'une fosse** : **-4 PV** et condition **immobilisation**. La fosse est comblée."
         }
       ]
     }

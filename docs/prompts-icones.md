@@ -203,7 +203,7 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 1) Faria – Riposte rageuse (passive: counterattacks enemies entering melee range): a shield with a sword strike bouncing back; charcoal slate background with a thin gold frame.
 2) Faria – Traquenard (trap zone: slowed and poisoned): a spiked bear trap dripping green poison; dark olive background, acid green drips.
 3) Faria – Hébétement (exhausts a distant enemy): dizzy stars circling a dented helmet; deep indigo background.
-4) Faria – Camouflage (faster, stronger and invisible): a bear-pelt hood fading into shadow with footprints; dark violet background.
+4) Faria – Oracle de l'Ours (faster, stronger and invisible): a bear-pelt hood fading into shadow with footprints; dark violet background.
 5) Faria – Salve ravageuse (bleeding and a boosted next attack): a volley of three heavy bolts with blood drops; deep crimson background.
 6) Baldur – Tir frénétique (explosive bullets): an exploding bullet with a burst; burnt orange background.
 7) Baldur – Visée ajustée (passive: reroll a missed shot): a crosshair over a die with a circular reroll arrow; charcoal slate background with a thin gold frame.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   createGame, applyAction, getHero, skillDef, skillTargets, skillBlocker, moveTargetCells, effStat,
-  rangedTargets, RuleError, TEAM_PE,
+  rangedTargets, meleeTargets, healTargets, duneTargets, heroOptions, attackPreview, stancePending, escapeCells, moveOptions, movePath, RuleError, TEAM_PE,
 } from './game.js';
 import { SKILL_DEFS, skillKey } from './skillDefs.js';
 
@@ -53,12 +53,24 @@ test('toutes les compétences actives se lancent sans planter', () => {
   for (const raw of HEROS) {
     raw.competences.forEach((c, index) => {
       const def = SKILL_DEFS[skillKey(raw.nom, c.nom)];
-      if (def.manual || (def.passive && !def.activePassive)) return;
+      if (def.manual || def.stance || (def.passive && !def.activePassive)) return;
       // Le héros au centre, un ennemi adjacent, un allié adjacent.
       let s = battle([raw, plain('Allie'), plain('Allie2')], [plain('E1'), plain('E2'), plain('E3')], {
         [`A:${raw.nom}`]: [5, 5], 'A:Allie': [5, 6], 'A:Allie2': [0, 11], 'B:E1': [6, 5], 'B:E2': [8, 5], 'B:E3': [11, 11],
       });
+      // Mise en terre : il lui faut une fosse voisine de la cible.
+      if (def.bury) s.map = { ...s.map, obstacles: [{ x: 6, y: 4, low: true, kind: 'fosse', pit: true }] };
+      // Grand cru : il lui faut une cible qui saigne.
+      if (def.needsCond) getHero(s, 'B:E1').conditions.push({ nom: def.needsCond });
       s = act(s, `A:${raw.nom}`);
+      // Volte-face, Spores trompeuses : il leur faut le double de Wyrn en jeu.
+      if (def.double === 'swap' || def.double === 'burst') {
+        const w = getHero(s, `A:${raw.nom}`);
+        s.heroes.push({ ...structuredClone(w), id: `${w.id}-double`, decoy: true, ownerId: w.id, x: 5, y: 4, passives: [] });
+        w.double = true;
+      }
+      // Posture à choisir d'abord (Aata) : l'attaque gratuite, qui ne change rien au coût des compétences.
+      if (stancePending(s)) s = applyAction(s, { type: 'CHOOSE_STANCE', variant: 0 });
       const h = getHero(s, `A:${raw.nom}`);
       const variant = def.variants ? 0 : undefined;
       const blocker = skillBlocker(s, h, index);
@@ -212,6 +224,8 @@ test('passives : Aura protectrice, Insaisissable, Regain victorieux', () => {
   s = battle([aata, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Aata': [5, 5], 'B:E': [6, 5] });
   getHero(s, 'A:Aata').pv = 10;
   s = act(s, 'A:Aata');
+  // Tranchoir courroucé : son effet du tour se choisit d'abord (ici celui qui garde les 4 dés d'ATT).
+  s = applyAction(s, { type: 'CHOOSE_STANCE', variant: 1 });
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(6, 1, 1, 1));
   assert.equal(getHero(s, 'A:Aata').pv, 11);
 });
@@ -255,16 +269,123 @@ test('déplacements imposés : Grappin, Cri barbare, Mauvais présage', () => {
   assert.equal(s.pe.B, TEAM_PE - 1, 'Épuisement');
 });
 
-test('Tranchoir courroucé : passive à variantes, une fois par tour', () => {
+test('Tranchoir courroucé : un effet à choisir au début de l\'activation, pour l\'attaque au CàC du tour', () => {
   const aata = byName('Aata');
   const i = skillIndex(aata, 'Tranchoir courroucé');
-  let s = battle([aata, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Aata': [5, 5], 'B:E': [6, 5] });
-  s = act(s, 'A:Aata');
-  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: i, targetId: 'B:E' }), /option/);
-  s = applyAction(s, { type: 'USE_SKILL', index: i, variant: 1, targetId: 'B:E' });
-  assert.equal(getHero(s, 'B:E').pv, 19);
-  assert.equal(s.pe.A, TEAM_PE, 'gratuit');
-  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: i, variant: 0, targetId: 'B:E' }), RuleError);
+  const start = () => act(battle([aata, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Aata': [5, 5], 'B:E': [6, 5] }), 'A:Aata');
+  const melee = (s, rng) => applyAction(s, { type: 'MELEE', targetId: 'B:E' }, rng);
+
+  // Tant que l'effet n'est pas choisi, rien d'autre n'est possible (sauf finir l'activation).
+  let s = start();
+  assert.ok(stancePending(s));
+  assert.equal(heroOptions(s).stancePending, true);
+  assert.equal(meleeTargets(s).length, 0);
+  assert.throws(() => melee(s), /Choisissez d'abord/);
+  assert.throws(() => applyAction(s, { type: 'MOVE', x: 5, y: 6 }), /Choisissez d'abord/);
+  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: i, variant: 0, targetId: 'B:E' }), RuleError, 'ce n\'est plus une compétence à lancer');
+  assert.throws(() => applyAction(s, { type: 'CHOOSE_STANCE', variant: 7 }), /option/);
+  assert.equal(applyAction(s, { type: 'END_ACTIVATION' }).activeHeroId, null);
+
+  // 1) Attaque gratuite : l'attaque au CàC ne coûte rien et se lance à 3 dés (au lieu des 4 d'ATT).
+  s = applyAction(s, { type: 'CHOOSE_STANCE', variant: 0 });
+  assert.ok(!stancePending(s));
+  assert.equal(s.pe.A, TEAM_PE, 'choisir est gratuit');
+  assert.equal(heroOptions(s).stance.label, 'Attaque gratuite');
+  assert.equal(heroOptions(s).meleeCost, 0);
+  assert.equal(attackPreview(s, 'B:E', 'melee').att, 3);
+  assert.throws(() => applyAction(s, { type: 'CHOOSE_STANCE', variant: 1 }), /déjà choisi/);
+  s = melee(s, dice(4, 4, 4, 1, 1));
+  assert.equal(s.lastEvent.atkDice.length, 3);
+  assert.equal(s.pe.A, TEAM_PE, 'attaque gratuite');
+  assert.throws(() => melee(s), /déjà attaqué/, 'pas une attaque en plus');
+
+  // 2) -2 MOUV et -1 PV : en plus des dégâts, si l'attaque passe.
+  s = applyAction(start(), { type: 'CHOOSE_STANCE', variant: 1 });
+  s = melee(s, dice(4, 4, 4, 4, 1, 1));
+  assert.equal(s.lastEvent.atkDice.length, 4);
+  assert.equal(s.pe.A, TEAM_PE - 1);
+  assert.equal(getHero(s, 'B:E').pv, 20 - 4 - 1);
+  assert.equal(effStat(getHero(s, 'B:E'), 'MOUV'), plain('E').stats.MOUV - 2);
+  // … et rien si elle est entièrement parée.
+  s = applyAction(start(), { type: 'CHOOSE_STANCE', variant: 1 });
+  s = melee(s, dice(1, 1, 1, 1, 1, 1));
+  assert.equal(getHero(s, 'B:E').pv, 20);
+  assert.equal(effStat(getHero(s, 'B:E'), 'MOUV'), plain('E').stats.MOUV);
+
+  // 3) Attaque à 5D ATT pour 2 PE : 5 dés (au lieu des 4 d'ATT), et l'attaque coûte 2 PE.
+  s = applyAction(start(), { type: 'CHOOSE_STANCE', variant: 2 });
+  assert.equal(heroOptions(s).meleeCost, 2);
+  assert.equal(attackPreview(s, 'B:E', 'melee').att, 5);
+  s = melee(s, dice(1, 1, 1, 1, 1, 1, 1, 1));
+  assert.equal(s.lastEvent.atkDice.length, 5);
+  assert.equal(s.pe.A, TEAM_PE - 2);
+  // Sans les 2 PE, l'attaque n'est pas proposée.
+  s = applyAction(start(), { type: 'CHOOSE_STANCE', variant: 2 });
+  s.pe.A = 1;
+  assert.equal(heroOptions(s).melee, false);
+  assert.throws(() => melee(s), RuleError);
+
+  // L'effet ne dure que cette activation : il se rechoisit au tour suivant.
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  assert.equal(getHero(s, 'A:Aata').stance, null);
+});
+
+test('Poudre d\'escampette : 1D3, puis Marama se téléporte sur la case libre choisie', () => {
+  const marama = byName('Marama');
+  const i = skillIndex(marama, 'Poudre d\'escampette');
+  const start = (pos = {}) => {
+    const s = battle([marama, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Marama': [5, 5], 'B:E': [6, 5], 'A:X': [4, 4], ...pos });
+    getHero(s, 'A:Marama').engagedWith = ['B:E'];
+    getHero(s, 'B:E').engagedWith = ['A:Marama'];
+    return act(s, 'A:Marama');
+  };
+  const cast = (s, face) => applyAction(s, { type: 'USE_SKILL', index: i }, dice(face));
+
+  // Un 1 : elle quitte le corps à corps quoi qu'il en soit, et choisit parmi les cases libres du 3×3.
+  let s = cast(start(), 1);
+  let m = getHero(s, 'A:Marama');
+  assert.deepEqual(m.escape, { index: i, range: 1, max: 3, disengaged: true });
+  assert.equal(s.lastEvent.die, 1);
+  assert.deepEqual(m.engagedWith, []);
+  assert.deepEqual(getHero(s, 'B:E').engagedWith, []);
+  assert.equal(s.pe.A, TEAM_PE - 2);
+  assert.equal(escapeCells(s).length, 6, '8 cases autour, moins l\'ennemi et l\'allié');
+  assert.ok(!escapeCells(s).some((c) => (c.x === 6 && c.y === 5) || (c.x === 4 && c.y === 4) || (c.x === 5 && c.y === 5)));
+
+  // Tant que la case n'est pas choisie, rien d'autre n'est possible.
+  assert.equal(heroOptions(s).escape.range, 1);
+  assert.equal(heroOptions(s).walk, false);
+  assert.equal(moveOptions(s).size, 0);
+  assert.deepEqual(meleeTargets(s), []);
+  assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:E' }), /prend la fuite/);
+  assert.throws(() => applyAction(s, { type: 'ESCAPE_TO', x: 6, y: 5 }), RuleError, 'case occupée');
+  assert.throws(() => applyAction(s, { type: 'ESCAPE_TO', x: 7, y: 5 }), RuleError, 'hors de la zone');
+
+  // Une case en diagonale, même collée à l'ennemi : elle reste désengagée.
+  s = applyAction(s, { type: 'ESCAPE_TO', x: 6, y: 6 });
+  m = getHero(s, 'A:Marama');
+  assert.deepEqual([m.x, m.y], [6, 6]);
+  assert.equal(m.escape, null);
+  assert.deepEqual(m.engagedWith, []);
+  assert.throws(() => applyAction(s, { type: 'ESCAPE_TO', x: 7, y: 7 }), /pas en fuite/);
+  assert.throws(() => cast(s, 1), RuleError, 'une seule fois par activation');
+
+  // Un 3 : le carré de 7×7, par-dessus les obstacles et les héros.
+  s = cast(start(), 5);
+  assert.equal(getHero(s, 'A:Marama').escape.range, 3);
+  assert.equal(escapeCells(s).length, 7 * 7 - 1 - 2);
+  s = applyAction(s, { type: 'ESCAPE_TO', x: 8, y: 2 });
+  assert.deepEqual([getHero(s, 'A:Marama').x, getHero(s, 'A:Marama').y], [8, 2]);
+
+  // Un 2, dans un coin : le carré est rogné par le bord de la carte.
+  s = cast(start({ 'A:Marama': [0, 11], 'B:E': [1, 11] }), 3);
+  assert.equal(getHero(s, 'A:Marama').escape.range, 2);
+  assert.equal(escapeCells(s).length, 3 * 3 - 1 - 1);
+
+  // Finir l'activation sans choisir : la fuite est perdue, Marama reste où elle est.
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  assert.equal(getHero(s, 'A:Marama').escape, null);
+  assert.deepEqual([getHero(s, 'A:Marama').x, getHero(s, 'A:Marama').y], [0, 11]);
 });
 
 test('passive non automatisée : affichée mais pas lançable', () => {
@@ -337,4 +458,735 @@ test('Métamorphose (Malfuri, 3 PE) : +2 PV, +2 dés d\'ATT et +1 DEG sur chaque
   const hits = s.lastEvent.hits + s.lastEvent.crits;
   assert.equal(s.lastEvent.atkDice.length, att + 2);
   assert.ok(before - getHero(s, 'B:E').pv >= hits * 2 || !getHero(s, 'B:E').alive, '+1 DEG par dé réussi');
+});
+
+test('soins : les héros ne coupent pas la vue, le décor si', () => {
+  const nerdael = byName('Nerdaël');
+  const sleep = skillIndex(nerdael, 'Sommeil réparateur'), speed = skillIndex(nerdael, 'Rapidité féline');
+  // Nerdaël, un ennemi juste devant elle, puis l'allié à soigner derrière lui, sur la même ligne.
+  const setup = () => battle([nerdael, plain('Allie'), plain('Allie2')], [plain('E1'), plain('E2'), plain('E3')], {
+    'A:Nerdaël': [5, 5], 'B:E1': [6, 5], 'A:Allie': [7, 5], 'A:Allie2': [0, 11], 'B:E2': [8, 5],
+  });
+  let s = act(setup(), 'A:Nerdaël');
+  const me = getHero(s, 'A:Nerdaël');
+  assert.ok(healTargets(s).some((h) => h.id === 'A:Allie'), 'le Soin passe par-dessus le héros');
+  assert.ok(skillTargets(s, me, sleep).includes('A:Allie'), 'la compétence de soin aussi');
+  assert.ok(!skillTargets(s, me, speed).includes('A:Allie'), 'une compétence qui ne soigne pas reste gênée');
+  assert.ok(!rangedTargets(s).some((h) => h.id === 'B:E2'), 'une attaque à distance reste gênée');
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:Allie' }, dice(6, 6, 6, 6));
+
+  // Un décor sur la ligne coupe toujours la vue du soin.
+  const walled = setup();
+  walled.map = { ...walled.map, obstacles: [{ x: 6, y: 6 }] };
+  Object.assign(getHero(walled, 'A:Allie'), { x: 7, y: 7 });
+  Object.assign(getHero(walled, 'B:E1'), { x: 10, y: 10 });
+  const w = act(walled, 'A:Nerdaël');
+  assert.ok(!healTargets(w).some((h) => h.id === 'A:Allie'), 'le décor coupe la vue du Soin');
+  assert.ok(!skillTargets(w, getHero(w, 'A:Nerdaël'), sleep).includes('A:Allie'), 'et celle de la compétence de soin');
+});
+
+test('renforts Gnomes : Brumin inébranlable, Groum immunisé, flaque et drain', () => {
+  const brumin = byName('Brumin'), groum = byName('Groum'), thorak = byName('Thorak'), sukel = byName('Sukel');
+  const idx = (raw, nom) => skillIndex(raw, nom);
+
+  // Cri barbare (Thorak) repousse les ennemis autour de lui : Brumin ne bouge pas, l'autre ennemi si.
+  let s = battle([thorak, plain('A2'), plain('A3')], [brumin, plain('E2'), plain('E3')], {
+    'A:Thorak': [5, 5], 'B:Brumin': [6, 5], 'B:E2': [5, 6],
+  });
+  s = act(s, 'A:Thorak');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(thorak, 'Cri barbare') });
+  assert.deepEqual([getHero(s, 'B:Brumin').x, getHero(s, 'B:Brumin').y], [6, 5], 'Brumin reste en place');
+  assert.notDeepEqual([getHero(s, 'B:E2').x, getHero(s, 'B:E2').y], [5, 6], 'un autre héros est repoussé');
+
+  // Pluie contagieuse (Sukel) empoisonne tout le monde autour : pas Groum.
+  s = battle([sukel, plain('A2'), plain('A3')], [groum, plain('E2'), plain('E3')], {
+    'A:Sukel': [5, 5], 'B:Groum': [6, 5], 'B:E2': [5, 6],
+  });
+  s = act(s, 'A:Sukel');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(sukel, 'Pluie contagieuse') });
+  assert.ok(!getHero(s, 'B:Groum').conditions.some((c) => c.nom === 'Poison'), 'Groum n\'est pas empoisonné');
+  assert.ok(getHero(s, 'B:E2').conditions.some((c) => c.nom === 'Poison'));
+
+  // Flaque gluante : immobilise toujours, empoisonne sur 4+ seulement.
+  const flaque = (die) => {
+    let g = battle([groum, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], {
+      'A:Groum': [5, 5], 'B:E1': [7, 5],
+    });
+    g = act(g, 'A:Groum');
+    g = applyAction(g, { type: 'USE_SKILL', index: idx(groum, 'Flaque gluante'), cell: { x: 7, y: 5 } }, dice(die));
+    return getHero(g, 'B:E1').conditions.map((c) => c.nom);
+  };
+  assert.deepEqual(flaque(3), ['Immobilisation']);
+  assert.deepEqual(flaque(4).sort(), ['Immobilisation', 'Poison']);
+
+  // Drain mécanique : +1 PV aux alliés de la ligne, même derrière un autre héros.
+  s = battle([groum, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], {
+    'A:Groum': [5, 5], 'A:A2': [6, 5], 'A:A3': [8, 5],
+  });
+  getHero(s, 'A:A2').pv -= 3; getHero(s, 'A:A3').pv -= 3;
+  s = act(s, 'A:Groum');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(groum, 'Drain mécanique'), cell: { x: 7, y: 5 } });
+  assert.equal(getHero(s, 'A:A2').pv, 18);
+  assert.equal(getHero(s, 'A:A3').pv, 18);
+});
+
+test('renforts Nalga : Kraama (danse, pas de l\'ombre) et Vanatü (carapace, marées, frappe du sol, donnant donnant)', () => {
+  const kraama = byName('Kraama'), vanatu = byName('Vanatü'), sukel = byName('Sukel');
+  const idx = (raw, nom) => skillIndex(raw, nom);
+  const withSkills = (s, id) => { const h = getHero(s, id); h.unlocked = h.competences.map((_, i) => i); return s; };
+
+  // Danse des abysses : -2 PV à chaque ennemi de la zone 4 × 4, Kraama ne change pas de case.
+  let s = battle([kraama, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], {
+    'A:Kraama': [2, 5], 'B:E1': [5, 5], 'B:E2': [6, 6], 'B:E3': [11, 11],
+  });
+  const pv = (id) => getHero(s, id).pv;
+  const before = [pv('B:E1'), pv('B:E2'), pv('B:E3')];
+  s = act(withSkills(s, 'A:Kraama'), 'A:Kraama');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(kraama, 'Danse des abysses'), cell: { x: 5, y: 5 } });
+  assert.deepEqual([pv('B:E1'), pv('B:E2'), pv('B:E3')], [before[0] - 2, before[1] - 2, before[2]]);
+  assert.deepEqual([getHero(s, 'A:Kraama').x, getHero(s, 'A:Kraama').y], [2, 5]);
+
+  // Pas de l'ombre : quitte le corps à corps.
+  s = battle([kraama, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Kraama': [5, 5], 'B:E1': [6, 5] });
+  getHero(s, 'A:Kraama').engagedWith = ['B:E1']; getHero(s, 'B:E1').engagedWith = ['A:Kraama'];
+  s = act(s, 'A:Kraama');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(kraama, 'Pas de l\'ombre'), cell: { x: 5, y: 2 } });
+  assert.deepEqual([getHero(s, 'A:Kraama').x, getHero(s, 'A:Kraama').y], [5, 2]);
+  assert.deepEqual(getHero(s, 'A:Kraama').engagedWith, []);
+
+  // Pas de l'ombre : ni le décor ni les héros ne gênent. Kraama est emmuré (décor de trois côtés, un ennemi du
+  // quatrième) et passe quand même derrière le mur ; seule une case occupée ou de décor est refusée à l'arrivée.
+  s = battle([kraama, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Kraama': [5, 5], 'B:E1': [5, 4] });
+  s.map = { ...s.map, obstacles: [{ x: 6, y: 5 }, { x: 4, y: 5 }, { x: 5, y: 6 }, { x: 6, y: 6 }, { x: 6, y: 4 }] };
+  s = act(s, 'A:Kraama');
+  const pas = (cell) => applyAction(s, { type: 'USE_SKILL', index: idx(kraama, 'Pas de l\'ombre'), cell });
+  assert.throws(() => pas({ x: 6, y: 5 }), 'pas sur un élément de décor');
+  assert.throws(() => pas({ x: 5, y: 4 }), 'pas sur un héros');
+  assert.throws(() => pas({ x: 9, y: 5 }), 'pas à plus de 3 cases');
+  s = pas({ x: 8, y: 5 });
+  assert.deepEqual([getHero(s, 'A:Kraama').x, getHero(s, 'A:Kraama').y], [8, 5], 'derrière le mur');
+
+  // Force des marées : Pluie contagieuse (Sukel) empoisonne sur 1-3, pas sur 4+.
+  const poisoned = (die) => {
+    let g = battle([sukel, plain('A2'), plain('A3')], [vanatu, plain('E2'), plain('E3')], { 'A:Sukel': [5, 5], 'B:Vanatü': [6, 5] });
+    g = act(g, 'A:Sukel');
+    g = applyAction(g, { type: 'USE_SKILL', index: idx(sukel, 'Pluie contagieuse') }, dice(die));
+    return getHero(g, 'B:Vanatü').conditions.some((c) => c.nom === 'Poison');
+  };
+  assert.equal(poisoned(3), true);
+  assert.equal(poisoned(4), false);
+
+  // Carapace de récif : un tir est annulé sur 5+.
+  const archer = { ...plain('Archer'), stats: { ...plain('Archer').stats, TIR: 4, DIST: 5 } };
+  s = battle([archer, plain('A2'), plain('A3')], [vanatu, plain('E2'), plain('E3')], { 'A:Archer': [2, 5], 'B:Vanatü': [6, 5] });
+  s = act(s, 'A:Archer');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Vanatü' }, dice(5));
+  assert.equal(s.lastEvent.type, 'dodge');
+  assert.equal(getHero(s, 'B:Vanatü').pv, vanatu.stats.PV);
+
+  // Frappe du sol : l'attaque de base touche aussi l'autre ennemi à son allonge (critiques : 6).
+  s = battle([vanatu, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], {
+    'A:Vanatü': [5, 5], 'B:E1': [6, 5], 'B:E2': [5, 7], 'B:E3': [11, 11],
+  });
+  const e = [pv('B:E1'), pv('B:E2'), pv('B:E3')];
+  s = act(s, 'A:Vanatü');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(6));
+  assert.ok(pv('B:E1') < e[0] && pv('B:E2') < e[1], 'les deux ennemis à portée sont touchés');
+  assert.equal(pv('B:E3'), e[2]);
+
+  // Donnant donnant : -2 PV par ennemi de la zone, autant de PV rendus à chaque allié de la zone.
+  s = battle([vanatu, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], {
+    'A:Vanatü': [5, 5], 'A:A2': [4, 5], 'A:A3': [11, 0], 'B:E1': [6, 5], 'B:E2': [5, 7], 'B:E3': [11, 11],
+  });
+  getHero(s, 'A:A2').pv -= 5; getHero(s, 'A:A3').pv -= 5;
+  const a = [pv('A:A2'), pv('A:A3')];
+  s = act(withSkills(s, 'A:Vanatü'), 'A:Vanatü');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(vanatu, 'Donnant donnant') });
+  assert.equal(pv('A:A2'), a[0] + 4, '2 ennemis × 2 PV rendus à l\'allié de la zone');
+  assert.equal(pv('A:A3'), a[1], 'un allié hors zone ne reçoit rien');
+});
+
+test('renforts Kawap : Krimah (bouclier vivant, brise-armure, sans XP) et Séí (dune, tempête, sablier fêlé)', () => {
+  const krimah = byName('Krimah'), sei = byName('Séí'), sukel = byName('Sukel');
+  const idx = (raw, nom) => skillIndex(raw, nom);
+  const armored = { ...plain('Cuirassé'), stats: { ...plain('Cuirassé').stats, ARMURE: 6 } };
+
+  // Bouclier vivant : l'allié adjacent (diagonale comprise) est protégé sur 5+, pas sur 4 ; Krimah, lui, ne l'est pas.
+  const hitAlly = (die) => {
+    let g = battle([plain('A1'), plain('A2'), plain('A3')], [krimah, plain('E2'), plain('E3')], {
+      'A:A1': [5, 5], 'B:E2': [6, 5], 'B:Krimah': [7, 6],
+    });
+    g = act(g, 'A:A1');
+    g = applyAction(g, { type: 'MELEE', targetId: 'B:E2' }, dice(die, 6, 6, 1));
+    return getHero(g, 'B:E2').pv;
+  };
+  assert.equal(hitAlly(5), 20, 'attaque absorbée');
+  assert.ok(hitAlly(4) < 20, 'jet raté : l\'attaque passe');
+  let s = battle([plain('A1'), plain('A2'), plain('A3')], [krimah, plain('E2'), plain('E3')], { 'A:A1': [5, 5], 'B:Krimah': [6, 5] });
+  s = act(s, 'A:A1');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:Krimah' }, dice(6));
+  assert.ok(getHero(s, 'B:Krimah').pv < krimah.stats.PV, 'Krimah ne se protège pas lui-même');
+
+  // Les dégâts d'une compétence sont absorbés aussi, mais pas ses états (Tempête de l'ombre : -3 PV et aveuglement).
+  s = battle([sukel, plain('A2'), plain('A3')], [krimah, plain('E2'), plain('E3')], { 'A:Sukel': [3, 5], 'B:E2': [6, 5], 'B:Krimah': [7, 5] });
+  s = act(s, 'A:Sukel');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(sukel, 'Tempête de l\'ombre'), targetId: 'B:E2' }, dice(5));
+  assert.equal(getHero(s, 'B:E2').pv, 20);
+  assert.ok(getHero(s, 'B:E2').conditions.some((c) => c.nom === 'Aveuglement'));
+
+  // Brise-armure : toute l'armure d'un ennemi voisin, diagonale comprise. Krimah ne gagne jamais d'XP.
+  s = battle([krimah, plain('A2'), plain('A3')], [armored, plain('E2'), plain('E3')], { 'A:Krimah': [5, 5], 'B:Cuirassé': [6, 6] });
+  s = act(s, 'A:Krimah');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(krimah, 'Brise-armure'), targetId: 'B:Cuirassé' });
+  assert.equal(getHero(s, 'B:Cuirassé').arm, 0);
+  s = battle([krimah, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Krimah': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Krimah');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(6));
+  assert.equal(getHero(s, 'A:Krimah').xp, 0, 'un critique ne lui rapporte pas d\'XP');
+
+  // Dune : la case devient un obstacle bas ; on ne s'y pose pas, on ne la traverse pas, elle ne coupe pas la vue.
+  s = battle([sei, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Séí': [5, 5], 'B:E1': [9, 5] });
+  s = act(s, 'A:Séí');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(sei, 'Dune'), cell: { x: 7, y: 5 } });
+  assert.deepEqual(s.map.obstacles.filter((o) => o.dune).map((o) => [o.x, o.y, o.low]), [[7, 5, true]]);
+  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: idx(sei, 'Dune'), cell: { x: 7, y: 5 } }));
+  // Tempête de sable : aveuglement aux ennemis à 2 cases.
+  s = battle([sei, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Séí': [5, 5], 'B:E1': [7, 5], 'B:E2': [9, 5] });
+  s = act(s, 'A:Séí');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(sei, 'Tempête de sable') });
+  assert.ok(getHero(s, 'B:E1').conditions.some((c) => c.nom === 'Aveuglement'));
+  assert.ok(!getHero(s, 'B:E2').conditions.some((c) => c.nom === 'Aveuglement'));
+
+  // Attaquer une dune : un dé réussi la détruit, sinon elle reste ; l'attaque de l'activation est consommée.
+  const strikeDune = (die) => {
+    let g = battle([plain('A1'), plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:A1': [5, 5] });
+    g.map = { ...g.map, obstacles: [{ x: 6, y: 5, low: true, kind: 'dune', dune: true }] };
+    g = act(g, 'A:A1');
+    assert.deepEqual(duneTargets(g), [{ x: 6, y: 5, kind: 'melee' }]);
+    g = applyAction(g, { type: 'ATTACK_DUNE', x: 6, y: 5 }, dice(die));
+    assert.equal(getHero(g, 'A:A1').attacked, true);
+    return g.map.obstacles.length;
+  };
+  assert.equal(strikeDune(4), 0);
+  assert.equal(strikeDune(3), 1);
+
+  // Sablier fêlé : un critique subi, même à distance, coûte 1 orbe à l'équipe de Séí.
+  const archer = { ...plain('Archer'), stats: { ...plain('Archer').stats, TIR: 4, DIST: 5 } };
+  s = battle([archer, plain('A2'), plain('A3')], [sei, plain('E2'), plain('E3')], { 'A:Archer': [2, 5], 'B:Séí': [6, 5] });
+  s.orbs = { ...s.orbs, B: 2 };
+  s = act(s, 'A:Archer');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Séí' }, dice(6, 6, 6, 6, 1, 1, 1));
+  assert.equal(s.orbs.B, 1);
+});
+
+test('renforts Nécro : Philipp (entrave sur 4+, insensible aux états, +1 PV par activation)', () => {
+  const philipp = byName('Philipp'), sukel = byName('Sukel');
+  const idx = (raw, nom) => skillIndex(raw, nom);
+  const rooted = (g, id = 'B:E1') => getHero(g, id).conditions.some((c) => c.nom === 'Immobilisation');
+  const setup = () => act(battle([philipp, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], {
+    'A:Philipp': [3, 5], 'B:E1': [7, 5], 'B:E2': [8, 6], 'A:A2': [0, 10], 'A:A3': [0, 11],
+  }), 'A:Philipp');
+
+  assert.equal(effStat(getHero(setup(), 'A:Philipp'), 'DIST'), 7);
+  // Attaque de base : le jet d'entrave suit l'attaque.
+  assert.ok(rooted(applyAction(setup(), { type: 'RANGED', targetId: 'B:E1' }, dice(4))), '4+ : immobilisé');
+  assert.ok(!rooted(applyAction(setup(), { type: 'RANGED', targetId: 'B:E1' }, dice(3))), '3 : rien');
+  // Dard spectral : -2 PV, immobilisation sur 4+.
+  let s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Dard spectral'), targetId: 'B:E1' }, dice(4));
+  assert.equal(getHero(s, 'B:E1').pv, 18);
+  assert.ok(rooted(s));
+  assert.ok(!rooted(applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Dard spectral'), targetId: 'B:E1' }, dice(3))));
+  // Essaim d'aiguillons : 3 × 3, -1 PV chacun, un jet d'entrave par ennemi (précision réussie puis 4 et 3).
+  s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Essaim d\'aiguillons'), cell: { x: 7, y: 5 } }, dice(6, 4, 3));
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv], [19, 19]);
+  assert.equal([rooted(s, 'B:E1'), rooted(s, 'B:E2')].filter(Boolean).length, 1);
+  // Clouage d'âme : -3 PV et immobilisation certaine pour 2 tours.
+  s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Clouage d\'âme'), targetId: 'B:E1' }, dice(1));
+  assert.equal(getHero(s, 'B:E1').pv, 17);
+  assert.equal(getHero(s, 'B:E1').conditions.find((c) => c.nom === 'Immobilisation').turns, 2);
+
+  // Âme en paix : les dégâts passent (Voile raté sur 1 ; -3 PV, +1 du Gribouillage de Sukel), pas l'aveuglement.
+  s = battle([sukel, plain('A2'), plain('A3')], [philipp, plain('E2'), plain('E3')], { 'A:Sukel': [3, 5], 'B:Philipp': [6, 5] });
+  s = act(s, 'A:Sukel');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(sukel, 'Tempête de l\'ombre'), targetId: 'B:Philipp' }, dice(1));
+  assert.equal(getHero(s, 'B:Philipp').pv, 7);
+  assert.deepEqual(getHero(s, 'B:Philipp').conditions, []);
+  // +1 PV au début de son activation, sans dépasser son maximum.
+  s = battle([philipp, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')]);
+  getHero(s, 'A:Philipp').pv = 5;
+  assert.equal(getHero(act(s, 'A:Philipp'), 'A:Philipp').pv, 6);
+  s = battle([philipp, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')]);
+  assert.equal(getHero(act(s, 'A:Philipp'), 'A:Philipp').pv, 11);
+});
+
+test('renforts Nécro : Oktav (lanterne, fosses, coup de pelle, mise en terre)', () => {
+  const oktav = byName('Oktav');
+  const idx = (nom) => skillIndex(oktav, nom);
+  const team = () => [oktav, plain('A2'), plain('A3')], foes = () => [plain('E1'), plain('E2'), plain('E3')];
+
+  // Lanterne : +3 PV (maximum et compteur) à l'allié voisin, diagonale comprise ; rien pour Oktav ni pour l'allié éloigné.
+  let s = battle(team(), foes(), { 'A:Oktav': [5, 5], 'A:A2': [6, 6], 'A:A3': [0, 11] });
+  s = act(s, 'A:A2');
+  assert.deepEqual([getHero(s, 'A:A2').pv, getHero(s, 'A:A2').stats.PV], [23, 23]);
+  assert.equal(getHero(s, 'A:A3').pv, 20);
+  assert.equal(getHero(s, 'A:Oktav').pv, 14);
+  // Dans la lumière, l'aveuglement est ignoré ; il reprend dès qu'on en sort, et les 3 PV repartent.
+  getHero(s, 'A:A2').conditions.push({ nom: 'Aveuglement', turns: 2 });
+  assert.equal(effStat(getHero(s, 'A:A2'), 'DIST'), 6);
+  s = applyAction(s, { type: 'MOVE', x: 8, y: 6 });
+  assert.deepEqual([getHero(s, 'A:A2').pv, getHero(s, 'A:A2').stats.PV], [20, 20]);
+  assert.equal(effStat(getHero(s, 'A:A2'), 'DIST'), 0);
+  // Un allié blessé ne descend pas sous 1 PV en sortant.
+  s = battle(team(), foes(), { 'A:Oktav': [5, 5], 'A:A2': [6, 6], 'A:A3': [0, 11] });
+  s = act(s, 'A:A2');
+  getHero(s, 'A:A2').pv = 2;
+  s = applyAction(s, { type: 'MOVE', x: 8, y: 6 });
+  assert.equal(getHero(s, 'A:A2').pv, 1);
+
+  // Fosse : obstacle bas ; la sixième comble la plus ancienne.
+  const pit = (x, y) => ({ x, y, low: true, kind: 'fosse', pit: true, owner: 'A:Oktav' });
+  s = battle(team(), foes(), { 'A:Oktav': [5, 5], 'B:E1': [9, 5] });
+  s = act(s, 'A:Oktav');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Fosse'), cell: { x: 7, y: 5 } });
+  assert.deepEqual(s.map.obstacles.map((o) => [o.x, o.y, o.low, o.kind]), [[7, 5, true, 'fosse']]);
+  assert.deepEqual(duneTargets(s), [], 'une fosse ne s\'attaque pas');
+  assert.equal(getHero(s, 'A:Oktav').xp, 1, 'creuser rapporte 1 XP');
+  // Oktav traverse ses fosses sans s'y arrêter ; elles bloquent toujours les autres.
+  s = battle(team(), foes(), { 'A:Oktav': [5, 5], 'A:A2': [5, 7] });
+  s.map = { ...s.map, obstacles: [pit(6, 5)] };
+  s = act(s, 'A:Oktav');
+  assert.ok(moveOptions(s).has('7,5') && !moveOptions(s).has('6,5'));
+  assert.deepEqual(movePath(s, 7, 5), [{ x: 6, y: 5 }, { x: 7, y: 5 }]);
+  assert.deepEqual(movePath(s, 6, 5), []);
+  s = applyAction(s, { type: 'MOVE', x: 7, y: 5 });
+  assert.deepEqual([getHero(s, 'A:Oktav').x, getHero(s, 'A:Oktav').y], [7, 5]);
+  s = battle(team(), foes(), { 'A:Oktav': [0, 0], 'A:A2': [5, 5] });
+  s.map = { ...s.map, obstacles: [pit(6, 5)] };
+  s = act(s, 'A:A2');
+  assert.notDeepEqual(movePath(s, 7, 5), [{ x: 6, y: 5 }, { x: 7, y: 5 }], 'un allié contourne la fosse');
+  s = battle(team(), foes(), { 'A:Oktav': [5, 5] });
+  s.map = { ...s.map, obstacles: [pit(1, 8), pit(2, 8), pit(3, 8), pit(4, 8), pit(5, 9)] };
+  s = act(s, 'A:Oktav');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Fosse'), cell: { x: 5, y: 7 } });
+  assert.deepEqual(s.map.obstacles.map((o) => [o.x, o.y]), [[2, 8], [3, 8], [4, 8], [5, 9], [5, 7]]);
+
+  // Coup de pelle : la cible blessée recule de 2 cases ; une attaque ratée ne la déplace pas.
+  const shovel = (...faces) => {
+    let g = battle(team(), foes(), { 'A:Oktav': [5, 5], 'B:E1': [6, 5] });
+    g = act(g, 'A:Oktav');
+    return getHero(applyAction(g, { type: 'USE_SKILL', index: idx('Coup de pelle'), targetId: 'B:E1' }, dice(...faces)), 'B:E1');
+  };
+  assert.equal(shovel(6).x, 8);
+  assert.ok(shovel(6).pv < 20);
+  assert.deepEqual([shovel(1).x, shovel(1).pv], [6, 20]);
+
+  // Mise en terre : seulement sur un ennemi voisin d'une fosse ; -4 PV, immobilisation, fosse comblée.
+  s = battle(team(), foes(), { 'A:Oktav': [5, 5], 'B:E1': [7, 5], 'B:E2': [5, 8] });
+  s.map = { ...s.map, obstacles: [pit(8, 6)] };
+  s = act(s, 'A:Oktav');
+  assert.deepEqual(skillTargets(s, getHero(s, 'A:Oktav'), idx('Mise en terre')), ['B:E1']);
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Mise en terre'), targetId: 'B:E1' });
+  assert.equal(getHero(s, 'B:E1').pv, 16);
+  assert.ok(getHero(s, 'B:E1').conditions.some((c) => c.nom === 'Immobilisation'));
+  assert.deepEqual(s.map.obstacles, []);
+});
+
+test('renforts Nains : Frym (rage dévorante, sang bouillant, cœur de braise, cornes et souffle du balrog)', () => {
+  const frym = byName('Frym'), slam = byName('Slam');
+  const idx = (nom) => skillIndex(frym, nom);
+  const team = () => [frym, plain('A2'), plain('A3')], foes = () => [plain('E1'), plain('E2'), plain('E3')];
+  const melee = (pv, ...faces) => {
+    let g = battle(team(), foes(), { 'A:Frym': [5, 5], 'B:E1': [6, 5] });
+    if (pv) getHero(g, 'A:Frym').pv = pv;
+    g = act(g, 'A:Frym');
+    return applyAction(g, { type: 'MELEE', targetId: 'B:E1' }, dice(...faces));
+  };
+  // Rage dévorante : -1 PV par attaque au corps à corps, touchée ou non, sans passer par l'armure.
+  assert.deepEqual([getHero(melee(0, 1), 'A:Frym').pv, getHero(melee(0, 1), 'A:Frym').arm], [13, 6]);
+  assert.equal(getHero(melee(0, 6), 'A:Frym').pv, 13);
+  assert.equal(getHero(melee(1, 1), 'A:Frym').alive, false, 'la rage peut le mettre hors de combat');
+  // Sang bouillant : 6 dés au-dessus de 7 PV, 8 dés à 7 PV ou moins (chaque 4 = 1 touche sans défense).
+  assert.equal(getHero(melee(8, 4), 'B:E1').pv, 14);
+  assert.equal(getHero(melee(7, 4), 'B:E1').pv, 12);
+
+  // Cœur de braise : le Fracas de Slam (critique au corps à corps) ne l'immobilise pas.
+  let s = battle([slam, plain('A2'), plain('A3')], [frym, plain('E2'), plain('E3')], { 'A:Slam': [5, 5], 'B:Frym': [6, 5], 'B:E2': [7, 5] });
+  s = act(s, 'A:Slam');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:Frym' }, dice(6, 6, 6, 6, 6, 1, 1, 1));
+  assert.ok(getHero(s, 'B:E2').conditions.some((c) => c.nom === 'Immobilisation'));
+  assert.deepEqual(getHero(s, 'B:Frym').conditions, []);
+
+  // Hache embrasée : la prochaine attaque brûle.
+  s = battle(team(), foes(), { 'A:Frym': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Frym');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Hache embrasée') });
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
+  assert.ok(getHero(s, 'B:E1').conditions.some((c) => c.nom === 'Brûlure'));
+  assert.equal(getHero(s, 'B:E1').pv, 13, '6 touches + 1 DMG');
+
+  // Cornes du balrog : charge au contact, attaque à 7 dés, repousse de 2 cases, et la rage se paie.
+  s = battle(team(), foes(), { 'A:Frym': [3, 5], 'B:E1': [7, 5] });
+  s = act(s, 'A:Frym');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Cornes du balrog'), targetId: 'B:E1' }, dice(4));
+  assert.deepEqual([getHero(s, 'A:Frym').x, getHero(s, 'B:E1').x, getHero(s, 'B:E1').pv, getHero(s, 'A:Frym').pv], [6, 9, 13, 13]);
+
+  // Souffle du balrog : ligne de 4 cases, -3 PV et brûlure aux ennemis, alliés épargnés.
+  s = battle(team(), foes(), { 'A:Frym': [3, 5], 'A:A2': [6, 5], 'B:E1': [5, 5], 'B:E2': [7, 5], 'B:E3': [8, 5] });
+  s = act(s, 'A:Frym');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Souffle du balrog'), cell: { x: 4, y: 5 } });
+  assert.deepEqual(['A:A2', 'B:E1', 'B:E2', 'B:E3'].map((id) => getHero(s, id).pv), [20, 17, 17, 20]);
+  assert.ok(getHero(s, 'B:E2').conditions.some((c) => c.nom === 'Brûlure'));
+});
+
+test('renforts Nains : Merlo (main-crochet, vendange, tournée générale, vin renversé, grand cru)', () => {
+  const merlo = byName('Merlo');
+  const idx = (nom) => skillIndex(merlo, nom);
+  const team = () => [merlo, plain('A2'), plain('A3')], foes = () => [plain('E1'), plain('E2'), plain('E3')];
+  const bleeds = (g, id = 'B:E1') => getHero(g, id).conditions.some((c) => c.nom === 'Saignement');
+  const hook = (...faces) => {
+    let g = battle(team(), foes(), { 'A:Merlo': [5, 5], 'B:E1': [6, 5] });
+    g = act(g, 'A:Merlo');
+    return applyAction(g, { type: 'MELEE', targetId: 'B:E1' }, dice(...faces));
+  };
+  // Main-crochet : saignement sur 4+ ; Vendange : ce sang rend 1 PE (attaque à 1 PE, donc retour à 10).
+  let s = hook(4);
+  assert.ok(bleeds(s));
+  assert.equal(s.pe.A, TEAM_PE);
+  s = hook(3);
+  assert.ok(!bleeds(s));
+  assert.equal(s.pe.A, TEAM_PE - 1);
+
+  // Tournée générale : +1D ATT aux alliés voisins, diagonale comprise ; ni Merlo ni l'allié éloigné.
+  s = battle(team(), foes(), { 'A:Merlo': [5, 5], 'A:A2': [6, 6], 'A:A3': [8, 5] });
+  s = act(s, 'A:Merlo');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Tournée générale') });
+  assert.deepEqual(['A:A2', 'A:A3', 'A:Merlo'].map((id) => effStat(getHero(s, id), 'ATT')), [3, 2, 5]);
+
+  // Vin renversé : ligne de 3 cases, 1 PE perdu par ennemi touché.
+  s = battle(team(), foes(), { 'A:Merlo': [5, 5], 'B:E1': [6, 5], 'B:E2': [8, 5], 'B:E3': [9, 5] });
+  s = act(s, 'A:Merlo');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Vin renversé'), cell: { x: 6, y: 5 } });
+  assert.equal(s.pe.B, TEAM_PE - 2);
+
+  // Grand cru : seulement sur une cible qui saigne ; -3 PV et +3 PV pour Merlo.
+  s = battle(team(), foes(), { 'A:Merlo': [5, 5], 'B:E1': [6, 5] });
+  getHero(s, 'A:Merlo').pv = 10;
+  s = act(s, 'A:Merlo');
+  assert.deepEqual(skillTargets(s, getHero(s, 'A:Merlo'), idx('Grand cru')), []);
+  getHero(s, 'B:E1').conditions.push({ nom: 'Saignement' });
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Grand cru'), targetId: 'B:E1' });
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'A:Merlo').pv], [17, 13]);
+});
+
+test('renforts Scribs : Blac (rature, sans arme, désengagement gratuit) et Oka (plumage de l\'oracle, lames)', () => {
+  const blac = byName('Blac'), oka = byName('Oka'), kujom = byName('Kujom'), philipp = byName('Philipp'), merlo = byName('Merlo');
+  const idx = (raw, nom) => skillIndex(raw, nom);
+
+  // Sans arme : aucune cible au corps à corps, même au contact. Feuille volante : se désengager est gratuit.
+  let s = battle([blac, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Blac': [5, 5], 'B:E1': [6, 5] });
+  getHero(s, 'A:Blac').engagedWith = ['B:E1'];
+  getHero(s, 'B:E1').engagedWith = ['A:Blac'];
+  s = act(s, 'A:Blac');
+  assert.deepEqual(meleeTargets(s), []);
+  assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:E1' }));
+  assert.equal(heroOptions(s, 'A:Blac').disengageCost, 0);
+  s = applyAction(s, { type: 'DISENGAGE' });
+  assert.equal(s.pe.A, TEAM_PE);
+  assert.deepEqual(getHero(s, 'A:Blac').engagedWith, []);
+
+  // Rature en défense : l'ennemi qui vise Blac relance son bon jet d'attaque (6, 6 puis 1, 1), une fois par tour de jeu.
+  s = battle([plain('A1'), plain('A2'), plain('A3')], [blac, plain('E2'), plain('E3')], { 'A:A1': [5, 5], 'B:Blac': [6, 5] });
+  s = act(s, 'A:A1');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:Blac' }, dice(6, 6, 1, 1, 1, 1));
+  assert.equal(getHero(s, 'B:Blac').pv, 10);
+  assert.ok(getHero(s, 'B:Blac').passiveUsed.includes('rature'));
+  // Un jet médiocre (moins de la moitié de réussites) ne la déclenche pas.
+  s = battle([plain('A1', { ATT: 3 }), plain('A2'), plain('A3')], [blac, plain('E2'), plain('E3')], { 'A:A1': [5, 5], 'B:Blac': [6, 5] });
+  s = act(s, 'A:A1');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:Blac' }, dice(4, 1, 1, 1, 1));
+  assert.ok(!getHero(s, 'B:Blac').passiveUsed.includes('rature'));
+  // Rature en attaque : l'ennemi relance son bon jet de défense (6, 6 puis 1, 1) : les 6 touches passent.
+  s = battle([blac, plain('A2'), plain('A3')], [plain('E1', { DEF: 2 }), plain('E2'), plain('E3')], { 'A:Blac': [3, 5], 'B:E1': [7, 5] });
+  s = act(s, 'A:Blac');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:E1' }, dice(4, 4, 4, 4, 4, 4, 6, 6, 1, 1));
+  assert.equal(getHero(s, 'B:E1').pv, 14);
+
+  // Point final : -4 PV et -1 PE ; Biffure : -2D DEF.
+  s = battle([blac, plain('A2'), plain('A3')], [plain('E1', { DEF: 3 }), plain('E2'), plain('E3')], { 'A:Blac': [3, 5], 'B:E1': [7, 5] });
+  s = act(s, 'A:Blac');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(blac, 'Point final'), targetId: 'B:E1' });
+  assert.deepEqual([getHero(s, 'B:E1').pv, s.pe.B], [16, TEAM_PE - 1]);
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(blac, 'Biffure'), targetId: 'B:E1' });
+  assert.equal(effStat(getHero(s, 'B:E1'), 'DEF'), 1);
+
+  // Plumage de l'oracle : à distance, les critiques deviennent des touches simples.
+  s = battle([kujom, plain('A2'), plain('A3')], [oka, plain('E2'), plain('E3')], { 'A:Kujom': [3, 5], 'B:Oka': [7, 5] });
+  s = act(s, 'A:Kujom');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Oka' }, dice(6, 6, 6, 1, 1, 1, 1));
+  assert.equal(s.lastEvent.crits, 0);
+  assert.equal(getHero(s, 'B:Oka').pv, 11);
+  // … et l'attaque à distance ne lui inflige aucun état (aiguillons de Philipp réussis sur 4).
+  s = battle([philipp, plain('A2'), plain('A3')], [oka, plain('E2'), plain('E3')], { 'A:Philipp': [3, 5], 'B:Oka': [7, 5] });
+  s = act(s, 'A:Philipp');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Oka' }, dice(4));
+  assert.deepEqual(getHero(s, 'B:Oka').conditions, []);
+  assert.equal(getHero(s, 'B:Oka').shotGuard, undefined);
+  // Au corps à corps, le plumage ne joue pas : le crochet de Merlo le fait saigner.
+  s = battle([merlo, plain('A2'), plain('A3')], [oka, plain('E2'), plain('E3')], { 'A:Merlo': [5, 5], 'B:Oka': [6, 5] });
+  s = act(s, 'A:Merlo');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:Oka' }, dice(4));
+  assert.ok(getHero(s, 'B:Oka').conditions.some((c) => c.nom === 'Saignement'));
+
+  // Coupe-papier ignore l'armure ; Verdict gravé : 6 dés, critiques sur 5+ ; Vol silencieux : 5 cases, même engagé.
+  const cut = (nom, ...faces) => {
+    let g = battle([oka, plain('A2'), plain('A3')], [plain('E1', { ARMURE: 5 }), plain('E2'), plain('E3')], { 'A:Oka': [5, 5], 'B:E1': [6, 5] });
+    g = act(g, 'A:Oka');
+    return applyAction(g, { type: 'USE_SKILL', index: idx(oka, nom), targetId: 'B:E1' }, dice(...faces));
+  };
+  s = cut('Coupe-papier', 4);
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E1').arm], [16, 5]);
+  s = cut('Verdict gravé', 5);
+  assert.equal(s.lastEvent.crits, 6);
+  s = battle([oka, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Oka': [5, 5], 'B:E1': [6, 5] });
+  getHero(s, 'A:Oka').engagedWith = ['B:E1'];
+  getHero(s, 'B:E1').engagedWith = ['A:Oka'];
+  s = act(s, 'A:Oka');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(oka, 'Vol silencieux'), cell: { x: 10, y: 5 } });
+  assert.deepEqual([getHero(s, 'A:Oka').x, getHero(s, 'A:Oka').y], [10, 5]);
+});
+
+test('renforts Elfes : Wyrn et son double (leurre, force doublée, volte-face, spores, essaim)', () => {
+  const wyrn = byName('Wyrn');
+  const idx = (nom) => skillIndex(wyrn, nom);
+  const setup = () => {
+    let s = battle([wyrn, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Wyrn': [5, 5], 'B:E1': [6, 5], 'B:E2': [6, 2] });
+    s = act(s, 'A:Wyrn');
+    return applyAction(s, { type: 'USE_SKILL', index: idx('Dédoublement'), cell: { x: 6, y: 4 } });
+  };
+  const double = (s) => s.heroes.find((h) => h.decoy);
+
+  // Dédoublement : le double apparaît sur la case voisine, hors de l'équipe ; un seul à la fois.
+  let s = setup();
+  assert.deepEqual([double(s).x, double(s).y, double(s).id], [6, 4, 'A:Wyrn-double']);
+  assert.equal(s.pe.A, TEAM_PE - 2);
+  assert.ok(getHero(s, 'A:Wyrn').doubleChoice);
+  assert.match(skillBlocker(s, getHero(s, 'A:Wyrn'), idx('Dédoublement')), /déjà en jeu/);
+  // Le joueur choisit le vrai : ici Wyrn prend la case du double, sans rien coûter.
+  const swapped = applyAction(s, { type: 'CHOOSE_REAL', swap: true });
+  assert.deepEqual([getHero(swapped, 'A:Wyrn').x, getHero(swapped, 'A:Wyrn').y, double(swapped).x, double(swapped).y], [6, 4, 5, 5]);
+  assert.equal(swapped.pe.A, TEAM_PE - 2);
+  assert.throws(() => applyAction(swapped, { type: 'CHOOSE_REAL', swap: true }));
+
+  // Force du double : 3D ATT deviennent 6D au corps à corps tant que le double est là.
+  s = applyAction(s, { type: 'CHOOSE_REAL', swap: false });
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
+  assert.equal(s.lastEvent.atkDice.length, 6);
+  assert.equal(getHero(s, 'B:E1').pv, 14);
+  // Le double montre les mêmes jauges que Wyrn.
+  getHero(s, 'A:Wyrn').pv = 9;
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  assert.equal(double(s).pv, 9);
+
+  // Un ennemi attaque le double : aucun dégât, le double disparaît, Wyrn retombe à 3D.
+  s = act(s, 'B:E1');
+  s = applyAction(s, { type: 'MELEE', targetId: 'A:Wyrn-double' }, dice(6));
+  assert.equal(double(s), undefined);
+  assert.equal(getHero(s, 'A:Wyrn').pv, 9);
+  assert.equal(getHero(s, 'A:Wyrn').double, false);
+  assert.deepEqual(getHero(s, 'B:E1').engagedWith.filter((id) => id.endsWith('-double')), []);
+
+  // Volte-face : Wyrn et son double échangent leurs places (2 PE).
+  s = setup();
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Volte-face') });
+  assert.deepEqual([getHero(s, 'A:Wyrn').x, getHero(s, 'A:Wyrn').y, double(s).x, double(s).y], [6, 4, 5, 5]);
+  assert.equal(s.pe.A, TEAM_PE - 4);
+
+  // Spores trompeuses : -2 PV et aveuglement autour du double, qui disparaît.
+  s = setup();
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Spores trompeuses') });
+  assert.equal(getHero(s, 'B:E1').pv, 18);
+  assert.ok(getHero(s, 'B:E1').conditions.some((c) => c.nom === 'Aveuglement'));
+  assert.equal(double(s), undefined);
+  assert.match(skillBlocker(s, getHero(s, 'A:Wyrn'), idx('Volte-face')), /Aucun double/);
+
+  // Essaim de papillons : E1 au contact de Wyrn, E2 au contact du double seulement ; chacun subit 6D.
+  s = setup();
+  Object.assign(getHero(s, 'B:E2'), { x: 6, y: 3 });
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Essaim de papillons') }, dice(4));
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv], [14, 14]);
+
+  // Une zone ennemie dissipe le double sans le blesser ; Wyrn hors de combat, le double disparaît.
+  s = setup();
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  getHero(s, 'A:Wyrn').pv = 0;
+  getHero(s, 'A:Wyrn').alive = false;
+  s = act(s, 'B:E3');
+  assert.equal(double(s), undefined);
+  assert.equal(s.heroes.length, 6);
+});
+
+test('renforts Elfes : Elowen (garde du loup, appel de la meute, œil du chasseur, lâcher le loup)', () => {
+  const elowen = byName('Elowen'), nerdael = byName('Nerdaël');
+  const idx = (nom) => skillIndex(elowen, nom);
+
+  // Garde du loup : l'ennemi qui s'arrête à son contact est mordu (2D), une fois par tour de jeu.
+  let s = battle([plain('Mover'), plain('X'), plain('Y')], [elowen, plain('F'), plain('G')], { 'A:Mover': [3, 5], 'B:Elowen': [5, 5] });
+  s = act(s, 'A:Mover');
+  s = applyAction(s, { type: 'MOVE', x: 4, y: 5 }, dice(4, 5));
+  assert.equal(getHero(s, 'A:Mover').pv, 18);
+  assert.ok(getHero(s, 'B:Elowen').passiveUsed.includes('gardeDuLoup'));
+
+  // Appel de la meute : +1D ATT à un allié. Lâcher le loup : -3 PV et immobilisation.
+  s = battle([elowen, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Elowen': [3, 5], 'A:A2': [3, 6], 'B:E1': [7, 5] });
+  s = act(s, 'A:Elowen');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Appel de la meute'), targetId: 'A:A2' });
+  assert.equal(effStat(getHero(s, 'A:A2'), 'ATT'), 3);
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Lâcher le loup'), targetId: 'B:E1' });
+  assert.equal(getHero(s, 'B:E1').pv, 17);
+  assert.equal(effStat(getHero(s, 'B:E1'), 'MOUV'), 0);
+
+  // Œil du chasseur : les 5 deviennent des critiques, à l'attaque…
+  s = battle([elowen, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Elowen': [3, 5], 'B:E1': [7, 5] });
+  s = act(s, 'A:Elowen');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Œil du chasseur'), targetId: 'A:Elowen' });
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:E1' }, dice(5));
+  assert.equal(s.lastEvent.crits, 4);
+  // … comme au soin (Nerdaël : chaque 5 rend 2 PV au lieu de 1).
+  s = battle([elowen, nerdael, plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Elowen': [3, 5], 'A:Nerdaël': [3, 6], 'A:A3': [3, 7] });
+  getHero(s, 'A:A3').pv = 5;
+  s = act(s, 'A:Elowen');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Œil du chasseur'), targetId: 'A:Nerdaël' });
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = act(s, 'B:E1');
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = act(s, 'A:Nerdaël');
+  const dice5 = effStat(getHero(s, 'A:Nerdaël'), 'SORT');
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:A3' }, dice(5));
+  assert.equal(s.lastEvent.crits, dice5);
+  assert.equal(getHero(s, 'A:A3').pv, 5 + 2 * dice5);
+});
+
+test('renforts Drakko : Kalha (crevasse, massue, éruption) et Flink (vol, souffle, tourbillon, lame ensorcelée)', () => {
+  const kalha = byName('Kalha'), flink = byName('Flink');
+  const idx = (raw, nom) => skillIndex(raw, nom);
+
+  // Crevasse de lave : ligne de 2 cases, -1 PV et brûlure. Aura protectrice : pas de critique contre elle.
+  let s = battle([kalha, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Kalha': [5, 5], 'B:E1': [6, 5], 'B:E2': [7, 5] });
+  s = act(s, 'A:Kalha');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(kalha, 'Crevasse de lave'), cell: { x: 6, y: 5 } });
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv], [19, 19]);
+  assert.ok(getHero(s, 'B:E2').conditions.some((c) => c.nom === 'Brûlure'));
+  // Coup de massue : 6D, la cible blessée recule de 2 cases.
+  Object.assign(getHero(s, 'B:E2'), { x: 10, y: 10 });
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(kalha, 'Coup de massue'), targetId: 'B:E1' }, dice(4));
+  assert.equal(s.lastEvent.atkDice.length, 6);
+  assert.equal(getHero(s, 'B:E1').pv, 13);
+  assert.equal(getHero(s, 'B:E1').x, 8);
+  // Éruption : -2 PV, brûlure et recul d'1 case autour d'elle (diagonales comprises).
+  s = battle([kalha, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Kalha': [5, 5], 'B:E1': [6, 5], 'B:E2': [4, 4] });
+  s = act(s, 'A:Kalha');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(kalha, 'Éruption') });
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv], [18, 18]);
+  assert.equal(getHero(s, 'B:E1').x, 7);
+  s = battle([plain('A1'), plain('A2'), plain('A3')], [kalha, plain('E2'), plain('E3')], { 'A:A1': [5, 5], 'B:Kalha': [6, 5] });
+  s = act(s, 'A:A1');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:Kalha' }, dice(6, 6, 1, 1));
+  assert.equal(s.lastEvent.crits, 0);
+
+  // Ailes du démon : Flink passe par-dessus un mur de héros et d'obstacles, mais reste soumis à l'engagement.
+  s = battle([flink, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Flink': [5, 5], 'B:E1': [6, 5], 'B:E2': [6, 4], 'B:E3': [6, 6] });
+  s.map = { ...s.map, obstacles: [{ x: 5, y: 4 }, { x: 5, y: 6 }, { x: 4, y: 5 }] };
+  s = act(s, 'A:Flink');
+  assert.ok(moveOptions(s).has('8,5'));
+  assert.ok(!moveOptions(s).has('6,5'), 'il se pose sur une case libre');
+  const flown = applyAction(s, { type: 'MOVE', x: 8, y: 5 });
+  assert.deepEqual([getHero(flown, 'A:Flink').x, getHero(flown, 'A:Flink').y], [8, 5]);
+  getHero(s, 'A:Flink').engagedWith = ['B:E1'];
+  assert.throws(() => applyAction(s, { type: 'MOVE', x: 8, y: 5 }));
+
+  // Souffle de bannissement : -1D ATT, -1D DEF et recul d'1 case sur la ligne.
+  s = battle([flink, plain('A2'), plain('A3')], [plain('E1', { DEF: 2 }), plain('E2'), plain('E3')], { 'A:Flink': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Flink');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(flink, 'Souffle de bannissement'), cell: { x: 6, y: 5 } });
+  const e1 = getHero(s, 'B:E1');
+  assert.deepEqual([effStat(e1, 'ATT'), effStat(e1, 'DEF'), e1.x], [1, 1, 7]);
+
+  // Tourbillon de colère : 2 × 2, -2 PV à tous (alliés compris), -1 PE par équipe touchée et non par héros.
+  s = battle([flink, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Flink': [3, 5], 'A:A2': [6, 6], 'B:E1': [6, 5], 'B:E2': [7, 5] });
+  s = act(s, 'A:Flink');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(flink, 'Tourbillon de colère'), cell: { x: 6, y: 5 } });
+  assert.deepEqual(['B:E1', 'B:E2', 'A:A2'].map((id) => getHero(s, id).pv), [18, 18, 18]);
+  assert.deepEqual([s.pe.A, s.pe.B], [TEAM_PE - 3 - 1, TEAM_PE - 1]);
+
+  // Lame ensorcelée : 8D, Flink récupère les PV retirés.
+  s = battle([flink, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Flink': [5, 5], 'B:E1': [6, 5] });
+  getHero(s, 'A:Flink').pv = 4;
+  s = act(s, 'A:Flink');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(flink, 'Lame ensorcelée'), targetId: 'B:E1' }, dice(4));
+  assert.equal(getHero(s, 'B:E1').pv, 12);
+  assert.equal(getHero(s, 'A:Flink').pv, 12);
+});
+
+test('renforts Dévian : Ulf (poings glacés, un-deux, uppercut, heure du gel) et Stig (rage des dieux, faux)', () => {
+  const ulf = byName('Ulf'), stig = byName('Stig');
+  const idx = (raw, nom) => skillIndex(raw, nom);
+
+  // Poings glacés : immobilisation et aveuglement à coup sûr, sans dégât. Un-deux : le coup de poing suivant a 6D.
+  let s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Ulf');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Poings glacés'), targetId: 'B:E1' });
+  const e1 = getHero(s, 'B:E1');
+  assert.deepEqual([e1.pv, effStat(e1, 'MOUV'), effStat(e1, 'DIST')], [20, 0, 0]);
+  assert.ok(getHero(s, 'A:Ulf').unDeux);
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
+  assert.equal(s.lastEvent.atkDice.length, 6);
+  assert.equal(getHero(s, 'A:Ulf').unDeux, false);
+  // Sans compétence avant : 4D. Le bonus ne survit pas à l'activation.
+  s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Ulf');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
+  assert.equal(s.lastEvent.atkDice.length, 4);
+  // Attaque magique à distance : 6D de SORT, portée 4.
+  s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [3, 5], 'B:E1': [7, 5] });
+  s = act(s, 'A:Ulf');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:E1' }, dice(4));
+  assert.equal(s.lastEvent.atkDice.length, 6);
+  // Uppercut givré : 6D, -2 MOUV, la cible blessée recule de 2 cases.
+  s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Ulf');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Uppercut givré'), targetId: 'B:E1' }, dice(4));
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E1').x, effStat(getHero(s, 'B:E1'), 'MOUV')], [14, 8, 2]);
+  // L'heure du gel : 3 × 3, -3 PV et immobilisation (jet de précision réussi sur 3+).
+  s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [3, 5], 'B:E1': [6, 5], 'B:E2': [7, 6] });
+  s = act(s, 'A:Ulf');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'L\'heure du gel'), cell: { x: 6, y: 5 } }, dice(6));
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv, effStat(getHero(s, 'B:E2'), 'MOUV')], [17, 17, 0]);
+
+  // Rage des dieux : 4D tant qu'il a perdu moins de 5 PV, 6D ensuite ; +2 DEG sur un critique, une fois par tour.
+  s = battle([stig, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Stig': [5, 5], 'B:E1': [6, 5] });
+  getHero(s, 'A:Stig').pv = 10;
+  s = act(s, 'A:Stig');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(6));
+  assert.equal(s.lastEvent.atkDice.length, 4);
+  assert.equal(getHero(s, 'B:E1').pv, 16);
+  s = battle([stig, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Stig': [5, 5], 'B:E1': [6, 5] });
+  getHero(s, 'A:Stig').pv = 9;
+  s = act(s, 'A:Stig');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(6));
+  assert.equal(s.lastEvent.atkDice.length, 6);
+  assert.equal(getHero(s, 'B:E1').pv, 20 - 6 - 2);
+  assert.ok(getHero(s, 'A:Stig').passiveUsed.includes('rageDesDieux'));
+  // Mort blanche, même tour : 8D sans armure, mais plus de +2 DEG ; la cible tombe, Stig récupère 3 PV.
+  getHero(s, 'B:E1').arm = 3;
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(stig, 'Mort blanche'), targetId: 'B:E1' }, dice(6));
+  assert.equal(s.lastEvent.atkDice.length, 8);
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E1').arm], [4, 3]);
+
+  // Fauchaison : chaque ennemi à son allonge (2) subit une attaque. Morsure du gel : -1 PV et -3 MOUV à 3 cases.
+  s = battle([stig, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Stig': [5, 5], 'B:E1': [6, 5], 'B:E2': [5, 7], 'B:E3': [5, 2] });
+  s = act(s, 'A:Stig');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(stig, 'Fauchaison') }, dice(4));
+  assert.deepEqual(['B:E1', 'B:E2', 'B:E3'].map((id) => getHero(s, id).pv), [16, 16, 20]);
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(stig, 'Morsure du gel'), targetId: 'B:E3' });
+  assert.deepEqual([getHero(s, 'B:E3').pv, effStat(getHero(s, 'B:E3'), 'MOUV')], [19, 1]);
 });

@@ -27,8 +27,8 @@
       }
     },
     "ref": 203,
-    "sheet": "kawap-poses.webp",
-    "rest": "se"
+    "rest": "se",
+    "sheet": "kawap-poses.webp"
   },
   "gramdah": {
     "frames": {
@@ -56,9 +56,9 @@
       }
     },
     "ref": 195,
-    "sheet": "kawap-poses.webp",
     "rest": "se",
-    "scale": 0.95
+    "scale": 0.95,
+    "sheet": "kawap-poses.webp"
   },
   "kaliana": {
     "frames": {
@@ -86,7 +86,59 @@
       }
     },
     "ref": 212,
-    "sheet": "kawap-poses.webp",
-    "rest": "se"
+    "rest": "se",
+    "sheet": "kawap-poses.webp"
+  },
+  "krimah": {
+    "frames": {
+      "hurt": {
+        "ax": 214,
+        "ay": 324
+      },
+      "idle": {
+        "ax": 123,
+        "ay": 367
+      },
+      "ko": {
+        "ax": 133,
+        "ay": 142
+      },
+      "prep": {
+        "ax": 206,
+        "ay": 370
+      },
+      "strike": {
+        "ax": 202,
+        "ay": 298
+      }
+    },
+    "ref": 366,
+    "sheet": "46.webp"
+  },
+  "sei": {
+    "frames": {
+      "hurt": {
+        "ax": 132,
+        "ay": 354
+      },
+      "idle": {
+        "ax": 164,
+        "ay": 372
+      },
+      "ko": {
+        "ax": 199,
+        "ay": 107
+      },
+      "prep": {
+        "ax": 127,
+        "ay": 411
+      },
+      "strike": {
+        "ax": 198,
+        "ay": 281
+      }
+    },
+    "ref": 371,
+    "sheet": "46.webp"
   }
 }

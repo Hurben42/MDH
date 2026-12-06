@@ -7,7 +7,7 @@ import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
   log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod,
-  alliesOf, onField, breakEngagements, autoRetreat, XP_CRIT, bonusXp, castsMagic, rangedStat,
+  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat,
 } from './core.js';
 import { passiveIndex } from './skillDefs.js';
 
@@ -26,6 +26,24 @@ export function chanceRoll(s, h, { passive, need = 4, targetId = null, ok, ko },
   if (s.lastEvent) s.lastEvent = { ...s.lastEvent, chances: [...(s.lastEvent.chances ?? []), entry] };
   else s.lastEvent = { type: 'chance', heroId: h.id, chances: [entry] };
   return { die, success };
+}
+
+/**
+ * Bouclier vivant (Krimah) : quand `h` attaque `t`, un allié de `t` qui a ce passif et se tient à 1 case de lui
+ * (diagonales comprises) lance 1D6 ; sur 5+ l'attaque est absorbée. Renvoie true si elle l'est.
+ * Krimah ne se protège pas lui-même. `kind` : 'melee' | 'ranged' | 'skill' (dégâts d'une compétence).
+ */
+export function guardAbsorbs(s, h, t, rng, kind = 'skill') {
+  if (!t?.alive || t.team === h.team) return false;
+  const guard = onField(s).find((g) => g.team === t.team && g.id !== t.id && hasPassive(g, 'bouclierVivant') && diagDistance(g, t) <= 1);
+  if (!guard) return false;
+  const d = roll(6, rng);
+  if (d < 5) { log(s, `${guard.nom} tente d'absorber l'attaque visant ${t.nom} (${d}) : raté.`); return false; }
+  log(s, `${guard.nom} absorbe l'attaque de ${h.nom} visant ${t.nom} (${d}).`, 'attack', { heroId: guard.id, targetId: h.id, action: 'dodge', die: d });
+  emit(s, { type: 'dodge', heroId: t.id, byId: h.id, kind });
+  emit(s, { type: 'text', heroId: guard.id, text: 'Absorbé !' });
+  if (kind !== 'skill') s.lastEvent = { type: 'dodge', kind, heroId: h.id, targetId: t.id, die: d, skill: -1, label: 'Bouclier vivant' };
+  return true;
 }
 
 /** La magie : attaque magique et compétences des mages et des soigneurs. */
@@ -80,9 +98,19 @@ export function damageBonus(s, h, kind, t = null) {
  * Dés d'attaque de `h` sur `t` : ATT au corps à corps ; à distance (`kind`), TIR, ou SORT pour l'attaque magique
  * d'un mage. Sauf nombre imposé (`dice`).
  */
+/** Rage des dieux (Stig) : enragé dès qu'il a perdu 5 PV ou plus. */
+export const enraged = (h) => hasPassive(h, 'rageDesDieux') && h.pv <= h.stats.PV - 5;
+
 export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee' } = {}) {
   const base = dice ?? effStat(h, kind === 'ranged' ? rangedStat(h) : 'ATT') + (h.nextAttack?.att ?? 0);
-  return Math.max(0, base + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
+  // Sang bouillant (Frym) : +2D au corps à corps à 7 PV ou moins.
+  const boil = kind !== 'ranged' && dice == null && hasPassive(h, 'sangBouillant') && h.pv <= 7 ? 2 : 0;
+  // Rage des dieux (Stig) : +2D une fois 5 PV perdus. Un-deux (Ulf) : +2D au corps à corps après une compétence.
+  const rage = dice == null && enraged(h) ? 2 : 0;
+  const combo = kind !== 'ranged' && dice == null && h.unDeux ? 2 : 0;
+  // Force du double (Wyrn) : ATT doublée au corps à corps tant que son double est en jeu.
+  const twin = kind !== 'ranged' && dice == null && hasPassive(h, 'forceDuDouble') && h.double ? effStat(h, 'ATT') : 0;
+  return Math.max(0, base + boil + twin + rage + combo + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
 }
 
 // Les mages lancent des sorts et ne tirent pas : plus de « tir magique qui ignore l'armure ».
@@ -92,14 +120,25 @@ export const ignoresArmor = (h, kind) => (kind === 'melee' && hasPassive(h, 'cou
 /**
  * Frappe `t` avec `h`.
  * opts : kind ('melee' | 'ranged'), dice (remplace l'ATT ou le TIR), extraDice, noDefense,
- *        consumeNext (consomme la « prochaine attaque » préparée), label.
+ *        consumeNext (consomme la « prochaine attaque » préparée), label,
+ *        blind (jet d'Aveuglement réussi juste avant, montré avec les dés).
  * Renvoie le détail du jet (aussi stocké dans s.lastEvent pour l'affichage des dés).
  */
 export function strike(s, h, t, opts, rng) {
   const {
     kind = 'melee', noDefense = false, consumeNext = true, label, skill = null, passive = false,
-    critMin = 6, critBonus = 0, healOnKill = 0,
+    critBonus = 0, healOnKill = 0,
   } = opts;
+  // Le double de Wyrn : l'attaque ne fait rien, le double disparaît.
+  if (t.decoy) {
+    log(s, `${h.nom} frappe un leurre : ce n'était que le double de ${t.nom}.`, 'attack', { heroId: h.id });
+    emit(s, { type: 'text', heroId: h.id, text: 'Un leurre !' });
+    dispelDouble(s, t);
+    if (consumeNext) h.nextAttack = null;
+    return null;
+  }
+  // Œil du chasseur (Elowen) : critique sur 5+ (bonus CRIT).
+  const critMin = Math.min(opts.critMin ?? 6, modSum(h, 'CRIT') > 0 ? 5 : 6);
   // Passives qui ont modifié ce jet (affichées avec les dés) : { heroId, skill }.
   const modifiers = [];
   const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
@@ -107,18 +146,28 @@ export function strike(s, h, t, opts, rng) {
   // Insaisissable : 1D6, sur 5+ l'attaque est annulée. Le jet est montré à l'écran (dé animé et compétence),
   // réussi (évènement « dodge ») comme raté (`dodge` joint au jet d'attaque qui suit).
   let dodge = null;
-  if (hasPassive(t, 'insaisissable') && triggerPassive(t, 'insaisissable')) {
+  // Carapace de récif (Vanatü) : même jet, mais contre les tirs seulement, et à chaque tir.
+  const dodgeId = hasPassive(t, 'insaisissable') && triggerPassive(t, 'insaisissable') ? 'insaisissable'
+    : kind === 'ranged' && hasPassive(t, 'carapaceRecif') ? 'carapaceRecif' : null;
+  const dodgeName = dodgeId === 'carapaceRecif' ? 'protégé par sa carapace' : 'insaisissable';
+  if (dodgeId) {
     const d = roll(6, rng);
-    dodge = { heroId: t.id, die: d, skill: passiveIndex(t, 'insaisissable'), success: d >= 5 };
+    dodge = { heroId: t.id, die: d, skill: passiveIndex(t, dodgeId), success: d >= 5 };
     if (dodge.success) {
-      log(s, `${t.nom} est insaisissable (${d}) : l'attaque de ${h.nom} est annulée.`, 'attack', { heroId: t.id, targetId: h.id, action: 'dodge', die: d });
+      log(s, `${t.nom} est ${dodgeName} (${d}) : l'attaque de ${h.nom} est annulée.`, 'attack', { heroId: t.id, targetId: h.id, action: 'dodge', die: d });
       emit(s, { type: 'dodge', heroId: t.id, byId: h.id, kind });
       emit(s, { type: 'text', heroId: t.id, text: 'Esquive !' });
       s.lastEvent = { type: 'dodge', kind, heroId: h.id, targetId: t.id, die: d, skill: dodge.skill };
       if (consumeNext) h.nextAttack = null;
       return null;
     }
-    log(s, `${t.nom} tente d'être insaisissable (${d}) : raté.`);
+    log(s, `${t.nom} tente d'être ${dodgeName} (${d}) : raté.`);
+  }
+
+  // Bouclier vivant (Krimah) : un allié adjacent à lui (diagonales comprises) est visé. 1D6 : sur 5+, il absorbe.
+  if (guardAbsorbs(s, h, t, rng, kind)) {
+    if (consumeNext) h.nextAttack = null;
+    return null;
   }
 
   // Voile nécrotique : l'attaque magique d'un mage peut être ignorée (5+). Le jet raté reste affiché avec l'attaque.
@@ -150,31 +199,61 @@ export function strike(s, h, t, opts, rng) {
     if (j >= 0) { atkDice[j] = roll(6, rng); noteMod(t, 'defenseRenforcee'); }
   }
 
+  // Rature (Blac) : l'ennemi qui le vise relance tout son jet d'attaque s'il est bon (la moitié des dés réussis). 1 fois par tour.
+  const good = (dice) => dice.length > 0 && dice.filter((v) => v >= 4).length * 2 >= dice.length;
+  if (hasPassive(t, 'rature') && t.team !== h.team && good(atkDice) && triggerPassive(t, 'rature')) {
+    log(s, `${t.nom} : Rature, ${h.nom} relance son jet d'attaque (${atkDice.join(', ')}).`, 'skill');
+    atkDice = rollMany(atkDice.length, 6, rng);
+    noteMod(t, 'rature');
+    emit(s, { type: 'text', heroId: t.id, text: 'Rature !' });
+  }
+
   let { hits, crits } = readAttackDice(atkDice, critMin);
+  // Plumage de l'oracle (Oka) : pas de critique à distance contre lui, et aucun état infligé par cette attaque.
+  const plumage = kind === 'ranged' && hasPassive(t, 'plumageOracle');
+  if (plumage) {
+    if (crits > 0) { hits += crits; crits = 0; }
+    noteMod(t, 'plumageOracle');
+    t.shotGuard = true;
+  }
   // Aura protectrice : aucun critique contre ce héros (ils deviennent des touches normales).
   if (crits > 0 && hasPassive(t, 'auraProtectrice')) { hits += crits; crits = 0; noteMod(t, 'auraProtectrice'); }
 
-  const defDice = noDefense ? [] : rollMany(effStat(t, 'DEF'), 6, rng);
+  let defDice = noDefense ? [] : rollMany(effStat(t, 'DEF'), 6, rng);
+  // Rature (Blac) : l'ennemi qu'il attaque relance tout son jet de défense s'il est bon.
+  if (hasPassive(h, 'rature') && t.team !== h.team && good(defDice) && triggerPassive(h, 'rature')) {
+    log(s, `${h.nom} : Rature, ${t.nom} relance son jet de défense (${defDice.join(', ')}).`, 'skill');
+    defDice = rollMany(defDice.length, 6, rng);
+    noteMod(h, 'rature');
+    emit(s, { type: 'text', heroId: h.id, text: 'Rature !' });
+  }
   let { blocks, crits: defCrits } = readDefenseDice(defDice);
   // Perse muraille : après un déplacement (charge), un dé de défense est ignoré.
   if (kind === 'melee' && h.moved && hasPassive(h, 'perseMuraille') && blocks > 0) { blocks -= 1; noteMod(h, 'perseMuraille'); }
 
   const through = Math.max(0, hits - blocks) + crits;
   const bonus = damageBonus(s, h, kind, t);
-  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + crits * critBonus;
+  // +DMG par critique : Rage au ventre, la compétence lancée (`critBonus`) et le bonus préparé (Hachoir).
+  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + crits * (critBonus + (consumeNext ? h.nextAttack?.critBonus ?? 0 : 0));
   if (hasPassive(h, 'rageAuVentre') && crits && through > 0) noteMod(h, 'rageAuVentre');
-  const dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre : 0;
+  // Rage des dieux (Stig) : +2 DEG sur un critique, une fois par tour de jeu.
+  const godRage = crits > 0 && through > 0 && enraged(h) && triggerPassive(h, 'rageDesDieux') ? 2 : 0;
+  if (godRage) noteMod(h, 'rageDesDieux');
+  // Un-deux (Ulf) : le bonus part avec cette attaque au corps à corps.
+  if (kind === 'melee' && consumeNext && h.unDeux) { h.unDeux = false; noteMod(h, 'unDeux'); }
+  const dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre + godRage : 0;
   const ignoreArmor = ignoresArmor(h, kind) || !!opts.ignoreArmor;
   const absorbed = ignoreArmor ? 0 : Math.min(t.arm, dmg);
   const pvLoss = dmg - absorbed;
 
   const result = {
     atkDice, defDice, hits, crits, blocks, defCrits, damage: dmg, absorbed, pvLoss,
-    bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre : 0, rerolled, ignoreArmor,
+    bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre + godRage : 0, rerolled, ignoreArmor,
   };
   const magic = kind === 'ranged' && castsMagic(h);
   s.lastEvent = {
     type: 'attack', kind, magic, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, dodge, critMin, ...result,
+    ...(opts.blind ? { blind: opts.blind } : {}),
     ...(veil ? { chances: [veil] } : {}),
   };
   // Pour l'animation du plateau : qui frappe qui, et si le coup porte.
@@ -201,11 +280,11 @@ export function strike(s, h, t, opts, rng) {
   grantXp(s, t, defCrits * XP_CRIT);
   damage(s, t, pvLoss, absorbed, h);
   if (through > 0 && next?.conds?.length) {
-    next.conds.forEach((c) => addCondition(s, t, c));
+    next.conds.forEach((c) => addCondition(s, t, c, undefined, rng));
     if (t.alive) bonusXp(s, h, 'cond');
   }
 
-  afterStrike(s, h, t, kind, result);
+  afterStrike(s, h, t, kind, result, rng);
   // Festin d'âmes : la cible tombe, le lanceur se soigne.
   if (healOnKill && !t.alive && h.alive) {
     const n = healHero(s, h, healOnKill);
@@ -219,14 +298,47 @@ export function strike(s, h, t, opts, rng) {
     }, rng);
     if (success) {
       log(s, `Venin de ${h.nom} (${d}) : ${t.nom} est empoisonné.`, 'condition', { heroId: h.id, targetId: t.id, die: d });
-      addCondition(s, t, 'Poison');
+      addCondition(s, t, 'Poison', undefined, rng);
     } else log(s, `Venin de ${h.nom} (${d}) : ${t.nom} y échappe.`, 'info', { heroId: h.id, targetId: t.id, die: d });
   }
+  // Main-crochet (Merlo) : après l'attaque, 1D6 ; sur 4+ la cible saigne. Vendange : ce sang rapporte 1 PE, 1 fois par tour de jeu.
+  if (hasPassive(h, 'mainCrochet') && t.alive) {
+    const { die: d, success } = chanceRoll(s, h, {
+      passive: 'mainCrochet', targetId: t.id,
+      ok: { text: 'Saignement !', detail: `${t.nom} saigne` }, ko: { text: 'Raté', detail: 'il fallait 4+' },
+    }, rng);
+    if (success) {
+      log(s, `Crochet de ${h.nom} (${d}) : ${t.nom} saigne.`, 'condition', { heroId: h.id, targetId: t.id, die: d });
+      addCondition(s, t, 'Saignement', undefined, rng);
+      if (triggerPassive(h, 'vendange')) {
+        s.pe[h.team] += 1;
+        emit(s, { type: 'text', heroId: h.id, text: '+1 PE' });
+        log(s, `${h.nom} : Vendange (+1 PE pour son équipe).`, 'skill');
+      }
+    } else log(s, `Crochet de ${h.nom} (${d}) : ${t.nom} y échappe.`, 'info', { heroId: h.id, targetId: t.id, die: d });
+  }
+  // Rage dévorante (Frym) : chaque attaque au corps à corps lui coûte 1 PV, qu'elle touche ou non.
+  if (kind === 'melee' && h.alive && hasPassive(h, 'rageDevorante')) {
+    log(s, `${h.nom} : Rage dévorante (-1 PV).`, 'attack');
+    damage(s, h, 1, 0, h);
+  }
+  // Aiguillons entravants (Philipp) : après l'attaque, 1D6 ; sur 4+ la cible est immobilisée.
+  if (hasPassive(h, 'aiguillonsEntravants') && t.alive) {
+    const { die: d, success } = chanceRoll(s, h, {
+      passive: 'aiguillonsEntravants', targetId: t.id,
+      ok: { text: 'Immobilisé !', detail: `${t.nom} est cloué sur place` }, ko: { text: 'Raté', detail: 'il fallait 4+' },
+    }, rng);
+    if (success) {
+      log(s, `Aiguillons de ${h.nom} (${d}) : ${t.nom} est immobilisé.`, 'condition', { heroId: h.id, targetId: t.id, die: d });
+      addCondition(s, t, 'Immobilisation', undefined, rng);
+    } else log(s, `Aiguillons de ${h.nom} (${d}) : ${t.nom} y échappe.`, 'info', { heroId: h.id, targetId: t.id, die: d });
+  }
+  if (plumage) delete t.shotGuard;
   return result;
 }
 
 /** Passives déclenchées par un coup porté. */
-function afterStrike(s, h, t, kind, r) {
+function afterStrike(s, h, t, kind, r, rng) {
   // Grognement : après sa première attaque au CàC du tour, +1D DEF jusqu'à la fin du tour de jeu.
   if (kind === 'melee' && h.alive && hasPassive(h, 'grognement') && triggerPassive(h, 'grognement')) {
     addMod(s, h, { stat: 'DEF', v: 1, until: 'tdj', src: 'Grognement' });
@@ -246,15 +358,16 @@ function afterStrike(s, h, t, kind, r) {
     const hit = onField(s).filter((e) => e.team !== h.team && set.has(key(e.x, e.y)));
     emit(s, { type: 'area', cells, heroId: h.id, name: 'Fracas' });
     log(s, `${h.nom} : Fracas !${hit.length ? ` ${hit.map((e) => e.nom).join(', ')} immobilisé(s).` : ''}`, 'condition');
-    hit.forEach((e) => addCondition(s, e, 'Immobilisation'));
+    hit.forEach((e) => addCondition(s, e, 'Immobilisation', undefined, rng));
     if (hit.length) bonusXp(s, h, 'cond');
   }
   // Fardeau maudit : un critique subi au CàC fait perdre une orbe à son équipe (une fois par tour de jeu).
-  if (kind === 'melee' && r.crits > 0 && t.team !== h.team && hasPassive(t, 'fardeauMaudit')
-    && (s.orbs?.[t.team] ?? 0) > 0 && triggerPassive(t, 'fardeauMaudit')) {
+  // Sablier fêlé (Séí) : même défaut, pour tout critique subi, au corps à corps comme à distance.
+  const curse = kind === 'melee' && hasPassive(t, 'fardeauMaudit') ? 'fardeauMaudit' : hasPassive(t, 'sablierFele') ? 'sablierFele' : null;
+  if (curse && r.crits > 0 && t.team !== h.team && (s.orbs?.[t.team] ?? 0) > 0 && triggerPassive(t, curse)) {
     s.orbs[t.team] -= 1;
     emit(s, { type: 'orbLoss', heroId: t.id, team: t.team, amount: 1 });
-    log(s, `${t.nom} : Fardeau maudit, son équipe perd 1 orbe.`, 'condition');
+    log(s, `${t.nom} : ${curse === 'sablierFele' ? 'Sablier fêlé' : 'Fardeau maudit'}, son équipe perd 1 orbe.`, 'condition');
   }
   // Regain victorieux : +1 PV sur un critique.
   if (r.crits > 0 && triggerPassive(h, 'regainVictorieux')) {
@@ -273,7 +386,7 @@ function afterStrike(s, h, t, kind, r) {
       if (diagDistance(guard, t) <= effStat(guard, 'DIST') && hasPassive(guard, 'piqure') && triggerPassive(guard, 'piqure')) {
         const cond = kind === 'ranged' ? 'Aveuglement' : 'Immobilisation';
         log(s, `${guard.nom} : Piqûre sur ${h.nom}.`);
-        addCondition(s, h, cond);
+        addCondition(s, h, cond, undefined, rng);
         bonusXp(s, guard, 'cond');
       }
     }

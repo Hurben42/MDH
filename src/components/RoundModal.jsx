@@ -89,7 +89,7 @@ export function BestHero({ hero, stats, ribbon = '★ Héros du tour ★', child
 function AwakenList({ game, onOpenHero }) {
   const rows = [];
   for (const team of ['A', 'B']) {
-    const heroes = game.heroes.filter((h) => h.team === team && h.alive);
+    const heroes = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy);
     for (const h of heroes) {
       if (h.awaken?.length) rows.push({ h, why: `${h.awaken.length} point${h.awaken.length > 1 ? 's' : ''} d'éveil` });
     }

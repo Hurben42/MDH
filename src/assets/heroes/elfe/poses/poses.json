@@ -1,4 +1,30 @@
 {
+  "elowen": {
+    "frames": {
+      "hurt": {
+        "ax": 133,
+        "ay": 364
+      },
+      "idle": {
+        "ax": 141,
+        "ay": 368
+      },
+      "ko": {
+        "ax": 202,
+        "ay": 118
+      },
+      "prep": {
+        "ax": 151,
+        "ay": 338
+      },
+      "strike": {
+        "ax": 160,
+        "ay": 363
+      }
+    },
+    "ref": 367,
+    "sheet": "73.webp"
+  },
   "galmir": {
     "frames": {
       "hurt": {
@@ -91,5 +117,31 @@
     "ref": 219,
     "rest": "se",
     "sheet": "elfe-poses.png"
+  },
+  "wyrn": {
+    "frames": {
+      "hurt": {
+        "ax": 128,
+        "ay": 286
+      },
+      "idle": {
+        "ax": 155,
+        "ay": 333
+      },
+      "ko": {
+        "ax": 192,
+        "ay": 112
+      },
+      "prep": {
+        "ax": 164,
+        "ay": 347
+      },
+      "strike": {
+        "ax": 204,
+        "ay": 310
+      }
+    },
+    "ref": 332,
+    "sheet": "73.webp"
   }
 }

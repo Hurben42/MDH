@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { gameAwards, roundSummary, teamHeroes } from '../engine/game';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { TEAM_LABEL } from '../ui/constants';
-import { factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
+import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
 import { BestHero, StatsTable } from './RoundModal';
 import GameIcon from './GameIcon';
 import StatIcon from './StatIcon';
@@ -49,7 +49,7 @@ function TeamSide({ side, winner }) {
         <div className="vic-faces" title={`${side.standing} héros debout sur ${side.heroes.length}`}>
           {side.heroes.map((h) => (
             <span key={h.id} className={`vic-face ${h.alive ? '' : 'ko'}`} title={`${h.nom}${h.alive ? '' : ' (K.O.)'}`}>
-              {heroImageUrl(h) ? <img src={heroImageUrl(h)} alt={h.nom} /> : h.nom[0]}
+              {heroImageUrl(h) ? <img {...faceFocus(h)} src={heroImageUrl(h)} alt={h.nom} /> : h.nom[0]}
             </span>
           ))}
           <em>{side.standing}/{side.heroes.length}</em>

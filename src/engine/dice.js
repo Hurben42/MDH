@@ -88,9 +88,10 @@ export const HEAL_CRIT_PV = 2;
  * Soin : le lanceur lance `dice` dés ; chaque dé >= `threshold` (5+) rend +1 PV, chaque 6 (critique) +2 PV.
  * Le soigné ne lance rien : le jet du lanceur suffit.
  */
-export function resolveHeal({ dice, threshold, rng = Math.random }) {
+export function resolveHeal({ dice, threshold, critMin = 6, rng = Math.random }) {
   const casterDice = rollMany(dice, 6, rng);
-  const crits = casterDice.filter((v) => v === 6).length;
-  const successes = casterDice.filter((v) => v >= threshold && v !== 6).length;
+  // `critMin` : Œil du chasseur fait un critique dès 5.
+  const crits = casterDice.filter((v) => v >= critMin).length;
+  const successes = casterDice.filter((v) => v >= threshold && v < critMin).length;
   return { casterDice, crits, successes, amount: crits * HEAL_CRIT_PV + successes };
 }
