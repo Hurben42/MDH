@@ -67,7 +67,7 @@ export const FACTIONS_LORE = {
   drakko: {
     tagline: 'Dragonniers ailés : frappe exceptionnelle et feu, pour finir vite le combat.',
     strengths: ['Meilleure attaque du jeu', 'Les plus mobiles', 'Immunisés aux coups critiques'],
-    weaknesses: ['Défense la plus basse', 'Peu de points de vie'],
+    weaknesses: ['Défense la plus basse', 'Presque aucune armure', 'Peu de points de vie'],
     skills: [
       { hero: 'Trakna', index: 1, text: 'Aucun critique ne peut les toucher' },
       { hero: 'Trakna', index: 3, text: 'Souffle de feu qui aveugle en ligne' },
@@ -87,7 +87,7 @@ export const FACTIONS_LORE = {
   'nécro': {
     tagline: 'Nécromants et revenants : esprits invoqués, contrôle du terrain et corps à corps tranchant.',
     strengths: ['Résistent à la magie (5+ pour l\'ignorer)', 'Invocations qui soignent ou blessent en zone', 'Frappes lourdes au corps à corps'],
-    weaknesses: ['Peu d\'attaque à distance', 'Herni est le plus lent du jeu'],
+    weaknesses: ['Peu d\'attaque à distance', 'Alfred et Slam sans armure', 'Alfred, le capitaine, n\'a que 10 PV'],
     skills: [
       { hero: 'Alfred', index: 4, text: '3 Sprits de feu ou d\'air qui explosent' },
       { hero: 'Herni', index: 1, text: 'Sa chaîne tire l\'ennemi au contact' },

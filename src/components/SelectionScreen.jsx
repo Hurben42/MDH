@@ -3,7 +3,7 @@
  * Chaque côté présente la faction sur son décor : emblème, accroche, les 3 héros, forces, faiblesses
  * et compétences signatures.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { FACTIONS_LORE } from '../data/factionsLore';
@@ -12,7 +12,6 @@ import { skillCategory } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
 import { factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
-import StatIcon from './StatIcon';
 import { HeroSheet } from './TeamPanel';
 import './selection.css';
 import GameIcon from './GameIcon';
@@ -22,6 +21,8 @@ const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
 const isCaptain = (h) => h.stats.PE === 5;
 /** Les 3 héros de la faction, capitaine en premier (ordre attendu par la partie). */
 const teamOf = (faction) => HEROES.filter((h) => h.faction === faction).sort((a, b) => isCaptain(b) - isCaptain(a));
+/** Ordre d'affichage sur la scène : capitaine au centre. */
+const lineupOf = (heroes) => (heroes.length === 3 ? [heroes[1], heroes[0], heroes[2]] : heroes);
 const heroByName = (nom) => HEROES.find((h) => h.nom === nom);
 
 /** Emblème de la faction ; sans `size`, sa taille vient de la feuille de style (médaillons du choix de faction). */
@@ -34,7 +35,16 @@ function Emblem({ faction, size }) {
 
 export default function SelectionScreen({ onStartGame }) {
   const [picks, setPicks] = useState({ A: null, B: null });
-  const [sheetHero, setSheetHero] = useState(null); // héros affiché en grand (fiche détaillée)
+  // Fiche détaillée ouverte : camp et héros (brut). Les flèches passent aux autres héros de la même faction,
+  // dans l'ordre de la scène, sans boucler.
+  const [sheet, setSheet] = useState(null); // { team, raw }
+  const sheetLineup = sheet ? lineupOf(teamOf(sheet.raw.faction)) : [];
+  const sheetIdx = sheet ? sheetLineup.findIndex((h) => h.nom === sheet.raw.nom) : -1;
+  const neighbour = (d) => {
+    const raw = sheetLineup[sheetIdx + d];
+    return raw ? { nom: raw.nom, go: () => setSheet((s) => ({ ...s, raw })) } : null;
+  };
+  const sheetHero = useMemo(() => (sheet ? makeHero(sheet.raw, sheet.team) : null), [sheet]);
   const ready = picks.A && picks.B;
   const start = () => onStartGame(
     { faction: picks.A, heroes: teamOf(picks.A) },
@@ -50,10 +60,10 @@ export default function SelectionScreen({ onStartGame }) {
 
       <div className="sel-versus">
         <PlayerSide team="A" faction={picks.A} onPick={(f) => setPicks((p) => ({ ...p, A: f }))}
-          onOpenHero={(raw) => setSheetHero(makeHero(raw, 'A'))} />
+          onOpenHero={(raw) => setSheet({ team: 'A', raw })} />
         <div className="sel-vs" aria-hidden="true"><span>VS</span></div>
         <PlayerSide team="B" faction={picks.B} onPick={(f) => setPicks((p) => ({ ...p, B: f }))}
-          onOpenHero={(raw) => setSheetHero(makeHero(raw, 'B'))} />
+          onOpenHero={(raw) => setSheet({ team: 'B', raw })} />
       </div>
 
       <footer className="sel-footer">
@@ -62,7 +72,10 @@ export default function SelectionScreen({ onStartGame }) {
         </button>
       </footer>
 
-      {sheetHero && <HeroSheet hero={sheetHero} preview onClose={() => { setSheetHero(null); document.activeElement?.blur(); }} />}
+      {sheetHero && (
+        <HeroSheet hero={sheetHero} preview nav={{ prev: neighbour(-1), next: neighbour(1) }}
+          onClose={() => { setSheet(null); document.activeElement?.blur(); }} />
+      )}
     </div>
   );
 }
@@ -77,7 +90,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero }) {
   const lore = faction ? FACTIONS_LORE[faction] : null;
   const heroes = faction ? teamOf(faction) : [];
   // Capitaine au centre de la scène.
-  const lineup = heroes.length === 3 ? [heroes[1], heroes[0], heroes[2]] : heroes;
+  const lineup = lineupOf(heroes);
   const bg = faction ? factionBgUrl({ faction }) : null;
 
   return (
@@ -144,7 +157,6 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero }) {
 function HeroStand({ hero, onOpen }) {
   const url = heroImageUrl(hero);
   const ratio = heroSheetRatio(hero);
-  const s = hero.stats;
   return (
     <button type="button" className={`hero-stand ${isCaptain(hero) ? 'cap' : ''}`} onClick={onOpen}
       title={`Fiche de ${hero.nom} : statistiques et compétences`}>
@@ -152,16 +164,12 @@ function HeroStand({ hero, onOpen }) {
         {url
           ? <img src={url} alt={hero.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%` }} />
           : <span className="hs-emoji">{roleIcon(hero.role)}</span>}
+        {/* Tout le héros est déjà un bouton : ce « bouton » n'est qu'un repère visuel, affiché au survol. */}
+        <span className="hs-profile" aria-hidden="true">Voir le profil</span>
       </div>
       <div className="hs-plate">
         <b>{isCaptain(hero) && <span className="hs-star"><GameIcon name="ui/capitaine" size={14} fallback="★" /></span>}{hero.nom}</b>
         <span className="hs-role">{hero.role}{isCaptain(hero) ? ' · Capitaine' : ''}</span>
-        <span className="hs-stats" title={`PV · Attaque${s.TIR != null ? ' · Tir' : ''} · Défense · Mouvement`}>
-          <i><StatIcon stat="pv" size={14} />{s.PV}</i><i><StatIcon stat="att" size={14} />{s.ATT}</i>
-          {s.TIR != null && <i><StatIcon stat="tir" size={14} />{s.TIR}</i>}
-          <i><StatIcon stat="def" size={14} />{s.DEF}</i><i><StatIcon stat="mouv" size={14} />{s.MOUV}</i>
-        </span>
-        <span className="hs-more">ⓘ Fiche complète</span>
       </div>
     </button>
   );

@@ -190,12 +190,20 @@ function Gauge({ stat, kind, value, max, title }) {
 }
 
 /** Fiche en grand : personnage au centre, caractéristiques à gauche, compétences à droite. */
-export function HeroSheet({ hero, onClose, preview = false, onAwaken = null }) {
+/**
+ * `nav` (facultatif) : { prev, next } avec { nom, go } pour passer au héros voisin (flèches à côté du nom,
+ * et touches ← → du clavier).
+ */
+export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav = null }) {
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+      else if (e.key === 'ArrowLeft' && nav?.prev) { e.preventDefault(); nav.prev.go(); }
+      else if (e.key === 'ArrowRight' && nav?.next) { e.preventDefault(); nav.next.go(); }
+    };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  }, [onClose, nav]);
   if (!hero) return null;
   const nextTier = nextXpTier(hero.xp);
   const skills = hero.competences.map((c, i) => ({ c, i, def: skillDef(hero, i) }));
@@ -205,6 +213,19 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null }) {
   const actives = skills.filter((sk) => !isPassive(sk));
   return (
     <div className="sheet-back" onClick={onClose}>
+      {/* Flèches posées à cheval sur les bords gauche et droit de la fiche, à mi-hauteur (hors de la fiche,
+          qui rogne son contenu). */}
+      {nav && ['prev', 'next'].map((dir) => {
+        const to = nav[dir];
+        const label = dir === 'prev' ? 'Héros précédent' : 'Héros suivant';
+        return (
+          <button key={dir} type="button" className={`sheet-nav ${dir}`} disabled={!to}
+            onClick={(e) => { e.stopPropagation(); to?.go(); }}
+            aria-label={to ? `${label} : ${to.nom}` : label} title={to ? `${to.nom} (${dir === 'prev' ? '←' : '→'})` : undefined}>
+            {dir === 'prev' ? '‹' : '›'}
+          </button>
+        );
+      })}
       <div className={`hero-sheet team-${hero.team} ${factionBgUrl(hero) ? 'has-bg' : ''}`} style={bgStyle(hero)}
         onClick={(e) => e.stopPropagation()}>
         <button type="button" className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
