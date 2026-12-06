@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
-  heroOptions, addCondition, RuleError, TEAM_PE, roundSummary,
+  heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
+  movePath, extendMoveTrail, attackPreview,
 } from './game.js';
+import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
 import { hasLineOfSight, key } from './grid.js';
 
@@ -15,8 +17,8 @@ const hero = (nom, stats, role = 'Guerrier') => ({
   stats: { PV: 10, ARMURE: 0, DEF: 0, MOUV: 4, ATT: 2, CAC: 1, DIST: 0, SORT: 0, PE: 3, ...stats },
 });
 
-const teamA = [hero('Cap', { PE: 5 }), hero('Mage', { DIST: 6, ATT: 3 }, 'Mage'), hero('Soin', { SORT: '3/5+', DIST: 6 }, 'Soutien')];
-const teamB = [hero('Chef', { PE: 5, ARMURE: 3 }), hero('Brute', { CAC: 2 }), hero('Archer', { DIST: 5 })];
+const teamA = [hero('Cap', { PE: 5 }), hero('Tireur', { DIST: 6, ATT: 3, TIR: 3 }, 'Archer'), hero('Soin', { SORT: '3/5+', DIST: 6 }, 'Soutien')];
+const teamB = [hero('Chef', { PE: 5, ARMURE: 3 }), hero('Brute', { CAC: 2 }), hero('Archer', { DIST: 5, TIR: 2 })];
 
 const map = {
   width: 12, height: 12, obstacles: [{ x: 5, y: 5 }],
@@ -27,11 +29,11 @@ const map = {
 };
 
 /** Partie prête au combat : A commence, héros placés sur les colonnes 0 et 11. */
-function battle(positions = {}) {
-  let s = createGame({ teamA, teamB, map });
+function battle(positions = {}, onMap = map) {
+  let s = createGame({ teamA, teamB, map: onMap });
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
   s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
-  const order = ['A:Cap', 'B:Chef', 'A:Mage', 'B:Brute', 'A:Soin', 'B:Archer'];
+  const order = ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer'];
   order.forEach((id, i) => {
     const x = id.startsWith('A') ? 0 : 11;
     s = applyAction(s, { type: 'PLACE', heroId: id, x, y: Math.floor(i / 2) });
@@ -41,11 +43,43 @@ function battle(positions = {}) {
   return s;
 }
 
+test('TIR : dés lancés à distance, ATT au corps à corps ; sans TIR, pas de tir', () => {
+  const archer = { nom: 'Arc', faction: 'test', stats: { PV: 10, ATT: 1, TIR: 3, DEF: 2, MOUV: 4, DIST: 6, PE: 3 }, competences: [] };
+  const s = createGame({ teamA: [archer, ...teamA.slice(1)], teamB, map });
+  const h = s.heroes.find((x) => x.nom === 'Arc'), soin = s.heroes.find((x) => x.nom === 'Soin');
+  assert.equal(h.stats.ATT, 1);
+  assert.equal(effStat(h, 'TIR'), 3);
+  // Un bonus d'ATT vaut pour toute attaque du tireur…
+  h.mods.push({ stat: 'ATT', v: 1 });
+  assert.deepEqual([effStat(h, 'ATT'), effStat(h, 'TIR')], [2, 4]);
+  // … mais ne donne pas de tir à qui n'en a pas : la DIST seule ne permet pas de tirer.
+  soin.mods.push({ stat: 'ATT', v: 1 });
+  assert.equal(effStat(soin, 'TIR'), 0);
+});
+
+test('postes de déploiement : un seul héros par poste', () => {
+  const postes = { ...map, startZones: DEPLOYMENTS.postes };
+  let s = createGame({ teamA, teamB, map: postes });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  const ids = (t) => s.heroes.filter((h) => h.team === t).map((h) => h.id);
+  s = applyAction(s, { type: 'PLACE', heroId: ids('A')[0], x: 0, y: 0 });
+  s = applyAction(s, { type: 'PLACE', heroId: ids('B')[0], x: 11, y: 11 });
+  // Le poste du coin (10 cases, rangées 0 à 3) est complet : ses neuf autres cases ne sont plus proposées.
+  assert.throws(() => applyAction(s, { type: 'PLACE', heroId: ids('A')[1], x: 1, y: 1 }), RuleError);
+  assert.ok(!placementCells(s).some((c) => c.y < 4));
+  assert.equal(placementCells(s).length, 16);
+  s = applyAction(s, { type: 'PLACE', heroId: ids('A')[1], x: 1, y: 6 });
+  assert.equal(s.currentPlayer, 'B');
+});
+
 test('initiative puis placement alterné, puis TDJ 1 avec 10 PE', () => {
   let s = createGame({ teamA, teamB, map });
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(3, 3, 3, 3, 6, 5, 1, 2));
   assert.equal(s.initiative.winner, 'A');
   assert.equal(s.initiative.rerolls, 1);
+  assert.deepEqual(s.initiative.ties, [{ A: [3, 3], B: [3, 3] }]);
+  assert.deepEqual([s.initiative.A, s.initiative.B], [[6, 5], [1, 2]]);
   s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: false });
   assert.equal(s.currentPlayer, 'B');
   assert.throws(() => applyAction(s, { type: 'PLACE', heroId: 'A:Cap', x: 0, y: 0 }), RuleError);
@@ -59,6 +93,18 @@ test('initiative puis placement alterné, puis TDJ 1 avec 10 PE', () => {
   assert.equal(s.currentPlayer, 'A');
 });
 
+test('changer d\'arène : jamais la même, et le perdant du jet commence', () => {
+  for (const a of ARENAS) for (let i = 0; i < 20; i++) assert.notEqual(pickOtherArena(a.id, () => i / 20).id, a.id);
+  let s = createGame({ teamA, teamB, map: DEFAULT_MAP });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1)); // A gagne
+  assert.throws(() => applyAction(s, { type: 'CHANGE_ARENA', mapId: DEFAULT_MAP.id }));
+  s = applyAction(s, { type: 'CHANGE_ARENA' }, () => 0.99);
+  assert.notEqual(s.map.id, DEFAULT_MAP.id);
+  assert.equal(s.phase, 'PLACEMENT');
+  assert.equal(s.firstPlayer, 'B');
+  assert.equal(s.currentPlayer, 'B');
+});
+
 test('marche limitée au MOUV, contourne les obstacles, une seule fois', () => {
   let s = battle({ 'A:Cap': [4, 5] });
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
@@ -70,6 +116,75 @@ test('marche limitée au MOUV, contourne les obstacles, une seule fois', () => {
   assert.throws(() => applyAction(s, { type: 'MOVE', x: 6, y: 6 }), /déjà déplacé/);
 });
 
+test('attaque magique : un mage sans TIR frappe à distance avec ses dés de SORT', () => {
+  const mage = { nom: 'Mago', faction: 'test', role: 'Mage', stats: { PV: 10, ATT: 1, DEF: 2, MOUV: 4, DIST: 6, SORT: 4, PE: 3 }, competences: [] };
+  let s = createGame({ teamA: [mage, ...teamA.slice(1)], teamB, map });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  ['A:Mago', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer'].forEach((id, i) => {
+    s = applyAction(s, { type: 'PLACE', heroId: id, x: id.startsWith('A') ? 0 : 11, y: Math.floor(i / 2) });
+  });
+  Object.assign(getHero(s, 'A:Mago'), { x: 2, y: 8 });
+  Object.assign(getHero(s, 'B:Brute'), { x: 6, y: 8 });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Mago' });
+  assert.ok(rangedTargets(s).some((e) => e.id === 'B:Brute'));
+  assert.equal(attackPreview(s, 'B:Brute', 'ranged').att, 4, '4 dés de SORT');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Brute' }, dice(6));
+  assert.equal(s.lastEvent.magic, true);
+  assert.equal(s.lastEvent.atkDice.length, 4);
+});
+
+test('engagé au corps à corps : ni tir ni attaque magique', () => {
+  let s = battle({ 'A:Tireur': [4, 8], 'B:Brute': [5, 8], 'B:Archer': [6, 10] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  // Sans engagement, il peut tirer sur les deux.
+  assert.equal(rangedTargets(s).length, 2);
+  getHero(s, 'A:Tireur').engagedWith.push('B:Brute');
+  getHero(s, 'B:Brute').engagedWith.push('A:Tireur');
+  assert.deepEqual(rangedTargets(s), []);
+  assert.throws(() => applyAction(s, { type: 'RANGED', targetId: 'B:Archer' }), /engagé au corps à corps/);
+  assert.ok(meleeTargets(s).some((e) => e.id === 'B:Brute'), 'le CàC reste possible');
+});
+
+test('portées : le CàC sans diagonale, le tir avec', () => {
+  let s = battle({ 'A:Tireur': [4, 8], 'B:Brute': [5, 9], 'B:Archer': [8, 4] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.deepEqual(meleeTargets(s), [], 'la case en diagonale n\'est pas au contact');
+  // DIST 6 : l'Archer est à 8 cases sans diagonale, à 4 en diagonale.
+  assert.deepEqual(rangedTargets(s).map((t) => t.id).sort(), ['B:Archer', 'B:Brute']);
+});
+
+test('chemin : contourne un piège ennemi si le mouvement le permet, suit le tracé du joueur', () => {
+  let s = battle({ 'A:Cap': [2, 8] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  // Piège adverse en (3,8), droit devant : le chemin vers (4,8) fait le détour (4 pas, MOUV 4).
+  s.traps.push({ id: 't', team: 'B', owner: 'B:Chef', name: 'Piège', cells: [{ x: 3, y: 8 }], effects: [{ dmg: 3 }] });
+  const safe = movePath(s, 4, 8);
+  assert.equal(safe.length, 4);
+  assert.ok(!safe.some((c) => c.x === 3 && c.y === 8), 'évite le piège');
+  // Sans mouvement suffisant pour le détour, on passe au plus court.
+  getHero(s, 'A:Cap').mods.push({ stat: 'MOUV', v: -2 });
+  assert.deepEqual(movePath(s, 4, 8), [{ x: 3, y: 8 }, { x: 4, y: 8 }]);
+  getHero(s, 'A:Cap').mods.pop();
+
+  // Tracé à la souris : par le bas de l'obstacle (5,5) plutôt que par le haut.
+  s = battle({ 'A:Cap': [4, 5] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  let trail = [];
+  for (const c of [{ x: 4, y: 6 }, { x: 5, y: 6 }, { x: 6, y: 6 }, { x: 6, y: 5 }]) trail = extendMoveTrail(s, trail, c);
+  assert.deepEqual(trail.map((c) => `${c.x},${c.y}`), ['4,6', '5,6', '6,6', '6,5']);
+  // Revenir sur une case du tracé le raccourcit.
+  assert.equal(extendMoveTrail(s, trail, { x: 5, y: 6 }).length, 2);
+  s = applyAction(s, { type: 'MOVE', x: 6, y: 5, path: trail });
+  assert.deepEqual(s.events.at(-1).path.slice(1).map((c) => `${c.x},${c.y}`), ['4,6', '5,6', '6,6', '6,5']);
+  // Un tracé invalide (saut de case) est ignoré au profit du chemin calculé.
+  let t = battle({ 'A:Cap': [4, 5] });
+  t = applyAction(t, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  t = applyAction(t, { type: 'MOVE', x: 6, y: 5, path: [{ x: 6, y: 5 }] });
+  assert.equal(getHero(t, 'A:Cap').x, 6);
+  assert.equal(t.events.at(-1).path.length, 5, 'départ + 4 pas autour de l\'obstacle');
+});
+
 test('course : 1 PE, MOUV + 1D6, plus de PE ensuite', () => {
   let s = battle();
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
@@ -79,6 +194,37 @@ test('course : 1 PE, MOUV + 1D6, plus de PE ensuite', () => {
   assert.equal(s.pe.A, TEAM_PE - 1);
   s = applyAction(s, { type: 'MOVE', x: 7, y: 0 });
   assert.equal(heroOptions(s).run, false);
+});
+
+test('orbes : XP, PE, bonus d\'équipe et bonus d\'élite', () => {
+  let s = battle();
+  s.orbs.A = 30;
+  assert.deepEqual(orbOffers(s, 'B'), { xp: false, pe: false, bonus: false, elite: false }, 'pas pendant le tour adverse');
+  s = applyAction(s, { type: 'SPEND_ORBS', offer: 'xp', heroId: 'A:Cap' });
+  assert.equal(getHero(s, 'A:Cap').xp, 1);
+  assert.equal(s.orbs.A, 27, 'pas d\'orbe rendue par l\'XP achetée');
+  assert.throws(() => applyAction(s, { type: 'SPEND_ORBS', offer: 'xp', heroId: 'B:Chef' }), RuleError);
+  s = applyAction(s, { type: 'SPEND_ORBS', offer: 'pe' });
+  assert.equal(s.pe.A, TEAM_PE + 1);
+  assert.throws(() => applyAction(s, { type: 'SPEND_ORBS', offer: 'bonus', stat: 'DEF' }), RuleError);
+  s = applyAction(s, { type: 'SPEND_ORBS', offer: 'bonus', stat: 'MOUV' });
+  assert.equal(effStat(getHero(s, 'A:Soin'), 'MOUV'), 4 + 2);
+  s = applyAction(s, { type: 'SPEND_ORBS', offer: 'elite' });
+  assert.equal(s.orbs.A, 30 - 3 - 4 - 6 - 10);
+  assert.ok(getHero(s, 'A:Tireur').mods.some((m) => m.stat === 'DMG_ONCE' && m.v === 1));
+  assert.throws(() => applyAction(s, { type: 'SPEND_ORBS', offer: 'elite' }), /10 orbes/);
+});
+
+test('course : plus d\'attaque ni de tir ensuite, même au contact', () => {
+  let s = battle({ 'A:Tireur': [5, 3], 'B:Brute': [3, 7] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.ok(rangedTargets(s).length > 0, 'à portée avant de courir');
+  s = applyAction(s, { type: 'START_RUN' }, dice(6));
+  s = applyAction(s, { type: 'MOVE', x: 3, y: 6 });
+  assert.deepEqual([meleeTargets(s), rangedTargets(s)], [[], []]);
+  assert.equal(heroOptions(s).melee, false);
+  assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:Brute' }), /couru/);
+  assert.throws(() => applyAction(s, { type: 'RANGED', targetId: 'B:Brute' }), /couru/);
 });
 
 test('attaque : touches - défenses + critiques, armure absorbée en premier', () => {
@@ -104,22 +250,21 @@ test('CàC : allonge, engagement, désengagement payant, XP et orbe', () => {
   assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }), /déjà attaqué/);
   assert.throws(() => applyAction(s, { type: 'MOVE', x: 6, y: 1 }), /engagé/);
   s = applyAction(s, { type: 'DISENGAGE' });
-  assert.equal(s.pe.A, TEAM_PE - 1);
+  assert.equal(s.pe.A, TEAM_PE - 2, '1 PE pour l\'attaque, 1 PE pour le désengagement');
   assert.deepEqual(getHero(s, 'B:Chef').engagedWith, []);
   s = applyAction(s, { type: 'MOVE', x: 6, y: 1 });
 });
 
-test('distance : portée, ligne de vue, magicien ignore l\'armure, mise à mort = 3 XP', () => {
-  let s = battle({ 'A:Mage': [5, 3], 'B:Chef': [5, 7], 'B:Brute': [3, 7] });
-  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Mage' });
+test('distance : portée, ligne de vue, mise à mort = 3 XP', () => {
+  let s = battle({ 'A:Tireur': [5, 3], 'B:Chef': [5, 7], 'B:Brute': [3, 7] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
   assert.ok(!rangedTargets(s).some((t) => t.id === 'B:Chef'), 'obstacle en (5,5) bloque la vue');
   assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'));
   getHero(s, 'B:Brute').pv = 1;
-  getHero(s, 'B:Brute').arm = 5;
   s = applyAction(s, { type: 'RANGED', targetId: 'B:Brute' }, dice(6, 1, 1));
   const brute = getHero(s, 'B:Brute');
   assert.equal(brute.alive, false);
-  assert.equal(getHero(s, 'A:Mage').xp, 1 + 3);
+  assert.equal(getHero(s, 'A:Tireur').xp, 1 + 3);
   assert.equal(s.orbs.A, 1);
 });
 
@@ -127,18 +272,19 @@ test('soin : une fois par équipe et par tour, plafonné aux PV max', () => {
   let s = battle({ 'A:Soin': [0, 2], 'A:Cap': [0, 4] });
   getHero(s, 'A:Cap').pv = 5;
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Soin' });
-  // Lanceur 3D (5+) : 6 critique, 5 soin, 2 raté. Receveur : 4 valide.
-  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2, 4));
-  assert.equal(getHero(s, 'A:Cap').pv, 7);
+  // Lanceur 3D (5+) : 6 critique (+2 PV), 5 soin (+1 PV, sans jet du soigné), 2 raté.
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2));
+  assert.equal(getHero(s, 'A:Cap').pv, 8);
   assert.equal(s.healUsed.A, true);
   assert.equal(heroOptions(s).heal, false);
   const r = resolveHeal({ dice: 2, threshold: 5, rng: dice(6, 6) });
-  assert.equal(r.amount, 2);
+  assert.equal(r.amount, 4, 'chaque 6 rend 2 PV');
+  assert.equal(resolveHeal({ dice: 3, threshold: 5, rng: dice(5, 5, 1) }).amount, 2, 'chaque 5 rend 1 PV d\'office');
 });
 
 test('activations alternées, PE max par héros, fin de TDJ et conditions', () => {
   let s = battle();
-  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Mage' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
   s = applyAction(s, { type: 'START_RUN' }, dice(1));
   assert.throws(() => applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' }), /Terminez/);
   s = applyAction(s, { type: 'END_ACTIVATION' });
@@ -163,7 +309,7 @@ test('activations alternées, PE max par héros, fin de TDJ et conditions', () =
 test('suppression d\'un malus pour 1 PE en fin de tour', () => {
   let s = battle();
   addCondition(s, getHero(s, 'A:Cap'), 'Saignement');
-  for (const id of ['A:Cap', 'B:Chef', 'A:Mage', 'B:Brute', 'A:Soin', 'B:Archer']) {
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) {
     s = applyAction(s, { type: 'ACTIVATE', heroId: id });
     s = applyAction(s, { type: 'END_ACTIVATION' });
   }
@@ -182,6 +328,21 @@ test('victoire quand une équipe n\'a plus de héros', () => {
   assert.equal(s.phase, 'END');
   assert.equal(s.winner, 'A');
   assert.throws(() => applyAction(s, { type: 'END_ACTIVATION' }), /terminée/);
+});
+
+test('bibliothèque : une pile de livres barre le passage, pas la ligne de vue ; une armoire barre les deux', () => {
+  const library = { ...arenaById('scribs'), startZones: map.startZones };
+  const piles = library.obstacles.filter((o) => o.low).map((o) => `${o.x},${o.y}`).sort();
+  assert.deepEqual(piles, ['3,8', '5,4', '6,7', '8,3'], 'les quatre piles de livres, et elles seules');
+  // Pile en (5,4), entre le tireur et sa cible.
+  let s = battle({ 'A:Tireur': [5, 2], 'B:Brute': [5, 6] }, library);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'il tire par-dessus la pile');
+  assert.ok(moveOptions(s).has(key(5, 3)) && !moveOptions(s).has(key(5, 4)), 'mais ne marche pas dessus');
+  // Armoire en (4,3), entre le tireur et sa cible.
+  s = battle({ 'A:Tireur': [3, 3], 'B:Brute': [6, 3] }, library);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.ok(!rangedTargets(s).some((t) => t.id === 'B:Brute'), 'l\'armoire coupe la vue');
 });
 
 test('ligne de vue', () => {
@@ -217,8 +378,8 @@ test('aperçu : probabilités exactes', async () => {
 
 test('portées affichées : CàC sans ligne de vue, distance avec', async () => {
   const { actionRangeCells } = await import('./game.js');
-  let s = battle({ 'A:Mage': [5, 3] });
-  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Mage' });
+  let s = battle({ 'A:Tireur': [5, 3] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
   const ranged = actionRangeCells(s, 'ranged');
   assert.ok(!ranged.some((c) => c.x === 5 && c.y === 5), 'obstacle exclu');
   assert.equal(ranged.find((c) => c.x === 5 && c.y === 7).los, false, 'derrière l\'obstacle');
@@ -227,8 +388,8 @@ test('portées affichées : CàC sans ligne de vue, distance avec', async () => 
 });
 
 test('statistiques par tour : dégâts, K.O., soins, PE, cumul de la partie', () => {
-  let s = battle({ 'A:Mage': [5, 3], 'B:Brute': [3, 7], 'A:Soin': [0, 2], 'A:Cap': [0, 4] });
-  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Mage' });
+  let s = battle({ 'A:Tireur': [5, 3], 'B:Brute': [3, 7], 'A:Soin': [0, 2], 'A:Cap': [0, 4] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
   getHero(s, 'B:Brute').pv = 1;
   s = applyAction(s, { type: 'RANGED', targetId: 'B:Brute' }, dice(6, 1, 1));
   s = applyAction(s, { type: 'END_ACTIVATION' });
@@ -237,27 +398,110 @@ test('statistiques par tour : dégâts, K.O., soins, PE, cumul de la partie', ()
   s = applyAction(s, { type: 'END_ACTIVATION' });
   getHero(s, 'A:Cap').pv = 5;
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Soin' });
-  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2, 4));
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2));
 
   const r1 = roundSummary(s, 1);
   const of = (id) => r1.heroes.find((x) => x.hero.id === id).stats;
-  assert.equal(of('A:Mage').dealt, 1, 'les PV réellement retirés (1 restant)');
-  assert.equal(of('A:Mage').kills, 1);
-  assert.equal(of('A:Mage').xp, 4);
+  assert.equal(of('A:Tireur').dealt, 1, 'les PV réellement retirés (1 restant)');
+  assert.equal(of('A:Tireur').kills, 1);
+  assert.equal(of('A:Tireur').xp, 4);
   assert.equal(of('B:Brute').taken, 1);
   assert.equal(of('B:Brute').ko, 1);
   assert.equal(of('B:Chef').pe, 1, 'course');
-  assert.equal(of('A:Soin').healed, 2);
+  assert.equal(of('A:Soin').healed, 3);
   assert.equal(r1.teams.A.dealt, 1);
   assert.equal(r1.teams.B.pe, 1);
   assert.equal(r1.heroes.length, 6, 'tous les héros, même inactifs');
   assert.deepEqual(roundSummary(s, 2).teams.A.dealt, 0, 'tour pas encore joué');
-  assert.equal(roundSummary(s).teams.A.healed, 2, 'cumul de la partie');
+  assert.equal(roundSummary(s).teams.A.healed, 3, 'cumul de la partie');
 
   // Journal détaillé : l'attaque garde son jet, le soin et la course leurs dés.
   const shot = s.log.find((e) => e.data?.action === 'ranged');
-  assert.equal(shot.data.heroId, 'A:Mage');
+  assert.equal(shot.data.heroId, 'A:Tireur');
   assert.deepEqual(shot.data.roll.atkDice.length, 3);
   assert.equal(s.log.find((e) => e.data?.action === 'run').data.die, 1);
-  assert.equal(s.log.find((e) => e.data?.action === 'heal').data.heal.healed, 2);
+  assert.equal(s.log.find((e) => e.data?.action === 'heal').data.heal.healed, 3);
+});
+
+test('allonge plafonnée à 2, bonus compris', () => {
+  let s = battle({ 'A:Tireur': [4, 8], 'B:Brute': [7, 8] });
+  const h = getHero(s, 'A:Tireur');
+  h.stats.CAC = 2;
+  h.mods.push({ stat: 'CAC', v: 3 });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.deepEqual(meleeTargets(s), [], 'à 3 cases, hors d\'allonge malgré +3');
+});
+
+test('aveuglé au CàC : allonge de 1, et 1D6 avant de frapper (4+ pour attaquer)', () => {
+  let s = battle({ 'A:Cap': [5, 0], 'B:Chef': [7, 0] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  const cap = getHero(s, 'A:Cap');
+  cap.stats.CAC = 2;
+  assert.deepEqual(meleeTargets(s).map((t) => t.id), ['B:Chef'], 'allonge 2 : la cible à 2 cases est à portée');
+  cap.conditions.push({ nom: 'Aveuglement', turns: 1 });
+  assert.equal(effStat(cap, 'CAC'), 1);
+  assert.deepEqual(meleeTargets(s), [], 'aveuglé : plus qu\'au contact');
+  Object.assign(getHero(s, 'B:Chef'), { x: 6, y: 0 });
+  assert.equal(attackPreview(s, 'B:Chef', 'melee').blindNeed, 4);
+  const pe = s.pe.A;
+
+  // 3 : raté. L'attaque est perdue pour cette activation, sans PE dépensé ni dé d'attaque lancé.
+  const miss = applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }, dice(3, 6, 6));
+  assert.deepEqual([miss.lastEvent.type, miss.lastEvent.die], ['blind', 3]);
+  assert.equal(miss.pe.A, pe);
+  assert.deepEqual([getHero(miss, 'B:Chef').arm, getHero(miss, 'B:Chef').pv], [3, 10]);
+  assert.deepEqual(getHero(miss, 'B:Chef').engagedWith, []);
+  assert.equal(heroOptions(miss).melee, false);
+  assert.throws(() => applyAction(miss, { type: 'MELEE', targetId: 'B:Chef' }, dice(6)), /déjà attaqué/);
+
+  // 4 : il attaque normalement (2 dés d'ATT : deux critiques).
+  const hit = applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }, dice(4, 6, 6));
+  assert.deepEqual([hit.lastEvent.type, hit.lastEvent.blind.die, hit.lastEvent.atkDice], ['attack', 4, [6, 6]]);
+  assert.equal(hit.pe.A, pe - 1);
+  assert.equal(getHero(hit, 'B:Chef').arm, 1);
+
+  // Sans PE pour l'attaque, pas de jet du tout.
+  s.pe.A = 0;
+  assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }, dice(6)), /PE/);
+});
+
+test('attaque de base : 1 PE au CàC comme au tir, impossible sans PE', () => {
+  let s = battle({ 'A:Tireur': [5, 3], 'B:Brute': [3, 7], 'A:Cap': [6, 0], 'B:Chef': [7, 0] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  const pe = s.pe.A;
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Brute' }, dice(1));
+  assert.equal(s.pe.A, pe - 1, 'le tir coûte 1 PE');
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  const next = s.heroes.find((h) => h.team === s.currentPlayer && !h.activated);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: next.id });
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  s.pe.A = 0;
+  assert.equal(heroOptions(s).melee, false);
+  assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }), /PE/);
+});
+
+test('fin de partie : MVP du camp vainqueur et distinctions', () => {
+  let s = battle({ 'A:Tireur': [5, 3], 'B:Brute': [3, 7], 'A:Soin': [0, 2], 'A:Cap': [0, 4] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  getHero(s, 'B:Brute').pv = 1;
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Brute' }, dice(6, 1, 1));
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Chef' });
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  getHero(s, 'A:Cap').pv = 5;
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Soin' });
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2));
+
+  // Tireur : 1 dégât + 1 K.O. (3 points) = 4 ; Soin : 3 PV soignés = 3.
+  const won = gameAwards({ ...s, winner: 'A' });
+  assert.equal(won.mvp.hero.id, 'A:Tireur');
+  assert.equal(won.mvp.score, 4);
+  const award = (k) => won.awards.find((a) => a.key === k);
+  assert.equal(award('kills').hero.id, 'A:Tireur');
+  assert.equal(award('healed').hero.id, 'A:Soin');
+  assert.equal(award('taken').hero.id, 'B:Brute');
+  assert.equal(award('skills'), undefined, 'aucune compétence lancée : pas de Stratège');
+  // Le MVP vient du camp vainqueur : B n'a rien fait, pas de MVP.
+  assert.equal(gameAwards({ ...s, winner: 'B' }).mvp, null);
 });

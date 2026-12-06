@@ -5,32 +5,59 @@
  * textes flottants du plateau (les dégâts n'apparaissent qu'une fois le résultat connu).
  */
 export const DICE_TIMING = { land: 560, step: 120, defGap: 140, roll: 460, resolve: 280, result: 360, hold: 3800 };
+/** Jet d'esquive (Insaisissable) : le dé 3D se pose (~1,5 s), puis le verdict ; un jet d'attaque qui suit attend. */
+export const DODGE_TIMING = { land: 1550, verdict: 1750, hold: 5000 };
+
+/** Durée du jet d'Aveuglement réussi qui précède une attaque (0 sans ce jet). */
+export const preRollMs = (ev) => (ev?.blind ? DODGE_TIMING.verdict : 0);
 
 export function diceTimeline(ev) {
   const T = DICE_TIMING;
   const nA = ev.atkDice?.length ?? 0, nD = ev.defDice?.length ?? 0;
-  const atkLand = (i) => T.land + i * T.step;
-  const atkEnd = nA ? atkLand(nA - 1) : 0;
+  // Jets passés avant l'attaque (Aveuglement réussi, puis esquive ratée) : ses dés attendent leur verdict.
+  const offset = preRollMs(ev) + (ev.dodge ? DODGE_TIMING.verdict : 0);
+  const atkLand = (i) => offset + T.land + i * T.step;
+  const atkEnd = nA ? atkLand(nA - 1) : offset;
   const defStart = atkEnd + T.defGap;
   const defLand = (j) => defStart + T.roll + j * T.step;
   const defEnd = nD ? defLand(nD - 1) : atkEnd;
   const resolve = defEnd + T.resolve;
   const result = resolve + T.result;
-  return { atkLand, defStart, defLand, resolve, result, end: result + T.hold };
+  const end = Math.max(result + T.hold, chanceTimeline(ev, result).end);
+  return { atkLand, defStart, defLand, resolve, result, end };
 }
 
+/**
+ * Jets de chance joints à un évènement (Venin, Regard sournois…, voir chanceRoll du moteur) : chacun apparaît après
+ * le résultat de l'attaque (`after`, 0 sans attaque) ou après le verdict du précédent ; son dé 3D se pose, puis le
+ * verdict. `start(i)` / `verdict(i)` en ms depuis l'apparition du panneau.
+ */
+export function chanceTimeline(ev, after = 0) {
+  const n = ev?.chances?.length ?? 0;
+  const gap = after > 0 ? CHANCE_GAP : 0;
+  const start = (i) => after + gap + i * (DODGE_TIMING.verdict + CHANCE_GAP);
+  const verdict = (i) => start(i) + DODGE_TIMING.verdict;
+  return { start, verdict, end: n ? verdict(n - 1) + DODGE_TIMING.hold : after };
+}
+const CHANCE_GAP = 250;
+
+/** Moment (ms depuis l'apparition du panneau) où le verdict du jet de chance n°`i` de l'évènement s'affiche. */
+export const chanceVerdictMs = (ev, i) => (ev?.type === 'blind' ? DODGE_TIMING.verdict
+  : chanceTimeline(ev, ev?.type === 'attack' ? diceTimeline(ev).result : 0).verdict(i));
+
 /** Délai avant d'afficher les dégâts d'un évènement sur le plateau (0 si ce n'est pas un jet d'attaque). */
-export const diceRevealMs = (ev) => (ev?.type === 'attack' ? diceTimeline(ev).result : 0);
+export const diceRevealMs = (ev) => (ev?.type === 'attack' ? diceTimeline(ev).result : ev?.type === 'dodge' ? DODGE_TIMING.verdict : 0);
 
 /**
  * Lecture des dés d'un jet d'attaque pour l'affichage : nature de chaque face et parades appariées.
- * Les 6 en trop par rapport à `ev.crits` (Aura protectrice) comptent comme de simples touches ;
+ * Un critique est un 6 (un 5 ou un 6 avec Exécution : `ev.critMin`). Ceux en trop par rapport à `ev.crits`
+ * (Aura protectrice) comptent comme de simples touches ;
  * chaque parade utilisée annule une touche (les critiques passent toujours).
  */
 export function readAttackRoll(ev) {
   let critsLeft = ev.crits;
   const atk = ev.atkDice.map((v) => {
-    if (v === 6 && critsLeft > 0) { critsLeft--; return { v, face: 'crit' }; }
+    if (v >= (ev.critMin ?? 6) && critsLeft > 0) { critsLeft--; return { v, face: 'crit' }; }
     return { v, face: v >= 4 ? 'hit' : 'miss' };
   });
   const def = ev.defDice.map((v) => ({ v, face: v === 6 ? 'def-crit' : v >= 4 ? 'def' : 'miss' }));

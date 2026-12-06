@@ -1,0 +1,30 @@
+{
+  "arbre": {
+    "h": 476,
+    "sheet": "tuiles.png"
+  },
+  "caisse": {
+    "h": 356,
+    "sheet": "tuiles.png"
+  },
+  "decor-os": {
+    "h": 153,
+    "sheet": "tuiles.png"
+  },
+  "floor-1": {
+    "h": 227,
+    "sheet": "tuiles.png"
+  },
+  "floor-2": {
+    "h": 226,
+    "sheet": "tuiles.png"
+  },
+  "floor-3": {
+    "h": 226,
+    "sheet": "tuiles.png"
+  },
+  "poteau": {
+    "h": 441,
+    "sheet": "tuiles.png"
+  }
+}

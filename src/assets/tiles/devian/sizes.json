@@ -1,0 +1,38 @@
+{
+  "decor-glacons": {
+    "h": 95,
+    "sheet": "2.png"
+  },
+  "decor-neige": {
+    "h": 135,
+    "sheet": "2.png"
+  },
+  "epave": {
+    "h": 162,
+    "sheet": "2.png"
+  },
+  "floor-1": {
+    "h": 211,
+    "sheet": "2.png"
+  },
+  "floor-2": {
+    "h": 212,
+    "sheet": "2.png"
+  },
+  "floor-3": {
+    "h": 211,
+    "sheet": "2.png"
+  },
+  "glace": {
+    "h": 329,
+    "sheet": "2.png"
+  },
+  "monticule": {
+    "h": 227,
+    "sheet": "2.png"
+  },
+  "rune": {
+    "h": 444,
+    "sheet": "2.png"
+  }
+}

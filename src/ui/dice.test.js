@@ -19,6 +19,11 @@ test('Aura protectrice : un 6 compte comme une simple touche ; parades en trop i
   assert.deepEqual(def.map((d) => [!!d.used, !!d.wasted]), [[true, false], [false, true]]);
 });
 
+test('Exécution : un 5 est aussi un critique', () => {
+  const ev = { type: 'attack', atkDice: [5, 6, 4], defDice: [], hits: 1, crits: 2, blocks: 0, critMin: 5 };
+  assert.deepEqual(readAttackRoll(ev).atk.map((d) => d.face), ['crit', 'crit', 'hit']);
+});
+
 test('chronologie : défense après l\'attaque, résultat en dernier', () => {
   const ev = { type: 'attack', atkDice: [1, 2, 3], defDice: [4, 5] };
   const tl = diceTimeline(ev);

@@ -26,7 +26,7 @@
     },
     {
       "nom": "Aveuglement",
-      "malus": "DIST = 0",
+      "malus": "DIST = 0, allonge 1 ; au CàC, 1D6 : attaque sur 4+",
       "duree": "1 tour de jeu",
       "cout_suppression": "Impossible"
     },

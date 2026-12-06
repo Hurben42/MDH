@@ -3,9 +3,17 @@
     "h": 724,
     "sheet": "90.webp"
   },
+  "brumin-se": {
+    "h": 864,
+    "sheet": "22.webp"
+  },
   "duna-se": {
     "h": 718,
     "sheet": "90.webp"
+  },
+  "groum-se": {
+    "h": 672,
+    "sheet": "22.webp"
   },
   "muryn-se": {
     "h": 584,

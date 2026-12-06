@@ -48,7 +48,7 @@
           "stats": { "ATT": 6, "DEF": 3, "SORT": 3, "DIST": 3, "MOUV": 3, "PE": 2, "CAC": 3 },
           "capacites": {
             "recto": [
-              { "nom": "Insaisissable", "cout": 0, "effet": "Passif: 1D6 (4+) pour annuler action CàC" },
+              { "nom": "Insaisissable", "cout": 0, "effet": "Passif: 1D6 (5+) pour annuler action CàC" },
               { "nom": "Chef de meute", "cout": 3, "effet": "Pousse ennemis de 2 pouces" }
             ],
             "verso": [
@@ -300,7 +300,7 @@
             ],
             "verso": [
               { "seuil": 3, "nom": "Hébétement", "cout": 1, "effet": "Condition Épuisement" },
-              { "seuil": 6, "nom": "Camouflage", "cout": 3, "effet": "+2 MOUV, +1 DMG, Invisible" },
+              { "seuil": 6, "nom": "Oracle de l'Ours", "cout": 3, "effet": "+2 MOUV, +1 DMG" },
               { "seuil": 10, "nom": "Salve ravageuse", "cout": 5, "effet": "Saignement, +2D ATT, +2 DIST next" }
             ]
           }
@@ -326,7 +326,7 @@
           "nom": "Thorak",
           "role": "Guerrier",
           "type": "Héros",
-          "stats": { "ATT": 4, "DEF": 2, "SORT": 0, "DIST": 0, "MOUV": 3, "PE": 4, "CAC": 2 },
+          "stats": { "ATT": 6, "DEF": 2, "SORT": 0, "DIST": 0, "MOUV": 3, "PE": 4, "CAC": 2 },
           "capacites": {
             "recto": [
               { "nom": "Allonge", "cout": 3, "effet": "+1 pouce de zone CàC" },
@@ -389,7 +389,7 @@
               { "nom": "Regain victorieux", "cout": 0, "effet": "Passif: Critique -> +1 PV" }
             ],
             "verso": [
-              { "seuil": 3, "nom": "Poudre d'escampette", "cout": 2, "effet": "Fuite aléatoire 1D3" },
+              { "seuil": 3, "nom": "Poudre d'escampette", "cout": 2, "effet": "Fuite 1D3, case libre au choix" },
               { "seuil": 6, "nom": "Griffes acérées", "cout": 2, "effet": "+2 DMG sur dé réussi" }
             ]
           }

@@ -1,0 +1,58 @@
+/* Dé à six faces en 3D (Die3D.jsx) : il tombe depuis le côté (`--fx`), rebondit, tournoie et s'immobilise sur sa face.
+   Partagé par l'initiative et les jets d'esquive. `--s` : taille du dé ; `--team` : couleur des points. */
+.idie-slot { --s: 54px; position: relative; width: var(--s); height: var(--s); flex: none; }
+.idie-fly {
+  position: absolute; inset: 0; perspective: 520px; transform: translate(0, 0) rotate(var(--tilt)) scale(1);
+  animation: idie-fly 1.5s linear calc(var(--i) * 120ms) both;
+}
+/* Chute depuis le côté du joueur, deux rebonds, puis l'arrêt. */
+@keyframes idie-fly {
+  0% { transform: translate(var(--fx, -140px), var(--fy, -230px)) rotate(0deg) scale(1.25); opacity: 0; animation-timing-function: cubic-bezier(.55, 0, .9, .55); }
+  8% { opacity: 1; }
+  40% { transform: translate(calc(var(--fx, -140px) * .3), 0) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.1, .6, .4, 1); }
+  56% { transform: translate(calc(var(--fx, -140px) * .15), -54px) rotate(0deg) scale(1.06); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  72% { transform: translate(calc(var(--fx, -140px) * .06), 0) rotate(0deg) scale(1); animation-timing-function: cubic-bezier(.1, .6, .4, 1); }
+  84% { transform: translate(calc(var(--fx, -140px) * .02), -16px) rotate(calc(var(--tilt) * .6)) scale(1.02); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { transform: translate(0, 0) rotate(var(--tilt)) scale(1); }
+}
+/* Le cube : vu légèrement de dessus, il tournoie puis montre la face tirée. */
+.idie {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(22deg) rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(0deg);
+  animation: idie-spin 1.5s cubic-bezier(.15, .55, .3, 1) calc(var(--i) * 120ms) both;
+}
+@keyframes idie-spin {
+  0% { transform: rotateX(-24deg) rotateY(22deg) rotateX(calc(var(--rx) + var(--sx))) rotateY(calc(var(--ry) + var(--sy))) rotateZ(var(--sz)); }
+  72% { transform: rotateX(-24deg) rotateY(22deg) rotateX(calc(var(--rx) + 26deg)) rotateY(calc(var(--ry) - 34deg)) rotateZ(12deg); }
+  100% { transform: rotateX(-24deg) rotateY(22deg) rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(0deg); }
+}
+.idie-face, .idie-core { --z: calc(var(--s) / 2); position: absolute; inset: 0; }
+.idie-face {
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 8px; border-radius: 7px;
+  background: linear-gradient(145deg, #fffaf0 0%, #f1dfb6 60%, #d9bd84 100%);
+  box-shadow: inset 0 0 0 2px #a5803f, inset 0 0 10px rgba(120, 80, 20, .4); backface-visibility: hidden;
+}
+/* Noyau : six plaques pleines, à angles vifs, un rien en retrait des faces. */
+.idie-core { --z: calc(var(--s) / 2 - 1.5px); inset: 1px; background: #a5803f; }
+.idie-face i { margin: auto; width: 9px; height: 9px; border-radius: 50%; }
+.idie-face i.on { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--team, #8b5cf6) 60%, #fff), color-mix(in srgb, var(--team, #8b5cf6) 75%, #000) 70%); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .5); }
+.idie .f1 { transform: translateZ(var(--z)); }
+.idie .f6 { transform: rotateY(180deg) translateZ(var(--z)); }
+.idie .f3 { transform: rotateY(90deg) translateZ(var(--z)); }
+.idie .f4 { transform: rotateY(-90deg) translateZ(var(--z)); }
+.idie .f5 { transform: rotateX(90deg) translateZ(var(--z)); }
+.idie .f2 { transform: rotateX(-90deg) translateZ(var(--z)); }
+.idie-shadow {
+  position: absolute; left: -10%; right: -10%; bottom: -16px; height: 16px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, .65), transparent 70%);
+  animation: idie-shadow 1.5s linear calc(var(--i) * 120ms) both;
+}
+@keyframes idie-shadow {
+  0% { opacity: 0; transform: translateX(calc(var(--fx, -140px) * .9)) scale(.4); }
+  40% { opacity: 1; transform: translateX(calc(var(--fx, -140px) * .3)) scale(1); }
+  56% { opacity: .55; transform: translateX(calc(var(--fx, -140px) * .15)) scale(.7); }
+  72% { opacity: 1; transform: translateX(calc(var(--fx, -140px) * .06)) scale(1); }
+  84% { opacity: .8; transform: translateX(calc(var(--fx, -140px) * .02)) scale(.88); }
+  100% { opacity: 1; transform: none; }
+}
+

@@ -1,0 +1,34 @@
+{
+  "decor-bougies": {
+    "h": 144,
+    "sheet": "78.webp"
+  },
+  "decor-ossements": {
+    "h": 98,
+    "sheet": "78.webp"
+  },
+  "floor-1": {
+    "h": 216,
+    "sheet": "78.webp"
+  },
+  "floor-2": {
+    "h": 216,
+    "sheet": "78.webp"
+  },
+  "floor-3": {
+    "h": 216,
+    "sheet": "78.webp"
+  },
+  "gibet": {
+    "h": 438,
+    "sheet": "78.webp"
+  },
+  "mausolee": {
+    "h": 722,
+    "sheet": "78.webp"
+  },
+  "tombe": {
+    "h": 347,
+    "sheet": "78.webp"
+  }
+}

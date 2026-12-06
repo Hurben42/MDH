@@ -1,0 +1,136 @@
+{
+  "alfred": {
+    "frames": {
+      "hurt": {
+        "ax": 100,
+        "ay": 284
+      },
+      "idle": {
+        "ax": 84,
+        "ay": 294
+      },
+      "ko": {
+        "ax": 148,
+        "ay": 57
+      },
+      "prep": {
+        "ax": 105,
+        "ay": 305
+      },
+      "strike": {
+        "ax": 74,
+        "ay": 258
+      }
+    },
+    "ref": 293,
+    "sheet": "poses.png"
+  },
+  "herni": {
+    "frames": {
+      "hurt": {
+        "ax": 139,
+        "ay": 272
+      },
+      "idle": {
+        "ax": 165,
+        "ay": 276,
+        "manual": true
+      },
+      "ko": {
+        "ax": 162,
+        "ay": 99
+      },
+      "prep": {
+        "ax": 132,
+        "ay": 306
+      },
+      "strike": {
+        "ax": 151,
+        "ay": 242
+      }
+    },
+    "ref": 280,
+    "sheet": "poses.png"
+  },
+  "oktav": {
+    "frames": {
+      "hurt": {
+        "ax": 134,
+        "ay": 395
+      },
+      "idle": {
+        "ax": 108,
+        "ay": 395
+      },
+      "ko": {
+        "ax": 186,
+        "ay": 135
+      },
+      "prep": {
+        "ax": 47,
+        "ay": 411
+      },
+      "strike": {
+        "ax": 193,
+        "ay": 374
+      }
+    },
+    "ref": 394,
+    "sheet": "52.webp"
+  },
+  "philipp": {
+    "frames": {
+      "hurt": {
+        "ax": 168,
+        "ay": 348
+      },
+      "idle": {
+        "ax": 114,
+        "ay": 391
+      },
+      "ko": {
+        "ax": 178,
+        "ay": 71
+      },
+      "prep": {
+        "ax": 138,
+        "ay": 373
+      },
+      "strike": {
+        "ax": 118,
+        "ay": 347
+      }
+    },
+    "ref": 390,
+    "sheet": "52.webp"
+  },
+  "slam": {
+    "frames": {
+      "hurt": {
+        "ax": 172,
+        "ay": 272,
+        "manual": true
+      },
+      "idle": {
+        "ax": 139,
+        "ay": 315
+      },
+      "ko": {
+        "ax": 164,
+        "ay": 67
+      },
+      "prep": {
+        "ax": 122,
+        "ay": 300,
+        "manual": true
+      },
+      "strike": {
+        "ax": 115,
+        "ay": 226,
+        "manual": true
+      }
+    },
+    "ref": 314,
+    "sheet": "poses.png"
+  }
+}

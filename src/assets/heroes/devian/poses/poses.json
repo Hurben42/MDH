@@ -1,0 +1,136 @@
+{
+  "frigg": {
+    "frames": {
+      "hurt": {
+        "ax": 168,
+        "ay": 413
+      },
+      "idle": {
+        "ax": 188,
+        "ay": 421,
+        "manual": true
+      },
+      "ko": {
+        "ax": 230,
+        "ay": 125
+      },
+      "prep": {
+        "ax": 165,
+        "ay": 425
+      },
+      "strike": {
+        "ax": 200,
+        "ay": 424
+      }
+    },
+    "ref": 420,
+    "sheet": "frigg-poses.webp"
+  },
+  "honur": {
+    "frames": {
+      "hurt": {
+        "ax": 165,
+        "ay": 408,
+        "manual": true
+      },
+      "idle": {
+        "ax": 186,
+        "ay": 440
+      },
+      "ko": {
+        "ax": 227,
+        "ay": 145
+      },
+      "prep": {
+        "ax": 184,
+        "ay": 437
+      },
+      "strike": {
+        "ax": 158,
+        "ay": 421
+      }
+    },
+    "ref": 439,
+    "scale": 1.08,
+    "sheet": "honur-poses.webp"
+  },
+  "stig": {
+    "frames": {
+      "hurt": {
+        "ax": 170,
+        "ay": 369
+      },
+      "idle": {
+        "ax": 88,
+        "ay": 384
+      },
+      "ko": {
+        "ax": 190,
+        "ay": 101
+      },
+      "prep": {
+        "ax": 58,
+        "ay": 391
+      },
+      "strike": {
+        "ax": 192,
+        "ay": 279
+      }
+    },
+    "ref": 383,
+    "sheet": "83.webp"
+  },
+  "ulf": {
+    "frames": {
+      "hurt": {
+        "ax": 112,
+        "ay": 296
+      },
+      "idle": {
+        "ax": 152,
+        "ay": 312
+      },
+      "ko": {
+        "ax": 180,
+        "ay": 116
+      },
+      "prep": {
+        "ax": 139,
+        "ay": 292
+      },
+      "strike": {
+        "ax": 136,
+        "ay": 258
+      }
+    },
+    "ref": 311,
+    "sheet": "83.webp"
+  },
+  "virgil": {
+    "frames": {
+      "hurt": {
+        "ax": 181,
+        "ay": 386
+      },
+      "idle": {
+        "ax": 155,
+        "ay": 401
+      },
+      "ko": {
+        "ax": 234,
+        "ay": 136
+      },
+      "prep": {
+        "ax": 196,
+        "ay": 493
+      },
+      "strike": {
+        "ax": 135,
+        "ay": 335,
+        "manual": true
+      }
+    },
+    "ref": 400,
+    "sheet": "virgil-poses.webp"
+  }
+}

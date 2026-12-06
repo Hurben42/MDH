@@ -1,0 +1,10 @@
+{
+  "sprit-air": {
+    "h": 557,
+    "sheet": "sprits.png"
+  },
+  "sprit-feu": {
+    "h": 581,
+    "sheet": "sprits.png"
+  }
+}

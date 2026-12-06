@@ -3,13 +3,13 @@
  * et passives déclenchées par les déplacements ou la fin d'activation.
  */
 import { roll } from './dice.js';
-import { key, distance, inBounds, isObstacle, hasLineOfSight, reachableCells } from './grid.js';
+import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reachableCells, DIRS } from './grid.js';
 import {
-  fail, log, emit, getHero, activeHero, effStat, blockedCells, onField, enemiesOf, alliesOf, hasPassive,
-  triggerPassive, damage, healHero, addCondition, addMod, push, slide, freeAdjacent, relocate, autoRetreat,
-  breakEngagements, isEngaged, CONDITIONS, track, bonusXp,
+  fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
+  triggerPassive, damage, healHero, addCondition, addMod, push, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
+  breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble,
 } from './core.js';
-import { strike } from './combat.js';
+import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 
@@ -24,8 +24,23 @@ export function skillDef(h, index, variant) {
   return { ...base, ...(v ?? {}), comp, cost };
 }
 
+// Portée d'une compétence : diagonales comprises (comme le tir), sauf au CàC et pour les charges à portée de MOUV.
+const rangeDistance = (range) => (range === 'CAC' || range === 'MOUV' ? distance : diagDistance);
 const resolveRange = (h, r) => (r === 'DIST' ? effStat(h, 'DIST') : r === 'CAC' ? effStat(h, 'CAC') : r === 'MOUV' ? effStat(h, 'MOUV') : r ?? 0);
 const needsLos = (def) => def.los ?? (def.range !== 'CAC');
+/** Compétence de soin (rend des PV ou retire des états à sa cible) : les héros ne lui coupent pas la vue. */
+const heals = (def) => (def.effects ?? []).some((e) => e.heal || e.cleanse);
+
+/**
+ * Compétence épuisée : une autre compétence de son groupe d'exclusion (`def.exclusive`) a déjà été lancée pendant
+ * cette activation (les trois assauts de Slam : Ruée, Tourbillon rouillé, Exécution). Renvoie le nom de celle-ci, ou null.
+ */
+export function skillExhaustedBy(h, index) {
+  const group = skillDef(h, index)?.exclusive;
+  if (!group) return null;
+  const other = h.skillsUsed.find((j) => j !== index && skillDef(h, j)?.exclusive === group);
+  return other == null ? null : h.competences[other].nom;
+}
 
 /** Peut-on lancer cette compétence maintenant ? Renvoie un message d'erreur ou null. */
 export function skillBlocker(s, h, index) {
@@ -36,15 +51,23 @@ export function skillBlocker(s, h, index) {
     return `Verrouillée (rang ${RANK_LABEL[rank - 1]}) : à éveiller avec le ${unlockHint(rank)}.`;
   }
   if (def.manual) return 'Effet non automatisé.';
+  if (def.stance) return 'Se choisit au début de l\'activation.';
   if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
+  if (def.double === 'spawn' && doubleOf(s, h)) return 'Son double est déjà en jeu.';
+  if ((def.double === 'swap' || def.double === 'burst') && !doubleOf(s, h)) return 'Aucun double en jeu.';
   if (h.ran) return 'Après une course, plus de compétence ce tour.';
   if (def.activePassive) {
     if (h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
   } else if (h.skillsUsed.includes(index)) return 'Déjà utilisée pendant cette activation.';
+  const spentBy = skillExhaustedBy(h, index);
+  if (spentBy) return `Épuisé : ${spentBy} a déjà servi pendant cette activation.`;
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
   if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return 'Aucune cible à portée.';
   return null;
 }
+
+/** Fosse d'Oktav la plus proche de `t` parmi celles qui le touchent (diagonales comprises), ou undefined. */
+const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && diagDistance(o, t) <= 1).sort((a, b) => distance(a, t) - distance(b, t))[0];
 
 const visibleTo = (h, t) => t.team === h.team || !t.invisible;
 
@@ -52,14 +75,15 @@ const visibleTo = (h, t) => t.team === h.team || !t.invisible;
 export function skillTargets(s, h, index, variant) {
   const def = skillDef(h, index, variant);
   if (!def || def.target === 'self') return [];
-  const r = resolveRange(h, def.range);
-  const blockers = blockedCells(s);
-  const sees = (c) => !needsLos(def) || distance(h, c) === 0 || hasLineOfSight(h, c, blockers);
+  const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
+  const blockers = sightBlockers(s);
+  const sight = heals(def) ? sightBlockers(s, { heroes: false }) : blockers;
+  const sees = (c) => !needsLos(def) || distance(h, c) === 0 || hasLineOfSight(h, c, sight);
   if (def.target === 'cell' || def.target === 'freeCell') {
     const cells = [];
     for (let x = 0; x < s.map.width; x++) {
       for (let y = 0; y < s.map.height; y++) {
-        const d = distance(h, { x, y });
+        const d = dist(h, { x, y });
         if (d === 0 || d > r || isObstacle(s.map, x, y)) continue;
         if (def.target === 'freeCell' && blockers.has(key(x, y))) continue;
         if (sees({ x, y })) cells.push({ x, y });
@@ -71,8 +95,10 @@ export function skillTargets(s, h, index, variant) {
     if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
     if (def.target === 'ally' && (t.team !== h.team || t.id === h.id)) return false;
     if (def.target === 'allyOrSelf' && t.team !== h.team) return false;
-    if (distance(h, t) > r) return false;
+    if (dist(h, t) > r && !(def.range === 'CAC' && inContact(h, t))) return false;
     if (def.leap === 'toTarget' && !freeAdjacent(s, t, h, h.id).length && distance(h, t) > 1) return false;
+    if (def.bury && !pitNear(s, t)) return false;
+    if (def.needsCond && !t.conditions.some((c) => c.nom === def.needsCond)) return false;
     return sees(t);
   }).map((t) => t.id);
 }
@@ -81,15 +107,20 @@ export function skillTargets(s, h, index, variant) {
 export function skillRangeCells(s, h, index, variant) {
   const def = skillDef(h, index, variant);
   if (!def || def.target === 'self') return [];
-  const r = resolveRange(h, def.range);
-  const blockers = blockedCells(s);
+  const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
+  const blockers = sightBlockers(s, { heroes: !heals(def) });
   const cells = [];
   for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
     for (let y = Math.max(0, h.y - r); y <= Math.min(s.map.height - 1, h.y + r); y++) {
-      const d = distance(h, { x, y });
+      const d = dist(h, { x, y });
       if (d > r || (d === 0 && def.target !== 'allyOrSelf') || isObstacle(s.map, x, y)) continue;
       cells.push({ x, y, los: !needsLos(def) || d === 0 || hasLineOfSight(h, { x, y }, blockers) });
     }
+  }
+  // Compétence de corps à corps : l'ennemi engagé au contact en diagonale est à portée.
+  if (def.range === 'CAC') {
+    enemiesOf(s, h).filter((e) => inContact(h, e) && !cells.some((c) => c.x === e.x && c.y === e.y))
+      .forEach((e) => cells.push({ x: e.x, y: e.y, los: true }));
   }
   return cells;
 }
@@ -106,7 +137,8 @@ export function areaCells(s, h, area, c) {
     }
   } else if (area.shape === 'square') {
     const lo = -Math.floor((area.size - 1) / 2);
-    for (let dx = lo; dx < lo + area.size; dx++) for (let dy = lo; dy < lo + area.size; dy++) add(c.x + dx, c.y + dy);
+    const o = c ?? h; // `at: 'self'` : carré centré sur le lanceur
+    for (let dx = lo; dx < lo + area.size; dx++) for (let dy = lo; dy < lo + area.size; dy++) add(o.x + dx, o.y + dy);
   } else if (area.shape === 'line') {
     const dx = c.x - h.x, dy = c.y - h.y;
     const [sx, sy] = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
@@ -143,19 +175,42 @@ function precision(s, h, c, rng) {
   return { cell, die: d, deviation: { dist, dir } };
 }
 
+/** Bonus des sorts offensifs (élite, Afflux de mana, Gribouillage) : voir combat.js. */
+export { spellBonus };
+
+/** Effets d'une compétence sur `t`, sans ses dégâts directs si un Bouclier vivant voisin les absorbe (les états passent). */
+function afterGuard(s, h, t, effects, rng) {
+  if (!(effects ?? []).some((e) => e.dmg) || !guardAbsorbs(s, h, t, rng)) return effects;
+  return effects.filter((e) => !e.dmg);
+}
+
 /** Applique une liste d'effets d'un lanceur `h` sur `t`. */
-function applyEffects(s, h, t, effects, rng) {
+export function applyEffects(s, h, t, effects, rng) {
+  // Le double de Wyrn ne subit rien : la première compétence ennemie qui le touche le dissipe.
+  if (t.decoy) { if (t.team !== h.team && effects?.length) dispelDouble(s, t); return; }
   for (const e of effects ?? []) {
     if (!t.alive) return;
-    if (e.dmg) { log(s, `${t.nom} perd ${e.dmg} PV.`, 'attack'); damage(s, t, e.dmg, 0, h); }
+    if (e.dmg) {
+      const n = e.dmg + spellBonus(s, h, t);
+      log(s, `${t.nom} perd ${n} PV${n > e.dmg ? ` (dont +${n - e.dmg} de passive)` : ''}.`, 'attack');
+      damage(s, t, n, 0, h);
+    }
     if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
+    if (e.breakArmor && t.arm > 0) { log(s, `${t.nom} perd toute son armure (${t.arm}).`, 'attack'); damage(s, t, 0, t.arm, h); }
     if (e.arm) { const before = t.arm; t.arm = Math.min(t.stats.ARM, t.arm + e.arm); if (t.arm > before) emit(s, { type: 'text', heroId: t.id, text: `+${t.arm - before} 🛡` }); }
-    if (e.cond) { addCondition(s, t, e.cond); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
+    // `chance` : la condition ne prend que sur un jet de 1D6 réussi (Flaque gluante : poison sur 4+).
+    const takes = !e.cond || !e.chance || chanceRoll(s, h, {
+      passive: h.lastSkill, need: e.chance, targetId: t.id,
+      ok: { text: `${e.cond} !`, detail: `${t.nom} est touché` }, ko: { text: 'Raté', detail: `il fallait ${e.chance}+` },
+    }, rng).success;
+    if (e.cond && takes) { addCondition(s, t, e.cond, e.turns, rng); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
+    if (e.disengage && t.engagedWith.length) { breakEngagements(s, t); log(s, `${t.nom} quitte le corps à corps.`); }
     if (e.mod) {
       const v = e.mod.v === 'BASE' ? t.stats[e.mod.stat] : e.mod.v;
       const until = e.until ?? (t.team !== h.team ? 'next' : 'tdj');
       addMod(s, t, { ...e.mod, v, until, src: h.nom });
-      emit(s, { type: 'text', heroId: t.id, text: `${v > 0 ? '+' : ''}${v} ${e.mod.stat.replace('DMG_ONCE', 'DMG').replace('DMG_EACH', 'DMG/dé').replace('ATTACKER_ATT', 'ATT adverse')}` });
+      if (e.mod.stat === 'CRIT') emit(s, { type: 'text', heroId: t.id, text: 'Critique sur 5+' });
+      else emit(s, { type: 'text', heroId: t.id, text: `${v > 0 ? '+' : ''}${v} ${e.mod.stat.replace('DMG_ONCE', 'DMG').replace('DMG_EACH', 'DMG/dé').replace('ATTACKER_ATT', 'ATT adverse')}` });
     }
     if (e.pe) { s.pe[t.team] = Math.max(0, s.pe[t.team] + e.pe); emit(s, { type: 'text', heroId: t.id, text: `${e.pe} PE` }); log(s, `L'équipe de ${t.nom} perd ${-e.pe} PE.`, 'condition'); }
     if (e.cleanse) {
@@ -172,39 +227,120 @@ function applyEffects(s, h, t, effects, rng) {
       t.nextAttack = {
         att: (cur.att ?? 0) + (e.next.att ?? 0), dmgOnce: (cur.dmgOnce ?? 0) + (e.next.dmgOnce ?? 0),
         dmgEach: (cur.dmgEach ?? 0) + (e.next.dmgEach ?? 0), conds: [...(cur.conds ?? []), ...(e.next.conds ?? [])],
-        ignoreArmor: cur.ignoreArmor || e.next.ignoreArmor,
+        critBonus: (cur.critBonus ?? 0) + (e.next.critBonus ?? 0), ignoreArmor: cur.ignoreArmor || e.next.ignoreArmor,
       };
+      emit(s, { type: 'buff', heroId: t.id, next: true });
+    }
+    if ((e.push || e.pull || e.pullBy) && unmovable(t, h)) {
+      emit(s, { type: 'text', heroId: t.id, text: 'Inébranlable' });
+      log(s, `${t.nom} est inébranlable : il ne bouge pas.`);
+      continue;
     }
     if (e.push) { const n = push(s, t, h, e.push); log(s, `${t.nom} est repoussé de ${n} case(s).`); }
     if (e.pull) {
-      const spot = freeAdjacent(s, h, t, t.id)[0];
+      // `pull: 'around'` (Croc de chaîne) : n'importe quelle case libre autour du lanceur, diagonales comprises.
+      const spot = (e.pull === 'around' ? freeAround : freeAdjacent)(s, h, t, t.id)[0];
       if (spot) { relocate(s, t, spot.x, spot.y, 'pull'); log(s, `${t.nom} est attiré au contact de ${h.nom}.`); }
     }
+    if (e.pullBy) {
+      const n = drawToward(s, t, h, e.pullBy);
+      if (n) log(s, `${t.nom} est attiré de ${n} case(s) vers ${h.nom}.`);
+    }
     if (e.strike) {
-      const extra = e.strike.extraFromTarget ? effStat(t, 'ATT') : 0;
-      strike(s, h, t, { kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill) }, rng);
+      const extra = (e.strike.extraFromTarget ? effStat(t, 'ATT') : 0) + (e.strike.extraDice ?? 0);
+      const before = t.pv + t.arm, pvBefore = t.pv;
+      strike(s, h, t, {
+        kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice,
+        critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill,
+        label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
+      }, rng);
+      // Lame ensorcelée (Flink) : il récupère les PV retirés.
+      if (e.strike.lifesteal && pvBefore > t.pv && healHero(s, h, pvBefore - t.pv) > 0) log(s, `${h.nom} se nourrit de la blessure.`, 'heal');
+      // Coup de pelle : la cible blessée est repoussée.
+      if (e.strike.pushOnHit && t.alive && t.pv + t.arm < before) {
+        if (unmovable(t, h)) emit(s, { type: 'text', heroId: t.id, text: 'Inébranlable' });
+        else log(s, `${t.nom} est repoussé de ${push(s, t, h, e.strike.pushOnHit)} case(s).`);
+      }
+    }
+    // `engage: 'contact'` : engagés dès qu'ils se touchent, même en diagonale.
+    if (e.engage && h.alive && t.alive && (distance(h, t) <= effStat(h, 'CAC') || (e.engage === 'contact' && diagDistance(h, t) <= 1))) {
+      if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
+      if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
     }
     if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
     if (e.bonusMove) { t.bonusMove = e.bonusMove; log(s, `${t.nom} peut se déplacer de ${e.bonusMove} case(s) gratuitement.`); }
-    if (e.flee) flee(s, t, rng);
   }
 }
 
-function flee(s, h, rng) {
-  const dist = roll(3, rng), dir = roll(4, rng);
-  const foe = enemiesOf(s, h).sort((a, b) => distance(a, h) - distance(b, h))[0] ?? { x: h.x + 1, y: h.y };
-  const dx = h.x - foe.x, dy = h.y - foe.y;
-  const away = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
-  const vec = { 1: away, 2: [-away[0], -away[1]], 3: [away[1], -away[0]], 4: [-away[1], away[0]] }[dir];
-  log(s, `${h.nom} prend la fuite : ${dist} case(s), direction ${dir}.`);
-  slide(s, h, vec[0], vec[1], dist);
+/** Attire `t` de `n` cases vers `h`, case par case, tant qu'une case libre l'en rapproche. Renvoie le nombre de cases. */
+function drawToward(s, t, h, n) {
+  let moved = 0;
+  const from = { x: t.x, y: t.y };
+  let at = from;
+  const blocked = blockedCells(s, t.id);
+  for (; moved < n; moved++) {
+    const next = DIRS.map(([dx, dy]) => ({ x: at.x + dx, y: at.y + dy }))
+      .filter((c) => inBounds(s.map, c.x, c.y) && !blocked.has(key(c.x, c.y)) && distance(c, h) < distance(at, h))
+      .sort((a, b) => distance(a, h) - distance(b, h))[0];
+    if (!next) break;
+    at = next;
+  }
+  if (moved) relocate(s, t, at.x, at.y, 'pull');
+  return moved;
+}
+
+/** Cases du carré de `range` cases autour du héros (diagonales comprises), dans la carte, la sienne exclue. */
+export function escapeArea(s, h, range = h.escape?.range ?? 0) {
+  const cells = [];
+  for (let x = h.x - range; x <= h.x + range; x++) {
+    for (let y = h.y - range; y <= h.y + range; y++) {
+      if (inBounds(s.map, x, y) && (x !== h.x || y !== h.y)) cells.push({ x, y });
+    }
+  }
+  return cells;
+}
+
+/** Cases où le héros en fuite peut se poser : les cases libres du carré de fuite. */
+export function escapeCells(s, h = activeHero(s), range = h?.escape?.range ?? 0) {
+  if (!h || range <= 0) return [];
+  const blocked = blockedCells(s, h.id);
+  return escapeArea(s, h, range).filter((c) => !blocked.has(key(c.x, c.y)));
+}
+
+/**
+ * Fuite (Poudre d'escampette) : le héros quitte le corps à corps quel que soit le dé, puis 1D`max` donne la distance.
+ * La case d'arrivée se choisit ensuite (`escapeTo`) ; d'ici là, `h.escape` bloque les autres actions.
+ */
+function startEscape(s, h, index, max, rng) {
+  const die = roll(max, rng);
+  const wasEngaged = isEngaged(h);
+  breakEngagements(s, h);
+  s.lastEvent = { type: 'escape', heroId: h.id, name: h.competences[index].nom, die, max };
+  emit(s, { type: 'text', heroId: h.id, text: `Fuite : ${die}` });
+  if (!escapeCells(s, h, die).length) {
+    log(s, `${h.nom} prend la fuite (1D${max} : ${die}) mais aucune case libre n'est à portée${wasEngaged ? ' : elle quitte quand même le corps à corps' : ''}.`);
+    return;
+  }
+  h.escape = { index, range: die, max, disengaged: wasEngaged };
+  log(s, `${h.nom} prend la fuite : ${die} case(s) (1D${max})${wasEngaged ? ', et quitte le corps à corps' : ''}.`);
+}
+
+/** Le héros en fuite se téléporte sur la case choisie. */
+export function escapeTo(s, h, x, y, rng) {
+  if (!h.escape) fail(`${h.nom} n'est pas en fuite.`);
+  if (!escapeCells(s, h).some((c) => c.x === x && c.y === y)) fail('Choisissez une case libre de la zone de fuite.');
+  const from = { x: h.x, y: h.y };
+  h.escape = null;
+  relocate(s, h, x, y, 'teleport');
+  log(s, `${h.nom} disparaît et reparaît à ${diagDistance(from, h)} case(s).`, 'skill', { heroId: h.id });
+  afterMove(s, h, [{ x, y }], rng);
 }
 
 /**
  * Lance la compétence n°`index` du héros actif.
  * action : { index, variant?, targetId?, cell?, cell2? }
  */
-export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
+export function castSkill(s, { index, variant, targetId, cell, cell2, sprits }, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
   const def = skillDef(h, index, variant);
@@ -216,7 +352,17 @@ export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
 
   // Validation de la cible.
   let target = null, at = null;
-  if (def.target === 'cell' || def.target === 'freeCell') {
+  if (def.sprits) {
+    const allowed = skillTargets(s, h, index, variant);
+    if (!Array.isArray(sprits) || sprits.length !== def.sprits) fail(`Posez ${def.sprits} Sprit(s).`);
+    const seen = new Set();
+    for (const sp of sprits) {
+      if (!SPRIT_KINDS[sp?.kind]) fail('Un Sprit est de feu ou d\'air.');
+      if (!allowed.some((c) => c.x === sp.x && c.y === sp.y)) fail('Un Sprit se pose sur une case libre, à portée.');
+      if (seen.has(key(sp.x, sp.y))) fail('Deux Sprits ne peuvent pas partager une case.');
+      seen.add(key(sp.x, sp.y));
+    }
+  } else if (def.target === 'cell' || def.target === 'freeCell') {
     if (!cell || !skillTargets(s, h, index, variant).some((c) => c.x === cell.x && c.y === cell.y)) fail('Case hors de portée.');
     at = cell;
   } else if (def.target !== 'self') {
@@ -235,16 +381,58 @@ export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
   track(s, h, 'skills');
   if (def.activePassive) h.passiveUsed.push(name); else h.skillsUsed.push(index);
   log(s, `${h.nom} lance ${name}${def.cost ? ` (${def.cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'skill', skill: index });
-  emit(s, { type: 'skill', heroId: h.id, name });
+  emit(s, { type: 'skill', heroId: h.id, name, targetId: target?.id });
   s.lastEvent = { type: 'skill', heroId: h.id, name, targetId: target?.id };
+
+  // Wyrn et son double.
+  if (def.double) {
+    castDouble(s, h, def, at, index, rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Fuite : le dé est lancé tout de suite, la case d'arrivée se choisit ensuite.
+  if (def.escape) {
+    startEscape(s, h, index, def.escape, rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Sprits : posés un par un, ils explosent ensemble (3×3 chacun).
+  if (def.sprits) {
+    summonSprits(s, h, sprits, rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
 
   // Bonds.
   if (def.leap === 'cell') {
-    relocate(s, h, at.x, at.y, 'leap');
+    relocate(s, h, at.x, at.y, def.teleport ? 'teleport' : 'leap');
     afterMove(s, h, [at], rng);
   } else if (def.leap === 'toTarget' && distance(h, target) > 1) {
     const spot = freeAdjacent(s, target, h, h.id)[0];
     if (spot) { relocate(s, h, spot.x, spot.y, 'leap'); afterMove(s, h, [spot], rng); }
+  }
+
+  // Dune (Séí) : la case devient un obstacle bas, qui bloque le passage mais pas la vue.
+  if (def.dune) {
+    s.map = { ...s.map, obstacles: [...s.map.obstacles, { x: at.x, y: at.y, low: true, kind: 'dune', dune: true }] };
+    emit(s, { type: 'area', cells: [at], heroId: h.id, name });
+    log(s, `${h.nom} dresse une dune.`, 'skill');
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Fosse (Oktav) : obstacle bas comme la dune, mais indestructible ; au-delà de `def.pit` fosses, la plus ancienne se comble.
+  if (def.pit) {
+    const mine = s.map.obstacles.filter((o) => o.pit && o.owner === h.id);
+    const filled = mine.length >= def.pit ? mine[0] : null;
+    s.map = { ...s.map, obstacles: [...s.map.obstacles.filter((o) => o !== filled), { x: at.x, y: at.y, low: true, kind: 'fosse', pit: true, owner: h.id }] };
+    emit(s, { type: 'area', cells: [at], heroId: h.id, name });
+    log(s, `${h.nom} creuse une fosse${filled ? ' ; la plus ancienne se comble' : ''}.`, 'skill');
+    grantXp(s, h, def.xp ?? 0);
+    applyEffects(s, h, h, def.self, rng);
+    return;
   }
 
   // Pièges.
@@ -267,19 +455,112 @@ export function castSkill(s, { index, variant, targetId, cell, cell2 }, rng) {
     }
     const origin = def.area.at === 'self' ? null : center;
     const cells = areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : center));
-    emit(s, { type: 'area', cells });
+    emit(s, { type: 'area', cells, heroId: h.id, name });
     const hit = heroesIn(s, h, cells, def.area.affects);
     if (!hit.length) log(s, 'La zone ne touche personne.');
-    hit.forEach((t) => applyEffects(s, h, t, def.effects, rng));
+    const pvBefore = hit.reduce((n, t) => n + t.pv, 0);
+    hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
+    // Tourbillon de colère : -1 PE à chaque équipe qui a un héros dans la zone.
+    if (def.area.drainPe) {
+      for (const team of new Set(hit.map((t) => t.team))) {
+        s.pe[team] = Math.max(0, s.pe[team] - def.area.drainPe);
+        log(s, `L'équipe ${team} perd ${def.area.drainPe} PE.`, 'condition');
+      }
+      hit.forEach((t) => emit(s, { type: 'text', heroId: t.id, text: `-${def.area.drainPe} PE` }));
+    }
+    // Donnant donnant : les alliés de la zone récupèrent ce que les ennemis viennent de perdre.
+    if (def.area.healAllies) {
+      const total = pvBefore - hit.reduce((n, t) => n + t.pv, 0);
+      const allies = heroesIn(s, h, cells, 'allies');
+      if (total > 0 && allies.length) {
+        log(s, `${name} : ${total} PV rendus à ${allies.map((a) => a.nom).join(', ')}.`, 'heal');
+        if (allies.filter((a) => healHero(s, a, total, h) > 0).length) bonusXp(s, h, 'heal');
+      }
+    }
   } else if (target) {
-    applyEffects(s, h, target, def.effects, rng);
-    if (def.moveTarget && target.alive) {
+    if (veilIgnores(s, h, target, rng)) { applyEffects(s, h, h, def.self, rng); return; }
+    // Mise en terre : la fosse voisine de la cible est comblée.
+    const pit = def.bury ? pitNear(s, target) : null;
+    if (pit) {
+      s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => o !== pit) };
+      emit(s, { type: 'area', cells: [{ x: pit.x, y: pit.y }], heroId: h.id, name });
+    }
+    applyEffects(s, h, target, afterGuard(s, h, target, def.effects, rng), rng);
+    if (def.moveTarget && target.alive && unmovable(target, h)) {
+      emit(s, { type: 'text', heroId: target.id, text: 'Inébranlable' });
+      log(s, `${target.nom} est inébranlable : il ne bouge pas.`);
+    } else if (def.moveTarget && target.alive) {
       relocate(s, target, cell2.x, cell2.y, 'forced');
       log(s, `${target.nom} est déplacé.`);
       if (target.team !== h.team) afterMove(s, target, [cell2], rng);
     }
   }
-  applyEffects(s, h, h, def.self, rng);
+  applyEffects(s, h, h, def.self, rng);  // Un-deux (Ulf) : une compétence lancée sur un ennemi arme son prochain coup de poing.
+  if (hasPassive(h, 'unDeux') && (def.target === 'enemy' || def.area?.affects === 'enemies')) {
+    h.unDeux = true;
+    emit(s, { type: 'text', heroId: h.id, text: 'Un-deux !' });
+  }
+}
+
+/**
+ * Compétences de Wyrn autour de son double (`def.double`) :
+ * 'spawn' le fait apparaître sur la case choisie (le joueur dit ensuite lequel est le vrai : action CHOOSE_REAL),
+ * 'swap' échange leurs places, 'burst' le fait éclater sur les ennemis à 1 case de lui,
+ * 'swarm' frappe au corps à corps chaque ennemi au contact de Wyrn ou du double.
+ */
+function castDouble(s, h, def, at, index, rng) {
+  const d = doubleOf(s, h);
+  const around = (c) => areaCells(s, h, { shape: 'square', size: 3 }, c);
+  const near = (c) => enemiesOf(s, h).filter((e) => diagDistance(e, c) <= 1);
+  const name = def.comp.nom;
+  if (def.double === 'spawn') {
+    const copy = structuredClone(h);
+    Object.assign(copy, {
+      id: `${h.id}-double`, decoy: true, ownerId: h.id, x: at.x, y: at.y, engagedWith: [], passives: [], awaken: [],
+      nextAttack: null, double: false, doubleChoice: false,
+    });
+    s.heroes.push(copy);
+    h.double = true;
+    h.doubleChoice = true;
+    emit(s, { type: 'area', cells: [{ x: h.x, y: h.y }, at], heroId: h.id, name: 'Volte-face' });
+    log(s, `${h.nom} se dédouble : lequel est le vrai ?`, 'skill');
+  } else if (def.double === 'swap') {
+    emit(s, { type: 'area', cells: [{ x: h.x, y: h.y }, { x: d.x, y: d.y }], heroId: h.id, name });
+    swapDouble(s, h, d);
+    log(s, `${h.nom} et son double échangent leurs places.`, 'skill');
+  } else if (def.double === 'burst') {
+    const hit = near(d);
+    emit(s, { type: 'area', cells: around(d), heroId: h.id, name });
+    dispelDouble(s, d, 'éclate en spores');
+    if (!hit.length) log(s, 'Les spores ne touchent personne.');
+    hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
+  } else if (def.double === 'swarm') {
+    const hit = enemiesOf(s, h).filter((e) => diagDistance(e, h) <= 1 || (d && diagDistance(e, d) <= 1));
+    const cells = [...around(h), ...(d ? around(d) : [])];
+    emit(s, { type: 'area', cells: cells.filter((c, i) => cells.findIndex((o) => o.x === c.x && o.y === c.y) === i), heroId: h.id, name });
+    if (!hit.length) log(s, 'L\'essaim ne touche personne.');
+    hit.forEach((t) => { if (h.alive && t.alive) strike(s, h, t, { kind: 'melee', consumeNext: false, label: `(${name})`, skill: index }, rng); });
+  }
+}
+
+/** Les deux Sprits d'Alfred : le feu blesse les ennemis, l'air soigne les alliés (lanceur compris). */
+export const SPRIT_KINDS = {
+  feu: { nom: 'Sprit de feu', affects: 'enemies', effects: [{ dmg: 1 }] },
+  air: { nom: 'Sprit d\'air', affects: 'allies', effects: [{ heal: 1 }] },
+};
+
+function summonSprits(s, h, sprits, rng) {
+  emit(s, { type: 'sprits', heroId: h.id, sprits: sprits.map(({ x, y, kind }) => ({ x, y, kind })) });
+  s.lastEvent = { ...s.lastEvent, sprits };
+  for (const sp of sprits) {
+    const kind = SPRIT_KINDS[sp.kind];
+    const cells = areaCells(s, h, { shape: 'square', size: 3 }, sp);
+    emit(s, { type: 'area', cells, heroId: h.id, name: kind.nom });
+    const set = new Set(cells.map((c) => key(c.x, c.y)));
+    const hit = onField(s).filter((t) => set.has(key(t.x, t.y)) && (kind.affects === 'enemies' ? t.team !== h.team : t.team === h.team));
+    log(s, `${kind.nom} explose${hit.length ? ` : ${hit.map((t) => t.nom).join(', ')}` : ', sans toucher personne'}.`, 'skill');
+    hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, kind.effects, rng); });
+  }
 }
 
 /** Cases d'arrivée possibles pour un déplacement imposé (Mauvais présage, Purgatoire…). */
@@ -298,12 +579,14 @@ export function moveTargetCells(s, h, index, targetId) {
 /** Après qu'un héros a fini de bouger (marche, course, bond ou déplacement imposé). */
 export function afterMove(s, mover, path, rng) {
   if (!mover.alive) return;
-  // Pièges ennemis traversés.
-  const pathKeys = new Set(path.map((c) => key(c.x, c.y)));
+  // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
+  const pathKeys = new Set(hasPassive(mover, 'pasSpectral') ? [] : path.map((c) => key(c.x, c.y)));
   for (const trap of [...s.traps]) {
     if (trap.team === mover.team || !trap.cells.some((c) => pathKeys.has(key(c.x, c.y)))) continue;
     s.traps = s.traps.filter((t) => t !== trap);
     log(s, `${mover.nom} déclenche le piège ${trap.name} !`, 'attack');
+    // Le piège se referme : sa zone s'anime, avec l'effet de la compétence de son poseur.
+    emit(s, { type: 'area', cells: trap.cells, heroId: trap.owner, name: trap.name, triggeredBy: mover.id });
     emit(s, { type: 'text', heroId: mover.id, text: 'Piège !' });
     const owner = getHero(s, trap.owner) ?? mover;
     applyEffects(s, owner, mover, trap.effects, rng);
@@ -314,6 +597,7 @@ export function afterMove(s, mover, path, rng) {
     const near = enemiesOf(s, mover).filter((e) => distance(e, mover) <= 1);
     if (near.length && triggerPassive(mover, 'briseGlaciale')) {
       log(s, `${mover.nom} : Brise glaciale.`);
+      emit(s, { type: 'area', cells: [mover, ...near].map((e) => ({ x: e.x, y: e.y })), heroId: mover.id, name: 'Brise glaciale' });
       near.forEach((e) => applyEffects(s, mover, e, [{ mod: { stat: 'MOUV', v: -4 } }], rng));
     }
   }
@@ -325,14 +609,22 @@ export function afterMove(s, mover, path, rng) {
       log(s, `${e.nom} : Riposte rageuse !`, 'attack');
       strike(s, e, mover, { kind: 'melee', dice: 2, consumeNext: false, label: 'riposte contre', skill: passiveIndex(e, 'riposteRageuse'), passive: true }, rng);
     }
+    // Garde du loup (Elowen) : l'ennemi qui s'arrête à son contact (diagonales comprises) est mordu.
+    if (mover.alive && diagDistance(e, mover) <= 1 && hasPassive(e, 'gardeDuLoup') && triggerPassive(e, 'gardeDuLoup')) {
+      log(s, `Le loup de ${e.nom} mord ${mover.nom} !`, 'attack');
+      strike(s, e, mover, { kind: 'melee', dice: 2, consumeNext: false, label: '(loup) mord', skill: passiveIndex(e, 'gardeDuLoup'), passive: true }, rng);
+    }
     if (mover.alive && d <= 2 && hasPassive(e, 'becEtOngle') && triggerPassive(e, 'becEtOngle')) {
       log(s, `Le faucon de ${e.nom} attaque ${mover.nom} !`, 'attack');
       strike(s, e, mover, { kind: 'melee', dice: 2, noDefense: true, consumeNext: false, label: '(faucon) attaque', skill: passiveIndex(e, 'becEtOngle'), passive: true }, rng);
     }
     for (const [id, n, label] of [['regardSournois', 2, 'Regard sournois'], ['fuite', 3, 'Fuite']]) {
       if (mover.alive && d <= 2 && hasPassive(e, id) && triggerPassive(e, id)) {
-        const die = roll(6, rng);
-        if (die >= 4) {
+        const { die, success } = chanceRoll(s, e, {
+          passive: id, targetId: mover.id,
+          ok: { text: 'Recul !', detail: `${e.nom} s'éloigne de ${n} case(s)` }, ko: { text: 'Raté', detail: 'il fallait 4+' },
+        }, rng);
+        if (success) {
           breakEngagements(s, e);
           if (autoRetreat(s, e, n)) log(s, `${e.nom} : ${label} (${die}), s'éloigne de ${n} case(s).`);
         } else log(s, `${e.nom} : ${label} raté (${die}).`);
@@ -348,6 +640,7 @@ export function onActivationEnd(s, h) {
     log(s, `${h.nom} : Don de mère nature (+1 PV).`, 'heal');
   }
   h.mods = h.mods.filter((m) => m.until !== 'activation' && m.until !== 'next');
+  h.unDeux = false;
   h.bonusMove = 0;
 }
 

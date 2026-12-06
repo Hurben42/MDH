@@ -141,52 +141,61 @@
 .dr-mod em { font-style: normal; color: var(--team); }
 .dr-mod .skill-icon { border-radius: 50%; }
 
-/* --- Jet d'attaque : grand panneau au centre de l'écran ----------------------------------
-   Le combat prend la vedette : panneau centré, plus grand, héros plus présents, écran légèrement assombri. */
+/* --- Jet d'attaque : bandeau compact, rangé hors du combat --------------------------------
+   Le combat se regarde sur le plateau (poses et animations des héros) : le panneau ne couvre plus le centre de l'écran
+   et n'assombrit plus la scène. Il se range en haut, ou en bas quand les combattants sont en haut (`dock-bottom`).
+   À gauche le duel et le résultat, à droite les dés. */
 .dice-panel.dice-roll:not(.small) {
-  top: 50%; min-width: 540px; padding: 16px 26px 18px; font-size: 15px;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 100vmax rgba(8, 5, 3, .32), 0 24px 60px rgba(0, 0, 0, .7);
-  animation: dice-in .32s cubic-bezier(.2, 1.3, .4, 1), vanish .5s ease-in var(--vanish-at, 5s) forwards;
+  top: 92px; min-width: 0; width: max-content; max-width: calc(100vw - 24px); padding: 10px 18px 12px;
+  display: grid; grid-template-columns: auto auto; grid-template-areas: 'duel atk' 'duel def' 'res sum' 'mods mods';
+  column-gap: 22px; align-items: center;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .6);
   z-index: 40;
 }
-@keyframes dice-in {
-  from { opacity: 0; transform: translate(-50%, -46%) scale(.86); }
-  to { opacity: 1; transform: translate(-50%, -50%); }
-}
-.dice-roll:not(.small) .duel { margin: -4px 0 12px; gap: 14px; }
-.dice-roll:not(.small) .duel-portrait { width: 140px; height: 128px; border-bottom-width: 4px; }
-.dice-roll:not(.small) .duel-portrait img { max-width: 170px; max-height: 150px; }
-.dice-roll:not(.small) .duel-portrait span { font-size: 56px; }
-.dice-roll:not(.small) .duel-side b { font-size: 22px; }
-.dice-roll:not(.small) .duel-mid { min-width: 160px; }
-.dice-roll:not(.small) .duel-skill { max-width: 190px; padding: 8px 12px 6px; }
-.dice-roll:not(.small) .duel-skill b { font-size: 18px; }
-.dice-roll:not(.small) .duel-skill .skill-icon { --size: 52px !important; }
-.dice-roll:not(.small) .duel-vs .df-sym { width: 40px !important; height: 40px !important; }
-.dice-roll:not(.small) .duel-vs .df-sym.glyph { font-size: 34px !important; }
-.dice-roll:not(.small) .duel-vs small, .dice-roll:not(.small) .duel-skill small { font-size: 12px; }
-
-.dice-roll:not(.small) .dr-row { gap: 14px; margin: 8px 0; }
-.dice-roll:not(.small) .dr-label { width: 80px; font-size: 12px; }
-.dice-roll:not(.small) .dr-label small { font-size: 11px; }
-.dice-roll:not(.small) .dr-dice { gap: 9px; min-height: 54px; }
-.dice-roll:not(.small) .d3 { width: 52px; height: 52px; border-radius: 11px; font-size: 22px; }
-.dice-roll:not(.small) .d3 .df-sym { width: 34px !important; height: 34px !important; }
-.dice-roll:not(.small) .d3 .df-sym.glyph { font-size: 28px !important; }
-.dice-roll:not(.small) .d3-cut { height: 4px; }
-.dice-roll:not(.small) .dr-sum { font-size: 14px; gap: 7px; margin-top: 12px; }
-.dice-roll:not(.small) .dr-result { margin-top: 12px; gap: 16px; }
-.dice-roll:not(.small) .dr-big { font-size: 44px; }
-.dice-roll:not(.small) .dr-big small { font-size: 14px; }
-.dice-roll:not(.small) .dr-result.parried .dr-big { font-size: 36px; }
-.dice-roll:not(.small) .dr-arm, .dice-roll:not(.small) .dr-pv { font-size: 18px; }
-.dice-roll:not(.small) .dr-mods { margin-top: 10px; }
-.dice-roll:not(.small) .dr-mod { font-size: 13px; }
+.dice-panel.dice-roll.dock-bottom:not(.small) { top: auto; bottom: 140px; animation-name: rise, vanish; }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.dice-roll:not(.small) .duel { grid-area: duel; margin: 0; align-self: end; }
+.dice-roll:not(.small) .duel-mid { min-width: 96px; }
+.dice-roll:not(.small) .dr-row { grid-area: atk; margin: 3px 0; }
+.dice-roll:not(.small) .dr-row + .dr-row { grid-area: def; }
+.dice-roll:not(.small) .dr-sum { grid-area: sum; justify-content: flex-start; }
+.dice-roll:not(.small) .dr-result { grid-area: res; min-height: 32px; }
+.dice-roll:not(.small) .dr-mods { grid-area: mods; }
 
 @media (max-width: 700px) {
-  .dice-panel.dice-roll:not(.small) { min-width: 0; width: 94vw; padding: 12px 14px; }
-  .dice-roll:not(.small) .duel-portrait { width: 96px; height: 90px; }
-  .dice-roll:not(.small) .duel-portrait img { max-width: 110px; max-height: 100px; }
-  .dice-roll:not(.small) .d3 { width: 42px; height: 42px; }
+  .dice-panel.dice-roll:not(.small) { display: block; width: 94vw; padding: 10px 12px; }
+  .dice-roll:not(.small) .dr-sum { justify-content: center; }
 }
+
+/* --- Esquive (Insaisissable) : la compétence expliquée, son dé 3D, puis le verdict -------------- */
+/* Le duel à gauche, la compétence d'esquive et son dé à droite. */
+.dice-panel.dice-roll.dodge-roll:not(.small) { grid-template-areas: 'duel dodge'; max-width: 640px; }
+.dodge-roll .dodge-block { grid-area: dodge; }
+.dodge-block { display: flex; align-items: center; gap: 16px; width: 100%; }
+.dodge-roll .dodge-block { flex-direction: column; align-items: flex-start; gap: 4px; }
+.dice-panel.dice-roll.has-dodge:not(.small) { grid-template-areas: 'dodge dodge' 'duel atk' 'duel def' 'res sum' 'mods mods'; }
+.dr-pre { grid-area: dodge; display: flex; flex-direction: column; min-width: 0; }
+.dodge-block.compact { grid-area: dodge; margin-bottom: 4px; padding: 4px 8px; border-radius: 8px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(196, 150, 84, .3); }
+.dg-skill { display: flex; align-items: center; gap: 10px; text-align: left; }
+.dg-skill > div > b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 17px; color: #d8c3ff; }
+.dg-skill small { display: block; font-size: 12px; color: #cdbb98; }
+.dg-skill p b { color: #ffd66b; }
+.dg-skill small span { color: var(--team); font-weight: 700; }
+.dg-skill p { margin: 3px 0 0; font-size: 12px; line-height: 1.35; color: #efe4cf; max-width: 360px; }
+.dg-roll { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 6px 0 2px; --fx: -90px; --fy: -70px; }
+.dodge-block.compact .dg-roll { min-height: 44px; padding: 0; margin-left: auto; --fx: -60px; --fy: -40px; }
+.dg-verdict {
+  font-family: var(--font-title); font-variant: small-caps; font-size: 22px; line-height: 1; text-align: left;
+  animation: dg-verdict .45s cubic-bezier(.2, 1.7, .4, 1);
+}
+.dg-verdict small { display: block; font-family: inherit; font-size: 12px; font-variant: normal; color: #cdbb98; }
+.dg-verdict.ok { color: #86efac; text-shadow: 0 0 14px rgba(134, 239, 172, .6); }
+.dg-verdict.ko { color: #fca5a5; }
+.dodge-block.compact .dg-verdict { font-size: 16px; }
+@keyframes dg-verdict { from { opacity: 0; transform: scale(2); } }
+
+/* Jets de chance après l'attaque (Venin…) : une ligne par jet sous le résultat. */
+.dice-panel.dice-roll:not(.small) .dr-chances { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.dr-chances .dodge-block.compact { margin-bottom: 0; animation: chance-in .3s ease-out; }
+@keyframes chance-in { from { opacity: 0; transform: translateY(6px); } }
+.dice-panel.dice-roll.chance-roll:not(.small) { display: flex; flex-direction: column; gap: 10px; }

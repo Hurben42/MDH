@@ -1,14 +1,22 @@
 {
   "frigg-se": {
-    "h": 597,
-    "sheet": "31.webp"
+    "h": 630,
+    "sheet": "devian-v2.webp"
   },
   "honur-se": {
-    "h": 624,
-    "sheet": "31.webp"
+    "h": 838,
+    "sheet": "devian-v2.webp"
+  },
+  "stig-se": {
+    "h": 848,
+    "sheet": "82.webp"
+  },
+  "ulf-se": {
+    "h": 701,
+    "sheet": "82.webp"
   },
   "virgil-se": {
-    "h": 522,
-    "sheet": "31.webp"
+    "h": 607,
+    "sheet": "devian-v2.webp"
   }
 }

@@ -83,6 +83,36 @@ Découpe :
 python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/actions melee ranged run disengage heal
 ```
 
+## Action « Attaque magique » (1 icône)
+
+Remplace « Tir » dans la barre des mages sans TIR (Sukel, Gramdah, Kaliana, Frigg) : leur attaque de base à distance
+lance leurs dés de SORT. Joindre l'icône `ranged.png` comme **référence de style** (même cadrage, même épaisseur de symbole).
+
+```text
+One single square game ability icon, centered on a pure black (#000000) background with a wide black margin all around,
+nothing else in the image.
+
+Icon style: modern flat vector game UI icon, matching the attached reference icon exactly (same framing, same symbol
+thickness, same lighting); a square with a solid rich deep crimson background with a very subtle radial lighter glow
+behind the symbol and a slight darker vignette at the edges; one single bold, simple, centered symbol with a strong
+readable silhouette; flat shapes with 2 or 3 tones and crisp edges; light, bright symbol on the darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border.
+
+Symbol: magic attack — a bright violet-and-white arcane bolt shaped like a crackling orb with a short comet tail,
+flying diagonally from the lower left toward the upper right into the center of a small target ring; a few tiny
+four-pointed sparkles around it; soft magical glow only on the bolt.
+```
+
+Fichier : `magic`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <image> src/assets/icons/actions magic
+```
+
+Tant que l'icône n'existe pas, la barre affiche ✨.
+
 ## Planche Scribs (15 icônes)
 
 ```text
@@ -173,7 +203,7 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 1) Faria – Riposte rageuse (passive: counterattacks enemies entering melee range): a shield with a sword strike bouncing back; charcoal slate background with a thin gold frame.
 2) Faria – Traquenard (trap zone: slowed and poisoned): a spiked bear trap dripping green poison; dark olive background, acid green drips.
 3) Faria – Hébétement (exhausts a distant enemy): dizzy stars circling a dented helmet; deep indigo background.
-4) Faria – Camouflage (faster, stronger and invisible): a bear-pelt hood fading into shadow with footprints; dark violet background.
+4) Faria – Oracle de l'Ours (faster, stronger and invisible): a bear-pelt hood fading into shadow with footprints; dark violet background.
 5) Faria – Salve ravageuse (bleeding and a boosted next attack): a volley of three heavy bolts with blood drops; deep crimson background.
 6) Baldur – Tir frénétique (explosive bullets): an exploding bullet with a burst; burnt orange background.
 7) Baldur – Visée ajustée (passive: reroll a missed shot): a crosshair over a die with a circular reroll arrow; charcoal slate background with a thin gold frame.

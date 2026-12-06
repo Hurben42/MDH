@@ -4,6 +4,7 @@ import { CONDITION_STYLE } from './constants';
 /** Code couleur des icônes (même code que docs/prompts-icones.md). */
 export const CATEGORY_STYLE = {
   damage: { bg: '#8f1d2c', glyph: '⚔️', label: 'Dégâts' },
+  magic: { bg: '#6d28b8', glyph: '✨', label: 'Magie' },
   fire: { bg: '#b4440f', glyph: '🔥', label: 'Feu' },
   poison: { bg: '#3d4a16', glyph: '🧪', label: 'Poison / saignement' },
   control: { bg: '#2e2a78', glyph: '⛓️', label: 'Contrôle' },
@@ -14,7 +15,7 @@ export const CATEGORY_STYLE = {
   passive: { bg: '#232a36', glyph: '✦', label: 'Passif', framed: true },
 };
 
-export const ACTION_CATEGORY = { melee: 'damage', ranged: 'damage', run: 'move', disengage: 'control', heal: 'support' };
+export const ACTION_CATEGORY = { melee: 'damage', ranged: 'damage', magic: 'magic', run: 'move', disengage: 'control', heal: 'support' };
 
 /** Catégorie d'une compétence à partir de sa définition de jeu (src/engine/skillDefs.js). */
 export function skillCategory(def) {
@@ -28,16 +29,45 @@ export function skillCategory(def) {
   if (has((e) => e.cond === 'Poison' || e.cond === 'Saignement')) return 'poison';
   if (has((e) => e.dmg || e.strike)) return 'damage';
   if (has((e) => e.cond || e.push || e.pull) || def.moveTarget) return 'control';
-  if (def.leap || self.some((e) => e.flee || e.bonusMove || e.mod?.stat === 'MOUV')) return 'move';
+  if (def.leap || def.escape || self.some((e) => e.bonusMove || e.mod?.stat === 'MOUV')) return 'move';
   return 'buff';
 }
 
-export const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC' };
+/**
+ * Couleurs des cases au sol (portées, zones, cibles) : le déplacement en jaune, les attaques en rouge, la magie en
+ * violet, le soin et le soutien en vert ; une compétence qui inflige un état prend la couleur du badge de cet état
+ * (aveuglement violet, immobilisation bleu ciel pâle, brûlure orange, poison vert…).
+ */
+export const GROUND_COLOR = {
+  move: '#facc15', attack: '#ef4444', magic: '#a855f7', support: '#22c55e', buff: '#f59e0b', stealth: '#8b5cf6',
+};
+const CATEGORY_GROUND = {
+  damage: 'attack', fire: 'attack', poison: 'support', control: 'move', buff: 'buff', move: 'move', support: 'support',
+  stealth: 'stealth', passive: 'buff',
+};
+
+/** Couleur au sol d'une compétence (hex) : l'état qu'elle inflige, sinon sa catégorie. */
+export function skillGroundColor(def) {
+  const eff = [...(def?.effects ?? []), ...(def?.variants ?? []).flatMap((v) => v.effects ?? [])];
+  // Soin et soutien d'abord : un soin qui endort l'allié (Sommeil réparateur) reste vert.
+  if (eff.some((e) => e.heal || e.cleanse) || ['ally', 'allyOrSelf'].includes(def?.target)) return GROUND_COLOR.support;
+  const cond = eff.find((e) => e.cond && CONDITION_STYLE[e.cond])?.cond;
+  if (cond) return CONDITION_STYLE[cond].color;
+  const cat = skillCategory(def);
+  // Un contrôle sans état (repousser, attirer, déplacer la cible) : bleu ciel pâle, comme l'immobilisation.
+  if (cat === 'control') return CONDITION_STYLE.Immobilisation.color;
+  return GROUND_COLOR[CATEGORY_GROUND[cat] ?? 'attack'];
+}
+
+/** « #rrggbb » → « r, g, b » (pour composer des rgba). */
+export const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+
+export const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC', SORT_ONCE: 'aux sorts' };
 export const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin de sa prochaine activation', activation: 'pendant cette activation' };
 /** Durées courtes (lignes d'état de la fiche). */
 export const UNTIL_SHORT = { tdj: 'fin du tour', next: 'prochaine activation', activation: 'cette activation' };
 
-const nextLabel = (n) => [n.att && `+${n.att}D ATT`, n.dmgOnce && `+${n.dmgOnce} DMG`, n.dmgEach && `+${n.dmgEach} DMG/dé`, n.conds?.length && n.conds.join(', ')]
+const nextLabel = (n) => [n.att && `+${n.att}D ATT`, n.dmgOnce && `+${n.dmgOnce} DMG`, n.dmgEach && `+${n.dmgEach} DMG/dé`, n.critBonus && `+${n.critBonus} DMG/critique`, n.conds?.length && n.conds.join(', ')]
   .filter(Boolean).join(' · ');
 
 /** Effet court d'une condition (affiché sous son icône). */
@@ -50,7 +80,7 @@ const CONDITION_EFFECT = {
   Saignement: 'Perd 1 PV à la fin de chaque tour. Supprimable pour 1 PE en fin de tour.',
   'Brûlure': 'Perd 1 PV à la fin de chaque tour. Supprimable pour 1 PE en fin de tour.',
   Immobilisation: 'Ne peut plus se déplacer.',
-  Aveuglement: 'Ne peut plus tirer ni viser à distance.',
+  Aveuglement: 'Ne peut plus tirer ni viser à distance. Au corps à corps : allonge de 1 case, et 1D6 avant d\'attaquer (il frappe sur 4+).',
   Epuisement: 'Son équipe perd 1 PE.',
 };
 

@@ -22,20 +22,22 @@ const effect = (e) => {
   if (e.mod) return `${e.mod.v === 'BASE' ? 'x2' : (e.mod.v > 0 ? '+' : '') + e.mod.v} ${e.mod.stat}${e.mod.scope ? ` (${e.mod.scope === 'ranged' ? 'distance' : 'CàC'})` : ''}`;
   if (e.pe) return `${e.pe} PE`;
   if (e.cleanse) return e.cleanse === 'all' ? 'retire toutes les conditions' : `retire ${e.cleanse} condition(s)`;
-  if (e.next) return `prochaine attaque : ${[e.next.att && `+${e.next.att}D ATT`, e.next.dmgOnce && `+${e.next.dmgOnce} DMG`, e.next.conds?.join(', ')].filter(Boolean).join(', ')}`;
+  if (e.next) return `prochaine attaque : ${[e.next.att && `+${e.next.att}D ATT`, e.next.dmgOnce && `+${e.next.dmgOnce} DMG`, e.next.critBonus && `+${e.next.critBonus} DMG par critique`, e.next.conds?.join(', ')].filter(Boolean).join(', ')}`;
   if (e.push) return `repousse de ${e.push}`;
-  if (e.pull) return 'attire au contact';
+  if (e.engage) return e.engage === 'contact' ? 'engagés au CàC (même en diagonale)' : 'engagés au CàC';
+  if (e.pull) return e.pull === 'around' ? 'attire au contact (diagonales comprises)' : 'attire au contact';
   if (e.strike) return e.strike.dice ? `attaque ${e.strike.dice}D${e.strike.noDefense ? ' sans défense' : ''}` : 'attaque (ATT + ATT de la cible)';
   if (e.invisible) return 'invisible';
   if (e.bonusMove) return `repli gratuit ${e.bonusMove}`;
-  if (e.flee) return 'fuite aléatoire';
   return JSON.stringify(e);
 };
 const describe = (d) => {
   if (d.manual) return '❌ **Non automatisée**';
   if (d.passive) return '✦ Passive automatique';
-  const parts = [target[d.target], range(d.range), area(d.area), d.leap && (d.leap === 'cell' ? 'bond sur la case' : 'charge à côté de la cible'),
-    d.moveTarget && `déplace la cible (${d.moveTarget === 'MOUV' ? 'MOUV' : d.moveTarget})`, d.trap && 'piège'].filter(Boolean);
+  if (d.stance) return `✦ À choisir au début de l'activation, pour son attaque au CàC du tour : ${d.variants.map((v, i) => `${i + 1}) ${v.label} — ${v.detail}`).join(' ; ')}`;
+  const parts = [target[d.target], range(d.range), d.los === false && 'sans ligne de vue', area(d.area), d.leap && (d.leap === 'cell' ? 'bond sur la case' : 'charge à côté de la cible'),
+    d.moveTarget && `déplace la cible (${d.moveTarget === 'MOUV' ? 'MOUV' : d.moveTarget})`, d.trap && 'piège',
+    d.escape && `fuite : 1D${d.escape} cases, téléportation sur une case libre au choix`].filter(Boolean);
   const eff = (d.effects ?? []).map(effect).join(', ');
   const self = (d.self ?? []).map(effect).join(', ');
   const vars = d.variants ? ` — au choix : ${d.variants.map((v, i) => `${i + 1}) ${v.label}`).join(' ; ')}` : '';

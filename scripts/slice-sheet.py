@@ -2,12 +2,15 @@
 """
 Découpe une planche d'éléments générée par IA (fond uni ou faux damier) en PNG détourés.
 
-    python3 scripts/slice-sheet.py [--opaque] <planche> <dossier_sortie> nom1 nom2 ...
+    python3 scripts/slice-sheet.py [--opaque | --plein] <planche> <dossier_sortie> nom1 nom2 ...
 
 Les éléments sont lus ligne par ligne, de gauche à droite, et nommés dans cet ordre.
 Avec un seul nom, toute l'image est un seul élément (personnage seul avec ses éclaboussures détachées).
 Le fond peut être blanc, gris, un faux damier ou une couleur unie (magenta conseillé) : la couleur du fond
 est retirée des pixels de contour pour éviter les liserés.
+--plein : élément massif (logo, blason) qui contient des couleurs proches du fond (gemmes violettes sur fond
+magenta) : seul le fond relié au bord de l'image est retiré, avec une tolérance stricte, plus les poches de
+fond collées au contour (entre deux feuilles, deux branches). Rien n'est creusé plus loin à l'intérieur.
 Dépendances : Python 3 (bibliothèque standard) + `sips` (macOS) pour lire webp/png/jpg.
 """
 import json
@@ -17,13 +20,14 @@ import subprocess
 import sys
 import tempfile
 import zlib
-from collections import Counter
+from collections import Counter, deque
 
 TOL = 22          # écart max (par canal) avec une couleur de fond
 TOL_VIVID = 70    # idem quand le fond est une couleur vive (magenta…)
 MIN_HOLE = 0.0008  # trou de fond enclavé à retirer, en fraction de l'image
 MIN_PART = 0.0004  # morceau minimal conservé, en fraction de l'image
 MERGE_GAP = 12     # deux morceaux plus proches que ça (px) forment un seul élément
+PLEIN_REACH = 15   # --plein : une poche de fond n'est retirée qu'à moins de ça (px) du contour
 
 
 def read_rgba(path):
@@ -86,7 +90,9 @@ def main():
     args = sys.argv[1:]
     # --opaque : éléments pleins (icônes carrées) ; on découpe sans rien rendre transparent.
     opaque = '--opaque' in args
-    args = [a for a in args if a != '--opaque']
+    # --plein : seul le fond relié au bord part ; rien n'est creusé à l'intérieur de l'élément.
+    plein = '--plein' in args
+    args = [a for a in args if a not in ('--opaque', '--plein')]
     if len(args) < 3:
         sys.exit(__doc__)
     src, out_dir, names = args[0], args[1], args[2:]
@@ -112,18 +118,49 @@ def main():
     # Fond coloré (magenta…) : sa couleur n'existe pas dans les personnages, on peut être plus large
     # (mélanges rosés autour des runes, des éclats fins) et retirer même les petites poches enfermées.
     vivid = all(max(c) - min(c) > 80 for c in refs)
-    tol = TOL_VIVID if vivid else TOL
+    wide = vivid and not plein
+    tol = TOL_VIVID if wide else TOL
     is_bg = bytearray(1 if px[p * 4 + 3] < 10 or dist(p) <= tol else 0 for p in range(n))
     orig = bytearray(px) if opaque else None
 
     # 2. Fond relié au bord + grands trous enclavés → transparent.
-    min_hole = float('inf') if opaque else 6 if vivid else n * MIN_HOLE
+    min_hole = float('inf') if opaque or plein else 6 if vivid else n * MIN_HOLE
     clear = bytearray(n)
     for comp in components(is_bg, w, h):
         touches = any(p % w in (0, w - 1) or p // w in (0, h - 1) for p in comp)
         if touches or len(comp) >= min_hole:
             for p in comp:
                 clear[p] = 1
+    if plein and vivid:
+        # Poches de fond près du contour (entre les branches d'un corail, sous une feuille) : le générateur les
+        # ombre souvent, d'où un test sur la teinte (le fond, en plus sombre) plutôt que sur l'écart brut.
+        # Plus loin à l'intérieur, la même teinte est une gemme ou une plume : on n'y touche pas.
+        depth = {p: 0 for p in range(n) if clear[p]}
+        todo = deque(depth)
+        while todo:
+            p = todo.popleft()
+            if depth[p] >= PLEIN_REACH:
+                continue
+            x, y = p % w, p // w
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and ny * w + nx not in depth:
+                    depth[ny * w + nx] = depth[p] + 1
+                    todo.append(ny * w + nx)
+
+        def shaded_bg(p):
+            i = p * 4
+            for r, g, b in refs:
+                t = (px[i] + px[i + 1] + px[i + 2]) / (r + g + b)
+                if t >= 0.4 and max(abs(px[i] - r * t), abs(px[i + 1] - g * t), abs(px[i + 2] - b * t)) <= 30:
+                    return True
+            return False
+
+        pockets = bytearray(1 if not clear[p] and shaded_bg(p) else 0 for p in range(n))
+        for comp in components(pockets, w, h):
+            if len(comp) >= 6 and any(p in depth for p in comp):
+                for p in comp:
+                    clear[p] = 1
     for p in range(n):
         if clear[p]:
             px[p * 4 + 3] = 0
@@ -131,7 +168,7 @@ def main():
     # Bords : les pixels de contour mélangent personnage et fond (liseré blanc, rose sur fond magenta…).
     # On estime leur opacité par rapport à un pixel intérieur voisin, puis on retire la couleur du fond.
     band = bytearray(n)
-    reach = range(-3, 4) if vivid else range(-2, 3)
+    reach = range(-3, 4) if wide else range(-2, 3)
     for p in range(n):
         if clear[p]:
             continue

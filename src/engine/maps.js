@@ -1,19 +1,182 @@
-/** Cartes de combat. Les zones de départ servent à la phase de placement. */
+/**
+ * Cartes de combat : une arène par faction, tirée au sort en début de partie.
+ * Les zones de départ servent à la phase de placement. Le moteur ne connaît que la grille (`obstacles`) ;
+ * l'habillage de chaque arène (sol, décors, tuiles animées, ambiance) est décrit dans src/ui/arenaThemes.js.
+ *
+ * Une arène : { id, nom, faction, width, height, obstacles, props, deploy, startZones }
+ *  - obstacles : toutes les cases infranchissables : { x, y, kind, low? }, `kind` étant le décor dessiné sur la
+ *    case (statue, tipi, caisse…). Elles coupent aussi la ligne de vue, sauf le décor bas (`low`, voir LOW_KINDS) ;
+ *  - props : les grands décors posés sur plusieurs cases : { x, y, size, kind } (coin arrière, côté en cases).
+ *    Leurs cases figurent dans `obstacles` avec `part: true` (elles ne sont pas dessinées une à une) ;
+ *  - deploy : la disposition de déploiement (voir DEPLOYMENTS), startZones : les cases de départ qui en découlent.
+ */
 
-const zone = (xs, ys) => xs.flatMap((x) => ys.map((y) => ({ x, y })));
-const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const SIZE = 12;
+/** Symétrique d'une case par rapport au centre du plateau : la zone du joueur 2 est le reflet de celle du joueur 1. */
+const mirror = (c) => ({ ...c, x: SIZE - 1 - c.x, y: SIZE - 1 - c.y });
+const both = (a) => ({ A: a, B: a.map(mirror) });
+/**
+ * Lit une disposition dessinée case par case : une chaîne par rangée (y = 0 en premier), un caractère par case en
+ * partant du bord du joueur 1 (x = 0). `.` : hors zone ; `#` : case de départ ; `1`, `2`, `3` : case d'un poste
+ * (`zone` 0, 1, 2), où un seul héros se place.
+ */
+const plan = (...rows) => rows.flatMap((row, y) => [...row].flatMap((ch, x) => {
+  if (ch === '.') return [];
+  return [ch === '#' ? { x, y } : { x, y, zone: Number(ch) - 1 }];
+}));
 
-export const DEFAULT_MAP = {
-  id: 'arene',
-  nom: 'Arène',
-  width: 12,
-  height: 12,
-  obstacles: [
-    { x: 5, y: 5 }, { x: 5, y: 6 }, { x: 6, y: 5 },
-    { x: 3, y: 8 }, { x: 8, y: 3 }, { x: 2, y: 2 }, { x: 9, y: 9 },
-  ],
-  startZones: {
-    A: zone([0, 1], range(3, 8)),
-    B: zone([10, 11], range(3, 8)),
-  },
+/**
+ * Dispositions de déploiement, dessinées vues de dessus : le bord du joueur 1 à gauche (x = 0, bord gauche du
+ * plateau à l'écran), le camp adverse à droite. Le joueur 2 se place en face, sur le reflet de la zone. Chaque
+ * disposition sert à deux arènes (le bord à trois), et aucune de ses cases ne tombe sur un décor de ces arènes.
+ *  - bord   : une bande le long de son bord, élargie d'une case en haut et terminée en bas par un crochet vers
+ *             le camp adverse ;
+ *  - coins  : ses deux coins, 3 × 3 cases chacun, et un H couché au milieu de son bord ; il y répartit ses héros
+ *             comme il veut ;
+ *  - postes : trois postes, un seul héros par poste (`zone`) : un dans chaque coin de son bord (10 cases) et un au
+ *             milieu (6 cases) ;
+ *  - equerre: un pavé de 5 × 5 dans un coin, moins les deux cases qu'occupe un décor (pile de livres de la
+ *             bibliothèque, gisement des mines), prolongé de 2 cases le long de son bord.
+ */
+export const DEPLOYMENTS = {
+  bord: both(plan(
+    '.....',
+    '.....',
+    '.....',
+    '###..',
+    '###..',
+    '##...',
+    '##...',
+    '##...',
+    '##...',
+    '####.',
+    '..##.',
+    '.....',
+  )),
+  coins: both(plan(
+    '###..',
+    '###..',
+    '###..',
+    '.....',
+    '.....',
+    '####.',
+    '.#...',
+    '####.',
+    '.....',
+    '###..',
+    '###..',
+    '###..',
+  )),
+  postes: both(plan(
+    '111..',
+    '111..',
+    '11...',
+    '11...',
+    '.....',
+    '.22..',
+    '2222.',
+    '.....',
+    '.33..',
+    '.33..',
+    '333..',
+    '333..',
+  )),
+  equerre: both(plan(
+    '.....',
+    '.....',
+    '.....',
+    '.....',
+    '.....',
+    '.....',
+    '##...',
+    '#####',
+    '###.#',
+    '##.##',
+    '#####',
+    '#####',
+  )),
 };
+
+/**
+ * Décors bas : on ne les traverse pas, mais on voit et on tire par-dessus (ils ne coupent pas la ligne de vue des
+ * tirs, des sorts, des soins ni des compétences). Les piles de livres de la bibliothèque.
+ */
+export const LOW_KINDS = new Set(['pile']);
+
+/**
+ * Construit une arène. `half` : la moitié des obstacles, [x, y, kind] ; l'autre moitié est son symétrique par
+ * rapport au centre du plateau, pour qu'aucun joueur ne soit avantagé. `big` : [x, y, kind, size], tels quels.
+ * `deploy` : la disposition de déploiement (DEPLOYMENTS).
+ */
+function arena(id, nom, faction, deploy, half, big = []) {
+  const obstacles = [];
+  for (const [x, y, kind] of half) {
+    const low = LOW_KINDS.has(kind) ? { low: true } : {};
+    obstacles.push({ x, y, kind, ...low }, { x: SIZE - 1 - x, y: SIZE - 1 - y, kind, ...low });
+  }
+  const props = big.map(([x, y, kind, size]) => ({ x, y, kind, size }));
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
+  }
+  return { id, nom, faction, width: SIZE, height: SIZE, obstacles, props, deploy, startZones: DEPLOYMENTS[deploy] };
+}
+
+// Chaque arène a son relief : de 4 bloquants épars (désert) à 10 (bibliothèque), parfois regroupés en L ou en U
+// pour former un abri ou un couloir. Et sa disposition de déploiement : bord (lave, désert, ossuaire), coins (clairière, lac),
+// postes (atelier, marécage), équerre (mines, bibliothèque).
+export const ARENAS = [
+  // Mines (5) : une statue colossale au centre (4 cases), deux statues, deux gisements de mithril.
+  arena('nain', 'Mines de mithril', 'Nain', 'equerre',
+    [[3, 2, 'statue'], [2, 9, 'gisement']],
+    [[5, 5, 'colosse', 2]]),
+  // Désert (4) : presque nu, deux tipis et deux totems qui bouchent la vue.
+  arena('kawap', 'Désert aride', 'Kawap', 'bord',
+    [[4, 3, 'tipi'], [3, 8, 'totem']]),
+  // Lac givré (9) : l'épave d'un drakkar prise dans la glace (4 cases), deux congères en L autour d'une pierre
+  // runique, deux blocs de glace.
+  arena('devian', 'Lac givré', 'Dévian', 'coins',
+    [[3, 2, 'rune'], [3, 4, 'monticule'], [4, 3, 'monticule'], [2, 8, 'glace']],
+    [[5, 5, 'epave', 2]]),
+  // Clairière (10) : deux ruines en U (colonnes autour d'une statue, flanquées d'arbres), ouvertes vers le bord.
+  arena('elfe', 'Clairière des anciens', 'Elfe', 'coins',
+    [[4, 2, 'arbre'], [4, 3, 'colonne'], [5, 3, 'statue'], [6, 3, 'colonne'], [6, 2, 'arbre']]),
+  // Atelier (10) : deux piles de caisses en L, deux machines au centre, deux lampadaires.
+  arena('gnome', 'Atelier à vapeur', 'Gnome', 'postes',
+    [[3, 4, 'caisse'], [3, 5, 'caisse'], [4, 5, 'caisse'], [5, 6, 'machine'], [5, 2, 'poteau']]),
+  // Terres de lave (7) : le tracé de la bêta, des caisses en L au centre (ce L n'est pas symétrique), deux arbres
+  // calcinés et deux poteaux.
+  {
+    ...arena('drakko', 'Terres de lave', 'Drakko', 'bord', []),
+    obstacles: [
+      { x: 5, y: 5, kind: 'caisse' }, { x: 5, y: 6, kind: 'caisse' }, { x: 6, y: 5, kind: 'caisse' },
+      { x: 3, y: 8, kind: 'arbre' }, { x: 8, y: 3, kind: 'arbre' }, { x: 2, y: 2, kind: 'poteau' }, { x: 9, y: 9, kind: 'poteau' },
+    ],
+  },
+  // Marécage (6) : grandes algues, coraux, deux souches noyées au centre.
+  arena('nalga', 'Marécage des profondeurs', 'Nalga', 'postes',
+    [[3, 4, 'algue'], [4, 8, 'corail'], [5, 6, 'souche']]),
+  // Bibliothèque (10) : deux rayonnages de trois armoires terminés en L par une pile de livres, deux piles isolées.
+  // Les piles sont basses : infranchissables, mais elles ne coupent pas la ligne de vue.
+  arena('scribs', 'Grande bibliothèque', 'Scribs', 'equerre',
+    [[4, 2, 'armoire'], [4, 3, 'armoire'], [4, 4, 'armoire'], [5, 4, 'pile'], [3, 8, 'pile']]),
+  // Ossuaire (10) : un mausolée au centre (4 cases), deux paires de pierres tombales, deux cages de gibet.
+  arena('necro', 'Ossuaire des âmes', 'Nécro', 'bord',
+    [[3, 3, 'tombe'], [4, 3, 'tombe'], [2, 8, 'gibet']],
+    [[5, 5, 'mausolee', 2]]),
+];
+
+export const arenaById = (id) => ARENAS.find((a) => a.id === id);
+
+/** Arène tirée au sort (`rng` : nombre dans [0, 1[, Math.random par défaut). */
+export function pickArena(rng = Math.random) {
+  return ARENAS[Math.min(ARENAS.length - 1, Math.floor(rng() * ARENAS.length))];
+}
+
+/** Une autre arène que `currentId`, tirée au sort (changement d'arène par le vainqueur de l'initiative). */
+export function pickOtherArena(currentId, rng = Math.random) {
+  const others = ARENAS.filter((a) => a.id !== currentId);
+  return others[Math.min(others.length - 1, Math.floor(rng() * others.length))];
+}
+
+/** Carte par défaut (tests, partie créée sans arène) : les Terres de lave. */
+export const DEFAULT_MAP = arenaById('drakko');

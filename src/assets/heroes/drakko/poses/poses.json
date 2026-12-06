@@ -1,0 +1,147 @@
+{
+  "brakkar": {
+    "frames": {
+      "hurt": {
+        "ax": 124,
+        "ay": 216,
+        "manual": true
+      },
+      "idle": {
+        "ax": 127,
+        "ay": 245,
+        "manual": true
+      },
+      "ko": {
+        "ax": 172,
+        "ay": 72
+      },
+      "prep": {
+        "ax": 137,
+        "ay": 249,
+        "manual": true
+      },
+      "strike": {
+        "ax": 134,
+        "ay": 227,
+        "manual": true
+      }
+    },
+    "ref": 244,
+    "rest": "se",
+    "sheet": "drakko-poses.png"
+  },
+  "flink": {
+    "frames": {
+      "hurt": {
+        "ax": 196,
+        "ay": 271
+      },
+      "idle": {
+        "ax": 189,
+        "ay": 298
+      },
+      "ko": {
+        "ax": 170,
+        "ay": 93
+      },
+      "prep": {
+        "ax": 164,
+        "ay": 332
+      },
+      "strike": {
+        "ax": 240,
+        "ay": 263
+      }
+    },
+    "ref": 297,
+    "sheet": "77.webp"
+  },
+  "jikh": {
+    "frames": {
+      "hurt": {
+        "ax": 107,
+        "ay": 200,
+        "manual": true
+      },
+      "idle": {
+        "ax": 85,
+        "ay": 210,
+        "manual": true
+      },
+      "ko": {
+        "ax": 143,
+        "ay": 52
+      },
+      "prep": {
+        "ax": 112,
+        "ay": 205,
+        "manual": true
+      },
+      "strike": {
+        "ax": 112,
+        "ay": 200,
+        "manual": true
+      }
+    },
+    "ref": 209,
+    "rest": "se",
+    "sheet": "drakko-poses.png"
+  },
+  "kalha": {
+    "frames": {
+      "hurt": {
+        "ax": 136,
+        "ay": 284
+      },
+      "idle": {
+        "ax": 158,
+        "ay": 350
+      },
+      "ko": {
+        "ax": 168,
+        "ay": 135
+      },
+      "prep": {
+        "ax": 152,
+        "ay": 386
+      },
+      "strike": {
+        "ax": 182,
+        "ay": 262
+      }
+    },
+    "ref": 349,
+    "sheet": "77.webp"
+  },
+  "trakna": {
+    "frames": {
+      "hurt": {
+        "ax": 110,
+        "ay": 234,
+        "manual": true
+      },
+      "idle": {
+        "ax": 104,
+        "ay": 244,
+        "manual": true
+      },
+      "ko": {
+        "ax": 156,
+        "ay": 60
+      },
+      "prep": {
+        "ax": 109,
+        "ay": 240,
+        "manual": true
+      },
+      "strike": {
+        "ax": 119,
+        "ay": 224,
+        "manual": true
+      }
+    },
+    "ref": 243,
+    "rest": "se",
+    "sheet": "drakko-poses.png"
+  }
+}

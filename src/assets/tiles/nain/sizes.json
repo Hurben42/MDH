@@ -1,0 +1,34 @@
+{
+  "colosse": {
+    "h": 511,
+    "sheet": "tiles.png"
+  },
+  "decor-chariot": {
+    "h": 179,
+    "sheet": "tiles.png"
+  },
+  "decor-outils": {
+    "h": 164,
+    "sheet": "tiles.png"
+  },
+  "floor-1": {
+    "h": 208,
+    "sheet": "tiles.png"
+  },
+  "floor-2": {
+    "h": 213,
+    "sheet": "tiles.png"
+  },
+  "floor-3": {
+    "h": 208,
+    "sheet": "tiles.png"
+  },
+  "gisement": {
+    "h": 263,
+    "sheet": "tiles.png"
+  },
+  "statue": {
+    "h": 421,
+    "sheet": "tiles.png"
+  }
+}

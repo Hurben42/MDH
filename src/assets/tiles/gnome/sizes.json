@@ -1,0 +1,34 @@
+{
+  "caisse": {
+    "h": 299,
+    "sheet": "tuiles.png"
+  },
+  "decor-boulons": {
+    "h": 146,
+    "sheet": "tuiles.png"
+  },
+  "decor-rouages": {
+    "h": 144,
+    "sheet": "tuiles.png"
+  },
+  "floor-1": {
+    "h": 223,
+    "sheet": "tuiles.png"
+  },
+  "floor-2": {
+    "h": 223,
+    "sheet": "tuiles.png"
+  },
+  "floor-3": {
+    "h": 222,
+    "sheet": "tuiles.png"
+  },
+  "machine": {
+    "h": 500,
+    "sheet": "tuiles.png"
+  },
+  "poteau": {
+    "h": 501,
+    "sheet": "tuiles.png"
+  }
+}

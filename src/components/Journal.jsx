@@ -5,7 +5,7 @@
  * - Détaillé (fenêtre) : toute la partie, filtrable, avec les jets de dés de chaque attaque, soin ou course.
  */
 import { useEffect, useState } from 'react';
-import { getHero, skillDef } from '../engine/game';
+import { BLIND_NEED, getHero, skillDef } from '../engine/game';
 import { ACTION_CATEGORY, skillCategory } from '../ui/heroUi';
 import { actionIconUrl, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
@@ -15,7 +15,7 @@ import { CONDITION_STYLE } from '../ui/constants';
 import { DieNumber, RollDetail } from './DicePanel';
 import './journal.css';
 
-const ACTIONS = ['melee', 'ranged', 'heal', 'run', 'disengage'];
+const ACTIONS = ['melee', 'ranged', 'magic', 'heal', 'run', 'disengage'];
 const KIND_GLYPH = { death: '☠', condition: '✦', end: '🏆', attack: '⚔', heal: '✚' };
 const KIND_ICON = { death: 'ui/ko', end: 'ui/victoire', heal: 'ui/soin' };
 /** Icône d'état d'une ligne « X subit Poison. » (nom de la condition dans le texte). */
@@ -37,6 +37,7 @@ function EntryIcon({ game, entry, size }) {
   if (d?.action === 'awaken') return <span className="jl-ico"><StatIcon stat="xp" size={size * 0.8} /></span>;
   if (d?.action === 'move') return <span className="jl-ico"><StatIcon stat="mouv" size={size * 0.8} /></span>;
   if (d?.action === 'dodge') return <span className="jl-ico"><StatIcon stat="def" size={size * 0.8} /></span>;
+  if (d?.action === 'blind') return <span className="jl-ico"><GameIcon name={CONDITION_STYLE.Aveuglement.iconKey} size={size * 0.85} fallback={CONDITION_STYLE.Aveuglement.icon} /></span>;
   const icon = entry.kind === 'condition' ? conditionIcon(entry.text) : KIND_ICON[entry.kind];
   if (icon) return <span className="jl-ico"><GameIcon name={icon} size={size * 0.85} fallback={KIND_GLYPH[entry.kind] ?? '•'} /></span>;
   return <span className={`jl-ico glyph k-${entry.kind}`} style={{ fontSize: size * 0.6 }}>{KIND_GLYPH[entry.kind] ?? '•'}</span>;
@@ -97,10 +98,8 @@ function EntryDice({ game, entry }) {
     const h = d.heal;
     return (
       <div className="roll-detail">
-        <div className="dr-row"><span className="dr-label">Lanceur<small>{h.threshold}+ pour soigner</small></span><div className="dr-dice">
+        <div className="dr-row"><span className="dr-label">Lanceur<small>{h.threshold}+ : +1 PV, 6 : +2 PV</small></span><div className="dr-dice">
           {h.casterDice.map((v, i) => <DieNumber key={i} v={v} cls={v === 6 ? 'f-crit' : v >= h.threshold ? 'f-def' : 'f-miss'} />)}</div></div>
-        <div className="dr-row"><span className="dr-label">Receveur<small>4+ valide</small></span><div className="dr-dice">
-          {h.receiverDice.length ? h.receiverDice.map((v, i) => <DieNumber key={i} v={v} cls={v >= 4 ? 'f-def' : 'f-miss'} />) : <em className="dr-none">—</em>}</div></div>
         <div className="dr-result on"><b className="dr-big heal">+{h.healed}<small>PV</small></b></div>
       </div>
     );
@@ -109,8 +108,9 @@ function EntryDice({ game, entry }) {
     const who = d.heroId && getHero(game, d.heroId);
     return (
       <div className="roll-detail inline">
-        <DieNumber v={d.die} cls={d.action === 'dodge' ? (d.die >= 4 ? 'f-def' : 'f-miss') : 'f-hit'} />
-        <em>{d.action === 'run' ? `MOUV + ${d.die}` : d.action === 'dodge' ? `${who?.nom ?? ''} : 4+ pour esquiver` : ''}</em>
+        <DieNumber v={d.die} cls={d.action === 'dodge' ? (d.die >= 4 ? 'f-def' : 'f-miss') : d.action === 'blind' && d.die < BLIND_NEED ? 'f-miss' : 'f-hit'} />
+        <em>{d.action === 'run' ? `MOUV + ${d.die}` : d.action === 'dodge' ? `${who?.nom ?? ''} : 5+ pour esquiver`
+          : d.action === 'blind' ? `${who?.nom ?? ''}, aveuglé : ${BLIND_NEED}+ pour attaquer` : ''}</em>
       </div>
     );
   }

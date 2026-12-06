@@ -1,0 +1,30 @@
+{
+  "decor-cactus": {
+    "h": 184,
+    "sheet": "tiles.png"
+  },
+  "decor-squelette": {
+    "h": 154,
+    "sheet": "tiles.png"
+  },
+  "floor-1": {
+    "h": 210,
+    "sheet": "tiles.png"
+  },
+  "floor-2": {
+    "h": 212,
+    "sheet": "tiles.png"
+  },
+  "floor-3": {
+    "h": 212,
+    "sheet": "tiles.png"
+  },
+  "tipi": {
+    "h": 463,
+    "sheet": "tiles.png"
+  },
+  "totem": {
+    "h": 455,
+    "sheet": "tiles.png"
+  }
+}

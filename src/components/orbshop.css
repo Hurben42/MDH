@@ -1,0 +1,237 @@
+/* Échange d'orbes (OrbShop.jsx) : l'étal (illustration + bannière, échoppes en ligne), puis la confirmation épique. */
+.orb-shop {
+  --orb: #c4a1ff; --orb-banner-y: 24%;
+  position: relative; width: min(820px, 95vw); max-height: 92vh; overflow: hidden auto; border-radius: 16px; color: #efe4cf;
+  background:
+    repeating-linear-gradient(93deg, rgba(255, 235, 200, .022) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-hi, #3a2a1c) 0%, var(--wood, #2a1d13) 45%, var(--wood-lo, #1a110b) 100%);
+  border: 2px solid #8a6a3a; outline: 1px solid rgba(242, 196, 107, .25); outline-offset: -8px;
+  box-shadow: 0 0 0 1px #150d08, 0 0 50px rgba(155, 92, 246, .35), 0 30px 80px rgba(0, 0, 0, .8);
+  animation: os-in .35s cubic-bezier(.2, 1.3, .35, 1);
+}
+@keyframes os-in { from { opacity: 0; transform: scale(.88) translateY(16px); } to { opacity: 1; transform: none; } }
+.orb-close {
+  position: absolute; top: 10px; right: 12px; z-index: 3; width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(10, 6, 4, .6); border: 1px solid #8a6a3a; color: #e9d9b8; font-size: 22px; line-height: 1; cursor: pointer;
+}
+.orb-close:hover { color: var(--gold); border-color: var(--gold); }
+
+/* En-tête : l'illustration (ou, faute d'image, une voûte violette et une orbe dessinées) avec la bannière du titre. */
+.os-art {
+  position: relative; height: 230px; border-radius: 14px 14px 0 0; overflow: hidden;
+  background:
+    radial-gradient(ellipse 30% 55% at 50% 62%, rgba(196, 161, 255, .55), transparent 70%),
+    repeating-conic-gradient(from 0deg at 50% 62%, rgba(196, 161, 255, .1) 0 6deg, transparent 6deg 18deg),
+    linear-gradient(180deg, #1c1030 0%, #120a1d 60%, #1a110b 100%);
+}
+.os-art.has-art { --orb-banner-y: 9%; height: auto; aspect-ratio: 8 / 3; background: var(--orb-art) center / cover; } /* image entière, bannière comprise */
+.os-art.has-art::after { height: 22%; }
+.os-art::after { /* fondu vers le bois de la fenêtre */
+  content: ''; position: absolute; inset: auto 0 0; height: 45%; pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--wood-hi, #3a2a1c));
+}
+.os-art-orb {
+  position: absolute; left: 50%; top: 62%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fff 0 6%, #f0d9ff 14%, #b57cff 38%, #5b2a9e 70%, #2a1250 100%);
+  box-shadow: 0 0 30px 8px rgba(181, 124, 255, .6), 0 0 90px 20px rgba(155, 92, 246, .35);
+  animation: os-float 3.4s ease-in-out infinite;
+}
+@keyframes os-float { 50% { transform: translateY(-8px); } }
+.os-banner {
+  position: absolute; left: 50%; top: var(--orb-banner-y); transform: translate(-50%, -50%); z-index: 2;
+  padding: 8px 54px 10px; white-space: nowrap;
+}
+.os-art:not(.has-art) .os-banner { /* ruban dessiné quand il n'y a pas d'illustration */
+  background: linear-gradient(180deg, #f3e2bb, #d9bf8c 55%, #b8955c);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 50%, 100% 100%, 0 100%, 22px 50%);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .6));
+}
+.os-banner h2 {
+  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 32px; font-weight: 700; letter-spacing: .04em;
+  color: #3a210c; text-shadow: 0 1px 0 rgba(255, 240, 210, .7);
+}
+.os-art.has-art .os-banner h2 { font-size: clamp(22px, 4vw, 34px); }
+
+.orb-purse {
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin: -6px 0 14px; position: relative; z-index: 1;
+  color: #e2b8ff; font-size: 16px; text-shadow: 0 1px 2px #000;
+}
+.orb-purse b { font-size: 24px; }
+
+/* Étal : quatre échoppes côte à côte, avec un auvent rayé, l'objet, et l'étiquette de prix. */
+.os-stalls { list-style: none; margin: 0; padding: 0 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.os-stall {
+  position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 0 10px 12px; border-radius: 10px; overflow: hidden; cursor: pointer; font: inherit; color: inherit; text-align: center;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .15), rgba(0, 0, 0, .42));
+  border: 1px solid #6f5030; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5);
+  transition: transform .18s, border-color .18s, box-shadow .18s;
+}
+.os-awning {
+  align-self: stretch; height: 30px; margin: 0 -10px 4px;
+  background: repeating-linear-gradient(90deg, #7a3fb8 0 18px, #e9d9b8 18px 36px);
+  /* bord festonné : bande pleine + rangée de demi-cercles (union des deux masques) */
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% 21px no-repeat, radial-gradient(circle 9px at 9px 21px, #000 96%, transparent) 0 0 / 18px 100% repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% 21px no-repeat, radial-gradient(circle 9px at 9px 21px, #000 96%, transparent) 0 0 / 18px 100% repeat-x;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .5));
+}
+.os-icon {
+  display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(196, 161, 255, .28), transparent 68%);
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .6));
+}
+.os-label { font-family: var(--font-title); font-variant: small-caps; font-size: 19px; color: #fff3d6; line-height: 1.1; }
+.os-detail { flex: 1; font-size: 12px; color: #cdbb98; line-height: 1.3; }
+.os-price {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 16px; border-radius: 999px;
+  font-size: 20px; font-weight: 800; color: #f3e6ff;
+  background: linear-gradient(180deg, #6a35a8, #3b1a66); border: 1px solid #c4a1ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 8px rgba(0, 0, 0, .5);
+}
+.os-missing { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #cdbb98; }
+.os-stall:not(:disabled):hover, .os-stall:not(:disabled):focus-visible {
+  transform: translateY(-4px); border-color: #c4a1ff; outline: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5), 0 0 0 1px #c4a1ff88, 0 10px 24px rgba(0, 0, 0, .5), 0 0 22px rgba(155, 92, 246, .45);
+}
+.os-stall:not(:disabled):hover .os-missing { color: #e2b8ff; }
+.os-stall.off { cursor: not-allowed; }
+.os-stall.off > :not(.os-missing) { filter: grayscale(.8) brightness(.6); }
+.os-stall.off .os-missing { color: #e9a07a; }
+.orb-note { font-size: 12px; opacity: .7; text-align: center; margin: 14px 20px 18px; }
+
+/* Confirmation : la fenêtre « épique » (rayons, relique qui flotte, prix), dans l'esprit de l'éveil. */
+.os-confirm {
+  --glow: #c4a1ff;
+  position: relative; width: min(500px, 94vw); padding: 22px 28px 22px; border-radius: 16px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; text-align: center; color: #efe4cf;
+  background:
+    repeating-linear-gradient(93deg, rgba(255, 235, 200, .022) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-hi, #3a2a1c) 0%, var(--wood, #2a1d13) 45%, var(--wood-lo, #1a110b) 100%);
+  border: 2px solid #b08cff; outline: 1px solid rgba(242, 196, 107, .35); outline-offset: -8px;
+  box-shadow: 0 0 0 1px #150d08, 0 0 60px rgba(155, 92, 246, .6), 0 30px 80px rgba(0, 0, 0, .8);
+  animation: os-confirm-in .5s cubic-bezier(.2, 1.4, .35, 1);
+}
+@keyframes os-confirm-in { from { opacity: 0; transform: scale(.7) translateY(24px); } to { opacity: 1; transform: none; } }
+.os-confirm > * { position: relative; z-index: 1; }
+.os-rays {
+  position: absolute !important; z-index: 0 !important; left: 50%; top: 150px; width: 560px; height: 560px; margin: -280px 0 0 -280px;
+  border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--glow) 45%, transparent) 0deg 7deg, transparent 7deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 10%, transparent 60%); mask-image: radial-gradient(circle, #000 10%, transparent 60%);
+  animation: os-spin 24s linear infinite;
+}
+@keyframes os-spin { to { transform: rotate(360deg); } }
+.os-kicker { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--team, #cdbb98); text-shadow: 0 1px 2px #000; }
+.os-confirm h2 {
+  margin: 2px 0 6px; font-family: var(--font-title); font-variant: small-caps; font-size: 40px; line-height: 1; letter-spacing: .06em;
+  color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 22px rgba(242, 196, 107, .45);
+}
+.os-relic {
+  display: grid; place-items: center; width: 130px; height: 130px; margin: 4px 0 6px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--glow) 70%, #fff) 0%, color-mix(in srgb, var(--glow) 35%, transparent) 40%, transparent 70%);
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .6));
+  animation: os-float 3s ease-in-out infinite;
+}
+.os-confirm-detail { margin: 0 0 12px; color: #e9d9b8; font-size: 15px; }
+.os-choices { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.orb-hero, .orb-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 86px; padding: 8px 10px;
+  border-radius: 10px; border: 1px solid #6f5030; background: rgba(0, 0, 0, .38); color: inherit; cursor: pointer; font: inherit;
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.orb-hero:hover, .orb-stat:hover { border-color: var(--gold); transform: translateY(-2px); }
+.orb-hero.on, .orb-stat.on { border-color: #c4a1ff; box-shadow: 0 0 0 1px #c4a1ff, 0 0 18px rgba(155, 92, 246, .55); background: rgba(60, 26, 102, .55); }
+.orb-hero span, .orb-stat span { font-weight: 700; font-size: 13px; }
+.orb-hero small, .orb-stat small { font-size: 11px; opacity: .7; }
+.os-bill { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 14px; color: #e2b8ff; font-size: 14px; }
+.os-bill b { font-size: 18px; color: #f3e6ff; }
+.os-actions { display: flex; gap: 12px; justify-content: center; }
+.os-back, .os-pay {
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer;
+}
+.os-back { background: rgba(0, 0, 0, .35); border: 1px solid #8a6a3a; color: #e9d9b8; }
+.os-back:hover { border-color: var(--gold); color: var(--gold); }
+.os-pay {
+  font-size: 16px; color: #fff; border: 1px solid #e2c8ff;
+  background: linear-gradient(180deg, #8a4fd6, #4c2286); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 18px rgba(155, 92, 246, .5);
+}
+.os-pay:hover:not(:disabled) { filter: brightness(1.15); }
+.os-pay:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+
+@media (max-width: 760px) {
+  .os-stalls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .os-art { height: 170px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-art-orb, .os-relic, .os-rays { animation: none; }
+}
+
+/* Bouton d'orbes sous la barre de PE : « X Dépenser », aux couleurs de l'orbe. */
+.tg-orbs-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 12px 0 4px; padding: 6px 10px;
+  border-radius: 999px; font: inherit; font-size: 13px; color: #f6eaff; cursor: pointer;
+  background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, .28), transparent 55%), linear-gradient(180deg, #8f52e0 0%, #5a2aa0 55%, #33165f 100%);
+  border: 1px solid #d8b4fe;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .5), 0 0 12px rgba(155, 92, 246, .35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .7); transition: filter .15s, transform .15s, box-shadow .15s;
+}
+.tg-orbs-btn b { font-size: 16px; font-weight: 800; }
+.tg-orbs-btn span { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+button.tg-orbs-btn:hover { filter: brightness(1.15); transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 10px rgba(0, 0, 0, .5), 0 0 18px rgba(181, 124, 255, .6); }
+.tg-orbs-btn.ready { animation: orb-ready 1.8s ease-in-out infinite; }
+@keyframes orb-ready { 50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 6px rgba(0, 0, 0, .5), 0 0 20px rgba(196, 161, 255, .85); } }
+.tg-orbs-btn.idle { cursor: default; filter: saturate(.45) brightness(.75); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 6px rgba(0, 0, 0, .5); }
+/* Pas assez d'orbes pour un échange : grisé, sans réaction au survol. */
+button.tg-orbs-btn:disabled { cursor: not-allowed; filter: saturate(.35) brightness(.7); transform: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 6px rgba(0, 0, 0, .5); }
+@media (prefers-reduced-motion: reduce) { .tg-orbs-btn.ready { animation: none; } }
+
+/* Barre de PE de l'équipe : une vraie jauge, découpée en autant de segments que de PE. */
+.tg-pe-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.tg-pe-row .tg-pe { flex: none; font-size: 15px; font-weight: 800; color: #fff3d6; text-shadow: 0 1px 2px #000; }
+.tg-pe-bar {
+  flex: 1; position: relative; height: 14px; border-radius: 5px; overflow: hidden;
+  background: #120b07; box-shadow: inset 0 0 0 1px #5a4126, inset 0 2px 4px rgba(0, 0, 0, .6);
+}
+.tg-pe-bar i {
+  position: absolute; inset: 0 auto 0 0; transition: width .35s ease-out;
+  background: linear-gradient(180deg, #fff3c4 0%, #f2c46b 40%, #c58a24 75%, #8a5a14 100%);
+  box-shadow: 0 0 8px rgba(242, 196, 107, .55);
+}
+.tg-pe-bar::after { /* séparations entre les segments */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--seg) - 2px), #120b07 calc(100% / var(--seg) - 2px) calc(100% / var(--seg)));
+  background-size: calc(100% + 2px) 100%;
+}
+
+
+/* Confirmation +1 XP : cartes de héros illustrées (buste sur le décor de faction, XP avant → après). */
+.os-hero {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 132px; padding: 0 0 8px;
+  border-radius: 12px; overflow: hidden; cursor: pointer; font: inherit; color: #efe4cf; text-align: center;
+  background: linear-gradient(180deg, rgba(42, 29, 19, .96), rgba(21, 13, 8, .96));
+  border: 1px solid #6f5030; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 4px 12px rgba(0, 0, 0, .5);
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.os-hero-art {
+  position: relative; align-self: stretch; height: 118px; margin-bottom: 4px; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 35%, #1a110b), #150d08);
+  box-shadow: inset 0 -1px 0 rgba(196, 150, 84, .4);
+}
+.os-hero.has-bg .os-hero-art {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 25%, transparent), rgba(10, 6, 4, .5)), var(--faction-bg) center / cover;
+}
+.os-hero-art img {
+  position: absolute; left: 50%; top: 6px; height: 175%; max-width: none; transform: translateX(-50%); transform-origin: 50% 20%;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7)); transition: transform .18s; pointer-events: none;
+}
+.os-hero-glyph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; }
+.os-hero-name { font-family: var(--font-title); font-variant: small-caps; font-size: 19px; line-height: 1; color: #fff6d8; text-shadow: 0 1px 0 #150d08; }
+.os-hero-role { font-size: 11px; color: #cdbb98; }
+.os-hero-xp { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; font-size: 13px; color: #e5d6b8; }
+.os-hero-xp b { color: #d8c3ff; font-size: 15px; }
+.os-hero-next { font-size: 10.5px; color: #a8987a; }
+.os-hero-next.tier { color: #ffd98a; font-weight: 800; }
+.os-hero:hover { transform: translateY(-3px); border-color: var(--bronze-hi, #c9a24a); }
+.os-hero:hover .os-hero-art img { transform: translateX(-50%) scale(1.06); }
+.os-hero.on { border-color: #c4a1ff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 2px #c4a1ff, 0 0 24px rgba(155, 92, 246, .65); }
+.os-hero.on .os-hero-art img { transform: translateX(-50%) scale(1.1); }

@@ -1,0 +1,144 @@
+{
+  "bawal": {
+    "frames": {
+      "hurt": {
+        "ax": 98,
+        "ay": 199,
+        "manual": true
+      },
+      "idle": {
+        "ax": 128,
+        "ay": 204,
+        "manual": true
+      },
+      "ko": {
+        "ax": 138,
+        "ay": 63
+      },
+      "prep": {
+        "ax": 105,
+        "ay": 198,
+        "manual": true
+      },
+      "strike": {
+        "ax": 110,
+        "ay": 167,
+        "manual": true
+      }
+    },
+    "ref": 203,
+    "rest": "se",
+    "sheet": "kawap-poses.webp"
+  },
+  "gramdah": {
+    "frames": {
+      "hurt": {
+        "ax": 114,
+        "ay": 195
+      },
+      "idle": {
+        "ax": 96,
+        "ay": 196,
+        "manual": true
+      },
+      "ko": {
+        "ax": 142,
+        "ay": 92
+      },
+      "prep": {
+        "ax": 116,
+        "ay": 196
+      },
+      "strike": {
+        "ax": 122,
+        "ay": 186,
+        "manual": true
+      }
+    },
+    "ref": 195,
+    "rest": "se",
+    "scale": 0.95,
+    "sheet": "kawap-poses.webp"
+  },
+  "kaliana": {
+    "frames": {
+      "hurt": {
+        "ax": 110,
+        "ay": 197,
+        "manual": true
+      },
+      "idle": {
+        "ax": 97,
+        "ay": 213,
+        "manual": true
+      },
+      "ko": {
+        "ax": 140,
+        "ay": 62
+      },
+      "prep": {
+        "ax": 96,
+        "ay": 192
+      },
+      "strike": {
+        "ax": 102,
+        "ay": 201
+      }
+    },
+    "ref": 212,
+    "rest": "se",
+    "sheet": "kawap-poses.webp"
+  },
+  "krimah": {
+    "frames": {
+      "hurt": {
+        "ax": 214,
+        "ay": 324
+      },
+      "idle": {
+        "ax": 123,
+        "ay": 367
+      },
+      "ko": {
+        "ax": 133,
+        "ay": 142
+      },
+      "prep": {
+        "ax": 206,
+        "ay": 370
+      },
+      "strike": {
+        "ax": 202,
+        "ay": 298
+      }
+    },
+    "ref": 366,
+    "sheet": "46.webp"
+  },
+  "sei": {
+    "frames": {
+      "hurt": {
+        "ax": 132,
+        "ay": 354
+      },
+      "idle": {
+        "ax": 164,
+        "ay": 372
+      },
+      "ko": {
+        "ax": 199,
+        "ay": 107
+      },
+      "prep": {
+        "ax": 127,
+        "ay": 411
+      },
+      "strike": {
+        "ax": 198,
+        "ay": 281
+      }
+    },
+    "ref": 371,
+    "sheet": "46.webp"
+  }
+}

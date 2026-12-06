@@ -97,12 +97,41 @@
   background: rgba(185, 28, 28, .5); color: #fee2e2; font-size: 24px; font-weight: 900; text-shadow: 0 1px 3px #000;
 }
 .slot.used .slot-cost { color: #f87171; }
+/* Épuisée (une autre compétence du même groupe a servi, ex. les assauts de Slam) : comme « utilisée », en jaune. */
+.slot.exhausted { opacity: .95; }
+.slot.exhausted .skill-icon, .slot.exhausted .skill-icon.framed {
+  filter: none;
+  box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px #ca8a04, 0 0 0 5px rgba(0, 0, 0, .6), 0 0 12px rgba(234, 179, 8, .5);
+}
+.slot.exhausted .skill-icon img, .slot.exhausted .skill-icon .si-glyph { filter: grayscale(1) brightness(.5); }
+.slot.exhausted .skill-icon::after {
+  content: '✕'; position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(202, 138, 4, .45); color: #fef9c3; font-size: 22px; font-weight: 900; text-shadow: 0 1px 3px #000;
+}
+.slot.exhausted .slot-cost { color: #facc15; }
 .slot-key {
   top: 0; left: 2px; z-index: 1; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
   background: var(--wood-lo); border: 1px solid var(--bronze); color: #e5d6b8; font-size: 9px; font-weight: 800;
 }
 .slot-cost { font-size: 9px; color: var(--gold); }
 .slot.passive .slot-cost { color: #d8c3ff; }
+
+/* Passifs du héros actif : au-dessus de son nom, posés sur le bord haut de la barre, à droite du héros. */
+.ab-passives {
+  position: absolute; left: 140px; bottom: calc(100% - 6px); z-index: 2; display: flex; flex-direction: column; align-items: flex-start;
+  pointer-events: none;
+}
+.abp-title {
+  margin: 0 0 3px 4px; padding: 1px 10px; border-radius: 8px; font-family: var(--font-title); font-variant: small-caps; font-size: 13px;
+  letter-spacing: .06em; color: #d8c3ff; background: rgba(20, 13, 30, .82); box-shadow: inset 0 0 0 1px rgba(155, 92, 246, .45);
+}
+.abp-row { display: flex; gap: 6px; pointer-events: auto; }
+.ab-passives .slot { width: 46px; min-height: 0; padding: 0; }
+.ab-passives .slot .skill-icon { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px #8b5cf6, 0 0 0 5px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .6); }
+.ab-passives .slot:hover .skill-icon { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px #c4b5fd, 0 0 14px rgba(167, 139, 250, .6); }
+.ab-passives .slot-cost { font-size: 8px; }
+/* L'info-bulle passe au-dessus de la rangée de passifs. */
+.action-bar.has-passives .slot-tip { bottom: calc(100% + 78px); }
 
 
 /* Bouton de fin : ruban de parchemin. */
@@ -122,11 +151,17 @@
   border-radius: 4px; color: #f3e5c4; font-family: var(--font-title); letter-spacing: .03em; padding: 6px 18px;
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
 }
+/* Dans la colonne du bas : l'indication suit la hauteur de la barre au lieu de passer derrière elle. */
+.hud-bottom > .hud-hint { position: static; transform: none; margin-bottom: 8px; pointer-events: none; flex: none; }
+/* Rangée de passifs au-dessus de la barre : l'indication se pose au-dessus d'elle, comme le choix d'option. */
+.hud-bottom:has(.action-bar.has-passives) > .hud-hint { margin-bottom: 58px; }
+.hud-toast { bottom: 176px; }
 .hud-toast { background: linear-gradient(#8b1e1e, #5e1111); border: 1px solid #e07a5f; border-radius: 4px; color: #ffe8d6; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
 .attack-preview {
   background: linear-gradient(var(--parchment), var(--parchment-lo)); color: var(--ink); border: 2px solid #8a6a3a; border-radius: 6px;
 }
 .attack-preview .hot { color: #9b1c1c; }
+.attack-preview .ap-blind { color: #6b21a8; font-weight: 700; }
 
 /* --- Dés : petits cubes d'os ------------------------------------------------ */
 .dice-panel { border-radius: 10px; }
@@ -160,7 +195,6 @@
 .btn { background: linear-gradient(var(--wood-hi), var(--wood-lo)); border: 1px solid var(--bronze); color: #efe4cf; border-radius: 6px; }
 .btn:hover:not(:disabled) { border-color: var(--bronze-hi); background: linear-gradient(#4f3925, var(--wood-lo)); }
 .btn.primary { background: linear-gradient(#f3e5c4, #d8bf8a); border-color: #8a6a3a; color: var(--ink); font-family: var(--font-title); font-variant: small-caps; font-size: 15px; }
-.init-dice > div { background: rgba(0, 0, 0, .25); border-color: #6f5030; }
 .end-stats > div { background: rgba(0, 0, 0, .25); border-color: #6f5030; }
 /* Au-dessus du buste du héros qui dépasse de la barre d'actions (≈ 50 px) : le texte n'est jamais caché. */
 .variant-picker { border-color: var(--gold); border-radius: 10px; margin-bottom: 58px; position: relative; z-index: 3; }
@@ -309,6 +343,13 @@
   transform: scale(1.7); transform-origin: 50% 6%;
 }
 
+/* Portrait recadré sur le visage (faceFocus dans sprites.js) : le point (--fx, --fy) de l'image est posé un peu
+   au-dessus du centre du cadre, l'image faisant --fz fois sa largeur. Le cadre doit être positionné et rogner. */
+img.face-focus.face-focus {
+  position: absolute; left: 50%; top: 46%; width: calc(var(--fz) * 100%); height: auto; max-width: none;
+  object-fit: fill; transform: translate(calc(var(--fx) * -1), calc(var(--fy) * -1)); transform-origin: 0 0;
+}
+
 /* --- Barre d'actions : médaillons sans nom (le nom est dans l'infobulle) --------- */
 .slot { width: 60px; min-height: 68px; gap: 5px; }
 .slot-cost { font-size: 10px; font-weight: 800; }
@@ -384,12 +425,52 @@
 .slot.locked .skill-icon { filter: grayscale(1) brightness(.5); }
 .slot.locked .slot-cost { color: #c4a1ff; }
 .slot .slot-lock { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); filter: drop-shadow(0 1px 2px #000); pointer-events: none; }
-.hc-awaken {
-  position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); padding: 0 6px; border-radius: 8px;
-  font-size: 10px; font-weight: 800; color: #fff; background: #7c3aed; box-shadow: 0 0 0 1px #150d08, 0 0 10px rgba(155, 92, 246, .8);
-  animation: hc-awaken 1.4s ease-in-out infinite;
+/* Éveil disponible : la carte du héros s'entoure de violet et porte un appel à l'action. */
+.hero-card.can-awaken {
+  border-color: #b08cff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 1px #9b5cf6, 0 0 16px rgba(155, 92, 246, .55);
+  animation: card-awaken 1.8s ease-in-out infinite;
 }
-@keyframes hc-awaken { 50% { box-shadow: 0 0 0 1px #150d08, 0 0 18px rgba(196, 161, 255, 1); } }
+@keyframes card-awaken { 50% { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 2px #c4a1ff, 0 0 26px rgba(196, 161, 255, .85); } }
+.hero-card:has(.hc-cta) { flex-wrap: wrap; }
+.hc-cta {
+  flex: 0 0 100%; padding: 3px 8px; border-radius: 8px; text-align: center; white-space: nowrap;
+  font-size: 11px; font-weight: 800; color: #fff; background: linear-gradient(#8b5cf6, #6d28d9);
+  box-shadow: 0 0 0 1px #150d08, 0 0 10px rgba(155, 92, 246, .7);
+}
+
+/* Barre de sorts : compétence verrouillée qu'on peut éveiller maintenant (anneau violet qui pulse, deux clics). */
+.slot.awakenable { opacity: 1; cursor: pointer; }
+.slot.awakenable .skill-icon, .slot.awakenable .skill-icon.framed {
+  filter: grayscale(.35) brightness(.9);
+  box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px #b08cff, 0 0 0 5px rgba(0, 0, 0, .6), 0 0 16px rgba(155, 92, 246, .9);
+  animation: slot-awaken 1.5s ease-in-out infinite;
+}
+@keyframes slot-awaken {
+  50% { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 5px #e3c6ff, 0 0 0 6px rgba(0, 0, 0, .6), 0 0 28px rgba(196, 161, 255, 1); }
+}
+.slot.awakenable .slot-cost {
+  padding: 1px 7px; border-radius: 8px; color: #fff; background: linear-gradient(#8b5cf6, #6d28d9); box-shadow: 0 0 0 1px #150d08;
+}
+.slot.awakenable.armed .skill-icon, .slot.awakenable.armed .skill-icon.framed {
+  filter: none; animation: none;
+  box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 5px var(--gold), 0 0 0 6px rgba(0, 0, 0, .6), 0 0 26px rgba(242, 196, 107, .95);
+}
+.slot.awakenable.armed .slot-cost { color: #1a1205; background: linear-gradient(#f3e5c4, #e0b860); }
+.slot .slot-awaken {
+  position: absolute; top: -4px; right: 2px; z-index: 1; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12px; line-height: 1; color: #fff; background: #7c3aed; box-shadow: 0 0 0 1px #150d08, 0 0 10px rgba(196, 161, 255, .9);
+  animation: slot-star 1.5s ease-in-out infinite; pointer-events: none;
+}
+@keyframes slot-star { 50% { transform: scale(1.25) rotate(20deg); } }
+.tip-awaken {
+  margin: 8px 0 0 !important; padding: 7px 14px !important; font-size: 12.5px; color: #f3e9ff; background: rgba(109, 40, 217, .45);
+  box-shadow: inset 0 1px 0 rgba(196, 161, 255, .5);
+}
+.tip-awaken b { color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-card.can-awaken, .slot.awakenable .skill-icon, .slot .slot-awaken { animation: none; }
+}
 .log-awaken { color: #5b2a86 !important; font-weight: 700; }
 
 /* --- Fin du tour : suppression des malus ---------------------------------------------- */
@@ -431,4 +512,261 @@
 /* Écran étroit : la frise passe en 2e ligne ; les outils se centrent juste en dessous. */
 @media (max-width: 1000px) {
   .hud-tools { top: 148px; right: 50%; transform: translateX(50%); }
+}
+
+/* --- Barre de placement : emblème de la faction, avancement, et une carte illustrée par héros à poser. ---- */
+/* Même hauteur que la barre d'action : le journal, juste au-dessus à droite, reste dégagé. */
+.placement-bar { align-items: stretch; gap: 16px; padding: 8px 16px; }
+.pl-head { display: flex; align-items: center; gap: 12px; padding-right: 16px; border-right: 1px solid rgba(196, 150, 84, .3); }
+.pl-emblem { width: 58px; height: 58px; flex: none; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .7)); }
+.placement-bar .ab-title { font-size: 19px; line-height: 1.1; white-space: nowrap; }
+.pl-progress { display: flex; align-items: center; gap: 5px; margin: 6px 0 5px; }
+.pl-progress i {
+  width: 24px; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 1px #6f5030;
+  transition: background .25s, box-shadow .25s;
+}
+.pl-progress i.on { background: linear-gradient(#ffe08a, #e0a93a); box-shadow: 0 0 8px rgba(242, 196, 107, .7); }
+.pl-progress span { margin-left: 4px; font-size: 12px; font-weight: 700; color: var(--gold); }
+.pl-hint { font-size: 12px; color: #cdbb98; white-space: nowrap; }
+
+.pl-heroes { display: flex; gap: 10px; align-items: stretch; }
+.pl-hero {
+  position: relative; display: flex; align-items: stretch; width: 204px; height: 72px; padding: 0; cursor: pointer;
+  color: #efe4cf; font: inherit; text-align: left; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(42, 29, 19, .95), rgba(21, 13, 8, .95));
+  border: 1px solid #6f5030; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 4px 12px rgba(0, 0, 0, .5);
+  transition: transform .15s, box-shadow .15s, border-color .15s, filter .2s, opacity .2s;
+}
+/* Buste du héros sur le décor de sa faction (le bas du corps est coupé par le cadre). */
+.pl-art {
+  position: relative; flex: none; width: 76px; border-radius: 9px 0 0 9px; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 35%, #1a110b), #150d08);
+  box-shadow: inset -1px 0 0 rgba(196, 150, 84, .35);
+}
+.pl-hero.has-bg .pl-art {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 30%, transparent), rgba(10, 6, 4, .55)), var(--faction-bg) center / cover;
+}
+.pl-art img {
+  position: absolute; left: 50%; top: 3px; height: 165%; max-width: none; transform: translateX(-50%); transform-origin: 50% 20%;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7)); transition: transform .18s, filter .2s; pointer-events: none;
+}
+.pl-glyph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; }
+.pl-crown { position: absolute; top: -9px; left: -7px; z-index: 1; filter: drop-shadow(0 1px 2px #000); }
+.pl-info { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; padding: 4px 8px 4px 11px; flex: 1; }
+.pl-name {
+  display: flex; align-items: baseline; gap: 6px; font-family: var(--font-title); font-variant: small-caps; font-size: 18px; line-height: 1;
+  color: #fff6d8; text-shadow: 0 1px 0 #150d08; white-space: nowrap;
+}
+.pl-role { font-family: var(--font-body, inherit); font-variant: normal; font-size: 11px; font-weight: 400; color: #cdbb98; overflow: hidden; text-overflow: ellipsis; }
+.pl-stats { display: flex; gap: 8px; font-size: 12px; font-weight: 700; }
+.pl-stats span { display: inline-flex; align-items: center; gap: 2px; }
+.pl-state {
+  align-self: flex-start; padding: 1px 8px; border-radius: 8px; font-size: 11px; font-weight: 800; white-space: nowrap;
+  color: #e5d6b8; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px #6f5030;
+}
+.pl-hero:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--bronze-hi, #c9a24a); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 8px 18px rgba(0, 0, 0, .6); }
+.pl-hero:hover:not(:disabled) .pl-art img { transform: translateX(-50%) scale(1.07); }
+.pl-hero.selected {
+  border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 1px var(--gold), 0 0 22px rgba(242, 196, 107, .6);
+  animation: pl-selected 1.6s ease-in-out infinite;
+}
+.pl-hero.selected .pl-art img { transform: translateX(-50%) scale(1.1); }
+.pl-hero.selected .pl-state { color: #1a1205; background: linear-gradient(#f3e5c4, #e0b860); box-shadow: none; }
+@keyframes pl-selected { 50% { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 2px var(--gold), 0 0 30px rgba(242, 196, 107, .9); } }
+.pl-hero.placed { cursor: default; }
+.pl-hero.placed .pl-art img { filter: grayscale(.85) brightness(.55); }
+.pl-hero.placed .pl-name, .pl-hero.placed .pl-stats { opacity: .6; }
+.pl-hero.placed .pl-state { color: #86efac; background: rgba(20, 83, 45, .55); box-shadow: inset 0 0 0 1px #16a34a; }
+@media (max-width: 1100px) {
+  .pl-emblem, .pl-hint { display: none; }
+  .pl-hero { width: 168px; }
+  .pl-art { width: 58px; }
+  .pl-role { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-hero.selected { animation: none; } }
+
+/* Outils en haut à droite, dans la barre du haut (colonne de droite de la grille). */
+.hud-top .hud-tools { position: static; transform: none; justify-self: end; top: auto; right: auto; }
+@media (max-width: 1000px) {
+  .hud-top .hud-tools { grid-column: 2; grid-row: 1; flex-wrap: wrap; justify-content: flex-end; }
+}
+
+/* Infobulle d'action : nombre de dés lancés, à droite de l'en-tête. */
+.tip-dice {
+  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 10px; border-radius: 10px;
+  background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45);
+}
+.tip-dice b { font-family: var(--font-title); font-size: 24px; line-height: 1; color: #fff3d6; text-shadow: 0 1px 2px #000; }
+
+/* Barre d'actions groupée : actions de base, puis une rangée par rang de compétence, séparées par un filet. */
+.ab-slots { gap: 0; }
+.ab-group { display: flex; flex-direction: column; align-items: stretch; flex: none; padding: 0 8px; }
+.ab-group + .ab-group { border-left: 1px solid rgba(242, 196, 107, .22); box-shadow: inset 1px 0 0 rgba(0, 0, 0, .5); }
+.ab-group-title {
+  margin: 0 2px 1px; text-align: center; font-family: var(--font-title); font-variant: small-caps; font-size: 12px; line-height: 13px;
+  letter-spacing: .06em; color: #cdbb98; text-shadow: 0 1px 0 #000;
+  background: linear-gradient(90deg, transparent, rgba(242, 196, 107, .14), transparent);
+}
+.ab-group.rank-2 .ab-group-title { color: #d8c3ff; }
+.ab-group.rank-3 .ab-group-title { color: #ffd98a; }
+.ab-group-row { display: flex; gap: 6px; }
+
+/* --- Fiche : flèches héros précédent / suivant (écran de sélection), à mi-hauteur, juste en dehors des bords de la fiche.
+   La fiche est centrée et large de min(1160px, 96vw) : on se cale sur sa demi-largeur. --- */
+.sheet-nav {
+  --half: min(580px, 48vw);
+  position: absolute; z-index: 61; top: 50%; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 52px; height: 52px; padding: 0 0 5px; border-radius: 50%; cursor: pointer;
+  font-size: 40px; font-weight: 700; line-height: 1; color: #2a1a0a;
+  background: linear-gradient(180deg, #f6d98a, #c9a24a); border: 1px solid #5a3d1c;
+  box-shadow: 0 0 0 3px rgba(14, 9, 6, .75), 0 4px 12px rgba(0, 0, 0, .6);
+  transition: transform .12s, filter .12s;
+}
+.sheet-nav.prev { left: max(28px, calc(50% - var(--half) - 40px)); }
+.sheet-nav.next { left: min(calc(100% - 28px), calc(50% + var(--half) + 40px)); }
+.sheet-nav:hover:not(:disabled) { transform: translate(-50%, -50%) scale(1.1); filter: brightness(1.1); }
+.sheet-nav:disabled { cursor: default; opacity: .35; filter: grayscale(1); }
+
+/* --- Infobulle rangée à gauche de la barre d'actions ------------------------------ */
+/* Quand l'écran laisse la place à gauche de la barre, l'infobulle s'y range (pied aligné sur la barre) : elle ne
+   masque plus le plateau pendant qu'on joue. Sinon elle reste au-dessus de la barre. */
+.action-bar .slot-tip.docked { left: auto; right: calc(100% + 14px); bottom: 0; transform: none; width: var(--tip-w, 340px); }
+
+/* --- Cartouche du héros actif : plaque aux couleurs de sa faction ------------------ */
+/* `--fc` : couleur de la faction ; `--frame-bg` : son fond de cadre (docs/prompts-cadres.md), assombri pour la lecture. */
+.ab-hero:has(.ab-res) { border-right: 0; padding-right: 0; }
+.ab-res {
+  --fc: var(--gold);
+  position: relative; align-self: center; padding: 8px 10px 9px; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 18%, #2a1c13), #170f0a);
+  border: 1px solid color-mix(in srgb, var(--fc) 45%, #6f5030);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 230, 180, .14), 0 3px 10px rgba(0, 0, 0, .5);
+}
+.ab-res.has-frame {
+  background:
+    linear-gradient(180deg, rgba(16, 10, 6, .5) 0%, rgba(16, 10, 6, .78) 55%, rgba(16, 10, 6, .92) 100%),
+    var(--frame-bg) center 30% / cover;
+}
+/* Vrai fond de cadre : il habille toute la barre (.ab-frame) ; le cartouche n'est plus qu'une vitre sombre posée dessus. */
+.ab-res.has-frame.plate {
+  background: linear-gradient(180deg, rgba(12, 8, 6, .5), rgba(12, 8, 6, .72));
+  backdrop-filter: blur(2px);
+}
+
+/* --- Barre d'actions sur le fond de cadre de la faction ---------------------------- */
+/* L'image est bien plus haute que la barre : son milieu sert de matière sur toute la largeur, et ses deux bouts,
+   agrandis, posent les ornements de la faction aux extrémités (derrière le héros, autour du bouton de fin). */
+.action-bar.framed { border-color: color-mix(in srgb, var(--fc, #6f5030) 38%, #6f5030); }
+/* Le calque passe sous le contenu : les blocs de la barre (éléments flex) montent d'un cran ; les éléments
+   flottants (passifs, infobulle) gardent leur propre rang. */
+.action-bar.framed > :not(.ab-frame, .ab-passives, .slot-tip) { z-index: 1; }
+.ab-frame {
+  position: absolute; inset: 0; z-index: 0; border-radius: 9px; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 7, 5, .25), rgba(10, 7, 5, .5)), var(--frame-bg) center / cover, #140d09;
+}
+.ab-frame::before, .ab-frame::after {
+  content: ''; position: absolute; top: 0; bottom: 0; aspect-ratio: 2.6 / 1;
+  background: var(--frame-bg) left center / auto 170% no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent);
+}
+.ab-frame::before { left: 0; }
+/* Barre d'attente (« choisissez un héros ») : trop courte pour les ornements agrandis, qui passeraient sous le texte. */
+.idle-bar .ab-frame::before, .idle-bar .ab-frame::after { display: none; }
+.idle-bar .ab-frame { background: linear-gradient(90deg, rgba(10, 7, 5, .45), rgba(10, 7, 5, .7) 30% 70%, rgba(10, 7, 5, .45)), var(--frame-bg) center / cover, #140d09; }
+.ab-frame::after {
+  right: 0; background-position: right center;
+  -webkit-mask-image: linear-gradient(270deg, #000 40%, transparent); mask-image: linear-gradient(270deg, #000 40%, transparent);
+}
+/* Filet lumineux à la couleur de la faction, en haut de la plaque. */
+.ab-res::before {
+  content: ''; position: absolute; left: 12px; right: 12px; top: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--fc), transparent);
+}
+.ab-res .ab-name {
+  display: flex; align-items: center; gap: 7px; margin: 0 0 7px; font-size: 18px; line-height: 1; color: #fff3d6;
+  text-shadow: 0 1px 3px #000, 0 0 12px color-mix(in srgb, var(--fc) 55%, transparent);
+}
+.ab-emblem { width: 24px; height: 24px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
+.ab-role {
+  margin-left: auto; padding: 3px 8px; border-radius: 9px; font-family: system-ui, sans-serif; font-variant: normal;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-shadow: none;
+  color: color-mix(in srgb, var(--fc) 55%, #fff); background: rgba(0, 0, 0, .5);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fc) 50%, transparent);
+}
+.ab-counters { gap: 5px; }
+/* Un compteur : icône et valeur sur une ligne, légende dessous, jauge au pied quand la valeur a un maximum. */
+.ab-counters .counter {
+  --c: var(--gold);
+  position: relative; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center;
+  column-gap: 4px; min-width: 52px; padding: 4px 7px 6px; border-radius: 8px; overflow: hidden; color: var(--c);
+  background: linear-gradient(180deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, .62));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 42%, transparent), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.ab-counters .counter.pe { --c: #fde68a; }
+.ab-counters .counter.mv { --c: #86efac; }
+.ab-counters .counter.hp { --c: #fca5a5; }
+.ab-counters .counter.arm { --c: #a9cdf5; }
+.counter-val { display: inline-flex; align-items: baseline; font-family: var(--font-title); font-variant-numeric: tabular-nums; }
+.counter-val b { font-size: 18px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 1px 2px #000; }
+.counter-val i { margin-left: 1px; font-style: normal; font-size: 10px; opacity: .8; }
+.ab-counters .counter small {
+  grid-column: 1 / -1; margin-top: 3px; font-size: 8.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  text-align: center; opacity: .9;
+}
+.counter-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0, 0, 0, .6); }
+.counter-bar i { display: block; height: 100%; background: var(--c); transition: width .3s; }
+@media (max-width: 1000px) {
+  .ab-counters .counter { min-width: 0; }
+  .ab-counters .counter small, .ab-role { display: none; }
+}
+
+/* --- Posture à choisir en début d'activation (Tranchoir courroucé d'Aata) ---------- */
+/* La barre ne montre que la compétence et ses options : une carte par effet, numérotée comme les touches. */
+.ab-stance { --cat: #946a0c; display: flex; align-items: center; gap: 14px; padding: 2px 4px; flex: 1 1 auto; min-width: 0; }
+/* Le cartouche du héros garde sa largeur : ce sont les options (ou la rangée d'actions) qui cèdent la place. */
+.ab-hero:has(.ab-res) { flex: none; }
+.abs-head { flex: none; display: flex; align-items: center; gap: 10px; padding-right: 14px; border-right: 1px solid rgba(196, 150, 84, .3); align-self: stretch; }
+.abs-head .skill-icon { border-radius: 50%; box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px var(--bronze-hi), 0 0 14px color-mix(in srgb, var(--cat) 70%, transparent); }
+.abs-name { font-family: var(--font-title); font-variant: small-caps; font-size: 18px; font-weight: 700; color: #fff3d6; line-height: 1.1; white-space: nowrap; }
+.abs-hint { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.abs-choices { display: flex; gap: 8px; flex: 1 1 auto; min-width: 0; }
+/* Fuite en cours (Poudre d'escampette) : le dé lancé, puis la consigne. */
+.abs-roll { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.abs-roll small { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--gold); }
+.abs-faces { display: flex; gap: 5px; }
+.abs-faces b {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; font-family: var(--font-title); font-size: 16px;
+  color: #8f8168; background: rgba(0, 0, 0, .35); border: 1px solid rgba(196, 150, 84, .25);
+}
+.abs-faces b.on {
+  color: #1c1305; background: linear-gradient(#ffe08a, #f2b632); border-color: #fff3c4;
+  box-shadow: 0 0 12px rgba(250, 204, 21, .65); transform: scale(1.12);
+}
+.abs-text { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.4; color: #d9c9a8; }
+.abs-text b { color: #fff3d6; }
+.abs-choice {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; flex: 1 1 184px; min-width: 0; max-width: 220px; min-height: 72px;
+  padding: 8px 10px 8px 30px; border-radius: 10px; text-align: left; cursor: pointer; color: #efe4cf; font-family: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cat) 32%, #2a1c13), #1b120c);
+  border: 1px solid color-mix(in srgb, var(--cat) 55%, #8a6a3a);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 230, 180, .12);
+  transition: transform .12s, border-color .12s, box-shadow .12s;
+}
+.abs-choice:hover, .abs-choice:focus-visible {
+  transform: translateY(-2px); border-color: var(--gold); outline: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 1px var(--gold), 0 0 16px rgba(242, 196, 107, .35);
+}
+.abs-choice .slot-key { position: absolute; left: 8px; top: 8px; }
+.abs-choice b { font-family: var(--font-title); font-size: 15px; color: #fff8e8; line-height: 1.1; text-shadow: 0 1px 2px #000; }
+.abs-choice small { font-size: 11px; line-height: 1.3; color: #d9c9a8; }
+/* Posture choisie : rappelée au bout de la rangée des passifs, au-dessus de la barre. */
+.abp-stance {
+  align-self: center; display: flex; flex-direction: column; gap: 1px; margin-left: 4px; padding: 4px 11px 5px; border-radius: 10px;
+  background: rgba(27, 18, 12, .92); box-shadow: inset 0 0 0 1px var(--bronze-hi), 0 3px 10px rgba(0, 0, 0, .55); white-space: nowrap;
+}
+.abp-stance small { font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #cdbb98; }
+.abp-stance b { font-family: var(--font-title); font-size: 14px; color: var(--gold); line-height: 1.1; }
+@media (max-width: 1100px) {
+  .abs-hint { display: none; }
+  .abs-choice small { display: none; }
 }

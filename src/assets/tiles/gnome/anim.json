@@ -1,0 +1,20 @@
+{
+ "anim-grille": {
+  "frames": 5,
+  "w": 219,
+  "h": 302,
+  "ax": 107,
+  "ay": 245,
+  "rx": 102,
+  "manual": true
+ },
+ "anim-vapeur": {
+  "frames": 5,
+  "w": 182,
+  "h": 163,
+  "ax": 67,
+  "ay": 163,
+  "rx": 52,
+  "manual": true
+ }
+}

@@ -1,5 +1,8 @@
 # Génération des décors de la map (tiles isométriques)
 
+> Remplacé par [prompts-arenes.md](prompts-arenes.md) : une arène par faction, tuiles rangées par arène dans
+> `src/assets/tiles/<arène>/`. Ce document garde l'historique des deux cartes de bêta.
+
 ## Map bêta v2 : terres volcaniques (décor `src/assets/backgrounds/arena-volcan.webp`)
 
 Le plateau est posé au milieu du décor peint (dalles de pierre poussiéreuses, fissures de lave, rochers déchiquetés,

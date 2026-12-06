@@ -64,7 +64,8 @@
 .hc-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#4ade80, #15803d); transition: width .35s; }
 .hero-card.right .hc-bar i { inset: 0 0 0 auto; }
 .hc-bar b { position: relative; display: block; font-size: 10px; line-height: 12px; padding: 0 5px; text-shadow: 0 1px 2px #000; }
-.hc-bar.arm { height: 4px; }
+.hc-bar.arm { height: 10px; margin-top: 2px; }
+.hc-bar.arm b { font-size: 8.5px; line-height: 10px; letter-spacing: .02em; }
 .hc-bar.arm i { background: linear-gradient(#93c5fd, #2563eb); }
 .hc-res { display: flex; gap: 10px; font-size: 12px; font-weight: 800; }
 .hc-res > span { display: inline-flex; align-items: center; gap: 3px; }
@@ -151,6 +152,8 @@
 .ss-label small { font-size: 10.5px; color: #b9a582; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-val { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px; }
 .ss-val small { font-size: 11px; font-weight: 700; color: #b9a582; text-decoration: line-through; }
+/* Caractéristique en dés : « N 🎲 », comme dans les infobulles des actions. */
+.ss-val.dice { align-items: center; gap: 3px; padding: 1px 6px 1px 8px; border-radius: 8px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .4); }
 .sheet-stat.bonus { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .6); }
 .sheet-stat.bonus .ss-val { color: #86efac; }
 .sheet-stat.malus { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .6); }
@@ -280,7 +283,12 @@
 .sr-unlock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .sr-unlock small { font-size: 11px; font-style: italic; color: #cdbb98; }
 .awaken-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
-.btn.primary.awaken-btn { font-size: 13px; }
+/* Éveil = violet, comme les points d'éveil et l'XP. */
+.btn.primary.awaken-btn {
+  font-size: 13px; color: #f5edff; background: linear-gradient(#9b5cf6, #6d28b8); border-color: #c4a1ff;
+  box-shadow: 0 0 10px rgba(155, 92, 246, .45); text-shadow: 0 1px 2px rgba(30, 10, 60, .7);
+}
+.btn.primary.awaken-btn:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 0 14px rgba(196, 161, 255, .7); }
 .lock-ico { display: inline-block; flex: none; vertical-align: middle; }
 
 /* XP du héros sur sa carte d'équipe : gemme + valeur / palier, et fine jauge violette. */
@@ -349,3 +357,101 @@
 .sr-tip > b { font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: color-mix(in srgb, var(--tone) 45%, #fff); }
 .sr-tip .sr-sub { color: #fde68a; font-weight: 700; }
 .sr:hover .sr-tip, .sr:focus-visible .sr-tip { opacity: 1; transform: none; }
+
+/* --- Un bloc par faction ---------------------------------------------------------------------
+   Emblème de la faction en haut au milieu (il dépasse du cadre), joueur, PE et orbes, puis les héros.
+   La colonne va de sous la barre du haut jusqu'au-dessus de la barre d'actions ; les blocs J1 et J2 sont alignés en
+   haut de colonne, le journal se place en bas de la colonne droite. */
+.team-panel { top: 64px; bottom: 100px; transform: none; width: 232px; gap: 10px; }
+.tp-center { flex: none; display: flex; flex-direction: column; padding-top: 6px; }
+/* À droite le journal occupe la place restante sous le bloc J2 ; à gauche le bloc J1 s'aligne sur la même hauteur. */
+.team-panel.right .combat-log { margin-top: auto; }
+.team-block {
+  position: relative; display: flex; flex-direction: column; gap: 7px; padding: 12px 9px 10px; border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--team) 26%, transparent), transparent 60%),
+    linear-gradient(180deg, rgba(36, 26, 18, .94), rgba(18, 12, 8, .94));
+  border: 1px solid #5a4126; /* bordure neutre : plus de couleur J1/J2 */
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .55);
+  transition: box-shadow .25s, opacity .25s;
+}
+.team-panel:not(.current) .team-block { opacity: .9; }
+/* Pas d'encadré pour l'équipe active : seul le faisceau lumineux la signale. */
+.team-block .team-gauge.current { box-shadow: none; border-color: transparent; border-bottom-color: rgba(196, 150, 84, .25); }
+.team-block.has-emblem { margin-top: 40px; padding-top: 46px; }
+/* Blason : médaillon doré (anneau biseauté, disque aux couleurs de l'équipe, pointes latérales) qui porte le logo. */
+.tb-crest {
+  position: absolute; left: 50%; top: -40px; width: 80px; height: 80px; margin-left: -40px; z-index: 2; pointer-events: none;
+  display: grid; place-items: center;
+}
+.tb-crest::before { /* barre dorée à pointes qui traverse le médaillon */
+  content: ''; position: absolute; left: -20px; right: -20px; top: 50%; height: 12px; margin-top: -6px;
+  background: linear-gradient(180deg, #fff1c4, #d8a24c 45%, #6b4a1f);
+  clip-path: polygon(0 50%, 16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .7));
+}
+.tb-crest-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--team) 70%, #fff 10%) 0%, color-mix(in srgb, var(--team) 45%, #120a05) 52%, #0d0805 70%, transparent 71%),
+    conic-gradient(from 200deg, #fbe3a1, #b9812f, #5c3d16, #e8b65a, #fff1c4, #a06d26, #4a3010, #d8a24c, #fbe3a1);
+  box-shadow:
+    0 0 0 2px #2a1a0b, 0 0 0 3px rgba(242, 196, 107, .55),
+    inset 0 0 0 5px rgba(0, 0, 0, .35), inset 0 2px 3px rgba(255, 255, 255, .45),
+    0 6px 14px rgba(0, 0, 0, .75), 0 0 22px color-mix(in srgb, var(--team) 45%, transparent);
+}
+.tb-crest-ring::after { /* reflet en arc sur le haut du disque */
+  content: ''; position: absolute; inset: 9px; border-radius: 50%;
+  background: radial-gradient(ellipse 70% 40% at 50% 12%, rgba(255, 255, 255, .28), transparent 70%);
+}
+.tb-emblem {
+  position: relative; width: 60px; height: 60px; object-fit: contain;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .85)) drop-shadow(0 0 6px rgba(0, 0, 0, .6));
+}
+.team-panel:not(.current) .tb-crest { filter: saturate(.75) brightness(.9); }
+
+/* Équipe active : un faisceau lumineux parcourt le contour du bloc en boucle. */
+@property --tb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.tb-beam { position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; z-index: 1; display: none; }
+.team-panel.current .tb-beam { display: block; }
+.tb-beam::before, .tb-beam::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3px;
+  background: conic-gradient(from var(--tb-a),
+    transparent 0deg 220deg,
+    color-mix(in srgb, var(--team) 50%, transparent) 280deg,
+    var(--team) 325deg, #fff4d6 350deg, #fff 357deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: tb-beam 3.2s linear infinite;
+}
+.tb-beam::after { filter: blur(7px); padding: 4px; } /* halo autour du faisceau */
+@keyframes tb-beam { to { --tb-a: 360deg; } }
+
+/* La jauge d'équipe devient l'en-tête du bloc, centrée sous l'emblème. */
+.team-block .team-gauge {
+  opacity: 1; background: none; border: 0; box-shadow: none; outline: 0; padding: 0 0 4px; text-align: center; justify-self: auto;
+  border-bottom: 1px solid rgba(196, 150, 84, .25);
+}
+.team-block .tg-name { justify-content: center; }
+.team-block .tg-row, .team-block.team-B .tg-row { justify-content: center; flex-direction: row; flex-wrap: wrap; }
+.team-panel.right .team-block .tg-row { flex-direction: row; }
+.team-block .pe-pips i { width: 8px; height: 11px; }
+.team-block .hero-card { flex: none; }
+.team-panel .combat-log { flex: none; }
+@media (prefers-reduced-motion: reduce) { .tb-beam::before, .tb-beam::after { animation: none; } }
+@media (max-width: 1000px) {
+  .team-panel { width: 96px; top: 64px; bottom: 100px; transform: none; }
+  .team-block { padding: 8px 4px; }
+  .team-block.has-emblem { margin-top: 22px; padding-top: 26px; }
+  .tb-crest { width: 48px; height: 48px; margin-left: -24px; top: -24px; }
+  .tb-crest::before { display: none; }
+  .tb-emblem { width: 34px; height: 34px; }
+  .team-block .pe-pips { display: none; }
+}
+
+/* Journal dans la colonne droite : il ne dépasse jamais de la colonne (ni sur la barre d'actions, ni hors de l'écran,
+   ni sur le plateau) ; ouvert, il prend la hauteur qui reste sous le bloc J2 et défile. La colonne s'arrête au-dessus
+   de la barre d'actions. */
+.team-panel { bottom: 124px; }
+.team-panel.right .combat-log { flex: 0 1 auto; min-height: 0; width: 100%; align-self: stretch; overflow: hidden; }
+.team-panel.right .combat-log .log-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }

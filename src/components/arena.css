@@ -1,8 +1,8 @@
 /* Arène : la carte occupe tout l'écran, l'interface flotte par-dessus. */
 .arena {
   position: relative; height: 100vh; overflow: hidden; user-select: none;
-  /* Décor peint (16:9) : le plateau est posé sur la zone de sol plat, au centre de l'image. */
-  background: #2a1d18 url('../assets/backgrounds/arena-volcan.webp') center 55% / cover no-repeat;
+  /* Décor peint de l'arène (16:9), ou le fond uni du thème tant qu'il manque : voir Arena.jsx. */
+  background: var(--arena-bg, #2a1d18);
 }
 .arena-board { position: absolute; inset: 0; }
 .iso-board { position: absolute; inset: 0; touch-action: none; }
@@ -144,12 +144,6 @@
 .modal-box h2 { font-size: 24px; font-weight: 900; color: var(--gold); margin: 0 0 12px; letter-spacing: .02em; }
 .modal-box p { margin: 0 0 12px; }
 .modal-actions { display: flex; gap: 8px; justify-content: center; }
-.init-dice { display: flex; justify-content: space-around; margin: 6px 0 14px; }
-.init-dice > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line); }
-.init-dice > div > span { font-weight: 800; color: var(--team); }
-.init-dice > div.win { border-color: var(--gold); box-shadow: 0 0 14px rgba(255, 213, 74, .3); }
-.init-dice b { font-size: 22px; }
-.init-dice .die { margin: 0 2px; width: 34px; height: 34px; font-size: 18px; }
 .cleanse-row { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
 .end-stats { display: flex; justify-content: center; gap: 14px; margin-bottom: 16px; }
 .end-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 16px; border: 1px solid var(--line); border-top: 3px solid var(--team); border-radius: 10px; font-size: 13px; }
@@ -183,3 +177,14 @@
 .vp-title { font-weight: 800; color: var(--gold); margin-right: 4px; }
 .btn.ghost { background: transparent; }
 .hud-bottom { flex-direction: column; align-items: center; }
+
+/* Plateau qui tourne (vue opposée) : il s'écrase et s'estompe, la vue change, puis il revient. */
+.arena-board .iso-board canvas { transition: transform .16s ease-in, opacity .16s ease-in, filter .16s; }
+.arena-board.turning .iso-board canvas { transform: scaleX(.05); opacity: .35; filter: blur(2px); }
+@media (prefers-reduced-motion: reduce) { .arena-board .iso-board canvas { transition: none; } .arena-board.turning .iso-board canvas { transform: none; } }
+
+/* Légende de l'aperçu des portées (contours colorés sur le plateau). */
+.hud-hint.range-legend { display: flex; align-items: center; gap: 12px; }
+.range-legend .rl-item { display: inline-flex; align-items: center; gap: 5px; }
+.range-legend .rl-item i { width: 14px; height: 9px; border: 2px solid var(--rl); border-radius: 2px; transform: skewX(-30deg); }
+.range-legend .rl-item b { color: var(--rl); }

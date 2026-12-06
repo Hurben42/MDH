@@ -7,10 +7,10 @@ export const roll = (sides, rng = Math.random) => Math.floor(rng() * sides) + 1;
 export const rollMany = (n, sides, rng = Math.random) =>
   Array.from({ length: Math.max(0, n) }, () => roll(sides, rng));
 
-/** Dé d'attaque : 1-3 loupé, 4-5 touche, 6 critique (non défendable). */
-export const readAttackDice = (dice) => ({
-  hits: dice.filter((v) => v === 4 || v === 5).length,
-  crits: dice.filter((v) => v === 6).length,
+/** Dé d'attaque : 1-3 loupé, 4-5 touche, 6 critique (non défendable). `critMin` : critique dès cette valeur (Exécution : 5). */
+export const readAttackDice = (dice, critMin = 6) => ({
+  hits: dice.filter((v) => v >= 4 && v < critMin).length,
+  crits: dice.filter((v) => v >= critMin).length,
 });
 
 /** Dé de défense : 1-3 loupé, 4-6 défendu (6 = défense critique). */
@@ -81,16 +81,17 @@ export function attackOdds({ att, def, armor, ignoreArmor = false, pv, once = 0,
   return { expected, expectedDamage, killChance: kill };
 }
 
+/** PV rendus par un soin critique (un 6 du lanceur). */
+export const HEAL_CRIT_PV = 2;
+
 /**
- * Soin : le lanceur lance `dice` dés, chaque dé >= `threshold` est un soin,
- * un 6 est un soin critique (validé d'office). Le receveur lance 1 dé par soin
- * non critique : 4+ le valide.
+ * Soin : le lanceur lance `dice` dés ; chaque dé >= `threshold` (5+) rend +1 PV, chaque 6 (critique) +2 PV.
+ * Le soigné ne lance rien : le jet du lanceur suffit.
  */
-export function resolveHeal({ dice, threshold, rng = Math.random }) {
+export function resolveHeal({ dice, threshold, critMin = 6, rng = Math.random }) {
   const casterDice = rollMany(dice, 6, rng);
-  const crits = casterDice.filter((v) => v === 6).length;
-  const successes = casterDice.filter((v) => v >= threshold && v !== 6).length;
-  const receiverDice = rollMany(successes, 6, rng);
-  const validated = receiverDice.filter((v) => v >= 4).length;
-  return { casterDice, receiverDice, crits, successes, validated, amount: crits + validated };
+  // `critMin` : Œil du chasseur fait un critique dès 5.
+  const crits = casterDice.filter((v) => v >= critMin).length;
+  const successes = casterDice.filter((v) => v >= threshold && v < critMin).length;
+  return { casterDice, crits, successes, amount: crits * HEAL_CRIT_PV + successes };
 }

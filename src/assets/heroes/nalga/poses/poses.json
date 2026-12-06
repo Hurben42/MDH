@@ -1,0 +1,148 @@
+{
+  "aata": {
+    "frames": {
+      "hurt": {
+        "ax": 156,
+        "ay": 288,
+        "manual": true
+      },
+      "idle": {
+        "ax": 122,
+        "ay": 304,
+        "manual": true
+      },
+      "ko": {
+        "ax": 156,
+        "ay": 105
+      },
+      "prep": {
+        "ax": 133,
+        "ay": 279,
+        "manual": true
+      },
+      "strike": {
+        "ax": 139,
+        "ay": 283,
+        "manual": true
+      }
+    },
+    "ref": 303,
+    "rest": "se",
+    "sheet": "nalga-poses.png"
+  },
+  "hunapo": {
+    "frames": {
+      "hurt": {
+        "ax": 128,
+        "ay": 252,
+        "manual": true
+      },
+      "idle": {
+        "ax": 138,
+        "ay": 255,
+        "manual": true
+      },
+      "ko": {
+        "ax": 147,
+        "ay": 91
+      },
+      "prep": {
+        "ax": 128,
+        "ay": 255,
+        "manual": true
+      },
+      "strike": {
+        "ax": 150,
+        "ay": 220,
+        "manual": true
+      }
+    },
+    "ref": 254,
+    "rest": "se",
+    "sheet": "nalga-poses.png"
+  },
+  "kraama": {
+    "frames": {
+      "hurt": {
+        "ax": 131,
+        "ay": 284
+      },
+      "idle": {
+        "ax": 122,
+        "ay": 282
+      },
+      "ko": {
+        "ax": 179,
+        "ay": 75
+      },
+      "prep": {
+        "ax": 112,
+        "ay": 282
+      },
+      "strike": {
+        "ax": 90,
+        "ay": 241
+      }
+    },
+    "ref": 281,
+    "sheet": "37.webp"
+  },
+  "marama": {
+    "frames": {
+      "hurt": {
+        "ax": 109,
+        "ay": 305,
+        "manual": true
+      },
+      "idle": {
+        "ax": 121,
+        "ay": 310,
+        "manual": true
+      },
+      "ko": {
+        "ax": 167,
+        "ay": 75
+      },
+      "prep": {
+        "ax": 101,
+        "ay": 265,
+        "manual": true
+      },
+      "strike": {
+        "ax": 144,
+        "ay": 271,
+        "manual": true
+      }
+    },
+    "ref": 309,
+    "rest": "se",
+    "scale": 1.06,
+    "sheet": "nalga-poses.png"
+  },
+  "vanatu": {
+    "frames": {
+      "hurt": {
+        "ax": 138,
+        "ay": 319
+      },
+      "idle": {
+        "ax": 203,
+        "ay": 317
+      },
+      "ko": {
+        "ax": 207,
+        "ay": 130
+      },
+      "prep": {
+        "ax": 138,
+        "ay": 363
+      },
+      "strike": {
+        "ax": 238,
+        "ay": 290
+      }
+    },
+    "ref": 316,
+    "sheet": "37.webp"
+  }
+}
