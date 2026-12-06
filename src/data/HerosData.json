@@ -750,7 +750,7 @@
       "role": "Archer",
       "stats": {
         "PV": 15,
-        "ARMURE": 3,
+        "ARMURE": 0,
         "DEF": 2,
         "MOUV": 7,
         "ATT": 5,
@@ -794,7 +794,7 @@
       "role": "Archer",
       "stats": {
         "PV": 10,
-        "ARMURE": 5,
+        "ARMURE": 0,
         "DEF": 2,
         "MOUV": 8,
         "ATT": 6,
@@ -838,7 +838,7 @@
       "role": "Guerrier",
       "stats": {
         "PV": 14,
-        "ARMURE": 1,
+        "ARMURE": 2,
         "DEF": 1,
         "MOUV": 5,
         "ATT": 7,
