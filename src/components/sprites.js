@@ -447,11 +447,14 @@ export function dirFrom(dx, dy) {
   return dy > 0 ? 'sw' : 'ne';
 }
 
-/** Un héros immobile regarde l'ennemi vivant le plus proche. */
+/**
+ * Un héros immobile regarde l'ennemi vivant le plus proche. Un ennemi invisible (Camouflage, Tapi dans l'ombre)
+ * passe inaperçu : personne ne se tourne vers lui, même s'il vient se placer tout près.
+ */
 export function idleDir(hero, heroes) {
   let best = null, bd = Infinity;
   for (const o of heroes) {
-    if (!o.alive || !o.placed || o.team === hero.team) continue;
+    if (!o.alive || !o.placed || o.team === hero.team || o.invisible) continue;
     const d = Math.abs(o.x - hero.x) + Math.abs(o.y - hero.y);
     if (d < bd) { bd = d; best = o; }
   }

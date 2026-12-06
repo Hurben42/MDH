@@ -7,7 +7,7 @@ import { CombatLog, JournalModal } from './Journal';
 import { DicePanel } from './DicePanel';
 import { chanceVerdictMs, diceRevealMs } from '../ui/dice';
 import { FX, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
-import { FX_DELAY_MS, FX_MAX_CELLS, SPRIT_HOLD_MS, SPRIT_STEP_MS, skillFx } from '../ui/skillFx';
+import { FX_DELAY_MS, FX_MAX_CELLS, SPRIT_HOLD_MS, SPRIT_STEP_MS, BUFF_SFX, COND_SFX, MAGIC_SFX, MELEE_SFX, PASSIVE_ATTACK_SFX, factionSfx, hurtSfx, koSfx, RANGED_SFX, TEXT_SFX, auraSfx, fxSfx, skillFx, skillSfx } from '../ui/skillFx';
 import { heldView } from '../ui/heldView';
 import { rangesFrom } from '../ui/rangePreview';
 import { arenaTheme } from '../ui/arenaThemes';
@@ -25,12 +25,15 @@ import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, meleeTargets, rangedTargets, healTargets, placementCells, activatable, teamHeroes,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells,
-  moveTargetCells, castsMagic,
+  moveTargetCells, castsMagic, teleports,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
 import './rpg.css';
 import GameIcon from './GameIcon';
+import MusicControl from './MusicControl';
+import { playMusic } from '../ui/music';
+import { preloadSfx, scheduleSfx } from '../ui/sfx';
 
 const TURN_SECONDS = 60;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
@@ -88,18 +91,21 @@ function buildSlots(game, hero, options, mode) {
       id: 'run', icon: '🏃', name: 'Course', cost: '1 PE',
       desc: 'Déplacement de **MOUV + 1D6** cases. Ensuite, **plus d\'attaque ni de tir**, plus aucune action coûtant des PE ni passive ce tour.',
       enabled: options.run,
+      // Pas spectral : Alfred se téléporte seulement (même engagé) : ni course ni désengagement.
+      hidden: teleports(hero),
     },
     {
       id: 'disengage', icon: '↩️', name: 'Désengagement', cost: '1 PE',
       desc: 'Sortir d\'un combat au CàC pour pouvoir marcher ensuite.',
       enabled: options.disengage,
+      hidden: teleports(hero),
     },
-  ];
+  ].filter((s) => !s.hidden);
   slots.forEach((s) => { s.category = ACTION_CATEGORY[s.magic ? 'magic' : s.id]; s.iconUrl = actionIconUrl(s.magic ? 'magic' : s.id); });
   if (hero.heal) {
     slots.push({
       id: 'heal', icon: '🌿', name: 'Soin', cost: 'Gratuit', dice: hero.heal.dice,
-      desc: `${hero.heal.dice} dés, ${hero.heal.threshold}+ pour soigner **+1 PV** (le soigné confirme sur 4+) ; un **6** rend **+2 PV** d'office. Une fois par tour **pour toute l'équipe**.`,
+      desc: `${hero.heal.dice} dés : chaque **${hero.heal.threshold}+** rend **+1 PV**, chaque **6** rend **+2 PV**. Une fois par tour **pour toute l'équipe**.`,
       enabled: options.heal, selected: mode?.kind === 'heal', category: 'support', iconUrl: actionIconUrl('heal'),
     });
   }
@@ -153,9 +159,23 @@ function modeFromSlot(slot) {
   return null;
 }
 
+/**
+ * Son par défaut d'une zone lancée par une compétence offensive (dégâts ou conditions sur des ennemis) qui n'a pas
+ * de son propre : impact de sort. Pas pour les zones d'explosion de Sprit ni les pièges (ils ont les leurs).
+ */
+function offensiveAreaSfx(caster, ev) {
+  if (!caster || ev.triggeredBy) return undefined;
+  const i = caster.competences.findIndex((c) => c.nom === ev.name);
+  const def = i >= 0 ? skillDef(caster, i) : null;
+  if (!def?.area || def.area.affects === 'allies' || def.trap) return undefined;
+  return def.effects?.some((e) => e.dmg || e.cond || e.strike) ? 'sort-impact' : undefined;
+}
+
 /** Transforme les évènements du moteur en animations et textes flottants. */
 function visualsFrom(next, t0) {
   const floaters = [], anims = [], flashes = [], heroFx = [];
+  // Effets sonores, calés sur ce qu'ils accompagnent : { name, at } (src/ui/sfx.js).
+  const sounds = [];
   // Jauges retenues : les PV, l'armure et l'XP ne bougent à l'écran qu'au moment où le coup porte (`until`).
   const holds = [], xpGain = {};
   const perHero = {}, awakenShown = new Set();
@@ -169,12 +189,14 @@ function visualsFrom(next, t0) {
     const h = getHero(next, heroId);
     if (!h) return;
     const n = (perHero[heroId] = (perHero[heroId] ?? 0) + 1) - 1;
-    floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start: t0 + delay + chanceWait + spritWait + n * 230 });
+    const start = t0 + delay + chanceWait + spritWait + n * 230;
+    floaters.push({ id: `${t0}-${floaters.length}`, x: h.x, y: h.y, text, color, big, start });
+    return start;
   };
   // Animations des héros : le coup porte (`impactAt`) quand les dés sont posés, et après un éventuel bond.
   let impactAt = t0 + delay, attacks = 0, lastAttack = null;
   const moveEnds = {};
-  let soloFx = null;
+  let soloFx = null, soloSound = null, orbPurchase = false, buffSound = null, skillHero = null;
   const pose = (heroId, kind, start, dir = { dx: 0, dy: 0 }) => heroFx.push({ heroId, kind, start, ...dir });
   const awayFromAttacker = (heroId) => (lastAttack?.targetId === heroId ? lastAttack.dir : undefined);
   for (const ev of next.events) {
@@ -184,6 +206,10 @@ function visualsFrom(next, t0) {
         const anim = { heroId: ev.heroId, path: ev.path, kind: ev.kind, start: attacks ? impactAt + 120 : t0 };
         anims.push(anim);
         moveEnds[ev.heroId] = anim.start + moveDuration(anim);
+        // Téléportation (Pas spectral d'Alfred, Téléportation majeure) : son de magie noire au départ.
+        if (ev.kind === 'teleport') sounds.push({ name: 'teleport', at: anim.start });
+        // Bond (Bond dévastateur, charges) : son d'élan au saut, avant le coup.
+        if (ev.kind === 'leap') sounds.push({ name: 'bond', at: anim.start });
         break;
       }
       case 'attack': {
@@ -197,6 +223,16 @@ function visualsFrom(next, t0) {
         lastAttack = { targetId: t.id, dir };
         pose(a.id, kind, attackStart(kind, impactAt), dir);
         if (!ev.hit) pose(t.id, 'block', impactAt, dir);
+        // Tir (pas un sort) : l'arc par défaut, l'arme de sa faction sinon (fusil des Nains), au moment du tir.
+        if (ev.kind === 'ranged' && !ev.magic) sounds.push(shotSound(a, impactAt));
+        // Corps à corps : la lame siffle ; le son culmine ~0,25 s après son début, on le cale sur l'impact.
+        // Attaque d'un passif à son propre son (le faucon de Kujom) : il fond sur la cible juste avant l'impact.
+        if (ev.passive && PASSIVE_ATTACK_SFX[a.nom]) sounds.push({ name: PASSIVE_ATTACK_SFX[a.nom], at: Math.max(t0, impactAt - SWOOP_LEAD_MS) });
+        // Assassin au couteau (Marama) : coup sec à l'impact.
+        else if (ev.kind === 'melee' && MELEE_SFX[a.nom]) sounds.push({ name: MELEE_SFX[a.nom], at: Math.max(t0, impactAt - KNIFE_LEAD_MS) });
+        else if (ev.kind === 'melee') sounds.push({ name: 'epee', at: Math.max(t0, impactAt - SWORD_PEAK_MS) });
+        // Attaque magique : son d'incantation quand le lanceur commence son geste.
+        if (ev.magic) sounds.push({ name: MAGIC_SFX[a.faction] ?? factionSfx('sort', a), at: attackStart(kind, impactAt) });
         break;
       }
       case 'dodge': {
@@ -207,6 +243,10 @@ function visualsFrom(next, t0) {
         // Une fois le dé d'esquive posé (`delay`), l'attaque part et le héros fait un pas de côté.
         const at = t0 + delay + FX[kind].impact + 120;
         pose(a.id, kind, attackStart(kind, at), dir);
+        if (ev.kind === 'ranged' && !castsMagic(a)) sounds.push(shotSound(a, at));
+        if (ev.kind === 'ranged' && castsMagic(a)) sounds.push({ name: MAGIC_SFX[a.faction] ?? factionSfx('sort', a), at: attackStart(kind, at) });
+        if (ev.kind !== 'ranged' && MELEE_SFX[a.nom]) sounds.push({ name: MELEE_SFX[a.nom], at: Math.max(t0, at - KNIFE_LEAD_MS) });
+        else if (ev.kind !== 'ranged') sounds.push({ name: 'epee', at: Math.max(t0, at - SWORD_PEAK_MS) });
         // Pas de côté, perpendiculaire à l'attaque, juste avant qu'elle n'arrive.
         pose(t.id, 'dodge', at - 110, { dx: -dir.dy, dy: dir.dx });
         break;
@@ -215,19 +255,57 @@ function visualsFrom(next, t0) {
         if (ev.arm) float(ev.heroId, `−${ev.arm} 🛡`, '#93c5fd');
         if (ev.pv) float(ev.heroId, `−${ev.pv}`, '#ff5a5a', true);
         pose(ev.heroId, 'hit', impactAt, awayFromAttacker(ev.heroId));
+        // PV perdus : le héros encaisse (grognement), sauf s'il tombe (son cri de K.O. suit).
+        if (ev.pv) {
+          const h = getHero(next, ev.heroId);
+          const name = h?.alive && hurtSfx(h);
+          if (name) sounds.push({ name, at: impactAt });
+        }
         if (impactAt > t0) holds.push({ heroId: ev.heroId, pv: ev.lost?.pv ?? ev.pv, arm: ev.lost?.arm ?? ev.arm, until: impactAt });
         break;
       // XP gagnée : annoncée sur le héros une fois les dégâts imputés (un seul « +N » par héros et par action).
       case 'xp': xpGain[ev.heroId] = (xpGain[ev.heroId] ?? 0) + ev.amount; break;
-      case 'heal': float(ev.heroId, `+${ev.amount}`, '#4ade80', true); pose(ev.heroId, 'heal', t0 + delay + spritWait); break;
-      case 'cond': float(ev.heroId, ev.nom, '#d8b4fe'); break;
+      case 'heal': {
+        // Tout soin (Soin, compétences, Sprit d'air, passifs) : son de soin quand le « +PV » apparaît.
+        const at = float(ev.heroId, `+${ev.amount}`, '#4ade80', true);
+        if (at != null) sounds.push({ name: 'soin', at });
+        pose(ev.heroId, 'heal', t0 + delay + spritWait);
+        break;
+      }
+      case 'cond': {
+        const at = float(ev.heroId, ev.nom, '#d8b4fe');
+        if (at != null && COND_SFX[ev.nom]) sounds.push({ name: COND_SFX[ev.nom], at });
+        break;
+      }
       case 'crit': float(ev.heroId, 'Critique !', '#ffd54a', true); break;
       case 'ko':
         float(ev.heroId, 'K.O.', '#ffffff', true);
         pose(ev.heroId, 'ko', impactAt + 140, awayFromAttacker(ev.heroId));
+        // Cri du héros qui tombe, quand il s'effondre.
+        sounds.push({ name: koSfx(getHero(next, ev.heroId)?.nom), at: impactAt + 140 });
         if (impactAt > t0) holds.push({ heroId: ev.heroId, alive: true, until: impactAt + 140 });
         break;
-      case 'text': float(ev.heroId, ev.text, '#e5e7eb'); break;
+      case 'text': {
+        const at = float(ev.heroId, ev.text, '#e5e7eb');
+        // Disparition (Camouflage) : son seul, sans celui des bonus qui l'accompagnent.
+        if (at != null && TEXT_SFX[ev.text]) { sounds.push({ name: TEXT_SFX[ev.text], at }); buffSound = false; }
+        break;
+      }
+      // Achat avec les orbes d'équipe : un son d'achat, pas ceux des bonus qu'il donne.
+      case 'orbs': orbPurchase = true; sounds.push({ name: 'achat-orbes', at: t0 }); break;
+      // Bonus reçu (compétence, attaque préparée) : un son d'amélioration avec l'effet, celui de la défense
+      // l'emportant si l'action en donne aussi (Vélocité : +1 DEF et +1 ATT → bouclier seul).
+      case 'buff':
+        if (!orbPurchase && buffSound !== false && (!buffSound || BUFF_SFX[ev.stat])) {
+          buffSound = { name: BUFF_SFX[ev.stat] ?? factionSfx('amelioration', getHero(next, ev.heroId)), at: t0 + FX_DELAY_MS + delay + spritWait };
+        }
+        break;
+      // Orbe perdue (Fardeau maudit) : un médaillon « −1 » rouge à l'icône d'orbe, une fois le coup porté.
+      case 'orbLoss': {
+        const h = getHero(next, ev.heroId);
+        if (h) floaters.push({ id: `${t0}-orb-${ev.heroId}`, x: h.x, y: h.y, text: `−${ev.amount}`, color: '#ff4d4d', orb: true, start: impactAt + ORB_AFTER_HIT_MS });
+        break;
+      }
       case 'chance': chanceWait = Math.max(chanceWait, chanceVerdictMs(next.lastEvent, ev.index) - delay); break;
       case 'skill': {
         float(ev.heroId, ev.name, '#ffd54a'); pose(ev.heroId, 'cast', t0);
@@ -235,6 +313,12 @@ function visualsFrom(next, t0) {
         // sauf si une zone suit.
         const fx = skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx);
         if (fx) soloFx = { fx, heroId: ev.heroId, targetId: ev.targetId ?? ev.heroId };
+        const own = skillSfx(getHero(next, ev.heroId)?.nom, ev.name);
+        // Une compétence qui a son propre son (Œil du faucon) le joue seul, sans celui de ses bonus.
+        if (own) buffSound = false;
+        const sfx = own ?? fxSfx(fx, getHero(next, ev.heroId));
+        soloSound = sfx ? { name: sfx, heroId: ev.heroId, aura: !own && fx === 'aura' } : null;
+        skillHero = getHero(next, ev.heroId);
         break;
       }
       // Compétence éveillée : la fenêtre de succès prend le relais (voir dispatch) ; le texte flottant annonce le point gagné.
@@ -246,22 +330,32 @@ function visualsFrom(next, t0) {
         // Chaque Sprit se pose à son tour sur sa case, puis tous explosent l'un après l'autre (zones qui suivent).
         const first = t0 + 220;
         explodeAt = first + (ev.sprits.length - 1) * SPRIT_STEP_MS + SPRIT_HOLD_MS;
-        ev.sprits.forEach((sp, i) => flashes.push({
-          cells: [{ x: sp.x, y: sp.y }], start: first + i * SPRIT_STEP_MS, until: explodeAt + i * SPRIT_EXPLODE_GAP_MS, quiet: true, sprit: sp.kind,
-        }));
+        ev.sprits.forEach((sp, i) => {
+          flashes.push({
+            cells: [{ x: sp.x, y: sp.y }], start: first + i * SPRIT_STEP_MS, until: explodeAt + i * SPRIT_EXPLODE_GAP_MS, quiet: true, sprit: sp.kind,
+          });
+          // Son de pose : un par Sprit, quand il apparaît sur sa case.
+          sounds.push({ name: 'sprit', at: first + i * SPRIT_STEP_MS });
+        });
         spritWait = explodeAt - t0;
         impactAt = Math.max(impactAt, explodeAt);
         break;
       }
       case 'area': {
-        soloFx = null;
+        soloFx = null; soloSound = null;
         // Explosion d'un Sprit : à son tour, une fois tous les Sprits posés ; un Sprit d'air soigne (vert d'eau).
         const at = explodeAt ? explodeAt + explosions++ * SPRIT_EXPLODE_GAP_MS : t0;
         // L'effet au sol attend que le lanceur ait atterri (bond) ; un piège qui se referme n'a pas de geste à attendre.
+        // Piège déclenché : il se referme quand l'ennemi a fini son déplacement, pas quand il part.
+        const fxStart = explodeAt ? at : Math.max(t0 + FX_DELAY_MS, moveEnds[ev.triggeredBy ?? ev.heroId] ?? 0);
+        const sfx = skillSfx(getHero(next, ev.heroId)?.nom, ev.name)
+          ?? fxSfx(skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx), getHero(next, ev.heroId))
+          ?? offensiveAreaSfx(getHero(next, ev.heroId), ev);
+        if (sfx) sounds.push({ name: sfx, at: fxStart });
         flashes.push({
           cells: ev.cells, start: at, fx: skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx),
           fxCells: ev.cells.length > FX_MAX_CELLS && getHero(next, ev.heroId) ? [{ x: getHero(next, ev.heroId).x, y: getHero(next, ev.heroId).y }] : undefined,
-          fxStart: explodeAt ? at : Math.max(t0 + FX_DELAY_MS, moveEnds[ev.heroId] ?? 0),
+          fxStart,
           tone: ev.name === "Sprit d'air" ? '94, 234, 212' : undefined,
         });
         break;
@@ -269,6 +363,18 @@ function visualsFrom(next, t0) {
       default:
     }
   }
+  // Un seul son par compétence : celui de l'effet (séisme, aura…) plutôt que l'amélioration, mais le bouclier
+  // (bonus de DEF) plutôt que l'aura dorée.
+  if (buffSound && soloSound) {
+    if (buffSound.name === BUFF_SFX.DEF && soloSound.aura) soloSound = null;
+    else buffSound = null;
+  }
+  // Compétence qui ne fait aucun son (ni effet, ni coup, ni bonus) : l'aura de sa faction.
+  if (skillHero && !sounds.length && !buffSound && !soloSound && auraSfx(skillHero)) {
+    soloSound = { name: auraSfx(skillHero), heroId: skillHero.id };
+  }
+  if (buffSound) sounds.push(buffSound);
+  if (soloSound) sounds.push({ name: soloSound.name, at: Math.max(t0 + FX_DELAY_MS + delay, moveEnds[soloSound.heroId] ?? 0) });
   const solo = soloFx && getHero(next, soloFx.targetId);
   if (solo) {
     flashes.push({
@@ -282,8 +388,10 @@ function visualsFrom(next, t0) {
     const start = Math.max(impactAt, t0 + delay) + XP_AFTER_HIT_MS;
     floaters.push({ id: `${t0}-xp-${heroId}`, x: h.x, y: h.y, text: `+${amount}`, color: '#ffd54a', xp: true, start });
     holds.push({ heroId, xp: amount, until: start });
+    // Gain d'XP : son quand le médaillon surgit (une seule fois si plusieurs héros en gagnent ensemble).
+    sounds.push({ name: 'xp', at: start });
   }
-  return { floaters, anims, flashes, heroFx, holds };
+  return { floaters, anims, flashes, heroFx, holds, sounds };
 }
 
 /** L'arène de la partie : tirée au sort, ou imposée pour un essai par l'adresse (« ?arene=devian »). */
@@ -300,6 +408,22 @@ const DICE_TOP_BAND = 270;
 const AWAKEN_SHOW_MS = 280, AWAKEN_AFTER_HIT_MS = 1100;
 /** Écart entre les explosions de deux Sprits (ms). */
 const SPRIT_EXPLODE_GAP_MS = 160;
+/** Délai entre le coup qui déclenche Fardeau maudit et l'annonce de l'orbe perdue. */
+const ORB_AFTER_HIT_MS = 380;
+/** Son d'épée : délai entre le début du fichier et son pic (le coup). */
+const SWORD_PEAK_MS = 250;
+/** Le faucon (Bec et ongle) : son lancé un peu avant l'impact, le temps qu'il fonde sur sa cible (ms). */
+const SWOOP_LEAD_MS = 500;
+/** Le couteau de l'assassin frappe presque dès le début du son (ms). */
+const KNIFE_LEAD_MS = 60;
+/** La corde de l'arc claque ~0,25 s après le début du son : on l'avance d'autant pour la caler sur le tir (ms). */
+const BOW_LEAD_MS = 250;
+/** Son d'un tir : l'arme de la faction (fusil des Nains), sinon l'arc. */
+const shotSound = (shooter, at) => (RANGED_SFX[shooter.faction]
+  ? { name: RANGED_SFX[shooter.faction], at }
+  : { name: factionSfx('arc', shooter), at: Math.max(0, at - BOW_LEAD_MS) });
+/** Phases avant la bataille (initiative, placement) : colonnes d'équipe et journal cachés. */
+const PREPARATION_PHASES = ['INITIATIVE', 'CHOOSE_FIRST', 'PLACEMENT'];
 /** Délai entre l'imputation des dégâts et l'annonce de l'XP gagnée sur le héros. */
 const XP_AFTER_HIT_MS = 650;
 
@@ -360,13 +484,17 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   const awakenTimers = useRef([]);
   useEffect(() => () => awakenTimers.current.forEach(clearTimeout), []);
+  // Musique de l'arène : elle change en fondu si le gagnant de l'initiative change d'arène.
+  const arenaId = game.map.id;
+  useEffect(() => { playMusic(arenaId); }, [arenaId]);
+  useEffect(() => { preloadSfx(); }, []);
 
   /** Applique une ou plusieurs actions ; affiche les refus de règle. */
   const dispatch = useCallback((...actions) => {
     try {
       let next = game;
       const t0 = performance.now();
-      const all = { floaters: [], anims: [], flashes: [], heroFx: [], holds: [] };
+      const all = { floaters: [], anims: [], flashes: [], heroFx: [], holds: [], sounds: [] };
       const unlocked = [];
       let wait = AWAKEN_SHOW_MS;
       for (const a of actions) {
@@ -379,8 +507,9 @@ export default function Arena({ teamA, teamB, onExit }) {
           if (next.events.some((e) => e.type === 'attack')) wait = Math.max(wait, diceRevealMs(next.lastEvent) + AWAKEN_AFTER_HIT_MS);
         }
         all.floaters.push(...v.floaters); all.anims.push(...v.anims); all.flashes.push(...v.flashes);
-        all.heroFx.push(...v.heroFx); all.holds.push(...v.holds);
+        all.heroFx.push(...v.heroFx); all.holds.push(...v.holds); all.sounds.push(...v.sounds);
       }
+      scheduleSfx(all.sounds);
       setHolds((hs) => [...hs.filter((x) => x.until > t0), ...all.holds]);
       setFx((f) => ({
         floaters: [...f.floaters.filter((x) => t0 - x.start < 3000), ...all.floaters],
@@ -726,6 +855,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         title="Tourner le plateau : vue depuis le coin opposé (touche R)">⟲ {boardTurn ? 'Vue opposée' : 'Tourner'}</button>
       <button type="button" className="tool" onClick={() => setZoom(1)} title="Molette : zoom · glisser : déplacer la vue">
         <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
+      <MusicControl />
       <button type="button" className="tool" onClick={() => { if (window.confirm('Abandonner la partie ?')) onExit(); }}>✕ Quitter</button>
     </div>
   );
@@ -758,11 +888,14 @@ export default function Arena({ teamA, teamB, onExit }) {
         {hudTools}
       </div>
 
-      <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('A')} />
-      <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('B')}>
-        {/* Le journal partage la colonne de droite : sous les cartes, il prend la place qui reste. */}
-        <CombatLog game={game} open={logOpen} onToggle={() => setLogOpen((o) => !o)} onExpand={() => setJournalOpen(true)} />
-      </TeamPanel>
+      {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}
+      {!PREPARATION_PHASES.includes(game.phase) && <>
+        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('A')} />
+        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('B')}>
+          {/* Le journal partage la colonne de droite : sous les cartes, il prend la place qui reste. */}
+          <CombatLog game={game} open={logOpen} onToggle={() => setLogOpen((o) => !o)} onExpand={() => setJournalOpen(true)} />
+        </TeamPanel>
+      </>}
       <AttackPreview preview={preview} target={hovered} />
 
       <DicePanel game={game} dock={diceDock(game, boardView)} />

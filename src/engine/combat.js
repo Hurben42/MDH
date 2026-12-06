@@ -104,12 +104,12 @@ export function strike(s, h, t, opts, rng) {
   const modifiers = [];
   const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
 
-  // Insaisissable : 1D6, sur 4+ l'attaque est annulée. Le jet est montré à l'écran (dé animé et compétence),
+  // Insaisissable : 1D6, sur 5+ l'attaque est annulée. Le jet est montré à l'écran (dé animé et compétence),
   // réussi (évènement « dodge ») comme raté (`dodge` joint au jet d'attaque qui suit).
   let dodge = null;
   if (hasPassive(t, 'insaisissable') && triggerPassive(t, 'insaisissable')) {
     const d = roll(6, rng);
-    dodge = { heroId: t.id, die: d, skill: passiveIndex(t, 'insaisissable'), success: d >= 4 };
+    dodge = { heroId: t.id, die: d, skill: passiveIndex(t, 'insaisissable'), success: d >= 5 };
     if (dodge.success) {
       log(s, `${t.nom} est insaisissable (${d}) : l'attaque de ${h.nom} est annulée.`, 'attack', { heroId: t.id, targetId: h.id, action: 'dodge', die: d });
       emit(s, { type: 'dodge', heroId: t.id, byId: h.id, kind });
@@ -178,7 +178,7 @@ export function strike(s, h, t, opts, rng) {
     ...(veil ? { chances: [veil] } : {}),
   };
   // Pour l'animation du plateau : qui frappe qui, et si le coup porte.
-  emit(s, { type: 'attack', kind, heroId: h.id, targetId: t.id, hit: dmg > 0 });
+  emit(s, { type: 'attack', kind, magic, passive, heroId: h.id, targetId: t.id, hit: dmg > 0 });
   if (crits > 0) emit(s, { type: 'crit', heroId: t.id });
   if (dmg === 0) emit(s, { type: 'text', heroId: t.id, text: 'Paré' });
 
@@ -253,7 +253,7 @@ function afterStrike(s, h, t, kind, r) {
   if (kind === 'melee' && r.crits > 0 && t.team !== h.team && hasPassive(t, 'fardeauMaudit')
     && (s.orbs?.[t.team] ?? 0) > 0 && triggerPassive(t, 'fardeauMaudit')) {
     s.orbs[t.team] -= 1;
-    emit(s, { type: 'text', heroId: t.id, text: '-1 orbe' });
+    emit(s, { type: 'orbLoss', heroId: t.id, team: t.team, amount: 1 });
     log(s, `${t.nom} : Fardeau maudit, son équipe perd 1 orbe.`, 'condition');
   }
   // Regain victorieux : +1 PV sur un critique.

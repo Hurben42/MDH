@@ -97,10 +97,8 @@ function EntryDice({ game, entry }) {
     const h = d.heal;
     return (
       <div className="roll-detail">
-        <div className="dr-row"><span className="dr-label">Lanceur<small>{h.threshold}+ pour soigner</small></span><div className="dr-dice">
+        <div className="dr-row"><span className="dr-label">Lanceur<small>{h.threshold}+ : +1 PV, 6 : +2 PV</small></span><div className="dr-dice">
           {h.casterDice.map((v, i) => <DieNumber key={i} v={v} cls={v === 6 ? 'f-crit' : v >= h.threshold ? 'f-def' : 'f-miss'} />)}</div></div>
-        <div className="dr-row"><span className="dr-label">Receveur<small>4+ valide</small></span><div className="dr-dice">
-          {h.receiverDice.length ? h.receiverDice.map((v, i) => <DieNumber key={i} v={v} cls={v >= 4 ? 'f-def' : 'f-miss'} />) : <em className="dr-none">—</em>}</div></div>
         <div className="dr-result on"><b className="dr-big heal">+{h.healed}<small>PV</small></b></div>
       </div>
     );
@@ -110,7 +108,7 @@ function EntryDice({ game, entry }) {
     return (
       <div className="roll-detail inline">
         <DieNumber v={d.die} cls={d.action === 'dodge' ? (d.die >= 4 ? 'f-def' : 'f-miss') : 'f-hit'} />
-        <em>{d.action === 'run' ? `MOUV + ${d.die}` : d.action === 'dodge' ? `${who?.nom ?? ''} : 4+ pour esquiver` : ''}</em>
+        <em>{d.action === 'run' ? `MOUV + ${d.die}` : d.action === 'dodge' ? `${who?.nom ?? ''} : 5+ pour esquiver` : ''}</em>
       </div>
     );
   }

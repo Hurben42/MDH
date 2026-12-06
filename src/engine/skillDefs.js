@@ -133,7 +133,7 @@ export const SKILL_DEFS = {
   'Kaliana|Totem ancestral': { passive: 'totemAncestral', note: 'Après une attaque au CàC subie : se désengage et recule automatiquement (≤ 4). 1 fois par tour.' },
   'Kaliana|Afflux de mana': { passive: 'affluxMana', note: '+2 DMG à chaque ennemi touché par ses sorts de dégâts.' },
 
-  'Bawal|insaisissable': { passive: 'insaisissable', note: '1D6 à chaque attaque subie (1 fois par tour) : sur 4+, l\'attaque est annulée.' },
+  'Bawal|insaisissable': { passive: 'insaisissable', note: '1D6 à chaque attaque subie (1 fois par tour) : sur 5+, l\'attaque est annulée.' },
   'Bawal|Chef de meute': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'enemies' }, effects: [{ push: 2 }], note: 'Rayon non précisé : ennemis à 3 cases ou moins.' },
   'Bawal|Charge électrique': { target: 'self', self: [M('DMG_ONCE', 1)] },
   'Bawal|Court-jus': {
@@ -266,7 +266,7 @@ export const SKILL_DEFS = {
   'Herni|Croc de chaîne': { target: 'enemy', range: 4, effects: [{ pull: true }, { engage: true }], note: 'Tire la cible au contact (ligne de vue, 4 cases) ; ils sont engagés.' },
   'Herni|Ventre spectral': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
-    effects: [{ pullBy: 1 }, MOUV(-2)], note: 'Ennemis à 2 cases (distance de déplacement) : attirés d\'1 case vers Herni, -2 MOUV.',
+    effects: [{ pullBy: 1 }, MOUV(-4)], note: 'Ennemis à 2 cases (distance de déplacement) : attirés d\'1 case vers Herni, -4 MOUV.',
   },
   'Herni|Hachoir': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critBonus: 1 } }] },
   'Herni|Festin d\'âmes': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true, healOnKill: 4 } }] },

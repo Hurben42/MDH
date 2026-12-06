@@ -27,7 +27,7 @@ const COLUMNS = [
   ['xp', <StatIcon stat="xp" size={18} />, 'Expérience gagnée'],
 ];
 
-function Emblem({ faction, size = 34 }) {
+export function Emblem({ faction, size = 34 }) {
   const url = factionEmblemUrl(faction);
   return url ? <img className="rm-emblem" src={url} alt="" style={{ width: size, height: size }} /> : null;
 }
@@ -48,8 +48,8 @@ function TeamRecap({ team, faction, totals }) {
   );
 }
 
-/** Héros du tour : portrait en pied qui dépasse du cadre, sur le décor de sa faction, et ses chiffres du tour. */
-function BestHero({ hero, stats }) {
+/** Héros du tour (ou de la partie) : portrait en pied qui dépasse du cadre, sur le décor de sa faction, et ses chiffres. */
+export function BestHero({ hero, stats, ribbon = '★ Héros du tour ★', children }) {
   const bg = factionBgUrl(hero);
   const url = heroImageUrl(hero);
   const chips = [
@@ -62,7 +62,7 @@ function BestHero({ hero, stats }) {
     <div className={`rm-mvp team-${hero.team} ${bg ? 'has-bg' : ''}`} style={bg ? { '--faction-bg': `url("${bg}")` } : undefined}>
       {url && <img className="rm-mvp-art" src={url} alt="" draggable={false} />}
       <div className="rm-mvp-body">
-        <span className="rm-mvp-ribbon">★ Héros du tour ★</span>
+        <span className="rm-mvp-ribbon">{ribbon}</span>
         <b className="rm-mvp-name">{hero.nom}</b>
         <small>{hero.role} · {FACTIONS_INFO[hero.faction]?.nom ?? hero.faction} · {TEAM_LABEL[hero.team]}</small>
         <div className="rm-mvp-stats">
@@ -76,6 +76,7 @@ function BestHero({ hero, stats }) {
             </span>
           ))}
         </div>
+        {children}
       </div>
     </div>
   );
@@ -108,6 +109,44 @@ function AwakenList({ game, onOpenHero }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Tableau des statistiques par héros, équipe par équipe (totaux en tête). `summary` : roundSummary(). */
+export function StatsTable({ game, summary: shown }) {
+  const factionOf = (team) => game.heroes.find((h) => h.team === team)?.faction;
+  return (
+    <table className="rm-table">
+      <thead>
+        <tr>
+          <th />
+          {COLUMNS.map(([k, icon, title]) => <th key={k} title={title}>{icon}</th>)}
+        </tr>
+      </thead>
+      {['A', 'B'].map((team) => (
+        <tbody key={team} className={`team-${team}`}>
+          <tr className="rm-total">
+            <th scope="row"><Emblem faction={factionOf(team)} size={22} />{FACTIONS_INFO[factionOf(team)]?.nom ?? factionOf(team)}</th>
+            {COLUMNS.map(([k]) => <td key={k}>{shown.teams[team][k]}</td>)}
+          </tr>
+          {shown.heroes.filter(({ hero }) => hero.team === team).map(({ hero, stats }) => (
+            <tr key={hero.id} className={hero.alive ? '' : 'ko'}>
+              <th scope="row">
+                {heroImageUrl(hero) && <img className="rm-face" src={heroImageUrl(hero)} alt="" />}
+                {hero.isCaptain && <span className="rm-star"><GameIcon name="ui/capitaine" size={14} fallback="★" /></span>}{hero.nom}
+                {!hero.alive && <span className="rm-ko">K.O.</span>}
+              </th>
+              {COLUMNS.map(([k]) => (
+                <td key={k} className={stats[k] ? '' : 'zero'}
+                  title={k === 'dealt' && stats.armor ? `+ ${stats.armor} armure détruite` : undefined}>
+                  {stats[k]}{k === 'dealt' && stats.armor > 0 && <small> +{stats.armor}🛡</small>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
   );
 }
 
@@ -168,37 +207,7 @@ export default function RoundModal({ game, tdj, onClose, onOpenHero }) {
               <button type="button" role="tab" aria-selected={scope === 'game'} className={scope === 'game' ? 'on' : ''}
                 onClick={() => setScope('game')}>Toute la partie</button>
             </div>
-            <table className="rm-table">
-              <thead>
-                <tr>
-                  <th />
-                  {COLUMNS.map(([k, icon, title]) => <th key={k} title={title}>{icon}</th>)}
-                </tr>
-              </thead>
-              {['A', 'B'].map((team) => (
-                <tbody key={team} className={`team-${team}`}>
-                  <tr className="rm-total">
-                    <th scope="row"><Emblem faction={factionOf(team)} size={22} />{FACTIONS_INFO[factionOf(team)]?.nom ?? factionOf(team)}</th>
-                    {COLUMNS.map(([k]) => <td key={k}>{shown.teams[team][k]}</td>)}
-                  </tr>
-                  {shown.heroes.filter(({ hero }) => hero.team === team).map(({ hero, stats }) => (
-                    <tr key={hero.id} className={hero.alive ? '' : 'ko'}>
-                      <th scope="row">
-                        {heroImageUrl(hero) && <img className="rm-face" src={heroImageUrl(hero)} alt="" />}
-                        {hero.isCaptain && <span className="rm-star"><GameIcon name="ui/capitaine" size={14} fallback="★" /></span>}{hero.nom}
-                        {!hero.alive && <span className="rm-ko">K.O.</span>}
-                      </th>
-                      {COLUMNS.map(([k]) => (
-                        <td key={k} className={stats[k] ? '' : 'zero'}
-                          title={k === 'dealt' && stats.armor ? `+ ${stats.armor} armure détruite` : undefined}>
-                          {stats[k]}{k === 'dealt' && stats.armor > 0 && <small> +{stats.armor}🛡</small>}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
-            </table>
+            <StatsTable game={game} summary={shown} />
           </div>
         )}
 

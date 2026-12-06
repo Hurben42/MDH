@@ -204,9 +204,9 @@ test('passives : Aura protectrice, Insaisissable, Regain victorieux', () => {
   // Esquive ratée : l'attaque passe, avec le jet d'esquive joint (affiché avant les dés d'attaque).
   s = battle([plain('Att'), plain('X'), plain('Y')], [bawal, plain('F'), plain('G')], { 'A:Att': [5, 5], 'B:Bawal': [6, 5] });
   s = act(s, 'A:Att');
-  s = applyAction(s, { type: 'MELEE', targetId: 'B:Bawal' }, dice(2, 6, 6));
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:Bawal' }, dice(4, 6, 6));
   assert.equal(s.lastEvent.type, 'attack');
-  assert.deepEqual([s.lastEvent.dodge.die, s.lastEvent.dodge.success], [2, false]);
+  assert.deepEqual([s.lastEvent.dodge.die, s.lastEvent.dodge.success], [4, false], 'il faut 5+');
 
   const aata = byName('Aata');
   s = battle([aata, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Aata': [5, 5], 'B:E': [6, 5] });

@@ -166,7 +166,6 @@
   .dice-panel.dice-roll:not(.small) { display: block; width: 94vw; padding: 10px 12px; }
   .dice-roll:not(.small) .dr-sum { justify-content: center; }
 }
-}
 
 /* --- Esquive (Insaisissable) : la compétence expliquée, son dé 3D, puis le verdict -------------- */
 /* Le duel à gauche, la compétence d'esquive et son dé à droite. */

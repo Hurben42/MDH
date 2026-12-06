@@ -188,7 +188,7 @@ function RollModifiers({ game, mods }) {
 
 /**
  * Jet d'esquive (Insaisissable) : la compétence du défenseur, expliquée pour l'adversaire, et son dé 3D qui roule
- * puis se pose ; ensuite le verdict (4+ : l'attaque est annulée). `compact` : ligne au-dessus d'un jet d'attaque
+ * puis se pose ; ensuite le verdict (5+ : l'attaque est annulée). `compact` : ligne au-dessus d'un jet d'attaque
  * (esquive ratée, l'attaque suit).
  */
 function DodgeBlock({ game, dodge, attackerId, t, compact = false }) {
@@ -198,8 +198,8 @@ function DodgeBlock({ game, dodge, attackerId, t, compact = false }) {
   return (
     <ChanceBlock hero={hero} compact={compact} die={dodge.die} success={dodge.success} done={t >= DODGE_TIMING.verdict}
       name={comp?.nom ?? 'Esquive'} icon={dodge.skill >= 0 ? skillIconUrl(hero, dodge.skill) : null}
-      rule="1D6, sur 4+ l'attaque est annulée" description={comp?.description}
-      ok={{ text: 'Esquive !', detail: `L'attaque de ${attacker?.nom} est annulée` }} ko={{ text: 'Raté', detail: 'il fallait 4+' }} />
+      rule="1D6, sur 5+ l'attaque est annulée" description={comp?.description}
+      ok={{ text: 'Esquive !', detail: `L'attaque de ${attacker?.nom} est annulée` }} ko={{ text: 'Raté', detail: 'il fallait 5+' }} />
   );
 }
 
@@ -337,8 +337,6 @@ export function DicePanel({ game, dock = 'top' }) {
           <div className="dr-title"><b className={`team-${who.team}`}>{who.nom}</b> soigne <b className={`team-${target.team}`}>{target.nom}</b></div>
           <div className="dr-row"><span className="dr-label">Lanceur</span><div className="dr-dice">
             {ev.casterDice.map((v, i) => <Num key={i} v={v} cls={v === 6 ? 'f-crit' : v >= who.heal.threshold ? 'f-def' : 'f-miss'} />)}</div></div>
-          <div className="dr-row"><span className="dr-label">Receveur</span><div className="dr-dice">
-            {ev.receiverDice.length ? ev.receiverDice.map((v, i) => <Num key={i} v={v} cls={v >= 4 ? 'f-def' : 'f-miss'} />) : <em>—</em>}</div></div>
           <div className="dr-result on"><b className="dr-big heal">+{ev.healed}<small>PV</small></b></div>
         </>
       )}

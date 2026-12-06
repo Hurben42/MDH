@@ -85,15 +85,12 @@ export function attackOdds({ att, def, armor, ignoreArmor = false, pv, once = 0,
 export const HEAL_CRIT_PV = 2;
 
 /**
- * Soin : le lanceur lance `dice` dés, chaque dé >= `threshold` est un soin (+1 PV),
- * un 6 est un soin critique : validé d'office et +2 PV. Le receveur lance 1 dé par soin
- * non critique : 4+ le valide.
+ * Soin : le lanceur lance `dice` dés ; chaque dé >= `threshold` (5+) rend +1 PV, chaque 6 (critique) +2 PV.
+ * Le soigné ne lance rien : le jet du lanceur suffit.
  */
 export function resolveHeal({ dice, threshold, rng = Math.random }) {
   const casterDice = rollMany(dice, 6, rng);
   const crits = casterDice.filter((v) => v === 6).length;
   const successes = casterDice.filter((v) => v >= threshold && v !== 6).length;
-  const receiverDice = rollMany(successes, 6, rng);
-  const validated = receiverDice.filter((v) => v >= 4).length;
-  return { casterDice, receiverDice, crits, successes, validated, amount: crits * HEAL_CRIT_PV + validated };
+  return { casterDice, crits, successes, amount: crits * HEAL_CRIT_PV + successes };
 }

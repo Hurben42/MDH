@@ -48,7 +48,7 @@
           "stats": { "ATT": 6, "DEF": 3, "SORT": 3, "DIST": 3, "MOUV": 3, "PE": 2, "CAC": 3 },
           "capacites": {
             "recto": [
-              { "nom": "Insaisissable", "cout": 0, "effet": "Passif: 1D6 (4+) pour annuler action CàC" },
+              { "nom": "Insaisissable", "cout": 0, "effet": "Passif: 1D6 (5+) pour annuler action CàC" },
               { "nom": "Chef de meute", "cout": 3, "effet": "Pousse ennemis de 2 pouces" }
             ],
             "verso": [

@@ -14,6 +14,7 @@ import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP }
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
 import GameIcon, { LockIcon } from './GameIcon';
 import InitiativeModal from './InitiativeModal';
+import VictoryModal from './VictoryModal';
 
 /** Racines des mots qui désignent un état (poison, empoisonnement, empoisonné…) → l'état, pour sa couleur de badge. */
 const CONDITION_WORDS = [
@@ -357,25 +358,7 @@ export function PhaseOverlay({ game, dispatch, onExit }) {
   // Même composant pour le lancer et le choix : il garde le fil du duel de dés d'une phase à l'autre.
   if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} />;
   if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} />;
-  if (game.phase === 'END') {
-    const stats = (t) => teamHeroes(game, t).filter((h) => h.alive).length;
-    return (
-      <Modal title={game.winner ? `Victoire du ${TEAM_LABEL[game.winner]} !` : 'Égalité'} wide>
-        <p>Partie terminée au tour {game.tdj}.</p>
-        <div className="end-stats">
-          {['A', 'B'].map((t) => (
-            <div key={t} className={`team-${t}`}>
-              <b>{TEAM_LABEL[t]}</b>
-              <span>{stats(t)} héros debout</span>
-              <span><GameIcon name="ui/orbe" size={16} fallback="◆" /> {game.orbs[t]} orbes</span>
-              <span>{teamHeroes(game, t).reduce((n, h) => n + h.xp, 0)} XP</span>
-            </div>
-          ))}
-        </div>
-        <button type="button" className="btn primary" onClick={onExit}>Nouvelle partie</button>
-      </Modal>
-    );
-  }
+  if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} />;
   return null;
 }
 

@@ -1,0 +1,127 @@
+/*
+ * Fin de partie (VictoryModal.jsx), tenue dans l'écran sans défilement :
+ *  - en haut, l'illustration (rognée en bas) avec le titre sur son ruban et la faction gagnante dans son coin ;
+ *  - en dessous, deux colonnes : MVP et distinctions | les deux camps ; ou le tableau détaillé à leur place.
+ */
+.victory-box {
+  position: relative; width: min(1040px, 96vw); max-height: 96vh; overflow: hidden auto; border-radius: 16px;
+  padding-bottom: 14px; text-align: center; color: #efe4cf;
+  background:
+    repeating-linear-gradient(93deg, rgba(255, 235, 200, .022) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-hi, #3a2a1c) 0%, var(--wood, #2a1d13) 45%, var(--wood-lo, #1a110b) 100%);
+  border: 2px solid #8a6a3a; outline: 1px solid rgba(242, 196, 107, .25); outline-offset: -8px;
+  box-shadow: 0 0 0 1px #150d08, 0 0 60px rgba(242, 196, 107, .3), 0 30px 80px rgba(0, 0, 0, .8);
+  animation: vic-in .5s cubic-bezier(.2, 1.3, .35, 1);
+}
+@keyframes vic-in { from { opacity: 0; transform: scale(.85) translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* Illustration 8:3 affichée en 10:3 : on garde le haut (ruban, héros) et on rogne le socle. */
+.vic-art { position: relative; border-radius: 14px 14px 0 0; overflow: hidden; padding: 22px 0 10px; }
+.vic-art.has-art { aspect-ratio: 10 / 3; max-height: 34vh; width: 100%; padding: 0; background: var(--vic-art) center top / cover; }
+.vic-art.has-art::after { /* fondu vers le bois de la fenêtre */
+  content: ''; position: absolute; inset: auto 0 0; height: 26%; pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--wood-hi, #3a2a1c));
+}
+.vic-banner { position: relative; z-index: 1; }
+/* Le titre se pose sur le ruban de parchemin peint en haut de l'image. */
+.vic-art.has-art .vic-banner { position: absolute; left: 50%; top: 14%; transform: translate(-50%, -50%); white-space: nowrap; }
+.vic-banner h2 {
+  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-weight: 700; letter-spacing: .04em;
+  font-size: 30px; color: var(--gold); text-shadow: 0 2px 0 #000;
+}
+.vic-art.has-art .vic-banner h2 { font-size: clamp(20px, 3vw, 32px); color: #3a210c; text-shadow: 0 1px 0 rgba(255, 240, 210, .7); }
+.vic-turn { margin: 8px 0 0; }
+
+/* Faction gagnante : médaillon doré et nom, dans le coin bas gauche de l'illustration. */
+.vic-crest {
+  position: absolute; z-index: 2; left: 22px; bottom: 14px; display: flex; align-items: center; gap: 12px; text-align: left;
+  padding: 6px 18px 6px 6px; border-radius: 60px;
+  background: linear-gradient(90deg, rgba(14, 9, 6, .85), rgba(14, 9, 6, .55) 70%, transparent);
+}
+.vic-crest-medal {
+  display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; font-size: 38px; flex: none;
+  background: radial-gradient(circle at 50% 40%, #3b2614, #160d07 75%);
+  box-shadow: 0 0 0 3px #f2c46b, 0 0 0 5px #5a3d1c, 0 0 0 6px #150d08, 0 0 26px 8px rgba(242, 196, 107, .5);
+  animation: vic-medal .9s .25s cubic-bezier(.2, 1.5, .4, 1) backwards, vic-glow 2.8s 1.2s ease-in-out infinite;
+}
+.vic-crest-medal img { width: 84%; height: 84%; object-fit: contain; filter: drop-shadow(0 2px 4px #000); }
+@keyframes vic-medal { from { transform: scale(.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes vic-glow {
+  50% { box-shadow: 0 0 0 3px #f2c46b, 0 0 0 5px #5a3d1c, 0 0 0 6px #150d08, 0 0 40px 14px rgba(242, 196, 107, .7); }
+}
+.vic-crest div { display: flex; flex-direction: column; }
+.vic-crest-name {
+  font-family: var(--font-title); font-variant: small-caps; font-size: 28px; line-height: 1; letter-spacing: .08em;
+  color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 14px rgba(242, 196, 107, .5);
+}
+.vic-crest small { color: #e6d6b6; font-size: 13px; text-shadow: 0 1px 2px #000; }
+
+/* Corps : MVP et distinctions | les deux camps. */
+.vic-body { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; margin: 4px 20px 0; text-align: left; }
+.vic-heroes { display: flex; flex-direction: column; gap: 10px; }
+.victory-box .rm-mvp { max-width: none; margin: 18px 0 0; }
+
+/* Titres du MVP, sur sa carte. */
+.vic-mvp-titles { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.vic-mvp-titles span {
+  padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--gold);
+  background: rgba(242, 196, 107, .12); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55);
+}
+.vic-mvp-titles span::before { content: '🏆 '; }
+
+/* Distinctions des autres héros : une ligne chacune, titre · héros · chiffre, colonnes alignées. */
+.vic-awards {
+  list-style: none; display: grid; grid-template-columns: auto auto 1fr; margin: 0; padding: 2px 0;
+  border-radius: 10px; background: rgba(14, 9, 6, .6); box-shadow: inset 0 0 0 1px rgba(201, 162, 74, .35);
+}
+.vic-awards li { display: contents; }
+.vic-awards li > * { padding: 6px 12px; border-top: 1px solid rgba(201, 162, 74, .15); }
+.vic-awards li:first-child > * { border-top: 0; }
+.vic-award-title { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.vic-award-hero { font-size: 15px; color: var(--team); }
+.vic-award-value { font-size: 14px; color: #c8b48e; }
+.vic-award-value em { font-style: normal; font-weight: 800; color: #efe4cf; }
+
+/* Les deux camps, l'un sous l'autre. */
+.vic-sides { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.vic-side {
+  position: relative; padding: 10px 14px; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(14, 9, 6, .78), rgba(14, 9, 6, .92));
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 74, .45), 0 4px 12px rgba(0, 0, 0, .45);
+  border-left: 3px solid var(--team);
+}
+.vic-side.has-bg { background: linear-gradient(90deg, rgba(14, 9, 6, .7), rgba(14, 9, 6, .93) 50%), var(--faction-bg) center 30% / cover; }
+.vic-side.won { box-shadow: inset 0 0 0 2px #f2c46b, 0 0 22px rgba(242, 196, 107, .35), 0 4px 12px rgba(0, 0, 0, .45); }
+.vic-side.lost { filter: saturate(.55) brightness(.85); }
+.vic-side-ribbon {
+  position: absolute; top: 10px; right: -32px; transform: rotate(35deg); padding: 2px 36px; font-size: 10px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; color: #2a1a0a; background: linear-gradient(#f6d98a, #c9a24a); box-shadow: 0 1px 3px #000;
+}
+.vic-side header { display: flex; align-items: center; gap: 10px; }
+.vic-side-name { display: flex; flex-direction: column; min-width: 0; }
+.vic-side-name b { color: var(--team); font-size: 15px; }
+.vic-side-name small { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; color: #efe4cf; }
+.vic-side-emblem { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #000); }
+.vic-faces { display: flex; align-items: center; gap: 5px; margin: 0 34px 0 auto; }
+.vic-face {
+  width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: #1a110b; box-shadow: 0 0 0 2px var(--team);
+}
+.vic-face img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.vic-face.ko { filter: grayscale(1) brightness(.5); box-shadow: 0 0 0 2px #555; }
+.vic-faces em { margin-left: 2px; font-style: normal; font-weight: 800; font-size: 13px; color: #c8b48e; }
+.vic-side dl { margin: 8px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 14px; }
+.vic-side dl div { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; border-bottom: 1px dashed rgba(201, 162, 74, .18); }
+.vic-side dt { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #c8b48e; white-space: nowrap; }
+.vic-side dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.vic-details { margin: 10px 20px 0; }
+
+.vic-foot { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+.vic-foot .btn { display: inline-flex; align-items: center; gap: 6px; }
+.vic-again { min-width: 200px; justify-content: center; }
+
+@media (max-width: 760px) {
+  .vic-body { grid-template-columns: 1fr; }
+  .vic-side dl { grid-template-columns: 1fr 1fr; }
+}

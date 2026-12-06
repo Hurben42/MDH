@@ -475,7 +475,7 @@
         {
           "nom": "insaisissable",
           "pe": "Passif",
-          "description": "Lancez 1D6 pour tenter d'annuler l'action de l'attaquant (**+4**). L'action est avortée et le coup en PE dépensé."
+          "description": "Lancez 1D6 pour tenter d'annuler l'action de l'attaquant (**5+**). L'action est avortée et le coup en PE dépensé."
         },
         {
           "nom": "Chef de meute",
@@ -662,7 +662,7 @@
       "faction": "elfe",
       "role": "Soutien",
       "stats": {
-        "PV": 14,
+        "PV": 12,
         "ARMURE": 3,
         "DEF": 4,
         "MOUV": 6,
@@ -705,7 +705,7 @@
       "faction": "elfe",
       "role": "Chasseur",
       "stats": {
-        "PV": 14,
+        "PV": 12,
         "ARMURE": 0,
         "DEF": 3,
         "MOUV": 7,
@@ -1072,7 +1072,7 @@
         {
           "nom": "Ventre spectral",
           "pe": "3 PE",
-          "description": "Les tentacules de son ventre spectral attirent **tous les ennemis à 2 cases** ou moins d'**1 case** vers Herni et leur infligent **-2 MOUV**."
+          "description": "Les tentacules de son ventre spectral attirent **tous les ennemis à 2 cases** ou moins d'**1 case** vers Herni et leur infligent **-4 MOUV**."
         },
         {
           "nom": "Hachoir",

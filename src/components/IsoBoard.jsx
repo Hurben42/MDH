@@ -742,8 +742,13 @@ export default function IsoBoard({
     }
 
     // --- 5. Textes flottants (dégâts, soins) -------------------------------
-    for (const f of floaters) {
-      if (f.xp) { if (drawXpGain(ctx, f, now, toScreen(f.x, f.y), tw, iconImage('stats/xp', onSpriteReady))) busy = true; continue; }
+    // Les orbes perdues passent en dernier : un gain d'XP d'un voisin ne doit pas les recouvrir.
+    for (const f of [...floaters.filter((g) => !g.orb), ...floaters.filter((g) => g.orb)]) {
+      if (f.xp || f.orb) {
+        const icon = iconImage(f.orb ? 'ui/orbe' : 'stats/xp', onSpriteReady);
+        if (drawXpGain(ctx, f, now, toScreen(f.x, f.y), tw, icon, f.orb ? MEDAL_ORB_LOSS : MEDAL_XP)) busy = true;
+        continue;
+      }
       const t = (now - f.start) / FLOAT_MS;
       if (t >= 1 || t < 0) continue;
       busy = true;
@@ -1098,7 +1103,14 @@ const ACTIVATE_HOP_MS = 260, ACTIVATE_RING_MS = 480;
  * « logo XP +N » surgit au-dessus de sa tête, s'y tient un instant puis s'élève en s'effaçant.
  * Renvoie true tant que l'animation est en cours.
  */
-function drawXpGain(ctx, f, now, { px, py }, tw, icon) {
+/**
+ * Médaillons au-dessus d'un héros : XP gagnée (doré, les éclats montent, il s'élève) ou orbe perdue (Fardeau maudit :
+ * rouge, il tremble, se brise en éclats violets qui retombent, puis s'enfonce).
+ */
+const MEDAL_XP = { ring: '#ffd54a', sparks: ['#fff6c8', '#ffd54a'], border: '#ffd54a', bg: 'rgba(21, 13, 8, 0.82)', rise: 1, lift: 1.2 };
+const MEDAL_ORB_LOSS = { ring: '#ff4d4d', sparks: ['#c4a1ff', '#ff6b6b'], border: '#ff4d4d', bg: 'rgba(40, 8, 12, 0.86)', rise: -1, shake: true, lift: 1.55 };
+
+function drawXpGain(ctx, f, now, { px, py }, tw, icon, style = MEDAL_XP) {
   const t = (now - f.start) / XP_FLOAT_MS;
   if (t < 0 || t >= 1) return false;
   const th = tw / 2, feet = py + th / 2;
@@ -1107,28 +1119,33 @@ function drawXpGain(ctx, f, now, { px, py }, tw, icon) {
   if (t < 0.45) {
     const u = t / 0.45;
     ctx.globalAlpha = 0.9 * (1 - u);
-    ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(2, tw * 0.07 * (1 - u));
+    ctx.strokeStyle = style.ring; ctx.lineWidth = Math.max(2, tw * 0.07 * (1 - u));
     ctx.beginPath(); ctx.ellipse(px, feet, tw * (0.25 + 0.5 * u), tw * (0.125 + 0.25 * u), 0, 0, Math.PI * 2); ctx.stroke();
   }
-  // Éclats qui montent le long du héros.
+  // Éclats : ils montent le long du héros (XP), ou jaillissent du médaillon brisé et retombent (orbe perdue).
   for (let i = 0; i < 7; i++) {
-    const u = t * 1.6 - i * 0.07;
+    const u = style.rise > 0 ? t * 1.6 - i * 0.07 : (t - 0.22) * 1.8 - i * 0.03;
     if (u <= 0 || u >= 1) continue;
-    const x = px + Math.sin(i * 2.4) * tw * 0.34, y = feet - u * tw * (0.8 + (i % 3) * 0.18), r = tw * 0.045 * (1 - u * 0.5);
+    const x = style.rise > 0 ? px + Math.sin(i * 2.4) * tw * 0.34 : px + Math.cos(i * 0.9 + 0.4) * tw * 0.45 * Math.min(1, u * 2.5);
+    const y = style.rise > 0 ? feet - u * tw * (0.8 + (i % 3) * 0.18) : feet - tw * style.lift + (u * u * 1.1 - Math.sin(u * Math.PI) * 0.35) * tw;
+    const r = tw * 0.045 * (1 - u * 0.5);
     ctx.globalAlpha = 1 - u;
-    ctx.fillStyle = i % 2 ? '#fff6c8' : '#ffd54a';
+    ctx.fillStyle = style.sparks[i % 2];
     ctx.beginPath(); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.6); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
   }
   // Médaillon : il surgit (rebond), tient, puis s'élève et s'efface.
   const pop = t < 0.1 ? (t / 0.1) * 1.3 : t < 0.18 ? 1.3 - ((t - 0.1) / 0.08) * 0.3 : 1;
   const out = t > 0.7 ? (t - 0.7) / 0.3 : 0;
-  const size = tw * 0.4 * pop, y = feet - tw * 1.2 - out * tw * 0.35;
+  const size = tw * 0.4 * pop, y = feet - tw * style.lift - style.rise * out * tw * 0.35;
+  // Orbe perdue : le médaillon tremble un instant quand il se brise.
+  const jolt = style.shake && t > 0.16 && t < 0.32 ? Math.sin(now / 18) * size * 0.08 : 0;
   ctx.globalAlpha = 1 - out * out;
   ctx.font = `900 ${Math.round(size)}px system-ui, sans-serif`;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   const iw = icon ? size * 1.15 : 0, gap = icon ? size * 0.12 : 0, w = iw + gap + ctx.measureText(f.text).width;
   const pad = size * 0.3, x0 = px - w / 2;
-  ctx.fillStyle = 'rgba(21, 13, 8, 0.82)'; ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(1.5, size * 0.07);
+  ctx.translate(jolt, 0);
+  ctx.fillStyle = style.bg; ctx.strokeStyle = style.border; ctx.lineWidth = Math.max(1.5, size * 0.07);
   ctx.beginPath(); ctx.roundRect(x0 - pad, y - size * 0.72, w + pad * 2, size * 1.44, size * 0.72); ctx.fill(); ctx.stroke();
   if (icon) ctx.drawImage(icon, x0, y - iw / 2, iw, iw);
   ctx.lineWidth = Math.max(2, size * 0.14); ctx.strokeStyle = 'rgba(0,0,0,0.8)';

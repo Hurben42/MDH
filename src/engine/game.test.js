@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
-  heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, placementCells, effStat, orbOffers,
+  heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview,
 } from './game.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, pickOtherArena } from './maps.js';
@@ -272,13 +272,14 @@ test('soin : une fois par équipe et par tour, plafonné aux PV max', () => {
   let s = battle({ 'A:Soin': [0, 2], 'A:Cap': [0, 4] });
   getHero(s, 'A:Cap').pv = 5;
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Soin' });
-  // Lanceur 3D (5+) : 6 critique (+2 PV), 5 soin, 2 raté. Receveur : 4 valide (+1 PV).
-  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2, 4));
+  // Lanceur 3D (5+) : 6 critique (+2 PV), 5 soin (+1 PV, sans jet du soigné), 2 raté.
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2));
   assert.equal(getHero(s, 'A:Cap').pv, 8);
   assert.equal(s.healUsed.A, true);
   assert.equal(heroOptions(s).heal, false);
   const r = resolveHeal({ dice: 2, threshold: 5, rng: dice(6, 6) });
   assert.equal(r.amount, 4, 'chaque 6 rend 2 PV');
+  assert.equal(resolveHeal({ dice: 3, threshold: 5, rng: dice(5, 5, 1) }).amount, 2, 'chaque 5 rend 1 PV d\'office');
 });
 
 test('activations alternées, PE max par héros, fin de TDJ et conditions', () => {
@@ -382,7 +383,7 @@ test('statistiques par tour : dégâts, K.O., soins, PE, cumul de la partie', ()
   s = applyAction(s, { type: 'END_ACTIVATION' });
   getHero(s, 'A:Cap').pv = 5;
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Soin' });
-  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2, 4));
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2));
 
   const r1 = roundSummary(s, 1);
   const of = (id) => r1.heroes.find((x) => x.hero.id === id).stats;
@@ -430,4 +431,29 @@ test('attaque de base : 1 PE au CàC comme au tir, impossible sans PE', () => {
   s.pe.A = 0;
   assert.equal(heroOptions(s).melee, false);
   assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:Chef' }), /PE/);
+});
+
+test('fin de partie : MVP du camp vainqueur et distinctions', () => {
+  let s = battle({ 'A:Tireur': [5, 3], 'B:Brute': [3, 7], 'A:Soin': [0, 2], 'A:Cap': [0, 4] });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  getHero(s, 'B:Brute').pv = 1;
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:Brute' }, dice(6, 1, 1));
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Chef' });
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  getHero(s, 'A:Cap').pv = 5;
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Soin' });
+  s = applyAction(s, { type: 'HEAL', targetId: 'A:Cap' }, dice(6, 5, 2));
+
+  // Tireur : 1 dégât + 1 K.O. (3 points) = 4 ; Soin : 3 PV soignés = 3.
+  const won = gameAwards({ ...s, winner: 'A' });
+  assert.equal(won.mvp.hero.id, 'A:Tireur');
+  assert.equal(won.mvp.score, 4);
+  const award = (k) => won.awards.find((a) => a.key === k);
+  assert.equal(award('kills').hero.id, 'A:Tireur');
+  assert.equal(award('healed').hero.id, 'A:Soin');
+  assert.equal(award('taken').hero.id, 'B:Brute');
+  assert.equal(award('skills'), undefined, 'aucune compétence lancée : pas de Stratège');
+  // Le MVP vient du camp vainqueur : B n'a rien fait, pas de MVP.
+  assert.equal(gameAwards({ ...s, winner: 'B' }).mvp, null);
 });

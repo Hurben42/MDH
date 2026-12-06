@@ -222,6 +222,8 @@ export function addCondition(s, h, nom, turns) {
  */
 export function addMod(s, h, { stat, v, scope, until = 'tdj', src }) {
   h.mods.push({ stat, v, scope, until, src });
+  // Un bonus (pas un malus) est annoncé à l'interface : son d'amélioration.
+  if (v > 0) emit(s, { type: 'buff', heroId: h.id, stat, v });
 }
 
 /** Une passive « déclenchée » ne peut servir qu'une fois par tour de jeu. */

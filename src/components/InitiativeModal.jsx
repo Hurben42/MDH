@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { teamHeroes } from '../engine/game';
 import { ARENAS, pickOtherArena } from '../engine/maps';
 import { TEAM_LABEL } from '../ui/constants';
+import { playSfx } from '../ui/sfx';
 import { factionBgUrl, factionEmblemUrl, heroImageUrl, plateauUrl } from './sprites';
 import GameIcon from './GameIcon';
 import Die3D from './Die3D';
@@ -139,6 +140,9 @@ export default function InitiativeModal({ game, dispatch }) {
     const id = setTimeout(step[1], step[0]);
     return () => clearTimeout(id);
   }, [stage, round, init, lastRound, swap, game.phase, game.initiative, dispatch]);
+
+  // Chaque lancer (le premier, puis un par égalité) : les dés roulent.
+  useEffect(() => { if (stage === 'rolling') playSfx('des'); }, [stage, round]);
 
   const sideState = stage === 'intro' ? 'idle' : stage === 'rolling' ? 'rolling' : 'done';
   const decided = ['verdict', 'shuffle', 'swapped'].includes(stage);

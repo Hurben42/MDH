@@ -148,8 +148,8 @@ export function heroOptions(s, heroId = s.activeHeroId) {
   const free = !h.moved && (!isEngaged(h) || teleports(h));
   return {
     walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || (h.moved && h.bonusMove > 0),
-    run: free && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
-    disengage: isEngaged(h) && !h.moved && canSpend(s, h, 1),
+    run: free && !teleports(h) && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
+    disengage: !teleports(h) && isEngaged(h) && !h.moved && canSpend(s, h, 1),
     melee: !h.attacked && canSpend(s, h, ATTACK_COST) && meleeTargets(s).length > 0,
     ranged: !h.attacked && canSpend(s, h, rangedCost(h)) && rangedTargets(s).length > 0,
     attackPe: canSpend(s, h, ATTACK_COST),
@@ -374,6 +374,37 @@ export function roundSummary(s, tdj = null) {
   return { tdj, teams, heroes };
 }
 
+/** Points d'un héros pour le titre de MVP : PV retirés et rendus, plus un bonus par ennemi mis hors de combat. */
+export const MVP_KO_POINTS = 3;
+const mvpScore = (st) => st.dealt + st.healed + MVP_KO_POINTS * st.kills;
+
+/**
+ * Distinctions de fin de partie (sur toute la partie) :
+ *  - mvp : le héros du camp vainqueur (des deux camps en cas d'égalité) qui a le plus de points (mvpScore),
+ *    départagé par les K.O. puis les dégâts ; null si personne n'a rien fait ;
+ *  - awards : pour chaque titre, le héros qui a le plus dans ce compteur (s'il en a au moins 1), toutes équipes.
+ */
+export const AWARDS = [
+  { key: 'kills', label: 'Bourreau', detail: 'ennemis mis hors de combat' },
+  { key: 'dealt', label: 'Plus grosse lame', detail: 'dégâts infligés' },
+  { key: 'healed', label: 'Ange gardien', detail: 'PV soignés' },
+  { key: 'taken', label: 'Roc', detail: 'dégâts encaissés' },
+  { key: 'skills', label: 'Stratège', detail: 'compétences lancées' },
+];
+export function gameAwards(s) {
+  const { heroes } = roundSummary(s);
+  const pool = heroes.filter(({ hero }) => !s.winner || hero.team === s.winner);
+  const mvp = pool
+    .map((e) => ({ ...e, score: mvpScore(e.stats) }))
+    .filter((e) => e.score > 0)
+    .sort((a, b) => b.score - a.score || b.stats.kills - a.stats.kills || b.stats.dealt - a.stats.dealt)[0] ?? null;
+  const awards = AWARDS.map((a) => {
+    const top = [...heroes].sort((x, y) => y.stats[a.key] - x.stats[a.key])[0];
+    return top && top.stats[a.key] > 0 ? { ...a, hero: top.hero, value: top.stats[a.key] } : null;
+  }).filter(Boolean);
+  return { mvp, awards };
+}
+
 // ---------------------------------------------------------------------------
 // Tour de jeu
 // ---------------------------------------------------------------------------
@@ -531,8 +562,10 @@ const handlers = {
 
   START_RUN(s, _a, rng) {
     const h = requireActive(s);
+    // Pas spectral : Alfred ne marche ni ne court, il se téléporte seulement.
+    if (teleports(h)) fail(`${h.nom} ne court pas : il se téléporte.`);
     if (h.moved) fail(`${h.nom} s'est déjà déplacé ce tour.`);
-    if (isEngaged(h) && !teleports(h)) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
+    if (isEngaged(h)) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
     if (effStat(h, 'MOUV') <= 0) fail(`${h.nom} ne peut pas bouger.`);
     if (h.runRange) fail('La course est déjà lancée.');
     spend(s, h, 1);
@@ -565,6 +598,8 @@ const handlers = {
 
   DISENGAGE(s) {
     const h = requireActive(s);
+    // Pas spectral : Alfred se téléporte même engagé, il n'a pas à se désengager.
+    if (teleports(h)) fail(`${h.nom} n'a pas à se désengager : il se téléporte.`);
     if (!isEngaged(h)) fail(`${h.nom} n'est pas engagé.`);
     if (h.moved) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     spend(s, h, 1);
@@ -627,6 +662,8 @@ const handlers = {
     if ((s.orbs[team] ?? 0) < o.cost) fail(`Il faut ${o.cost} orbes.`);
     const squad = teamHeroes(s, team).filter((h) => h.alive);
     const who = `Le joueur ${team}`;
+    // Achat annoncé à l'interface : son d'achat (à la place des sons d'amélioration des bonus achetés).
+    emit(s, { type: 'orbs', offer });
     if (offer === 'xp') {
       const h = getHero(s, heroId);
       if (!h || h.team !== team || !h.alive) fail('Choisissez un de vos héros en jeu.');

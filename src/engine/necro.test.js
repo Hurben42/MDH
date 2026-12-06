@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGame, applyAction, getHero, moveOptions, effStat, hasCondition } from './game.js';
+import { createGame, applyAction, getHero, moveOptions, effStat, hasCondition, heroOptions } from './game.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -108,6 +108,18 @@ test('Pas spectral : Alfred se téléporte par-dessus les héros, même engagé,
   assert.equal(s.events.find((e) => e.type === 'move').kind, 'teleport');
 });
 
+test('Pas spectral : Alfred ne court pas et ne se désengage pas', () => {
+  const alfred = byName('Alfred');
+  let s = battle([alfred, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Alfred': [5, 5], 'B:E': [6, 5] });
+  getHero(s, 'A:Alfred').engagedWith = ['B:E'];
+  getHero(s, 'B:E').engagedWith = ['A:Alfred'];
+  s = act(s, 'A:Alfred');
+  assert.equal(heroOptions(s).run, false);
+  assert.equal(heroOptions(s).disengage, false);
+  assert.throws(() => applyAction(s, { type: 'START_RUN' }), /se téléporte/);
+  assert.throws(() => applyAction(s, { type: 'DISENGAGE' }), /se téléporte/);
+});
+
 test('Pluie nécrotique (4 PE) : 3 Sprits sur des cases libres et différentes du carré 5×5, explosions cumulées', () => {
   const alfred = byName('Alfred');
   let s = battle([alfred, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], {
@@ -163,7 +175,7 @@ test('Croc de chaîne : la cible est tirée au contact et engagée ; Ventre spec
   v = applyAction(v, { type: 'USE_SKILL', index: skill('Herni', 'Ventre spectral') });
   assert.deepEqual([getHero(v, 'B:E').x, getHero(v, 'B:E').y], [6, 5]);
   assert.deepEqual([getHero(v, 'B:F').x, getHero(v, 'B:F').y], [5, 4]);
-  assert.equal(effStat(getHero(v, 'B:E'), 'MOUV'), 2);
+  assert.equal(effStat(getHero(v, 'B:E'), 'MOUV'), 0, '4 MOUV - 4');
 });
 
 test('Grognement : après une attaque au CàC, Herni gagne +1D DEF jusqu\'à la fin du tour', () => {
@@ -219,6 +231,7 @@ test('Fardeau maudit : un critique subi au CàC coûte 1 orbe à l\'équipe de S
   s = act(s, 'A:W');
   s = applyAction(s, { type: 'MELEE', targetId: 'B:Slam' }, dice(6, 1, 1, 1, 1, 1));
   assert.equal(s.orbs.B, 2);
+  assert.ok(s.events.some((e) => e.type === 'orbLoss' && e.heroId === 'B:Slam' && e.amount === 1), 'animation de l\'orbe perdue');
   s = applyAction(s, { type: 'END_ACTIVATION' });
   s = act(s, 'B:F');
   s = applyAction(s, { type: 'END_ACTIVATION' });

@@ -122,7 +122,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| insaisissable | Passif | Lancez 1D6 pour tenter d'annuler l'action de l'attaquant (+4). L'action est avortée et le coup en PE dépensé. | ✦ Passive automatique | 1D6 à chaque attaque subie (1 fois par tour) : sur 4+, l'attaque est annulée. |
+| insaisissable | Passif | Lancez 1D6 pour tenter d'annuler l'action de l'attaquant (5+). L'action est avortée et le coup en PE dépensé. | ✦ Passive automatique | 1D6 à chaque attaque subie (1 fois par tour) : sur 5+, l'attaque est annulée. |
 | Chef de meute | 3 PE | Cri destabilisant qui pousse tous les ennemis de 2 pouces. | sur soi · zone : 3 case(s) autour du lanceur, ennemis → repousse de 2 | Rayon non précisé : ennemis à 3 cases ou moins. |
 | Charge électrique | 1 PE | Augmente vos dégâts de +1 DMG sur un dé réussi. | sur soi · lanceur : +1 DMG_ONCE |  |
 | Court-jus | 3 PE | Charge gratuite à max 5 pouces : inflige -1 PV et la condition épuisement. Ajoute +1D ATT. | un ennemi · 5 case(s) · charge à côté de la cible → -1 PV, Epuisement · lanceur : prochaine attaque : +1D ATT | Charge : bondit à côté de la cible (≤ 5). |
@@ -270,7 +270,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Grognement | Passif | Après avoir attaqué au corps à corps, Herni gagne +1D DEF jusqu'à la fin du tour de jeu. | ✦ Passive automatique | Après sa première attaque au CàC du tour : +1D DEF jusqu'à la fin du tour de jeu. |
 | Croc de chaîne | 2 PE | Herni lance sa chaîne sur un ennemi en ligne de vue à 4 cases ou moins et le tire au contact : ils sont engagés au corps à corps. | un ennemi · 4 case(s) → attire au contact, {"engage":true} | Tire la cible au contact (ligne de vue, 4 cases) ; ils sont engagés. |
-| Ventre spectral | 3 PE | Les tentacules de son ventre spectral attirent tous les ennemis à 2 cases ou moins d'1 case vers Herni et leur infligent -2 MOUV. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → {"pullBy":1}, -2 MOUV | Ennemis à 2 cases (distance de déplacement) : attirés d'1 case vers Herni, -2 MOUV. |
+| Ventre spectral | 3 PE | Les tentacules de son ventre spectral attirent tous les ennemis à 2 cases ou moins d'1 case vers Herni et leur infligent -4 MOUV. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → {"pullBy":1}, -4 MOUV | Ennemis à 2 cases (distance de déplacement) : attirés d'1 case vers Herni, -4 MOUV. |
 | Hachoir | 3 PE | Herni attaque au corps à corps avec +2D ATT et inflige +1 DMG par critique. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 | Festin d'âmes | 4 PE | Herni attaque au corps à corps en ignorant l'armure. Si la cible est mise hors de combat, il récupère 4 PV. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 

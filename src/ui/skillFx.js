@@ -118,5 +118,123 @@ export const FX_MAX_CELLS = 40;
  */
 export const skillFx = (nom, name, has = () => true) => SKILL_FX[`${nom}|${name}`] ?? AREA_FX[name]?.find(has);
 
+/**
+ * Son propre à une compétence, « Héros|Compétence » → son de src/assets/sfx/ (src/ui/sfx.js). Il part avec l'effet
+ * au sol (zone), ou avec le geste du lanceur pour une compétence sans zone. Les soins ont leur son à part : tout
+ * « +PV » joue `soin`, quelle que soit la compétence.
+ */
+export const SKILL_SFX = {
+  'Hönur|Brise glaciale': 'neige',
+  // Piège de feu : à la pose, puis quand un ennemi le déclenche (la zone du piège porte le nom de la compétence).
+  'Trakna|Piège de feu': 'piege-feu', 'Brakkar|Piège de feu': 'piege-feu',
+  // Explosion de chaque Sprit de feu d'Alfred (zone « Sprit de feu »).
+  'Alfred|Sprit de feu': 'boule-feu',
+  // Chaîne lancée qui tire la cible au contact.
+  'Berim|Grappin': 'grappin', 'Herni|Croc de chaîne': 'grappin',
+  // Le faucon de Kujom : il s'élance sur la cible, ou Kujom aiguise son regard.
+  'Kujom|Vol plané': 'faucon', 'Kujom|Oeil du faucon': 'faucon',
+  // Malfuri, druide ours : il prend sa forme d'ours, ou rugit sur les ennemis au contact.
+  'Malfuri|Métamorphose': 'ours', 'Malfuri|Rugissement': 'ours',
+  // Nécromancie d'Herni : les tentacules de son ventre spectral, le festin d'âmes.
+  'Herni|Ventre spectral': 'necromancie', 'Herni|Festin d\'âmes': 'necromancie',
+  // Mauvais présage : des corbeaux.
+  'Frigg|Mauvais présage': 'corbeaux', 'Koav|Mauvais présage': 'corbeaux',
+};
+
+/** Héroïnes : leur K.O. a un cri de femme (`mort-femme`), celui des autres un cri d'homme (`mort-homme`). */
+export const HEROINES = new Set(['Duna']);
+export const koSfx = (nom) => (HEROINES.has(nom) ? 'mort-femme' : 'mort-homme');
+/** Héros touché (PV perdus) : grognement d'homme ; pas encore de son pour les héroïnes. */
+export const hurtSfx = (hero) => (HEROINES.has(hero?.nom) ? null : factionSfx('touche', hero));
+
+/**
+ * Sons qui existent en deux versions : chaque faction a toujours la même (pas de tirage au hasard), ce qui donne
+ * à chaque camp sa couleur sonore. Son de base → { faction → autre version } ; les factions absentes ont la base.
+ */
+export const FACTION_SFX = {
+  // Bonus reçu : scintillement magique (sinon le son « holographique »).
+  amelioration: { elfe: 'amelioration-eclat', scribs: 'amelioration-eclat', 'dévian': 'amelioration-eclat', kawap: 'amelioration-eclat' },
+  // Héros touché : voix plus jeune (sinon le grognement).
+  touche: { elfe: 'touche-jeune', scribs: 'touche-jeune', kawap: 'touche-jeune', nalga: 'touche-jeune' },
+  // Tir : impact sec (sinon la corde de l'arc).
+  arc: { gnome: 'arc-impact', drakko: 'arc-impact' },
+  // Attaque magique sans son de faction : incantation arcanique (sinon le sort).
+  sort: { kawap: 'sort-arcane' },
+};
+export const factionSfx = (name, hero) => FACTION_SFX[name]?.[hero?.faction] ?? name;
+
+/** Corps à corps d'un héros qui ne se bat pas à l'épée : héros → son. Marama, l'assassin, frappe au couteau. */
+export const MELEE_SFX = {
+  Marama: 'couteau',
+};
+
+/** Attaques d'un passif qui ont leur propre son (au lieu de l'épée) : héros → son. Bec et ongle : le faucon. */
+export const PASSIVE_ATTACK_SFX = {
+  Kujom: 'faucon',
+};
+export const skillSfx = (nom, name) => SKILL_SFX[`${nom}|${name}`];
+
+/** Son d'un effet au sol (SKILL_FX) : toute compétence qui joue cet effet a ce son, sauf son propre dans SKILL_SFX. */
+export const FX_SFX = {
+  seisme: 'seisme',
+  // Magie noire : malédictions (Mauvais présage, Marionnette…) et ombres (Tempête de l'ombre…).
+  malediction: 'magie-noire', ombre: 'magie-noire',
+  // Explosions : Pétarade (Baldur), Pluie explosive (Muryn), Bombardement (Jikh).
+  explosion: 'explosion',
+  // Lames : Tranchoir courroucé, Hachoir, Exécution, Tourbillon rouillé… (sauf celles qui ont leur propre son).
+  taillade: 'tranche',
+  // Foudre : Colère des dieux (Gramdah), Court-jus (Bawal).
+  foudre: 'foudre',
+};
+
+/**
+ * Son d'aura de chaque faction : l'aura dorée des bonus (Porte étendard, Reflet lunaire, Paix intérieure…) et les
+ * compétences qui ne font aucun autre son. Un son fixe par faction, pour qu'on reconnaisse le camp à l'oreille.
+ */
+export const FACTION_AURA_SFX = {
+  nain: 'aura-sacree', drakko: 'aura-sacree',
+  elfe: 'aura-foret', nalga: 'aura-foret',
+  scribs: 'aura-scribs',
+  gnome: 'aura-gnome',
+  'dévian': 'aura-carillon',
+  kawap: 'aura-flute',
+  'nécro': 'necromancie',
+};
+/** Héros dont l'aura a son propre son, à la place de celui de sa faction. */
+export const HERO_AURA_SFX = {
+  Sukel: 'aura-grimoire',
+};
+/** Son d'aura d'un héros : le sien, sinon celui de sa faction. */
+export const auraSfx = (hero) => HERO_AURA_SFX[hero?.nom] ?? FACTION_AURA_SFX[hero?.faction];
+/** Son d'un effet au sol pour ce lanceur : l'aura dorée prend le son d'aura du héros. */
+export const fxSfx = (fx, hero) => (fx === 'aura' ? auraSfx(hero) : FX_SFX[fx]);
+
+/** Son d'une condition subie, quelle que soit sa source (compétence, piège, passif) : condition → son. */
+export const COND_SFX = {
+  Immobilisation: 'immobilisation',
+  Poison: 'poison',
+};
+
+/** Son d'un bonus reçu selon la caractéristique (sinon `amelioration`) : bouclier pour la défense. */
+export const BUFF_SFX = {
+  DEF: 'defense',
+};
+
+/** Son de certains textes flottants : un héros qui disparaît (Camouflage, invisibilité). */
+export const TEXT_SFX = {
+  Invisible: 'invisible',
+};
+
+/** Son des attaques magiques par faction du lanceur (sort de glace de Frigg) ; sinon `sort`. */
+export const MAGIC_SFX = {
+  'dévian': 'glace',
+  'nécro': 'necromancie',
+};
+
+/** Son des tirs (pas des attaques magiques) par faction du tireur : faction → son. */
+export const RANGED_SFX = {
+  nain: 'fusil',
+};
+
 /** Sprits : délai entre deux Sprits qui apparaissent, puis temps avant qu'ils n'explosent tous ensemble (ms). */
 export const SPRIT_STEP_MS = 260, SPRIT_HOLD_MS = 520;

@@ -183,6 +183,7 @@ function applyEffects(s, h, t, effects, rng) {
         dmgEach: (cur.dmgEach ?? 0) + (e.next.dmgEach ?? 0), conds: [...(cur.conds ?? []), ...(e.next.conds ?? [])],
         ignoreArmor: cur.ignoreArmor || e.next.ignoreArmor,
       };
+      emit(s, { type: 'buff', heroId: t.id, next: true });
     }
     if (e.push) { const n = push(s, t, h, e.push); log(s, `${t.nom} est repoussé de ${n} case(s).`); }
     if (e.pull) {
@@ -381,7 +382,7 @@ export function afterMove(s, mover, path, rng) {
     s.traps = s.traps.filter((t) => t !== trap);
     log(s, `${mover.nom} déclenche le piège ${trap.name} !`, 'attack');
     // Le piège se referme : sa zone s'anime, avec l'effet de la compétence de son poseur.
-    emit(s, { type: 'area', cells: trap.cells, heroId: trap.owner, name: trap.name });
+    emit(s, { type: 'area', cells: trap.cells, heroId: trap.owner, name: trap.name, triggeredBy: mover.id });
     emit(s, { type: 'text', heroId: mover.id, text: 'Piège !' });
     const owner = getHero(s, trap.owner) ?? mover;
     applyEffects(s, owner, mover, trap.effects, rng);
