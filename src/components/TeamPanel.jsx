@@ -81,7 +81,6 @@ function HeroCard({ hero, active, hovered, side, onOpen }) {
           </span>
         )}
         <span className="hc-res">
-          <span className="hc-pe" title="PE apportés à la réserve de l'équipe"><StatIcon stat="pe" size={16} />{hero.stats.PE}</span>
           {hero.stats.ARM > 0 && <span className="hc-arm" title="Armure"><StatIcon stat="armure" size={16} />{hero.arm}</span>}
           <span className="hc-xp" title={xpTitle(hero)}><StatIcon stat="xp" size={17} />{hero.xp}{nextXpTier(hero.xp) ? <small>/{nextXpTier(hero.xp)}</small> : null}</span>
         </span>
@@ -166,17 +165,17 @@ function StateBadges({ hero }) {
 }
 
 /**
- * Caractéristiques de la fiche : clé, nom, précision. TIR n'apparaît que pour les héros qui tirent,
- * SORT que pour ceux qui en ont.
+ * Caractéristiques de la fiche : clé, nom, précision, et si la valeur est un nombre de dés (affichée « N 🎲 »,
+ * comme dans les infobulles des actions). Les caractéristiques en dés viennent d'abord, à la suite. TIR n'apparaît que pour les héros qui tirent, SORT que pour ceux qui en ont.
  */
 const STATS = [
-  ['ATT', 'Attaque', 'dés lancés au corps à corps'],
-  ['TIR', 'Tir', 'dés lancés à distance'],
-  ['DEF', 'Défense', 'dés lancés en défense'],
+  ['ATT', 'Attaque', 'au corps à corps', true],
+  ['TIR', 'Tir', 'à distance', true],
+  ['SORT', 'Sort', 'attaque magique', true],
+  ['DEF', 'Défense', 'contre les attaques', true],
   ['MOUV', 'Mouvement', 'cases par déplacement'],
   ['CAC', 'Allonge', 'portée au corps à corps'],
   ['DIST', 'Portée', 'portée des tirs'],
-  ['SORT', 'Sort', 'puissance des sorts'],
 ];
 
 /** Jauge avec icône : PV, armure, expérience. */
@@ -234,21 +233,19 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null }) {
             {hero.stats.ARM > 0 && <Gauge stat="armure" kind="arm" value={hero.arm} max={hero.stats.ARM} title="Armure : absorbe les dégâts avant les PV" />}
           </div>
           <ul className="sheet-stats">
-            {STATS.filter(([k]) => (k !== 'SORT' || hero.stats.SORT > 0) && (k !== 'TIR' || hero.stats.TIR > 0)).map(([k, label, hint]) => {
+            {STATS.filter(([k]) => (k !== 'SORT' || hero.stats.SORT > 0) && (k !== 'TIR' || hero.stats.TIR > 0)).map(([k, label, hint, dice]) => {
               const v = effStat(hero, k), base = baseStat(hero, k);
               return (
                 <li key={k} className={`sheet-stat ${v > base ? 'bonus' : v < base ? 'malus' : ''}`}>
                   <StatIcon stat={k} size={28} />
                   <span className="ss-label"><b>{label}</b><small>{hint}</small></span>
-                  <span className="ss-val">{v}{v !== base && <small title="Valeur de base">{base}</small>}</span>
+                  <span className={`ss-val ${dice ? 'dice' : ''}`} title={dice ? `${v} dé${v > 1 ? 's' : ''}` : undefined}>
+                    {v !== base && <small title="Valeur de base">{base}</small>}{v}
+                    {dice && <GameIcon name="ui/des" size={22} fallback="🎲" />}
+                  </span>
                 </li>
               );
             })}
-            <li className="sheet-stat">
-              <StatIcon stat="pe" size={28} />
-              <span className="ss-label"><b>Énergie</b><small>PE apportés à l'équipe</small></span>
-              <span className="ss-val">{hero.stats.PE}</span>
-            </li>
           </ul>
           {!preview && (
             <>

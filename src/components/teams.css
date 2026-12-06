@@ -152,6 +152,8 @@
 .ss-label small { font-size: 10.5px; color: #b9a582; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-val { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px; }
 .ss-val small { font-size: 11px; font-weight: 700; color: #b9a582; text-decoration: line-through; }
+/* Caractéristique en dés : « N 🎲 », comme dans les infobulles des actions. */
+.ss-val.dice { align-items: center; gap: 3px; padding: 1px 6px 1px 8px; border-radius: 8px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .4); }
 .sheet-stat.bonus { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .6); }
 .sheet-stat.bonus .ss-val { color: #86efac; }
 .sheet-stat.malus { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .6); }
