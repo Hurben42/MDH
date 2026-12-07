@@ -88,9 +88,9 @@ export function effStat(h, stat) {
   return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC, v) : v;
 }
 
-/** Cases infranchissables : décor + héros vivants (sauf `exceptId`). */
+/** Cases infranchissables : décor, portails (on ne s'y arrête pas) + héros vivants (sauf `exceptId`). */
 export function blockedCells(s, exceptId = null) {
-  const set = new Set(s.map.obstacles.map((o) => key(o.x, o.y)));
+  const set = new Set([...s.map.obstacles, ...(s.map.portals ?? [])].map((o) => key(o.x, o.y)));
   s.heroes.forEach((h) => { if (h.alive && h.placed && h.id !== exceptId) set.add(key(h.x, h.y)); });
   return set;
 }
@@ -258,7 +258,7 @@ export function dispelDouble(s, d, why = 'se dissipe') {
   d.alive = false;
   s.heroes = s.heroes.filter((h) => h !== d);
   const owner = getHero(s, d.ownerId);
-  if (owner) { owner.double = false; owner.doubleChoice = false; }
+  if (owner) { owner.double = false; owner.doubleChoice = false; owner.moveBody = null; }
   emit(s, { type: 'area', cells: [{ x: d.x, y: d.y }], heroId: d.ownerId, name: 'Reflet sacrifié' });
   if (owner?.alive) emit(s, { type: 'text', heroId: owner.id, text: 'Double dissipé' });
   log(s, `Le double de ${d.nom} ${why}.`, 'skill');

@@ -38,7 +38,7 @@
  * Effets : dmg (PV directs), heal, arm, breakArmor (armure à 0 jusqu'à la fin du tour de jeu), cond (+ turns ; chance : 1D6 à réussir, ex. 4 = 4+), disengage (quitte le CàC), mod {stat, v, scope}, pe, cleanse,
  *          next (prochaine attaque : att, dmgOnce, dmgEach, critBonus, conds, ignoreArmor), push, pull (au contact ; 'around' : diagonales comprises), pullBy (n cases vers le lanceur),
  *          engage ('contact' : même en diagonale),
- *          double ('spawn' | 'guard' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
+ *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
  *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, pushOnHit (cases, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove.
  */
 
@@ -290,6 +290,7 @@ export const SKILL_DEFS = {
   'Wyrn|Reflet sacrifié': { target: 'self', double: 'guard', note: 'Jusqu\'à la fin du tour de jeu : la première attaque ou compétence ennemie qui vise Wyrn frappe son double à sa place. Le double disparaît, Wyrn ne subit rien.' },
   'Wyrn|Spores trompeuses': { target: 'self', double: 'burst', effects: [{ dmg: 2 }, { cond: 'Aveuglement' }] },
   'Wyrn|Essaim de papillons': { target: 'self', double: 'swarm' },
+  'Wyrn|Volte-face': { target: 'self', double: 'swap', note: 'Wyrn quitte ses corps à corps en changeant de case ; son double garde les siens.' },
 
   'Elowen|Garde du loup': { passive: 'gardeDuLoup' },
   'Elowen|Appel de la meute': { target: 'ally', range: 'DIST', effects: [M('ATT', 1)] },

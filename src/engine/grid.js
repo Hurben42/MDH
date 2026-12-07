@@ -12,7 +12,9 @@ export const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 /** Distance de tir et de sort : les 8 cases autour sont à 1 (diagonales comprises). */
 export const diagDistance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 export const inBounds = (map, x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height;
-export const isObstacle = (map, x, y) => map.obstacles.some((o) => o.x === x && o.y === y);
+/** Case où l'on ne peut pas se tenir : décor, ou portail (on le prend depuis une case voisine). */
+export const isObstacle = (map, x, y) => map.obstacles.some((o) => o.x === x && o.y === y)
+  || !!map.portals?.some((p) => p.x === x && p.y === y);
 
 /**
  * Cases atteignables depuis `start` en au plus `maxDist` pas.

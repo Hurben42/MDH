@@ -7,7 +7,7 @@ import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reac
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
   triggerPassive, damage, healHero, addCondition, addMod, push, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
-  breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, bodiesOf, actFrom, mirrorAbsorbs,
+  breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs,
 } from './core.js';
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
@@ -54,7 +54,7 @@ export function skillBlocker(s, h, index) {
   if (def.stance) return 'Se choisit au début de l\'activation.';
   if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
   if (def.double === 'spawn' && doubleOf(s, h)) return 'Son double est déjà en jeu.';
-  if ((def.double === 'guard' || def.double === 'burst') && !doubleOf(s, h)) return 'Aucun double en jeu.';
+  if ((def.double === 'guard' || def.double === 'burst' || def.double === 'swap') && !doubleOf(s, h)) return 'Aucun double en jeu.';
   if (def.double === 'guard' && h.mirrorGuard) return 'Son double le protège déjà ce tour.';
   if (h.ran) return 'Après une course, plus de compétence ce tour.';
   // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
@@ -152,6 +152,16 @@ export function areaCells(s, h, area, c) {
     for (let i = 1; i <= area.length; i++) add(h.x + sx * i, h.y + sy * i);
   }
   return cells;
+}
+
+/**
+ * Une zone visée sur une case (L'heure du gel, pièges…) ne déborde pas de la portée de la compétence : ses cases
+ * hors de portée sont retirées (effet comme aperçu). Mesurée depuis la case de `h` (le corps qui lance).
+ */
+export function clipToRange(h, def, cells) {
+  if (!['cell', 'freeCell'].includes(def?.target) || def.area?.at === 'self' || def.range == null) return cells;
+  const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
+  return cells.filter((c) => { const d = dist(h, c); return d > 0 && d <= r; });
 }
 
 /** Héros d'une zone filtrés selon `affects`, lanceur exclu. */
@@ -471,7 +481,7 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng
 
   // Pièges.
   if (def.trap) {
-    const cells = areaCells(s, h, def.area, at);
+    const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
     s.traps.push({ id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, effects: def.effects });
     log(s, `${h.nom} pose un piège (${name}).`, 'skill');
     applyEffects(s, h, h, def.self, rng);
@@ -488,7 +498,7 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng
       s.lastEvent = { ...s.lastEvent, precision: p.die, deviation, cell: center };
     }
     const origin = def.area.at === 'self' ? null : center;
-    const cells = areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : center));
+    const cells = clipToRange(h, def, areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : center)));
     emit(s, { type: 'area', cells, heroId: h.id, name });
     const hit = heroesIn(s, h, cells, def.area.affects);
     if (!hit.length) log(s, 'La zone ne touche personne.');
@@ -539,7 +549,8 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng
 /**
  * Compétences de Wyrn autour de son double (`def.double`) :
  * 'spawn' le fait apparaître sur la case choisie (le joueur dit ensuite lequel est le vrai : action CHOOSE_REAL),
- * 'guard' : jusqu'à la fin du tour de jeu, le double prend la première attaque ennemie (Reflet sacrifié), 'burst' le fait éclater sur les ennemis à 1 case de lui,
+ * 'guard' : jusqu'à la fin du tour de jeu, le double prend la première attaque ennemie (Reflet sacrifié),
+ * 'swap' : Wyrn et son double échangent leurs places (Volte-face), 'burst' le fait éclater sur les ennemis à 1 case de lui,
  * 'swarm' frappe au corps à corps chaque ennemi au contact de Wyrn ou du double.
  */
 function castDouble(s, h, def, at, index, rng) {
@@ -551,7 +562,7 @@ function castDouble(s, h, def, at, index, rng) {
     const copy = structuredClone(h);
     Object.assign(copy, {
       id: `${h.id}-double`, decoy: true, ownerId: h.id, x: at.x, y: at.y, engagedWith: [], passives: [], awaken: [],
-      nextAttack: null, double: false, doubleChoice: false,
+      nextAttack: null, double: false, doubleChoice: false, moved: false, moveBody: null,
     });
     s.heroes.push(copy);
     h.double = true;
@@ -563,6 +574,10 @@ function castDouble(s, h, def, at, index, rng) {
     emit(s, { type: 'area', cells: [{ x: h.x, y: h.y }, { x: d.x, y: d.y }], heroId: h.id, name });
     emit(s, { type: 'text', heroId: h.id, text: 'Reflet' });
     log(s, `${h.nom} se cache derrière son reflet : la prochaine attaque frappera son double.`, 'skill');
+  } else if (def.double === 'swap') {
+    emit(s, { type: 'area', cells: [{ x: h.x, y: h.y }, { x: d.x, y: d.y }], heroId: h.id, name });
+    swapDouble(s, h, d);
+    log(s, `${h.nom} et son double échangent leurs places.`, 'skill');
   } else if (def.double === 'burst') {
     const hit = near(d);
     emit(s, { type: 'area', cells: around(d), heroId: h.id, name });

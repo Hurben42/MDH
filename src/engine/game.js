@@ -35,7 +35,7 @@ export {
 };
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, moveTargetCells, escapeCells, escapeArea,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, escapeCells, escapeArea,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -172,6 +172,17 @@ export const flies = (h) => !!h?.passives?.includes('ailesDuDemon') && !h.banner
 const hops = (h) => teleports(h) || flies(h);
 const canTarget = (h, t) => t.team === h.team || !t.invisible;
 
+/**
+ * Le corps qui se déplace pendant l'activation : le héros actif, ou son double (Wyrn) quand le joueur l'a choisi
+ * (action SELECT_BODY). Les deux corps marchent chacun de leur côté ; ils n'ont qu'une attaque pour deux.
+ */
+export function mover(s) {
+  const h = activeHero(s);
+  return (h?.moveBody === 'double' && doubleOf(s, h)) || h;
+}
+/** Le double de `h` peut-il encore marcher pendant cette activation ? */
+const doubleCanWalk = (s, h) => { const d = doubleOf(s, h); return !!d && !d.moved && effStat(d, 'MOUV') > 0; };
+
 /** Résumé de ce que le héros actif peut faire (pour les boutons de l'interface). */
 export function heroOptions(s, heroId = s.activeHeroId) {
   const h = getHero(s, heroId);
@@ -188,7 +199,8 @@ export function heroOptions(s, heroId = s.activeHeroId) {
   }
   return {
     stance: heroStance(h), meleeCost: meleeCost(h),
-    walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || (h.moved && h.bonusMove > 0),
+    walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || (h.moved && h.bonusMove > 0) || doubleCanWalk(s, h),
+    moveBody: doubleOf(s, h) ? (h.moveBody === 'double' ? 'double' : 'real') : null,
     run: free && !teleports(h) && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
     disengage: !teleports(h) && isEngaged(h) && !h.moved && canSpend(s, h, disengageCost(h)),
     disengageCost: disengageCost(h),
@@ -209,13 +221,16 @@ export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') ? 0 : 1);
 
 /** Nombre de pas que le héros actif peut encore faire (0 s'il ne peut pas bouger). */
 export function moveBudget(s) {
-  const h = activeHero(s), cases = rawMoveBudget(s);
+  const h = mover(s), cases = rawMoveBudget(s);
   // Le poids de la bannière : son porteur ne fait jamais plus de BANNER_MAX_MOVE cases d'un coup.
   return h?.banner ? Math.min(cases, BANNER_MAX_MOVE) : cases;
 }
 function rawMoveBudget(s) {
   const h = activeHero(s);
   if (!isActive(s, h) || stancePending(s, h) || h.escape) return 0;
+  // Double de Wyrn : sa propre marche (MOUV), une fois par activation, jamais retenu au corps à corps.
+  const body = mover(s);
+  if (body !== h) return body.moved ? 0 : effStat(body, 'MOUV');
   // Déplacement gratuit accordé par une compétence (ex. Tir multiple), même après avoir bougé.
   if (h.moved && h.bonusMove > 0) return h.bonusMove;
   if (h.moved || (isEngaged(h) && !teleports(h))) return 0;
@@ -247,7 +262,7 @@ function walkBlocked(s, h) {
 
 /** Cases où le héros actif peut se déplacer (Map clé -> nœud). */
 export function moveOptions(s) {
-  const h = activeHero(s);
+  const h = mover(s);
   const max = moveBudget(s);
   if (max <= 0) return new Map();
   if (hops(h)) return teleportCells(s, h, max);
@@ -267,7 +282,7 @@ export function dangerCells(s, team = activeHero(s)?.team) {
  * ennemis traversés, puis le plus court).
  */
 export function movePath(s, x, y, via = null) {
-  const h = activeHero(s);
+  const h = mover(s);
   const max = moveBudget(s);
   if (!h || max <= 0) return [];
   // Téléportation : un seul « pas », la case d'arrivée.
@@ -288,7 +303,7 @@ export function movePath(s, x, y, via = null) {
  * Une case hors de portée laisse le tracé tel quel.
  */
 export function extendMoveTrail(s, trail, cell) {
-  const h = activeHero(s);
+  const h = mover(s);
   const max = moveBudget(s);
   if (!h || max <= 0 || !cell) return trail;
   if (cell.x === h.x && cell.y === h.y) return [];
@@ -667,25 +682,27 @@ export function pickupOptions(s) {
 }
 
 /**
- * Portails. Ils vont par paires (A et B, C et D), chacun en face de l'autre : un héros qui termine son déplacement
- * (action MOVE) sur un portail ressort par l'autre, dans un sens comme dans l'autre. Traverser la case sans s'y
- * arrêter, y être poussé ou y arriver par une compétence ne fait rien.
- *  - Sortie occupée : il ressort sur une case voisine libre (la plus proche du centre du plateau). S'il n'y en a
- *    aucune, le portail est bloqué : le héros reste sur la case d'entrée, sans malus.
+ * Portails. Ils vont par paires (A et B, C et D), chacun en face de l'autre. On ne se tient jamais sur un portail :
+ * le héros actif qui se trouve juste à côté (diagonales comprises) le prend (action ENTER_PORTAL, gratuite) et
+ * ressort à côté de l'autre, dans un sens comme dans l'autre.
+ *  - Il ressort sur la case libre voisine du portail jumeau la plus proche du centre du plateau. S'il n'y en a
+ *    aucune, le portail est bloqué : on ne peut pas le prendre.
+ *  - Il faut pouvoir bouger : ni engagé au corps à corps, ni immobilisé, ni porteur de la bannière.
  *  - À la sortie il est désorienté : -1 PE pour son équipe, et jusqu'à la fin du tour de jeu suivant -1 DEF,
- *    Immobilisation et Aveuglement.
+ *    Immobilisation et Aveuglement. Prendre un portail termine son déplacement.
  */
 export const portalAt = (map, x, y) => (map.portals ?? []).find((p) => p.x === x && p.y === y);
 /** Le portail jumeau de `portal`. */
 export const portalTwin = (map, portal) => (map.portals ?? []).find((p) => p.id === portal?.to);
+/** Portée d'un portail : on le prend depuis une case voisine, diagonales comprises. */
+export const PORTAL_RANGE = 1;
 
-/** Case où `h` ressortirait en prenant `portal`, ou null si la sortie et toutes ses voisines sont prises. */
+/** Case où `h` ressortirait en prenant `portal`, ou null si toutes les voisines du portail jumeau sont prises. */
 export function portalExit(s, h, portal) {
   const twin = portalTwin(s.map, portal);
   if (!twin) return null;
-  const free = (c) => inBounds(s.map, c.x, c.y) && !isObstacle(s.map, c.x, c.y)
-    && !s.heroes.some((o) => o.alive && o.placed && o.id !== h.id && o.x === c.x && o.y === c.y);
-  if (free(twin)) return { x: twin.x, y: twin.y };
+  const blocked = blockedCells(s, h.id);
+  const free = (c) => inBounds(s.map, c.x, c.y) && !blocked.has(key(c.x, c.y));
   const mid = { x: (s.map.width - 1) / 2, y: (s.map.height - 1) / 2 };
   const around = [];
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (dx || dy) around.push({ x: twin.x + dx, y: twin.y + dy });
@@ -693,34 +710,44 @@ export function portalExit(s, h, portal) {
   return around.filter(free).sort((a, b) => toMid(a) - toMid(b) || a.x - b.x || a.y - b.y)[0] ?? null;
 }
 
-/** Le héros vient de terminer son déplacement : s'il est sur un portail, il le prend. */
-function enterPortal(s, h, rng) {
-  const portal = portalAt(s.map, h.x, h.y);
-  if (!portal || !h.alive) return;
-  // Le porteur de la bannière ne prend pas les portails : il reste sur la case.
-  if (h.banner) {
-    emit(s, { type: 'text', heroId: h.id, text: 'Pas de portail avec la bannière' });
-    log(s, `${h.nom} porte la bannière : le portail ne le prend pas.`, 'info', { heroId: h.id, action: 'move' });
-    return;
-  }
-  const exit = portalExit(s, h, portal);
-  if (!exit) {
-    emit(s, { type: 'text', heroId: h.id, text: 'Portail bloqué' });
-    log(s, `Le portail est bloqué : aucune case libre à la sortie. ${h.nom} reste sur place.`, 'info', { heroId: h.id, action: 'move' });
-    return;
-  }
-  const from = { x: h.x, y: h.y };
-  breakEngagements(s, h);
-  Object.assign(h, { x: exit.x, y: exit.y });
-  emit(s, { type: 'move', heroId: h.id, path: [from, exit], kind: 'teleport', portal: portal.id });
+/** Pourquoi le corps actif ne peut pas prendre `portal` maintenant (texte), ou null s'il le peut. */
+function portalBlocker(s, h, body, portal) {
+  if (diagDistance(body, portal) > PORTAL_RANGE) return `${h.nom} est trop loin : il faut être juste à côté du portail.`;
+  if (body.banner) return 'Avec la bannière, on ne prend pas les portails.';
+  if (isEngaged(body) && !teleports(body)) return `${h.nom} est engagé au CàC : désengagez-vous d'abord.`;
+  if (effStat(body, 'MOUV') <= 0) return `${h.nom} ne peut pas bouger.`;
+  if (!portalExit(s, body, portal)) return 'Portail bloqué : aucune case libre à la sortie.';
+  return null;
+}
+
+/**
+ * Portails que le corps actif (le héros, ou le double de Wyrn choisi) peut prendre maintenant :
+ * [{ id, x, y, exit }]. Comme le ramassage, c'est permis après avoir bougé ou couru.
+ */
+export function portalOptions(s) {
+  const h = activeHero(s);
+  if (!isActive(s, h) || stancePending(s, h) || h.escape) return [];
+  const body = mover(s);
+  return (s.map.portals ?? []).filter((p) => !portalBlocker(s, h, body, p))
+    .map((p) => ({ id: p.id, x: p.x, y: p.y, exit: portalExit(s, body, p) }));
+}
+
+/** Le corps `body` (héros actif ou double de Wyrn) prend `portal` : il ressort à côté de l'autre, désorienté. */
+function takePortal(s, h, body, portal, rng) {
+  const exit = portalExit(s, body, portal);
+  const from = { x: body.x, y: body.y };
+  breakEngagements(s, body);
+  Object.assign(body, { x: exit.x, y: exit.y, moved: true });
+  if (body === h) h.bonusMove = 0;
+  emit(s, { type: 'move', heroId: body.id, path: [from, exit], kind: 'teleport', portal: portal.id });
   log(s, `${h.nom} prend le portail et ressort en (${exit.x}, ${exit.y}).`, 'info', { heroId: h.id, action: 'move' });
   // Désorientation.
   s.pe[h.team] = Math.max(0, s.pe[h.team] - 1);
-  emit(s, { type: 'text', heroId: h.id, text: 'Désorienté' });
+  emit(s, { type: 'text', heroId: body.id, text: 'Désorienté' });
   log(s, `${h.nom} est désorienté : -1 PE pour son équipe, -1 DEF, immobilisé et aveuglé jusqu'à la fin du prochain tour de jeu.`, 'condition');
-  h.mods.push({ stat: 'DEF', v: -1, until: 'tdj+1', src: 'Désorientation' });
-  addCondition(s, h, 'Immobilisation', 2, rng);
-  addCondition(s, h, 'Aveuglement', 2, rng);
+  body.mods.push({ stat: 'DEF', v: -1, until: 'tdj+1', src: 'Désorientation' });
+  addCondition(s, body, 'Immobilisation', 2, rng);
+  addCondition(s, body, 'Aveuglement', 2, rng);
 }
 
 function startTdj(s) {
@@ -790,6 +817,7 @@ function afterActivation(s) {
 
 function endActivation(s, h) {
   onActivationEnd(s, h);
+  h.moveBody = null;
   h.stance = null;
   h.escape = null;
   h.activated = true;
@@ -801,6 +829,25 @@ function endActivation(s, h) {
  * Le héros actif. Sauf `pendingOk`, il ne doit pas avoir de choix en attente : sa posture (s'il en a une) se choisit
  * avant d'agir, et une fuite lancée se termine avant toute autre action.
  */
+/**
+ * Le double de Wyrn marche de son côté. Le journal le nomme comme Wyrn : l'adversaire ne doit pas savoir quel corps
+ * a bougé. Pièges, réactions ennemies et portails le touchent comme un héros (un coup ennemi le dissipe).
+ */
+function moveDouble(s, h, d, x, y, via, rng) {
+  if (d.moved) fail('Ce corps s\'est déjà déplacé ce tour.');
+  const path = movePath(s, x, y, via);
+  if (!path.length) fail('Case hors de portée.');
+  const from = { x: d.x, y: d.y };
+  breakEngagements(s, d);
+  Object.assign(d, { x, y, moved: true });
+  // Le corps suivant à bouger est le vrai Wyrn (s'il le peut encore).
+  h.moveBody = null;
+  s.lastEvent = { type: 'move', heroId: d.id, path };
+  s.events.push({ type: 'move', heroId: d.id, path: [from, ...path], kind: 'walk' });
+  log(s, `${h.nom} marche de ${path.length} case(s).`, 'info', { heroId: h.id, action: 'move' });
+  afterMove(s, d, path, rng);
+}
+
 function requireActive(s, { pendingOk = false } = {}) {
   const h = activeHero(s);
   if (!isActive(s, h)) fail('Aucun héros activé.');
@@ -875,10 +922,11 @@ const handlers = {
     if (!h || h.team !== s.currentPlayer) fail('Ce héros n\'appartient pas au joueur actif.');
     if (!h.alive || h.activated) fail(`${h.nom} a déjà été activé ce tour.`);
     const cur = activeHero(s);
-    if (cur && (cur.moved || cur.attacked || cur.peSpent > 0 || cur.runRange || cur.skillsUsed.length || cur.stance)) {
+    if (cur && (cur.moved || doubleOf(s, cur)?.moved || cur.attacked || cur.peSpent > 0 || cur.runRange || cur.skillsUsed.length || cur.stance)) {
       fail(`Terminez d'abord l'activation de ${cur.nom}.`);
     }
     s.activeHeroId = h.id;
+    h.moveBody = null;
     h.skillsUsed = [];
     h.stance = null;
     h.escape = null;
@@ -931,6 +979,8 @@ const handlers = {
 
   MOVE(s, { x, y, path: via }, rng) {
     const h = requireActive(s);
+    const body = mover(s);
+    if (body !== h) { moveDouble(s, h, body, x, y, via, rng); return; }
     const bonus = h.moved && h.bonusMove > 0;
     if (h.moved && !bonus) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     const tele = teleports(h);
@@ -946,8 +996,24 @@ const handlers = {
     const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : flies(h) ? `vole sur ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
     log(s, `${h.nom} ${how}.`, 'info', { heroId: h.id, action: 'move' });
     afterMove(s, h, path, rng);
-    // Arrêté sur un portail (et pas délogé par un piège en chemin) : il le prend.
-    if (h.alive && h.x === x && h.y === y) enterPortal(s, h, rng);
+  },
+
+  /** Le corps actif prend le portail voisin en (x, y) : il ressort à côté de l'autre portail, désorienté. */
+  ENTER_PORTAL(s, { x, y }, rng) {
+    const h = requireActive(s);
+    const portal = portalAt(s.map, x, y);
+    if (!portal) fail('Aucun portail sur cette case.');
+    const body = mover(s);
+    const why = portalBlocker(s, h, body, portal);
+    if (why) fail(why);
+    takePortal(s, h, body, portal, rng);
+  },
+
+  /** Wyrn dédoublé : choisit le corps qui se déplace (`double` : son double, sinon lui). */
+  SELECT_BODY(s, { double }) {
+    const h = requireActive(s);
+    if (double && !doubleOf(s, h)) fail(`${h.nom} n'a pas de double en jeu.`);
+    h.moveBody = double ? 'double' : null;
   },
 
   DISENGAGE(s) {

@@ -411,6 +411,33 @@ const PICK_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='h
 </svg>`)}") 16 16, pointer`;
 
 /**
+ * Curseur « portail » : une porte en arche entrouverte, un tourbillon turquoise dans l'ouverture, au survol d'un
+ * portail que le héros actif peut prendre. Point actif au centre (16, 16).
+ */
+const PORTAL_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>
+<path d='M6 30 V13 Q6 3 16 3 Q26 3 26 13 V30 Z' fill='#5b3a1e' stroke='#2a1608' stroke-width='1.8' stroke-linejoin='round'/>
+<path d='M9.5 28 V14 Q9.5 6.5 16 6.5 Q22.5 6.5 22.5 14 V28 Z' fill='#0e3b3a'/>
+<path d='M16 11 Q20.5 11.5 20 16.5 Q19.5 21 15 20.5 Q11.8 20 12.3 17 Q12.8 14.6 15.4 15 Q17.4 15.4 17 17.2' fill='none' stroke='#5eead4' stroke-width='1.9' stroke-linecap='round'/>
+<path d='M22.5 28 V14 Q22.5 6.5 16 6.5 L19.5 8.2 Q24.8 11 24.8 15 V29.4 Z' fill='#8a5a2b' stroke='#2a1608' stroke-width='1.2' stroke-linejoin='round'/>
+<circle cx='22.6' cy='19' r='1' fill='#ffd54a'/>
+</svg>`)}") 16 16, pointer`;
+
+/** Petite porte en arche (secours de l'icône du portail), centrée en (mx, my), de rayon `r`. */
+function drawDoorGlyph(ctx, mx, my, r) {
+  ctx.save();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, r * 0.12);
+  ctx.beginPath();
+  ctx.moveTo(mx - r * 0.42, my + r * 0.55); ctx.lineTo(mx - r * 0.42, my - r * 0.1);
+  ctx.arc(mx, my - r * 0.1, r * 0.42, Math.PI, 0);
+  ctx.lineTo(mx + r * 0.42, my + r * 0.55); ctx.closePath();
+  ctx.fillStyle = '#0e3b3a'; ctx.fill(); ctx.strokeStyle = '#ffe9a8'; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(mx, my + r * 0.1, r * 0.2, 0, Math.PI * 1.5);
+  ctx.strokeStyle = '#5eead4'; ctx.stroke();
+  ctx.restore();
+}
+
+/**
  * Cible d'atterrissage, à plat sur le sol au centre (cx, cy) d'une case : deux anneaux et un point jaune foncé
  * (#a16207, comme les chevrons du chemin) cerclés de clair. `now` anime une onde qui part du centre et s'efface
  * en atteignant le bord ; null (mouvement réduit) : cible fixe.
@@ -443,20 +470,21 @@ function drawLandingMark(ctx, cx, cy, tw, th, now) {
  * Ce que le héros actif peut ramasser : un anneau doré qui bat sur la case ; sous la souris (`over`), un médaillon
  * « ramasser » au-dessus de l'objet (icône ui/ramasser, sinon une main dessinée : paume ouverte sous une flèche).
  */
-function drawPickupHint(ctx, cx, cy, tw, now, over, icon) {
+function drawPickupHint(ctx, cx, cy, tw, now, over, icon, { door = false, lift = 0.95 } = {}) {
   const pulse = now ? 0.5 + 0.5 * Math.sin(now / 260) : 1;
   ctx.save();
   ctx.strokeStyle = `rgba(255, 213, 74, ${over ? 1 : 0.55 + 0.35 * pulse})`;
   ctx.lineWidth = Math.max(2, tw * (over ? 0.05 : 0.035));
   ctx.beginPath(); ctx.ellipse(cx, cy, tw * (0.36 + 0.02 * pulse), tw * (0.18 + 0.01 * pulse), 0, 0, Math.PI * 2); ctx.stroke();
   if (over) {
-    const r = tw * 0.24, mx = cx, my = cy - tw * 0.95 - (now ? Math.sin(now / 300) * tw * 0.02 : 0);
+    const r = tw * 0.24, mx = cx, my = cy - tw * lift - (now ? Math.sin(now / 300) * tw * 0.02 : 0);
     ctx.fillStyle = 'rgba(21, 13, 8, 0.9)'; ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(2, tw * 0.035);
     ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     // Petite pointe vers l'objet.
     ctx.fillStyle = '#ffd54a';
     ctx.beginPath(); ctx.moveTo(mx - r * 0.3, my + r * 0.95); ctx.lineTo(mx + r * 0.3, my + r * 0.95); ctx.lineTo(mx, my + r * 1.4); ctx.closePath(); ctx.fill();
-    if (icon?.complete && icon.naturalWidth) {
+    if (door) drawDoorGlyph(ctx, mx, my, r);
+    else if (icon?.complete && icon.naturalWidth) {
       const s = r * 1.45;
       ctx.drawImage(icon, mx - s / 2, my - s / 2, s, s);
     } else {
@@ -474,7 +502,7 @@ function drawPickupHint(ctx, cx, cy, tw, now, over, icon) {
 const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 
 export default function IsoBoard({
-  map, heroes, activeHeroId, revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
+  map, heroes, activeHeroId, moverId = null, portalPicks = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
 }) {
   const wrapRef = useRef(null);
@@ -1128,8 +1156,10 @@ export default function IsoBoard({
         const halfW = tw * 0.45 * size.scale;
         const ghost = !hovered && o.h.id !== activeHeroId
           && (xray || coversFocus(depth(o.h.x, o.h.y), px - halfW, px + halfW, feet - tw * SPRITE_HEIGHT * size.scale, feet, o.h));
-        // Le double de Wyrn porte les mêmes marques que lui : rien ne doit les distinguer.
-        const active = o.h.id === activeHeroId || (!!o.h.ownerId && o.h.ownerId === activeHeroId);
+        // Le double de Wyrn porte les mêmes marques que lui : rien ne doit les distinguer. Wyrn dédoublé et actif :
+        // seul le corps choisi pour se déplacer (moverId) porte l'anneau.
+        const active = moverId ? o.h.id === moverId
+          : o.h.id === activeHeroId || (!!o.h.ownerId && o.h.ownerId === activeHeroId);
         // Bannière portée : plantée dans le dos du porteur, dessinée juste avant lui pour passer derrière. Le dos
         // est du côté opposé à son regard (vers le haut de l'écran pour un héros de face).
         const carried = banners.find((b) => b.state === 'carried' && b.carrier === o.h.id);
@@ -1151,6 +1181,19 @@ export default function IsoBoard({
     }
 
     drawFx(true);
+
+    // Portails que le héros actif peut prendre (à côté de lui) : la case s'entoure d'or, au-dessus de la porte ;
+    // survolé, une bulle « porte » et la case où il ressortira, cerclée elle aussi.
+    for (const p of portalPicks) {
+      const { px, py } = toScreen(p.x, p.y);
+      const over = hover && hover.x === p.x && hover.y === p.y;
+      drawPickupHint(ctx, px, py + th / 2, tw, calm ? 0 : now, over, null, { door: true, lift: 1.75 });
+      if (over && p.exit) {
+        const e = toScreen(p.exit.x, p.exit.y);
+        drawPickupHint(ctx, e.px, e.py + th / 2, tw, calm ? 0 : now, false, null);
+      }
+      if (!calm) busy = true;
+    }
 
     // --- Ambiance de l'arène : nappe qui passe sur une zone, puis particules sur tout l'écran -----------
     if (!calm) {
@@ -1283,7 +1326,9 @@ export default function IsoBoard({
       onWheel={(e) => onZoom?.(Math.min(2.5, Math.max(0.6, zoom * (e.deltaY < 0 ? 1.1 : 0.9))))}>
       <canvas
         ref={canvasRef}
-        style={hover && orbField?.pickable?.some((o) => o.x === hover.x && o.y === hover.y) ? { cursor: PICK_CURSOR } : undefined}
+        style={!hover ? undefined
+          : orbField?.pickable?.some((o) => o.x === hover.x && o.y === hover.y) ? { cursor: PICK_CURSOR }
+            : portalPicks.some((p) => p.x === hover.x && p.y === hover.y) ? { cursor: PORTAL_CURSOR } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

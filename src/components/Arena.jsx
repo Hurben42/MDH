@@ -23,8 +23,8 @@ import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor }
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
-  movePath, extendMoveTrail, moveBudget, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions,
-  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells,
+  movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, portalOptions,
+  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
@@ -220,8 +220,7 @@ function visualsFrom(next, t0) {
     switch (ev.type) {
       case 'move': {
         // Un déplacement provoqué par une attaque (poussée, repli) attend que le coup ait porté.
-        // Un second déplacement du même héros dans la même action (portail : il marche jusqu'à la case, puis ressort
-        // par l'autre portail) attend la fin du premier.
+        // Un second déplacement du même héros dans la même action attend la fin du premier.
         const anim = { heroId: ev.heroId, path: ev.path, kind: ev.kind, start: Math.max(attacks ? impactAt + 120 : t0, moveEnds[ev.heroId] ?? 0) };
         anims.push(anim);
         moveEnds[ev.heroId] = anim.start + moveDuration(anim);
@@ -597,7 +596,9 @@ export default function Arena({ teamA, teamB, onExit }) {
 
   const active = activeHero(game);
   const options = heroOptions(game);
-  const trailOwner = active && moveBudget(game) > 0 ? `${active.id}@${active.x},${active.y}/${moveBudget(game)}` : null;
+  // Corps qui se déplace : le héros actif, ou le double de Wyrn quand le joueur l'a choisi.
+  const body = active ? mover(game) : null;
+  const trailOwner = body && moveBudget(game) > 0 ? `${body.id}@${body.x},${body.y}/${moveBudget(game)}` : null;
   const trailCells = trail.owner === trailOwner ? trail.cells : [];
   const onHover = (cell) => {
     setHover(cell);
@@ -617,6 +618,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   const melee = useMemo(() => meleeTargets(game), [game]);
   // Ce que le héros actif peut ramasser d'un clic (orbes sur sa case ou une case voisine).
   const pickups = useMemo(() => pickupOptions(game), [game]);
+  const portals = useMemo(() => portalOptions(game), [game]);
   // Bannières de l'arène (s'il y en a), avec la faction de leur équipe pour l'emblème.
   // Avant le tour 1 (placement), le moteur n'a pas encore planté les bannières : on les montre déjà sur leurs bases.
   const banners = useMemo(() => {
@@ -691,12 +693,12 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (skill.area) {
         if (skill.area.at === 'self' && skill.target === 'self') area = areaCells(game, active, skill.area, null);
         else if (hover && skillCellTargets.some((c) => sameCell(c, hover))) {
-          area = skill.area.at === 'self' ? areaCells(game, { ...active, x: hover.x, y: hover.y }, skill.area, null) : areaCells(game, active, skill.area, hover);
+          area = skill.area.at === 'self' ? areaCells(game, { ...active, x: hover.x, y: hover.y }, skill.area, null) : clipToRange(active, skill, areaCells(game, active, skill.area, hover));
         } else if (hover && skill.leap === 'toTarget' && hovered && skillHeroTargets.includes(hovered.id)) {
           area = areaCells(game, active, skill.area, hovered);
         }
       }
-      if (skill.trap && hover && skillCellTargets.some((c) => sameCell(c, hover))) area = areaCells(game, active, skill.area, hover);
+      if (skill.trap && hover && skillCellTargets.some((c) => sameCell(c, hover))) area = clipToRange(active, skill, areaCells(game, active, skill.area, hover));
       const enemyTargets = skillHeroTargets.filter((id) => getHero(game, id).team !== active.team);
       const allyTargets = skillHeroTargets.filter((id) => getHero(game, id).team === active.team);
       // Saut sur une case (Pas de l'ombre, Vol silencieux…) : on vise une case, pas l'ennemi. Les cases d'arrivée
@@ -796,6 +798,11 @@ export default function Arena({ teamA, teamB, onExit }) {
       else setMode(null);
       return;
     }
+    // Portail à côté du héros actif : un clic le lui fait prendre.
+    if (!mode && !h && portals.some((p) => sameCell(p, cell))) {
+      dispatch({ type: 'ENTER_PORTAL', x, y });
+      return;
+    }
     // Ramassage : un clic sur des orbes à portée (la case du héros actif ou une case voisine) les ramasse.
     if (!mode && (!h || h.id === active?.id) && pickups.some((p) => sameCell(p, cell))) {
       dispatch({ type: 'PICKUP', x, y });
@@ -803,6 +810,11 @@ export default function Arena({ teamA, teamB, onExit }) {
     }
     if (h) {
       if (h.team === game.currentPlayer) {
+        // Wyrn dédoublé : un clic sur l'un ou l'autre corps choisit celui qui se déplace.
+        if (active && options?.moveBody && (h.id === active.id || h.ownerId === active.id)) {
+          if (!!h.decoy !== (options.moveBody === 'double')) dispatch({ type: 'SELECT_BODY', double: !!h.decoy });
+          return;
+        }
         if (h.id !== active?.id) dispatch({ type: 'ACTIVATE', heroId: h.id });
         return;
       }
@@ -1000,7 +1012,7 @@ export default function Arena({ teamA, teamB, onExit }) {
     <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'}`} style={{ '--arena-bg': arenaBackdrop(game.map) }}>
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <IsoBoard
-          map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId}
+          map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals}
           revealTeam={game.phase === 'BATTLE' ? game.currentPlayer : null}
           highlights={highlights} hover={hover} zoom={zoom}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}

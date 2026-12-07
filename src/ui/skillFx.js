@@ -54,7 +54,7 @@ export const SKILL_FX = {
   'Flink|Souffle de bannissement': 'colere', 'Flink|Tourbillon de colère': 'colere', 'Flink|Lame ensorcelée': 'drain',
   'Ulf|Poings glacés': 'poings', 'Ulf|Uppercut givré': 'poings', 'Ulf|L\'heure du gel': 'poings',
   'Stig|Morsure du gel': 'blizzard', 'Stig|Fauchaison': 'blizzard', 'Stig|Mort blanche': 'taillade',
-  'Wyrn|Reflet sacrifié': 'feuilles', 'Wyrn|Spores trompeuses': 'papillons', 'Wyrn|Essaim de papillons': 'papillons',
+  'Wyrn|Reflet sacrifié': 'feuilles', 'Wyrn|Spores trompeuses': 'papillons', 'Wyrn|Essaim de papillons': 'papillons', 'Wyrn|Volte-face': 'feuilles',
   'Elowen|Appel de la meute': 'feuilles', 'Elowen|Œil du chasseur': 'feuilles', 'Elowen|Lâcher le loup': 'taillade',
   'Frym|Cornes du balrog': 'taillade', 'Frym|Souffle du balrog': 'souffle', 'Frym|Hache embrasée': 'brasier',
   'Merlo|Tournée générale': 'vin', 'Merlo|Vin renversé': 'vin', 'Merlo|Grand cru': 'sang',

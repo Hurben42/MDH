@@ -1933,6 +1933,7 @@ En gras : ce qui a été demandé. Le reste est proposé, à ajuster avant d'ent
 | 3 | Reflet sacrifié | 2 PE | II | Jusqu'à la fin du tour de jeu, la première attaque qui vise Wyrn frappe son double, qui disparaît ; Wyrn ne subit rien |
 | 4 | Spores trompeuses | 3 PE | II | Le double éclate : -2 PV et condition aveuglement à chaque ennemi à 1 case du double. Le double disparaît |
 | 5 | Essaim de papillons | 4 PE | III | Chaque ennemi au contact de Wyrn ou de son double subit une attaque au corps à corps de Wyrn |
+| 6 | Volte-face | 2 PE | III | Wyrn et son double échangent leurs places, en ignorant l'engagement : le vrai prend la place du faux |
 
 **Elowen**, dans l'ordre de sa carte :
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
-  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, PICKUP_COST, portalExit, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_REWARD_ORBS,
+  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_REWARD_ORBS,
 } from './game.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
@@ -642,22 +642,26 @@ test('cases à orbes : les orbes non ramassées disparaissent au tour suivant, e
 /** La carte de test, avec une paire de portails : A près du joueur 1, B dans le coin d'en face. */
 const portalMap = { ...map, portals: [{ id: 'A', x: 3, y: 0, to: 'B' }, { id: 'B', x: 11, y: 11, to: 'A' }] };
 
-test('portails : s\'arrêter sur un portail fait ressortir par l\'autre, désorienté', () => {
+test('portails : on ne s\'y arrête pas ; à côté, on le prend et on ressort à côté de l\'autre, désorienté', () => {
   let s = battle({}, portalMap);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
-  // Traverser la case du portail sans s'y arrêter ne fait rien.
-  let far = applyAction(s, { type: 'MOVE', x: 4, y: 0, path: [{ x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }, { x: 4, y: 0 }] });
-  assert.deepEqual([getHero(far, 'A:Cap').x, getHero(far, 'A:Cap').y, far.pe.A], [4, 0, TEAM_PE]);
-  assert.deepEqual(getHero(far, 'A:Cap').conditions, []);
-  // S'y arrêter : il ressort par B.
-  s = applyAction(s, { type: 'MOVE', x: 3, y: 0 });
+  // La case du portail ne se traverse pas et ne s'atteint pas.
+  assert.equal(moveOptions(s).has('3,0'), false);
+  assert.throws(() => applyAction(s, { type: 'MOVE', x: 3, y: 0 }), /hors de portée/);
+  // Trop loin pour le prendre.
+  assert.deepEqual(portalOptions(s), []);
+  assert.throws(() => applyAction(s, { type: 'ENTER_PORTAL', x: 3, y: 0 }), /trop loin/);
+  // Juste à côté (ici en diagonale) : il le prend, même après avoir marché.
+  s = applyAction(s, { type: 'MOVE', x: 2, y: 1 });
+  assert.deepEqual(portalOptions(s), [{ id: 'A', x: 3, y: 0, exit: { x: 10, y: 10 } }]);
+  s = applyAction(s, { type: 'ENTER_PORTAL', x: 3, y: 0 });
   const cap = getHero(s, 'A:Cap');
-  assert.deepEqual([cap.x, cap.y], [11, 11]);
+  assert.deepEqual([cap.x, cap.y], [10, 10], 'à côté du portail B, vers le centre');
   assert.equal(s.pe.A, TEAM_PE - 1, '-1 PE pour son équipe');
   assert.deepEqual(cap.conditions.map((c) => [c.nom, c.turns]).sort(), [['Aveuglement', 2], ['Immobilisation', 2]]);
-  assert.deepEqual(cap.mods.filter((m) => m.src === 'Désorientation'), [{ stat: 'DEF', v: -1, scope: undefined, until: 'tdj+1', src: 'Désorientation' }].map((m) => { delete m.scope; return m; }));
+  assert.deepEqual(cap.mods.filter((m) => m.src === 'Désorientation').map(({ stat, v, until }) => ({ stat, v, until })), [{ stat: 'DEF', v: -1, until: 'tdj+1' }]);
   const moves = s.events.filter((e) => e.type === 'move');
-  assert.deepEqual(moves.at(-1), { type: 'move', heroId: 'A:Cap', path: [{ x: 3, y: 0 }, { x: 11, y: 11 }], kind: 'teleport', portal: 'A' });
+  assert.deepEqual(moves.at(-1), { type: 'move', heroId: 'A:Cap', path: [{ x: 2, y: 1 }, { x: 10, y: 10 }], kind: 'teleport', portal: 'A' });
   // La désorientation dure jusqu'à la fin du tour de jeu suivant.
   const endTurn = (g) => {
     for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) {
@@ -670,7 +674,6 @@ test('portails : s\'arrêter sur un portail fait ressortir par l\'autre, désori
   assert.equal(s.tdj, 2);
   let c2 = getHero(s, 'A:Cap');
   assert.deepEqual(c2.conditions.map((c) => [c.nom, c.turns]).sort(), [['Aveuglement', 1], ['Immobilisation', 1]]);
-  assert.equal(c2.mods.filter((m) => m.src === 'Désorientation').length, 1);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
   assert.equal(moveOptions(s).size, 0, 'immobilisé au tour suivant');
   s = endTurn(s);
@@ -679,29 +682,28 @@ test('portails : s\'arrêter sur un portail fait ressortir par l\'autre, désori
   assert.deepEqual([c2.conditions, c2.mods.filter((m) => m.src === 'Désorientation')], [[], []]);
 });
 
-test('portails : sortie occupée, on ressort sur une case voisine ; sans case libre, le portail est bloqué', () => {
-  // Un ennemi sur la sortie : Cap ressort sur la voisine libre la plus proche du centre.
-  let s = battle({ 'B:Chef': [11, 11] }, portalMap);
+test('portails : sortie vers la case libre la plus proche du centre ; sans case libre ou engagé, on ne le prend pas', () => {
+  let s = battle({ 'A:Cap': [2, 0], 'B:Chef': [10, 10] }, portalMap);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
-  assert.deepEqual(portalExit(s, getHero(s, 'A:Cap'), portalMap.portals[0]), { x: 10, y: 10 });
-  const out = applyAction(s, { type: 'MOVE', x: 3, y: 0 });
-  assert.deepEqual([getHero(out, 'A:Cap').x, getHero(out, 'A:Cap').y, out.pe.A], [10, 10, TEAM_PE - 1]);
-  // La sortie et ses trois voisines prises : le portail est bloqué, Cap reste dessus, sans malus.
+  assert.deepEqual(portalExit(s, getHero(s, 'A:Cap'), portalMap.portals[0]), { x: 10, y: 11 });
+  // Les trois voisines du portail B prises : bloqué.
   Object.assign(getHero(s, 'B:Brute'), { x: 10, y: 11 });
   Object.assign(getHero(s, 'B:Archer'), { x: 11, y: 10 });
-  Object.assign(getHero(s, 'A:Tireur'), { x: 10, y: 10 });
   assert.equal(portalExit(s, getHero(s, 'A:Cap'), portalMap.portals[0]), null);
-  s = applyAction(s, { type: 'MOVE', x: 3, y: 0 });
-  const cap = getHero(s, 'A:Cap');
-  assert.deepEqual([cap.x, cap.y, s.pe.A, cap.conditions.length], [3, 0, TEAM_PE, 0]);
-  assert.ok(s.events.some((e) => e.type === 'text' && e.text === 'Portail bloqué'));
+  assert.deepEqual(portalOptions(s), []);
+  assert.throws(() => applyAction(s, { type: 'ENTER_PORTAL', x: 3, y: 0 }), /bloqué/);
+  // Engagé au corps à corps : il faut d'abord se désengager.
+  Object.assign(getHero(s, 'B:Archer'), { x: 9, y: 0 });
+  getHero(s, 'A:Cap').engagedWith = ['B:Chef'];
+  assert.throws(() => applyAction(s, { type: 'ENTER_PORTAL', x: 3, y: 0 }), /engagé/);
 });
 
 test('portails : dans les deux sens', () => {
   let s = battle({ 'A:Cap': [10, 11] }, portalMap);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
-  s = applyAction(s, { type: 'MOVE', x: 11, y: 11 });
-  assert.deepEqual([getHero(s, 'A:Cap').x, getHero(s, 'A:Cap').y], [3, 0]);
+  s = applyAction(s, { type: 'ENTER_PORTAL', x: 11, y: 11 });
+  const cap = getHero(s, 'A:Cap');
+  assert.equal(Math.max(Math.abs(cap.x - 3), Math.abs(cap.y - 0)), 1, 'à côté du portail A');
 });
 
 // --- Capture de bannière ---------------------------------------------------------------------------------------
@@ -754,12 +756,14 @@ test('bannière : le porteur ne fait que marcher, 5 cases au plus, et ne prend p
   // Ni téléportation ni vol tant qu'il porte la bannière.
   assert.deepEqual([teleports({ passives: ['pasSpectral'] }), teleports({ passives: ['pasSpectral'], banner: 'B' })], [true, false]);
   assert.deepEqual([flies({ passives: ['ailesDuDemon'] }), flies({ passives: ['ailesDuDemon'], banner: 'B' })], [true, false]);
-  // Arrêté sur un portail, il y reste.
-  Object.assign(getHero(s, 'A:Cap'), { x: 6, y: 8 });
-  s = applyAction(s, { type: 'MOVE', x: 6, y: 9 });
+  // À côté d'un portail, il ne peut pas le prendre.
+  Object.assign(getHero(s, 'A:Cap'), { x: 6, y: 7 });
+  s = applyAction(s, { type: 'MOVE', x: 6, y: 8 });
+  assert.deepEqual(portalOptions(s), []);
+  assert.throws(() => applyAction(s, { type: 'ENTER_PORTAL', x: 6, y: 9 }), /bannière/);
   const cap = getHero(s, 'A:Cap');
-  assert.deepEqual([cap.x, cap.y, cap.conditions.length, cap.banner], [6, 9, 0, 'B']);
-  assert.deepEqual([s.banners.B.x, s.banners.B.y], [6, 9], 'la bannière suit son porteur');
+  assert.deepEqual([cap.x, cap.y, cap.conditions.length, cap.banner], [6, 8, 0, 'B']);
+  assert.deepEqual([s.banners.B.x, s.banners.B.y], [6, 8], 'la bannière suit son porteur');
 });
 
 test('bannière : ramenée sur sa base ou sur une case voisine, elle est capturée une fois pour toutes', () => {

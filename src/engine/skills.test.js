@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  createGame, applyAction, getHero, skillDef, skillTargets, skillBlocker, moveTargetCells, effStat,
+  createGame, applyAction, getHero, skillDef, skillTargets, areaCells, clipToRange, skillBlocker, moveTargetCells, effStat,
   rangedTargets, meleeTargets, healTargets, duneTargets, heroOptions, attackPreview, stancePending, escapeCells, moveOptions, movePath, RuleError, TEAM_PE,
 } from './game.js';
 import { SKILL_DEFS, skillKey } from './skillDefs.js';
@@ -65,7 +65,7 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
       s = act(s, `A:${raw.nom}`);
       // Reflet sacrifié, Spores trompeuses : il leur faut le double de Wyrn en jeu.
-      if (def.double === 'guard' || def.double === 'burst') {
+      if (['guard', 'burst', 'swap'].includes(def.double)) {
         const w = getHero(s, `A:${raw.nom}`);
         s.heroes.push({ ...structuredClone(w), id: `${w.id}-double`, decoy: true, ownerId: w.id, x: 5, y: 4, passives: [] });
         w.double = true;
@@ -129,7 +129,21 @@ test('zone visée : précision ratée, la zone dévie', () => {
   s = applyAction(s, { type: 'USE_SKILL', index: i, cell: { x: 6, y: 5 } }, dice(1, 5, 1));
   assert.deepEqual(s.lastEvent.cell, { x: 9, y: 5 });
   assert.equal(getHero(s, 'B:E').pv, 20, 'la cible d\'origine est épargnée');
-  assert.equal(getHero(s, 'B:F').pv, 17);
+  // La zone déviée ne déborde pas de la portée (DIST 6) : F, à 7 cases, est épargné.
+  assert.equal(getHero(s, 'B:F').pv, 20);
+});
+
+test('zone visée : elle ne déborde jamais de la portée de la compétence', () => {
+  const gramdah = byName('Gramdah');
+  const i = skillIndex(gramdah, 'Colère des dieux');
+  let s = battle([gramdah, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Gramdah': [2, 5], 'B:E': [8, 5], 'B:F': [9, 5] });
+  s = act(s, 'A:Gramdah');
+  const def = skillDef(getHero(s, 'A:Gramdah'), i);
+  const cells = clipToRange(getHero(s, 'A:Gramdah'), def, areaCells(s, getHero(s, 'A:Gramdah'), def.area, { x: 8, y: 5 }));
+  assert.ok(cells.length > 0 && cells.every((c) => Math.max(Math.abs(c.x - 2), Math.abs(c.y - 5)) <= 6));
+  s = applyAction(s, { type: 'USE_SKILL', index: i, cell: { x: 8, y: 5 } }, dice(6));
+  assert.ok(getHero(s, 'B:E').pv < 20, 'E, à portée, est touché');
+  assert.equal(getHero(s, 'B:F').pv, 20, 'F, hors de portée, est épargné');
 });
 
 test('piège : se déclenche sur le premier ennemi qui y entre', () => {
@@ -536,9 +550,10 @@ test('renforts Nalga : Kraama (danse, pas de l\'ombre) et Vanatü (carapace, mar
   const idx = (raw, nom) => skillIndex(raw, nom);
   const withSkills = (s, id) => { const h = getHero(s, id); h.unlocked = h.competences.map((_, i) => i); return s; };
 
-  // Danse des abysses : -2 PV à chaque ennemi de la zone 4 × 4, Kraama ne change pas de case.
+  // Danse des abysses : -2 PV à chaque ennemi de la zone 4 × 4, Kraama ne change pas de case. La zone ne déborde
+  // pas de la portée (3 cases) : E3, dans le carré mais à 4 cases, est épargné.
   let s = battle([kraama, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], {
-    'A:Kraama': [2, 5], 'B:E1': [5, 5], 'B:E2': [6, 6], 'B:E3': [11, 11],
+    'A:Kraama': [2, 5], 'B:E1': [5, 5], 'B:E2': [4, 6], 'B:E3': [6, 6],
   });
   const pv = (id) => getHero(s, id).pv;
   const before = [pv('B:E1'), pv('B:E2'), pv('B:E3')];
@@ -1031,6 +1046,31 @@ test('renforts Elfes : Wyrn et son double (leurre, force doublée, volte-face, s
   Object.assign(getHero(s, 'B:E2'), { x: 6, y: 3 });
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Essaim de papillons') }, dice(4));
   assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv], [14, 14]);
+
+  // Deux corps : chacun marche de son côté (une fois par activation), une seule attaque pour les deux.
+  s = setup();
+  s = applyAction(s, { type: 'CHOOSE_REAL', swap: false });
+  s = applyAction(s, { type: 'SELECT_BODY', double: true });
+  assert.equal(heroOptions(s).moveBody, 'double');
+  s = applyAction(s, { type: 'MOVE', x: 6, y: 1 });
+  assert.deepEqual([double(s).x, double(s).y, getHero(s, 'A:Wyrn').x, getHero(s, 'A:Wyrn').y], [6, 1, 5, 5]);
+  assert.equal(heroOptions(s).moveBody, 'real', 'après sa marche, la main revient au vrai Wyrn');
+  assert.throws(() => applyAction(applyAction(s, { type: 'SELECT_BODY', double: true }), { type: 'MOVE', x: 7, y: 1 }), /déjà déplacé/);
+  // Le double, au contact de E2, attaque pour Wyrn ; ensuite plus aucune attaque, même au contact de E1.
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E2' }, dice(4));
+  assert.equal(getHero(s, 'B:E2').pv, 14);
+  assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:E1' }), /déjà attaqué/);
+  // Le vrai Wyrn garde sa propre marche (il était engagé par E1 : il se désengage d'abord).
+  getHero(s, 'A:Wyrn').engagedWith = [];
+  getHero(s, 'B:E1').engagedWith = [];
+  s = applyAction(s, { type: 'MOVE', x: 3, y: 5 });
+  assert.deepEqual([getHero(s, 'A:Wyrn').x, getHero(s, 'A:Wyrn').y, double(s).x, double(s).y], [3, 5, 6, 1]);
+
+  // Volte-face (rang III) : le vrai et le faux échangent leurs places.
+  s = setup();
+  s = applyAction(s, { type: 'CHOOSE_REAL', swap: false });
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Volte-face') });
+  assert.deepEqual([getHero(s, 'A:Wyrn').x, getHero(s, 'A:Wyrn').y, double(s).x, double(s).y], [6, 4, 5, 5]);
 
   // Une zone ennemie dissipe le double sans le blesser ; Wyrn hors de combat, le double disparaît.
   s = setup();
