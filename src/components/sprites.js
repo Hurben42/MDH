@@ -133,9 +133,10 @@ export function heroSize(hero) {
   const me = sizes[`${n}-se`];
   // `wide` : héros volontairement hors gabarit (échelle propre), dispensé du plafond de largeur du plateau.
   const wide = (HERO_SCALE[`${f}/${n}`] ?? 1) > 1;
-  if (!me) return { scale, sheetH: null, wide };
+  if (!me) return { scale, sheetH: null, wide, body: scale };
   const sheetH = Math.max(...Object.values(sizes).filter((s) => s.sheet === me.sheet).map((s) => s.h));
-  return { scale, sheetH, wide };
+  // `body` : taille réelle du héros à l'écran (un petit héros d'une planche est plus bas que son échelle).
+  return { scale, sheetH, wide, body: scale * (me.h / sheetH) };
 }
 
 // Poses d'animation (docs/prompts-personnages.md § 6, découpées et calées par scripts/pose-sheet.py) :

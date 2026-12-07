@@ -1011,7 +1011,9 @@ export default function IsoBoard({
         if (carried) {
           const back = dir === 'sw' || dir === 'nw' ? 1 : -1;
           const art = { img: carriedBannerImage(carried.faction, carried.team, onSpriteReady, map.id) ?? bannerImage(carried.faction, carried.team, onSpriteReady, map.id), emblem: emblemImage(carried.faction, onSpriteReady) };
-          drawBanner(ctx, px + o.pose.sx * tw + back * tw * 0.2 * size.scale, feet - tw * SPRITE_HEIGHT * size.scale * 0.5, tw, carried.team, art, { scale: 0.72 * Math.max(0.8, size.scale), tilt: back * 0.14 });
+          // Elle suit la taille de son porteur (bornée : ni timbre-poste sur un Gnome, ni voile sur un colosse).
+          const k = Math.min(1.2, Math.max(0.55, size.body));
+          drawBanner(ctx, px + o.pose.sx * tw + back * tw * 0.2 * k, feet - tw * SPRITE_HEIGHT * k * 0.5, tw, carried.team, art, { scale: 0.72 * k, tilt: back * 0.14 });
         }
         drawHero(ctx, o.h, px + o.pose.sx * tw, feet, tw, {
           active, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite, poseSprite,
