@@ -584,7 +584,7 @@ Une fois découpées, ces icônes remplacent les emojis partout (plateau, cartes
 ## Icône « ramasser » (orbes et bannières posées sur le plateau) — fond vert
 
 Quand le héros actif est à portée d'un objet à ramasser (sa case ou une case voisine), la case s'entoure d'or ; sous
-la souris, un médaillon montre cette icône au-dessus de l'objet, et un clic le ramasse. Tant que l'image manque, le
+la souris, un médaillon montre cette icône au-dessus de l'objet, et un clic le ramasse (1 PE). Tant que l'image manque, le
 jeu dessine une flèche au-dessus d'une paume. Même style que la planche B ; aucune trace de vert dans l'icône.
 
 Fichier : `src/assets/icons/ui/ramasser.png`.

@@ -510,7 +510,7 @@ function spend(s, h, n) {
  * Cases à orbes : au début de chaque tour de jeu, des orbes apparaissent sur certaines cases à orbes de l'arène
  * (`map.orbCells`) : chaque case a une chance sur trois d'en recevoir une. Celles du tour précédent qui n'ont pas été
  * ramassées disparaissent. Le héros actif ramasse, pour son équipe, les orbes d'une case à sa portée (PICKUP_RANGE :
- * la sienne ou une case voisine) : c'est un geste gratuit, voir l'action PICKUP et `pickupOptions`.
+ * la sienne ou une case voisine) : c'est une action, qui coûte PICKUP_COST. Voir l'action PICKUP et `pickupOptions`.
  *  - `chance` : la chance de chaque case, à chaque tour de jeu (au-delà, les orbes fausseraient la partie) ;
  *  - `amount` : combien d'orbes apparaissent sur la case. Une case occupée par un héros n'en reçoit pas.
  */
@@ -546,14 +546,16 @@ function spawnGroundOrbs(s) {
 
 /** Portée du ramassage (orbes, drapeau), en cases : la case du héros ou une case voisine (pas en diagonale). */
 export const PICKUP_RANGE = 1;
+/** Coût en PE d'un ramassage : c'est une action, comme une attaque de base. */
+export const PICKUP_COST = 1;
 
 /**
- * Ce que le héros actif peut ramasser maintenant : [{ kind: 'orbs', x, y, n }]. Ramasser est gratuit et ne compte
- * ni comme un déplacement ni comme une attaque ; il faut seulement être à portée (PICKUP_RANGE).
+ * Ce que le héros actif peut ramasser maintenant : [{ kind: 'orbs', x, y, n }]. Ramasser coûte PICKUP_COST et ne
+ * compte ni comme un déplacement ni comme une attaque ; il faut être à portée (PICKUP_RANGE) et avoir de quoi payer.
  */
 export function pickupOptions(s) {
   const h = activeHero(s);
-  if (!isActive(s, h) || stancePending(s, h) || h.escape) return [];
+  if (!isActive(s, h) || stancePending(s, h) || h.escape || !canSpend(s, h, PICKUP_COST)) return [];
   return (s.groundOrbs ?? []).filter((o) => distance(h, o) <= PICKUP_RANGE).map((o) => ({ kind: 'orbs', ...o }));
 }
 
@@ -939,10 +941,11 @@ const handlers = {
     const orb = (s.groundOrbs ?? []).find((o) => o.x === x && o.y === y);
     if (!orb) fail('Rien à ramasser sur cette case.');
     if (distance(h, orb) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
+    spend(s, h, PICKUP_COST);
     s.groundOrbs = s.groundOrbs.filter((o) => o !== orb);
     s.orbs[h.team] += orb.n;
     emit(s, { type: 'orbPickup', heroId: h.id, x, y, amount: orb.n });
-    log(s, `${h.nom} ramasse ${orb.n} orbe${orb.n > 1 ? 's' : ''}.`, 'info', { heroId: h.id, action: 'orbs' });
+    log(s, `${h.nom} ramasse ${orb.n} orbe${orb.n > 1 ? 's' : ''} (${PICKUP_COST} PE).`, 'info', { heroId: h.id, action: 'orbs' });
   },
 
   END_ACTIVATION(s) {

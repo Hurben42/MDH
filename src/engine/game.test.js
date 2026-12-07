@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
-  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions,
+  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, PICKUP_COST,
 } from './game.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
@@ -546,7 +546,7 @@ test('cases à orbes : au début du tour de jeu, chaque case à orbes a une chan
   assert.deepEqual(battle().groundOrbs, []);
 });
 
-test('cases à orbes : le héros actif ramasse les orbes de sa case ou d\'une case voisine, gratuitement', () => {
+test('cases à orbes : le héros actif ramasse les orbes de sa case ou d\'une case voisine, pour 1 PE', () => {
   let s = orbBattle(7);
   s.groundOrbs = [{ x: 2, y: 0, n: 2 }, { x: 1, y: 2, n: 1 }];
   // Personne n'est activé : rien à ramasser.
@@ -563,7 +563,8 @@ test('cases à orbes : le héros actif ramasse les orbes de sa case ou d\'une ca
   assert.deepEqual(pickupOptions(s), [{ kind: 'orbs', x: 2, y: 0, n: 2 }]);
   const pe = s.pe.A;
   s = applyAction(s, { type: 'PICKUP', x: 2, y: 0 });
-  assert.deepEqual([s.orbs.A, s.orbs.B, s.groundOrbs.length, s.pe.A], [2, 0, 1, pe]);
+  assert.deepEqual([s.orbs.A, s.orbs.B, s.groundOrbs.length, s.pe.A], [2, 0, 1, pe - PICKUP_COST]);
+  assert.equal(PICKUP_COST, 1);
   assert.deepEqual(s.events.find((e) => e.type === 'orbPickup'), { type: 'orbPickup', heroId: 'A:Cap', x: 2, y: 0, amount: 2 });
   assert.equal(getHero(s, 'A:Cap').x, 1, 'le héros ne bouge pas');
   // La diagonale ne compte pas comme voisine : (1,2) est à deux pas de (0,1), où se trouve Tireur.
@@ -574,6 +575,11 @@ test('cases à orbes : le héros actif ramasse les orbes de sa case ou d\'une ca
   assert.deepEqual(pickupOptions(s), []);
   // Sur la case même, on ramasse aussi.
   Object.assign(getHero(s, 'A:Tireur'), { x: 1, y: 2 });
+  // Sans PE, rien à ramasser : l'anneau ne s'affiche pas et l'action est refusée.
+  const broke = structuredClone(s);
+  broke.pe.A = 0;
+  assert.deepEqual(pickupOptions(broke), []);
+  assert.throws(() => applyAction(broke, { type: 'PICKUP', x: 1, y: 2 }), /PE/);
   s = applyAction(s, { type: 'PICKUP', x: 1, y: 2 });
   assert.deepEqual([s.orbs.A, s.groundOrbs.length], [3, 0]);
 });
