@@ -113,6 +113,7 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(
     orbs: { A: 0, B: 0 },
     seed, // graine des tirages du plateau (cases à orbes) : indépendants des dés, rejouables à l'identique
     orbChance, // chance d'apparition par case à orbes, si elle diffère de ORB_SPAWN.chance (essais : `?orbes` dans l'adresse)
+    banners: {}, // bannières des arènes qui ont des bases : { [équipe]: { team, x, y, state, carrier, heldBy } }
     groundOrbs: [], // orbes posées sur le plateau pour le TDJ en cours : { x, y, n }
     healUsed: { A: false, B: false },
     orbHeroes: [], // héros ayant déjà généré une orbe pendant l'activation en cours
@@ -163,9 +164,10 @@ export function heroStance(h) {
 const meleeCost = (h) => heroStance(h)?.cost ?? ATTACK_COST;
 const meleeStrike = (h) => { const st = heroStance(h); return { kind: 'melee', dice: st?.dice, extraDice: st?.extraDice ?? 0 }; };
 /** Pas spectral (Alfred) : se téléporte au lieu de marcher, même engagé au corps à corps. */
-export const teleports = (h) => !!h?.passives?.includes('pasSpectral');
+// Le porteur de la bannière ne peut que marcher : ni téléportation ni vol tant qu'il la porte (`h.banner`).
+export const teleports = (h) => !!h?.passives?.includes('pasSpectral') && !h.banner;
 /** Ailes du démon (Flink) : il vole par-dessus héros et obstacles, mais reste soumis à l'engagement. */
-export const flies = (h) => !!h?.passives?.includes('ailesDuDemon');
+export const flies = (h) => !!h?.passives?.includes('ailesDuDemon') && !h.banner;
 /** Déplacement en un seul « pas », sans chemin au sol : téléportation ou vol. */
 const hops = (h) => teleports(h) || flies(h);
 const canTarget = (h, t) => t.team === h.team || !t.invisible;
@@ -207,6 +209,11 @@ export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') ? 0 : 1);
 
 /** Nombre de pas que le héros actif peut encore faire (0 s'il ne peut pas bouger). */
 export function moveBudget(s) {
+  const h = activeHero(s), cases = rawMoveBudget(s);
+  // Le poids de la bannière : son porteur ne fait jamais plus de BANNER_MAX_MOVE cases d'un coup.
+  return h?.banner ? Math.min(cases, BANNER_MAX_MOVE) : cases;
+}
+function rawMoveBudget(s) {
   const h = activeHero(s);
   if (!isActive(s, h) || stancePending(s, h) || h.escape) return 0;
   // Déplacement gratuit accordé par une compétence (ex. Tir multiple), même après avoir bougé.
@@ -418,6 +425,8 @@ export const ORB_SHOP = {
   bonus: { cost: 6, label: 'Bonus d\'équipe', detail: 'au choix, jusqu\'à la fin du tour', choices: { ATT: 1, DIST: 1, TIR: 1, MOUV: 2 } },
   elite: { cost: 10, label: 'Bonus d\'élite', detail: '+1 DMG sur 1 dé d\'ATT et de TIR, +1 aux sorts, jusqu\'à la fin du tour' },
 };
+/** Orbes gagnées par l'équipe qui capture la bannière adverse : de quoi s'offrir un bonus d'équipe. */
+export const BANNER_REWARD_ORBS = ORB_SHOP.bonus.cost;
 
 /** Ce que l'équipe `team` peut acheter maintenant avec ses orbes : { offre: true | false }. */
 export function orbOffers(s, team = s.currentPlayer) {
@@ -550,13 +559,71 @@ export const PICKUP_RANGE = 1;
 export const PICKUP_COST = 1;
 
 /**
- * Ce que le héros actif peut ramasser maintenant : [{ kind: 'orbs', x, y, n }]. Ramasser coûte PICKUP_COST et ne
- * compte ni comme un déplacement ni comme une attaque ; il faut être à portée (PICKUP_RANGE) et avoir de quoi payer.
+ * Capture de bannière, sur les arènes qui ont des bases (`map.bases`). Chaque équipe a une bannière, plantée sur sa
+ * base au début du combat (`state` : 'base').
+ *  - Un héros ramasse la bannière adverse comme une orbe (action PICKUP, PICKUP_COST, à portée PICKUP_RANGE) : il la
+ *    porte ('carried'). Tout héros peut la porter, mais le porteur ne fait que marcher : ni vol, ni téléportation,
+ *    ni compétence qui le déplace, ni portail, et BANNER_MAX_MOVE cases au plus par déplacement.
+ *  - Porteur mis hors de combat : la bannière tombe sur sa case ('ground'). L'adversaire peut la reprendre ; un héros
+ *    de son camp qui la ramasse la renvoie sur sa base.
+ *  - Le porteur qui arrive sur sa propre base, ou sur une case voisine, y plante la bannière adverse : capture
+ *    ('captured'). Elle est unique et définitive : la bannière ne revient jamais en jeu, et l'équipe reçoit
+ *    BANNER_REWARD_ORBS orbes (le prix d'un bonus d'équipe).
+ */
+export const BANNER_MAX_MOVE = 5;
+export const baseOf = (s, team) => (s.map.bases ?? []).find((b) => b.team === team);
+
+function initBanners(s) {
+  s.banners = {};
+  for (const b of s.map.bases ?? []) s.banners[b.team] = { team: b.team, x: b.x, y: b.y, state: 'base', carrier: null, heldBy: null };
+  for (const h of s.heroes) h.banner = null;
+}
+
+/** Bannière que `h` pourrait ramasser sur la case (x, y), ou undefined. */
+function bannerToPick(s, h, x, y) {
+  if (h.banner || h.decoy) return undefined;
+  return Object.values(s.banners ?? {}).find((b) => b.x === x && b.y === y
+    // La bannière adverse, sur sa base ou au sol ; la sienne seulement si elle est tombée au sol.
+    && (b.team !== h.team ? ['base', 'ground'].includes(b.state) : b.state === 'ground'));
+}
+
+/** Après chaque action : la bannière suit son porteur, tombe s'il est hors de combat, et se plante s'il est rentré. */
+function syncBanners(s) {
+  for (const b of Object.values(s.banners ?? {})) {
+    if (b.state !== 'carried') continue;
+    const h = getHero(s, b.carrier);
+    if (!h || !h.alive) {
+      if (h) { b.x = h.x; b.y = h.y; h.banner = null; }
+      b.state = 'ground'; b.carrier = null;
+      emit(s, { type: 'bannerDrop', team: b.team, x: b.x, y: b.y, heroId: h?.id });
+      log(s, `La bannière du joueur ${b.team} tombe au sol.`, 'info', { action: 'banner' });
+      continue;
+    }
+    b.x = h.x; b.y = h.y;
+    const home = baseOf(s, h.team);
+    if (home && diagDistance(h, home) <= PICKUP_RANGE) {
+      b.state = 'captured'; b.carrier = null; b.heldBy = h.team; b.x = home.x; b.y = home.y;
+      h.banner = null;
+      s.orbs[h.team] += BANNER_REWARD_ORBS;
+      emit(s, { type: 'bannerCapture', heroId: h.id, team: h.team, banner: b.team, orbs: BANNER_REWARD_ORBS });
+      log(s, `${h.nom} plante la bannière adverse sur sa base : capture ! +${BANNER_REWARD_ORBS} orbes pour le joueur ${h.team}.`, 'turn', { heroId: h.id, action: 'banner' });
+    }
+  }
+}
+
+/**
+ * Ce que le héros actif peut ramasser maintenant : [{ kind: 'orbs', x, y, n } | { kind: 'banner', x, y, team }].
+ * Ramasser coûte PICKUP_COST et ne compte ni comme un déplacement ni comme une attaque ; il faut être à portée
+ * (PICKUP_RANGE) et avoir de quoi payer.
  */
 export function pickupOptions(s) {
   const h = activeHero(s);
   if (!isActive(s, h) || stancePending(s, h) || h.escape || !canSpend(s, h, PICKUP_COST)) return [];
-  return (s.groundOrbs ?? []).filter((o) => diagDistance(h, o) <= PICKUP_RANGE).map((o) => ({ kind: 'orbs', ...o }));
+  const near = (c) => diagDistance(h, c) <= PICKUP_RANGE;
+  const orbs = (s.groundOrbs ?? []).filter(near).map((o) => ({ kind: 'orbs', ...o }));
+  const banners = Object.values(s.banners ?? {}).filter((b) => near(b) && bannerToPick(s, h, b.x, b.y) === b)
+    .map((b) => ({ kind: 'banner', x: b.x, y: b.y, team: b.team }));
+  return [...orbs, ...banners];
 }
 
 /**
@@ -590,6 +657,12 @@ export function portalExit(s, h, portal) {
 function enterPortal(s, h, rng) {
   const portal = portalAt(s.map, h.x, h.y);
   if (!portal || !h.alive) return;
+  // Le porteur de la bannière ne prend pas les portails : il reste sur la case.
+  if (h.banner) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Pas de portail avec la bannière' });
+    log(s, `${h.nom} porte la bannière : le portail ne le prend pas.`, 'info', { heroId: h.id, action: 'move' });
+    return;
+  }
   const exit = portalExit(s, h, portal);
   if (!exit) {
     emit(s, { type: 'text', heroId: h.id, text: 'Portail bloqué' });
@@ -625,6 +698,7 @@ function startTdj(s) {
     passiveUsed: [], skillsUsed: [], bonusMove: 0, stance: null, escape: null,
   }));
   log(s, `— Tour de jeu ${s.tdj} —`, 'turn');
+  if (s.tdj === 1) initBanners(s);
   spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
 }
@@ -989,10 +1063,28 @@ const handlers = {
     escapeTo(s, h, x, y, rng);
   },
 
-  /** Le héros actif ramasse ce qui est posé sur la case (x, y) : les orbes du tour, pour son équipe. */
+  /** Le héros actif ramasse ce qui est posé sur la case (x, y) : les orbes du tour pour son équipe, ou une bannière. */
   PICKUP(s, { x, y }) {
     const h = requireActive(s);
     const orb = (s.groundOrbs ?? []).find((o) => o.x === x && o.y === y);
+    const banner = orb ? null : bannerToPick(s, h, x, y);
+    if (banner) {
+      if (diagDistance(h, banner) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
+      spend(s, h, PICKUP_COST);
+      if (banner.team === h.team) {
+        // Sa propre bannière, tombée au sol : elle retourne sur sa base.
+        const home = baseOf(s, h.team);
+        Object.assign(banner, { state: 'base', x: home.x, y: home.y });
+        emit(s, { type: 'bannerReturn', heroId: h.id, team: banner.team });
+        log(s, `${h.nom} renvoie la bannière de son camp sur sa base (${PICKUP_COST} PE).`, 'info', { heroId: h.id, action: 'banner' });
+        return;
+      }
+      Object.assign(banner, { state: 'carried', carrier: h.id });
+      h.banner = banner.team;
+      emit(s, { type: 'bannerPickup', heroId: h.id, team: banner.team });
+      log(s, `${h.nom} s'empare de la bannière adverse (${PICKUP_COST} PE) : il ne peut plus que marcher, ${BANNER_MAX_MOVE} cases au plus.`, 'info', { heroId: h.id, action: 'banner' });
+      return;
+    }
     if (!orb) fail('Rien à ramasser sur cette case.');
     if (diagDistance(h, orb) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
     spend(s, h, PICKUP_COST);
@@ -1095,6 +1187,7 @@ export function applyAction(state, action, rng = Math.random) {
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);
   if (s.phase === 'BATTLE' && h && !h.alive) endActivation(s, h);
+  syncBanners(s);
   settleAwakenings(s);
   syncLanterns(s);
   syncDoubles(s);

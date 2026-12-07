@@ -322,8 +322,21 @@ function visualsFrom(next, t0) {
       case 'orbSpawn': sounds.push({ name: 'amelioration-eclat', at: t0 + 200 }); break;
       case 'orbPickup': {
         const start = Math.max(t0, moveEnds[ev.heroId] ?? t0);
-        floaters.push({ id: `${t0}-orbpick-${ev.x}-${ev.y}`, x: ev.x, y: ev.y, text: `+${ev.amount}`, color: '#c4a1ff', orb: true, gain: true, amount: ev.amount, start });
+        floaters.push({ id: `${t0}-orbpick-${ev.x}-${ev.y}`, x: ev.x, y: ev.y, text: `+${ev.amount}`, color: '#c4a1ff', orb: true, gain: true, pickup: true, amount: ev.amount, start });
         sounds.push({ name: 'achat-orbes', at: start });
+        break;
+      }
+      // Bannière : prise, perdue (porteur hors de combat), renvoyée sur sa base par son camp, ou capturée (plantée
+      // sur la base du porteur : un médaillon d'orbes pour la récompense).
+      case 'bannerPickup': float(ev.heroId, 'Bannière !', '#ffd54a', true); sounds.push({ name: 'amelioration-eclat', at: t0 }); break;
+      case 'bannerDrop': if (ev.heroId) float(ev.heroId, 'Bannière perdue', '#ff6b6b'); break;
+      case 'bannerReturn': float(ev.heroId, 'Bannière sauvée', '#7dd3fc'); sounds.push({ name: 'amelioration', at: t0 }); break;
+      case 'bannerCapture': {
+        const h = getHero(next, ev.heroId);
+        const start = Math.max(t0, moveEnds[ev.heroId] ?? t0);
+        float(ev.heroId, 'Bannière capturée !', '#ffd54a', true);
+        if (h) floaters.push({ id: `${t0}-capture-${ev.heroId}`, x: h.x, y: h.y, text: `+${ev.orbs}`, color: '#c4a1ff', orb: true, gain: true, start: start + 350 });
+        sounds.push({ name: 'achat-orbes', at: start + 350 });
         break;
       }
       // Orbe perdue (Fardeau maudit) : un médaillon « −1 » rouge à l'icône d'orbe, une fois le coup porté.
@@ -588,6 +601,9 @@ export default function Arena({ teamA, teamB, onExit }) {
   const melee = useMemo(() => meleeTargets(game), [game]);
   // Ce que le héros actif peut ramasser d'un clic (orbes sur sa case ou une case voisine).
   const pickups = useMemo(() => pickupOptions(game), [game]);
+  // Bannières de l'arène (s'il y en a), avec la faction de leur équipe pour l'emblème.
+  const banners = useMemo(() => Object.values(game.banners ?? {})
+    .map((b) => ({ ...b, faction: teamHeroes(game, b.team)[0]?.faction })), [game]);
   const ranged = useMemo(() => rangedTargets(game), [game]);
   const skill = mode?.kind === 'skill' && active ? skillDef(active, mode.index, mode.variant) : null;
   const previewMode = !mode && active && previewSlot?.heroId === active.id ? modeFromSlot(previewSlot) : null;
@@ -967,6 +983,7 @@ export default function Arena({ teamA, teamB, onExit }) {
           view={boardTurn}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
+          banners={banners}
         />
       </div>
 

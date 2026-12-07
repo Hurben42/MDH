@@ -56,6 +56,8 @@ export function skillBlocker(s, h, index) {
   if (def.double === 'spawn' && doubleOf(s, h)) return 'Son double est déjà en jeu.';
   if ((def.double === 'swap' || def.double === 'burst') && !doubleOf(s, h)) return 'Aucun double en jeu.';
   if (h.ran) return 'Après une course, plus de compétence ce tour.';
+  // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
+  if (h.banner && (def.leap || def.teleport || def.escape || def.double)) return 'Avec la bannière, on ne peut que marcher.';
   if (def.activePassive) {
     if (h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
   } else if (h.skillsUsed.includes(index)) return 'Déjà utilisée pendant cette activation.';
@@ -580,7 +582,7 @@ export function moveTargetCells(s, h, index, targetId) {
 export function afterMove(s, mover, path, rng) {
   if (!mover.alive) return;
   // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
-  const pathKeys = new Set(hasPassive(mover, 'pasSpectral') ? [] : path.map((c) => key(c.x, c.y)));
+  const pathKeys = new Set(hasPassive(mover, 'pasSpectral') && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));
   for (const trap of [...s.traps]) {
     if (trap.team === mover.team || !trap.cells.some((c) => pathKeys.has(key(c.x, c.y)))) continue;
     s.traps = s.traps.filter((t) => t !== trap);

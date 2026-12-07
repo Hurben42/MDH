@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
-  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, PICKUP_COST, portalExit,
+  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, PICKUP_COST, portalExit, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_REWARD_ORBS,
 } from './game.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
@@ -686,4 +686,115 @@ test('portails : dans les deux sens', () => {
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
   s = applyAction(s, { type: 'MOVE', x: 11, y: 11 });
   assert.deepEqual([getHero(s, 'A:Cap').x, getHero(s, 'A:Cap').y], [3, 0]);
+});
+
+// --- Capture de bannière ---------------------------------------------------------------------------------------
+
+/** La carte de test, avec une base par équipe (et une paire de portails pour le porteur). */
+const bannerMap = {
+  ...map,
+  bases: [{ x: 2, y: 6, team: 'A' }, { x: 9, y: 6, team: 'B' }],
+  portals: [{ id: 'A', x: 6, y: 9, to: 'B' }, { id: 'B', x: 5, y: 2, to: 'A' }],
+};
+/** Fait passer la main : le héros `id` s'active et termine aussitôt. */
+const pass = (s, id) => applyAction(applyAction(s, { type: 'ACTIVATE', heroId: id }), { type: 'END_ACTIVATION' });
+
+test('bannière : une par équipe sur sa base ; on ramasse celle de l\'adversaire à une case, pour 1 PE', () => {
+  let s = battle({ 'A:Cap': [8, 7], 'A:Tireur': [3, 6] }, bannerMap);
+  assert.deepEqual(s.banners, {
+    A: { team: 'A', x: 2, y: 6, state: 'base', carrier: null, heldBy: null },
+    B: { team: 'B', x: 9, y: 6, state: 'base', carrier: null, heldBy: null },
+  });
+  // Sans base sur la carte, pas de bannière.
+  assert.deepEqual(battle().banners, {});
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  // Cap touche la base adverse par le coin : il peut prendre la bannière B, pas ailleurs.
+  assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 9, y: 6, team: 'B' }]);
+  assert.throws(() => applyAction(s, { type: 'PICKUP', x: 2, y: 6 }), /Rien à ramasser/);
+  s = applyAction(s, { type: 'PICKUP', x: 9, y: 6 });
+  const cap = getHero(s, 'A:Cap');
+  assert.deepEqual([cap.banner, s.pe.A, cap.x, cap.y], ['B', TEAM_PE - PICKUP_COST, 8, 7]);
+  assert.deepEqual(s.banners.B, { team: 'B', x: 8, y: 7, state: 'carried', carrier: 'A:Cap', heldBy: null });
+  assert.ok(s.events.some((e) => e.type === 'bannerPickup' && e.heroId === 'A:Cap' && e.team === 'B'));
+  // Il en porte une : plus rien à ramasser de ce côté. Et sa propre bannière, sur sa base, ne se ramasse pas.
+  assert.deepEqual(pickupOptions(s), []);
+  s = pass(applyAction(s, { type: 'END_ACTIVATION' }), 'B:Chef');
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.deepEqual(pickupOptions(s), []);
+});
+
+test('bannière : le porteur ne fait que marcher, 5 cases au plus, et ne prend pas les portails', () => {
+  let s = battle({ 'A:Cap': [8, 7] }, bannerMap);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  const fast = getHero(s, 'A:Cap');
+  fast.mods.push({ stat: 'MOUV', v: 4, until: 'tdj' });
+  assert.equal(moveBudget(s), 8);
+  s = applyAction(s, { type: 'PICKUP', x: 9, y: 6 });
+  assert.equal(moveBudget(s), BANNER_MAX_MOVE);
+  assert.equal(BANNER_MAX_MOVE, 5);
+  // Un héros plus lent garde sa vitesse.
+  getHero(s, 'A:Cap').mods = [];
+  assert.equal(moveBudget(s), 4);
+  // Ni téléportation ni vol tant qu'il porte la bannière.
+  assert.deepEqual([teleports({ passives: ['pasSpectral'] }), teleports({ passives: ['pasSpectral'], banner: 'B' })], [true, false]);
+  assert.deepEqual([flies({ passives: ['ailesDuDemon'] }), flies({ passives: ['ailesDuDemon'], banner: 'B' })], [true, false]);
+  // Arrêté sur un portail, il y reste.
+  Object.assign(getHero(s, 'A:Cap'), { x: 6, y: 8 });
+  s = applyAction(s, { type: 'MOVE', x: 6, y: 9 });
+  const cap = getHero(s, 'A:Cap');
+  assert.deepEqual([cap.x, cap.y, cap.conditions.length, cap.banner], [6, 9, 0, 'B']);
+  assert.deepEqual([s.banners.B.x, s.banners.B.y], [6, 9], 'la bannière suit son porteur');
+});
+
+test('bannière : ramenée sur sa base ou sur une case voisine, elle est capturée une fois pour toutes', () => {
+  let s = battle({ 'A:Cap': [8, 7], 'B:Chef': [3, 5] }, bannerMap);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  s = applyAction(s, { type: 'PICKUP', x: 9, y: 6 });
+  Object.assign(getHero(s, 'A:Cap'), { x: 5, y: 7 });
+  s = applyAction(s, { type: 'MOVE', x: 4, y: 7 });
+  assert.equal(s.banners.B.state, 'carried', 'à deux cases de la base : pas encore');
+  // Le tour suivant de Cap : un pas de plus, il touche sa base par le coin.
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  for (const id of ['B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  if (s.phase === 'CLEANUP') s = applyAction(s, { type: 'END_TDJ' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  s = applyAction(s, { type: 'MOVE', x: 3, y: 7 });
+  assert.deepEqual(s.banners.B, { team: 'B', x: 2, y: 6, state: 'captured', carrier: null, heldBy: 'A' });
+  assert.deepEqual([getHero(s, 'A:Cap').banner, s.orbs.A, s.orbs.B], [null, BANNER_REWARD_ORBS, 0]);
+  assert.deepEqual(s.events.find((e) => e.type === 'bannerCapture'), { type: 'bannerCapture', heroId: 'A:Cap', team: 'A', banner: 'B', orbs: BANNER_REWARD_ORBS });
+  // Définitif : plantée chez A, plus personne ne peut la reprendre, même Chef qui est juste à côté.
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Chef' });
+  assert.ok(!pickupOptions(s).some((p) => p.team === 'B'));
+  // Sur cette même base, c'est la bannière de A qu'il peut prendre : celle de B reste capturée.
+  assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 2, y: 6, team: 'A' }]);
+  s = applyAction(s, { type: 'PICKUP', x: 2, y: 6 });
+  assert.deepEqual([s.banners.A.state, s.banners.A.carrier, s.banners.B.state, s.banners.B.heldBy], ['carried', 'B:Chef', 'captured', 'A']);
+});
+
+test('bannière : porteur hors de combat, elle tombe ; son camp la renvoie sur sa base, l\'adversaire peut la reprendre', () => {
+  let s = battle({ 'A:Cap': [8, 7], 'B:Chef': [6, 6], 'A:Tireur': [5, 4] }, bannerMap);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  s = applyAction(s, { type: 'PICKUP', x: 9, y: 6 });
+  Object.assign(getHero(s, 'A:Cap'), { x: 6, y: 5 });
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  // Cap tombe (coup porté à la main) : à l'action suivante, la bannière est au sol sur sa case.
+  Object.assign(getHero(s, 'A:Cap'), { pv: 0, alive: false });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Chef' });
+  assert.deepEqual(s.banners.B, { team: 'B', x: 6, y: 5, state: 'ground', carrier: null, heldBy: null });
+  assert.equal(getHero(s, 'A:Cap').banner, null);
+  assert.ok(s.events.some((e) => e.type === 'bannerDrop' && e.team === 'B'));
+  // L'adversaire, à côté, pourrait la reprendre…
+  const retake = pass(applyAction(s, { type: 'END_ACTIVATION' }), 'A:Tireur');
+  assert.ok(retake);
+  let other = applyAction(applyAction(s, { type: 'END_ACTIVATION' }), { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.deepEqual(pickupOptions(other), [{ kind: 'banner', x: 6, y: 5, team: 'B' }]);
+  other = applyAction(other, { type: 'PICKUP', x: 6, y: 5 });
+  assert.deepEqual([other.banners.B.state, other.banners.B.carrier, getHero(other, 'A:Tireur').banner], ['carried', 'A:Tireur', 'B']);
+  // … mais Chef, de son camp, est là : il la ramasse et elle retourne sur sa base.
+  assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 6, y: 5, team: 'B' }]);
+  const pe = s.pe.B;
+  s = applyAction(s, { type: 'PICKUP', x: 6, y: 5 });
+  assert.deepEqual(s.banners.B, { team: 'B', x: 9, y: 6, state: 'base', carrier: null, heldBy: null });
+  assert.deepEqual([getHero(s, 'B:Chef').banner ?? null, s.pe.B], [null, pe - PICKUP_COST]);
 });

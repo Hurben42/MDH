@@ -250,6 +250,29 @@ const EMBLEM_FILES = import.meta.glob('../assets/factions/emblems/*.{png,webp}',
 const EMBLEM_URLS = Object.fromEntries(
   Object.entries(EMBLEM_FILES).map(([path, url]) => [path.replace('../assets/factions/emblems/', '').replace(/\.\w+$/, ''), url]),
 );
+// Bannières (capture de bannière) : src/assets/banners/<faction>-bleu.png et <faction>-rouge.png.
+const BANNER_FILES = import.meta.glob('../assets/banners/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const BANNER_URLS = Object.fromEntries(
+  Object.entries(BANNER_FILES).map(([path, url]) => [path.replace('../assets/banners/', '').replace(/\.\w+$/, ''), url]),
+);
+const LOOSE_IMAGES = new Map();
+/** Image chargée pour `url` (null tant qu'elle n'est pas prête ; `onReady` est appelé à son arrivée). */
+function looseImage(url, onReady) {
+  if (!url) return null;
+  let img = LOOSE_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => onReady?.();
+    img.src = url;
+    LOOSE_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? img : null;
+}
+/** Image de la bannière d'une faction aux couleurs de l'équipe (A : bleu, B : rouge), ou null : le jeu la dessine. */
+export const bannerImage = (faction, team, onReady) => looseImage(BANNER_URLS[`${slug(faction ?? '')}-${team === 'A' ? 'bleu' : 'rouge'}`], onReady);
+/** Image de l'emblème d'une faction, pour le dessiner sur le plateau (bannière dessinée à la main), ou null. */
+export const emblemImage = (faction, onReady) => looseImage(EMBLEM_URLS[slug(faction ?? '')], onReady);
+
 /** Emblème de la faction (clé de HerosData, ex. « dévian »), ou undefined. */
 export const factionEmblemUrl = (faction) => EMBLEM_URLS[slug(faction)];
 

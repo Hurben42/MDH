@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE } from '../ui/constants';
 import {
-  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
+  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -256,6 +256,69 @@ function drawGroundOrbs(ctx, cx, cy, tw, n, icon, now, age, seed) {
   ctx.restore();
 }
 
+/** Arène sans bannière. */
+const NO_BANNERS = [];
+/** Couleur des équipes (« r, g, b ») : joueur 1 bleu, joueur 2 rouge. */
+const TEAM_RGB = { A: '59, 130, 246', B: '224, 73, 60' };
+
+/** Base de bannière : un socle rond de pierre à plat sur la case, cerclé de la couleur de l'équipe. */
+function drawBannerBase(ctx, cx, cy, tw, rgb) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(70, 60, 50, 0.55)';
+  ctx.beginPath(); ctx.ellipse(cx, cy, tw * 0.34, tw * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = Math.max(2, tw * 0.045);
+  ctx.strokeStyle = `rgba(${rgb}, 0.95)`;
+  ctx.beginPath(); ctx.ellipse(cx, cy, tw * 0.34, tw * 0.17, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = Math.max(1, tw * 0.02);
+  ctx.strokeStyle = 'rgba(255, 240, 210, 0.7)';
+  ctx.beginPath(); ctx.ellipse(cx, cy, tw * 0.2, tw * 0.1, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Bannière d'une équipe, pied en (x, footY). `art.img` : son image (src/assets/banners), sinon elle est dessinée : une
+ * hampe, une traverse, et une étoffe à deux pointes de la couleur de l'équipe, frappée de l'emblème de sa faction
+ * (`art.emblem`). `tilt` : inclinaison en radians (bannière tombée au sol) ; `scale` : taille.
+ */
+function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) {
+  const H = tw * 1.25 * scale;
+  ctx.save();
+  ctx.translate(x, footY);
+  if (tilt) ctx.rotate(tilt);
+  if (art?.img) {
+    const w = H * (art.img.naturalWidth / art.img.naturalHeight);
+    ctx.drawImage(art.img, -w / 2, -H, w, H);
+    ctx.restore();
+    return;
+  }
+  const rgb = TEAM_RGB[team], w = H * 0.34, top = -H, clothTop = top + H * 0.08, clothH = H * 0.52;
+  // Hampe et traverse.
+  ctx.strokeStyle = '#3b2a1a'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, H * 0.035);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, top); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-w * 0.62, clothTop); ctx.lineTo(w * 0.62, clothTop); ctx.stroke();
+  // Étoffe à deux pointes.
+  ctx.fillStyle = `rgb(${rgb})`; ctx.strokeStyle = 'rgba(20, 12, 6, 0.75)'; ctx.lineWidth = Math.max(1, H * 0.015); ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, clothTop); ctx.lineTo(w / 2, clothTop); ctx.lineTo(w / 2, clothTop + clothH);
+  ctx.lineTo(0, clothTop + clothH * 0.8); ctx.lineTo(-w / 2, clothTop + clothH); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  // Liseré clair et emblème.
+  ctx.strokeStyle = 'rgba(255, 236, 190, 0.85)'; ctx.lineWidth = Math.max(1, H * 0.012);
+  ctx.beginPath(); ctx.moveTo(-w / 2 + H * 0.02, clothTop + H * 0.02); ctx.lineTo(w / 2 - H * 0.02, clothTop + H * 0.02); ctx.stroke();
+  const e = w * 0.78;
+  if (art?.emblem) {
+    const eh = e * (art.emblem.naturalHeight / art.emblem.naturalWidth);
+    ctx.drawImage(art.emblem, -e / 2, clothTop + clothH * 0.4 - eh / 2, e, eh);
+  } else {
+    ctx.fillStyle = 'rgba(255, 236, 190, 0.9)';
+    ctx.beginPath(); ctx.moveTo(0, clothTop + clothH * 0.18); ctx.lineTo(e * 0.3, clothTop + clothH * 0.4); ctx.lineTo(0, clothTop + clothH * 0.62); ctx.lineTo(-e * 0.3, clothTop + clothH * 0.4); ctx.closePath(); ctx.fill();
+  }
+  // Pointe dorée.
+  ctx.fillStyle = '#ffd54a';
+  ctx.beginPath(); ctx.arc(0, top, Math.max(1.5, H * 0.03), 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 /** Couleur des portails (« r, g, b ») : une par paire, A et B en turquoise, C et D en rose. */
 const PORTAL_COLORS = { A: '45, 212, 191', B: '45, 212, 191', C: '244, 114, 182', D: '244, 114, 182' };
 
@@ -324,7 +387,7 @@ const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 
 export default function IsoBoard({
   map, heroes, activeHeroId, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
-  onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS,
+  onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -627,6 +690,13 @@ export default function IsoBoard({
       ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
     }
 
+    // Bases de bannière : un socle rond aux couleurs de l'équipe. Les bannières elles-mêmes se dessinent plus bas,
+    // par-dessus les décors et les héros, pour qu'un décor voisin ne les cache jamais.
+    for (const b of map.bases ?? []) {
+      const { px, py } = toScreen(b.x, b.y);
+      drawBannerBase(ctx, px, py + th / 2, tw, TEAM_RGB[b.team]);
+    }
+
     // Portails : un tourbillon à plat sur la case, de la couleur de sa paire. Survolé, un portail s'avive, et son
     // jumeau avec lui : on voit où l'on ressort.
     for (const p of map.portals ?? []) {
@@ -649,7 +719,7 @@ export default function IsoBoard({
         const { px, py } = toScreen(c.x, c.y);
         drawOrbCell(ctx, px, py + th / 2, tw, calm ? 0 : now, hash(c.x, c.y, 5));
       }
-      const pending = floaters.filter((f) => f.gain && now < f.start).map((f) => ({ x: f.x, y: f.y, n: f.amount ?? 1 }));
+      const pending = floaters.filter((f) => f.pickup && now < f.start).map((f) => ({ x: f.x, y: f.y, n: f.amount ?? 1 }));
       for (const o of [...orbField.orbs, ...pending]) {
         const { px, py } = toScreen(o.x, o.y);
         const born = seen.at.get(`${o.x},${o.y}`);
@@ -945,6 +1015,24 @@ export default function IsoBoard({
       const mist = mistAt(theme.mist, now, map);
       if (mist) drawMist(ctx, theme.mist, mist, now, toScreen(mist.x, mist.y), tw);
       if (theme.ambient) drawAmbient(ctx, theme.ambient, now, size.w, size.h);
+    }
+
+    // Bannières : debout sur sa base, couchée au sol là où son porteur est tombé, ou plantée chez l'adversaire qui
+    // l'a capturée (à côté de la sienne). Portée : en petit au-dessus de son porteur, qu'elle suit.
+    for (const b of banners) {
+      if (b.state !== 'carried') {
+        const { px, py } = toScreen(b.x, b.y);
+        const art = { img: bannerImage(b.faction, b.team, onSpriteReady), emblem: emblemImage(b.faction, onSpriteReady) };
+        if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
+        else drawBanner(ctx, px + (b.state === 'captured' ? tw * 0.3 : 0), py + th / 2 - (b.state === 'captured' ? th * 0.1 : 0), tw, b.team, art);
+        continue;
+      }
+      const h = heroes.find((x) => x.id === b.carrier);
+      if (!h) continue;
+      const pos = heroPos(h, now);
+      const { px, py } = toScreen(pos.x, pos.y);
+      const art = { img: bannerImage(b.faction, b.team, onSpriteReady), emblem: emblemImage(b.faction, onSpriteReady) };
+      drawBanner(ctx, px + tw * 0.2, py + th / 2 - tw * 0.85 - (pos.lift ?? 0) * tw, tw, b.team, art, { scale: 0.62 });
     }
 
     // --- 5. Textes flottants (dégâts, soins) -------------------------------
