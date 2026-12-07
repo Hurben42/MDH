@@ -106,27 +106,27 @@
   "wagu": {
     "frames": {
       "hurt": {
-        "ax": 192,
-        "ay": 297
+        "ax": 140,
+        "ay": 318
       },
       "idle": {
-        "ax": 167,
-        "ay": 295
+        "ax": 116,
+        "ay": 325
       },
       "ko": {
-        "ax": 152,
-        "ay": 116
+        "ax": 146,
+        "ay": 120
       },
       "prep": {
-        "ax": 174,
-        "ay": 256
+        "ax": 142,
+        "ay": 312
       },
       "strike": {
-        "ax": 229,
-        "ay": 244
+        "ax": 137,
+        "ay": 247
       }
     },
-    "ref": 294,
-    "sheet": "1903193C-F92F-4E7B-B96D-4C48FEDC1093.PNG"
+    "ref": 324,
+    "sheet": "wagu-poses.webp"
   }
 }

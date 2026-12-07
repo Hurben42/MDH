@@ -641,7 +641,8 @@ function initBanners(s) {
 
 /** Bannière que `h` pourrait ramasser sur la case (x, y), ou undefined. */
 function bannerToPick(s, h, x, y) {
-  if (h.banner || h.decoy) return undefined;
+  // Wyrn dédoublé : ni le vrai ni le faux ne prend la bannière tant que le double est en jeu.
+  if (h.banner || h.decoy || doubleOf(s, h)?.alive) return undefined;
   return Object.values(s.banners ?? {}).find((b) => b.x === x && b.y === y
     // La bannière adverse, sur sa base ou au sol ; la sienne seulement si elle est tombée au sol.
     && (b.team !== h.team ? ['base', 'ground'].includes(b.state) : b.state === 'ground'));
@@ -681,7 +682,9 @@ export function pickupOptions(s) {
   // Une course n'empêche pas de ramasser : on court jusqu'à l'orbe et on la prend (1 PE quand même).
   if (!isActive(s, h) || stancePending(s, h) || h.escape || s.pe[h.team] < PICKUP_COST) return [];
   const near = (c) => diagDistance(h, c) <= PICKUP_RANGE;
-  const orbs = (s.groundOrbs ?? []).filter(near).map((o) => ({ kind: 'orbs', ...o }));
+  // Les orbes se ramassent depuis l'un ou l'autre corps de Wyrn dédoublé (le vrai comme le faux).
+  const nearBody = (c) => bodiesOf(s, h).some((b) => diagDistance(b, c) <= PICKUP_RANGE);
+  const orbs = (s.groundOrbs ?? []).filter(nearBody).map((o) => ({ kind: 'orbs', ...o }));
   const banners = Object.values(s.banners ?? {}).filter((b) => near(b) && bannerToPick(s, h, b.x, b.y) === b)
     .map((b) => ({ kind: 'banner', x: b.x, y: b.y, team: b.team }));
   return [...orbs, ...banners];
@@ -720,6 +723,8 @@ export function portalExit(s, h, portal) {
 function portalBlocker(s, h, body, portal) {
   if (diagDistance(body, portal) > PORTAL_RANGE) return `${h.nom} est trop loin : il faut être juste à côté du portail.`;
   if (body.banner) return 'Avec la bannière, on ne prend pas les portails.';
+  // Wyrn dédoublé : aucun de ses deux corps ne prend de portail tant que le double est en jeu.
+  if (doubleOf(s, h)?.alive) return `${h.nom} est dédoublé : ses corps ne prennent pas les portails.`;
   if (isEngaged(body) && !teleports(body)) return `${h.nom} est engagé au CàC : désengagez-vous d'abord.`;
   if (effStat(body, 'MOUV') <= 0) return `${h.nom} ne peut pas bouger.`;
   if (!portalExit(s, body, portal)) return 'Portail bloqué : aucune case libre à la sortie.';
@@ -1203,11 +1208,13 @@ const handlers = {
       return;
     }
     if (!orb) fail('Rien à ramasser sur cette case.');
-    if (diagDistance(h, orb) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
+    if (!bodiesOf(s, h).some((b) => diagDistance(b, orb) <= PICKUP_RANGE)) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
     spend(s, h, PICKUP_COST, { afterRun: true });
     s.groundOrbs = s.groundOrbs.filter((o) => o !== orb);
     s.orbs[h.team] += orb.n;
-    emit(s, { type: 'orbPickup', heroId: h.id, x, y, amount: orb.n });
+    // L'animation part du corps qui touche l'orbe (le vrai Wyrn ou son double) : elle ne trahit pas le vrai.
+    const by = bodiesOf(s, h).find((c) => diagDistance(c, orb) <= PICKUP_RANGE) ?? h;
+    emit(s, { type: 'orbPickup', heroId: by.id, x, y, amount: orb.n });
     log(s, `${h.nom} ramasse ${orb.n} orbe${orb.n > 1 ? 's' : ''} (${PICKUP_COST} PE).`, 'info', { heroId: h.id, action: 'orbs' });
   },
 

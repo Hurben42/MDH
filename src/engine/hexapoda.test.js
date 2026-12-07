@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { addCondition, addMod } from './core.js';
 import { createGame, applyAction, getHero, effStat, hasCondition, heroOptions, skillTargets, RuleError } from './game.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
@@ -151,4 +152,14 @@ test('Sasumata : +1D ATT et immobilisation si la cible est blessée', () => {
   s = applyAction(s, { type: 'USE_SKILL', index: skill('Shinzu', 'Sasumata'), targetId: 'B:E' }, dice(6));
   assert.equal(s.lastEvent.atkDice.length, 6);
   assert.ok(hasCondition(getHero(s, 'B:E'), 'Immobilisation'));
+});
+
+test('Cocon de soie : aucun état ne prend sur Sono, les malus de caractéristiques si', () => {
+  const s = battle([byName('Sono'), plain('Y'), plain('Z')], [plain('E'), plain('F'), plain('G')]);
+  const sono = getHero(s, 'A:Sono');
+  assert.ok(sono.passives.includes('coconDeSoie'));
+  for (const nom of ['Saignement', 'Poison', 'Immobilisation', 'Aveuglement', 'Epuisement']) addCondition(s, sono, nom);
+  assert.deepEqual(sono.conditions, []);
+  addMod(s, sono, { stat: 'MOUV', v: -2 });
+  assert.equal(effStat(sono, 'MOUV'), 2);
 });

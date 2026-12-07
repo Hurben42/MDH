@@ -546,7 +546,11 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **immobilisation**. Ses compétences offensives font le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
-  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Sono: [ESSAIM],
+  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM],
+  Sono: [ESSAIM, {
+    id: 'coconDeSoie', nom: 'Cocon de soie', glyph: '🦋',
+    description: 'Il ignore **tous les états** (saignement, poison, immobilisation, aveuglement, épuisement…) : aucun ne prend sur lui. Les malus de caractéristiques et les déplacements forcés, si.',
+  }],
   Herni: [VOILE_NECROTIQUE],
   Slam: [VOILE_NECROTIQUE, {
     id: 'fardeauMaudit', nom: 'Fardeau maudit', glyph: '⛓',

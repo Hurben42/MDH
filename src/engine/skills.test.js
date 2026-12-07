@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   createGame, applyAction, getHero, skillDef, skillTargets, areaCells, clipToRange, skillBlocker, moveTargetCells, effStat,
   rangedTargets, meleeTargets, healTargets, duneTargets, heroOptions, attackPreview, stancePending, escapeCells, moveOptions, movePath, RuleError, TEAM_PE,
+  pickupOptions, portalOptions,
 } from './game.js';
 import { SKILL_DEFS, skillKey } from './skillDefs.js';
 
@@ -1277,4 +1278,39 @@ test('Wyrn : son double agrandit sa case (il frappe depuis l\'un ou l\'autre cor
   assert.ok(getHero(s, 'B:E1').pv < 20);
   assert.deepEqual([getHero(s, 'A:Wyrn').x, getHero(s, 'A:Wyrn').y], [5, 5]);
   assert.ok(getHero(s, 'A:Wyrn').engagedWith.includes('B:E1'));
+});
+
+test('Wyrn dédoublé : les deux corps ramassent les orbes, aucun ne prend la bannière ni un portail', () => {
+  const wyrn = byName('Wyrn');
+  let s = battle([wyrn, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Wyrn': [5, 5], 'B:E1': [10, 10] });
+  s.map = {
+    ...s.map,
+    portals: [{ id: 'P1', x: 5, y: 7, to: 'P2' }, { id: 'P2', x: 9, y: 1, to: 'P1' }],
+    bases: [{ team: 'A', x: 0, y: 11 }, { team: 'B', x: 9, y: 4 }],
+  };
+  s.banners = { B: { team: 'B', x: 9, y: 4, state: 'base', carrier: null, heldBy: null } };
+  s = act(s, 'A:Wyrn');
+  // Seul : la bannière voisine et le portail voisin lui sont permis.
+  const alone = structuredClone(s);
+  Object.assign(getHero(alone, 'A:Wyrn'), { x: 8, y: 4 });
+  assert.ok(pickupOptions(alone).some((p) => p.kind === 'banner'));
+  Object.assign(getHero(alone, 'A:Wyrn'), { x: 5, y: 6 });
+  assert.deepEqual(portalOptions(alone).map((p) => p.id), ['P1']);
+  s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(wyrn, 'Dédoublement'), cell: { x: 6, y: 4 } });
+  s = applyAction(s, { type: 'CHOOSE_REAL', swap: false });
+  const d = s.heroes.find((h) => h.decoy);
+  // Orbe près du double seulement : elle se ramasse quand même, l'animation part du double.
+  s.groundOrbs = [{ x: 7, y: 4, n: 1 }];
+  assert.deepEqual(pickupOptions(s), [{ kind: 'orbs', x: 7, y: 4, n: 1 }]);
+  const picked = applyAction(s, { type: 'PICKUP', x: 7, y: 4 });
+  assert.equal(picked.orbs.A, s.orbs.A + 1);
+  assert.equal(picked.events.find((e) => e.type === 'orbPickup').heroId, d.id);
+  // Bannière à côté du double, portail à côté du vrai : refusés tant que le double est en jeu.
+  Object.assign(d, { x: 8, y: 4 });
+  s.groundOrbs = [];
+  assert.deepEqual(pickupOptions(s), []);
+  assert.throws(() => applyAction(s, { type: 'PICKUP', x: 9, y: 4 }), RuleError);
+  Object.assign(getHero(s, 'A:Wyrn'), { x: 5, y: 6 });
+  assert.deepEqual(portalOptions(s), []);
+  assert.throws(() => applyAction(s, { type: 'ENTER_PORTAL', x: 5, y: 7 }), /dédoublé/);
 });

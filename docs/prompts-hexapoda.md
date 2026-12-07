@@ -169,14 +169,18 @@ From left to right:
    held low in front, pale steel blades with a thin amber edge line; a wide pleated dark plum-brown hakama, a rust
    sash holding two empty dark scabbards and a small gourd; two slim leaf-shaped wing covers hanging from her
    shoulders like a short open jacket; straw sandals on thin clawed feet.
-4) Wagu, the woodlouse ninja, compact and hunched, medium height: his back, shoulders and head are covered by a
-   row of overlapping curved shell bands of slate grey-brown, like the lamellar plates of a samurai cuirass, ending
-   in a short segmented tail that curls behind him; the top band forms a hood over his head, a dark cloth ninja mask
-   hides the face and leaves only two small amber dot eyes; a short tuft of pale straw-colored bristles tied in a
-   topknot, two short antennae; a row of small pointed legs along each side of his lower body, and two strong arms
-   wrapped in dark cloth bands; he carries a huge nodachi sword resting on his shoulder, its blade longer than he is
-   tall, wide dark steel with a thin amber edge line, a long hilt wrapped in dark cord; three small throwing knives
-   on a rust sash.
+4) Wagu, the woodlouse ninja, a coiled creature with no human legs and no feet at all: his upper body rises upright like
+   a short armored torso, and from the waist down his body becomes a long segmented woodlouse abdomen that lies on
+   the ground and curls around him like a thick coiled tail, made of overlapping curved shell bands of slate
+   grey-brown with clay-ochre edges, like the lamellar plates of a samurai cuirass, ending in two short pointed tail
+   spikes; under that long body, a dense row of many short pointed insect legs touches the ground on each side
+   (no feet, no sandals). About a dozen thin dark insect arms, six pairs stacked down the front of his torso, each
+   arm wrapped in dark cloth bands: the top pair holds a huge nodachi sword raised above his head, its blade longer
+   than his whole body, wide dark steel with a thin amber edge line and a long hilt wrapped in dark cord; the other
+   arms hold a kunai, a small round smoke bomb, a throwing star, a coil of rope, or are folded and ready. The top
+   shell band forms a hood over his head; a dark cloth ninja mask hides the face and leaves only two small amber dot
+   eyes; a short tuft of pale straw-colored bristles tied in a topknot, two short antennae; a rust sash across the
+   torso with three small throwing knives.
 5) Sono, the night moth mage, frail and hunched under his wings: two very large wings draped around him like a heavy
    cloak that reaches the ground, golden ochre and deep umber in broad bands, with a row of small round rust-orange
    eye spots along the lower hem; a thick collar of dark brown fur drawn as triangular shards; a small pale bone-white
@@ -198,6 +202,59 @@ Si le rose-brun du hakama de Jindo est mangé par le fond magenta, demander « d
 
 Tailles en jeu : Akito est le colosse, Shinzu et Jindo sont grandes et fines, Wagu et Sono plus petits. Si la faction
 sort trop grande ou trop petite à côté des autres, régler `FACTION_SCALE.hexapoda` dans `src/components/sprites.js`.
+
+---
+
+## 1 bis. Refonte de Wagu (seul)
+
+Le premier Wagu ressemblait trop à un humain en armure. Le nouveau est un vrai cloporte : **pas de jambes ni de
+pieds**, un long corps segmenté enroulé au sol sur une rangée de petites pattes, et **une douzaine de bras**.
+Générer d'abord son image seule, puis sa ligne de poses (section 2.2, en joignant la nouvelle `wagu-se.png`).
+
+Joindre : la planche des cinq héros comme **référence de style** (« use the attached lineup only as a reference for
+the art style, not for the character ») et, si besoin, l'illustration d'inspiration comme **référence d'anatomie
+seulement** (« use the second attached image only as a reference for the anatomy: a segmented serpentine lower body
+on many short legs and many arms; do not copy its colors, its style or its character »).
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/heroes/hexapoda wagu-se
+```
+
+Après la découpe, remettre l'entrée de Wagu dans `src/assets/heroes/hexapoda/sizes.json` à
+`"wagu-se": { "h": 860, "sheet": "hexapoda-poses" }` : le script y écrit la hauteur et le nom de sa propre image, et
+Wagu prendrait alors la taille d'Akito en jeu.
+
+Puis ses poses seules : reprendre le prompt de la section 2.2 en ne gardant que la ligne de Wagu (« one character,
+five poses, a single row », format 4:1, joindre la nouvelle `wagu-se.png`), et découper avec
+`python3 scripts/pose-sheet.py --sans-rose <planche> hexapoda wagu`.
+
+```text
+Single character illustration for a fantasy tactics video game: exactly one full-body character, entirely visible,
+nothing cropped, in a 3/4 view seen from slightly above, body and face turned toward the bottom-right of the image.
+Image format: square 1:1.
+
+Art style, to follow exactly (same as the attached lineup): flat 2D vector illustration in a low-poly faceted style,
+every form built from large angular polygonal facets like geometric papercraft; no outlines, no line art; each
+material painted with only 2 or 3 flat tones separated by hard straight edges; no gradients, no texture, no glow
+halos; soft light from the upper left; chunky cartoon proportions, a bold readable silhouette; muted earthy palette
+with amber (#f59e0b) as the only saturated accent: amber eyes, small amber beads, a thin amber line on every blade.
+
+Wagu, the woodlouse ninja, a coiled creature with no human legs and no feet at all: his upper body rises upright like
+a short armored torso, and from the waist down his body becomes a long segmented woodlouse abdomen that lies on
+the ground and curls around him like a thick coiled tail, made of overlapping curved shell bands of slate
+grey-brown with clay-ochre edges, like the lamellar plates of a samurai cuirass, ending in two short pointed tail
+spikes; under that long body, a dense row of many short pointed insect legs touches the ground on each side
+(no feet, no sandals). About a dozen thin dark insect arms, six pairs stacked down the front of his torso, each
+arm wrapped in dark cloth bands: the top pair holds a huge nodachi sword raised above his head, its blade longer
+than his whole body, wide dark steel with a thin amber edge line and a long hilt wrapped in dark cord; the other
+arms hold a kunai, a small round smoke bomb, a throwing star, a coil of rope, or are folded and ready. The top
+shell band forms a hood over his head; a dark cloth ninja mask hides the face and leaves only two small amber dot
+eyes; a short tuft of pale straw-colored bristles tied in a topknot, two short antennae; a rust sash across the
+torso with three small throwing knives.
+
+Isolated on a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow,
+no contact shadow, no scenery, no text, no labels, no signature, no watermark, no frame.
+```
 
 ---
 
@@ -308,19 +365,20 @@ Layout: a strict grid of 2 rows and 5 columns. Image format: landscape with a 2:
 Top row = Wagu, bottom row = Sono. Each row shows the same character five times. The five columns are the same five
 poses for every row, from left to right: 1) idle, 2) attack wind-up, 3) attack release, 4) hurt, 5) knocked out.
 
-TOP ROW, Wagu: the overlapping slate grey-brown shell bands over his head, shoulders and back, the short segmented
-tail, the dark cloth mask with two small amber dot eyes, the pale straw topknot, the rows of small pointed legs along
-his lower body, the two cloth-wrapped arms, the huge nodachi with its thin amber edge line, the three small knives on
-the rust sash.
-1) Idle: exactly the pose of his reference image, the nodachi resting on his shoulder.
-2) Slash wind-up: crouched low, the body twisted away from the bottom-right, the nodachi held in both hands and drawn
-   far back behind him, the blade horizontal, the tail curled tight.
-3) Slash release: a fast low dash toward the bottom-right, the nodachi swept across at full arm's length, the blade
-   pointing toward the bottom-right, the tail stretched out straight behind him.
-4) Hurt: curled halfway into a ball, the shell bands closing over him, knocked backward toward the upper-left, the
-   nodachi held in one hand with its point dragging on the ground.
-5) Knocked out: rolled into a tight ball lying on the ground, only the shell bands and the topknot showing, the
-   nodachi lying flat beside him.
+TOP ROW, Wagu: no human legs and no feet, a long segmented woodlouse body of slate grey-brown shell bands coiled on
+the ground under his upright torso, the dense row of short pointed insect legs under it, about a dozen thin
+cloth-wrapped arms down the front of his torso, the hood-like top shell band, the dark cloth mask with two small amber
+dot eyes, the pale straw topknot, the huge nodachi with its thin amber edge line held by the top pair of arms, the
+three small knives on the rust sash.
+1) Idle: exactly the pose of his reference image, the nodachi raised above his head, the long body coiled.
+2) Slash wind-up: the torso twisted away from the bottom-right, the nodachi drawn far back behind him by the top pair
+   of arms, the blade horizontal, all the other arms spread out, the long body coiled tight like a spring.
+3) Slash release: the long body uncoiled and lunging toward the bottom-right, the nodachi swept across at full arm's
+   length, the blade pointing toward the bottom-right, the other arms flung forward.
+4) Hurt: the torso folding down over the coiled body, the shell bands closing over him, knocked backward toward the
+   upper-left, the arms pulled in, the nodachi point dragging on the ground.
+5) Knocked out: the whole body rolled into a tight banded ball lying on the ground, only the shell bands, a few arm
+   tips and the topknot showing, the nodachi lying flat beside him.
 
 BOTTOM ROW, Sono: the two very large golden ochre and umber wings draped like a cloak with their row of rust-orange
 eye spots, the dark brown fur collar, the small bone-white face with two large round grey-amber eyes and two feathery

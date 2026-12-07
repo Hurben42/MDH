@@ -330,10 +330,11 @@ export function addCondition(s, h, nom, turns, rng) {
     log(s, `${h.nom} ignore ${nom} (Plumage de l'oracle).`, 'condition');
     return;
   }
-  // Âme en paix (Philipp) : aucune condition ne prend.
-  if (hasPassive(h, 'amePaisible')) {
+  // Âme en paix (Philipp), Cocon de soie (Sono) : aucune condition ne prend.
+  const immune = hasPassive(h, 'amePaisible') ? 'Âme en paix' : hasPassive(h, 'coconDeSoie') ? 'Cocon de soie' : null;
+  if (immune) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
-    log(s, `${h.nom} ignore ${nom} (Âme en paix).`, 'condition');
+    log(s, `${h.nom} ignore ${nom} (${immune}).`, 'condition');
     return;
   }
   // Cœur de braise (Frym) : jamais immobilisé.

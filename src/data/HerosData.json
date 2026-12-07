@@ -1162,7 +1162,7 @@
         {
           "nom": "Dédoublement",
           "pe": "2 PE",
-          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Pendant votre tour, la pastille verte [[vrai]] marque le **vrai Wyrn** et la rouge [[faux]] son **double** (l'adversaire ne les voit pas). Les deux corps **se déplacent chacun de leur côté** (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'**une attaque** pour les deux. Un ennemi qui attaque le double ne fait **aucun dégât** : le double **disparaît**. Un seul double à la fois."
+          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Pendant votre tour, la pastille verte [[vrai]] marque le **vrai Wyrn** et la rouge [[faux]] son **double** (l'adversaire ne les voit pas). Les deux corps **se déplacent chacun de leur côté** (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'**une attaque** pour les deux. Un ennemi qui attaque le double ne fait **aucun dégât** : le double **disparaît**. Le vrai comme le double **ramassent les orbes**, mais tant que Wyrn est dédoublé, **aucun des deux** ne prend la **bannière** ni un **portail**. Un seul double à la fois."
         },
         {
           "nom": "Reflet sacrifié",
