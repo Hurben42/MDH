@@ -1454,3 +1454,56 @@ colosse est gardé. Le jeu dessine statues, gisements et veines animées à leur
 Le sol peint n'était pas un parallélogramme exact (bords du haut moins pentus que ceux du bas) : l'image a été
 redressée par une déformation en perspective qui ramène les 4 coins du sol sur un parallélogramme, puis découpée avec
 `--coins=700,88,123,370,1277,369`.
+
+---
+
+## Grande bibliothèque : plateau en croix (15 × 15, bras de 5)
+
+Tracé (x,y) : armoires (5,0) (5,1) (1,5) (2,5) et leur reflet ; piles de livres (7,4) (8,4) (9,4) et leur reflet ; pages
+animées (8,2) (11,6) (3,8) (6,12) ; cases à orbes (9,0) (5,14) ; bases bleue (0,5) et rouge (14,9) ; pas de portail.
+Les 4 angles de 5 × 5 sont vides (cases `void` : infranchissables, on voit et on tire par-dessus).
+
+Gabarit : `docs/gabarits/plateau-scribs.png` (`node scripts/plateau-gabarit.mjs --bordure=0.5 scribs`) · légende :
+**bleu** = armoires, **vert** = piles, **orange** = pages animées, **brun-rouge** = muret autour de la croix.
+Joindre **le gabarit seul**. Le jeu dessine lui-même armoires, piles, pages animées, orbes et bases.
+L'ancien plateau carré est rangé dans `docs/archives/plateau-scribs-12.*`.
+
+```text
+One image is attached: a template. Use it as an exact layout guide and repaint it as a finished game board, keeping its
+geometry exactly: same image size, same position and outline of the board, same isometric angle, same thickness edge
+and the same overall shape of the mass below. Keep the pure magenta (#FF00FF) background everywhere outside the board
+and the mass below, flat and untouched, with no shadow, glow, dust or sparks on it.
+
+SHAPE, the most important rule: the board is a CROSS with four equal arms, exactly like the template, seen in isometric
+view (so on screen it looks like an X). Its four corners are cut away: those corner areas are EMPTY magenta background,
+nothing is painted there, no floor, no wall, no rock. Do not fill the corners, do not turn the board into a square or a
+diamond, and keep every inner corner of the cross sharp and exactly where the template puts it.
+
+Subject: a floating island arena, a cross-shaped reading hall cut out of a great ancient library, seen from above at
+the template's isometric angle. Materials: white and grey marble, dark warm polished wood, gilded brass, leather book
+covers in red, green and blue, parchment, warm golden candlelight.
+The flat top surface inside the brown-red rim (the grid area) is one continuous natural floor: polished white and grey
+marble with soft veins, worn smooth, with a few loose parchment sheets lying flat, a little dust and faint golden light
+reflections. NO tiles, NO flagstones, NO square pattern and NO grid lines at all (the game draws its own grid on top).
+The whole top must stay flat and clearly walkable, evenly lit, with nothing standing on it and no characters.
+
+Colored cells of the template are instructions, not colors to keep. Paint nothing standing up on them; the game adds
+its own furniture on top later. Only mark their footprint lightly:
+- blue cells: plain marble with a faint dark rectangular wear mark, where a tall bookcase will stand;
+- green cells: plain marble with a small scattering of loose pages, where a stack of books will lie;
+- orange cells: plain marble with two or three loose parchment pages lying flat, centered in the cell;
+- grey checker cells: plain floor (the checker only shows where the cells are; do not paint it).
+No color of the template must remain visible.
+
+The brown-red band that outlines the whole cross is the rim: paint it as a low balustrade of carved white marble and
+dark wood, capped with a thin gilded brass rail, with small gilded book-shaped ornaments and a short candle holder with
+a lit candle at each outer corner of the cross. The rim follows every edge of the cross exactly, including the inner
+corners, and never covers the grid.
+Below it, the mass is shaped as an inverted wedge that tapers to a point, following the template's grey shape: carved
+white marble and dark wood shelves seen from outside, packed with leather-bound books, scrolls and rolled maps, little
+arched niches lit by candles, gilded brass brackets, a few loose pages and two or three books floating away from it.
+
+Style: high quality stylized 3D game art like a polished tactics game, low-poly sculpted look with crisp edges, warm
+golden candlelight from the upper left, soft shadows, readable at small size, no text, no letters, no grid overlay,
+no frame, no characters.
+```

@@ -40,8 +40,6 @@ const plan = (...rows) => rows.flatMap((row, y) => [...row].flatMap((ch, x) => {
  *             comme il veut ;
  *  - postes : trois postes, un seul héros par poste (`zone`) : un dans chaque coin de son bord (10 cases) et un au
  *             milieu (6 cases) ;
- *  - equerre: un pavé de 5 × 5 dans un coin, moins les deux cases qu'occupe un décor (pile de livres de la
- *             bibliothèque, gisement des mines), prolongé de 2 cases le long de son bord.
  */
 export const DEPLOYMENTS = {
   bord: both(plan(
@@ -116,20 +114,6 @@ export const DEPLOYMENTS = {
     '333..',
     '333..',
   )),
-  equerre: both(plan(
-    '.....',
-    '.....',
-    '.....',
-    '.....',
-    '.....',
-    '.....',
-    '##...',
-    '#####',
-    '###.#',
-    '##.##',
-    '#####',
-    '#####',
-  )),
 };
 
 /**
@@ -163,7 +147,34 @@ function arena(id, nom, faction, deploy, half, big = []) {
 
 // Chaque arène a son relief : de 4 bloquants épars (désert) à 10 (bibliothèque), parfois regroupés en L ou en U
 // pour former un abri ou un couloir. Et sa disposition de déploiement : bord (lave, désert, ossuaire), coins (clairière, lac),
-// postes (atelier, marécage), équerre (mines, bibliothèque).
+// postes (atelier, marécage) ; les mines, la ruche et la bibliothèque ont la leur.
+
+/**
+ * Grande bibliothèque : une croix grecque de 15 × 15 cases (bras de 5) ; les quatre angles de 5 × 5 n'existent pas.
+ * Ces cases vides (`void`) sont des obstacles qu'on ne dessine pas : infranchissables, mais on voit et on tire
+ * par-dessus (comme au-dessus d'un vide). Le joueur 2 a le reflet de tout ce qu'a le joueur 1 (x, y) → (14 - x, 14 - y).
+ */
+export const CROSS_SIZE = 15, CROSS_ARM = 5;
+export const isCrossVoid = (x, y) => (x < CROSS_ARM || x >= CROSS_SIZE - CROSS_ARM) && (y < CROSS_ARM || y >= CROSS_SIZE - CROSS_ARM);
+function bibliotheque() {
+  const N = CROSS_SIZE, flip = ([x, y]) => [N - 1 - x, N - 1 - y];
+  const pairs = (cells) => cells.flatMap((c) => [c, flip(c)]);
+  const obstacles = [
+    ...pairs([[5, 0], [5, 1], [1, 5], [2, 5]]).map(([x, y]) => ({ x, y, kind: 'armoire' })),
+    ...pairs([[7, 4], [8, 4], [9, 4]]).map(([x, y]) => ({ x, y, kind: 'pile', low: true })),
+  ];
+  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (isCrossVoid(x, y)) obstacles.push({ x, y, kind: 'vide', low: true, void: true });
+  const campA = [[0, 7], [1, 7], [0, 8], [1, 8], [2, 8], [3, 8], [0, 9], [1, 9], [2, 9], [3, 9],
+    [5, 11], [6, 11], [5, 12], [6, 12], [5, 13], [6, 13], [7, 13], [6, 14], [7, 14]];
+  return {
+    id: 'scribs', nom: 'Grande bibliothèque', faction: 'Scribs', width: N, height: N, obstacles, props: [],
+    deploy: 'croix',
+    startZones: { A: campA.map(([x, y]) => ({ x, y })), B: campA.map(flip).map(([x, y]) => ({ x, y })) },
+    orbCells: [{ x: 9, y: 0 }, { x: 5, y: 14 }],
+    bases: [{ x: 0, y: 5, team: 'A' }, { x: 14, y: 9, team: 'B' }],
+  };
+}
+
 export const ARENAS = [
   // Mines : une statue colossale au centre (4 cases), quatre statues en carré autour, deux gisements. Plateau
   // hexagonal ; un portail d'un coin libre à l'autre, les bannières dans les deux autres coins.
@@ -202,10 +213,9 @@ export const ARENAS = [
   // Marécage (6) : grandes algues, coraux, deux souches noyées au centre.
   arena('nalga', 'Marécage des profondeurs', 'Nalga', 'postes',
     [[3, 4, 'algue'], [4, 8, 'corail'], [5, 6, 'souche']]),
-  // Bibliothèque (10) : deux rayonnages de trois armoires terminés en L par une pile de livres, deux piles isolées.
+  // Bibliothèque : croix grecque de 15 × 15 (voir bibliotheque()).
   // Les piles sont basses : infranchissables, mais elles ne coupent pas la ligne de vue.
-  arena('scribs', 'Grande bibliothèque', 'Scribs', 'equerre',
-    [[4, 2, 'armoire'], [4, 3, 'armoire'], [4, 4, 'armoire'], [5, 4, 'pile'], [3, 8, 'pile']]),
+  bibliotheque(),
   // Ossuaire (10) : un mausolée au centre (4 cases), deux paires de pierres tombales, deux cages de gibet.
   arena('necro', 'Ossuaire des âmes', 'Nécro', 'bord',
     [[3, 3, 'tombe'], [4, 3, 'tombe'], [2, 8, 'gibet']],

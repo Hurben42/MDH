@@ -29,15 +29,13 @@ const map = {
 };
 
 /** Partie prête au combat : A commence, héros placés sur les colonnes 0 et 11. */
-function battle(positions = {}, onMap = map) {
+const battleOn = (...args) => battle(...args);
+function battle(positions = {}, onMap = map, at = (id, i) => ({ x: id.startsWith('A') ? 0 : 11, y: Math.floor(i / 2) })) {
   let s = createGame({ teamA, teamB, map: onMap });
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
   s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
   const order = ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer'];
-  order.forEach((id, i) => {
-    const x = id.startsWith('A') ? 0 : 11;
-    s = applyAction(s, { type: 'PLACE', heroId: id, x, y: Math.floor(i / 2) });
-  });
+  order.forEach((id, i) => { s = applyAction(s, { type: 'PLACE', heroId: id, ...at(id, i) }); });
   // Repositionne librement pour les tests.
   for (const [id, [x, y]] of Object.entries(positions)) Object.assign(getHero(s, id), { x, y });
   return s;
@@ -330,19 +328,31 @@ test('victoire quand une équipe n\'a plus de héros', () => {
   assert.throws(() => applyAction(s, { type: 'END_ACTIVATION' }), /terminée/);
 });
 
-test('bibliothèque : une pile de livres barre le passage, pas la ligne de vue ; une armoire barre les deux', () => {
-  const library = { ...arenaById('scribs'), startZones: map.startZones };
-  const piles = library.obstacles.filter((o) => o.low).map((o) => `${o.x},${o.y}`).sort();
-  assert.deepEqual(piles, ['3,8', '5,4', '6,7', '8,3'], 'les quatre piles de livres, et elles seules');
-  // Pile en (5,4), entre le tireur et sa cible.
-  let s = battle({ 'A:Tireur': [5, 2], 'B:Brute': [5, 6] }, library);
+test('bibliothèque : une pile de livres barre le passage, pas la ligne de vue ; une armoire barre les deux ; le vide des angles ne coupe pas la vue', () => {
+  // Zones de départ élargies à toute la croix, pour poser les héros où le test le veut.
+  const lib0 = arenaById('scribs'), blocked = new Set(lib0.obstacles.map((o) => key(o.x, o.y)));
+  const everywhere = [];
+  for (let x = 0; x < 15; x++) for (let y = 0; y < 15; y++) if (!blocked.has(key(x, y))) everywhere.push({ x, y });
+  const library = { ...lib0, startZones: { A: everywhere, B: everywhere } };
+  // Placement d'origine au milieu de la croix (les coins du plateau sont vides).
+  const battle = (pos, m) => battleOn(pos, m, (id, i) => ({ x: id.startsWith('A') ? 5 : 9, y: 5 + Math.floor(i / 2) }));
+  const piles = library.obstacles.filter((o) => o.kind === 'pile').map((o) => `${o.x},${o.y}`).sort();
+  assert.deepEqual(piles, ['5,10', '6,10', '7,10', '7,4', '8,4', '9,4'], 'les six piles de livres');
+  assert.ok(library.obstacles.filter((o) => o.kind === 'pile').every((o) => o.low));
+  // Pile en (8,4), entre le tireur et sa cible.
+  let s = battle({ 'A:Tireur': [8, 2], 'B:Brute': [8, 6] }, library);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
   assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'il tire par-dessus la pile');
-  assert.ok(moveOptions(s).has(key(5, 3)) && !moveOptions(s).has(key(5, 4)), 'mais ne marche pas dessus');
-  // Armoire en (4,3), entre le tireur et sa cible.
-  s = battle({ 'A:Tireur': [3, 3], 'B:Brute': [6, 3] }, library);
+  assert.ok(moveOptions(s).has(key(8, 3)) && !moveOptions(s).has(key(8, 4)), 'mais ne marche pas dessus');
+  // Armoires en (2,5) et (1,5), entre le tireur et sa cible.
+  s = battle({ 'A:Tireur': [3, 5], 'B:Brute': [0, 5] }, library);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
   assert.ok(!rangedTargets(s).some((t) => t.id === 'B:Brute'), 'l\'armoire coupe la vue');
+  // Angle vide (4,4) entre (3,5) et (5,3) : on tire au-dessus, mais on n'y marche pas.
+  s = battle({ 'A:Tireur': [3, 5], 'B:Brute': [5, 3] }, library);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'on tire par-dessus le vide');
+  assert.ok(!moveOptions(s).has(key(4, 4)) && !moveOptions(s).has(key(3, 4)), 'mais on n\'y marche pas');
 });
 
 test('ligne de vue', () => {

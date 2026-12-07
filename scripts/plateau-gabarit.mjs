@@ -33,6 +33,9 @@ const RIM = Number((process.argv.find((a) => a.startsWith('--bordure=')) ?? '=0'
 // --hexagone : le dessus est un grand hexagone (plat en haut et en bas, pointes à gauche et à droite) qui contient le
 // quadrillage ; les zones hors grille sont en brun-rouge (décor non jouable). Découper avec plateau-sheet.py --hexagone.
 const HEX = process.argv.includes('--hexagone');
+// Arène en croix (cases `void` de la carte) : le dessus du plateau suit la croix (bordure --bordure comprise) ; les
+// angles vides sont laissés en magenta, comme le fond.
+
 const HEX_A = 740, HEX_H = 350; // demi-largeur et demi-hauteur de l'hexagone à l'écran, autour du centre du plateau
 const arena = process.argv.slice(2).find((a) => !a.startsWith('--'));
 if (!arena) { console.error('usage : node scripts/plateau-gabarit.mjs [--180] <arène>'); process.exit(1); }
@@ -55,7 +58,10 @@ const KIND_PALETTE = [['bleu', [40, 90, 210]], ['vert', [30, 160, 70]], ['blanc'
 const ANIM_PALETTE = [['orange', [255, 130, 0]], plan.fond === 'jaune' ? ['rouge', [220, 30, 30]] : ['jaune', [255, 225, 0]]];
 const legend = [];
 const kindColor = new Map();
+const VOID = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
+const CROSS = VOID.size > 0;
 for (const o of map.obstacles) {
+  if (o.void) continue;
   if (!kindColor.has(o.kind)) {
     const [nom, c] = KIND_PALETTE[kindColor.size % KIND_PALETTE.length];
     kindColor.set(o.kind, c);
@@ -65,7 +71,7 @@ for (const o of map.obstacles) {
 const special = new Map();
 // Vue opposée : chaque case du jeu est dessinée à la place de la case symétrique par rapport au centre.
 const at = (x, y) => (turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
-for (const o of map.obstacles) special.set(at(o.x, o.y), kindColor.get(o.kind));
+for (const o of map.obstacles) if (!o.void) special.set(at(o.x, o.y), kindColor.get(o.kind));
 Object.entries(plan.anims ?? {}).forEach(([name, cells], i) => {
   const [nom, c] = ANIM_PALETTE[i % ANIM_PALETTE.length];
   legend.push(`${nom} = ${name}`);
@@ -79,25 +85,42 @@ const C0 = scr(W / 2, H / 2); // centre du plateau
 const L = HEX ? [C0[0] - HEX_A, C0[1]] : scr(-RIM, H + RIM), R = HEX ? [C0[0] + HEX_A, C0[1]] : scr(W + RIM, -RIM);
 const B = HEX ? [C0[0], C0[1] + HEX_H] : scr(W + RIM, H + RIM);
 const HALF = (R[0] - L[0]) / 2;
+let ARM = 0;
+if (CROSS) { while (VOID.has(`${ARM},0`)) ARM++; }
 const inHex = (X, Y) => Math.abs(Y - C0[1]) <= HEX_H && Math.abs(X - C0[0]) <= HEX_A - (HEX_A / 2) * (Math.abs(Y - C0[1]) / HEX_H);
 /** Le pixel (X, Y) est-il sur le dessus du plateau (quadrillage, bordure ou hexagone) ? */
 const onTop = (X, Y) => {
   if (HEX) return inHex(X, Y);
   const { x, y } = cellAt(X, Y);
+  if (CROSS) {
+    // Croix : un bras horizontal et un bras vertical, chacun élargi de la bordure.
+    const a = ARM;
+    return (x >= -RIM && x < W + RIM && y >= a - RIM && y < H - a + RIM) || (y >= -RIM && y < H + RIM && x >= a - RIM && x < W - a + RIM);
+  }
   return x >= -RIM && y >= -RIM && x < W + RIM && y < H + RIM;
 };
+// Bord avant réel de chaque colonne (dernier pixel du dessus) : le socle part de là, même quand le dessus est découpé.
+const FRONT = new Float64Array(SIZE);
+for (let X = 0; X < SIZE; X++) { FRONT[X] = -1; for (let Y = SIZE - 1; Y >= 0; Y--) if (onTop(X, Y)) { FRONT[X] = Y; break; } }
 /** Bord avant du dessus à la colonne X (là où commence l'épaisseur). */
 const frontY = (X) => {
+  if (CROSS) return FRONT[X] >= 0 ? FRONT[X] : B[1];
   const d = Math.abs(X - B[0]);
   if (HEX) return d <= HEX_A / 2 ? B[1] : C0[1] + (HEX_H * (HEX_A - d)) / (HEX_A / 2);
   return B[1] - ((B[1] - L[1]) * d) / HALF;
 };
 const TIP = [B[0], 1380]; // pointe basse du socle
+let MASS_Y = L[1], MASS_HALF = HALF;
+if (CROSS) {
+  let x0 = 0; while (FRONT[x0] < 0) x0++;
+  let x1 = SIZE - 1; while (FRONT[x1] < 0) x1--;
+  MASS_HALF = (x1 - x0) / 2; MASS_Y = FRONT[x0 + 2];
+}
 for (let Y = 0; Y < SIZE; Y++) {
   for (let X = 0; X < SIZE; X++) {
     let c = BG;
     const { x, y } = cellAt(X, Y);
-    if (x >= 0 && y >= 0 && x < W && y < H) {
+    if (x >= 0 && y >= 0 && x < W && y < H && !VOID.has(`${Math.floor(x)},${Math.floor(y)}`)) {
       const cx = Math.floor(x), cy = Math.floor(y);
       const fx = x - cx, fy = y - cy;
       const line = Math.min(fx, 1 - fx, fy, 1 - fy) < 0.035;
@@ -107,10 +130,10 @@ for (let Y = 0; Y < SIZE; Y++) {
     } else {
       // Épaisseur du plateau sous les bords avant, puis la silhouette du socle jusqu'à sa pointe.
       if (onTop(X, Y - EDGE)) c = X < B[0] ? [96, 88, 80] : [80, 72, 66];
-      else if (Y > L[1] && Y <= TIP[1]) {
-        // Triangle (L, R, TIP), un peu bombé, sous le plateau.
-        const t = (Y - L[1]) / (TIP[1] - L[1]);
-        const half = HALF * (1 - t) ** 0.8;
+      else if (Y > MASS_Y && Y <= TIP[1]) {
+        // Triangle (L, R, TIP), un peu bombé, sous le plateau (sous une croix : entre les pointes de ses bras).
+        const t = (Y - MASS_Y) / (TIP[1] - MASS_Y);
+        const half = MASS_HALF * (1 - t) ** 0.8;
         if (Math.abs(X - TIP[0]) < half && Y > frontY(X) + EDGE) c = [112, 112, 112];
       }
     }
@@ -136,4 +159,5 @@ mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, png(SIZE, SIZE, px));
 if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);
 if (HEX) legend.push('brun-rouge = dessus de l\'hexagone hors quadrillage (décor non jouable)');
+if (CROSS) legend.push(`croix de ${W} × ${H}, bras de ${ARM} ; angles vides en magenta`);
 console.log(`${out} : ${legend.join(', ')} ; losange ${BOARD_W}×${BOARD_W / 2}, coins haut ${(HEX ? [C0[0], C0[1] - HEX_H] : scr(-RIM, -RIM)).map(Math.round)}, gauche ${L.map(Math.round)}, droite ${R.map(Math.round)}, bas ${B.map(Math.round)}`);

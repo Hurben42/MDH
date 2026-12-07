@@ -19,9 +19,9 @@ test('le tirage au sort couvre toutes les arènes', () => {
 });
 
 test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
-  // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; l'équerre ne sert
-  // plus qu'à la bibliothèque.
-  const solo = new Set(['ruche', 'mines', 'equerre']);
+  // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; la bibliothèque (en
+  // croix, 15 × 15) a la sienne hors de DEPLOYMENTS.
+  const solo = new Set(['ruche', 'mines']);
   for (const d of Object.keys(DEPLOYMENTS)) assert.ok((solo.has(d) ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
     assert.ok(A.length >= 3);
@@ -37,12 +37,14 @@ test('chaque disposition de déploiement sert à deux ou trois arènes, et le jo
   assert.deepEqual(poste(2), cells([8, 1, 2], [9, 1, 2], [10, 0, 1, 2], [11, 0, 1, 2]));
   assert.equal(postes.length, 26);
   // Les autres dispositions sont des zones libres (aucun poste), dessinées case par case.
-  for (const [d, n] of [['bord', 20], ['coins', 27], ['equerre', 25], ['ruche', 19]]) {
+  for (const [d, n] of [['bord', 20], ['coins', 27], ['ruche', 19]]) {
     assert.equal(DEPLOYMENTS[d].A.length, n, d);
     assert.ok(DEPLOYMENTS[d].A.every((c) => c.zone == null), d);
   }
-  // Équerre : le pavé du coin évite la pile de livres de la bibliothèque (3,8) et le gisement des mines (2,9).
-  assert.ok(!DEPLOYMENTS.equerre.A.some((c) => (c.x === 3 && c.y === 8) || (c.x === 2 && c.y === 9)));
+  // Bibliothèque : 19 cases de départ ; le joueur 2 a leur reflet sur la croix 15 × 15.
+  const lib = arenaById('scribs');
+  assert.equal(lib.startZones.A.length, 19);
+  assert.deepEqual(lib.startZones.B.map(key).sort(), lib.startZones.A.map((c) => `${14 - c.x},${14 - c.y}`).sort());
 });
 
 for (const a of ARENAS) {
@@ -117,7 +119,18 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
       for (const b of a.bases) assert.ok(free(b) && !zones.has(key(b)), `${a.id} : base mal placée ${key(b)}`);
     }
   }
-  // Aujourd'hui seules les Mines ont un portail (la Ruche d'ambre n'en a pas) ; Mines et Ruche ont des bases.
+  // Aujourd'hui seules les Mines ont un portail (la Ruche d'ambre n'en a pas) ; Mines, Bibliothèque et Ruche ont des bases.
   assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain']);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'hexapoda']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'scribs', 'hexapoda']);
+});
+
+test('bibliothèque en croix : 15 × 15, angles de 5 × 5 vides, 125 cases jouables, tout en miroir', () => {
+  const a = arenaById('scribs');
+  assert.deepEqual([a.width, a.height], [15, 15]);
+  const voids = a.obstacles.filter((o) => o.void);
+  assert.equal(voids.length, 100);
+  assert.ok(voids.every((o) => o.low && o.kind === 'vide'));
+  assert.equal(a.width * a.height - voids.length, 125);
+  const k = (o) => `${o.kind}@${o.x},${o.y}`;
+  assert.deepEqual(a.obstacles.map(k).sort(), a.obstacles.map((o) => k({ ...o, x: 14 - o.x, y: 14 - o.y })).sort());
 });

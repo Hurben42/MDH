@@ -111,6 +111,8 @@ const hash = (x, y, s = 0) => {
  * TUILES ANIMÉES, `anim` (une entrée de `theme.animated`, voir src/ui/arenaThemes.js).
  */
 function buildTerrain(map, theme, plan = null) {
+  // Cases vides (angles d'une arène en croix) : ni sol, ni grille, ni surbrillance.
+  const voids = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
   // Plateau peint : le sol est dans l'image ; seules les animations restent, aux positions du plan
   // (src/data/plateaux.json) : une case entière, ou une position fractionnaire mesurée sur l'image peinte
   // (3.45, 5.65 = entre deux cases), pour tomber pile sur le motif peint.
@@ -123,7 +125,7 @@ function buildTerrain(map, theme, plan = null) {
     for (let x = 0; x < map.width; x++) {
       for (let y = 0; y < map.height; y++) cells.push({ x, y, alt: false, r: hash(x, y, 3), floor: null, decor: null, anim: null, seed: hash(x, y, 13) });
     }
-    return { cells, spots, obstacles: buildTerrain(map, theme).obstacles };
+    return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots, obstacles: buildTerrain(map, theme).obstacles };
   }
   const blocked = new Set(map.obstacles.map((o) => `${o.x},${o.y}`));
   const pick = (list, r) => {
@@ -150,10 +152,10 @@ function buildTerrain(map, theme, plan = null) {
   // Décors : un par case, sauf les grands (`props`), dessinés une seule fois au milieu de leurs cases.
   const kinds = Object.keys(theme.obstacles);
   const obstacles = [
-    ...map.obstacles.filter((o) => !o.part).map((o) => ({ ...o, size: 1, kind: o.kind ?? kinds[Math.floor(hash(o.x, o.y, 9) * kinds.length)] })),
+    ...map.obstacles.filter((o) => !o.part && !o.void).map((o) => ({ ...o, size: 1, kind: o.kind ?? kinds[Math.floor(hash(o.x, o.y, 9) * kinds.length)] })),
     ...(map.props ?? []).map((p) => ({ ...p, x: p.x + (p.size - 1) / 2, y: p.y + (p.size - 1) / 2, cells: map.obstacles.filter((o) => o.part && o.kind === p.kind) })),
   ];
-  return { cells, spots: [], obstacles };
+  return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots: [], obstacles };
 }
 
 /**
