@@ -270,6 +270,8 @@ function looseImage(url, onReady) {
 }
 /** Image de la bannière d'une faction aux couleurs de l'équipe (A : bleu, B : rouge), ou null : le jeu la dessine. */
 export const bannerImage = (faction, team, onReady) => looseImage(BANNER_URLS[`${slug(faction ?? '')}-${team === 'A' ? 'bleu' : 'rouge'}`], onReady);
+/** Image de la même bannière portée dans le dos (<faction>-<couleur>-portee.png), ou null : le jeu la dessine. */
+export const carriedBannerImage = (faction, team, onReady) => looseImage(BANNER_URLS[`${slug(faction ?? '')}-${team === 'A' ? 'bleu' : 'rouge'}-portee`], onReady);
 /** Image de l'emblème d'une faction, pour le dessiner sur le plateau (bannière dessinée à la main), ou null. */
 export const emblemImage = (faction, onReady) => looseImage(EMBLEM_URLS[slug(faction ?? '')], onReady);
 

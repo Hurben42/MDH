@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE } from '../ui/constants';
 import {
-  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
+  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, carriedBannerImage, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -276,9 +276,10 @@ function drawBannerBase(ctx, cx, cy, tw, rgb) {
 }
 
 /**
- * Bannière d'une équipe, pied en (x, footY). `art.img` : son image (src/assets/banners), sinon elle est dessinée : une
- * hampe, une traverse, et une étoffe à deux pointes de la couleur de l'équipe, frappée de l'emblème de sa faction
- * (`art.emblem`). `tilt` : inclinaison en radians (bannière tombée au sol) ; `scale` : taille.
+ * Bannière d'une équipe, pied en (x, footY). `art.img` : son image (src/assets/banners), sinon elle est dessinée,
+ * sans hampe : une traverse et une étoffe à deux pointes de la couleur de l'équipe, frappée de l'emblème de sa
+ * faction (`art.emblem`), qui flotte au-dessus de la case. `tilt` : inclinaison en radians (bannière tombée au sol,
+ * ou penchée dans le dos de son porteur) ; `scale` : taille.
  */
 function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) {
   const H = tw * 1.25 * scale;
@@ -291,10 +292,9 @@ function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) 
     ctx.restore();
     return;
   }
-  const rgb = TEAM_RGB[team], w = H * 0.34, top = -H, clothTop = top + H * 0.08, clothH = H * 0.52;
-  // Hampe et traverse.
-  ctx.strokeStyle = '#3b2a1a'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, H * 0.035);
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, top); ctx.stroke();
+  const rgb = TEAM_RGB[team], w = H * 0.42, clothTop = -H * 0.92, clothH = H * 0.62;
+  // Traverse dorée, sans hampe : l'étoffe flotte.
+  ctx.strokeStyle = '#e2b33a'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, H * 0.04);
   ctx.beginPath(); ctx.moveTo(-w * 0.62, clothTop); ctx.lineTo(w * 0.62, clothTop); ctx.stroke();
   // Étoffe à deux pointes.
   ctx.fillStyle = `rgb(${rgb})`; ctx.strokeStyle = 'rgba(20, 12, 6, 0.75)'; ctx.lineWidth = Math.max(1, H * 0.015); ctx.lineJoin = 'round';
@@ -313,9 +313,9 @@ function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) 
     ctx.fillStyle = 'rgba(255, 236, 190, 0.9)';
     ctx.beginPath(); ctx.moveTo(0, clothTop + clothH * 0.18); ctx.lineTo(e * 0.3, clothTop + clothH * 0.4); ctx.lineTo(0, clothTop + clothH * 0.62); ctx.lineTo(-e * 0.3, clothTop + clothH * 0.4); ctx.closePath(); ctx.fill();
   }
-  // Pointe dorée.
+  // Embouts dorés de la traverse.
   ctx.fillStyle = '#ffd54a';
-  ctx.beginPath(); ctx.arc(0, top, Math.max(1.5, H * 0.03), 0, Math.PI * 2); ctx.fill();
+  for (const ex of [-w * 0.62, w * 0.62]) { ctx.beginPath(); ctx.arc(ex, clothTop, Math.max(1.5, H * 0.03), 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 
@@ -1000,6 +1000,14 @@ export default function IsoBoard({
           && (xray || coversFocus(depth(o.h.x, o.h.y), px - halfW, px + halfW, feet - tw * SPRITE_HEIGHT * size.scale, feet, o.h));
         // Le double de Wyrn porte les mêmes marques que lui : rien ne doit les distinguer.
         const active = o.h.id === activeHeroId || (!!o.h.ownerId && o.h.ownerId === activeHeroId);
+        // Bannière portée : plantée dans le dos du porteur, dessinée juste avant lui pour passer derrière. Le dos
+        // est du côté opposé à son regard (vers le haut de l'écran pour un héros de face).
+        const carried = banners.find((b) => b.state === 'carried' && b.carrier === o.h.id);
+        if (carried) {
+          const back = dir === 'sw' || dir === 'nw' ? 1 : -1;
+          const art = { img: carriedBannerImage(carried.faction, carried.team, onSpriteReady) ?? bannerImage(carried.faction, carried.team, onSpriteReady), emblem: emblemImage(carried.faction, onSpriteReady) };
+          drawBanner(ctx, px + o.pose.sx * tw + back * tw * 0.2 * size.scale, feet - tw * SPRITE_HEIGHT * size.scale * 0.5, tw, carried.team, art, { scale: 0.72 * Math.max(0.8, size.scale), tilt: back * 0.14 });
+        }
         drawHero(ctx, o.h, px + o.pose.sx * tw, feet, tw, {
           active, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite, poseSprite,
           size, ghost: ghost ? GHOST[o.h.team] : null, icon: (path) => iconImage(path, onSpriteReady),
@@ -1018,21 +1026,13 @@ export default function IsoBoard({
     }
 
     // Bannières : debout sur sa base, couchée au sol là où son porteur est tombé, ou plantée chez l'adversaire qui
-    // l'a capturée (à côté de la sienne). Portée : en petit au-dessus de son porteur, qu'elle suit.
+    // l'a capturée (à côté de la sienne). Portée, elle se dessine avec son porteur, dans son dos (plus haut).
     for (const b of banners) {
-      if (b.state !== 'carried') {
-        const { px, py } = toScreen(b.x, b.y);
-        const art = { img: bannerImage(b.faction, b.team, onSpriteReady), emblem: emblemImage(b.faction, onSpriteReady) };
-        if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
-        else drawBanner(ctx, px + (b.state === 'captured' ? tw * 0.3 : 0), py + th / 2 - (b.state === 'captured' ? th * 0.1 : 0), tw, b.team, art);
-        continue;
-      }
-      const h = heroes.find((x) => x.id === b.carrier);
-      if (!h) continue;
-      const pos = heroPos(h, now);
-      const { px, py } = toScreen(pos.x, pos.y);
+      if (b.state === 'carried') continue;
+      const { px, py } = toScreen(b.x, b.y);
       const art = { img: bannerImage(b.faction, b.team, onSpriteReady), emblem: emblemImage(b.faction, onSpriteReady) };
-      drawBanner(ctx, px + tw * 0.2, py + th / 2 - tw * 0.85 - (pos.lift ?? 0) * tw, tw, b.team, art, { scale: 0.62 });
+      if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
+      else drawBanner(ctx, px + (b.state === 'captured' ? tw * 0.3 : 0), py + th / 2 - (b.state === 'captured' ? th * 0.1 : 0), tw, b.team, art);
     }
 
     // --- 5. Textes flottants (dégâts, soins) -------------------------------
