@@ -198,11 +198,6 @@ export const ARENAS = [
     bases: [{ x: 0, y: 9, team: 'A' }, { x: 11, y: 2, team: 'B' }],
     // Les quatre coins sont pris par les ruches et les cocons : les cases à orbes sont juste à côté (provisoire).
     orbCells: [{ x: 2, y: 0 }, { x: 9, y: 11 }, { x: 3, y: 11 }, { x: 8, y: 0 }],
-    // Deux paires de portails, chacun en face de l'autre (emplacements provisoires).
-    portals: [
-      { id: 'A', x: 1, y: 1, to: 'B' }, { id: 'B', x: 10, y: 10, to: 'A' },
-      { id: 'C', x: 4, y: 9, to: 'D' }, { id: 'D', x: 7, y: 2, to: 'C' },
-    ],
   },
 ];
 

@@ -115,7 +115,7 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
       for (const b of a.bases) assert.ok(free(b) && !zones.has(key(b)), `${a.id} : base mal placée ${key(b)}`);
     }
   }
-  // Aujourd'hui, seule la Ruche d'ambre a des portails et des bases.
-  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['hexapoda']);
+  // Aujourd'hui aucune arène n'a de portails (la Ruche d'ambre n'en a pas), et seule la Ruche d'ambre a des bases.
+  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), []);
   assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['hexapoda']);
 });
