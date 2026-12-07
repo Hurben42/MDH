@@ -188,10 +188,12 @@ export const ARENA_THEMES = {
     tones: { '250, 204, 21': '20, 184, 196' },
     obstacles: {
       cocon: { ...img('cocon', 0.8, 1.7, 0.9), ...tall(['#f1e6cf', '#d2bf9a', '#a8926b'], 2.2) },
-      obelisque: { ...img('obelisque', 0.95, 2.2, 0.9), ...tall(['#e0b56e', '#b98a48', '#8a6330'], 3) },
-      ruche: { ...img('ruche', 1, 2.2, 0.96), ...block(['#d9a85c', '#b07f3c', '#825a26'], 3.2) },
+      obelisque: { ...img('obelisque', 0.85, 2.2, 0.8), ...tall(['#e0b56e', '#b98a48', '#8a6330'], 3) },
+      // La ruche est un monticule rond : son pied tient dans le losange de ses 2 × 2 cases (largeur et base réduites),
+      // sans déborder sur la bordure du plateau.
+      ruche: { ...img('ruche', 0.74, 1.8, 0.72), ...block(['#d9a85c', '#b07f3c', '#825a26'], 3.2) },
     },
-    decor: [{ tile: 'decor-mue', chance: 0.04, width: 0.5 }],
+    decor: [{ tile: 'decor-mue', chance: 0.04, width: 0.5 }, { tile: 'decor-lanterne', chance: 0.03, width: 0.35 }],
     // Une alvéole du sol dont la résine fait une bulle de temps en temps.
     animated: [{ name: 'anim-resine', on: 'alt', chance: 0.06, fallback: 'bubble', every: 6, width: 0.8 }],
     ambient: { move: 'drift', count: 26, colors: ['#f6d58a', '#f59e0b'], size: 1.4, speed: 1.1, shape: 'streak' },

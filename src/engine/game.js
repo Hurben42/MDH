@@ -99,7 +99,7 @@ export function makeHero(raw, team) {
   };
 }
 
-export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(Math.random() * 0x100000000) }) {
+export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(Math.random() * 0x100000000), orbChance = null }) {
   return {
     phase: 'INITIATIVE', // INITIATIVE → CHOOSE_FIRST → PLACEMENT → BATTLE ⇄ CLEANUP → END
     map,
@@ -112,6 +112,7 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(
     pe: { A: 0, B: 0 },
     orbs: { A: 0, B: 0 },
     seed, // graine des tirages du plateau (cases à orbes) : indépendants des dés, rejouables à l'identique
+    orbChance, // chance d'apparition par case à orbes, si elle diffère de ORB_SPAWN.chance (essais : `?orbes` dans l'adresse)
     groundOrbs: [], // orbes posées sur le plateau pour le TDJ en cours : { x, y, n }
     healUsed: { A: false, B: false },
     orbHeroes: [], // héros ayant déjà généré une orbe pendant l'activation en cours
@@ -507,12 +508,13 @@ function spend(s, h, n) {
 
 /**
  * Cases à orbes : au début de chaque tour de jeu, des orbes apparaissent sur certaines cases à orbes de l'arène
- * (`map.orbCells`), tirées au sort, en nombre tiré au sort lui aussi. Celles du tour précédent qui n'ont pas été
- * ramassées disparaissent. Un héros ramasse les orbes de la case où il s'arrête, pour son équipe.
- *  - `cells` : combien de cases en reçoivent (une valeur au hasard dans la liste) ;
- *  - `amount` : combien d'orbes par case (idem). Une case occupée par un héros n'en reçoit pas.
+ * (`map.orbCells`) : chaque case a une chance sur trois d'en recevoir une. Celles du tour précédent qui n'ont pas été
+ * ramassées disparaissent. Le héros actif ramasse, pour son équipe, les orbes d'une case à sa portée (PICKUP_RANGE :
+ * la sienne ou une case voisine) : c'est un geste gratuit, voir l'action PICKUP et `pickupOptions`.
+ *  - `chance` : la chance de chaque case, à chaque tour de jeu (au-delà, les orbes fausseraient la partie) ;
+ *  - `amount` : combien d'orbes apparaissent sur la case. Une case occupée par un héros n'en reçoit pas.
  */
-export const ORB_SPAWN = { cells: [1, 2], amount: [1, 1, 1, 2] };
+export const ORB_SPAWN = { chance: 1 / 3, amount: 1 };
 
 /** Générateur pseudo-aléatoire du plateau pour ce tour de jeu (mulberry32), à partir de la graine de la partie. */
 function boardRng(s, salt = 0) {
@@ -529,31 +531,30 @@ function boardRng(s, salt = 0) {
 function spawnGroundOrbs(s) {
   s.groundOrbs = [];
   const taken = new Set(s.heroes.filter((h) => h.alive && h.placed).map((h) => key(h.x, h.y)));
-  const free = (s.map.orbCells ?? []).filter((c) => !taken.has(key(c.x, c.y)));
-  if (!free.length) return;
   const rng = boardRng(s);
-  const pick = (list) => list[Math.floor(rng() * list.length)];
-  const count = Math.min(free.length, pick(ORB_SPAWN.cells));
-  for (let i = 0; i < count; i++) {
-    const [cell] = free.splice(Math.floor(rng() * free.length), 1);
-    s.groundOrbs.push({ x: cell.x, y: cell.y, n: pick(ORB_SPAWN.amount) });
+  // Un tirage par case à orbes, dans l'ordre de la carte, qu'elle soit libre ou non : garder une case ne change
+  // pas le tirage des autres.
+  for (const c of s.map.orbCells ?? []) {
+    const lucky = rng() < (s.orbChance ?? ORB_SPAWN.chance);
+    if (lucky && !taken.has(key(c.x, c.y))) s.groundOrbs.push({ x: c.x, y: c.y, n: ORB_SPAWN.amount });
   }
+  if (!s.groundOrbs.length) return;
   emit(s, { type: 'orbSpawn', cells: s.groundOrbs.map((o) => ({ ...o })) });
   const total = s.groundOrbs.reduce((n, o) => n + o.n, 0);
   log(s, `${total} orbe${total > 1 ? 's apparaissent' : ' apparaît'} sur le plateau.`, 'info', { action: 'orbs' });
 }
 
-/** Un héros arrêté sur une case où des orbes sont posées les ramasse pour son équipe. */
-function collectGroundOrbs(s) {
-  if (!s.groundOrbs?.length) return;
-  s.groundOrbs = s.groundOrbs.filter((o) => {
-    const h = s.heroes.find((x) => x.alive && x.placed && !x.decoy && x.x === o.x && x.y === o.y);
-    if (!h) return true;
-    s.orbs[h.team] += o.n;
-    emit(s, { type: 'orbPickup', heroId: h.id, x: o.x, y: o.y, amount: o.n });
-    log(s, `${h.nom} ramasse ${o.n} orbe${o.n > 1 ? 's' : ''}.`, 'info', { heroId: h.id, action: 'orbs' });
-    return false;
-  });
+/** Portée du ramassage (orbes, drapeau), en cases : la case du héros ou une case voisine (pas en diagonale). */
+export const PICKUP_RANGE = 1;
+
+/**
+ * Ce que le héros actif peut ramasser maintenant : [{ kind: 'orbs', x, y, n }]. Ramasser est gratuit et ne compte
+ * ni comme un déplacement ni comme une attaque ; il faut seulement être à portée (PICKUP_RANGE).
+ */
+export function pickupOptions(s) {
+  const h = activeHero(s);
+  if (!isActive(s, h) || stancePending(s, h) || h.escape) return [];
+  return (s.groundOrbs ?? []).filter((o) => distance(h, o) <= PICKUP_RANGE).map((o) => ({ kind: 'orbs', ...o }));
 }
 
 function startTdj(s) {
@@ -932,6 +933,18 @@ const handlers = {
     escapeTo(s, h, x, y, rng);
   },
 
+  /** Le héros actif ramasse ce qui est posé sur la case (x, y) : les orbes du tour, pour son équipe. */
+  PICKUP(s, { x, y }) {
+    const h = requireActive(s);
+    const orb = (s.groundOrbs ?? []).find((o) => o.x === x && o.y === y);
+    if (!orb) fail('Rien à ramasser sur cette case.');
+    if (distance(h, orb) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
+    s.groundOrbs = s.groundOrbs.filter((o) => o !== orb);
+    s.orbs[h.team] += orb.n;
+    emit(s, { type: 'orbPickup', heroId: h.id, x, y, amount: orb.n });
+    log(s, `${h.nom} ramasse ${orb.n} orbe${orb.n > 1 ? 's' : ''}.`, 'info', { heroId: h.id, action: 'orbs' });
+  },
+
   END_ACTIVATION(s) {
     const h = requireActive(s, { pendingOk: true });
     log(s, `${h.nom} termine son activation.`);
@@ -1025,7 +1038,6 @@ export function applyAction(state, action, rng = Math.random) {
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);
   if (s.phase === 'BATTLE' && h && !h.alive) endActivation(s, h);
-  collectGroundOrbs(s);
   settleAwakenings(s);
   syncLanterns(s);
   syncDoubles(s);

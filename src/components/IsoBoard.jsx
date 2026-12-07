@@ -199,7 +199,7 @@ function toned(img, tone) {
   return c;
 }
 /** Plateau sans case à orbes (cartes de test, aperçus). */
-const NO_ORBS = { cells: [], orbs: [], tdj: 0 };
+const NO_ORBS = { cells: [], orbs: [], tdj: 0, pickable: [] };
 /** Durée du jaillissement d'une orbe qui apparaît sur sa case (ms). */
 const ORB_POP_MS = 750;
 
@@ -251,6 +251,37 @@ function drawGroundOrbs(ctx, cx, cy, tw, n, icon, now, age, seed) {
     } else {
       ctx.fillStyle = '#b38cff'; ctx.strokeStyle = '#efe5ff'; ctx.lineWidth = Math.max(1, size * 0.08);
       ctx.beginPath(); ctx.arc(cx + ox, oy, size * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * Ce que le héros actif peut ramasser : un anneau doré qui bat sur la case ; sous la souris (`over`), un médaillon
+ * « ramasser » au-dessus de l'objet (icône ui/ramasser, sinon une main dessinée : paume ouverte sous une flèche).
+ */
+function drawPickupHint(ctx, cx, cy, tw, now, over, icon) {
+  const pulse = now ? 0.5 + 0.5 * Math.sin(now / 260) : 1;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 213, 74, ${over ? 1 : 0.55 + 0.35 * pulse})`;
+  ctx.lineWidth = Math.max(2, tw * (over ? 0.05 : 0.035));
+  ctx.beginPath(); ctx.ellipse(cx, cy, tw * (0.36 + 0.02 * pulse), tw * (0.18 + 0.01 * pulse), 0, 0, Math.PI * 2); ctx.stroke();
+  if (over) {
+    const r = tw * 0.24, mx = cx, my = cy - tw * 0.95 - (now ? Math.sin(now / 300) * tw * 0.02 : 0);
+    ctx.fillStyle = 'rgba(21, 13, 8, 0.9)'; ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(2, tw * 0.035);
+    ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Petite pointe vers l'objet.
+    ctx.fillStyle = '#ffd54a';
+    ctx.beginPath(); ctx.moveTo(mx - r * 0.3, my + r * 0.95); ctx.lineTo(mx + r * 0.3, my + r * 0.95); ctx.lineTo(mx, my + r * 1.4); ctx.closePath(); ctx.fill();
+    if (icon?.complete && icon.naturalWidth) {
+      const s = r * 1.45;
+      ctx.drawImage(icon, mx - s / 2, my - s / 2, s, s);
+    } else {
+      // Secours : une flèche qui monte au-dessus d'une paume en coupe.
+      ctx.strokeStyle = '#ffe9a8'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, r * 0.17);
+      ctx.beginPath(); ctx.moveTo(mx, my + r * 0.15); ctx.lineTo(mx, my - r * 0.55);
+      ctx.moveTo(mx - r * 0.3, my - r * 0.25); ctx.lineTo(mx, my - r * 0.58); ctx.lineTo(mx + r * 0.3, my - r * 0.25); ctx.stroke();
+      ctx.beginPath(); ctx.arc(mx, my + r * 0.12, r * 0.52, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
     }
   }
   ctx.restore();
@@ -585,6 +616,12 @@ export default function IsoBoard({
         const age = born == null || calm ? Infinity : now - born;
         if (age < ORB_POP_MS) busy = true;
         drawGroundOrbs(ctx, px, py + th / 2, tw, o.n, orbIcon, calm ? 0 : now, age, hash(o.x, o.y, 9));
+      }
+      // À portée du héros actif : la case s'entoure d'or ; survolée, elle montre l'icône « ramasser ».
+      for (const o of orbField.pickable ?? []) {
+        const { px, py } = toScreen(o.x, o.y);
+        const over = hover && hover.x === o.x && hover.y === o.y;
+        drawPickupHint(ctx, px, py + th / 2, tw, calm ? 0 : now, over, iconImage('ui/ramasser', onSpriteReady));
       }
     }
 

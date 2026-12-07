@@ -612,8 +612,13 @@ Joindre **deux images, dans cet ordre** : 1) le gabarit, qui donne la géométri
 (l'hexagonal), qui donne le look à conserver. Sa forme et l'emplacement de ses motifs ne sont pas repris.
 
 ```bash
-python3 scripts/plateau-sheet.py --hexagone <image> hexapoda
+python3 scripts/plateau-sheet.py --coins=625,104,126,389,1127,386 <image> hexapoda
 ```
+
+Le générateur redessine le contour de l'hexagone à sa façon : la grille se cale donc sur le **carré de sable** peint,
+avec `--coins=xh,yh,xg,yg,xd,yd` (coins haut, gauche et droit du sable, en pixels sur l'image d'origine). Les valeurs
+ci-dessus sont celles du plateau retenu (1254 × 1254) ; à remesurer si l'image change. Vérifier en jeu que les
+plateformes peintes tombent bien sous les deux ruches.
 
 ```text
 Two images are attached. The FIRST one is a template: use it as an exact layout guide. The SECOND one is a style

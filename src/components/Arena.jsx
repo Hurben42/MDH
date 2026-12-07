@@ -23,7 +23,7 @@ import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor }
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
-  movePath, extendMoveTrail, moveBudget, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes,
+  movePath, extendMoveTrail, moveBudget, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells,
   moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED,
 } from '../engine/game';
@@ -464,7 +464,11 @@ function diceDock(game, view) {
 }
 
 export default function Arena({ teamA, teamB, onExit }) {
-  const [game, setGame] = useState(() => createGame({ teamA: teamA.heroes, teamB: teamB.heroes, map: drawArena() }));
+  // `?orbes` dans l'adresse (essais) : des orbes apparaissent sur toutes les cases à orbes, à chaque tour de jeu.
+  const [game, setGame] = useState(() => createGame({
+    teamA: teamA.heroes, teamB: teamB.heroes, map: drawArena(),
+    orbChance: new URLSearchParams(window.location.search).has('orbes') ? 1 : null,
+  }));
   const [error, setError] = useState(null);
   const [hover, setHover] = useState(null);
   // Tracé de déplacement suivi à la souris, valable pour un héros à une position et un mouvement donnés.
@@ -580,6 +584,8 @@ export default function Arena({ teamA, teamB, onExit }) {
 
   // --- Ce qui est affiché sur la carte -------------------------------------
   const melee = useMemo(() => meleeTargets(game), [game]);
+  // Ce que le héros actif peut ramasser d'un clic (orbes sur sa case ou une case voisine).
+  const pickups = useMemo(() => pickupOptions(game), [game]);
   const ranged = useMemo(() => rangedTargets(game), [game]);
   const skill = mode?.kind === 'skill' && active ? skillDef(active, mode.index, mode.variant) : null;
   const previewMode = !mode && active && previewSlot?.heroId === active.id ? modeFromSlot(previewSlot) : null;
@@ -746,6 +752,11 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (mode?.kind === 'heal') {
       if (h && healTargets(game).some((t) => t.id === h.id)) dispatch({ type: 'HEAL', targetId: h.id });
       else setMode(null);
+      return;
+    }
+    // Ramassage : un clic sur des orbes à portée (la case du héros actif ou une case voisine) les ramasse.
+    if (!mode && (!h || h.id === active?.id) && pickups.some((p) => sameCell(p, cell))) {
+      dispatch({ type: 'PICKUP', x, y });
       return;
     }
     if (h) {
@@ -953,7 +964,7 @@ export default function Arena({ teamA, teamB, onExit }) {
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}
           view={boardTurn}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
-          orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj }}
+          orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
         />
       </div>
 

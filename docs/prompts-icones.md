@@ -580,3 +580,30 @@ python3 scripts/slice-sheet.py <planche-B> src/assets/icons/ui ko soin capitaine
 ```
 
 Une fois découpées, ces icônes remplacent les emojis partout (plateau, cartes, fiche, journal, bilan de tour, outils).
+
+## Icône « ramasser » (orbes et bannières posées sur le plateau) — fond vert
+
+Quand le héros actif est à portée d'un objet à ramasser (sa case ou une case voisine), la case s'entoure d'or ; sous
+la souris, un médaillon montre cette icône au-dessus de l'objet, et un clic le ramasse. Tant que l'image manque, le
+jeu dessine une flèche au-dessus d'une paume. Même style que la planche B ; aucune trace de vert dans l'icône.
+
+Fichier : `src/assets/icons/ui/ramasser.png`.
+
+```text
+A single game interface symbol for a fantasy tactics video game, centered, with a very wide empty margin all around.
+One single bold symbol, no background shape, no frame, no circle, no badge, no text, no letters, no numbers.
+Style: hand-painted game UI icon, chunky simplified shapes with large clean facets, 2 or 3 flat tones per material,
+a light upper-left facet and a darker lower-right facet, a thin dark brown outline around the whole symbol to stay readable
+on dark wood, small white highlight; vivid saturated colors; extremely simple silhouette, readable when shrunk to 20 pixels.
+No green anywhere in the icon.
+
+The symbol: an open hand in a brown leather glove with a short golden cuff, seen from the side, palm up and fingers
+curled upward as if scooping something from the ground; just above the palm, a short thick golden arrow pointing
+straight up, with two tiny golden sparkles beside it (pick up). Nothing in the hand: no orb, no coin, no object.
+
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/icons/ui ramasser
+```
