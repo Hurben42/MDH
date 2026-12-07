@@ -29,6 +29,8 @@ PAD = 2
 # Gabarit (scripts/plateau-gabarit.mjs) : image de 1536 px, coins du dessus du plateau.
 G_SIZE = 1536
 G_TOP, G_LEFT, G_RIGHT = (768, 140), (128, 460), (1408, 460)
+# Gabarit hexagonal (--hexagone) : demi-largeur et demi-hauteur de l'hexagone autour du centre du plateau.
+HEX_A, HEX_H = 740, 350
 
 
 def load_slicer():
@@ -39,8 +41,19 @@ def load_slicer():
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180')]
+    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone') and not a.startswith(('--bordure=', '--coins='))]
+    # --coins=xh,yh,xg,yg,xd,yd : les trois coins du quadrillage (haut, gauche, droite), mesurés à la main sur l'image
+    # d'origine, en pixels. Pour un plateau dont le dessus déborde de la grille et dont le contour ne suit pas le
+    # gabarit : on cale la grille sur le carré de jeu peint. Aucune mesure automatique n'est faite.
+    coins = next(([float(v) for v in a.split('=')[1].split(',')] for a in sys.argv[1:] if a.startswith('--coins=')), None)
+    if coins and len(coins) != 6:
+        sys.exit('--coins attend six nombres : xh,yh,xg,yg,xd,yd')
+    # --hexagone : plateau peint sur un gabarit hexagonal (plateau-gabarit.mjs --hexagone) ; même principe que --bordure.
+    hexa = '--hexagone' in sys.argv
     keep = '--gabarit' in sys.argv
+    # --bordure=0.5 : le plateau a été peint sur un gabarit à bordure (plateau-gabarit.mjs --bordure=0.5). Les coins
+    # mesurés sont ceux du dessus, bordure comprise ; ceux du quadrillage en sont déduits et écrits dans le json.
+    rim = next((float(a.split('=')[1]) for a in sys.argv[1:] if a.startswith('--bordure=')), 0.0)
     name = 'plateau-180' if '--180' in sys.argv else 'plateau'
     if len(args) != 2:
         sys.exit(__doc__)
@@ -87,7 +100,12 @@ def main():
                 mask[p] = 0
 
     k = w / G_SIZE
-    top, left, right = [(x * k, y * k) for x, y in (G_TOP, G_LEFT, G_RIGHT)]
+    # Coins attendus du dessus, bordure comprise (plateau de 12 cases : une case fait 1280/12 px de large au gabarit).
+    g_tw = (G_RIGHT[0] - G_LEFT[0]) / 12
+    g_outer = ((G_TOP[0], G_TOP[1] - rim * g_tw / 2), (G_LEFT[0] - rim * g_tw, G_LEFT[1]), (G_RIGHT[0] + rim * g_tw, G_RIGHT[1]))
+    if hexa:
+        g_outer = ((G_TOP[0], G_LEFT[1] - HEX_H), (G_TOP[0] - HEX_A, G_LEFT[1]), (G_TOP[0] + HEX_A, G_LEFT[1]))
+    top, left, right = [(x * k, y * k) for x, y in g_outer]
     if not keep:
         # Pointe du haut : premier pixel plein dans une bande centrale étroite.
         band = range(int(top[0] - 0.03 * w), int(top[0] + 0.03 * w))
@@ -106,6 +124,25 @@ def main():
         if rx:
             x1 = max(x for x, _ in rx)
             right = (x1, min(y for x, y in rx if x == x1))
+
+    if coins:
+        top, left, right = (coins[0], coins[1]), (coins[2], coins[3]), (coins[4], coins[5])
+    elif hexa:
+        # De l'hexagone (bord plat du haut, pointes gauche et droite) aux coins du quadrillage : mêmes directions
+        # depuis le centre, ramenées aux dimensions du losange du gabarit.
+        cx, cy = (left[0] + right[0]) / 2, (left[1] + right[1]) / 2
+        qx, qy = (G_RIGHT[0] - G_LEFT[0]) / 2 / HEX_A, (G_LEFT[1] - G_TOP[1]) / HEX_H
+        top = (cx, cy + qy * (top[1] - cy))
+        left = (cx + qx * (left[0] - cx), cy + qx * (left[1] - cy))
+        right = (cx + qx * (right[0] - cx), cy + qx * (right[1] - cy))
+    elif rim:
+        # Du dessus avec bordure (12 + 2·rim cases de côté) aux coins du quadrillage 12 × 12.
+        a, b = rim / (12 + 2 * rim), (12 + rim) / (12 + 2 * rim)
+        ux, uy, vx, vy = right[0] - top[0], right[1] - top[1], left[0] - top[0], left[1] - top[1]
+        t0 = top
+        top = (t0[0] + a * (ux + vx), t0[1] + a * (uy + vy))
+        right = (t0[0] + b * ux + a * vx, t0[1] + b * uy + a * vy)
+        left = (t0[0] + a * ux + b * vx, t0[1] + a * uy + b * vy)
 
     xs = [p % w for p in range(w * h) if mask[p]]
     ys = [p // w for p in range(w * h) if mask[p]]

@@ -1,0 +1,30 @@
+{
+  "cocon": {
+    "h": 408,
+    "sheet": "bd0148b4-image.png"
+  },
+  "decor-mue": {
+    "h": 138,
+    "sheet": "bd0148b4-image.png"
+  },
+  "floor-1": {
+    "h": 230,
+    "sheet": "bd0148b4-image.png"
+  },
+  "floor-2": {
+    "h": 230,
+    "sheet": "bd0148b4-image.png"
+  },
+  "floor-3": {
+    "h": 230,
+    "sheet": "bd0148b4-image.png"
+  },
+  "obelisque": {
+    "h": 473,
+    "sheet": "bd0148b4-image.png"
+  },
+  "ruche": {
+    "h": 744,
+    "sheet": "bd0148b4-image.png"
+  }
+}

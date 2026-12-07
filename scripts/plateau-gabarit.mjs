@@ -27,6 +27,13 @@ import PLATEAUX from '../src/data/plateaux.json' with { type: 'json' };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const turned = process.argv.includes('--180');
+// --bordure=0.5 : une bande de bordure (en cases) dessinée AUTOUR du quadrillage, en brun-rouge. Le dessus peint
+// déborde alors de la grille ; découper ensuite avec la même option (plateau-sheet.py --bordure=0.5).
+const RIM = Number((process.argv.find((a) => a.startsWith('--bordure=')) ?? '=0').split('=')[1]) || 0;
+// --hexagone : le dessus est un grand hexagone (plat en haut et en bas, pointes à gauche et à droite) qui contient le
+// quadrillage ; les zones hors grille sont en brun-rouge (décor non jouable). Découper avec plateau-sheet.py --hexagone.
+const HEX = process.argv.includes('--hexagone');
+const HEX_A = 740, HEX_H = 350; // demi-largeur et demi-hauteur de l'hexagone à l'écran, autour du centre du plateau
 const arena = process.argv.slice(2).find((a) => !a.startsWith('--'));
 if (!arena) { console.error('usage : node scripts/plateau-gabarit.mjs [--180] <arène>'); process.exit(1); }
 const map = arenaById(arena);
@@ -66,8 +73,25 @@ Object.entries(plan.anims ?? {}).forEach(([name, cells], i) => {
 });
 
 const px = new Uint8Array(SIZE * SIZE * 4);
-const L = [TOP[0] - BOARD_W / 2, TOP[1] + (H * th) / 2], R = [TOP[0] + BOARD_W / 2, TOP[1] + (W * th) / 2];
-const B = [TOP[0] + ((W - H) * tw) / 2, TOP[1] + ((W + H) * th) / 2];
+// Coins du dessus, bordure comprise (sans bordure : ceux du quadrillage).
+const scr = (x, y) => [TOP[0] + ((x - y) * tw) / 2, TOP[1] + ((x + y) * th) / 2];
+const C0 = scr(W / 2, H / 2); // centre du plateau
+const L = HEX ? [C0[0] - HEX_A, C0[1]] : scr(-RIM, H + RIM), R = HEX ? [C0[0] + HEX_A, C0[1]] : scr(W + RIM, -RIM);
+const B = HEX ? [C0[0], C0[1] + HEX_H] : scr(W + RIM, H + RIM);
+const HALF = (R[0] - L[0]) / 2;
+const inHex = (X, Y) => Math.abs(Y - C0[1]) <= HEX_H && Math.abs(X - C0[0]) <= HEX_A - (HEX_A / 2) * (Math.abs(Y - C0[1]) / HEX_H);
+/** Le pixel (X, Y) est-il sur le dessus du plateau (quadrillage, bordure ou hexagone) ? */
+const onTop = (X, Y) => {
+  if (HEX) return inHex(X, Y);
+  const { x, y } = cellAt(X, Y);
+  return x >= -RIM && y >= -RIM && x < W + RIM && y < H + RIM;
+};
+/** Bord avant du dessus à la colonne X (là où commence l'épaisseur). */
+const frontY = (X) => {
+  const d = Math.abs(X - B[0]);
+  if (HEX) return d <= HEX_A / 2 ? B[1] : C0[1] + (HEX_H * (HEX_A - d)) / (HEX_A / 2);
+  return B[1] - ((B[1] - L[1]) * d) / HALF;
+};
 const TIP = [B[0], 1380]; // pointe basse du socle
 for (let Y = 0; Y < SIZE; Y++) {
   for (let X = 0; X < SIZE; X++) {
@@ -78,16 +102,16 @@ for (let Y = 0; Y < SIZE; Y++) {
       const fx = x - cx, fy = y - cy;
       const line = Math.min(fx, 1 - fx, fy, 1 - fy) < 0.035;
       c = line ? [60, 55, 50] : special.get(`${cx},${cy}`) ?? ((cx + cy) % 2 ? [150, 140, 128] : [132, 122, 112]);
+    } else if (onTop(X, Y)) {
+      c = [150, 60, 45]; // dessus hors quadrillage (--bordure, --hexagone) : décor non jouable
     } else {
-      // Épaisseur du plateau sous les deux bords avant, puis la silhouette du socle jusqu'à sa pointe.
-      const { x: ex, y: ey } = cellAt(X, Y - EDGE);
-      const onEdge = ex >= 0 && ey >= 0 && ex < W && ey < H;
-      if (onEdge) c = X < B[0] ? [96, 88, 80] : [80, 72, 66];
+      // Épaisseur du plateau sous les bords avant, puis la silhouette du socle jusqu'à sa pointe.
+      if (onTop(X, Y - EDGE)) c = X < B[0] ? [96, 88, 80] : [80, 72, 66];
       else if (Y > L[1] && Y <= TIP[1]) {
         // Triangle (L, R, TIP), un peu bombé, sous le plateau.
         const t = (Y - L[1]) / (TIP[1] - L[1]);
-        const half = (BOARD_W / 2) * (1 - t) ** 0.8;
-        if (Math.abs(X - TIP[0]) < half && Y > B[1] + EDGE - ((B[1] - L[1]) * Math.abs(X - B[0])) / (BOARD_W / 2)) c = [112, 112, 112];
+        const half = HALF * (1 - t) ** 0.8;
+        if (Math.abs(X - TIP[0]) < half && Y > frontY(X) + EDGE) c = [112, 112, 112];
       }
     }
     px.set([...c, 255], (Y * SIZE + X) * 4);
@@ -110,4 +134,6 @@ function png(w, h, rgba) {
 const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}.png`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, png(SIZE, SIZE, px));
-console.log(`${out} : ${legend.join(', ')} ; losange ${BOARD_W}×${BOARD_W / 2}, coins haut ${TOP}, gauche ${L.map(Math.round)}, droite ${R.map(Math.round)}, bas ${B.map(Math.round)}`);
+if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);
+if (HEX) legend.push('brun-rouge = dessus de l\'hexagone hors quadrillage (décor non jouable)');
+console.log(`${out} : ${legend.join(', ')} ; losange ${BOARD_W}×${BOARD_W / 2}, coins haut ${(HEX ? [C0[0], C0[1] - HEX_H] : scr(-RIM, -RIM)).map(Math.round)}, gauche ${L.map(Math.round)}, droite ${R.map(Math.round)}, bas ${B.map(Math.round)}`);

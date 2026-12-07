@@ -53,6 +53,21 @@ export const DEPLOYMENTS = {
     '..##.',
     '.....',
   )),
+  // ruche : le bord, sans la case du bas de la bande (une base de drapeau s'y trouve) ; propre à la Ruche d'ambre.
+  ruche: both(plan(
+    '.....',
+    '.....',
+    '.....',
+    '###..',
+    '###..',
+    '##...',
+    '##...',
+    '##...',
+    '##...',
+    '.###.',
+    '..##.',
+    '.....',
+  )),
   coins: both(plan(
     '###..',
     '###..',
@@ -163,6 +178,14 @@ export const ARENAS = [
   arena('necro', 'Ossuaire des âmes', 'Nécro', 'bord',
     [[3, 3, 'tombe'], [4, 3, 'tombe'], [2, 8, 'gibet']],
     [[5, 5, 'mausolee', 2]]),
+  // Ruche d'ambre (14) : une ruche dans deux coins opposés (4 cases chacune), un cocon dans les deux autres,
+  // quatre obélisques brisés en carré autour du centre. Bases de drapeau au pied des ruches.
+  {
+    ...arena('hexapoda', "Ruche d'ambre", 'Hexapoda', 'ruche',
+      [[0, 0, 'cocon'], [3, 8, 'obelisque'], [3, 3, 'obelisque']],
+      [[0, 10, 'ruche', 2], [10, 0, 'ruche', 2]]),
+    bases: [{ x: 0, y: 9, team: 'A' }, { x: 11, y: 2, team: 'B' }],
+  },
 ];
 
 export const arenaById = (id) => ARENAS.find((a) => a.id === id);

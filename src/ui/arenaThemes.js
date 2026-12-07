@@ -179,6 +179,24 @@ export const ARENA_THEMES = {
     ambient: { move: 'rise', count: 30, colors: ['#7ff5e0', '#c9fff4'], size: 1.8, speed: 0.35 },
     mist: { color: '120, 220, 200', every: 12, lasts: 6, radius: 2.4 },
   },
+  // Ruche d'ambre : cour de grès ensablée, colonisée par la ruche. Plateau peint hexagonal (le quadrillage au centre).
+  hexapoda: {
+    backdrop: 'radial-gradient(ellipse at 50% 40%, #6b4420, #1c1108 78%)',
+    ground: ['#e0b56e', '#d9ad66'], alt: ['#c98f4a', '#c18744'], grid: 'rgba(80, 45, 10, 0.3)',
+    // Sable doré : le jaune des déplacements s'y perd, comme au désert. Ici ils sont turquoise, avec un contour.
+    move: 'rgba(20, 184, 196, 0.5)', path: 'rgba(190, 250, 255, 0.92)', moveEdge: '#0e7490',
+    tones: { '250, 204, 21': '20, 184, 196' },
+    obstacles: {
+      cocon: { ...img('cocon', 0.8, 1.7, 0.9), ...tall(['#f1e6cf', '#d2bf9a', '#a8926b'], 2.2) },
+      obelisque: { ...img('obelisque', 0.95, 2.2, 0.9), ...tall(['#e0b56e', '#b98a48', '#8a6330'], 3) },
+      ruche: { ...img('ruche', 1, 2.2, 0.96), ...block(['#d9a85c', '#b07f3c', '#825a26'], 3.2) },
+    },
+    decor: [{ tile: 'decor-mue', chance: 0.04, width: 0.5 }],
+    // Une alvéole du sol dont la résine fait une bulle de temps en temps.
+    animated: [{ name: 'anim-resine', on: 'alt', chance: 0.06, fallback: 'bubble', every: 6, width: 0.8 }],
+    ambient: { move: 'drift', count: 26, colors: ['#f6d58a', '#f59e0b'], size: 1.4, speed: 1.1, shape: 'streak' },
+    mist: { color: '245, 190, 90', every: 14, lasts: 5, radius: 2.4 },
+  },
 };
 
 /** Thème d'une carte (celui des Terres de lave pour une carte inconnue). */

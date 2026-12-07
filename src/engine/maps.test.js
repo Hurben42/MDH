@@ -5,9 +5,9 @@ import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena } from './maps.j
 const key = (c) => `${c.x},${c.y}`;
 
 test('il y a une arène par faction, chacune avec son nom', () => {
-  assert.equal(ARENAS.length, 9);
-  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 9);
-  assert.equal(new Set(ARENAS.map((a) => a.faction)).size, 9);
+  assert.equal(ARENAS.length, 10);
+  assert.equal(new Set(ARENAS.map((a) => a.id)).size, 10);
+  assert.equal(new Set(ARENAS.map((a) => a.faction)).size, 10);
   assert.equal(DEFAULT_MAP, arenaById('drakko'));
 });
 
@@ -19,7 +19,8 @@ test('le tirage au sort couvre toutes les arènes', () => {
 });
 
 test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
-  for (const d of Object.keys(DEPLOYMENTS)) assert.ok([2, 3].includes(ARENAS.filter((a) => a.deploy === d).length), d);
+  // La disposition « ruche » est propre à la Ruche d'ambre (le bord, moins la case d'une base de drapeau).
+  for (const d of Object.keys(DEPLOYMENTS)) assert.ok((d === 'ruche' ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
     assert.ok(A.length >= 3);
     assert.deepEqual(B.map(key).sort(), A.map((c) => `${11 - c.x},${11 - c.y}`).sort());
@@ -34,7 +35,7 @@ test('chaque disposition de déploiement sert à deux ou trois arènes, et le jo
   assert.deepEqual(poste(2), cells([8, 1, 2], [9, 1, 2], [10, 0, 1, 2], [11, 0, 1, 2]));
   assert.equal(postes.length, 26);
   // Les autres dispositions sont des zones libres (aucun poste), dessinées case par case.
-  for (const [d, n] of [['bord', 20], ['coins', 27], ['equerre', 25]]) {
+  for (const [d, n] of [['bord', 20], ['coins', 27], ['equerre', 25], ['ruche', 19]]) {
     assert.equal(DEPLOYMENTS[d].A.length, n, d);
     assert.ok(DEPLOYMENTS[d].A.every((c) => c.zone == null), d);
   }
