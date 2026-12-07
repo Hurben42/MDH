@@ -218,7 +218,9 @@ function visualsFrom(next, t0) {
     switch (ev.type) {
       case 'move': {
         // Un déplacement provoqué par une attaque (poussée, repli) attend que le coup ait porté.
-        const anim = { heroId: ev.heroId, path: ev.path, kind: ev.kind, start: attacks ? impactAt + 120 : t0 };
+        // Un second déplacement du même héros dans la même action (portail : il marche jusqu'à la case, puis ressort
+        // par l'autre portail) attend la fin du premier.
+        const anim = { heroId: ev.heroId, path: ev.path, kind: ev.kind, start: Math.max(attacks ? impactAt + 120 : t0, moveEnds[ev.heroId] ?? 0) };
         anims.push(anim);
         moveEnds[ev.heroId] = anim.start + moveDuration(anim);
         // Téléportation (Pas spectral d'Alfred, Téléportation majeure) : son de magie noire au départ.

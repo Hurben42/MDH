@@ -3,7 +3,7 @@
  * Les zones de départ servent à la phase de placement. Le moteur ne connaît que la grille (`obstacles`) ;
  * l'habillage de chaque arène (sol, décors, tuiles animées, ambiance) est décrit dans src/ui/arenaThemes.js.
  *
- * Une arène : { id, nom, faction, width, height, obstacles, props, deploy, startZones, orbCells, bases? }
+ * Une arène : { id, nom, faction, width, height, obstacles, props, deploy, startZones, orbCells, bases?, portals? }
  *  - obstacles : toutes les cases infranchissables : { x, y, kind, low? }, `kind` étant le décor dessiné sur la
  *    case (statue, tipi, caisse…). Elles coupent aussi la ligne de vue, sauf le décor bas (`low`, voir LOW_KINDS) ;
  *  - props : les grands décors posés sur plusieurs cases : { x, y, size, kind } (coin arrière, côté en cases).
@@ -11,7 +11,9 @@
  *  - deploy : la disposition de déploiement (voir DEPLOYMENTS), startZones : les cases de départ qui en découlent ;
  *  - orbCells : les cases à orbes, où des orbes apparaissent au début de chaque tour de jeu (voir game.js). Par
  *    défaut les quatre coins du plateau, sauf ceux qu'un décor occupe ;
- *  - bases : les bases de drapeau, { x, y, team }, une par équipe (capture de drapeau).
+ *  - bases : les bases de bannière, { x, y, team }, une par équipe (capture de bannière) ;
+ *  - portals : les portails, { id, x, y, to }, par paires (A et B, C et D), chacun en face de l'autre : le portail
+ *    `id` mène au portail `to`, et inversement (voir game.js).
  */
 
 const SIZE = 12;
@@ -196,6 +198,11 @@ export const ARENAS = [
     bases: [{ x: 0, y: 9, team: 'A' }, { x: 11, y: 2, team: 'B' }],
     // Les quatre coins sont pris par les ruches et les cocons : les cases à orbes sont juste à côté (provisoire).
     orbCells: [{ x: 2, y: 0 }, { x: 9, y: 11 }, { x: 3, y: 11 }, { x: 8, y: 0 }],
+    // Deux paires de portails, chacun en face de l'autre (emplacements provisoires).
+    portals: [
+      { id: 'A', x: 1, y: 1, to: 'B' }, { id: 'B', x: 10, y: 10, to: 'A' },
+      { id: 'C', x: 4, y: 9, to: 'D' }, { id: 'D', x: 7, y: 2, to: 'C' },
+    ],
   },
 ];
 

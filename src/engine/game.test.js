@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
-  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, PICKUP_COST,
+  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, PICKUP_COST, portalExit,
 } from './game.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
@@ -553,7 +553,7 @@ test('cases à orbes : le héros actif ramasse les orbes de sa case ou d\'une ca
   assert.deepEqual(pickupOptions(s), []);
   assert.throws(() => applyAction(s, { type: 'PICKUP', x: 2, y: 0 }), /Aucun héros activé/);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
-  // Cap est en (0,0) : à deux cases de l'orbe (2,0), trop loin ; en diagonale de rien.
+  // Cap est en (0,0) : à deux cases de l'orbe (2,0) comme de l'orbe (1,2), trop loin.
   assert.deepEqual(pickupOptions(s), []);
   assert.throws(() => applyAction(s, { type: 'PICKUP', x: 2, y: 0 }), /trop loin/);
   assert.throws(() => applyAction(s, { type: 'PICKUP', x: 5, y: 9 }), /Rien à ramasser/);
@@ -567,11 +567,14 @@ test('cases à orbes : le héros actif ramasse les orbes de sa case ou d\'une ca
   assert.equal(PICKUP_COST, 1);
   assert.deepEqual(s.events.find((e) => e.type === 'orbPickup'), { type: 'orbPickup', heroId: 'A:Cap', x: 2, y: 0, amount: 2 });
   assert.equal(getHero(s, 'A:Cap').x, 1, 'le héros ne bouge pas');
-  // La diagonale ne compte pas comme voisine : (1,2) est à deux pas de (0,1), où se trouve Tireur.
+  // La diagonale compte comme voisine : (1,2) touche par le coin la case (0,1), où se trouve Tireur.
   s = applyAction(s, { type: 'END_ACTIVATION' });
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Chef' });
   s = applyAction(s, { type: 'END_ACTIVATION' });
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  assert.deepEqual(pickupOptions(s), [{ kind: 'orbs', x: 1, y: 2, n: 1 }]);
+  // À deux cases, même en diagonale, c'est trop loin.
+  Object.assign(getHero(s, 'A:Tireur'), { x: 3, y: 4 });
   assert.deepEqual(pickupOptions(s), []);
   // Sur la case même, on ramasse aussi.
   Object.assign(getHero(s, 'A:Tireur'), { x: 1, y: 2 });
@@ -616,4 +619,71 @@ test('cases à orbes : les orbes non ramassées disparaissent au tour suivant, e
     checked += 1;
   }
   assert.ok(checked > 10, `${checked} graines avec plusieurs cases`);
+});
+
+// --- Portails --------------------------------------------------------------------------------------------------
+
+/** La carte de test, avec une paire de portails : A près du joueur 1, B dans le coin d'en face. */
+const portalMap = { ...map, portals: [{ id: 'A', x: 3, y: 0, to: 'B' }, { id: 'B', x: 11, y: 11, to: 'A' }] };
+
+test('portails : s\'arrêter sur un portail fait ressortir par l\'autre, désorienté', () => {
+  let s = battle({}, portalMap);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  // Traverser la case du portail sans s'y arrêter ne fait rien.
+  let far = applyAction(s, { type: 'MOVE', x: 4, y: 0, path: [{ x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }, { x: 4, y: 0 }] });
+  assert.deepEqual([getHero(far, 'A:Cap').x, getHero(far, 'A:Cap').y, far.pe.A], [4, 0, TEAM_PE]);
+  assert.deepEqual(getHero(far, 'A:Cap').conditions, []);
+  // S'y arrêter : il ressort par B.
+  s = applyAction(s, { type: 'MOVE', x: 3, y: 0 });
+  const cap = getHero(s, 'A:Cap');
+  assert.deepEqual([cap.x, cap.y], [11, 11]);
+  assert.equal(s.pe.A, TEAM_PE - 1, '-1 PE pour son équipe');
+  assert.deepEqual(cap.conditions.map((c) => [c.nom, c.turns]).sort(), [['Aveuglement', 2], ['Immobilisation', 2]]);
+  assert.deepEqual(cap.mods.filter((m) => m.src === 'Désorientation'), [{ stat: 'DEF', v: -1, scope: undefined, until: 'tdj+1', src: 'Désorientation' }].map((m) => { delete m.scope; return m; }));
+  const moves = s.events.filter((e) => e.type === 'move');
+  assert.deepEqual(moves.at(-1), { type: 'move', heroId: 'A:Cap', path: [{ x: 3, y: 0 }, { x: 11, y: 11 }], kind: 'teleport', portal: 'A' });
+  // La désorientation dure jusqu'à la fin du tour de jeu suivant.
+  const endTurn = (g) => {
+    for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) {
+      if (g.activeHeroId !== id) g = applyAction(g, { type: 'ACTIVATE', heroId: id });
+      g = applyAction(g, { type: 'END_ACTIVATION' });
+    }
+    return g.phase === 'CLEANUP' ? applyAction(g, { type: 'END_TDJ' }) : g;
+  };
+  s = endTurn(s);
+  assert.equal(s.tdj, 2);
+  let c2 = getHero(s, 'A:Cap');
+  assert.deepEqual(c2.conditions.map((c) => [c.nom, c.turns]).sort(), [['Aveuglement', 1], ['Immobilisation', 1]]);
+  assert.equal(c2.mods.filter((m) => m.src === 'Désorientation').length, 1);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  assert.equal(moveOptions(s).size, 0, 'immobilisé au tour suivant');
+  s = endTurn(s);
+  assert.equal(s.tdj, 3);
+  c2 = getHero(s, 'A:Cap');
+  assert.deepEqual([c2.conditions, c2.mods.filter((m) => m.src === 'Désorientation')], [[], []]);
+});
+
+test('portails : sortie occupée, on ressort sur une case voisine ; sans case libre, le portail est bloqué', () => {
+  // Un ennemi sur la sortie : Cap ressort sur la voisine libre la plus proche du centre.
+  let s = battle({ 'B:Chef': [11, 11] }, portalMap);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  assert.deepEqual(portalExit(s, getHero(s, 'A:Cap'), portalMap.portals[0]), { x: 10, y: 10 });
+  const out = applyAction(s, { type: 'MOVE', x: 3, y: 0 });
+  assert.deepEqual([getHero(out, 'A:Cap').x, getHero(out, 'A:Cap').y, out.pe.A], [10, 10, TEAM_PE - 1]);
+  // La sortie et ses trois voisines prises : le portail est bloqué, Cap reste dessus, sans malus.
+  Object.assign(getHero(s, 'B:Brute'), { x: 10, y: 11 });
+  Object.assign(getHero(s, 'B:Archer'), { x: 11, y: 10 });
+  Object.assign(getHero(s, 'A:Tireur'), { x: 10, y: 10 });
+  assert.equal(portalExit(s, getHero(s, 'A:Cap'), portalMap.portals[0]), null);
+  s = applyAction(s, { type: 'MOVE', x: 3, y: 0 });
+  const cap = getHero(s, 'A:Cap');
+  assert.deepEqual([cap.x, cap.y, s.pe.A, cap.conditions.length], [3, 0, TEAM_PE, 0]);
+  assert.ok(s.events.some((e) => e.type === 'text' && e.text === 'Portail bloqué'));
+});
+
+test('portails : dans les deux sens', () => {
+  let s = battle({ 'A:Cap': [10, 11] }, portalMap);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  s = applyAction(s, { type: 'MOVE', x: 11, y: 11 });
+  assert.deepEqual([getHero(s, 'A:Cap').x, getHero(s, 'A:Cap').y], [3, 0]);
 });

@@ -256,6 +256,38 @@ function drawGroundOrbs(ctx, cx, cy, tw, n, icon, now, age, seed) {
   ctx.restore();
 }
 
+/** Couleur des portails (« r, g, b ») : une par paire, A et B en turquoise, C et D en rose. */
+const PORTAL_COLORS = { A: '45, 212, 191', B: '45, 212, 191', C: '244, 114, 182', D: '244, 114, 182' };
+
+/**
+ * Portail : un disque sombre à plat sur la case, deux arcs qui tournent en sens inverse et quelques étincelles qui
+ * montent. `lit` : survolé (lui ou son jumeau), il s'avive. (cx, cy) : centre de la case ; `rgb` : sa couleur.
+ */
+function drawPortal(ctx, cx, cy, tw, now, rgb, lit, seed) {
+  const rx = tw * 0.36, ry = tw * 0.18, turn = now / 700 + seed * 6.28;
+  ctx.save();
+  ctx.fillStyle = `rgba(12, 10, 24, ${lit ? 0.72 : 0.55})`;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = `rgba(${rgb}, ${lit ? 0.38 : 0.2})`;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.62, ry * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.lineCap = 'round';
+  [[1, 1, 0.95], [0.72, -1.4, 0.75], [0.42, 2.1, 0.6]].forEach(([k, speed, alpha], i) => {
+    ctx.strokeStyle = `rgba(${rgb}, ${lit ? 1 : alpha})`;
+    ctx.lineWidth = Math.max(1.5, tw * (lit ? 0.05 : 0.036)) * (1 - i * 0.2);
+    const a0 = turn * speed + i * 2.1;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx * k, ry * k, 0, a0, a0 + Math.PI * 1.25); ctx.stroke();
+  });
+  // Étincelles qui montent du tourbillon.
+  ctx.fillStyle = `rgba(${rgb}, 0.9)`;
+  for (let i = 0; i < 5; i++) {
+    const u = now ? ((now / 1500 + seed + i / 5) % 1) : (i + 1) / 6;
+    const a = seed * 6.28 + i * 2.4;
+    ctx.globalAlpha = (1 - u) * (lit ? 1 : 0.75);
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rx * 0.55, cy + Math.sin(a) * ry * 0.55 - u * tw * 0.55, Math.max(0.8, tw * 0.022 * (1 - u * 0.5)), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 /**
  * Ce que le héros actif peut ramasser : un anneau doré qui bat sur la case ; sous la souris (`over`), un médaillon
  * « ramasser » au-dessus de l'objet (icône ui/ramasser, sinon une main dessinée : paume ouverte sous une flèche).
@@ -593,6 +625,14 @@ export default function IsoBoard({
       }
       diamond(px, py);
       ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
+    }
+
+    // Portails : un tourbillon à plat sur la case, de la couleur de sa paire. Survolé, un portail s'avive, et son
+    // jumeau avec lui : on voit où l'on ressort.
+    for (const p of map.portals ?? []) {
+      const { px, py } = toScreen(p.x, p.y);
+      const lit = hover && (map.portals ?? []).some((q) => q.x === hover.x && q.y === hover.y && (q.id === p.id || q.to === p.id));
+      drawPortal(ctx, px, py + th / 2, tw, calm ? 0 : now, PORTAL_COLORS[p.id] ?? PORTAL_COLORS.A, lit, hash(p.x, p.y, 13));
     }
 
     // Cases à orbes : un cercle au sol sur chaque case, et les orbes posées dessus pour ce tour de jeu. Une orbe

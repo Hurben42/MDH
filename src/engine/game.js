@@ -17,7 +17,7 @@
  */
 
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
-import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle } from './grid.js';
+import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle, inBounds } from './grid.js';
 import { DEFAULT_MAP, arenaById, pickOtherArena } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
@@ -544,7 +544,7 @@ function spawnGroundOrbs(s) {
   log(s, `${total} orbe${total > 1 ? 's apparaissent' : ' apparaît'} sur le plateau.`, 'info', { action: 'orbs' });
 }
 
-/** Portée du ramassage (orbes, drapeau), en cases : la case du héros ou une case voisine (pas en diagonale). */
+/** Portée du ramassage (orbes, bannière), en cases : la case du héros ou une des huit cases voisines (diagonales comprises). */
 export const PICKUP_RANGE = 1;
 /** Coût en PE d'un ramassage : c'est une action, comme une attaque de base. */
 export const PICKUP_COST = 1;
@@ -556,7 +556,58 @@ export const PICKUP_COST = 1;
 export function pickupOptions(s) {
   const h = activeHero(s);
   if (!isActive(s, h) || stancePending(s, h) || h.escape || !canSpend(s, h, PICKUP_COST)) return [];
-  return (s.groundOrbs ?? []).filter((o) => distance(h, o) <= PICKUP_RANGE).map((o) => ({ kind: 'orbs', ...o }));
+  return (s.groundOrbs ?? []).filter((o) => diagDistance(h, o) <= PICKUP_RANGE).map((o) => ({ kind: 'orbs', ...o }));
+}
+
+/**
+ * Portails. Ils vont par paires (A et B, C et D), chacun en face de l'autre : un héros qui termine son déplacement
+ * (action MOVE) sur un portail ressort par l'autre, dans un sens comme dans l'autre. Traverser la case sans s'y
+ * arrêter, y être poussé ou y arriver par une compétence ne fait rien.
+ *  - Sortie occupée : il ressort sur une case voisine libre (la plus proche du centre du plateau). S'il n'y en a
+ *    aucune, le portail est bloqué : le héros reste sur la case d'entrée, sans malus.
+ *  - À la sortie il est désorienté : -1 PE pour son équipe, et jusqu'à la fin du tour de jeu suivant -1 DEF,
+ *    Immobilisation et Aveuglement.
+ */
+export const portalAt = (map, x, y) => (map.portals ?? []).find((p) => p.x === x && p.y === y);
+/** Le portail jumeau de `portal`. */
+export const portalTwin = (map, portal) => (map.portals ?? []).find((p) => p.id === portal?.to);
+
+/** Case où `h` ressortirait en prenant `portal`, ou null si la sortie et toutes ses voisines sont prises. */
+export function portalExit(s, h, portal) {
+  const twin = portalTwin(s.map, portal);
+  if (!twin) return null;
+  const free = (c) => inBounds(s.map, c.x, c.y) && !isObstacle(s.map, c.x, c.y)
+    && !s.heroes.some((o) => o.alive && o.placed && o.id !== h.id && o.x === c.x && o.y === c.y);
+  if (free(twin)) return { x: twin.x, y: twin.y };
+  const mid = { x: (s.map.width - 1) / 2, y: (s.map.height - 1) / 2 };
+  const around = [];
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (dx || dy) around.push({ x: twin.x + dx, y: twin.y + dy });
+  const toMid = (c) => Math.abs(c.x - mid.x) + Math.abs(c.y - mid.y);
+  return around.filter(free).sort((a, b) => toMid(a) - toMid(b) || a.x - b.x || a.y - b.y)[0] ?? null;
+}
+
+/** Le héros vient de terminer son déplacement : s'il est sur un portail, il le prend. */
+function enterPortal(s, h, rng) {
+  const portal = portalAt(s.map, h.x, h.y);
+  if (!portal || !h.alive) return;
+  const exit = portalExit(s, h, portal);
+  if (!exit) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Portail bloqué' });
+    log(s, `Le portail est bloqué : aucune case libre à la sortie. ${h.nom} reste sur place.`, 'info', { heroId: h.id, action: 'move' });
+    return;
+  }
+  const from = { x: h.x, y: h.y };
+  breakEngagements(s, h);
+  Object.assign(h, { x: exit.x, y: exit.y });
+  emit(s, { type: 'move', heroId: h.id, path: [from, exit], kind: 'teleport', portal: portal.id });
+  log(s, `${h.nom} prend le portail et ressort en (${exit.x}, ${exit.y}).`, 'info', { heroId: h.id, action: 'move' });
+  // Désorientation.
+  s.pe[h.team] = Math.max(0, s.pe[h.team] - 1);
+  emit(s, { type: 'text', heroId: h.id, text: 'Désorienté' });
+  log(s, `${h.nom} est désorienté : -1 PE pour son équipe, -1 DEF, immobilisé et aveuglé jusqu'à la fin du prochain tour de jeu.`, 'condition');
+  h.mods.push({ stat: 'DEF', v: -1, until: 'tdj+1', src: 'Désorientation' });
+  addCondition(s, h, 'Immobilisation', 2, rng);
+  addCondition(s, h, 'Aveuglement', 2, rng);
 }
 
 function startTdj(s) {
@@ -595,7 +646,8 @@ function finishTdj(s) {
     h.conditions = h.conditions
       .map((c) => (c.turns ? { ...c, turns: c.turns - 1 } : c))
       .filter((c) => c.turns === undefined || c.turns > 0);
-    h.mods = h.mods.filter((m) => m.until !== 'tdj');
+    // `tdj+1` (Désorientation) : le malus tient encore tout le tour de jeu suivant.
+    h.mods = h.mods.filter((m) => m.until !== 'tdj').map((m) => (m.until === 'tdj+1' ? { ...m, until: 'tdj' } : m));
   }
   if (s.phase !== 'END') startTdj(s);
 }
@@ -773,6 +825,8 @@ const handlers = {
     const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : flies(h) ? `vole sur ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
     log(s, `${h.nom} ${how}.`, 'info', { heroId: h.id, action: 'move' });
     afterMove(s, h, path, rng);
+    // Arrêté sur un portail (et pas délogé par un piège en chemin) : il le prend.
+    if (h.alive && h.x === x && h.y === y) enterPortal(s, h, rng);
   },
 
   DISENGAGE(s) {
@@ -940,7 +994,7 @@ const handlers = {
     const h = requireActive(s);
     const orb = (s.groundOrbs ?? []).find((o) => o.x === x && o.y === y);
     if (!orb) fail('Rien à ramasser sur cette case.');
-    if (distance(h, orb) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
+    if (diagDistance(h, orb) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
     spend(s, h, PICKUP_COST);
     s.groundOrbs = s.groundOrbs.filter((o) => o !== orb);
     s.orbs[h.team] += orb.n;
