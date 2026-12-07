@@ -1,0 +1,18 @@
+{
+  "hexapoda-bleu": {
+    "h": 581,
+    "sheet": "50cab4fb-image.png"
+  },
+  "hexapoda-bleu-portee": {
+    "h": 338,
+    "sheet": "50cab4fb-image.png"
+  },
+  "hexapoda-rouge": {
+    "h": 581,
+    "sheet": "50cab4fb-image.png"
+  },
+  "hexapoda-rouge-portee": {
+    "h": 338,
+    "sheet": "50cab4fb-image.png"
+  }
+}

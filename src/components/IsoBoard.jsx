@@ -287,8 +287,9 @@ function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) 
   ctx.translate(x, footY);
   if (tilt) ctx.rotate(tilt);
   if (art?.img) {
-    const w = H * (art.img.naturalWidth / art.img.naturalHeight);
-    ctx.drawImage(art.img, -w / 2, -H, w, H);
+    // L'image est étroite (étoffe, traverse et pied) : un peu plus haute que le dessin de secours.
+    const h = H * 1.2, w = h * (art.img.naturalWidth / art.img.naturalHeight);
+    ctx.drawImage(art.img, -w / 2, -h, w, h);
     ctx.restore();
     return;
   }
