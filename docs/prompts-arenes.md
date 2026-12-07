@@ -1507,3 +1507,8 @@ Style: high quality stylized 3D game art like a polished tactics game, low-poly 
 golden candlelight from the upper left, soft shadows, readable at small size, no text, no letters, no grid overlay,
 no frame, no characters.
 ```
+
+Plateau retenu (1254 × 1254) : le générateur a peint des bras un peu plus courts que larges. L'image a été redressée
+pour que le sol tombe exactement sur la croix 15 × 15 : `scripts/croix-coins.py` trouve les 12 coins du sol (bord du
+garde-corps doré), `scripts/croix-redresse.py <image> 0 <sortie>` déforme l'image (spline) pour les poser sur une croix
+exacte et écrit ses coins de grille ; puis `plateau-sheet.py --coins=626,25,22,327,1229,327 <sortie> scribs`.
