@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
-  movePath, extendMoveTrail, attackPreview,
+  movePath, extendMoveTrail, attackPreview, ORB_SPAWN,
 } from './game.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
@@ -504,4 +504,80 @@ test('fin de partie : MVP du camp vainqueur et distinctions', () => {
   assert.equal(award('skills'), undefined, 'aucune compétence lancée : pas de Stratège');
   // Le MVP vient du camp vainqueur : B n'a rien fait, pas de MVP.
   assert.equal(gameAwards({ ...s, winner: 'B' }).mvp, null);
+});
+
+// --- Cases à orbes ---------------------------------------------------------------------------------------------
+
+/** La carte de test, avec quatre cases à orbes aux coins. */
+const orbMap = { ...map, orbCells: [{ x: 0, y: 11 }, { x: 11, y: 11 }, { x: 6, y: 0 }, { x: 6, y: 11 }] };
+
+/** Partie prête au combat sur `orbMap`, avec une graine donnée. */
+function orbBattle(seed) {
+  let s = createGame({ teamA, teamB, map: orbMap, seed });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer'].forEach((id, i) => {
+    s = applyAction(s, { type: 'PLACE', heroId: id, x: id.startsWith('A') ? 0 : 11, y: Math.floor(i / 2) });
+  });
+  return s;
+}
+
+test('cases à orbes : au début du tour de jeu, des orbes apparaissent sur des cases à orbes tirées au sort', () => {
+  const seen = new Set(), amounts = new Set(), counts = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = orbBattle(seed);
+    assert.equal(s.tdj, 1);
+    assert.ok(ORB_SPAWN.cells.includes(s.groundOrbs.length), `graine ${seed} : ${s.groundOrbs.length} cases`);
+    assert.equal(new Set(s.groundOrbs.map((o) => key(o.x, o.y))).size, s.groundOrbs.length, 'deux fois la même case');
+    for (const o of s.groundOrbs) {
+      assert.ok(orbMap.orbCells.some((c) => c.x === o.x && c.y === o.y), 'hors des cases à orbes');
+      assert.ok(ORB_SPAWN.amount.includes(o.n));
+      seen.add(key(o.x, o.y)); amounts.add(o.n);
+    }
+    counts.add(s.groundOrbs.length);
+    // Même graine, même tirage : il ne dépend pas des dés.
+    assert.deepEqual(orbBattle(seed).groundOrbs, s.groundOrbs);
+  }
+  // Sur 60 parties, toutes les cases, tous les nombres de cases et toutes les quantités sont sortis.
+  assert.equal(seen.size, 4);
+  assert.deepEqual([...counts].sort(), [...new Set(ORB_SPAWN.cells)].sort());
+  assert.deepEqual([...amounts].sort(), [...new Set(ORB_SPAWN.amount)].sort());
+  // Sans case à orbes sur la carte, rien n'apparaît.
+  assert.deepEqual(battle().groundOrbs, []);
+});
+
+test('cases à orbes : le héros qui s\'arrête sur la case ramasse les orbes pour son équipe', () => {
+  let s = orbBattle(7);
+  s.groundOrbs = [{ x: 1, y: 0, n: 2 }];
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  s = applyAction(s, { type: 'MOVE', x: 2, y: 0 });
+  // Passer sur la case ne suffit pas : il faut s'y arrêter.
+  assert.deepEqual([s.orbs.A, s.groundOrbs.length], [0, 1]);
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Chef' });
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
+  s = applyAction(s, { type: 'MOVE', x: 1, y: 0 });
+  assert.deepEqual([s.orbs.A, s.orbs.B, s.groundOrbs.length], [2, 0, 0]);
+  assert.deepEqual(s.events.find((e) => e.type === 'orbPickup'), { type: 'orbPickup', heroId: 'A:Tireur', x: 1, y: 0, amount: 2 });
+});
+
+test('cases à orbes : les orbes non ramassées disparaissent au tour suivant, et aucune n\'apparaît sous un héros', () => {
+  let s = orbBattle(3);
+  // Une orbe posée hors des cases à orbes : si elle est encore là au tour 2, c'est qu'elle n'a pas été retirée.
+  s.groundOrbs = [{ x: 5, y: 8, n: 1 }];
+  // Trois héros gardent trois des quatre cases à orbes : seule la quatrième peut en recevoir.
+  Object.assign(getHero(s, 'A:Cap'), { x: 0, y: 11 });
+  Object.assign(getHero(s, 'A:Tireur'), { x: 6, y: 0 });
+  Object.assign(getHero(s, 'B:Chef'), { x: 11, y: 11 });
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) {
+    s = applyAction(s, { type: 'ACTIVATE', heroId: id });
+    s = applyAction(s, { type: 'END_ACTIVATION' });
+  }
+  if (s.phase === 'CLEANUP') s = applyAction(s, { type: 'END_TDJ' });
+  assert.equal(s.tdj, 2);
+  assert.ok(!s.groundOrbs.some((o) => o.x === 5 && o.y === 8), 'l\'orbe du tour 1 est restée');
+  assert.deepEqual(s.groundOrbs.map((o) => key(o.x, o.y)), ['6,11']);
+  assert.deepEqual([s.orbs.A, s.orbs.B], [0, 0]);
+  assert.ok(s.events.some((e) => e.type === 'orbSpawn'));
 });

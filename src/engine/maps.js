@@ -3,12 +3,15 @@
  * Les zones de départ servent à la phase de placement. Le moteur ne connaît que la grille (`obstacles`) ;
  * l'habillage de chaque arène (sol, décors, tuiles animées, ambiance) est décrit dans src/ui/arenaThemes.js.
  *
- * Une arène : { id, nom, faction, width, height, obstacles, props, deploy, startZones }
+ * Une arène : { id, nom, faction, width, height, obstacles, props, deploy, startZones, orbCells, bases? }
  *  - obstacles : toutes les cases infranchissables : { x, y, kind, low? }, `kind` étant le décor dessiné sur la
  *    case (statue, tipi, caisse…). Elles coupent aussi la ligne de vue, sauf le décor bas (`low`, voir LOW_KINDS) ;
  *  - props : les grands décors posés sur plusieurs cases : { x, y, size, kind } (coin arrière, côté en cases).
  *    Leurs cases figurent dans `obstacles` avec `part: true` (elles ne sont pas dessinées une à une) ;
- *  - deploy : la disposition de déploiement (voir DEPLOYMENTS), startZones : les cases de départ qui en découlent.
+ *  - deploy : la disposition de déploiement (voir DEPLOYMENTS), startZones : les cases de départ qui en découlent ;
+ *  - orbCells : les cases à orbes, où des orbes apparaissent au début de chaque tour de jeu (voir game.js). Par
+ *    défaut les quatre coins du plateau, sauf ceux qu'un décor occupe ;
+ *  - bases : les bases de drapeau, { x, y, team }, une par équipe (capture de drapeau).
  */
 
 const SIZE = 12;
@@ -118,6 +121,11 @@ export const DEPLOYMENTS = {
  */
 export const LOW_KINDS = new Set(['pile']);
 
+/** Cases à orbes par défaut : les quatre coins du plateau, sauf ceux qu'un décor occupe. */
+const cornerOrbCells = (obstacles) => [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]]
+  .filter(([x, y]) => !obstacles.some((o) => o.x === x && o.y === y))
+  .map(([x, y]) => ({ x, y }));
+
 /**
  * Construit une arène. `half` : la moitié des obstacles, [x, y, kind] ; l'autre moitié est son symétrique par
  * rapport au centre du plateau, pour qu'aucun joueur ne soit avantagé. `big` : [x, y, kind, size], tels quels.
@@ -133,7 +141,7 @@ function arena(id, nom, faction, deploy, half, big = []) {
   for (const p of props) {
     for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
   }
-  return { id, nom, faction, width: SIZE, height: SIZE, obstacles, props, deploy, startZones: DEPLOYMENTS[deploy] };
+  return { id, nom, faction, width: SIZE, height: SIZE, obstacles, props, deploy, startZones: DEPLOYMENTS[deploy], orbCells: cornerOrbCells(obstacles) };
 }
 
 // Chaque arène a son relief : de 4 bloquants épars (désert) à 10 (bibliothèque), parfois regroupés en L ou en U
@@ -166,6 +174,7 @@ export const ARENAS = [
       { x: 5, y: 5, kind: 'caisse' }, { x: 5, y: 6, kind: 'caisse' }, { x: 6, y: 5, kind: 'caisse' },
       { x: 3, y: 8, kind: 'arbre' }, { x: 8, y: 3, kind: 'arbre' }, { x: 2, y: 2, kind: 'poteau' }, { x: 9, y: 9, kind: 'poteau' },
     ],
+    orbCells: cornerOrbCells([]),
   },
   // Marécage (6) : grandes algues, coraux, deux souches noyées au centre.
   arena('nalga', 'Marécage des profondeurs', 'Nalga', 'postes',
@@ -185,6 +194,8 @@ export const ARENAS = [
       [[0, 0, 'cocon'], [3, 8, 'obelisque'], [3, 3, 'obelisque']],
       [[0, 10, 'ruche', 2], [10, 0, 'ruche', 2]]),
     bases: [{ x: 0, y: 9, team: 'A' }, { x: 11, y: 2, team: 'B' }],
+    // Les quatre coins sont pris par les ruches et les cocons : les cases à orbes sont juste à côté (provisoire).
+    orbCells: [{ x: 2, y: 0 }, { x: 9, y: 11 }, { x: 3, y: 11 }, { x: 8, y: 0 }],
   },
 ];
 

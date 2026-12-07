@@ -198,12 +198,70 @@ function toned(img, tone) {
   }
   return c;
 }
+/** Plateau sans case à orbes (cartes de test, aperçus). */
+const NO_ORBS = { cells: [], orbs: [], tdj: 0 };
+/** Durée du jaillissement d'une orbe qui apparaît sur sa case (ms). */
+const ORB_POP_MS = 750;
+
+/** Case à orbes : un double cercle violet pâle à plat sur la case, qui respire doucement. (cx, cy) : centre de la case. */
+function drawOrbCell(ctx, cx, cy, tw, now, seed) {
+  const pulse = now ? 0.5 + 0.5 * Math.sin(now / 900 + seed * 6.28) : 0.5;
+  ctx.save();
+  ctx.lineWidth = Math.max(1.5, tw * 0.03);
+  ctx.strokeStyle = `rgba(196, 161, 255, ${0.55 + 0.25 * pulse})`;
+  ctx.fillStyle = `rgba(150, 110, 240, ${0.1 + 0.08 * pulse})`;
+  ctx.beginPath(); ctx.ellipse(cx, cy, tw * 0.3, tw * 0.15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = `rgba(239, 229, 255, ${0.35 + 0.2 * pulse})`;
+  ctx.beginPath(); ctx.ellipse(cx, cy, tw * 0.19, tw * 0.095, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Les `n` orbes posées sur une case : l'icône d'orbe (ou un disque dessiné) qui flotte au-dessus du sol.
+ * `age` : ms depuis leur apparition ; pendant ORB_POP_MS elles jaillissent (grossissement, anneau, étincelles).
+ */
+function drawGroundOrbs(ctx, cx, cy, tw, n, icon, now, age, seed) {
+  const t = Math.min(1, age / ORB_POP_MS);
+  // Grossissement avec dépassement (0 → 1,25 → 1).
+  const grow = t >= 1 ? 1 : 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
+  const size = tw * 0.5 * Math.max(0, grow);
+  ctx.save();
+  if (t < 1) {
+    // Anneau qui s'élargit au sol et étincelles qui partent en couronne.
+    ctx.globalAlpha = 1 - t;
+    ctx.strokeStyle = '#efe5ff';
+    ctx.lineWidth = Math.max(1.5, tw * 0.04) * (1 - t);
+    ctx.beginPath(); ctx.ellipse(cx, cy, tw * (0.15 + 0.5 * t), tw * (0.075 + 0.25 * t), 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#c4a1ff';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + seed * 6.28, d = tw * (0.12 + 0.55 * t);
+      const r = Math.max(0.6, tw * 0.035 * (1 - t));
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy - tw * 0.3 * Math.sin(Math.PI * t) + Math.sin(a) * d * 0.5, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  for (let i = 0; i < n; i++) {
+    const bob = now ? Math.sin(now / 520 + seed * 6.28 + i * 1.7) * tw * 0.035 : 0;
+    const ox = (i - (n - 1) / 2) * size * 0.7, oy = cy - tw * 0.36 - bob - (i % 2) * size * 0.16;
+    // Ombre au sol.
+    ctx.fillStyle = 'rgba(20, 8, 40, 0.3)';
+    ctx.beginPath(); ctx.ellipse(cx + ox, cy, size * 0.36, size * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+    if (icon?.complete && icon.naturalWidth) {
+      ctx.drawImage(icon, cx + ox - size / 2, oy - size / 2, size, size);
+    } else {
+      ctx.fillStyle = '#b38cff'; ctx.strokeStyle = '#efe5ff'; ctx.lineWidth = Math.max(1, size * 0.08);
+      ctx.beginPath(); ctx.arc(cx + ox, oy, size * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 /** Couleurs des silhouettes : gris pour le décor, couleur d'équipe pour les héros. */
 const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 
 export default function IsoBoard({
   map, heroes, activeHeroId, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
-  onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0,
+  onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -211,6 +269,7 @@ export default function IsoBoard({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
   const activeSince = useRef({ id: null, at: 0 }); // début de l'activation en cours (petit sursaut du héros)
+  const orbSeen = useRef({ tdj: null, at: new Map() }); // quand chaque orbe posée sur le plateau est apparue
   const [, setSpritesLoaded] = useState(0);
   const onSpriteReady = () => setSpritesLoaded((n) => n + 1);
   const theme = arenaTheme(map);
@@ -505,6 +564,30 @@ export default function IsoBoard({
       ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
     }
 
+    // Cases à orbes : un cercle au sol sur chaque case, et les orbes posées dessus pour ce tour de jeu. Une orbe
+    // qui vient d'apparaître jaillit (anneau, étincelles), puis flotte. Une orbe ramassée reste affichée jusqu'à
+    // l'arrivée du héros sur la case (son médaillon « +n » démarre à ce moment-là).
+    if (orbField.cells.length) {
+      const seen = orbSeen.current;
+      if (seen.tdj !== orbField.tdj) { seen.tdj = orbField.tdj; seen.at.clear(); }
+      const live = new Set(orbField.orbs.map((o) => `${o.x},${o.y}`));
+      for (const k of [...seen.at.keys()]) if (!live.has(k)) seen.at.delete(k);
+      for (const k of live) if (!seen.at.has(k)) seen.at.set(k, now);
+      const orbIcon = iconImage('ui/orbe', onSpriteReady);
+      for (const c of orbField.cells) {
+        const { px, py } = toScreen(c.x, c.y);
+        drawOrbCell(ctx, px, py + th / 2, tw, calm ? 0 : now, hash(c.x, c.y, 5));
+      }
+      const pending = floaters.filter((f) => f.gain && now < f.start).map((f) => ({ x: f.x, y: f.y, n: f.amount ?? 1 }));
+      for (const o of [...orbField.orbs, ...pending]) {
+        const { px, py } = toScreen(o.x, o.y);
+        const born = seen.at.get(`${o.x},${o.y}`);
+        const age = born == null || calm ? Infinity : now - born;
+        if (age < ORB_POP_MS) busy = true;
+        drawGroundOrbs(ctx, px, py + th / 2, tw, o.n, orbIcon, calm ? 0 : now, age, hash(o.x, o.y, 9));
+      }
+    }
+
     // Pièges posés : leur animation en boucle sur toute la zone, tant qu'ils sont actifs (bande de la planche des
     // boucles, src/ui/zoneLoops.js ; sinon flammes ou bulles dessinées à la main).
     for (const trap of traps) {
@@ -792,7 +875,7 @@ export default function IsoBoard({
     for (const f of [...floaters.filter((g) => !g.orb), ...floaters.filter((g) => g.orb)]) {
       if (f.xp || f.orb) {
         const icon = iconImage(f.orb ? 'ui/orbe' : 'stats/xp', onSpriteReady);
-        if (drawXpGain(ctx, f, now, toScreen(f.x, f.y), tw, icon, f.orb ? MEDAL_ORB_LOSS : MEDAL_XP)) busy = true;
+        if (drawXpGain(ctx, f, now, toScreen(f.x, f.y), tw, icon, f.gain ? MEDAL_ORB_GAIN : f.orb ? MEDAL_ORB_LOSS : MEDAL_XP)) busy = true;
         continue;
       }
       const t = (now - f.start) / FLOAT_MS;
@@ -1154,6 +1237,7 @@ const ACTIVATE_HOP_MS = 260, ACTIVATE_RING_MS = 480;
  * rouge, il tremble, se brise en éclats violets qui retombent, puis s'enfonce).
  */
 const MEDAL_XP = { ring: '#ffd54a', sparks: ['#fff6c8', '#ffd54a'], border: '#ffd54a', bg: 'rgba(21, 13, 8, 0.82)', rise: 1, lift: 1.2 };
+const MEDAL_ORB_GAIN = { ring: '#c4a1ff', sparks: ['#efe5ff', '#c4a1ff'], border: '#c4a1ff', bg: 'rgba(24, 12, 40, 0.84)', rise: 1, lift: 1.2 };
 const MEDAL_ORB_LOSS = { ring: '#ff4d4d', sparks: ['#c4a1ff', '#ff6b6b'], border: '#ff4d4d', bg: 'rgba(40, 8, 12, 0.86)', rise: -1, shake: true, lift: 1.55 };
 
 function drawXpGain(ctx, f, now, { px, py }, tw, icon, style = MEDAL_XP) {

@@ -315,6 +315,15 @@ function visualsFrom(next, t0) {
           buffSound = { name: BUFF_SFX[ev.stat] ?? factionSfx('amelioration', getHero(next, ev.heroId)), at: t0 + FX_DELAY_MS + delay + spritWait };
         }
         break;
+      // Cases à orbes : un éclat quand les orbes apparaissent au début du tour ; un médaillon « +n » à l'icône d'orbe
+      // quand un héros les ramasse, à son arrivée sur la case (l'orbe reste visible jusque-là, voir IsoBoard).
+      case 'orbSpawn': sounds.push({ name: 'amelioration-eclat', at: t0 + 200 }); break;
+      case 'orbPickup': {
+        const start = Math.max(t0, moveEnds[ev.heroId] ?? t0);
+        floaters.push({ id: `${t0}-orbpick-${ev.x}-${ev.y}`, x: ev.x, y: ev.y, text: `+${ev.amount}`, color: '#c4a1ff', orb: true, gain: true, amount: ev.amount, start });
+        sounds.push({ name: 'achat-orbes', at: start });
+        break;
+      }
       // Orbe perdue (Fardeau maudit) : un médaillon « −1 » rouge à l'icône d'orbe, une fois le coup porté.
       case 'orbLoss': {
         const h = getHero(next, ev.heroId);
@@ -943,6 +952,8 @@ export default function Arena({ teamA, teamB, onExit }) {
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}
           view={boardTurn}
+          // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
+          orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj }}
         />
       </div>
 

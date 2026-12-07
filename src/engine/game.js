@@ -99,7 +99,7 @@ export function makeHero(raw, team) {
   };
 }
 
-export function createGame({ teamA, teamB, map = DEFAULT_MAP }) {
+export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(Math.random() * 0x100000000) }) {
   return {
     phase: 'INITIATIVE', // INITIATIVE → CHOOSE_FIRST → PLACEMENT → BATTLE ⇄ CLEANUP → END
     map,
@@ -111,6 +111,8 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP }) {
     activeHeroId: null,
     pe: { A: 0, B: 0 },
     orbs: { A: 0, B: 0 },
+    seed, // graine des tirages du plateau (cases à orbes) : indépendants des dés, rejouables à l'identique
+    groundOrbs: [], // orbes posées sur le plateau pour le TDJ en cours : { x, y, n }
     healUsed: { A: false, B: false },
     orbHeroes: [], // héros ayant déjà généré une orbe pendant l'activation en cours
     bonusXp: [], // XP de bonus déjà gagnée pendant l'activation en cours (« héros:type »)
@@ -503,6 +505,57 @@ function spend(s, h, n) {
   track(s, h, 'pe', n);
 }
 
+/**
+ * Cases à orbes : au début de chaque tour de jeu, des orbes apparaissent sur certaines cases à orbes de l'arène
+ * (`map.orbCells`), tirées au sort, en nombre tiré au sort lui aussi. Celles du tour précédent qui n'ont pas été
+ * ramassées disparaissent. Un héros ramasse les orbes de la case où il s'arrête, pour son équipe.
+ *  - `cells` : combien de cases en reçoivent (une valeur au hasard dans la liste) ;
+ *  - `amount` : combien d'orbes par case (idem). Une case occupée par un héros n'en reçoit pas.
+ */
+export const ORB_SPAWN = { cells: [1, 2], amount: [1, 1, 1, 2] };
+
+/** Générateur pseudo-aléatoire du plateau pour ce tour de jeu (mulberry32), à partir de la graine de la partie. */
+function boardRng(s, salt = 0) {
+  let a = ((s.seed ?? 0) + Math.imul(s.tdj + 1, 0x9e3779b1) + Math.imul(salt + 1, 0x85ebca6b)) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function spawnGroundOrbs(s) {
+  s.groundOrbs = [];
+  const taken = new Set(s.heroes.filter((h) => h.alive && h.placed).map((h) => key(h.x, h.y)));
+  const free = (s.map.orbCells ?? []).filter((c) => !taken.has(key(c.x, c.y)));
+  if (!free.length) return;
+  const rng = boardRng(s);
+  const pick = (list) => list[Math.floor(rng() * list.length)];
+  const count = Math.min(free.length, pick(ORB_SPAWN.cells));
+  for (let i = 0; i < count; i++) {
+    const [cell] = free.splice(Math.floor(rng() * free.length), 1);
+    s.groundOrbs.push({ x: cell.x, y: cell.y, n: pick(ORB_SPAWN.amount) });
+  }
+  emit(s, { type: 'orbSpawn', cells: s.groundOrbs.map((o) => ({ ...o })) });
+  const total = s.groundOrbs.reduce((n, o) => n + o.n, 0);
+  log(s, `${total} orbe${total > 1 ? 's apparaissent' : ' apparaît'} sur le plateau.`, 'info', { action: 'orbs' });
+}
+
+/** Un héros arrêté sur une case où des orbes sont posées les ramasse pour son équipe. */
+function collectGroundOrbs(s) {
+  if (!s.groundOrbs?.length) return;
+  s.groundOrbs = s.groundOrbs.filter((o) => {
+    const h = s.heroes.find((x) => x.alive && x.placed && !x.decoy && x.x === o.x && x.y === o.y);
+    if (!h) return true;
+    s.orbs[h.team] += o.n;
+    emit(s, { type: 'orbPickup', heroId: h.id, x: o.x, y: o.y, amount: o.n });
+    log(s, `${h.nom} ramasse ${o.n} orbe${o.n > 1 ? 's' : ''}.`, 'info', { heroId: h.id, action: 'orbs' });
+    return false;
+  });
+}
+
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
@@ -518,6 +571,7 @@ function startTdj(s) {
     passiveUsed: [], skillsUsed: [], bonusMove: 0, stance: null, escape: null,
   }));
   log(s, `— Tour de jeu ${s.tdj} —`, 'turn');
+  spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
 }
 
@@ -971,6 +1025,7 @@ export function applyAction(state, action, rng = Math.random) {
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);
   if (s.phase === 'BATTLE' && h && !h.alive) endActivation(s, h);
+  collectGroundOrbs(s);
   settleAwakenings(s);
   syncLanterns(s);
   syncDoubles(s);
