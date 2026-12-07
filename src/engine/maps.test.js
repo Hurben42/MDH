@@ -19,8 +19,10 @@ test('le tirage au sort couvre toutes les arènes', () => {
 });
 
 test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
-  // La disposition « ruche » est propre à la Ruche d'ambre (le bord, moins la case d'une base de drapeau).
-  for (const d of Object.keys(DEPLOYMENTS)) assert.ok((d === 'ruche' ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
+  // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; l'équerre ne sert
+  // plus qu'à la bibliothèque.
+  const solo = new Set(['ruche', 'mines', 'equerre']);
+  for (const d of Object.keys(DEPLOYMENTS)) assert.ok((solo.has(d) ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
     assert.ok(A.length >= 3);
     assert.deepEqual(B.map(key).sort(), A.map((c) => `${11 - c.x},${11 - c.y}`).sort());
@@ -115,7 +117,7 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
       for (const b of a.bases) assert.ok(free(b) && !zones.has(key(b)), `${a.id} : base mal placée ${key(b)}`);
     }
   }
-  // Aujourd'hui aucune arène n'a de portails (la Ruche d'ambre n'en a pas), et seule la Ruche d'ambre a des bases.
-  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), []);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['hexapoda']);
+  // Aujourd'hui seules les Mines ont un portail (la Ruche d'ambre n'en a pas) ; Mines et Ruche ont des bases.
+  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'hexapoda']);
 });

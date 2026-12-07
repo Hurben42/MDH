@@ -73,6 +73,21 @@ export const DEPLOYMENTS = {
     '..##.',
     '.....',
   )),
+  // mines : le coin bas de son bord, ajouré par les décors (statue, gisement) et les veines de mithril.
+  mines: both(plan(
+    '.....',
+    '.....',
+    '.....',
+    '.....',
+    '.....',
+    '.....',
+    '##...',
+    '####.',
+    '#.#.#',
+    '##.##',
+    '..#.#',
+    '..###',
+  )),
   coins: both(plan(
     '###..',
     '###..',
@@ -150,10 +165,16 @@ function arena(id, nom, faction, deploy, half, big = []) {
 // pour former un abri ou un couloir. Et sa disposition de déploiement : bord (lave, désert, ossuaire), coins (clairière, lac),
 // postes (atelier, marécage), équerre (mines, bibliothèque).
 export const ARENAS = [
-  // Mines (5) : une statue colossale au centre (4 cases), deux statues, deux gisements de mithril.
-  arena('nain', 'Mines de mithril', 'Nain', 'equerre',
-    [[3, 2, 'statue'], [2, 9, 'gisement']],
-    [[5, 5, 'colosse', 2]]),
+  // Mines : une statue colossale au centre (4 cases), quatre statues en carré autour, deux gisements. Plateau
+  // hexagonal ; un portail d'un coin libre à l'autre, les bannières dans les deux autres coins.
+  {
+    ...arena('nain', 'Mines de mithril', 'Nain', 'mines',
+      [[3, 2, 'statue'], [8, 3, 'statue'], [2, 9, 'gisement']],
+      [[5, 5, 'colosse', 2]]),
+    bases: [{ x: 0, y: 11, team: 'A' }, { x: 11, y: 0, team: 'B' }],
+    portals: [{ id: 'A', x: 0, y: 0, to: 'B' }, { id: 'B', x: 11, y: 11, to: 'A' }],
+    orbCells: [{ x: 7, y: 4 }, { x: 4, y: 7 }],
+  },
   // Désert (4) : presque nu, deux tipis et deux totems qui bouchent la vue.
   arena('kawap', 'Désert aride', 'Kawap', 'bord',
     [[4, 3, 'tipi'], [3, 8, 'totem']]),
