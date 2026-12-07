@@ -1,0 +1,154 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createGame, applyAction, getHero, effStat, hasCondition, heroOptions, skillTargets, RuleError } from './game.js';
+
+const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
+const byName = (n) => HEROS.find((h) => h.nom === n);
+
+/** rng qui renvoie les faces de dés données (1-6), dans l'ordre (en boucle). */
+const dice = (...faces) => { let i = 0; return () => (faces[i++ % faces.length] - 1) / 6 + 0.0001; };
+
+const plain = (nom, stats = {}) => ({
+  nom, faction: 'test', role: 'Guerrier', competences: [],
+  stats: { PV: 20, ARMURE: 0, DEF: 0, MOUV: 4, ATT: 2, CAC: 1, DIST: 6, SORT: 0, PE: 3, ...stats },
+});
+
+const map = {
+  width: 12, height: 12, obstacles: [],
+  startZones: { A: [0, 1, 2].map((y) => ({ x: 0, y })), B: [0, 1, 2].map((y) => ({ x: 11, y })) },
+};
+
+/** Partie en combat, A actif, toutes les compétences éveillées ; `pos` : { id: [x, y] }. */
+function battle(a, b, pos = {}) {
+  let s = createGame({ teamA: a, teamB: b, map });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  for (let i = 0; i < 3; i++) {
+    s = applyAction(s, { type: 'PLACE', heroId: `A:${a[i].nom}`, x: 0, y: i });
+    s = applyAction(s, { type: 'PLACE', heroId: `B:${b[i].nom}`, x: 11, y: i });
+  }
+  for (const [id, [x, y]] of Object.entries(pos)) Object.assign(getHero(s, id), { x, y });
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  return s;
+}
+const act = (s, id) => applyAction(s, { type: 'ACTIVATE', heroId: id });
+const skill = (nom, comp) => byName(nom).competences.findIndex((c) => c.nom === comp);
+
+test('Hexapoda : cinq héros, le passif d\'armée Essaim pour chacun', () => {
+  const hexa = HEROS.filter((h) => h.faction === 'hexapoda').map((h) => h.nom);
+  assert.deepEqual(hexa.sort(), ['Akito', 'Jindo', 'Shinzu', 'Sono', 'Wagu']);
+  const s = battle([byName('Akito'), byName('Shinzu'), byName('Jindo')], [plain('E'), plain('F'), plain('G')]);
+  for (const id of ['A:Akito', 'A:Shinzu', 'A:Jindo']) assert.ok(getHero(s, id).passives.includes('essaim'), id);
+  assert.deepEqual([getHero(s, 'A:Akito').stats.PV, getHero(s, 'A:Akito').stats.ARM], [15, 10]);
+});
+
+test('Essaim : +1D ATT au corps à corps quand un autre Hexapoda touche aussi la cible', () => {
+  const run = (shinzuAt) => {
+    let s = battle([byName('Jindo'), byName('Shinzu'), plain('X')], [plain('E'), plain('F'), plain('G')],
+      { 'A:Jindo': [5, 5], 'A:Shinzu': shinzuAt, 'B:E': [6, 5] });
+    s = act(s, 'A:Jindo');
+    s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(2));
+    return s.lastEvent.atkDice.length;
+  };
+  assert.equal(run([2, 2]), 6);
+  assert.equal(run([7, 6]), 7);
+});
+
+test('Rempart : la prochaine attaque contre l\'allié protégé frappe Akito', () => {
+  let s = battle([byName('Akito'), plain('X'), plain('Y')], [plain('E', { ATT: 3 }), plain('F'), plain('G')],
+    { 'A:Akito': [1, 9], 'A:X': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Akito');
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Akito', 'Rempart'), targetId: 'A:X' });
+  assert.equal(getHero(s, 'A:X').rempartBy, 'A:Akito');
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = act(s, 'B:E');
+  s = applyAction(s, { type: 'MELEE', targetId: 'A:X' }, dice(6, 6, 6));
+  assert.equal(s.lastEvent.targetId, 'A:Akito');
+  assert.equal(getHero(s, 'A:X').pv, 20);
+  assert.ok(getHero(s, 'A:Akito').arm < 10);
+  assert.equal(getHero(s, 'A:X').rempartBy, undefined);
+});
+
+test('Pattes collantes : l\'ennemi qui s\'éloigne de Shinzu, son joueur choisit qu\'elle le suive', () => {
+  let s = battle([plain('X'), plain('Y'), plain('Z')], [byName('Shinzu'), plain('F'), plain('G')],
+    { 'A:X': [5, 5], 'B:Shinzu': [6, 5] });
+  s = act(s, 'A:X');
+  s = applyAction(s, { type: 'MOVE', x: 2, y: 5 });
+  assert.deepEqual(s.sticky, { heroId: 'B:Shinzu', targetId: 'A:X' });
+  assert.throws(() => applyAction(s, { type: 'END_ACTIVATION' }), RuleError);
+  s = applyAction(s, { type: 'STICKY_FOLLOW', follow: true });
+  const g = getHero(s, 'B:Shinzu');
+  assert.ok(Math.max(Math.abs(g.x - 2), Math.abs(g.y - 5)) <= 1);
+  assert.equal(s.sticky, null);
+  assert.ok(g.passiveUsed.includes('pattesCollantes'));
+});
+
+test('Pattes collantes : refuser laisse Shinzu en place, et la passive reste disponible', () => {
+  let s = battle([plain('X'), plain('Y'), plain('Z')], [byName('Shinzu'), plain('F'), plain('G')],
+    { 'A:X': [5, 5], 'B:Shinzu': [6, 5] });
+  s = act(s, 'A:X');
+  s = applyAction(s, { type: 'MOVE', x: 2, y: 5 });
+  s = applyAction(s, { type: 'STICKY_FOLLOW', follow: false });
+  const g = getHero(s, 'B:Shinzu');
+  assert.deepEqual([g.x, g.y], [6, 5]);
+  assert.ok(!g.passiveUsed.includes('pattesCollantes'));
+});
+
+test('Plein cœur : KO d\'un ennemi au contact à 4 PV ou moins, pas au-delà', () => {
+  let s = battle([byName('Jindo'), plain('X'), plain('Y')], [plain('E', { ARMURE: 5 }), plain('F'), plain('G')],
+    { 'A:Jindo': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Jindo');
+  const i = skill('Jindo', 'Plein cœur');
+  assert.deepEqual(skillTargets(s, getHero(s, 'A:Jindo'), i), []);
+  getHero(s, 'B:E').pv = 4;
+  s = applyAction(s, { type: 'USE_SKILL', index: i, targetId: 'B:E' });
+  assert.equal(getHero(s, 'B:E').alive, false);
+});
+
+test('Pas feutré : après son attaque, Jindo engagée repart de 2 cases sans PE', () => {
+  let s = battle([byName('Jindo'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')],
+    { 'A:Jindo': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Jindo');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(1));
+  const pe = s.pe.A;
+  assert.ok(heroOptions(s).walk);
+  s = applyAction(s, { type: 'MOVE', x: 3, y: 5 });
+  assert.deepEqual([getHero(s, 'A:Jindo').x, getHero(s, 'A:Jindo').y], [3, 5]);
+  assert.equal(s.pe.A, pe);
+  assert.equal(getHero(s, 'A:Jindo').engagedWith.length, 0);
+});
+
+test('En boule : les malus de MOUV ne touchent pas Wagu', () => {
+  const s = battle([byName('Wagu'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')]);
+  const w = getHero(s, 'A:Wagu');
+  w.mods.push({ stat: 'MOUV', v: -3, until: 'tdj' }, { stat: 'MOUV', v: 2, until: 'tdj' });
+  assert.equal(effStat(w, 'MOUV'), 9);
+});
+
+test('Précision chirurgicale : -1D DEF jusqu\'à la fin de la partie, une seule fois par héros', () => {
+  let s = battle([byName('Wagu'), plain('X'), plain('Y')], [plain('E', { DEF: 3 }), plain('F'), plain('G')],
+    { 'A:Wagu': [5, 5], 'B:E': [7, 5] });
+  s = act(s, 'A:Wagu');
+  const i = skill('Wagu', 'Précision chirurgicale');
+  s = applyAction(s, { type: 'USE_SKILL', index: i, targetId: 'B:E' }, dice(3));
+  assert.equal(effStat(getHero(s, 'B:E'), 'DEF'), 2);
+  assert.ok(!skillTargets(s, getHero(s, 'A:Wagu'), i).includes('B:E'));
+});
+
+test('Nodachi : une attaque contre chaque ennemi de la ligne de 3 cases', () => {
+  let s = battle([byName('Wagu'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')],
+    { 'A:Wagu': [3, 5], 'B:E': [4, 5], 'B:F': [5, 5], 'B:G': [6, 5] });
+  s = act(s, 'A:Wagu');
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Wagu', 'Nodachi'), cell: { x: 4, y: 5 } }, dice(6));
+  for (const id of ['B:E', 'B:F', 'B:G']) assert.ok(getHero(s, id).pv < 20, id);
+});
+
+test('Sasumata : +1D ATT et immobilisation si la cible est blessée', () => {
+  let s = battle([byName('Shinzu'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')],
+    { 'A:Shinzu': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Shinzu');
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Shinzu', 'Sasumata'), targetId: 'B:E' }, dice(6));
+  assert.equal(s.lastEvent.atkDice.length, 6);
+  assert.ok(hasCondition(getHero(s, 'B:E'), 'Immobilisation'));
+});

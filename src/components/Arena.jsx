@@ -836,7 +836,18 @@ export default function Arena({ teamA, teamB, onExit }) {
   const slots = active && options ? buildSlots(game, active, options, mode, veiled) : [];
   // Posture à choisir (Tranchoir courroucé d'Aata) : tant que ce n'est pas fait, la barre ne montre que ce choix.
   const stanceIndex = active && options?.stancePending ? stanceSkill(active) : -1;
-  const stanceChoice = stanceIndex >= 0 ? {
+  // Pattes collantes (Shinzu) : un ennemi s'est éloigné d'elle, son joueur dit si elle le suit. Rien d'autre avant.
+  const sticky = game.sticky ? { g: game.heroes.find((x) => x.id === game.sticky.heroId), e: game.heroes.find((x) => x.id === game.sticky.targetId) } : null;
+  const stickyIndex = sticky?.g ? sticky.g.competences.findIndex((c) => c.nom === 'Pattes collantes') : -1;
+  const stanceChoice = sticky?.g ? {
+    slot: { name: `${sticky.g.nom} · Pattes collantes`, iconUrl: skillIconUrl(sticky.g, stickyIndex), icon: '🪰' },
+    hint: `${sticky.e?.nom ?? 'L\'ennemi'} s'éloigne : ${TEAM_LABEL[sticky.g.team]}, la suit-elle ?`,
+    variants: [
+      { label: `${sticky.g.nom} le suit`, detail: `Elle se pose gratuitement au contact de ${sticky.e?.nom ?? 'l\'ennemi'} (1 fois par tour)` },
+      { label: 'Elle reste', detail: 'Elle ne bouge pas' },
+    ],
+    onPick: (variant) => dispatch({ type: 'STICKY_FOLLOW', follow: variant === 0 }),
+  } : stanceIndex >= 0 ? {
     slot: slots.find((sl) => sl.index === stanceIndex),
     variants: skillDef(active, stanceIndex).variants,
     onPick: (variant) => dispatch({ type: 'CHOOSE_STANCE', variant }),

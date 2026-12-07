@@ -1,0 +1,132 @@
+{
+  "akito": {
+    "frames": {
+      "hurt": {
+        "ax": 91,
+        "ay": 288
+      },
+      "idle": {
+        "ax": 123,
+        "ay": 296
+      },
+      "ko": {
+        "ax": 144,
+        "ay": 110
+      },
+      "prep": {
+        "ax": 172,
+        "ay": 278
+      },
+      "strike": {
+        "ax": 116,
+        "ay": 238
+      }
+    },
+    "ref": 295,
+    "sheet": "9DEC589A-3C57-405A-AA41-5E01F0C64EBC.PNG"
+  },
+  "jindo": {
+    "frames": {
+      "hurt": {
+        "ax": 134,
+        "ay": 283
+      },
+      "idle": {
+        "ax": 124,
+        "ay": 300
+      },
+      "ko": {
+        "ax": 158,
+        "ay": 76
+      },
+      "prep": {
+        "ax": 82,
+        "ay": 328
+      },
+      "strike": {
+        "ax": 116,
+        "ay": 244
+      }
+    },
+    "ref": 299,
+    "sheet": "9DEC589A-3C57-405A-AA41-5E01F0C64EBC.PNG"
+  },
+  "shinzu": {
+    "frames": {
+      "hurt": {
+        "ax": 135,
+        "ay": 300
+      },
+      "idle": {
+        "ax": 114,
+        "ay": 298
+      },
+      "ko": {
+        "ax": 150,
+        "ay": 77
+      },
+      "prep": {
+        "ax": 144,
+        "ay": 269
+      },
+      "strike": {
+        "ax": 104,
+        "ay": 239
+      }
+    },
+    "ref": 297,
+    "sheet": "9DEC589A-3C57-405A-AA41-5E01F0C64EBC.PNG"
+  },
+  "sono": {
+    "frames": {
+      "hurt": {
+        "ax": 134,
+        "ay": 288
+      },
+      "idle": {
+        "ax": 134,
+        "ay": 336
+      },
+      "ko": {
+        "ax": 181,
+        "ay": 120
+      },
+      "prep": {
+        "ax": 188,
+        "ay": 374
+      },
+      "strike": {
+        "ax": 167,
+        "ay": 256
+      }
+    },
+    "ref": 335,
+    "sheet": "1903193C-F92F-4E7B-B96D-4C48FEDC1093.PNG"
+  },
+  "wagu": {
+    "frames": {
+      "hurt": {
+        "ax": 192,
+        "ay": 297
+      },
+      "idle": {
+        "ax": 167,
+        "ay": 295
+      },
+      "ko": {
+        "ax": 152,
+        "ay": 116
+      },
+      "prep": {
+        "ax": 174,
+        "ay": 256
+      },
+      "strike": {
+        "ax": 229,
+        "ay": 244
+      }
+    },
+    "ref": 294,
+    "sheet": "1903193C-F92F-4E7B-B96D-4C48FEDC1093.PNG"
+  }
+}

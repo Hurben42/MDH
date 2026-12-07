@@ -22,7 +22,7 @@ import { DEFAULT_MAP, arenaById, pickOtherArena } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
-  damage, healHero, syncLanterns, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, MAX_CAC,
+  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, MAX_CAC,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
@@ -167,7 +167,13 @@ const meleeStrike = (h) => { const st = heroStance(h); return { kind: 'melee', d
 // Le porteur de la bannière ne peut que marcher : ni téléportation ni vol tant qu'il la porte (`h.banner`).
 export const teleports = (h) => !!h?.passives?.includes('pasSpectral') && !h.banner;
 /** Ailes du démon (Flink) : il vole par-dessus héros et obstacles, mais reste soumis à l'engagement. */
-export const flies = (h) => !!h?.passives?.includes('ailesDuDemon') && !h.banner;
+// Vol stationnaire (Shinzu) : le même vol, le temps de son activation (`h.flying`).
+export const flies = (h) => (!!h?.passives?.includes('ailesDuDemon') || !!h?.flying) && !h.banner;
+/**
+ * Déplacement gratuit accordé par une compétence (Tir multiple, Pas feutré, Fumigène) : après avoir bougé, ou
+ * avant s'il est engagé (il quitte alors le corps à corps sans riposte ni PE).
+ */
+const onBonusMove = (h) => h.bonusMove > 0 && (h.moved || isEngaged(h));
 /** Déplacement en un seul « pas », sans chemin au sol : téléportation ou vol. */
 const hops = (h) => teleports(h) || flies(h);
 const canTarget = (h, t) => t.team === h.team || !t.invisible;
@@ -199,7 +205,7 @@ export function heroOptions(s, heroId = s.activeHeroId) {
   }
   return {
     stance: heroStance(h), meleeCost: meleeCost(h),
-    walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || (h.moved && h.bonusMove > 0) || doubleCanWalk(s, h),
+    walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || onBonusMove(h) || doubleCanWalk(s, h),
     moveBody: doubleOf(s, h) ? (h.moveBody === 'double' ? 'double' : 'real') : null,
     run: free && !teleports(h) && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
     disengage: !teleports(h) && isEngaged(h) && !h.moved && canSpend(s, h, disengageCost(h)),
@@ -212,7 +218,7 @@ export function heroOptions(s, heroId = s.activeHeroId) {
     heal: !!h.heal && !s.healUsed[h.team] && healTargets(s).length > 0,
     engaged: isEngaged(h),
     peLeft: h.ran ? 0 : s.pe[h.team],
-    mouvLeft: h.moved ? h.bonusMove : (h.runRange ?? effStat(h, 'MOUV')),
+    mouvLeft: onBonusMove(h) ? h.bonusMove : h.moved ? 0 : (h.runRange ?? effStat(h, 'MOUV')),
   };
 }
 
@@ -232,7 +238,7 @@ function rawMoveBudget(s) {
   const body = mover(s);
   if (body !== h) return body.moved ? 0 : effStat(body, 'MOUV');
   // Déplacement gratuit accordé par une compétence (ex. Tir multiple), même après avoir bougé.
-  if (h.moved && h.bonusMove > 0) return h.bonusMove;
+  if (onBonusMove(h)) return h.bonusMove;
   if (h.moved || (isEngaged(h) && !teleports(h))) return 0;
   return h.runRange ?? effStat(h, 'MOUV');
 }
@@ -981,7 +987,7 @@ const handlers = {
     const h = requireActive(s);
     const body = mover(s);
     if (body !== h) { moveDouble(s, h, body, x, y, via, rng); return; }
-    const bonus = h.moved && h.bonusMove > 0;
+    const bonus = onBonusMove(h);
     if (h.moved && !bonus) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     const tele = teleports(h);
     if (!bonus && isEngaged(h) && !tele) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
@@ -996,6 +1002,20 @@ const handlers = {
     const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : flies(h) ? `vole sur ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
     log(s, `${h.nom} ${how}.`, 'info', { heroId: h.id, action: 'move' });
     afterMove(s, h, path, rng);
+  },
+
+  /** Pattes collantes : le joueur de Shinzu dit si elle suit l'ennemi qui s'est éloigné (`follow`). */
+  STICKY_FOLLOW(s, { follow }) {
+    const q = s.sticky;
+    if (!q) fail('Aucune question en attente.');
+    s.sticky = null;
+    const g = getHero(s, q.heroId), e = getHero(s, q.targetId);
+    if (!follow || !g?.alive || !e?.alive) { if (g) log(s, `${g.nom} reste où elle est.`); return; }
+    const spot = freeAround(s, e, g, g.id)[0];
+    if (!spot || !triggerPassive(g, 'pattesCollantes')) return;
+    relocate(s, g, spot.x, spot.y, 'leap');
+    emit(s, { type: 'text', heroId: g.id, text: 'Collée !' });
+    log(s, `${g.nom} : Pattes collantes, elle se repose au contact de ${e.nom}.`, 'skill', { heroId: g.id, targetId: e.id });
   },
 
   /** Le corps actif prend le portail voisin en (x, y) : il ressort à côté de l'autre portail, désorienté. */
@@ -1273,6 +1293,28 @@ function settleAwakenings(s) {
   }
 }
 
+/**
+ * Pattes collantes : avant une action, les ennemis au contact (diagonales comprises) de chaque héros qui a la passive
+ * (pas encore servie ce tour de jeu) ; après, le premier d'entre eux qui a bougé et ne la touche plus, s'il reste une
+ * case libre à son contact, ouvre la question { heroId, targetId } (action STICKY_FOLLOW).
+ */
+function stickyWatch(s) {
+  return s.heroes.filter((g) => g.alive && g.placed && !g.decoy && hasPassive(g, 'pattesCollantes') && !g.passiveUsed.includes('pattesCollantes'))
+    .flatMap((g) => enemiesOf(s, g).filter((e) => !e.decoy && diagDistance(g, e) <= 1).map((e) => ({ g: g.id, e: e.id, x: e.x, y: e.y })));
+}
+function stickyCheck(s, watch) {
+  // La question passe par la barre d'actions du héros actif : sans activation en cours, elle n'est pas posée.
+  if (s.phase !== 'BATTLE' || !isActive(s, activeHero(s))) return null;
+  for (const w of watch) {
+    const g = getHero(s, w.g), e = getHero(s, w.e);
+    if (!g?.alive || !e?.alive || !e.placed || (e.x === w.x && e.y === w.y) || diagDistance(g, e) <= 1) continue;
+    if (g.passiveUsed.includes('pattesCollantes') || !freeAround(s, e, g, g.id).length) continue;
+    log(s, `${e.nom} s'éloigne de ${g.nom} : Pattes collantes, le suit-elle ?`);
+    return { heroId: g.id, targetId: e.id };
+  }
+  return null;
+}
+
 export function applyAction(state, action, rng = Math.random) {
   if (state.phase === 'END') fail('La partie est terminée.');
   const handler = handlers[action.type];
@@ -1280,7 +1322,11 @@ export function applyAction(state, action, rng = Math.random) {
   const s = structuredClone(state);
   s.lastEvent = null;
   s.events = [];
+  // Pattes collantes (Shinzu) : tant que son joueur n'a pas dit si elle suit, rien d'autre ne se joue.
+  if (state.sticky && action.type !== 'STICKY_FOLLOW') fail(`${getHero(state, state.sticky.heroId)?.nom ?? 'Shinzu'} : suit-elle l'ennemi ? Répondez d'abord.`);
+  const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
   handler(s, action, rng);
+  if (!s.sticky) s.sticky = stickyCheck(s, watch);
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);
   if (s.phase === 'BATTLE' && h && !h.alive) endActivation(s, h);

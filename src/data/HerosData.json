@@ -1835,6 +1835,196 @@
           "description": "Oktav précipite dans une fosse un ennemi à **3 cases** ou moins et **voisin d'une fosse** : **-4 PV** et condition **immobilisation**. La fosse est comblée."
         }
       ]
+    },
+    {
+      "nom": "Akito",
+      "faction": "hexapoda",
+      "role": "Tank",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 10,
+        "DEF": 4,
+        "MOUV": 2,
+        "ATT": 3,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Mandibules",
+          "pe": "Passif",
+          "description": "Sur un **coup critique** lors de son attaque, la cible reçoit automatiquement **saignement**."
+        },
+        {
+          "nom": "Rempart",
+          "pe": "2 PE",
+          "description": "Akito désigne un **allié**, n'importe où sur le plateau : la **prochaine attaque** qui vise cet allié est **redirigée sur Akito**."
+        },
+        {
+          "nom": "Étau",
+          "pe": "3 PE",
+          "description": "Akito attaque avec le **double de ses dés d'attaque** (**6D ATT**) durant ce tour."
+        },
+        {
+          "nom": "Yorikiri",
+          "pe": "4 PE",
+          "description": "Poussée de sumo : Akito **repousse de 3 cases** un ennemi au contact, qui perd **2 PV** et subit **immobilisation**."
+        }
+      ]
+    },
+    {
+      "nom": "Shinzu",
+      "faction": "hexapoda",
+      "role": "Guerrière",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 0,
+        "DEF": 2,
+        "MOUV": 4,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Pattes collantes",
+          "pe": "Passif",
+          "description": "Quand un ennemi à son contact **s'en éloigne**, quel que soit le déplacement (mouvement, compétence, attaque qui déplace), son joueur choisit si Shinzu **le suit** : elle se replace alors **gratuitement à son contact**. **Une fois par tour.**"
+        },
+        {
+          "nom": "Vol stationnaire",
+          "pe": "2 PE",
+          "description": "**+2 MOUV**, et Shinzu **traverse héros et obstacles** durant ce tour."
+        },
+        {
+          "nom": "Toujours dans les pattes",
+          "pe": "3 PE",
+          "description": "Tous les ennemis à **2 cases** ou moins d'elle subissent **-3 MOUV** et **-1 PE**."
+        },
+        {
+          "nom": "Sasumata",
+          "pe": "4 PE",
+          "description": "Shinzu cloue un ennemi au contact avec sa fourche : attaque à **+1D ATT**, et **immobilisation** si elle le blesse."
+        }
+      ]
+    },
+    {
+      "nom": "Jindo",
+      "faction": "hexapoda",
+      "role": "Assassin",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 2,
+        "MOUV": 6,
+        "ATT": 6,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Pas feutré",
+          "pe": "Passif",
+          "description": "Après une attaque, Jindo peut se déplacer de **2 cases gratuitement**, sans subir de riposte (elle quitte le corps à corps sans PE)."
+        },
+        {
+          "nom": "Moulinet",
+          "pe": "2 PE",
+          "description": "Ses deux katanas tournoient : **+1D ATT** durant ce tour."
+        },
+        {
+          "nom": "Embuscade",
+          "pe": "3 PE",
+          "description": "Jindo **bondit au contact** d'un ennemi à **4 cases** ou moins et gagne **+2 DMG** sur un dé réussi de sa prochaine attaque au CàC du tour."
+        },
+        {
+          "nom": "Plein cœur",
+          "pe": "5 PE",
+          "description": "Un ennemi au contact à qui il reste **4 PV ou moins** est **mis KO** automatiquement, quelle que soit son armure."
+        }
+      ]
+    },
+    {
+      "nom": "Wagu",
+      "faction": "hexapoda",
+      "role": "Soutien",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 5,
+        "DEF": 3,
+        "MOUV": 7,
+        "ATT": 4,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "En boule",
+          "pe": "Passif",
+          "description": "Wagu se roule en boule : il **ignore les malus de déplacement** (MOUV)."
+        },
+        {
+          "nom": "Précision chirurgicale",
+          "pe": "2 PE",
+          "description": "Sur un héros à **3 cases** ou moins, **sur 3+** au dé. Sur un **ennemi** : il perd **1D DEF**. Sur un **allié** : il gagne **1D DEF**. L'effet dure **jusqu'à la fin de la partie** ; **une fois par partie** et par héros."
+        },
+        {
+          "nom": "Fumigène",
+          "pe": "3 PE",
+          "description": "**Aveuglement** à un ennemi au contact, puis Wagu se déplace de **3 cases gratuitement**, même engagé."
+        },
+        {
+          "nom": "Nodachi",
+          "pe": "4 PE",
+          "description": "Son grand sabre balaie une **ligne de 3 cases** devant lui : **une attaque** contre chaque ennemi touché."
+        }
+      ]
+    },
+    {
+      "nom": "Sono",
+      "faction": "hexapoda",
+      "role": "Mage",
+      "stats": {
+        "PV": 10,
+        "ARMURE": 0,
+        "DEF": 2,
+        "MOUV": 4,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 7,
+        "SORT": 6,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Poudre d'écailles",
+          "pe": "Passif",
+          "description": "Quand un ennemi le **blesse au corps à corps**, **1D6** : sur **4+**, cet ennemi reçoit **aveuglement**."
+        },
+        {
+          "nom": "Lanterne",
+          "pe": "2 PE",
+          "description": "**+2 DIST** et **+1D SORT** durant ce tour."
+        },
+        {
+          "nom": "Poussière dorée",
+          "pe": "3 PE",
+          "description": "Zone de **2 × 2** cases à portée : **-2 PV** et **aveuglement** aux ennemis touchés."
+        },
+        {
+          "nom": "Danse de la lune",
+          "pe": "5 PE",
+          "description": "Zone de **3 × 3** cases à portée : **-3 PV** et **épuisement** aux ennemis touchés."
+        }
+      ]
     }
   ]
 }

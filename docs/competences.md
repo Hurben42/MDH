@@ -448,3 +448,50 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Fosse | 2 PE | Oktav creuse une fosse sur une case libre à 2 cases ou moins. La case devient bloquante : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. 5 fosses au plus : en creuser une sixième comble la plus ancienne. Oktav traverse ses propres fosses et gagne +1 XP à chaque fosse creusée. | une case libre · 2 case(s) · sans ligne de vue | Obstacle bas comme la dune de Séí, mais indestructible. 5 fosses au plus par Oktav : la plus ancienne se comble. Oktav traverse ses propres fosses à pied (sans s'y arrêter) et gagne 1 XP à chaque fosse creusée. |
 | Coup de pelle | 3 PE | Oktav attaque au corps à corps avec +1D ATT. Si l'attaque blesse la cible, elle est repoussée de 2 cases. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 | Mise en terre | 4 PE | Oktav précipite dans une fosse un ennemi à 3 cases ou moins et voisin d'une fosse : -4 PV et condition immobilisation. La fosse est comblée. | un ennemi · 3 case(s) · sans ligne de vue → -4 PV, Immobilisation | La cible doit être voisine d'une fosse (diagonales comprises) ; la fosse la plus proche d'elle est comblée. |
+
+## Hexapoda
+
+### Akito (Tank)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Mandibules | Passif | Sur un coup critique lors de son attaque, la cible reçoit automatiquement saignement. | ✦ Passive automatique | Chaque critique de ses attaques fait saigner la cible, sans jet. |
+| Rempart | 2 PE | Akito désigne un allié, n'importe où sur le plateau : la prochaine attaque qui vise cet allié est redirigée sur Akito. | un allié · 99 case(s) · sans ligne de vue → {"rempart":true} | Un allié, où qu'il soit : la prochaine attaque ennemie qui le vise frappe Akito à sa place (les compétences ne sont pas détournées). |
+| Étau | 3 PE | Akito attaque avec le double de ses dés d'attaque (6D ATT) durant ce tour. | sur soi · lanceur : x2 ATT | ATT doublée (6D) jusqu'à la fin du tour. |
+| Yorikiri | 4 PE | Poussée de sumo : Akito repousse de 3 cases un ennemi au contact, qui perd 2 PV et subit immobilisation. | un ennemi · allonge CàC → repousse de 3, -2 PV, Immobilisation |  |
+
+### Shinzu (Guerrière)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Pattes collantes | Passif | Quand un ennemi à son contact s'en éloigne, quel que soit le déplacement (mouvement, compétence, attaque qui déplace), son joueur choisit si Shinzu le suit : elle se replace alors gratuitement à son contact. Une fois par tour. | ✦ Passive automatique | Quand un ennemi à son contact s'éloigne (marche, poussée, compétence…), son joueur choisit si elle le suit : elle se pose gratuitement à son contact. 1 fois par tour. |
+| Vol stationnaire | 2 PE | +2 MOUV, et Shinzu traverse héros et obstacles durant ce tour. | sur soi · lanceur : +2 MOUV, {"fly":true} | +2 MOUV ; elle vole par-dessus héros et obstacles jusqu'à la fin de son activation. |
+| Toujours dans les pattes | 3 PE | Tous les ennemis à 2 cases ou moins d'elle subissent -3 MOUV et -1 PE. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -3 MOUV, -1 PE | Chaque ennemi à 2 cases ou moins : -3 MOUV, et son équipe perd 1 PE. |
+| Sasumata | 4 PE | Shinzu cloue un ennemi au contact avec sa fourche : attaque à +1D ATT, et immobilisation si elle le blesse. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+
+### Jindo (Assassin)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Pas feutré | Passif | Après une attaque, Jindo peut se déplacer de 2 cases gratuitement, sans subir de riposte (elle quitte le corps à corps sans PE). | ✦ Passive automatique | Après chacune de ses attaques, 2 cases de déplacement gratuit ; engagée, elle quitte le corps à corps sans PE ni riposte. |
+| Moulinet | 2 PE | Ses deux katanas tournoient : +1D ATT durant ce tour. | sur soi · lanceur : +1 ATT |  |
+| Embuscade | 3 PE | Jindo bondit au contact d'un ennemi à 4 cases ou moins et gagne +2 DMG sur un dé réussi de sa prochaine attaque au CàC du tour. | un ennemi · 4 case(s) · sans ligne de vue · charge à côté de la cible · lanceur : +2 DMG_ONCE (CàC) | Bond au contact d'un ennemi à 4 cases ou moins, puis +2 DMG sur sa prochaine attaque au CàC du tour. |
+| Plein cœur | 5 PE | Un ennemi au contact à qui il reste 4 PV ou moins est mis KO automatiquement, quelle que soit son armure. | un ennemi · allonge CàC → {"ko":true} | Seulement sur un ennemi au contact à 4 PV ou moins : il est mis KO, quelle que soit son armure. |
+
+### Wagu (Soutien)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| En boule | Passif | Wagu se roule en boule : il ignore les malus de déplacement (MOUV). | ✦ Passive automatique | Les malus de MOUV ne le touchent pas (l'Immobilisation, si). |
+| Précision chirurgicale | 2 PE | Sur un héros à 3 cases ou moins, sur 3+ au dé. Sur un ennemi : il perd 1D DEF. Sur un allié : il gagne 1D DEF. L'effet dure jusqu'à la fin de la partie ; une fois par partie et par héros. | 3 case(s) → {"surgical":true} | Un héros à 3 cases ou moins. Sur 3+ : -1D DEF à un ennemi, +1D DEF à un allié, jusqu'à la fin de la partie. Une fois réussie, plus jamais sur le même héros. |
+| Fumigène | 3 PE | Aveuglement à un ennemi au contact, puis Wagu se déplace de 3 cases gratuitement, même engagé. | un ennemi · allonge CàC → Aveuglement · lanceur : repli gratuit 3 | Puis 3 cases de déplacement gratuit, même engagé (il quitte le corps à corps sans PE). |
+| Nodachi | 4 PE | Son grand sabre balaie une ligne de 3 cases devant lui : une attaque contre chaque ennemi touché. | une case · 1 case(s) · ligne de 3 case(s), ennemis → attaque (ATT + ATT de la cible) | Ligne de 3 cases devant lui, dans la direction de la case visée : une attaque au CàC contre chaque ennemi. |
+
+### Sono (Mage, capitaine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Poudre d'écailles | Passif | Quand un ennemi le blesse au corps à corps, 1D6 : sur 4+, cet ennemi reçoit aveuglement. | ✦ Passive automatique | Blessé au corps à corps : 1D6, sur 4+ l'attaquant est aveuglé. |
+| Lanterne | 2 PE | +2 DIST et +1D SORT durant ce tour. | sur soi · lanceur : +2 DIST, +1 SORT |  |
+| Poussière dorée | 3 PE | Zone de 2 × 2 cases à portée : -2 PV et aveuglement aux ennemis touchés. | une case · portée DIST · zone 2×2 + jet de précision, ennemis → -2 PV, Aveuglement |  |
+| Danse de la lune | 5 PE | Zone de 3 × 3 cases à portée : -3 PV et épuisement aux ennemis touchés. | une case · portée DIST · zone 3×3 + jet de précision, ennemis → -3 PV, Epuisement |  |

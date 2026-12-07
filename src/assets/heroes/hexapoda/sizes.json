@@ -1,0 +1,7 @@
+{
+  "akito-se": { "h": 1000, "sheet": "hexapoda-poses" },
+  "shinzu-se": { "h": 880, "sheet": "hexapoda-poses" },
+  "jindo-se": { "h": 900, "sheet": "hexapoda-poses" },
+  "wagu-se": { "h": 860, "sheet": "hexapoda-poses" },
+  "sono-se": { "h": 920, "sheet": "hexapoda-poses" }
+}

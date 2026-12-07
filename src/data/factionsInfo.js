@@ -4,6 +4,7 @@ export const FACTIONS_INFO = {
   drakko: { nom: 'Drakko', icon: '🐉', color: '#f97316', orientation: 'Mobiles, avec une force de frappe exceptionnelle : ils boostent leur attaque pour finir vite le combat.' },
   elfe: { nom: 'Elfe', icon: '🍃', color: '#22c55e', orientation: 'Mobilité inégalée, régénération de PV et contrôle de zone. Difficiles à toucher.' },
   gnome: { nom: 'Gnome', icon: '🍄', color: '#eab308', orientation: 'Forte capacité de frappe et d\'amélioration. Leur contrôle du terrain enlise l\'ennemi.' },
+  hexapoda: { nom: 'Hexapoda', icon: '🐞', color: '#f59e0b', orientation: 'Insectes samouraïs de la Ruche d\'ambre : ils encerclent un ennemi à plusieurs, le collent et l\'achèvent.' },
   kawap: { nom: 'Kawap', icon: '🌀', color: '#9b5cf6', orientation: 'Très grosse puissance magique et contrôle des ennemis, avec beaucoup de boosts.' },
   'nécro': { nom: 'Nécro', icon: '💀', color: '#2dd4bf', orientation: 'Contrôle des héros et du terrain par la magie nécromantique : invocations d\'esprits, et un corps à corps rude et tranchant.' },
   nain: { nom: 'Nain', icon: '⚒️', color: '#a16207', orientation: 'Grands bagarreurs au CàC comme à moyenne distance. Leurs armures compensent leur lenteur.' },

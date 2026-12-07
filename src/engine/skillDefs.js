@@ -4,7 +4,8 @@
  * retenue quand la carte est ambiguë — à relire et corriger au besoin.
  *
  * Champs :
- *  target   'self' | 'enemy' | 'ally' (autre allié) | 'allyOrSelf' | 'cell' | 'freeCell'
+ *  target   'self' | 'enemy' | 'ally' (autre allié) | 'allyOrSelf' | 'other' (tout autre héros) | 'cell' | 'freeCell'
+ *  oncePerTarget  une seule réussite par partie sur un même héros (Précision chirurgicale)
  *  range    nombre de cases, ou 'DIST' | 'CAC' | 'MOUV' (stat effective du lanceur)
  *  los      ligne de vue requise (défaut : oui, sauf portée CàC et 'self')
  *  area     { shape: 'radius', r (nombre | 'CAC'), at: 'self' } — autour du lanceur
@@ -39,7 +40,8 @@
  *          next (prochaine attaque : att, dmgOnce, dmgEach, critBonus, conds, ignoreArmor), push, pull (au contact ; 'around' : diagonales comprises), pullBy (n cases vers le lanceur),
  *          engage ('contact' : même en diagonale),
  *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
- *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, pushOnHit (cases, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove.
+ *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
+ *          fly (vol jusqu'à la fin de l'activation), rempart (la prochaine attaque contre la cible frappe le lanceur), surgical (Précision chirurgicale).
  */
 
 const M = (stat, v, scope) => ({ mod: { stat, v, scope } });
@@ -439,6 +441,49 @@ export const SKILL_DEFS = {
   'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, xp: 1, note: 'Obstacle bas comme la dune de Séí, mais indestructible. 5 fosses au plus par Oktav : la plus ancienne se comble. Oktav traverse ses propres fosses à pied (sans s\'y arrêter) et gagne 1 XP à chaque fosse creusée.' },
   'Oktav|Coup de pelle': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
   'Oktav|Mise en terre': { target: 'enemy', range: 3, los: false, bury: true, effects: [{ dmg: 4 }, { cond: 'Immobilisation' }], note: 'La cible doit être voisine d\'une fosse (diagonales comprises) ; la fosse la plus proche d\'elle est comblée.' },
+  // ---------------------------------------------------------------- Hexapoda
+  'Akito|Mandibules': { passive: 'mandibules', note: 'Chaque critique de ses attaques fait saigner la cible, sans jet.' },
+  'Akito|Rempart': {
+    target: 'ally', range: 99, los: false, effects: [{ rempart: true }],
+    note: 'Un allié, où qu\'il soit : la prochaine attaque ennemie qui le vise frappe Akito à sa place (les compétences ne sont pas détournées).',
+  },
+  'Akito|Étau': { target: 'self', self: [M('ATT', 'BASE')], note: 'ATT doublée (6D) jusqu\'à la fin du tour.' },
+  'Akito|Yorikiri': { target: 'enemy', range: 'CAC', effects: [{ push: 3 }, { dmg: 2 }, { cond: 'Immobilisation' }] },
+
+  'Shinzu|Pattes collantes': { passive: 'pattesCollantes', note: 'Quand un ennemi à son contact s\'éloigne (marche, poussée, compétence…), son joueur choisit si elle le suit : elle se pose gratuitement à son contact. 1 fois par tour.' },
+  'Shinzu|Vol stationnaire': { target: 'self', self: [MOUV(2), { fly: true }], note: '+2 MOUV ; elle vole par-dessus héros et obstacles jusqu\'à la fin de son activation.' },
+  'Shinzu|Toujours dans les pattes': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
+    effects: [MOUV(-3), { pe: -1 }], note: 'Chaque ennemi à 2 cases ou moins : -3 MOUV, et son équipe perd 1 PE.',
+  },
+  'Shinzu|Sasumata': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, condOnHit: 'Immobilisation' } }] },
+
+  'Jindo|Pas feutré': { passive: 'pasFeutre', note: 'Après chacune de ses attaques, 2 cases de déplacement gratuit ; engagée, elle quitte le corps à corps sans PE ni riposte.' },
+  'Jindo|Moulinet': { target: 'self', self: [M('ATT', 1)] },
+  'Jindo|Embuscade': { target: 'enemy', range: 4, los: false, leap: 'toTarget', self: [M('DMG_ONCE', 2, 'melee')], note: 'Bond au contact d\'un ennemi à 4 cases ou moins, puis +2 DMG sur sa prochaine attaque au CàC du tour.' },
+  'Jindo|Plein cœur': { target: 'enemy', range: 'CAC', maxPv: 4, effects: [{ ko: true }], note: 'Seulement sur un ennemi au contact à 4 PV ou moins : il est mis KO, quelle que soit son armure.' },
+
+  'Wagu|En boule': { passive: 'enBoule', note: 'Les malus de MOUV ne le touchent pas (l\'Immobilisation, si).' },
+  'Wagu|Précision chirurgicale': {
+    target: 'other', range: 3, oncePerTarget: true, effects: [{ surgical: true }],
+    note: 'Un héros à 3 cases ou moins. Sur 3+ : -1D DEF à un ennemi, +1D DEF à un allié, jusqu\'à la fin de la partie. Une fois réussie, plus jamais sur le même héros.',
+  },
+  'Wagu|Fumigène': { target: 'enemy', range: 'CAC', effects: [{ cond: 'Aveuglement' }], self: [{ bonusMove: 3 }], note: 'Puis 3 cases de déplacement gratuit, même engagé (il quitte le corps à corps sans PE).' },
+  'Wagu|Nodachi': {
+    target: 'cell', range: 1, area: { shape: 'line', length: 3, affects: 'enemies' },
+    effects: [{ strike: { kind: 'melee' } }], note: 'Ligne de 3 cases devant lui, dans la direction de la case visée : une attaque au CàC contre chaque ennemi.',
+  },
+
+  'Sono|Poudre d\'écailles': { passive: 'poudreEcailles', note: 'Blessé au corps à corps : 1D6, sur 4+ l\'attaquant est aveuglé.' },
+  'Sono|Lanterne': { target: 'self', self: [M('DIST', 2), M('SORT', 1)] },
+  'Sono|Poussière dorée': {
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, precision: true, affects: 'enemies' },
+    effects: [{ dmg: 2 }, { cond: 'Aveuglement' }],
+  },
+  'Sono|Danse de la lune': {
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' },
+    effects: [{ dmg: 3 }, { cond: 'Epuisement' }],
+  },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -451,6 +496,12 @@ export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
 const VOILE_NECROTIQUE = {
   id: 'voileNecrotique', nom: 'Voile nécrotique', glyph: '👻',
   description: 'Passif d\'armée. Chaque fois qu\'un effet **magique** ennemi le vise ou le prend dans sa zone, lance **1D6** : sur **5+**, il l\'ignore.',
+};
+
+/** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */
+const ESSAIM = {
+  id: 'essaim', nom: 'Essaim', glyph: '🐝',
+  description: 'Passif d\'armée. Quand **un autre Hexapoda** est aussi au contact de l\'ennemi qu\'il attaque au corps à corps, il gagne **+1D ATT**.',
 };
 
 export const INNATE_PASSIVES = {
@@ -495,6 +546,7 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **immobilisation**. Ses compétences offensives font le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
+  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Sono: [ESSAIM],
   Herni: [VOILE_NECROTIQUE],
   Slam: [VOILE_NECROTIQUE, {
     id: 'fardeauMaudit', nom: 'Fardeau maudit', glyph: '⛓',

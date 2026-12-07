@@ -101,6 +101,9 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
     if (def.target === 'ally' && (t.team !== h.team || t.id === h.id)) return false;
     if (def.target === 'allyOrSelf' && t.team !== h.team) return false;
+    if (def.target === 'other' && (t.id === h.id || !visibleTo(h, t))) return false;
+    // Précision chirurgicale : une fois par partie et par héros (seulement si elle a réussi).
+    if (def.oncePerTarget && (h.surgical ?? []).includes(t.id)) return false;
     if (dist(h, t) > r && !(def.range === 'CAC' && inContact(h, t))) return false;
     if (def.leap === 'toTarget' && !freeAdjacent(s, t, h, h.id).length && distance(h, t) > 1) return false;
     if (def.bury && !pitNear(s, t)) return false;
@@ -159,7 +162,8 @@ export function areaCells(s, h, area, c) {
  * hors de portée sont retirées (effet comme aperçu). Mesurée depuis la case de `h` (le corps qui lance).
  */
 export function clipToRange(h, def, cells) {
-  if (!['cell', 'freeCell'].includes(def?.target) || def.area?.at === 'self' || def.range == null) return cells;
+  // Une ligne part du lanceur : la case visée n'en donne que la direction (Nodachi), elle n'est pas rognée.
+  if (!['cell', 'freeCell'].includes(def?.target) || def.area?.at === 'self' || def.area?.shape === 'line' || def.range == null) return cells;
   const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
   return cells.filter((c) => { const d = dist(h, c); return d > 0 && d <= r; });
 }
@@ -282,6 +286,8 @@ export function applyEffects(s, h, t, effects, rng) {
       }, rng);
       // Lame ensorcelée (Flink) : il récupère les PV retirés.
       if (e.strike.lifesteal && pvBefore > t.pv && healHero(s, h, pvBefore - t.pv) > 0) log(s, `${h.nom} se nourrit de la blessure.`, 'heal');
+      // Sasumata : la cible blessée subit un état.
+      if (e.strike.condOnHit && t.alive && t.pv + t.arm < before) addCondition(s, t, e.strike.condOnHit, undefined, rng);
       // Coup de pelle : la cible blessée est repoussée.
       if (e.strike.pushOnHit && t.alive && t.pv + t.arm < before) {
         if (unmovable(t, h)) emit(s, { type: 'text', heroId: t.id, text: 'Inébranlable' });
@@ -295,6 +301,29 @@ export function applyEffects(s, h, t, effects, rng) {
     }
     if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
     if (e.bonusMove) { t.bonusMove = e.bonusMove; log(s, `${t.nom} peut se déplacer de ${e.bonusMove} case(s) gratuitement.`); }
+    // Vol stationnaire : il vole (par-dessus héros et obstacles) jusqu'à la fin de son activation.
+    if (e.fly) { t.flying = true; emit(s, { type: 'text', heroId: t.id, text: 'En vol' }); }
+    // Rempart (Akito) : la prochaine attaque qui vise l'allié est détournée sur le lanceur (combat.js, strike).
+    if (e.rempart) {
+      t.rempartBy = h.id;
+      emit(s, { type: 'text', heroId: t.id, text: 'Rempart' });
+      log(s, `${h.nom} protège ${t.nom} : la prochaine attaque contre lui sera pour ${h.nom}.`, 'skill');
+    }
+    // Précision chirurgicale (Wagu) : sur 3+, -1D DEF à un ennemi ou +1D DEF à un allié, jusqu'à la fin de la partie.
+    if (e.surgical) {
+      const foe = t.team !== h.team;
+      const { die, success } = chanceRoll(s, h, {
+        passive: h.lastSkill, need: 3, targetId: t.id,
+        ok: { text: foe ? '-1 DEF' : '+1 DEF', detail: foe ? `${t.nom} perd 1D DEF` : `${t.nom} gagne 1D DEF` },
+        ko: { text: 'Raté', detail: 'il fallait 3+' },
+      }, rng);
+      if (success) {
+        h.surgical = [...(h.surgical ?? []), t.id];
+        addMod(s, t, { stat: 'DEF', v: foe ? -1 : 1, until: 'game', src: h.nom });
+        emit(s, { type: 'text', heroId: t.id, text: foe ? '-1 DEF' : '+1 DEF' });
+        log(s, `${h.nom} (${die}) : ${t.nom} ${foe ? 'perd' : 'gagne'} 1D DEF jusqu'à la fin de la partie.`, 'skill');
+      } else log(s, `${h.nom} (${die}) : Précision chirurgicale ratée.`);
+    }
   }
 }
 
@@ -692,6 +721,7 @@ export function onActivationEnd(s, h) {
   h.mods = h.mods.filter((m) => m.until !== 'activation' && m.until !== 'next');
   h.unDeux = false;
   h.bonusMove = 0;
+  h.flying = false;
 }
 
 export { isEngaged, CONDITIONS, alliesOf };

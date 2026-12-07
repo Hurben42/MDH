@@ -82,7 +82,10 @@ export function effStat(h, stat) {
   if (stat === 'MOUV' && hasCondition(h, 'Immobilisation')) return 0;
   if (stat === 'DIST' && hasCondition(h, 'Aveuglement')) return 0;
   if (stat === 'TIR' && !(baseStat(h, 'TIR') > 0)) return 0;
-  const mods = modSum(h, stat) + (stat === 'TIR' ? modSum(h, 'ATT') : 0);
+  // En boule (Wagu) : les malus de MOUV ne le touchent pas (l'Immobilisation, une condition, si).
+  const rolled = stat === 'MOUV' && hasPassive(h, 'enBoule');
+  const own = rolled ? h.mods.reduce((n, m) => (m.stat === 'MOUV' && m.v > 0 ? n + m.v : n), 0) : modSum(h, stat);
+  const mods = own + (stat === 'TIR' ? modSum(h, 'ATT') : 0);
   const v = Math.max(0, baseStat(h, stat) + mods);
   // Aveuglé : il ne frappe plus qu'au contact (allonge 1).
   return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC, v) : v;

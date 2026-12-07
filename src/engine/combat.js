@@ -142,6 +142,16 @@ export function strike(s, h, t, opts, rng) {
     if (consumeNext) h.nextAttack = null;
     return null;
   }
+  // Rempart (Akito) : la prochaine attaque ennemie contre son protégé le frappe à sa place, où qu'il soit.
+  if (t.rempartBy && t.team !== h.team) {
+    const wall = onField(s).find((g) => g.id === t.rempartBy && g.team !== h.team);
+    delete t.rempartBy;
+    if (wall && wall.id !== h.id) {
+      log(s, `${wall.nom} : Rempart, l'attaque de ${h.nom} contre ${t.nom} est pour lui.`, 'skill', { heroId: wall.id, targetId: h.id });
+      emit(s, { type: 'text', heroId: wall.id, text: 'Rempart !' });
+      t = wall;
+    }
+  }
   // Œil du chasseur (Elowen) : critique sur 5+ (bonus CRIT).
   const critMin = Math.min(opts.critMin ?? 6, modSum(h, 'CRIT') > 0 ? 5 : 6);
   // Passives qui ont modifié ce jet (affichées avec les dés) : { heroId, skill }.
@@ -186,7 +196,10 @@ export function strike(s, h, t, opts, rng) {
     if (s.lastEvent !== before) { veil = s.lastEvent.chances.at(-1); s.lastEvent = before; }
   }
 
-  const n = attackDice(h, t, opts);
+  // Essaim (passif d'armée des Hexapoda) : +1D ATT au corps à corps si un autre Hexapoda est aussi au contact de la cible.
+  const swarm = kind === 'melee' && swarms(s, h, t) ? 1 : 0;
+  if (swarm) noteMod(h, 'essaim');
+  const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm });
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
 
@@ -338,8 +351,19 @@ export function strike(s, h, t, opts, rng) {
       addCondition(s, t, 'Immobilisation', undefined, rng);
     } else log(s, `Aiguillons de ${h.nom} (${d}) : ${t.nom} y échappe.`, 'info', { heroId: h.id, targetId: t.id, die: d });
   }
+  // Pas feutré (Jindo) : après son attaque, 2 cases de déplacement gratuit, sans riposte (elle quitte le corps à corps).
+  if (h.alive && !passive && s.activeHeroId === h.id && hasPassive(h, 'pasFeutre')) {
+    h.bonusMove = Math.max(h.bonusMove ?? 0, 2);
+    log(s, `${h.nom} : Pas feutré, elle peut se déplacer de 2 cases gratuitement.`);
+  }
   if (plumage) delete t.shotGuard;
   return result;
+}
+
+/** Essaim : `h` et un autre Hexapoda (allié vivant qui a la passive) sont tous deux au contact de `t`. */
+export function swarms(s, h, t) {
+  return hasPassive(h, 'essaim') && diagDistance(h, t) <= 1
+    && alliesOf(s, h).some((a) => hasPassive(a, 'essaim') && diagDistance(a, t) <= 1);
 }
 
 /** Passives déclenchées par un coup porté. */
@@ -373,6 +397,23 @@ function afterStrike(s, h, t, kind, r, rng) {
     s.orbs[t.team] -= 1;
     emit(s, { type: 'orbLoss', heroId: t.id, team: t.team, amount: 1 });
     log(s, `${t.nom} : ${curse === 'sablierFele' ? 'Sablier fêlé' : 'Fardeau maudit'}, son équipe perd 1 orbe.`, 'condition');
+  }
+  // Mandibules (Akito) : un critique de son attaque fait saigner la cible.
+  if (r.crits > 0 && t.alive && t.team !== h.team && hasPassive(h, 'mandibules')) {
+    log(s, `${h.nom} : Mandibules, ${t.nom} saigne.`, 'condition', { heroId: h.id, targetId: t.id });
+    addCondition(s, t, 'Saignement', undefined, rng);
+    bonusXp(s, h, 'cond');
+  }
+  // Poudre d'écailles (Sono) : blessé au corps à corps, 1D6 ; sur 4+ l'attaquant est aveuglé.
+  if (kind === 'melee' && r.pvLoss > 0 && h.alive && t.team !== h.team && hasPassive(t, 'poudreEcailles')) {
+    const { die: d, success } = chanceRoll(s, t, {
+      passive: 'poudreEcailles', targetId: h.id,
+      ok: { text: 'Aveuglé !', detail: `${h.nom} reçoit la poudre` }, ko: { text: 'Raté', detail: 'il fallait 4+' },
+    }, rng);
+    if (success) {
+      log(s, `Poudre d'écailles de ${t.nom} (${d}) : ${h.nom} est aveuglé.`, 'condition', { heroId: t.id, targetId: h.id, die: d });
+      addCondition(s, h, 'Aveuglement', undefined, rng);
+    } else log(s, `Poudre d'écailles de ${t.nom} (${d}) : ${h.nom} y échappe.`, 'info', { heroId: t.id, targetId: h.id, die: d });
   }
   // Regain victorieux : +1 PV sur un critique.
   if (r.crits > 0 && triggerPassive(h, 'regainVictorieux')) {

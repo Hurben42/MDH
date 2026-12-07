@@ -94,4 +94,14 @@ export const FACTIONS_LORE = {
       { hero: 'Slam', index: 0, text: 'Un critique immobilise en 3×3' },
     ],
   },
+  hexapoda: {
+    tagline: 'Insectes samouraïs de la Ruche d\'ambre : ils frappent en essaim et ne lâchent jamais leur proie.',
+    strengths: ['Essaim : +1D ATT à deux sur le même ennemi', 'Akito, un mur de 10 d\'armure qui protège un allié', 'Shinzu colle aux basques, Jindo achève les blessés'],
+    weaknesses: ['Presque aucune attaque à distance', 'Sono, le seul mage, n\'a que 10 PV', 'Akito très lent (2 MOUV)'],
+    skills: [
+      { hero: 'Akito', index: 1, text: 'Prend pour lui l\'attaque visant un allié' },
+      { hero: 'Shinzu', index: 0, text: 'Suit l\'ennemi qui s\'éloigne d\'elle' },
+      { hero: 'Jindo', index: 3, text: 'KO d\'un ennemi à 4 PV ou moins' },
+    ],
+  },
 };

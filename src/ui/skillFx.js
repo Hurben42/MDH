@@ -267,6 +267,7 @@ export const FACTION_AURA_SFX = {
   'dévian': 'aura-carillon',
   kawap: 'aura-flute',
   'nécro': 'necromancie',
+  hexapoda: 'aura-foret',
 };
 /** Héros dont l'aura a son propre son, à la place de celui de sa faction. */
 export const HERO_AURA_SFX = {
