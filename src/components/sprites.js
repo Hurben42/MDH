@@ -250,8 +250,10 @@ const EMBLEM_FILES = import.meta.glob('../assets/factions/emblems/*.{png,webp}',
 const EMBLEM_URLS = Object.fromEntries(
   Object.entries(EMBLEM_FILES).map(([path, url]) => [path.replace('../assets/factions/emblems/', '').replace(/\.\w+$/, ''), url]),
 );
-// Bannières (capture de bannière) : src/assets/banners/<faction>-bleu.png et <faction>-rouge.png.
-const BANNER_FILES = import.meta.glob('../assets/banners/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
+// Bannières (capture de bannière). Le cadre suit l'arène, l'emblème la faction de l'équipe, la couleur le joueur :
+// src/assets/banners/<arène>/<faction>-bleu.png et -rouge.png (et -portee), sinon la bannière générique de la faction
+// src/assets/banners/<faction>-bleu.png, sinon le jeu la dessine.
+const BANNER_FILES = import.meta.glob('../assets/banners/**/*.{png,webp}', { eager: true, query: '?url', import: 'default' });
 const BANNER_URLS = Object.fromEntries(
   Object.entries(BANNER_FILES).map(([path, url]) => [path.replace('../assets/banners/', '').replace(/\.\w+$/, ''), url]),
 );
@@ -268,10 +270,14 @@ function looseImage(url, onReady) {
   }
   return img.complete && img.naturalWidth ? img : null;
 }
-/** Image de la bannière d'une faction aux couleurs de l'équipe (A : bleu, B : rouge), ou null : le jeu la dessine. */
-export const bannerImage = (faction, team, onReady) => looseImage(BANNER_URLS[`${slug(faction ?? '')}-${team === 'A' ? 'bleu' : 'rouge'}`], onReady);
-/** Image de la même bannière portée dans le dos (<faction>-<couleur>-portee.png), ou null : le jeu la dessine. */
-export const carriedBannerImage = (faction, team, onReady) => looseImage(BANNER_URLS[`${slug(faction ?? '')}-${team === 'A' ? 'bleu' : 'rouge'}-portee`], onReady);
+const bannerUrl = (arena, faction, team, suffix = '') => {
+  const name = `${slug(faction ?? '')}-${team === 'A' ? 'bleu' : 'rouge'}${suffix}`;
+  return BANNER_URLS[`${arena}/${name}`] ?? BANNER_URLS[name];
+};
+/** Image de la bannière plantée d'une équipe (A : bleu, B : rouge) sur l'arène `arena`, ou null : le jeu la dessine. */
+export const bannerImage = (faction, team, onReady, arena) => looseImage(bannerUrl(arena, faction, team), onReady);
+/** Image de la même bannière portée dans le dos (-portee), ou null. */
+export const carriedBannerImage = (faction, team, onReady, arena) => looseImage(bannerUrl(arena, faction, team, '-portee'), onReady);
 /** Image de l'emblème d'une faction, pour le dessiner sur le plateau (bannière dessinée à la main), ou null. */
 export const emblemImage = (faction, onReady) => looseImage(EMBLEM_URLS[slug(faction ?? '')], onReady);
 

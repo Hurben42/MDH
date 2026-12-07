@@ -1006,7 +1006,7 @@ export default function IsoBoard({
         const carried = banners.find((b) => b.state === 'carried' && b.carrier === o.h.id);
         if (carried) {
           const back = dir === 'sw' || dir === 'nw' ? 1 : -1;
-          const art = { img: carriedBannerImage(carried.faction, carried.team, onSpriteReady) ?? bannerImage(carried.faction, carried.team, onSpriteReady), emblem: emblemImage(carried.faction, onSpriteReady) };
+          const art = { img: carriedBannerImage(carried.faction, carried.team, onSpriteReady, map.id) ?? bannerImage(carried.faction, carried.team, onSpriteReady, map.id), emblem: emblemImage(carried.faction, onSpriteReady) };
           drawBanner(ctx, px + o.pose.sx * tw + back * tw * 0.2 * size.scale, feet - tw * SPRITE_HEIGHT * size.scale * 0.5, tw, carried.team, art, { scale: 0.72 * Math.max(0.8, size.scale), tilt: back * 0.14 });
         }
         drawHero(ctx, o.h, px + o.pose.sx * tw, feet, tw, {
@@ -1031,7 +1031,7 @@ export default function IsoBoard({
     for (const b of banners) {
       if (b.state === 'carried') continue;
       const { px, py } = toScreen(b.x, b.y);
-      const art = { img: bannerImage(b.faction, b.team, onSpriteReady), emblem: emblemImage(b.faction, onSpriteReady) };
+      const art = { img: bannerImage(b.faction, b.team, onSpriteReady, map.id), emblem: emblemImage(b.faction, onSpriteReady) };
       if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
       else drawBanner(ctx, px + (b.state === 'captured' ? tw * 0.3 : 0), py + th / 2 - (b.state === 'captured' ? th * 0.1 : 0), tw, b.team, art);
     }
