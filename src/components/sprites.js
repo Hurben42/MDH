@@ -557,3 +557,12 @@ export function heroSprite(hero, dir, onReady) {
   const s = load(url, onReady);
   return s && { ...s, flip };
 }
+
+/** Planche de la case à orbes (docs/prompts-orbes.md) : 5 colonnes × 2 lignes (vide, puis orbe présente), ou null. */
+const ORB_CELL_URL = Object.values(import.meta.glob('../assets/tiles/commun/anim-orbe.png', { eager: true, import: 'default' }))[0];
+let orbCellImg = null;
+export function orbCellSheet(onReady) {
+  if (!ORB_CELL_URL) return null;
+  if (!orbCellImg) { orbCellImg = new Image(); orbCellImg.onload = () => onReady?.(); orbCellImg.src = ORB_CELL_URL; }
+  return orbCellImg.complete && orbCellImg.naturalWidth ? orbCellImg : null;
+}
