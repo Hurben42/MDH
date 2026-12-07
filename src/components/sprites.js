@@ -571,3 +571,19 @@ export function orbCellSheet(arena, onReady) {
   if (!img) { img = new Image(); img.onload = () => onReady?.(); img.src = url; ORB_CELL_IMAGES.set(url, img); }
   return img.complete && img.naturalWidth ? img : null;
 }
+
+/**
+ * Portail debout d'une arène (docs/prompts-portails.md) : `tiles/<arène>/portail.png`, 5 images × 2 lignes (paire
+ * turquoise A-B, puis paire rose C-D), et ses mesures dans tiles/portails.json ({ frames, w, h, ax, ay, hole }) :
+ * (ax, ay) est le centre du dessus du socle, `hole` le cadre de l'ouverture. Ou null.
+ */
+const PORTAL_URLS = import.meta.glob('../assets/tiles/*/portail.png', { eager: true, import: 'default' });
+const PORTAL_META = Object.values(import.meta.glob('../assets/tiles/portails.json', { eager: true, import: 'default' }))[0] ?? {};
+const PORTAL_IMAGES = new Map();
+export function portalSprite(arena, onReady) {
+  const url = PORTAL_URLS[`../assets/tiles/${arena}/portail.png`], meta = PORTAL_META[arena];
+  if (!url || !meta) return null;
+  let img = PORTAL_IMAGES.get(url);
+  if (!img) { img = new Image(); img.onload = () => onReady?.(); img.src = url; PORTAL_IMAGES.set(url, img); }
+  return img.complete && img.naturalWidth ? { img, ...meta } : null;
+}

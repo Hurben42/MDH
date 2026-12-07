@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE } from '../ui/constants';
 import {
-  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, carriedBannerImage, orbCellSheet, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
+  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -351,6 +351,21 @@ function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) 
 
 /** Couleur des portails (« r, g, b ») : une par paire, A et B en turquoise, C et D en rose. */
 const PORTAL_COLORS = { A: '45, 212, 191', B: '45, 212, 191', C: '244, 114, 182', D: '244, 114, 182' };
+
+/** Largeur d'une porte de portail, en largeurs de case, et durée d'une image de son tourbillon. */
+const PORTAL_WIDTH = 0.92, PORTAL_FRAME_MS = 130;
+
+/** Lueur au sol sous une porte de portail, de la couleur de sa paire ; plus vive si le portail (ou son jumeau) est survolé. */
+function drawPortalGlow(ctx, cx, cy, tw, now, rgb, lit, seed) {
+  const pulse = now ? 0.5 + 0.5 * Math.sin(now / 500 + seed * 6.28) : 0.5;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(1, 0.5);
+  const r = tw * (lit ? 0.75 : 0.6), g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+  g.addColorStop(0, `rgba(${rgb}, ${(lit ? 0.6 : 0.32) + 0.12 * pulse})`); g.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 
 /**
  * Portail : un disque sombre à plat sur la case, deux arcs qui tournent en sens inverse et quelques étincelles qui
@@ -729,10 +744,13 @@ export default function IsoBoard({
 
     // Portails : un tourbillon à plat sur la case, de la couleur de sa paire. Survolé, un portail s'avive, et son
     // jumeau avec lui : on voit où l'on ressort.
+    // Avec l'image de l'arène, le portail est une porte debout, dessinée plus loin avec les décors (profondeur).
+    const portalArt = portalSprite(map.id, onSpriteReady);
+    const portalLit = (p) => !!hover && (map.portals ?? []).some((q) => q.x === hover.x && q.y === hover.y && (q.id === p.id || q.to === p.id));
     for (const p of map.portals ?? []) {
       const { px, py } = toScreen(p.x, p.y);
-      const lit = hover && (map.portals ?? []).some((q) => q.x === hover.x && q.y === hover.y && (q.id === p.id || q.to === p.id));
-      drawPortal(ctx, px, py + th / 2, tw, calm ? 0 : now, PORTAL_COLORS[p.id] ?? PORTAL_COLORS.A, lit, hash(p.x, p.y, 13));
+      if (portalArt) { drawPortalGlow(ctx, px, py + th / 2, tw, calm ? 0 : now, PORTAL_COLORS[p.id] ?? PORTAL_COLORS.A, portalLit(p), hash(p.x, p.y, 13)); continue; }
+      drawPortal(ctx, px, py + th / 2, tw, calm ? 0 : now, PORTAL_COLORS[p.id] ?? PORTAL_COLORS.A, portalLit(p), hash(p.x, p.y, 13));
     }
 
     // Cases à orbes : un cercle au sol sur chaque case, et les orbes posées dessus pour ce tour de jeu. Une orbe
@@ -940,9 +958,10 @@ export default function IsoBoard({
     if (spritDraw.length || flashes.some((f) => f.sprit && now < f.until)) busy = true;
     const objects = [
       ...terrain.obstacles.map((o) => ({ ...o, layer: 'obstacle' })),
+      ...(portalArt ? (map.portals ?? []).map((p) => ({ ...p, layer: 'portal' })) : []),
       ...heroDraw,
       ...spritDraw,
-    ].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y) || (a.layer === 'obstacle' ? -1 : 1));
+    ].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y) || (a.layer === 'obstacle' || a.layer === 'portal' ? -1 : 1));
     const ambient = !calm && (theme.ambient || theme.mist || theme.animated?.length);
 
     // Cases à garder visibles : case survolée, zone de l'action, chemin de déplacement.
@@ -964,6 +983,19 @@ export default function IsoBoard({
 
     for (const o of objects) {
       const { px, py } = toScreen(o.x, o.y);
+      if (o.layer === 'portal') {
+        // Porte debout : son socle couvre la case, le tourbillon tourne dans l'ouverture. Un héros sur la case passe
+        // devant ; devant une case à garder visible, elle s'efface comme un décor.
+        const a = portalArt, k = (tw * PORTAL_WIDTH) / a.w, row = ['C', 'D'].includes(o.id) ? 1 : 0;
+        const frame = calm ? 0 : Math.floor(now / PORTAL_FRAME_MS + hash(o.x, o.y, 13) * 5) % a.frames;
+        const left = px - a.ax * k, top = py + th / 2 - a.ay * k;
+        ctx.save();
+        if (xray || coversFocus(depth(o.x, o.y), left, left + a.w * k, top, top + a.h * k, o)) ctx.globalAlpha = GHOST.alpha;
+        ctx.drawImage(a.img, frame * a.w, row * a.h, a.w, a.h, left, top, a.w * k, a.h * k);
+        ctx.restore();
+        if (!calm) busy = true;
+        continue;
+      }
       if (o.layer === 'sprit') {
         // Il surgit (petit rebond), flotte, puis enfle et blanchit juste avant d'exploser.
         const age = now - o.born, left = o.until - now;
