@@ -597,6 +597,7 @@ export default function IsoBoard({
     // (les colonnes glissent, les verticales restent droites) pour que ses pointes tombent sur les coins.
     // Plateau peint : une seule image, posée par transformation affine (ses trois coins du haut sur ceux du plateau).
     const plateau = plan && plateauSprite(map.id, onSpriteReady, view);
+    let frontRim = null;
     const socle = !plan && socleSprite(map.id, onSpriteReady);
     if (plateau) {
       const T = project(0, 0), Rc = project(W, 0), Lc = project(0, H);
@@ -607,6 +608,20 @@ export default function IsoBoard({
       // M · (a, b) = (e, f) : M = [e f] · [a b]⁻¹
       const m11 = (ex * by - fx * ay) / det, m21 = (fx * ax - ex * bx) / det;
       const m12 = (ey * by - fy * ay) / det, m22 = (fy * ax - ey * bx) / det;
+      // Bordure de devant : la partie de l'image sous les deux bords avant de la grille, redessinée par-dessus un
+      // grand décor posé sur une case du bord (porte de portail) pour qu'il passe derrière le muret.
+      const Bc = project(W, H), far = Bc.py + tw * 40;
+      frontRim = () => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(Lc.px - tw * 40, Lc.py); ctx.lineTo(Lc.px, Lc.py); ctx.lineTo(Bc.px, Bc.py); ctx.lineTo(Rc.px, Rc.py);
+        ctx.lineTo(Rc.px + tw * 40, Rc.py); ctx.lineTo(Rc.px + tw * 40, far); ctx.lineTo(Lc.px - tw * 40, far); ctx.closePath();
+        ctx.clip();
+        ctx.transform(m11, m12, m21, m22, T.px - m11 * plateau.top[0] - m21 * plateau.top[1], T.py - m12 * plateau.top[0] - m22 * plateau.top[1]);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(plateau.img, 0, 0, plateau.w, plateau.h);
+        ctx.restore();
+      };
       ctx.save();
       ctx.transform(m11, m12, m21, m22, T.px - m11 * plateau.top[0] - m21 * plateau.top[1], T.py - m12 * plateau.top[0] - m22 * plateau.top[1]);
       ctx.imageSmoothingQuality = 'high';
@@ -993,6 +1008,8 @@ export default function IsoBoard({
         if (xray || coversFocus(depth(o.x, o.y), left, left + a.w * k, top, top + a.h * k, o)) ctx.globalAlpha = GHOST.alpha;
         ctx.drawImage(a.img, frame * a.w, row * a.h, a.w, a.h, left, top, a.w * k, a.h * k);
         ctx.restore();
+        // Sur un bord avant, son socle déborde sur le muret : le muret repasse devant.
+        if (frontRim && (vx(o.x) === W - 1 || vy(o.y) === H - 1)) frontRim();
         if (!calm) busy = true;
         continue;
       }
