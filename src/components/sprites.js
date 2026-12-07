@@ -558,11 +558,16 @@ export function heroSprite(hero, dir, onReady) {
   return s && { ...s, flip };
 }
 
-/** Planche de la case à orbes (docs/prompts-orbes.md) : 5 colonnes × 2 lignes (vide, puis orbe présente), ou null. */
-const ORB_CELL_URL = Object.values(import.meta.glob('../assets/tiles/commun/anim-orbe.png', { eager: true, import: 'default' }))[0];
-let orbCellImg = null;
-export function orbCellSheet(onReady) {
-  if (!ORB_CELL_URL) return null;
-  if (!orbCellImg) { orbCellImg = new Image(); orbCellImg.onload = () => onReady?.(); orbCellImg.src = ORB_CELL_URL; }
-  return orbCellImg.complete && orbCellImg.naturalWidth ? orbCellImg : null;
+/**
+ * Socle d'orbe d'une arène (docs/prompts-orbes.md) : `tiles/<arène>/orbe.png`, 2 vignettes carrées côte à côte
+ * (vide, puis chargée), alvéole au centre de chaque vignette. Ou null.
+ */
+const ORB_CELL_URLS = import.meta.glob('../assets/tiles/*/orbe.png', { eager: true, import: 'default' });
+const ORB_CELL_IMAGES = new Map();
+export function orbCellSheet(arena, onReady) {
+  const url = ORB_CELL_URLS[`../assets/tiles/${arena}/orbe.png`];
+  if (!url) return null;
+  let img = ORB_CELL_IMAGES.get(url);
+  if (!img) { img = new Image(); img.onload = () => onReady?.(); img.src = url; ORB_CELL_IMAGES.set(url, img); }
+  return img.complete && img.naturalWidth ? img : null;
 }

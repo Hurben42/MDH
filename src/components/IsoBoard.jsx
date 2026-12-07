@@ -203,31 +203,32 @@ const NO_ORBS = { cells: [], orbs: [], tdj: 0, pickable: [] };
 /** Durée du jaillissement d'une orbe qui apparaît sur sa case (ms). */
 const ORB_POP_MS = 750;
 
-/** Planche de la case à orbes : centre du sceau dans une vignette (part de sa taille) et largeur du sceau. */
-const ORB_SEAL = { ax: 0.535, ay: 0.479, w: 0.83, size: 0.66, idleMs: 420, liveMs: 150 };
+/** Socle d'orbe : largeur du socle sur la case (en largeurs de case) et part de la vignette qu'il occupe. */
+const ORB_SEAL = { size: 0.7, w: 200 / 256 };
 
 /**
- * Case à orbes : un sceau de runes à plat sur la case. Vide, il sommeille (une rune s'allume tour à tour, lueur
- * faible) ; avec une orbe (`charged`), il rayonne (onde, étincelles, lueur vive). `sheet` : la planche (5 × 2) ;
- * sans elle, un double cercle violet pâle. (cx, cy) : centre de la case.
+ * Case à orbes : le socle de l'arène, à plat sur la case. Vide, il sommeille (lueur à peine visible) ; avec une orbe
+ * (`charged`), son image allumée respire par-dessus et un halo violet rayonne. `sheet` : ses 2 vignettes (vide,
+ * chargée) ; sans elle, un double cercle violet pâle. (cx, cy) : centre de la case.
  */
 function drawOrbCell(ctx, cx, cy, tw, now, seed, sheet, charged) {
   const pulse = now ? 0.5 + 0.5 * Math.sin(now / (charged ? 380 : 900) + seed * 6.28) : 0.5;
   ctx.save();
   if (sheet) {
+    const f = sheet.naturalHeight, w = (tw * ORB_SEAL.size) / ORB_SEAL.w;
+    ctx.drawImage(sheet, 0, 0, f, f, cx - w / 2, cy - w / 2, w, w);
+    if (charged) {
+      ctx.globalAlpha = 0.7 + 0.3 * pulse;
+      ctx.drawImage(sheet, f, 0, f, f, cx - w / 2, cy - w / 2, w, w);
+      ctx.globalAlpha = 1;
+    }
     // Lueur ajoutée par le jeu (l'image n'a que des formes nettes) : vive sous une orbe, à peine visible sinon.
-    const glow = charged ? 0.42 + 0.2 * pulse : 0.08 + 0.06 * pulse, gr = tw * (charged ? 0.52 : 0.4);
-    ctx.save();
+    const glow = charged ? 0.3 + 0.25 * pulse : 0.05 + 0.06 * pulse, gr = tw * (charged ? 0.5 : 0.3);
     ctx.translate(cx, cy); ctx.scale(1, 0.5);
-    const g = ctx.createRadialGradient(0, 0, gr * 0.2, 0, 0, gr);
+    const g = ctx.createRadialGradient(0, 0, gr * 0.15, 0, 0, gr);
     g.addColorStop(0, `rgba(190, 150, 255, ${glow})`); g.addColorStop(1, 'rgba(190, 150, 255, 0)');
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, gr, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    const fw = sheet.naturalWidth / 5, fh = sheet.naturalHeight / 2;
-    const frame = now ? Math.floor(now / (charged ? ORB_SEAL.liveMs : ORB_SEAL.idleMs) + seed * 5) % 5 : 0;
-    const w = (tw * ORB_SEAL.size) / ORB_SEAL.w, h = w * (fh / fw);
-    ctx.drawImage(sheet, frame * fw, charged ? fh : 0, fw, fh, cx - w * ORB_SEAL.ax, cy - h * ORB_SEAL.ay, w, h);
     ctx.restore();
     return;
   }
@@ -747,7 +748,7 @@ export default function IsoBoard({
       for (const c of orbField.cells) {
         const { px, py } = toScreen(c.x, c.y);
         const charged = orbField.orbs.some((o) => o.x === c.x && o.y === c.y);
-        drawOrbCell(ctx, px, py + th / 2, tw, calm ? 0 : now, hash(c.x, c.y, 5), orbCellSheet(onSpriteReady), charged);
+        drawOrbCell(ctx, px, py + th / 2, tw, calm ? 0 : now, hash(c.x, c.y, 5), orbCellSheet(map.id, onSpriteReady), charged);
       }
       const pending = floaters.filter((f) => f.pickup && now < f.start).map((f) => ({ x: f.x, y: f.y, n: f.amount ?? 1 }));
       for (const o of [...orbField.orbs, ...pending]) {
