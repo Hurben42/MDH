@@ -224,7 +224,7 @@ function drawGroundOrbs(ctx, cx, cy, tw, n, icon, now, age, seed) {
   const t = Math.min(1, age / ORB_POP_MS);
   // Grossissement avec dépassement (0 → 1,25 → 1).
   const grow = t >= 1 ? 1 : 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
-  const size = tw * 0.5 * Math.max(0, grow);
+  const size = tw * 0.25 * Math.max(0, grow);
   ctx.save();
   if (t < 1) {
     // Anneau qui s'élargit au sol et étincelles qui partent en couronne.
@@ -242,7 +242,7 @@ function drawGroundOrbs(ctx, cx, cy, tw, n, icon, now, age, seed) {
   }
   for (let i = 0; i < n; i++) {
     const bob = now ? Math.sin(now / 520 + seed * 6.28 + i * 1.7) * tw * 0.035 : 0;
-    const ox = (i - (n - 1) / 2) * size * 0.7, oy = cy - tw * 0.36 - bob - (i % 2) * size * 0.16;
+    const ox = (i - (n - 1) / 2) * size * 0.7, oy = cy - tw * 0.2 - bob - (i % 2) * size * 0.16;
     // Ombre au sol.
     ctx.fillStyle = 'rgba(20, 8, 40, 0.3)';
     ctx.beginPath(); ctx.ellipse(cx + ox, cy, size * 0.36, size * 0.16, 0, 0, Math.PI * 2); ctx.fill();
@@ -281,6 +281,9 @@ function drawBannerBase(ctx, cx, cy, tw, rgb) {
  * faction (`art.emblem`), qui flotte au-dessus de la case. `tilt` : inclinaison en radians (bannière tombée au sol,
  * ou penchée dans le dos de son porteur) ; `scale` : taille.
  */
+/** Part de la hauteur de l'image entre son bord bas et le centre du socle peint. */
+const BANNER_FOOT = 0.06;
+
 function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) {
   const H = tw * 1.25 * scale;
   ctx.save();
@@ -289,7 +292,8 @@ function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) 
   if (art?.img) {
     // L'image est étroite (étoffe, traverse et pied) : un peu plus haute que le dessin de secours.
     const h = H * 1.2, w = h * (art.img.naturalWidth / art.img.naturalHeight);
-    ctx.drawImage(art.img, -w / 2, -h, w, h);
+    // Le socle peint a de l'épaisseur : c'est son centre, pas son bord bas, qui se pose au milieu de la case.
+    ctx.drawImage(art.img, -w / 2, -h * (1 - BANNER_FOOT), w, h);
     ctx.restore();
     return;
   }
