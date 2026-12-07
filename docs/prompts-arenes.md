@@ -1391,59 +1391,59 @@ Bases, orbes et portails ne sont pas peints : le jeu les pose.
 Gabarit : `docs/gabarits/plateau-nain.png` (`node scripts/plateau-gabarit.mjs --hexagone nain`) · légende : **bleu** =
 statues, **vert** = gisements, **blanc** = colosse, **orange** = mithril animé, **brun-rouge** = hors quadrillage.
 
-Joindre **deux images, dans cet ordre** : 1) le gabarit ; 2) le plateau actuel des Mines (`src/assets/tiles/nain/plateau.png`),
-pour le look. Découpe : `python3 scripts/plateau-sheet.py --coins=xh,yh,xg,yg,xd,yd <image> nain` (coins du sol jouable
-à mesurer sur l'image).
+Joindre **le gabarit seul**. Avec l'ancien plateau carré en référence de style, le générateur reprenait sa forme carrée
+et sa disposition (1er essai : losange, 2 socles de statue au lieu de 4, veines mal placées) ; le style est donc décrit
+en mots. Découpe : `python3 scripts/plateau-sheet.py --hexagone --coins=xh,yh,xg,yg,xd,yd <image> nain`.
 
 ```text
-Two images are attached. The FIRST one is a template: use it as an exact layout guide. The SECOND one is a style
-reference only: keep exactly its materials, colors, lighting and level of detail (the warm brown and grey mine rock,
-the pale blue-white glowing mithril veins, the gold, the wooden beams and rails, the warm lantern light and the rocky
-mass underneath), but ignore its outline, its camera angle and where its details are placed.
-Repaint the template as a finished game board, keeping the template's geometry exactly: same image size, same position
-and outline of the board, same isometric angle (the template grid only shows where things go: do not paint it), same
-thickness edge and the same overall shape of the mass below. Keep the pure magenta (#FF00FF) background everywhere
-outside the board and the mass below, flat and untouched, with no shadow, glow, dust or sparks on it.
+One image is attached: a template. Use it as an exact layout guide and repaint it as a finished game board, keeping its
+geometry exactly: same image size, same position and outline of the board, same isometric angle, same thickness edge
+and the same overall shape of the mass below. Keep the pure magenta (#FF00FF) background everywhere outside the board
+and the mass below, flat and untouched, with no shadow, glow, dust or sparks on it.
+
+SHAPE, the most important rule: the board is a wide HEXAGON, exactly like the template, NOT a square and NOT a diamond.
+Its top edge and its bottom edge are long flat horizontal lines; its left and right ends are sharp points. The square
+playing grid sits inside the hexagon as a diamond, and the four triangular areas between the diamond and the hexagon's
+edge are non-walkable ground. Do not turn the board into a square island and do not put pillars at the diamond's
+corners.
 
 Subject: a floating island arena, the great hexagonal hall of a dwarven mithril mine, seen from above at the
-template's isometric angle.
-The flat top surface of the playing field is one continuous natural ground: NO tiles, NO flagstones, NO bricks, NO
-square pattern and NO grid lines at all (the game draws its own grid on top). It is worn, packed mine rock in warm
-brown and grey, with a few thin cracks where pale blue-white mithril glints, scattered gravel, rock dust and a few
-small gold flecks. The whole top must stay flat and clearly walkable, evenly lit, with no tall objects, nothing
-standing up, no characters on it.
+template's isometric angle. Materials: warm brown and grey mine rock, pale blue-white glowing mithril, polished gold,
+hammered steel, old wooden beams, warm golden lantern light.
+The flat top surface of the playing field (the diamond) is one continuous natural ground: NO tiles, NO flagstones, NO
+bricks, NO square pattern and NO grid lines at all (the game draws its own grid on top). It is worn, packed mine rock
+in warm brown and grey, with a few hairline cracks, scattered gravel, rock dust and a few small gold flecks. The whole
+top must stay flat and clearly walkable, evenly lit, with no tall objects, nothing standing up, no characters on it.
 
-Colored cells of the template are instructions, not colors to keep:
-- blue cells: plain rock with a low flat square plinth of cut stone edged with a thin band of gold (a dwarf statue
-  will be added on top later); there are four of them;
-- green cells: plain rock with a low flat bed of rubble and small mithril shards (a mithril deposit will be added
-  later); there are two of them;
-- the group of four white cells in the middle: one single low, flat octagonal dais of cut stone covering exactly
+Colored cells of the template are instructions, not colors to keep. Paint each detail on its exact cell, and paint
+exactly as many as there are colored cells, no more, no less:
+- the 4 blue cells: plain rock with a low flat square plinth of cut stone edged with a thin band of gold, filling the
+  cell (a dwarf statue will be added on top later);
+- the 2 green cells: plain rock with a low flat bed of rubble and small mithril shards (a mithril deposit will be
+  added later);
+- the 4 white cells in the middle, as one group: one single low, flat octagonal dais of cut stone covering exactly
   those four cells, inlaid with a ring of gold and angular dwarven runes, flush with the ground (a colossal statue
   will stand on it);
-- orange cells: a short, thin vein of pale blue-white mithril showing through a crack in the rock, flat, centered in
-  the cell; there are four of them;
+- the 4 orange cells: a short, thin vein of pale blue-white mithril showing through a crack in the rock, flat,
+  centered in the cell;
 - grey checker cells: plain ground (the checker only shows where the cells are; do not paint it);
-- the brown-red area all around the grid, up to the edge of the hexagon: this is NOT part of the playing field. Paint
-  it as a different, clearly non-walkable ground: a lower mine floor of rough dark rock crossed by mine-cart rails and
-  wooden sleepers, with heaps of ore and rubble, wide glowing mithril veins, a few crates, picks and barrels lying
-  flat; it stays low and flat. The packed rock of the playing field ends in a clean straight line exactly where the
-  grid ends, so the square playing field reads clearly inside the hexagon. The playing field is exactly as large as
-  the template's grid: its four corners are the four corners of the grid, it is never drawn smaller, and the
-  brown-red area is never wider than on the template. A colored cell on the edge or in a corner of the grid keeps its
-  detail on that exact cell, inside the playing field.
+- the brown-red area between the grid and the hexagon's edge: NOT part of the playing field. Paint it as a different,
+  clearly non-walkable ground, a step lower: rough dark rock crossed by mine-cart rails and wooden sleepers, heaps of
+  ore and rubble, wide glowing mithril veins, a few crates, picks and barrels lying flat. The playing field ends in a
+  clean straight line exactly where the grid ends; it is exactly as large as the grid, its four corners are the four
+  corners of the grid, and the brown-red area is never wider than on the template.
 No color of the template must remain visible.
 
-All along the outer rim of the hexagon, and only there (never on the grid cells), runs a low wall of massive cut
-stone blocks banded with hammered steel and gold, carved with angular dwarven runes, with a short squat stone pillar
-at each of the six corners of the hexagon carrying a small lantern with warm golden light; its outline can be slightly
-chipped, with a block missing here and there, as long as it stays on the template's hexagonal outline.
-Below it, the mass is a huge chunk of mine rock shaped as an inverted wedge that tapers to a point: layers of brown
-and grey rock run through with thick glowing veins of pale blue-white mithril and clusters of mithril crystals,
-wooden support beams and scaffolding bolted to the rock, a length of broken rail hanging over the edge, chains, one
-hanging mine cart and two lanterns with warm golden light, a few loose rocks and crystals floating around it.
+All along the outer rim of the hexagon, and only there, runs a low wall of massive cut stone blocks banded with
+hammered steel and gold, carved with angular dwarven runes, with a short squat stone pillar carrying a small golden
+lantern at each of the SIX corners of the hexagon (two at the pointed left and right ends, four at the ends of the
+flat top and bottom edges).
+Below it, the mass is a huge chunk of mine rock shaped as an inverted wedge that tapers to a point, following the
+template's grey shape: layers of brown and grey rock run through with glowing veins of pale blue-white mithril and
+clusters of mithril crystals, wooden support beams bolted to the rock, a length of broken rail hanging over the edge,
+chains, one hanging mine cart and two lanterns with warm golden light, a few loose rocks and crystals floating around.
 
-Style: high quality stylized 3D game art like a polished tactics game, low-poly sculpted look with crisp edges,
-warm lantern light from the upper left and a cool pale blue glow from the mithril, soft shadows, readable at small
-size, no text, no letters, no grid overlay, no frame, no characters.
+Style: high quality stylized 3D game art like a polished tactics game, low-poly sculpted look with crisp edges, warm
+lantern light from the upper left and a cool pale blue glow from the mithril, soft shadows, readable at small size,
+no text, no letters, no grid overlay, no frame, no characters.
 ```
