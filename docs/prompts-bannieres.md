@@ -1,44 +1,27 @@
 # Bannières (capture de bannière)
 
-Sur les arènes qui ont des bases, chaque équipe a une bannière. Trois choses la définissent :
-
-- le **cadre** (traverse, hampe, ornements) suit **l'arène** : ambre et paille sur la Ruche, glace sur le Lac givré… ;
-- l'**emblème** sur l'étoffe suit **la faction de l'équipe** ;
-- la **couleur** de l'étoffe suit le joueur : **bleue** pour le joueur 1, **rouge** pour le joueur 2.
+Sur les arènes qui ont des bases, chaque équipe a une bannière **au style de sa faction**, la même sur toutes les
+arènes : ambre pour les Hexapoda, os pour les Nécro, lave pour les Drakko, glace pour les Dévian, enclume pour les
+Nains, engrenages pour les Gnomes, branches pour les Elfes, bois flotté pour les Kawap, corail pour les Nalga,
+parchemins pour les Scribs. L'étoffe est **bleue** pour le joueur 1, **rouge** pour le joueur 2, avec l'emblème de la
+faction.
 
 Chaque bannière existe en deux versions : **plantée** (debout sur sa base, ou chez l'adversaire qui l'a capturée) et
 **portée** (plus petite, à sangles, posée par le jeu dans le dos du porteur : aucun héros n'est à redessiner).
 
-Fichiers, avec les slugs de l'arène et de la faction (`scribs`, `nalga`, `nain`, `kawap`, `gnome`, `elfe`, `drakko`,
-`devian`, `necro`, `hexapoda`) :
-
 | Visuel | Joueur 1 | Joueur 2 |
 |---|---|---|
-| Plantée | `src/assets/banners/<arène>/<faction>-bleu.png` | `src/assets/banners/<arène>/<faction>-rouge.png` |
-| Portée | `src/assets/banners/<arène>/<faction>-bleu-portee.png` | `src/assets/banners/<arène>/<faction>-rouge-portee.png` |
+| Plantée | `src/assets/banners/<faction>-bleu.png` | `src/assets/banners/<faction>-rouge.png` |
+| Portée | `src/assets/banners/<faction>-bleu-portee.png` | `src/assets/banners/<faction>-rouge-portee.png` |
 
-Le jeu cherche d'abord la bannière de l'arène, puis une bannière générique de la faction
-(`src/assets/banners/<faction>-bleu.png`), et sinon la dessine lui-même (étoffe à deux pointes de la couleur de
-l'équipe, sous une traverse dorée, avec l'emblème de la faction). Sans image « portée », il réduit la « plantée ».
+**Fait** : les 10 factions (40 images). Sans image, le jeu dessine la bannière lui-même.
 
-**Fait** : la Ruche d'ambre (`src/assets/banners/hexapoda/`), les 10 factions.
+Le jeu sait aussi prendre un jeu de bannières propre à une arène (`src/assets/banners/<arène>/<faction>-…`), qui
+passe alors devant celui de la faction. Aucune arène n'en a : partout, la bannière suit la faction.
 
-## Une planche par arène
+## Refaire la planche
 
-Les 10 factions sur une seule image : 40 bannières. Joindre la planche des emblèmes (les 10, avec leur nom) et
-l'image de l'arène pour l'ambiance. Ne pas demander plusieurs arènes sur la même image : les bannières deviennent
-trop petites et le générateur en oublie.
-
-```bash
-python3 scripts/slice-sheet.py <planche> src/assets/banners/<arène> \
-  hexapoda-bleu hexapoda-rouge necro-bleu necro-rouge drakko-bleu drakko-rouge devian-bleu devian-rouge nain-bleu nain-rouge \
-  gnome-bleu gnome-rouge elfe-bleu elfe-rouge kawap-bleu kawap-rouge nalga-bleu nalga-rouge scribs-bleu scribs-rouge \
-  hexapoda-bleu-portee hexapoda-rouge-portee necro-bleu-portee necro-rouge-portee drakko-bleu-portee drakko-rouge-portee devian-bleu-portee devian-rouge-portee nain-bleu-portee nain-rouge-portee \
-  gnome-bleu-portee gnome-rouge-portee elfe-bleu-portee elfe-rouge-portee kawap-bleu-portee kawap-rouge-portee nalga-bleu-portee nalga-rouge-portee scribs-bleu-portee scribs-rouge-portee
-```
-
-La découpe compte 40 éléments séparés : si une bleue et sa rouge se touchent, elles sortent en une seule image. Le
-prompt demande donc un écart net entre toutes les bannières, y compris à l'intérieur d'une paire.
+Une seule image : les 10 factions, 40 bannières. Joindre la planche des emblèmes (les 10, avec leur nom).
 
 ```text
 Game asset sheet for a fantasy tactics video game: exactly 40 war banners arranged in a strict grid of 10 columns and
@@ -62,26 +45,15 @@ A blue banner and its red twin are identical except for the cloth color.
 PLANTED: the crossbar sits on a slender pole that ends in a small round carved stone foot.
 CARRIED: the same cloth and crossbar on a short back mount with two leather straps; no pole below, no stone foot.
 
-Arena style, for the crossbar, the pole, the finials and the foot of ALL 40 banners (the cloth and the emblems do not
-change): <LIGNE DE L'ARÈNE>
+Faction style: the crossbar, the pole, the finials and the foot of each pair are dressed in the materials of ITS
+faction (the cloth, the trim and the layout stay the same for all): Hexapoda: lacquered dark wood, straw rope, amber
+beads. Necro: pale bones, a small skull on top, dark slate foot. Drakko: charred black wood with glowing orange
+cracks, two curved horns on top, basalt foot. Devian: pale birch wrapped in grey fur, snow and icicles, ice foot.
+Nain: dark oak with iron bands, a small anvil on top, blue crystals in the foot. Gnome: riveted steel and brass,
+small gears at the ends. Elfe: a living branch with leaves and a twisting vine, mossy stone foot. Kawap: pale
+driftwood with feathers and bone charms. Nalga: wet wood crusted with shells, a coral branch on top. Scribs: dark
+reeds tied with red cord, small paper scrolls hanging.
 
 No characters, no ground, no text, no letters, no labels, no numbers, no signature, no watermark, no frame, no grid lines.
 Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
 ```
-
-## Arène par arène
-
-Ligne à mettre à la place de `<LIGNE DE L'ARÈNE>` :
-
-| Arène | Ligne |
-|---|---|
-| Ruche d'ambre (`hexapoda`) | `The pole is lacquered dark brown wood bound with pale straw rope, the finials are small amber beads.` |
-| Ossuaire des âmes (`necro`) | `The pole is made of pale bone segments bound with rusty iron rings, the cloth edges are a little tattered.` |
-| Terres de lave (`drakko`) | `The pole is charred black wood with a small dragon claw as the top finial.` |
-| Lac givré (`devian`) | `The pole is pale birch wood wrapped in grey fur, with small icicles hanging from the crossbar.` |
-| Mines de mithril (`nain`) | `The pole is thick dark oak with riveted iron bands and a small anvil-shaped finial.` |
-| Atelier à vapeur (`gnome`) | `The pole is riveted grey steel with small brass gears at the ends of the crossbar.` |
-| Clairière des anciens (`elfe`) | `The pole is a living branch with a few small leaves and a vine twisting around it.` |
-| Désert aride (`kawap`) | `The pole is pale driftwood with feathers and small bone charms hanging from the crossbar.` |
-| Marécage des profondeurs (`nalga`) | `The pole is dark wet wood crusted with small shells and a coral branch as the top finial.` |
-| Grande bibliothèque (`scribs`) | `The pole is a bundle of dark reeds tied with red cord, with small paper scrolls hanging from the crossbar.` |
