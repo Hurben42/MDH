@@ -560,7 +560,7 @@ export function heroSprite(hero, dir, onReady) {
 
 /**
  * Socle d'orbe d'une arène (docs/prompts-orbes.md) : `tiles/<arène>/orbe.png`, 2 vignettes carrées côte à côte
- * (vide, puis chargée), alvéole au centre de chaque vignette. Ou null.
+ * (vide, puis chargée), alvéole au centre de chaque vignette (socle entier centré). Ou null.
  */
 const ORB_CELL_URLS = import.meta.glob('../assets/tiles/*/orbe.png', { eager: true, import: 'default' });
 const ORB_CELL_IMAGES = new Map();

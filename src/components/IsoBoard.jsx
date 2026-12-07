@@ -204,7 +204,7 @@ const NO_ORBS = { cells: [], orbs: [], tdj: 0, pickable: [] };
 const ORB_POP_MS = 750;
 
 /** Socle d'orbe : largeur du socle sur la case (en largeurs de case) et part de la vignette qu'il occupe. */
-const ORB_SEAL = { size: 0.7, w: 200 / 256 };
+const ORB_SEAL = { size: 0.56, w: 200 / 256 };
 
 /**
  * Case à orbes : le socle de l'arène, à plat sur la case. Vide, il sommeille (lueur à peine visible) ; avec une orbe
