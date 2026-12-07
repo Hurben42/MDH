@@ -1393,7 +1393,7 @@ statues, **vert** = gisements, **blanc** = colosse, **orange** = mithril animé,
 
 Joindre **le gabarit seul**. Avec l'ancien plateau carré en référence de style, le générateur reprenait sa forme carrée
 et sa disposition (1er essai : losange, 2 socles de statue au lieu de 4, veines mal placées) ; le style est donc décrit
-en mots. Découpe : `python3 scripts/plateau-sheet.py --hexagone --coins=xh,yh,xg,yg,xd,yd <image> nain`.
+en mots. Découpe : `python3 scripts/plateau-sheet.py --coins=697,107,123,371,1275,365 <image> nain`.
 
 ```text
 One image is attached: a template. Use it as an exact layout guide and repaint it as a finished game board, keeping its
@@ -1447,3 +1447,7 @@ Style: high quality stylized 3D game art like a polished tactics game, low-poly 
 lantern light from the upper left and a cool pale blue glow from the mithril, soft shadows, readable at small size,
 no text, no letters, no grid overlay, no frame, no characters.
 ```
+
+Plateau retenu (1402 × 1122) : généré avec le prompt ci-dessus, puis retouché par le générateur pour **effacer** les
+socles de statue, les gravats et les veines peints sur le sol (mal placés d'une case environ) ; seul l'octogone du
+colosse est gardé. Le jeu dessine statues, gisements et veines animées à leurs cases. Découpé avec les coins ci-dessus.
