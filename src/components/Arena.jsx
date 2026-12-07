@@ -23,7 +23,7 @@ import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor }
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
-  movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, portalOptions,
+  movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED,
 } from '../engine/game';
@@ -806,6 +806,11 @@ export default function Arena({ teamA, teamB, onExit }) {
     // Ramassage : un clic sur des orbes à portée (la case du héros actif ou une case voisine) les ramasse.
     if (!mode && (!h || h.id === active?.id) && pickups.some((p) => sameCell(p, cell))) {
       dispatch({ type: 'PICKUP', x, y });
+      return;
+    }
+    // Bannière ou orbes à portée, mais l'équipe n'a plus de PE pour les ramasser : on le dit.
+    if (!mode && (!h || h.id === active?.id) && pickupNeedsPe(game, x, y)) {
+      setError('Plus assez de PE');
       return;
     }
     if (h) {

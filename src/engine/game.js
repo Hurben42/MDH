@@ -672,15 +672,19 @@ function syncBanners(s) {
   }
 }
 
+/** Le héros actif est à portée de ramasser en (x, y), mais son équipe n'a plus de quoi payer (PICKUP_COST). */
+export const pickupNeedsPe = (s, x, y) => s.pe[activeHero(s)?.team] < PICKUP_COST
+  && pickupOptions(s, { ignorePe: true }).some((p) => p.x === x && p.y === y);
+
 /**
  * Ce que le héros actif peut ramasser maintenant : [{ kind: 'orbs', x, y, n } | { kind: 'banner', x, y, team }].
  * Ramasser coûte PICKUP_COST et ne compte ni comme un déplacement ni comme une attaque ; il faut être à portée
- * (PICKUP_RANGE) et avoir de quoi payer. C'est permis même après une course.
+ * (PICKUP_RANGE) et avoir de quoi payer (`ignorePe` : sans regarder les PE). C'est permis même après une course.
  */
-export function pickupOptions(s) {
+export function pickupOptions(s, { ignorePe = false } = {}) {
   const h = activeHero(s);
   // Une course n'empêche pas de ramasser : on court jusqu'à l'orbe et on la prend (1 PE quand même).
-  if (!isActive(s, h) || stancePending(s, h) || h.escape || s.pe[h.team] < PICKUP_COST) return [];
+  if (!isActive(s, h) || stancePending(s, h) || h.escape || (!ignorePe && s.pe[h.team] < PICKUP_COST)) return [];
   const near = (c) => diagDistance(h, c) <= PICKUP_RANGE;
   // Les orbes se ramassent depuis l'un ou l'autre corps de Wyrn dédoublé (le vrai comme le faux).
   const nearBody = (c) => bodiesOf(s, h).some((b) => diagDistance(b, c) <= PICKUP_RANGE);

@@ -13,8 +13,10 @@ export const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 export const diagDistance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 export const inBounds = (map, x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height;
 /** Case où l'on ne peut pas se tenir : décor, ou portail (on le prend depuis une case voisine). */
+// Portails et bases de bannière : on ne s'y tient jamais (on les prend ou on ramasse depuis une case voisine).
 export const isObstacle = (map, x, y) => map.obstacles.some((o) => o.x === x && o.y === y)
-  || !!map.portals?.some((p) => p.x === x && p.y === y);
+  || !!map.portals?.some((p) => p.x === x && p.y === y)
+  || !!map.bases?.some((b) => b.x === x && b.y === y);
 
 /**
  * Cases atteignables depuis `start` en au plus `maxDist` pas.

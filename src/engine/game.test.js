@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
-  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_REWARD_ORBS,
+  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_REWARD_ORBS,
 } from './game.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
@@ -817,4 +817,25 @@ test('bannière : porteur hors de combat, elle tombe ; son camp la renvoie sur s
   s = applyAction(s, { type: 'PICKUP', x: 6, y: 5 });
   assert.deepEqual(s.banners.B, { team: 'B', x: 9, y: 6, state: 'base', carrier: null, heldBy: null });
   assert.deepEqual([getHero(s, 'B:Chef').banner ?? null, s.pe.B], [null, pe - PICKUP_COST]);
+});
+
+test('Ramassage sans PE : la case reste repérée pour dire « Plus assez de PE »', () => {
+  let s = battle();
+  s = applyAction(s, { type: 'ACTIVATE', heroId: s.heroes.find((h) => h.team === s.currentPlayer).id });
+  const h = s.heroes.find((x) => x.id === s.activeHeroId);
+  s.groundOrbs = [{ x: h.x + 1, y: h.y, n: 1 }];
+  assert.equal(pickupNeedsPe(s, h.x + 1, h.y), false);
+  s.pe[h.team] = 0;
+  assert.deepEqual(pickupOptions(s), []);
+  assert.equal(pickupNeedsPe(s, h.x + 1, h.y), true);
+  assert.equal(pickupNeedsPe(s, h.x + 3, h.y), false);
+});
+
+test('bannière : sa base est un élément bloquant, on ne s\'y arrête ni ne la traverse', () => {
+  let s = battle({ 'A:Cap': [8, 6] }, bannerMap);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  assert.ok(!moveOptions(s).has('9,6'), 'la base adverse est infranchissable');
+  assert.throws(() => applyAction(s, { type: 'MOVE', x: 9, y: 6 }), RuleError);
+  // On la prend toujours depuis une case voisine.
+  assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 9, y: 6, team: 'B' }]);
 });

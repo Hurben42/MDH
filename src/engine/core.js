@@ -91,9 +91,9 @@ export function effStat(h, stat) {
   return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC, v) : v;
 }
 
-/** Cases infranchissables : décor, portails (on ne s'y arrête pas) + héros vivants (sauf `exceptId`). */
+/** Cases infranchissables : décor, portails et bases de bannière (on ne s'y arrête pas) + héros vivants (sauf `exceptId`). */
 export function blockedCells(s, exceptId = null) {
-  const set = new Set([...s.map.obstacles, ...(s.map.portals ?? [])].map((o) => key(o.x, o.y)));
+  const set = new Set([...s.map.obstacles, ...(s.map.portals ?? []), ...(s.map.bases ?? [])].map((o) => key(o.x, o.y)));
   s.heroes.forEach((h) => { if (h.alive && h.placed && h.id !== exceptId) set.add(key(h.x, h.y)); });
   return set;
 }
