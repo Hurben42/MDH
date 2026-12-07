@@ -90,3 +90,32 @@ test('plateaux peints : animations sur le plateau et hors décors ; cases du gab
     }
   }
 });
+
+test('orbes sur toutes les arènes ; portails et bases de bannière seulement là où la carte les prévoit', () => {
+  for (const a of ARENAS) {
+    // Des cases à orbes partout, libres, et jamais deux fois la même.
+    assert.ok(a.orbCells.length >= 2, `${a.id} : pas assez de cases à orbes`);
+    assert.equal(new Set(a.orbCells.map(key)).size, a.orbCells.length, a.id);
+    const blocked = new Set(a.obstacles.map(key));
+    const free = (c) => c.x >= 0 && c.y >= 0 && c.x < a.width && c.y < a.height && !blocked.has(key(c));
+    for (const c of a.orbCells) assert.ok(free(c), `${a.id} : case à orbes bouchée ${key(c)}`);
+    // Portails : par paires, chacun en face de l'autre (reflet par le centre), sur des cases libres.
+    for (const p of a.portals ?? []) {
+      const twin = a.portals.find((q) => q.id === p.to);
+      assert.ok(twin && twin.to === p.id, `${a.id} : portail ${p.id} sans jumeau`);
+      assert.deepEqual([twin.x, twin.y], [a.width - 1 - p.x, a.height - 1 - p.y], `${a.id} : portails ${p.id} et ${p.to} pas en face`);
+      assert.ok(free(p), `${a.id} : portail ${p.id} sur un décor`);
+    }
+    // Bases : une par équipe, en face l'une de l'autre, sur des cases libres hors des zones de départ.
+    if (a.bases) {
+      assert.deepEqual(a.bases.map((b) => b.team).sort(), ['A', 'B'], a.id);
+      const [b1, b2] = a.bases;
+      assert.deepEqual([b2.x, b2.y], [a.width - 1 - b1.x, a.height - 1 - b1.y], `${a.id} : bases pas en face`);
+      const zones = new Set([...a.startZones.A, ...a.startZones.B].map(key));
+      for (const b of a.bases) assert.ok(free(b) && !zones.has(key(b)), `${a.id} : base mal placée ${key(b)}`);
+    }
+  }
+  // Aujourd'hui, seule la Ruche d'ambre a des portails et des bases.
+  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['hexapoda']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['hexapoda']);
+});
