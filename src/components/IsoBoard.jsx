@@ -1457,6 +1457,21 @@ function drawXpGain(ctx, f, now, { px, py }, tw, icon, style = MEDAL_XP) {
   return true;
 }
 
+/** Marque « porteur de bannière » : icône `ui/banniere` si elle existe, sinon un fanion à deux pointes cerclé d'or. */
+function drawBannerMark(ctx, x, y, s, team, img) {
+  if (img) { const h = (s * img.naturalHeight) / img.naturalWidth; ctx.drawImage(img, x - s / 2, y - h / 2, s, h); return; }
+  const w = s * 0.72, h = s * 1.15, top = y - h / 2;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, top); ctx.lineTo(x + w / 2, top); ctx.lineTo(x + w / 2, top + h);
+  ctx.lineTo(x, top + h * 0.74); ctx.lineTo(x - w / 2, top + h); ctx.closePath();
+  ctx.lineWidth = Math.max(2.5, s * 0.3); ctx.strokeStyle = 'rgba(20, 12, 6, 0.9)'; ctx.stroke();
+  ctx.fillStyle = `rgb(${TEAM_RGB[team]})`; ctx.fill();
+  ctx.lineWidth = Math.max(1, s * 0.1); ctx.strokeStyle = '#ffd54a'; ctx.stroke();
+  ctx.restore();
+}
+
 function drawHero(ctx, h, cx, cy, tw, {
   active, target, hovered, moving, now, sprite, poseSprite = null, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null,
   lift = 0, pose = null, activeFor = Infinity,
@@ -1578,6 +1593,8 @@ function drawHero(ctx, h, cx, cy, tw, {
   // Barres PV / armure.
   const bw = r * 2.3, bh = Math.max(4, r * 0.24), bx = cx - bw / 2, by = bodyTop - bh * 2.8;
   if (sprite && h.isCaptain) star(bx - r * 0.45, by + bh / 2);
+  // Porteur de bannière : petit fanion à la couleur de la bannière prise, à côté de la couronne (ou à sa place).
+  if (h.banner) drawBannerMark(ctx, bx - r * (sprite && h.isCaptain ? 0.95 : 0.45), by + bh / 2, r * 0.5, h.banner, icon('ui/banniere'));
   // Point d'éveil à dépenser : losange violet qui pulse au bout de la barre de vie.
   if (awakenOptions(h).length) {
     const ax = bx + bw + r * 0.5, ay = by + bh / 2, beat = 0.5 + 0.5 * Math.sin(now / 240);
