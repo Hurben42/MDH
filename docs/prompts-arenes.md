@@ -1512,3 +1512,11 @@ Plateau retenu (1254 × 1254) : le générateur a peint des bras un peu plus cou
 pour que le sol tombe exactement sur la croix 15 × 15 : `scripts/croix-coins.py` trouve les 12 coins du sol (bord du
 garde-corps doré), `scripts/croix-redresse.py <image> 0 <sortie>` déforme l'image (spline) pour les poser sur une croix
 exacte et écrit ses coins de grille ; puis `plateau-sheet.py --coins=626,25,22,327,1229,327 <sortie> scribs`.
+
+Recalage (2e passe) : le premier redressement laissait le bras gauche penché (bout du bras et bord arrière jusqu'à
+0,6 case hors du sol, cases et zone bleue sur le garde-corps). `scripts/croix-recale.py` repart de l'image en place :
+pour chacun des 12 bords, le sol VISIBLE (pied de la plinthe sur un bord arrière, bord intérieur de la main courante
+dorée sur un bord avant) a été mesuré sur une bande « dépliée » du bord, et l'image est déformée (spline) pour le
+poser exactement sur la croix 15 × 15 ; `plateau.json` ne change pas. Limite connue : le générateur a peint des dalles
+(≈ 1,25 case, irrégulières) malgré la consigne « NO tiles » ; leurs joints ne tombent pas sur les cases. Pour des
+dalles sur la grille, repeindre le sol (sans dalles) ou peindre directement un dallage 15 × 15 sur le gabarit.
