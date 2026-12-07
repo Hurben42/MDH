@@ -602,8 +602,12 @@ export default function Arena({ teamA, teamB, onExit }) {
   // Ce que le héros actif peut ramasser d'un clic (orbes sur sa case ou une case voisine).
   const pickups = useMemo(() => pickupOptions(game), [game]);
   // Bannières de l'arène (s'il y en a), avec la faction de leur équipe pour l'emblème.
-  const banners = useMemo(() => Object.values(game.banners ?? {})
-    .map((b) => ({ ...b, faction: teamHeroes(game, b.team)[0]?.faction })), [game]);
+  // Avant le tour 1 (placement), le moteur n'a pas encore planté les bannières : on les montre déjà sur leurs bases.
+  const banners = useMemo(() => {
+    const live = Object.values(game.banners ?? {});
+    const shown = live.length ? live : (game.map.bases ?? []).map((b) => ({ team: b.team, x: b.x, y: b.y, state: 'base' }));
+    return shown.map((b) => ({ ...b, faction: teamHeroes(game, b.team)[0]?.faction }));
+  }, [game]);
   const ranged = useMemo(() => rangedTargets(game), [game]);
   const skill = mode?.kind === 'skill' && active ? skillDef(active, mode.index, mode.variant) : null;
   const previewMode = !mode && active && previewSlot?.heroId === active.id ? modeFromSlot(previewSlot) : null;

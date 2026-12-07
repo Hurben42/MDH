@@ -1451,3 +1451,6 @@ no text, no letters, no grid overlay, no frame, no characters.
 Plateau retenu (1402 × 1122) : généré avec le prompt ci-dessus, puis retouché par le générateur pour **effacer** les
 socles de statue, les gravats et les veines peints sur le sol (mal placés d'une case environ) ; seul l'octogone du
 colosse est gardé. Le jeu dessine statues, gisements et veines animées à leurs cases. Découpé avec les coins ci-dessus.
+Le sol peint n'était pas un parallélogramme exact (bords du haut moins pentus que ceux du bas) : l'image a été
+redressée par une déformation en perspective qui ramène les 4 coins du sol sur un parallélogramme, puis découpée avec
+`--coins=700,88,123,370,1277,369`.

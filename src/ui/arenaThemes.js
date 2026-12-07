@@ -45,7 +45,7 @@ export const ARENA_THEMES = {
     floorMix: { core: 0.24, edge: 0.31, stray: 0.97 },
     floorTone: { sat: 0.5, light: 0.78 },
     obstacles: {
-      statue: { ...img('statue', 0.92, 2.2, 0.92), ...tall(['#d8b25a', '#8f8475', '#6e6558']) },
+      statue: { ...img('statue', 0.83, 1.98, 0.83), ...tall(['#d8b25a', '#8f8475', '#6e6558']) },
       // Le gisement brille : éclat dessiné par le jeu (la bande `anim-eclat` montre un cristal entier, posé au sol).
       gisement: { ...img('gisement', 0.98, 1.3, 0.9), ...mound(['#9fd8e8', '#6c7a86', '#4d5861']), anim: { name: 'anim-scintille', fallback: 'glint', every: 3, at: [0.04, -0.62] } },
       colosse: { ...img('colosse', 0.78, 1.92, 0.45), ...tall(['#e3bd62', '#8f8475', '#6e6558'], 4.2) },
