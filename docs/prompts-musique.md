@@ -20,6 +20,7 @@ Dans `src/assets/music/`, nommés d'après l'id de l'arène :
 | `nalga.mp3` | Marécage des profondeurs |
 | `scribs.mp3` | Grande bibliothèque |
 | `necro.mp3` | Ossuaire des âmes |
+| `hexapoda.mp3` | Ruche d'ambre |
 
 - **Variantes** : le générateur sort souvent deux versions. Pour garder les deux, nommer la seconde `necro-2.mp3`
   (puis `-3`…) : l'arène les enchaîne au lieu de boucler sur un seul morceau.

@@ -1930,7 +1930,7 @@ En gras : ce qui a été demandé. Le reste est proposé, à ajuster avant d'ent
 |---|---|---|---|---|
 | 1 | Force du double | **Passif** | – | **Tant que son double est en jeu, ses dés d'ATT au corps à corps sont doublés** (6 dés) |
 | 2 | Dédoublement | 2 PE | I | **Fait apparaître son double sur une case libre voisine, puis le joueur choisit lequel des deux est le vrai Wyrn. Un ennemi qui attaque le double ne fait aucun dégât : le double disparaît.** Un seul double à la fois |
-| 3 | Volte-face | 2 PE | II | Wyrn et son double échangent leurs places, en ignorant l'engagement |
+| 3 | Reflet sacrifié | 2 PE | II | Jusqu'à la fin du tour de jeu, la première attaque qui vise Wyrn frappe son double, qui disparaît ; Wyrn ne subit rien |
 | 4 | Spores trompeuses | 3 PE | II | Le double éclate : -2 PV et condition aveuglement à chaque ennemi à 1 case du double. Le double disparaît |
 | 5 | Essaim de papillons | 4 PE | III | Chaque ennemi au contact de Wyrn ou de son double subit une attaque au corps à corps de Wyrn |
 
@@ -1954,8 +1954,9 @@ Points à trancher à l'entrée en jeu :
   son contact, sinon il ne trompe personne. Il n'attaque pas et ne lance rien.
 - Le double disparaît à la **première attaque ou compétence ennemie** qui le touche, zones comprises ; il ne prend
   ni dégât ni état. Si le vrai Wyrn tombe, le double disparaît.
-- Wyrn agit toujours depuis sa vraie case : attaquer révèle donc où il est. « Volte-face » sert à rebrouiller les
-  pistes ensuite.
+- Tant que le double est en jeu, c'est comme si la case de Wyrn s'agrandissait : il attaque et lance ses
+  compétences depuis l'un ou l'autre corps, et les deux frappent ensemble à l'écran. « Reflet sacrifié » fait
+  prendre au double la première attaque ennemie du tour de jeu.
 - « Force du double » : 3 dés → 6 dés au corps à corps, pas sur les autres jets.
 - Le loup d'Elowen n'est **pas une pièce** sur le plateau : il fait partie de son image et de ses compétences.
 - « Œil du chasseur » sur un soigneur : chaque dé de soin à 5+ compte comme un critique (soin doublé sur ce dé).
@@ -2137,7 +2138,7 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 
 1) Wyrn – Force du double (passive: his melee strength is doubled while his double is in play): two identical clawed moth wings with glowing cyan-green eye patterns striking side by side in the same direction, one bright, one slightly paler behind it; charcoal slate background with a thin gold frame.
 2) Wyrn – Dédoublement (creates a copy of himself on a nearby square): two identical round hooded leaf silhouettes side by side, each with two glowing cyan-green eyes, joined by a thin splitting line of light, one solid and one slightly paler; deep teal background.
-3) Wyrn – Volte-face (swaps places with his double): the same two round hooded silhouettes, small, each on a square tile, with two bold curved arrows crossing between them in a circle; deep indigo background.
+3) Wyrn – Reflet sacrifié (his double takes a blow meant for him and vanishes): a small round hooded silhouette standing safe behind a second identical silhouette that shatters into green leaves and pale shards as a blade strikes it; deep indigo background.
 4) Wyrn – Spores trompeuses (the double bursts into blinding spores): a round hooded leaf silhouette breaking apart into a cloud of pale green spores and small mushrooms, a closed eye in the middle of the cloud; mustard ochre background.
 5) Wyrn – Essaim de papillons (he and his double strike every enemy around them): a whirling ring of seven cream and cyan-green butterflies with sharp blade-like wings, a small claw slash in the centre; deep crimson background.
 6) Elowen – Garde du loup (passive: her wolf bites enemies that come close): the head of a forest wolf seen from the side, jaws open and fangs bared, a mane of moss leaves on its neck, glowing cyan-green eye; charcoal slate background with a thin gold frame.

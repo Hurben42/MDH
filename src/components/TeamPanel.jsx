@@ -97,6 +97,16 @@ function HeroCard({ hero, active, hovered, side, onOpen }) {
  * Colonne d'équipe : un seul bloc par faction, centré verticalement — emblème de la faction en haut au milieu,
  * joueur, PE et orbes, puis les cartes des héros. `children` se range en bas de colonne (le journal, côté droit).
  */
+/** Précision de règle d'une compétence (note du moteur) : écrite sous la description, avec une étiquette « Règle ». */
+function SkillRule({ note }) {
+  if (!note) return null;
+  return (
+    <p className="sk-rule">
+      <span className="sk-rule-tag"><GameIcon name="ui/regle" size={12} fallback="⚙" /> Règle</span> {note}
+    </p>
+  );
+}
+
 export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, children }) {
   const heroes = teamHeroes(game, team);
   const emblem = factionEmblemUrl(heroes[0]?.faction);
@@ -295,9 +305,9 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                       <div className="pr-head">
                         <b>{c.nom}</b>
                         <em>{def?.manual ? 'Non automatisé' : 'Se déclenche seul'}</em>
-                        {def?.note && <span className="sk-info" title={def.note}><GameIcon name="ui/regle" size={15} fallback="⚙" /></span>}
                       </div>
                       <p><RichText text={c.description} /></p>
+                      <SkillRule note={def?.note} />
                     </div>
                   </li>
                 ))}
@@ -344,10 +354,10 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                           <div className="sr-head">
                             <b>{c.nom}</b>
                             <span className="sc-tag">{CATEGORY_STYLE[cat].label}</span>
-                            {def?.note && <span className="sk-info" title={def.note}><GameIcon name="ui/regle" size={15} fallback="⚙" /></span>}
                             <em>{def?.activePassive ? 'Gratuit · 1/tour' : c.pe}</em>
                           </div>
                           <p><RichText text={c.description} /></p>
+                          <SkillRule note={def?.note} />
                           {locked && (
                             <div className="sr-unlock">
                               {!preview && onAwaken && byXp && (

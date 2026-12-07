@@ -7,7 +7,7 @@ import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reac
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
   triggerPassive, damage, healHero, addCondition, addMod, push, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
-  breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble,
+  breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, bodiesOf, actFrom, mirrorAbsorbs,
 } from './core.js';
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
@@ -54,7 +54,8 @@ export function skillBlocker(s, h, index) {
   if (def.stance) return 'Se choisit au début de l\'activation.';
   if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
   if (def.double === 'spawn' && doubleOf(s, h)) return 'Son double est déjà en jeu.';
-  if ((def.double === 'swap' || def.double === 'burst') && !doubleOf(s, h)) return 'Aucun double en jeu.';
+  if ((def.double === 'guard' || def.double === 'burst') && !doubleOf(s, h)) return 'Aucun double en jeu.';
+  if (def.double === 'guard' && h.mirrorGuard) return 'Son double le protège déjà ce tour.';
   if (h.ran) return 'Après une course, plus de compétence ce tour.';
   // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
   if (h.banner && (def.leap || def.teleport || def.escape || def.double)) return 'Avec la bannière, on ne peut que marcher.';
@@ -64,7 +65,7 @@ export function skillBlocker(s, h, index) {
   const spentBy = skillExhaustedBy(h, index);
   if (spentBy) return `Épuisé : ${spentBy} a déjà servi pendant cette activation.`;
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
-  if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return 'Aucune cible à portée.';
+  if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return def.maxPv ? `Aucun ennemi à ${def.maxPv} PV ou moins à portée.` : 'Aucune cible à portée.';
   return null;
 }
 
@@ -74,13 +75,16 @@ const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && diagDistance(o,
 const visibleTo = (h, t) => t.team === h.team || !t.invisible;
 
 /** Cibles possibles : liste de héros (id) ou de cases selon `def.target`. */
-export function skillTargets(s, h, index, variant) {
+export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   const def = skillDef(h, index, variant);
   if (!def || def.target === 'self') return [];
-  const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
+  const r = resolveRange(h, def.range), rawDist = rangeDistance(def.range);
   const blockers = sightBlockers(s);
   const sight = heals(def) ? sightBlockers(s, { heroes: false }) : blockers;
-  const sees = (c) => !needsLos(def) || distance(h, c) === 0 || hasLineOfSight(h, c, sight);
+  // Double de Wyrn : la portée et la vue se mesurent depuis l'un ou l'autre corps (sauf `alone` ou un bond).
+  const bodies = alone || !fromEitherBody(def) ? [h] : bodiesOf(s, h);
+  const dist = (_, c) => Math.min(...bodies.map((b) => rawDist(b, c)));
+  const sees = (c) => !needsLos(def) || bodies.some((b) => (distance(b, c) === 0 || hasLineOfSight(b, c, sight)) && rawDist(b, c) <= r);
   if (def.target === 'cell' || def.target === 'freeCell') {
     const cells = [];
     for (let x = 0; x < s.map.width; x++) {
@@ -100,6 +104,7 @@ export function skillTargets(s, h, index, variant) {
     if (dist(h, t) > r && !(def.range === 'CAC' && inContact(h, t))) return false;
     if (def.leap === 'toTarget' && !freeAdjacent(s, t, h, h.id).length && distance(h, t) > 1) return false;
     if (def.bury && !pitNear(s, t)) return false;
+    if (def.maxPv && t.pv > def.maxPv) return false;
     if (def.needsCond && !t.conditions.some((c) => c.nom === def.needsCond)) return false;
     return sees(t);
   }).map((t) => t.id);
@@ -190,6 +195,8 @@ function afterGuard(s, h, t, effects, rng) {
 export function applyEffects(s, h, t, effects, rng) {
   // Le double de Wyrn ne subit rien : la première compétence ennemie qui le touche le dissipe.
   if (t.decoy) { if (t.team !== h.team && effects?.length) dispelDouble(s, t); return; }
+  // Reflet sacrifié : une compétence ennemie qui vise Wyrn frappe son double à sa place.
+  if (effects?.length && mirrorAbsorbs(s, h, t)) return;
   for (const e of effects ?? []) {
     if (!t.alive) return;
     if (e.dmg) {
@@ -197,8 +204,15 @@ export function applyEffects(s, h, t, effects, rng) {
       log(s, `${t.nom} perd ${n} PV${n > e.dmg ? ` (dont +${n - e.dmg} de passive)` : ''}.`, 'attack');
       damage(s, t, n, 0, h);
     }
+    // KO direct (Point final) : tous ses PV restants, armure ignorée.
+    if (e.ko) { log(s, `${h.nom} met ${t.nom} KO.`, 'attack'); emit(s, { type: 'text', heroId: t.id, text: 'KO !' }); damage(s, t, t.pv, 0, h); }
     if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
-    if (e.breakArmor && t.arm > 0) { log(s, `${t.nom} perd toute son armure (${t.arm}).`, 'attack'); damage(s, t, 0, t.arm, h); }
+    // Brise-armure : l'armure tombe jusqu'à la fin du tour de jeu (`brokenArm`, rendue par finishTdj).
+    if (e.breakArmor && t.arm > 0) {
+      log(s, `${t.nom} perd toute son armure (${t.arm}) jusqu'à la fin du tour de jeu.`, 'attack');
+      t.brokenArm = (t.brokenArm ?? 0) + t.arm;
+      damage(s, t, 0, t.arm, h);
+    }
     if (e.arm) { const before = t.arm; t.arm = Math.min(t.stats.ARM, t.arm + e.arm); if (t.arm > before) emit(s, { type: 'text', heroId: t.id, text: `+${t.arm - before} 🛡` }); }
     // `chance` : la condition ne prend que sur un jet de 1D6 réussi (Flaque gluante : poison sur 4+).
     const takes = !e.cond || !e.chance || chanceRoll(s, h, {
@@ -342,7 +356,25 @@ export function escapeTo(s, h, x, y, rng) {
  * Lance la compétence n°`index` du héros actif.
  * action : { index, variant?, targetId?, cell?, cell2? }
  */
-export function castSkill(s, { index, variant, targetId, cell, cell2, sprits }, rng) {
+/** Une compétence peut-elle partir du double de Wyrn ? Pas celles qui déplacent le lanceur ni celles du double. */
+const fromEitherBody = (def) => !def.leap && !def.teleport && !def.escape && !def.double && !def.sprits && !def.moveTarget;
+
+/**
+ * Lance une compétence. Double de Wyrn : si la cible n'est à portée que de son double, la compétence part de la
+ * case du double (portée, vue, poussées, zone).
+ */
+export function castSkill(s, args, rng) {
+  const h = activeHero(s);
+  if (!h) fail('Aucun héros activé.');
+  const bodies = bodiesOf(s, h);
+  const def = skillDef(h, args.index, args.variant);
+  if (bodies.length < 2 || !def || def.target === 'self' || !fromEitherBody(def)) return castSkillFrom(s, args, rng);
+  const near = skillTargets(s, h, args.index, args.variant, { alone: true });
+  const mine = args.targetId ? near.includes(args.targetId) : !args.cell || near.some((c) => c.x === args.cell.x && c.y === args.cell.y);
+  return actFrom(h, mine ? null : bodies[1], () => castSkillFrom(s, args, rng));
+}
+
+function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
   const def = skillDef(h, index, variant);
@@ -507,7 +539,7 @@ export function castSkill(s, { index, variant, targetId, cell, cell2, sprits }, 
 /**
  * Compétences de Wyrn autour de son double (`def.double`) :
  * 'spawn' le fait apparaître sur la case choisie (le joueur dit ensuite lequel est le vrai : action CHOOSE_REAL),
- * 'swap' échange leurs places, 'burst' le fait éclater sur les ennemis à 1 case de lui,
+ * 'guard' : jusqu'à la fin du tour de jeu, le double prend la première attaque ennemie (Reflet sacrifié), 'burst' le fait éclater sur les ennemis à 1 case de lui,
  * 'swarm' frappe au corps à corps chaque ennemi au contact de Wyrn ou du double.
  */
 function castDouble(s, h, def, at, index, rng) {
@@ -524,12 +556,13 @@ function castDouble(s, h, def, at, index, rng) {
     s.heroes.push(copy);
     h.double = true;
     h.doubleChoice = true;
-    emit(s, { type: 'area', cells: [{ x: h.x, y: h.y }, at], heroId: h.id, name: 'Volte-face' });
+    emit(s, { type: 'area', cells: [{ x: h.x, y: h.y }, at], heroId: h.id, name: 'Reflet sacrifié' });
     log(s, `${h.nom} se dédouble : lequel est le vrai ?`, 'skill');
-  } else if (def.double === 'swap') {
+  } else if (def.double === 'guard') {
+    h.mirrorGuard = true;
     emit(s, { type: 'area', cells: [{ x: h.x, y: h.y }, { x: d.x, y: d.y }], heroId: h.id, name });
-    swapDouble(s, h, d);
-    log(s, `${h.nom} et son double échangent leurs places.`, 'skill');
+    emit(s, { type: 'text', heroId: h.id, text: 'Reflet' });
+    log(s, `${h.nom} se cache derrière son reflet : la prochaine attaque frappera son double.`, 'skill');
   } else if (def.double === 'burst') {
     const hit = near(d);
     emit(s, { type: 'area', cells: around(d), heroId: h.id, name });

@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { SKILL_DEFS, skillKey } from '../src/engine/skillDefs.js';
 
 const heroes = JSON.parse(readFileSync(new URL('../src/data/HerosData.json', import.meta.url))).HerosData;
-const strip = (t) => t.replace(/\*\*/g, '');
+const strip = (t) => t.replace(/\*\*/g, '').replace(/\[\[vrai\]\]/g, '🟢').replace(/\[\[faux\]\]/g, '🔴');
 const range = (r) => (r === 'DIST' ? 'portée DIST' : r === 'CAC' ? 'allonge CàC' : r === 'MOUV' ? 'portée = MOUV' : r != null ? `${r} case(s)` : '');
 const target = { self: 'sur soi', enemy: 'un ennemi', ally: 'un allié', allyOrSelf: 'un allié ou soi', cell: 'une case', freeCell: 'une case libre' };
 const area = (a) => {

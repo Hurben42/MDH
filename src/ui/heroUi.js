@@ -27,7 +27,7 @@ export function skillCategory(def) {
   if (has((e) => e.cond === 'Brûlure')) return 'fire';
   if (['ally', 'allyOrSelf'].includes(def.target) || def.area?.affects === 'allies' || has((e) => e.heal || e.cleanse)) return 'support';
   if (has((e) => e.cond === 'Poison' || e.cond === 'Saignement')) return 'poison';
-  if (has((e) => e.dmg || e.strike)) return 'damage';
+  if (has((e) => e.dmg || e.strike || e.ko)) return 'damage';
   if (has((e) => e.cond || e.push || e.pull) || def.moveTarget) return 'control';
   if (def.leap || def.escape || self.some((e) => e.bonusMove || e.mod?.stat === 'MOUV')) return 'move';
   return 'buff';

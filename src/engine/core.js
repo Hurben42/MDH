@@ -220,6 +220,36 @@ export function healHero(s, h, amount, healer = h) {
 
 /** Le double de Wyrn en jeu, ou undefined. */
 export const doubleOf = (s, h) => s.heroes.find((d) => d.decoy && d.ownerId === h.id);
+/**
+ * Les corps d'un héros : lui seul, ou lui et son double (Wyrn). Tant que le double est en jeu, c'est comme si la case
+ * du héros s'agrandissait : il attaque et lance ses compétences depuis l'un ou l'autre corps.
+ */
+export const bodiesOf = (s, h) => { const d = h && doubleOf(s, h); return d && d.alive ? [h, d] : [h]; };
+/**
+ * Exécute `fn` comme si `h` se tenait sur la case de `origin` (son double), puis le remet à sa place. Toutes les
+ * mesures (allonge, vue, poussées, engagement) partent alors de ce corps-là.
+ */
+export function actFrom(h, origin, fn) {
+  if (!origin || (origin.x === h.x && origin.y === h.y)) return fn();
+  const { x, y } = h;
+  h.x = origin.x; h.y = origin.y;
+  try { return fn(); } finally { h.x = x; h.y = y; }
+}
+
+/**
+ * Reflet sacrifié (Wyrn) : si `t` est protégé et que son double est en jeu, l'attaque ou la compétence de `h`
+ * frappe le double, qui disparaît ; renvoie true (l'attaque s'arrête là). La protection ne sert qu'une fois.
+ */
+export function mirrorAbsorbs(s, h, t) {
+  if (!t?.mirrorGuard || !h || h.team === t.team) return false;
+  delete t.mirrorGuard;
+  const d = doubleOf(s, t);
+  if (!d) return false;
+  log(s, `${h.nom} vise ${t.nom}, mais frappe son reflet : le double se sacrifie.`, 'attack', { heroId: h.id, targetId: t.id });
+  emit(s, { type: 'text', heroId: t.id, text: 'Reflet sacrifié' });
+  dispelDouble(s, d, 'se sacrifie');
+  return true;
+}
 
 /** Le double disparaît : touché par un ennemi, éclaté par Wyrn, ou Wyrn hors de combat. Il ne subit jamais rien. */
 export function dispelDouble(s, d, why = 'se dissipe') {
@@ -229,7 +259,7 @@ export function dispelDouble(s, d, why = 'se dissipe') {
   s.heroes = s.heroes.filter((h) => h !== d);
   const owner = getHero(s, d.ownerId);
   if (owner) { owner.double = false; owner.doubleChoice = false; }
-  emit(s, { type: 'area', cells: [{ x: d.x, y: d.y }], heroId: d.ownerId, name: 'Volte-face' });
+  emit(s, { type: 'area', cells: [{ x: d.x, y: d.y }], heroId: d.ownerId, name: 'Reflet sacrifié' });
   if (owner?.alive) emit(s, { type: 'text', heroId: owner.id, text: 'Double dissipé' });
   log(s, `Le double de ${d.nom} ${why}.`, 'skill');
 }

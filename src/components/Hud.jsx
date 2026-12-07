@@ -24,10 +24,36 @@ const CONDITION_WORDS = [
 ];
 const conditionOf = (word) => CONDITION_WORDS.find(([re]) => re.test(word))?.[1];
 
+/**
+ * Pastille du vrai Wyrn (verte) ou de son double (rouge, silhouette avant en pointillés) : la même que sur le plateau
+ * (IsoBoard, drawTwinMark), pour l'expliquer dans le texte des cartes.
+ */
+export const TwinMark = ({ real, size = 16 }) => (
+  <svg className="twin-mark" width={size} height={size} viewBox="-10 -10 20 20" role="img"
+    aria-label={real ? 'vrai Wyrn' : 'double de Wyrn'}>
+    <circle r="9" fill={real ? '#15803d' : '#b91c1c'} stroke={real ? '#bbf7d0' : '#fecaca'} strokeWidth="1.5" />
+    <g fill="none" stroke="#fff" strokeWidth="1.2" strokeLinecap="round">
+      <g opacity="0.55">
+        <circle cx="2.3" cy="-1.5" r="1.7" />
+        <path d="M-1 5 Q2.3 -0.9 5.6 5" />
+      </g>
+      <g strokeDasharray={real ? undefined : '1.6 1.3'}>
+        <circle cx="-1.6" cy="-1.8" r="2" />
+        <path d="M-5.4 5 Q-1.6 -1.1 2.2 5" />
+      </g>
+    </g>
+  </svg>
+);
+
+/** Remplace les jetons [[vrai]] / [[faux]] d'un texte par la pastille correspondante. */
+const withTwinMarks = (text, key) => (text.includes('[[')
+  ? text.split(/\[\[(vrai|faux)\]\]/g).map((p, j) => (j % 2 ? <TwinMark key={`${key}-${j}`} real={p === 'vrai'} /> : p))
+  : text);
+
 /** Texte des cartes : **gras** → <b> ; un état en gras prend la couleur de son badge (empoisonnement en vert…). */
 export const RichText = ({ text }) => (
   <>{text.split(/\*\*(.+?)\*\*/g).map((part, i) => {
-    if (!(i % 2)) return part;
+    if (!(i % 2)) return withTwinMarks(part, i);
     const cond = conditionOf(part);
     return <b key={i} className={cond ? 'cond-word' : undefined} style={cond ? { color: CONDITION_STYLE[cond].color } : undefined}>{part}</b>;
   })}</>

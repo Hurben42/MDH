@@ -43,7 +43,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Rature | Passif | Une fois par tour de jeu, Blac fait relancer le jet d'un ennemi qui l'affronte : son jet d'attaque quand il vise Blac, ou son jet de défense quand Blac l'attaque. Tous les dés sont relancés, le second résultat est gardé. | ✦ Passive automatique | Seulement pour Blac : jet d'attaque d'un ennemi qui le vise, ou jet de défense d'un ennemi qu'il attaque. Se déclenche sur le premier jet où au moins la moitié des dés réussissent. 1 fois par tour de jeu. |
 | Biffure | 2 PE | Blac raye un ennemi à portée de DIST : -2D DEF jusqu'à la fin du tour de jeu. | un ennemi · portée DIST → -2 DEF |  |
 | Papyrus volants | 3 PE | Une nuée de papyrus tranchants s'abat sur une zone de 3 × 3 cases à portée de DIST : -1 PV et -2 MOUV à chaque ennemi. | une case · portée DIST · zone 3×3 + jet de précision, ennemis → -1 PV, -2 MOUV |  |
-| Point final | 4 PE | Blac met un point final à un ennemi à portée de DIST : -4 PV et condition épuisement. | un ennemi · portée DIST → -4 PV, Epuisement |  |
+| Point final | 4 PE | Blac met un point final à un ennemi à portée de DIST qui n'a plus que 4 PV ou moins : la cible est mise KO sur le coup, quelle que soit son armure. Un ennemi à plus de 4 PV ne peut pas être visé. | un ennemi · portée DIST → {"ko":true} | Seulement sur un ennemi à 4 PV ou moins : il est mis KO, quelle que soit son armure. |
 
 ### Oka (Assassin)
 
@@ -189,7 +189,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Bouclier vivant | Passif | Chaque fois qu'un allié dans la zone de 3 × 3 autour de vous est visé par une attaque (CàC, tir ou sort), lancez 1D6 : sur 5+, vous l'absorbez et elle est annulée. Ne bloque pas les conditions. | ✦ Passive automatique | Protège ses alliés adjacents (diagonales comprises), pas lui-même : l'attaque absorbée est annulée, dégâts des compétences compris. Un jet par attaque. |
-| Brise-armure | 3 PE | Vous retirez toute l'armure d'un ennemi à 1 case autour de vous. | un ennemi · 1 case(s) · sans ligne de vue → {"breakArmor":true} |  |
+| Brise-armure | 3 PE | Vous retirez toute l'armure d'un ennemi à 1 case autour de vous, jusqu'à la fin du tour de jeu : elle lui revient ensuite. | un ennemi · 1 case(s) · sans ligne de vue → {"breakArmor":true} |  |
 
 ### Séí (Soutien)
 
@@ -286,8 +286,8 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Force du double | Passif | Tant que son double est en jeu, Wyrn double ses dés d'ATT au corps à corps. | ✦ Passive automatique |  |
-| Dédoublement | 2 PE | Un double de Wyrn apparaît sur une case libre voisine, puis vous choisissez lequel des deux est le vrai. Un ennemi qui attaque le double ne fait aucun dégât : le double disparaît. Un seul double à la fois. | une case libre · 1 case(s) · sans ligne de vue |  |
-| Volte-face | 2 PE | Wyrn et son double échangent leurs places, en ignorant l'engagement. | sur soi |  |
+| Dédoublement | 2 PE | Un double de Wyrn apparaît sur une case libre voisine, puis vous choisissez lequel des deux est le vrai. Pendant votre tour, la pastille verte 🟢 marque le vrai Wyrn et la rouge 🔴 son double (l'adversaire ne les voit pas). Un ennemi qui attaque le double ne fait aucun dégât : le double disparaît. Un seul double à la fois. | une case libre · 1 case(s) · sans ligne de vue |  |
+| Reflet sacrifié | 2 PE | Jusqu'à la fin du tour de jeu, la première attaque qui vise Wyrn frappe son double à sa place : le double disparaît, Wyrn ne subit rien. Il faut que le double soit en jeu. | sur soi | Jusqu'à la fin du tour de jeu : la première attaque ou compétence ennemie qui vise Wyrn frappe son double à sa place. Le double disparaît, Wyrn ne subit rien. |
 | Spores trompeuses | 3 PE | Le double éclate : -2 PV et condition aveuglement à chaque ennemi à 1 case du double. Le double disparaît. | sur soi → -2 PV, Aveuglement |  |
 | Essaim de papillons | 4 PE | Chaque ennemi au contact de Wyrn ou de son double subit une attaque au corps à corps de Wyrn. | sur soi |  |
 

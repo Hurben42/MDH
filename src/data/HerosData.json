@@ -165,7 +165,7 @@
         {
           "nom": "Point final",
           "pe": "4 PE",
-          "description": "Blac met un point final à un ennemi à portée de **DIST** : **-4 PV** et condition **épuisement**."
+          "description": "Blac met un point final à un ennemi à portée de **DIST** qui n'a plus que **4 PV ou moins** : la cible est **mise KO** sur le coup, quelle que soit son armure. Un ennemi à plus de 4 PV ne peut pas être visé."
         }
       ]
     },
@@ -763,7 +763,7 @@
           "nom": "Brise-armure",
           "pe": "3 PE",
           "rang": 1,
-          "description": "Vous retirez **toute l'armure** d'un ennemi à **1 case** autour de vous."
+          "description": "Vous retirez **toute l'armure** d'un ennemi à **1 case** autour de vous, **jusqu'à la fin du tour de jeu** : elle lui revient ensuite."
         }
       ]
     },
@@ -1162,13 +1162,13 @@
         {
           "nom": "Dédoublement",
           "pe": "2 PE",
-          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Un ennemi qui attaque le double ne fait **aucun dégât** : le double **disparaît**. Un seul double à la fois."
+          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Pendant votre tour, la pastille verte [[vrai]] marque le **vrai Wyrn** et la rouge [[faux]] son **double** (l'adversaire ne les voit pas). Un ennemi qui attaque le double ne fait **aucun dégât** : le double **disparaît**. Un seul double à la fois."
         },
         {
-          "nom": "Volte-face",
+          "nom": "Reflet sacrifié",
           "pe": "2 PE",
           "rang": 2,
-          "description": "Wyrn et son double **échangent leurs places**, en **ignorant l'engagement**."
+          "description": "Jusqu'à la **fin du tour de jeu**, la **première attaque** qui vise Wyrn frappe **son double** à sa place : le double **disparaît**, Wyrn ne subit **rien**. Il faut que le double soit en jeu."
         },
         {
           "nom": "Spores trompeuses",

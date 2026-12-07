@@ -593,6 +593,12 @@ test('cases à orbes : le héros actif ramasse les orbes de sa case ou d\'une ca
   broke.pe.A = 0;
   assert.deepEqual(pickupOptions(broke), []);
   assert.throws(() => applyAction(broke, { type: 'PICKUP', x: 1, y: 2 }), /PE/);
+  // Une course n'empêche pas de ramasser (1 PE quand même), alors qu'elle interdit les autres actions payantes.
+  const runner = structuredClone(s);
+  getHero(runner, 'A:Tireur').ran = true;
+  assert.deepEqual(pickupOptions(runner), [{ kind: 'orbs', x: 1, y: 2, n: 1 }]);
+  const after = applyAction(runner, { type: 'PICKUP', x: 1, y: 2 });
+  assert.deepEqual([after.orbs.A, after.pe.A], [3, runner.pe.A - PICKUP_COST]);
   s = applyAction(s, { type: 'PICKUP', x: 1, y: 2 });
   assert.deepEqual([s.orbs.A, s.groundOrbs.length], [3, 0]);
 });

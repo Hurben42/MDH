@@ -19,6 +19,7 @@
  *  teleport le bond est une téléportation (affichage)
  *  sprits   nombre de Sprits à poser (Alfred) : l'action porte `sprits: [{ x, y, kind: 'feu' | 'air' }]`
  *  pit      la case visée reçoit une fosse (Oktav) : obstacle bas indestructible ; la valeur est le nombre maximal de fosses
+ *  maxPv    la cible doit avoir au plus ce nombre de PV (Point final de Blac)
  *  bury     la cible doit être voisine d'une fosse, qui est comblée (Mise en terre)
  *  needsCond  la cible doit subir cette condition (Grand cru : Saignement)
  *  dune     la case visée reçoit une dune : obstacle bas (bloque le passage, pas la vue), détruit par une attaque
@@ -34,10 +35,10 @@
  *           (les trois assauts de Slam). L'attaque de base reste possible.
  *  manual   effet trop flou pour être automatisé (affiché seulement)
  *
- * Effets : dmg (PV directs), heal, arm, breakArmor (armure à 0), cond (+ turns ; chance : 1D6 à réussir, ex. 4 = 4+), disengage (quitte le CàC), mod {stat, v, scope}, pe, cleanse,
+ * Effets : dmg (PV directs), heal, arm, breakArmor (armure à 0 jusqu'à la fin du tour de jeu), cond (+ turns ; chance : 1D6 à réussir, ex. 4 = 4+), disengage (quitte le CàC), mod {stat, v, scope}, pe, cleanse,
  *          next (prochaine attaque : att, dmgOnce, dmgEach, critBonus, conds, ignoreArmor), push, pull (au contact ; 'around' : diagonales comprises), pullBy (n cases vers le lanceur),
  *          engage ('contact' : même en diagonale),
- *          double ('spawn' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
+ *          double ('spawn' | 'guard' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
  *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, pushOnHit (cases, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove.
  */
 
@@ -80,7 +81,7 @@ export const SKILL_DEFS = {
     target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' },
     effects: [{ dmg: 1 }, MOUV(-2)],
   },
-  'Blac|Point final': { target: 'enemy', range: 'DIST', effects: [{ dmg: 4 }, { cond: 'Epuisement' }] },
+  'Blac|Point final': { target: 'enemy', range: 'DIST', maxPv: 4, effects: [{ ko: true }], note: 'Seulement sur un ennemi à 4 PV ou moins : il est mis KO, quelle que soit son armure.' },
 
   'Oka|Plumage de l\'oracle': { passive: 'plumageOracle', note: 'Attaques à distance seulement (tir, attaque magique) : critiques comptés comme touches simples, aucun état infligé par l\'attaque. Les compétences ciblées ne sont pas concernées.' },
   'Oka|Coupe-papier': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true } }] },
@@ -286,7 +287,7 @@ export const SKILL_DEFS = {
 
   'Wyrn|Force du double': { passive: 'forceDuDouble' },
   'Wyrn|Dédoublement': { target: 'freeCell', range: 1, los: false, double: 'spawn' },
-  'Wyrn|Volte-face': { target: 'self', double: 'swap' },
+  'Wyrn|Reflet sacrifié': { target: 'self', double: 'guard', note: 'Jusqu\'à la fin du tour de jeu : la première attaque ou compétence ennemie qui vise Wyrn frappe son double à sa place. Le double disparaît, Wyrn ne subit rien.' },
   'Wyrn|Spores trompeuses': { target: 'self', double: 'burst', effects: [{ dmg: 2 }, { cond: 'Aveuglement' }] },
   'Wyrn|Essaim de papillons': { target: 'self', double: 'swarm' },
 

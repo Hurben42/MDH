@@ -75,7 +75,8 @@ function skillDice(hero, def) {
 }
 
 /** Barre de sorts : actions de base, puis compétences de la carte. */
-function buildSlots(game, hero, options, mode) {
+/** `veiled` : compétences éveillées par le jet en cours, montrées verrouillées tant que les dés n'ont pas fini (clés `héros/n°`). */
+function buildSlots(game, hero, options, mode, veiled = []) {
   // Posture du tour (Tranchoir courroucé) : elle change le coût ou les dés du corps à corps.
   const stance = options.stance;
   // Aveuglé : allonge de 1 case, et un 1D6 à réussir avant de frapper.
@@ -123,7 +124,8 @@ function buildSlots(game, hero, options, mode) {
     const def = skillDef(hero, i);
     // Une posture (Tranchoir courroucé) se range avec les passifs : elle se choisit au début de l'activation.
     const passive = (def.passive && !def.activePassive) || !!def.stance;
-    const blocker = passive || def.manual ? null : skillBlocker(game, hero, i);
+    const hidden = veiled.includes(`${hero.id}/${i}`);
+    const blocker = passive || def.manual ? null : hidden ? 'Verrouillée.' : skillBlocker(game, hero, i);
     slots.push({
       id: `skill-${i}`, index: i, def,
       icon: def.manual ? '✎' : undefined, category: skillCategory(def), iconUrl: skillIconUrl(hero, i),
@@ -137,9 +139,9 @@ function buildSlots(game, hero, options, mode) {
       enabled: !passive && !def.manual && !blocker,
       reason: blocker,
       passive: passive && !def.manual, manual: def.manual,
-      locked: !!hero.unlocked && !hero.unlocked.includes(i), rank: skillRank(c),
+      locked: hidden || (!!hero.unlocked && !hero.unlocked.includes(i)), rank: skillRank(c),
       // Verrouillée mais éveillable tout de suite, avec un point d'éveil du héros : { byXp }.
-      awaken: awakenable.find((o) => o.index === i) ?? null,
+      awaken: hidden ? null : awakenable.find((o) => o.index === i) ?? null,
       // Déjà servie : passif déclenché ce tour, passif actif lancé ce tour, ou compétence lancée pendant cette activation.
       used: passive ? hero.passiveUsed.includes(def.passive)
         : def.activePassive ? hero.passiveUsed.includes(def.comp.nom)
@@ -239,6 +241,9 @@ function visualsFrom(next, t0) {
         attacks += 1;
         lastAttack = { targetId: t.id, dir };
         pose(a.id, kind, attackStart(kind, impactAt), dir);
+        // Double de Wyrn : les deux corps frappent en même temps, l'adversaire ne sait pas lequel porte le coup.
+        const twin = next.heroes.find((d) => d.decoy && d.ownerId === a.id && d.alive);
+        if (twin) pose(twin.id, kind, attackStart(kind, impactAt), unitDir(twin, t));
         if (!ev.hit) pose(t.id, 'block', impactAt, dir);
         // Tir (pas un sort) : l'arc par défaut, l'arme de sa faction sinon (fusil des Nains), au moment du tir.
         if (ev.kind === 'ranged' && !ev.magic) sounds.push(shotSound(a, impactAt));
@@ -260,6 +265,8 @@ function visualsFrom(next, t0) {
         // Une fois le dé d'esquive posé (`delay`), l'attaque part et le héros fait un pas de côté.
         const at = t0 + delay + FX[kind].impact + 120;
         pose(a.id, kind, attackStart(kind, at), dir);
+        const twinD = next.heroes.find((d) => d.decoy && d.ownerId === a.id && d.alive);
+        if (twinD) pose(twinD.id, kind, attackStart(kind, at), unitDir(twinD, t));
         if (ev.kind === 'ranged' && !castsMagic(a)) sounds.push(shotSound(a, at));
         if (ev.kind === 'ranged' && castsMagic(a)) sounds.push({ name: MAGIC_SFX[a.faction] ?? factionSfx('sort', a), at: attackStart(kind, at) });
         if (ev.kind !== 'ranged' && MELEE_SFX[a.nom]) sounds.push({ name: MELEE_SFX[a.nom], at: Math.max(t0, at - KNIFE_LEAD_MS) });
@@ -525,6 +532,8 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [xrayHold, setXrayHold] = useState(false); // vue dégagée tant que Maj est maintenue // action survolée dans la barre (aperçu sur la carte)
   const [roundModal, setRoundModal] = useState(null); // n° du tour de jeu qui commence (fenêtre affichée)
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
+  // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
+  const [veiled, setVeiled] = useState([]);
   const awakenTimers = useRef([]);
   useEffect(() => () => awakenTimers.current.forEach(clearTimeout), []);
   // Musique de l'arène : elle change en fondu si le gagnant de l'initiative change d'arène.
@@ -562,7 +571,14 @@ export default function Arena({ teamA, teamB, onExit }) {
       }));
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
       if (next.tdj > game.tdj && next.phase !== 'END') setRoundModal(next.tdj);
-      if (unlocked.length) awakenTimers.current.push(setTimeout(() => setAwakened((q) => [...q, ...unlocked]), wait));
+      if (unlocked.length) {
+        const keys = unlocked.map((u) => `${u.heroId}/${u.index}`);
+        setVeiled((v) => [...v, ...keys]);
+        awakenTimers.current.push(setTimeout(() => {
+          setVeiled((v) => v.filter((k) => !keys.includes(k)));
+          setAwakened((q) => [...q, ...unlocked]);
+        }, wait));
+      }
       setGame(next);
       setError(null);
       setMode(null);
@@ -683,10 +699,14 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (skill.trap && hover && skillCellTargets.some((c) => sameCell(c, hover))) area = areaCells(game, active, skill.area, hover);
       const enemyTargets = skillHeroTargets.filter((id) => getHero(game, id).team !== active.team);
       const allyTargets = skillHeroTargets.filter((id) => getHero(game, id).team === active.team);
+      // Saut sur une case (Pas de l'ombre, Vol silencieux…) : on vise une case, pas l'ennemi. Les cases d'arrivée
+      // collées à un ennemi (diagonales comprises) portent une cible animée.
+      const foes = skill.leap === 'cell' ? game.heroes.filter((h) => h.alive && h.placed && h.team !== active.team) : [];
+      const landingMarks = foes.length ? skillCellTargets.filter((c) => foes.some((f) => Math.max(Math.abs(f.x - c.x), Math.abs(f.y - c.y)) === 1)) : [];
       return {
         traps, range, area, areaTrap: !!skill.trap, tone: rgbOf(skillGroundColor(skill)),
         targets: new Set(enemyTargets), heal: new Set(allyTargets),
-        cellTargets: skillCellTargets,
+        cellTargets: skillCellTargets, landingMarks,
       };
     }
     const move = moveOptions(game);
@@ -801,7 +821,7 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (active && highlights.move?.has(`${x},${y}`)) dispatch({ type: 'MOVE', x, y, path: movePath(game, x, y, trailCells) });
   };
 
-  const slots = active && options ? buildSlots(game, active, options, mode) : [];
+  const slots = active && options ? buildSlots(game, active, options, mode, veiled) : [];
   // Posture à choisir (Tranchoir courroucé d'Aata) : tant que ce n'est pas fait, la barre ne montre que ce choix.
   const stanceIndex = active && options?.stancePending ? stanceSkill(active) : -1;
   const stanceChoice = stanceIndex >= 0 ? {
@@ -981,6 +1001,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <IsoBoard
           map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId}
+          revealTeam={game.phase === 'BATTLE' ? game.currentPlayer : null}
           highlights={highlights} hover={hover} zoom={zoom}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}

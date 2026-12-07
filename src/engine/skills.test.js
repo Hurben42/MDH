@@ -62,9 +62,10 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.bury) s.map = { ...s.map, obstacles: [{ x: 6, y: 4, low: true, kind: 'fosse', pit: true }] };
       // Grand cru : il lui faut une cible qui saigne.
       if (def.needsCond) getHero(s, 'B:E1').conditions.push({ nom: def.needsCond });
+      if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
       s = act(s, `A:${raw.nom}`);
-      // Volte-face, Spores trompeuses : il leur faut le double de Wyrn en jeu.
-      if (def.double === 'swap' || def.double === 'burst') {
+      // Reflet sacrifié, Spores trompeuses : il leur faut le double de Wyrn en jeu.
+      if (def.double === 'guard' || def.double === 'burst') {
         const w = getHero(s, `A:${raw.nom}`);
         s.heroes.push({ ...structuredClone(w), id: `${w.id}-double`, decoy: true, ownerId: w.id, x: 5, y: 4, passives: [] });
         w.double = true;
@@ -639,6 +640,15 @@ test('renforts Kawap : Krimah (bouclier vivant, brise-armure, sans XP) et Séí 
   s = act(s, 'A:Krimah');
   s = applyAction(s, { type: 'USE_SKILL', index: idx(krimah, 'Brise-armure'), targetId: 'B:Cuirassé' });
   assert.equal(getHero(s, 'B:Cuirassé').arm, 0);
+  // L'armure revient à la fin du tour de jeu.
+  const fullArm = getHero(s, 'B:Cuirassé').stats.ARM;
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  for (let guard = 0; s.tdj === 1 && guard < 10; guard++) {
+    const next = s.heroes.find((x) => x.alive && x.team === s.currentPlayer && !x.activated);
+    s = applyAction(applyAction(s, { type: 'ACTIVATE', heroId: next.id }), { type: 'END_ACTIVATION' });
+  }
+  assert.equal(s.tdj, 2);
+  assert.equal(getHero(s, 'B:Cuirassé').arm, fullArm);
   s = battle([krimah, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Krimah': [5, 5], 'B:E1': [6, 5] });
   s = act(s, 'A:Krimah');
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(6));
@@ -911,11 +921,9 @@ test('renforts Scribs : Blac (rature, sans arme, désengagement gratuit) et Oka 
   s = applyAction(s, { type: 'RANGED', targetId: 'B:E1' }, dice(4, 4, 4, 4, 4, 4, 6, 6, 1, 1));
   assert.equal(getHero(s, 'B:E1').pv, 14);
 
-  // Point final : -4 PV et -1 PE ; Biffure : -2D DEF.
+  // Biffure : -2D DEF (Point final, le KO, a son propre test).
   s = battle([blac, plain('A2'), plain('A3')], [plain('E1', { DEF: 3 }), plain('E2'), plain('E3')], { 'A:Blac': [3, 5], 'B:E1': [7, 5] });
   s = act(s, 'A:Blac');
-  s = applyAction(s, { type: 'USE_SKILL', index: idx(blac, 'Point final'), targetId: 'B:E1' });
-  assert.deepEqual([getHero(s, 'B:E1').pv, s.pe.B], [16, TEAM_PE - 1]);
   s = applyAction(s, { type: 'USE_SKILL', index: idx(blac, 'Biffure'), targetId: 'B:E1' });
   assert.equal(effStat(getHero(s, 'B:E1'), 'DEF'), 1);
 
@@ -995,11 +1003,20 @@ test('renforts Elfes : Wyrn et son double (leurre, force doublée, volte-face, s
   assert.equal(getHero(s, 'A:Wyrn').double, false);
   assert.deepEqual(getHero(s, 'B:E1').engagedWith.filter((id) => id.endsWith('-double')), []);
 
-  // Volte-face : Wyrn et son double échangent leurs places (2 PE).
+  // Reflet sacrifié (2 PE) : la première attaque ennemie sur Wyrn frappe le double, qui disparaît ; la suivante passe.
   s = setup();
-  s = applyAction(s, { type: 'USE_SKILL', index: idx('Volte-face') });
-  assert.deepEqual([getHero(s, 'A:Wyrn').x, getHero(s, 'A:Wyrn').y, double(s).x, double(s).y], [6, 4, 5, 5]);
+  s = applyAction(s, { type: 'CHOOSE_REAL', swap: false });
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Reflet sacrifié') });
   assert.equal(s.pe.A, TEAM_PE - 4);
+  assert.ok(getHero(s, 'A:Wyrn').mirrorGuard);
+  assert.match(skillBlocker(s, getHero(s, 'A:Wyrn'), idx('Reflet sacrifié')), /déjà/);
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = act(s, 'B:E1');
+  const wyrnPv = getHero(s, 'A:Wyrn').pv;
+  s = applyAction(s, { type: 'MELEE', targetId: 'A:Wyrn' }, dice(6, 6, 6, 1, 1, 1));
+  assert.equal(getHero(s, 'A:Wyrn').pv, wyrnPv, 'Wyrn ne subit rien');
+  assert.equal(double(s), undefined, 'le double s\'est sacrifié');
+  assert.equal(getHero(s, 'A:Wyrn').mirrorGuard, undefined);
 
   // Spores trompeuses : -2 PV et aveuglement autour du double, qui disparaît.
   s = setup();
@@ -1007,7 +1024,7 @@ test('renforts Elfes : Wyrn et son double (leurre, force doublée, volte-face, s
   assert.equal(getHero(s, 'B:E1').pv, 18);
   assert.ok(getHero(s, 'B:E1').conditions.some((c) => c.nom === 'Aveuglement'));
   assert.equal(double(s), undefined);
-  assert.match(skillBlocker(s, getHero(s, 'A:Wyrn'), idx('Volte-face')), /Aucun double/);
+  assert.match(skillBlocker(s, getHero(s, 'A:Wyrn'), idx('Reflet sacrifié')), /Aucun double/);
 
   // Essaim de papillons : E1 au contact de Wyrn, E2 au contact du double seulement ; chacun subit 6D.
   s = setup();
@@ -1189,4 +1206,35 @@ test('renforts Dévian : Ulf (poings glacés, un-deux, uppercut, heure du gel) e
   assert.deepEqual(['B:E1', 'B:E2', 'B:E3'].map((id) => getHero(s, id).pv), [16, 16, 20]);
   s = applyAction(s, { type: 'USE_SKILL', index: idx(stig, 'Morsure du gel'), targetId: 'B:E3' });
   assert.deepEqual([getHero(s, 'B:E3').pv, effStat(getHero(s, 'B:E3'), 'MOUV')], [19, 1]);
+});
+
+test('Blac : Point final met KO un ennemi à 4 PV ou moins, et seulement lui', () => {
+  const blac = byName('Blac');
+  const idx = skillIndex(blac, 'Point final');
+  let s = battle([blac, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Blac': [5, 5], 'B:E1': [5, 8], 'B:E2': [7, 5], 'B:E3': [0, 11] });
+  Object.assign(getHero(s, 'B:E1'), { pv: 4, arm: 3 });
+  getHero(s, 'B:E2').pv = 5;
+  getHero(s, 'A:Blac').unlocked = blac.competences.map((_, i) => i);
+  s = act(s, 'A:Blac');
+  assert.deepEqual(skillTargets(s, getHero(s, 'A:Blac'), idx), ['B:E1']);
+  s = applyAction(s, { type: 'USE_SKILL', index: idx, targetId: 'B:E1' });
+  assert.equal(getHero(s, 'B:E1').alive, false);
+  assert.equal(getHero(s, 'B:E2').pv, 5);
+});
+
+test('Wyrn : son double agrandit sa case (il frappe depuis l\'un ou l\'autre corps, à 6 dés)', () => {
+  const wyrn = byName('Wyrn');
+  let s = battle([wyrn, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Wyrn': [5, 5], 'B:E1': [7, 4], 'B:E2': [0, 11] });
+  s = act(s, 'A:Wyrn');
+  // Sans double, E1 (à 3 cases) est hors d'allonge.
+  assert.deepEqual(meleeTargets(s).map((e) => e.id), []);
+  s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(wyrn, 'Dédoublement'), cell: { x: 6, y: 4 } });
+  s = applyAction(s, { type: 'CHOOSE_REAL', swap: false });
+  // Le double, en (6,4), touche E1 en (7,4) : Wyrn frappe depuis lui, avec ses 6 dés, et reste à sa place.
+  assert.deepEqual(meleeTargets(s).map((e) => e.id), ['B:E1']);
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
+  assert.equal(s.lastEvent.atkDice.length, 6);
+  assert.ok(getHero(s, 'B:E1').pv < 20);
+  assert.deepEqual([getHero(s, 'A:Wyrn').x, getHero(s, 'A:Wyrn').y], [5, 5]);
+  assert.ok(getHero(s, 'A:Wyrn').engagedWith.includes('B:E1'));
 });

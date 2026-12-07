@@ -399,6 +399,47 @@ function drawPortal(ctx, cx, cy, tw, now, rgb, lit, seed) {
 }
 
 /**
+ * Curseur « ramasser » : une bourse dorée nouée, une orbe violette en dessous, au survol d'un objet ramassable.
+ * Point actif au centre (16, 16).
+ */
+const PICK_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>
+<path d='M11 9 Q16 12 21 9 L19 13 Q27 17 26 24 Q25 30 16 30 Q7 30 6 24 Q5 17 13 13 Z' fill='#e2b33a' stroke='#3a2208' stroke-width='1.8' stroke-linejoin='round'/>
+<path d='M12.5 13.2 Q16 15 19.5 13.2' fill='none' stroke='#3a2208' stroke-width='1.6' stroke-linecap='round'/>
+<path d='M10 22 Q12 26 16 26.5' fill='none' stroke='#fff3c4' stroke-width='1.4' stroke-linecap='round' opacity='.8'/>
+<circle cx='16' cy='5.5' r='4' fill='#9a5cff' stroke='#efe5ff' stroke-width='1.4'/>
+<circle cx='14.7' cy='4.3' r='1.1' fill='#fff' opacity='.85'/>
+</svg>`)}") 16 16, pointer`;
+
+/**
+ * Cible d'atterrissage, à plat sur le sol au centre (cx, cy) d'une case : deux anneaux et un point jaune foncé
+ * (#a16207, comme les chevrons du chemin) cerclés de clair. `now` anime une onde qui part du centre et s'efface
+ * en atteignant le bord ; null (mouvement réduit) : cible fixe.
+ */
+function drawLandingMark(ctx, cx, cy, tw, th, now) {
+  // Rayon 10 % sous celui qui touche les coins de la case (0,36) : la cible reste bien à l'intérieur.
+  const rx = tw * 0.324, ry = th * 0.324;
+  const ring = (k, width, alpha) => {
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx * k, ry * k, 0, 0, Math.PI * 2);
+    ctx.lineWidth = width + 2.5; ctx.strokeStyle = `rgba(255, 248, 205, ${0.85 * alpha})`; ctx.stroke();
+    ctx.lineWidth = width; ctx.strokeStyle = `rgba(161, 98, 7, ${alpha})`; ctx.stroke();
+  };
+  ctx.save();
+  const pulse = now == null ? 0 : (Math.sin(now / 260) + 1) / 2;
+  ring(1, 2.5, 0.95);
+  ring(0.55 + pulse * 0.06, 2, 0.95);
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.14, ry * 0.14, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#a16207'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255, 248, 205, 0.9)'; ctx.stroke();
+  // Deux ondes décalées : elles naissent au centre et s'éteignent juste avant l'anneau extérieur.
+  if (now != null) {
+    for (const shift of [0, 0.5]) {
+      const u = ((now / 1300) + shift) % 1;
+      ring(0.18 + u * 0.8, 2, (1 - u) * 0.8);
+    }
+  }
+  ctx.restore();
+}
+
+/**
  * Ce que le héros actif peut ramasser : un anneau doré qui bat sur la case ; sous la souris (`over`), un médaillon
  * « ramasser » au-dessus de l'objet (icône ui/ramasser, sinon une main dessinée : paume ouverte sous une flèche).
  */
@@ -433,7 +474,7 @@ function drawPickupHint(ctx, cx, cy, tw, now, over, icon) {
 const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 
 export default function IsoBoard({
-  map, heroes, activeHeroId, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
+  map, heroes, activeHeroId, revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
 }) {
   const wrapRef = useRef(null);
@@ -557,7 +598,7 @@ export default function IsoBoard({
 
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
-      area = [], areaTrap = false, traps = [], cellTargets = [], rings = [], ringTargets, tone: rawTone,
+      area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone,
     } = highlights;
     // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
     const tone = theme.tones?.[rawTone] ?? rawTone;
@@ -750,6 +791,13 @@ export default function IsoBoard({
       }
       diamond(px, py);
       ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
+    }
+
+    // Cibles d'atterrissage (saut sur une case voisine d'un ennemi) : anneaux jaune foncé, couleur des chevrons
+    // de déplacement, qu'une onde parcourt du centre vers le bord.
+    for (const c of landingMarks) {
+      const { px, py } = toScreen(c.x, c.y);
+      drawLandingMark(ctx, px, py + th / 2, tw, th, calm ? null : now + (c.x * 7 + c.y * 13) * 40);
     }
 
     // Bases de bannière : un socle rond aux couleurs de l'équipe. Les bannières elles-mêmes se dessinent plus bas,
@@ -1096,6 +1144,8 @@ export default function IsoBoard({
           active, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite, poseSprite,
           size, ghost: ghost ? GHOST[o.h.team] : null, icon: (path) => iconImage(path, onSpriteReady),
           lift: o.lift, pose: o.pose, activeFor: active ? now - activeSince.current.at : Infinity,
+          // Double de Wyrn : vert sur le vrai, rouge sur le leurre, seulement pendant le tour de son camp.
+          twin: o.h.team !== revealTeam ? null : o.h.decoy ? 'fake' : o.h.double ? 'real' : null,
         });
       }
     }
@@ -1233,6 +1283,7 @@ export default function IsoBoard({
       onWheel={(e) => onZoom?.(Math.min(2.5, Math.max(0.6, zoom * (e.deltaY < 0 ? 1.1 : 0.9))))}>
       <canvas
         ref={canvasRef}
+        style={hover && orbField?.pickable?.some((o) => o.x === hover.x && o.y === hover.y) ? { cursor: PICK_CURSOR } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -1549,9 +1600,34 @@ function drawBannerMark(ctx, x, y, s, team, img) {
   ctx.restore();
 }
 
+/**
+ * Marque du double de Wyrn, de rayon `r` centrée en (x, y) : deux silhouettes superposées sur une pastille, verte
+ * pour le vrai Wyrn, rouge (silhouette avant en pointillés) pour le leurre.
+ */
+function drawTwinMark(ctx, x, y, r, real) {
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = real ? '#15803d' : '#b91c1c'; ctx.fill();
+  ctx.lineWidth = Math.max(1.5, r * 0.16); ctx.strokeStyle = real ? '#bbf7d0' : '#fecaca'; ctx.stroke();
+  const person = (dx, k, dashed) => {
+    const hx = x + dx * r, hr = r * 0.22 * k;
+    ctx.beginPath();
+    ctx.arc(hx, y - r * 0.2 * k, hr, 0, Math.PI * 2);
+    ctx.moveTo(hx - r * 0.42 * k, y + r * 0.55);
+    ctx.quadraticCurveTo(hx, y - r * 0.12 * k, hx + r * 0.42 * k, y + r * 0.55);
+    ctx.setLineDash(dashed ? [r * 0.18, r * 0.14] : []);
+    ctx.lineWidth = Math.max(1.2, r * 0.13); ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  };
+  // Silhouette arrière (l'autre corps), puis silhouette avant (celui-ci) : pleine si vrai, en pointillés si leurre.
+  ctx.globalAlpha = 0.55; person(0.26, 0.85, false);
+  ctx.globalAlpha = 1; person(-0.18, 1, !real);
+  ctx.restore();
+}
+
 function drawHero(ctx, h, cx, cy, tw, {
   active, target, hovered, moving, now, sprite, poseSprite = null, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null,
-  lift = 0, pose = null, activeFor = Infinity,
+  lift = 0, pose = null, activeFor = Infinity, twin = null,
 }) {
   const r = tw * 0.25;
   // Activation terminée ce tour : socle gris (plus activable), au lieu de la couleur d'équipe.
@@ -1672,8 +1748,10 @@ function drawHero(ctx, h, cx, cy, tw, {
   if (sprite && h.isCaptain) star(bx - r * 0.45, by + bh / 2);
   // Porteur de bannière : petit fanion à la couleur de la bannière prise, à côté de la couronne (ou à sa place).
   if (h.banner) drawBannerMark(ctx, bx - r * (sprite && h.isCaptain ? 0.95 : 0.45), by + bh / 2, r * 0.5, h.banner, icon('ui/banniere'));
+  // Double de Wyrn : marque verte sur le vrai, rouge sur le leurre, à gauche de la barre de vie.
+  if (twin) drawTwinMark(ctx, bx - r * (h.banner || (sprite && h.isCaptain) ? 0.95 : 0.45), by + bh / 2, Math.max(9, r * 0.36), twin === 'real');
   // Point d'éveil à dépenser : losange violet qui pulse au bout de la barre de vie.
-  if (awakenOptions(h).length) {
+  if (awakenOptions(h).length && !h.decoy) {
     const ax = bx + bw + r * 0.5, ay = by + bh / 2, beat = 0.5 + 0.5 * Math.sin(now / 240);
     const ar = Math.max(6, r * 0.34) * (1 + 0.14 * beat);
     ctx.save();

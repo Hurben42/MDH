@@ -22,7 +22,7 @@ import { DEFAULT_MAP, arenaById, pickOtherArena } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
-  damage, healHero, syncLanterns, syncDoubles, doubleOf, swapDouble, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, MAX_CAC,
+  damage, healHero, syncLanterns, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, MAX_CAC,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
@@ -315,12 +315,40 @@ export function extendMoveTrail(s, trail, cell) {
   return movePath(s, cell.x, cell.y);
 }
 
+/** Le coup d'une attaque au corps à corps (action MELEE), une fois la cible validée et l'aveuglement passé. */
+function meleeBlow(s, h, t, stance, blind, rng) {
+  const splash = hasPassive(h, 'frappeDuSol') ? meleeTargets(s).filter((e) => e.id !== t.id) : [];
+  spend(s, h, meleeCost(h));
+  h.attacked = true;
+  // Frappe du sol (Vanatü) : les autres ennemis à son allonge sont frappés aussi, chacun avec son jet ;
+  // la cible choisie passe en dernier, c'est son jet que les dés montrent.
+  if (splash.length) {
+    emit(s, { type: 'area', cells: [t, ...splash].map(({ x, y }) => ({ x, y })), heroId: h.id, name: 'Frappe du sol' });
+    splash.forEach((e) => { if (h.alive && e.alive) strike(s, h, e, { ...meleeStrike(h), label: '(Frappe du sol)', consumeNext: false }, rng); });
+  }
+  const result = strike(s, h, t, { ...meleeStrike(h), blind }, rng);
+  if (stance?.onHit && result?.damage > 0 && t.alive) {
+    log(s, `${stance.nom} : ${stance.label} pour ${t.nom}.`, 'skill', { heroId: h.id, targetId: t.id });
+    applyEffects(s, h, t, stance.onHit, rng);
+  }
+  if (h.alive && t.alive && distance(h, t) <= effStat(h, 'CAC')) {
+    if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
+    if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
+  }
+}
+
 // Après une course, plus d'attaque, même gratuite : ni au corps à corps, ni au tir.
 export function meleeTargets(s) {
   const h = activeHero(s);
   // Sans arme (Blac) : aucune attaque au corps à corps.
   if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape || hasPassive(h, 'sansArme')) return [];
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && (distance(h, e) <= effStat(h, 'CAC') || inContact(h, e)));
+  // Double de Wyrn : il frappe aussi les ennemis à l'allonge de son double.
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && (meleeOrigin(s, h, e) || inContact(h, e)));
+}
+
+/** Le corps (le héros, ou son double) d'où `h` atteint `e` au corps à corps, le héros d'abord ; null si aucun. */
+export function meleeOrigin(s, h, e) {
+  return bodiesOf(s, h).find((b) => distance(b, e) <= effStat(h, 'CAC')) ?? (inContact(h, e) ? h : null);
 }
 
 export function rangedTargets(s) {
@@ -370,11 +398,21 @@ export function actionRangeCells(s, kind) {
   const r = kind === 'melee' ? effStat(h, 'CAC') : effStat(h, 'DIST');
   const blockers = sightBlockers(s, { heroes: kind !== 'heal' });
   const cells = [];
-  for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
-    for (let y = Math.max(0, h.y - r); y <= Math.min(s.map.height - 1, h.y + r); y++) {
-      const d = (kind === 'melee' ? distance : diagDistance)(h, { x, y });
-      if (d > r || (d === 0 && kind !== 'heal') || isObstacle(s.map, x, y)) continue;
-      cells.push({ x, y, los: kind === 'melee' || d === 0 || hasLineOfSight(h, { x, y }, blockers) });
+  const at = new Map();
+  // Double de Wyrn : la portée s'étend aussi autour de son double (une case vue d'un des deux corps est en vue).
+  for (const b of kind === 'heal' ? [h] : bodiesOf(s, h)) {
+    for (let x = Math.max(0, b.x - r); x <= Math.min(s.map.width - 1, b.x + r); x++) {
+      for (let y = Math.max(0, b.y - r); y <= Math.min(s.map.height - 1, b.y + r); y++) {
+        const d = (kind === 'melee' ? distance : diagDistance)(b, { x, y });
+        if (d > r || (d === 0 && kind !== 'heal') || isObstacle(s.map, x, y)) continue;
+        if (bodiesOf(s, h).some((o) => o.x === x && o.y === y) && kind !== 'heal') continue;
+        const los = kind === 'melee' || d === 0 || hasLineOfSight(b, { x, y }, blockers);
+        const seen = at.get(key(x, y));
+        if (seen) { seen.los ||= los; continue; }
+        const c = { x, y, los };
+        at.set(key(x, y), c);
+        cells.push(c);
+      }
     }
   }
   // Ennemi engagé au contact en diagonale : sa case est à portée de frappe, même hors d'allonge.
@@ -505,8 +543,9 @@ export function gameAwards(s) {
 // Tour de jeu
 // ---------------------------------------------------------------------------
 
-function spend(s, h, n) {
-  if (!canSpend(s, h, n)) {
+/** Dépense `n` PE de l'équipe de `h`. `afterRun` : permis même après une course (ramasser une orbe ou une bannière). */
+function spend(s, h, n, { afterRun = false } = {}) {
+  if (afterRun ? s.pe[h.team] < n : !canSpend(s, h, n)) {
     if (h.ran) fail('Après une course, aucune action coûtant des PE n\'est possible.');
     fail('Plus assez de PE pour l\'équipe.');
   }
@@ -614,11 +653,12 @@ function syncBanners(s) {
 /**
  * Ce que le héros actif peut ramasser maintenant : [{ kind: 'orbs', x, y, n } | { kind: 'banner', x, y, team }].
  * Ramasser coûte PICKUP_COST et ne compte ni comme un déplacement ni comme une attaque ; il faut être à portée
- * (PICKUP_RANGE) et avoir de quoi payer.
+ * (PICKUP_RANGE) et avoir de quoi payer. C'est permis même après une course.
  */
 export function pickupOptions(s) {
   const h = activeHero(s);
-  if (!isActive(s, h) || stancePending(s, h) || h.escape || !canSpend(s, h, PICKUP_COST)) return [];
+  // Une course n'empêche pas de ramasser : on court jusqu'à l'orbe et on la prend (1 PE quand même).
+  if (!isActive(s, h) || stancePending(s, h) || h.escape || s.pe[h.team] < PICKUP_COST) return [];
   const near = (c) => diagDistance(h, c) <= PICKUP_RANGE;
   const orbs = (s.groundOrbs ?? []).filter(near).map((o) => ({ kind: 'orbs', ...o }));
   const banners = Object.values(s.banners ?? {}).filter((b) => near(b) && bannerToPick(s, h, b.x, b.y) === b)
@@ -720,6 +760,13 @@ function finishTdj(s) {
     h.conditions = h.conditions
       .map((c) => (c.turns ? { ...c, turns: c.turns - 1 } : c))
       .filter((c) => c.turns === undefined || c.turns > 0);
+    delete h.mirrorGuard;
+    // Brise-armure : l'armure retirée revient à la fin du tour de jeu (sans dépasser le maximum).
+    if (h.brokenArm) {
+      const back = Math.min(h.brokenArm, h.stats.ARM - h.arm);
+      if (back > 0) { h.arm += back; emit(s, { type: 'text', heroId: h.id, text: `+${back} 🛡` }); log(s, `${h.nom} retrouve ${back} d'armure.`, 'info'); }
+      delete h.brokenArm;
+    }
     // `tdj+1` (Désorientation) : le malus tient encore tout le tour de jeu suivant.
     h.mods = h.mods.filter((m) => m.until !== 'tdj').map((m) => (m.until === 'tdj+1' ? { ...m, until: 'tdj' } : m));
   }
@@ -941,24 +988,8 @@ const handlers = {
       }
       log(s, `${h.nom}, aveuglé, trouve ${t.nom} (${die}).`, 'info', { heroId: h.id, targetId: t.id, action: 'blind', die });
     }
-    const splash = hasPassive(h, 'frappeDuSol') ? meleeTargets(s).filter((e) => e.id !== t.id) : [];
-    spend(s, h, meleeCost(h));
-    h.attacked = true;
-    // Frappe du sol (Vanatü) : les autres ennemis à son allonge sont frappés aussi, chacun avec son jet ;
-    // la cible choisie passe en dernier, c'est son jet que les dés montrent.
-    if (splash.length) {
-      emit(s, { type: 'area', cells: [t, ...splash].map(({ x, y }) => ({ x, y })), heroId: h.id, name: 'Frappe du sol' });
-      splash.forEach((e) => { if (h.alive && e.alive) strike(s, h, e, { ...meleeStrike(h), label: '(Frappe du sol)', consumeNext: false }, rng); });
-    }
-    const result = strike(s, h, t, { ...meleeStrike(h), blind }, rng);
-    if (stance?.onHit && result?.damage > 0 && t.alive) {
-      log(s, `${stance.nom} : ${stance.label} pour ${t.nom}.`, 'skill', { heroId: h.id, targetId: t.id });
-      applyEffects(s, h, t, stance.onHit, rng);
-    }
-    if (h.alive && t.alive && distance(h, t) <= effStat(h, 'CAC')) {
-      if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
-      if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
-    }
+    // Double de Wyrn : s'il ne touche la cible que par son double, le coup part de la case du double.
+    actFrom(h, meleeOrigin(s, h, t), () => meleeBlow(s, h, t, stance, blind, rng));
   },
 
   RANGED(s, { targetId }, rng) {
@@ -1070,7 +1101,7 @@ const handlers = {
     const banner = orb ? null : bannerToPick(s, h, x, y);
     if (banner) {
       if (diagDistance(h, banner) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
-      spend(s, h, PICKUP_COST);
+      spend(s, h, PICKUP_COST, { afterRun: true });
       if (banner.team === h.team) {
         // Sa propre bannière, tombée au sol : elle retourne sur sa base.
         const home = baseOf(s, h.team);
@@ -1087,7 +1118,7 @@ const handlers = {
     }
     if (!orb) fail('Rien à ramasser sur cette case.');
     if (diagDistance(h, orb) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
-    spend(s, h, PICKUP_COST);
+    spend(s, h, PICKUP_COST, { afterRun: true });
     s.groundOrbs = s.groundOrbs.filter((o) => o !== orb);
     s.orbs[h.team] += orb.n;
     emit(s, { type: 'orbPickup', heroId: h.id, x, y, amount: orb.n });

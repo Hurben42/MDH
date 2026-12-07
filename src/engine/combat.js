@@ -6,7 +6,7 @@
 import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
-  log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod,
+  log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
   alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat,
 } from './core.js';
 import { passiveIndex } from './skillDefs.js';
@@ -134,6 +134,11 @@ export function strike(s, h, t, opts, rng) {
     log(s, `${h.nom} frappe un leurre : ce n'était que le double de ${t.nom}.`, 'attack', { heroId: h.id });
     emit(s, { type: 'text', heroId: h.id, text: 'Un leurre !' });
     dispelDouble(s, t);
+    if (consumeNext) h.nextAttack = null;
+    return null;
+  }
+  // Reflet sacrifié : le double de Wyrn prend le coup à sa place.
+  if (mirrorAbsorbs(s, h, t)) {
     if (consumeNext) h.nextAttack = null;
     return null;
   }
