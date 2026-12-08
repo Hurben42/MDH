@@ -16,8 +16,8 @@
 @keyframes lv-in { from { opacity: 0; transform: translateY(24px) scale(.85); } to { opacity: 1; transform: none; } }
 @keyframes lv-sink-in { from { opacity: 0; transform: translateY(-28px) scale(1.08); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 
-/* Visuel du niveau, sur un halo de rayons qui tourne (gardé dans la fenêtre). */
-.lv-stage { position: relative; flex: 0 0 170px; height: 150px; display: grid; place-items: center; }
+/* Halo de rayons qui tourne (gardé dans la fenêtre). */
+.lv-stage { position: relative; flex: 0 0 110px; height: 110px; display: grid; place-items: center; }
 .lv-rays {
   position: absolute; left: 50%; top: 50%; width: 320px; height: 320px; margin: -160px 0 0 -160px; border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--glow) 45%, transparent) 0deg 6deg, transparent 6deg 18deg);
@@ -33,21 +33,6 @@
   animation: lv-pulse 1.6s ease-in-out infinite; pointer-events: none;
 }
 @keyframes lv-pulse { 50% { transform: scale(1.12); opacity: .7; } }
-.lv-art {
-  position: relative; z-index: 1; width: auto; height: auto; max-width: 160px; max-height: 140px; object-fit: contain;
-  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .75)) drop-shadow(0 0 14px color-mix(in srgb, var(--glow) 60%, transparent));
-  animation: lv-art-in .8s cubic-bezier(.2, 1.2, .35, 1) both;
-}
-.deep .lv-art { animation-name: lv-art-sink; }
-@keyframes lv-art-in { from { opacity: 0; transform: translateY(26px) scale(.75); filter: brightness(3); } to { opacity: 1; transform: none; } }
-@keyframes lv-art-sink { from { opacity: 0; transform: translateY(-30px) scale(1.15); filter: blur(5px) brightness(.4); } to { opacity: 1; transform: none; } }
-/* Illustration dédiée (niveau-surface.png, niveau-profondeurs.png) : bords fondus dans le halo. */
-.lv-art.illus {
-  max-width: 170px; border-radius: 12px;
-  -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 50%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse 72% 68% at 50% 50%, #000 55%, transparent 100%);
-}
-
 /* Bulles qui montent (profondeurs) ; poussières dorées qui flottent (surface). */
 .lv-bubbles, .lv-motes { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .lv-bubbles {

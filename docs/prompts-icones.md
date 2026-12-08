@@ -816,3 +816,57 @@ python3 scripts/slice-sheet.py --opaque <planche-3> src/assets/icons/states prep
 
 Une fois les fichiers en place, le jeu affichera ces icônes à la place du couple « icône de statistique + flèche » pour
 les bonus et malus (à brancher : `MOD_STAT` dans src/ui/heroUi.js → `states/<stat>-bonus|malus`).
+
+## Planche Passifs de rôle (6 icônes, communes à tous les héros d'un même rôle)
+
+Un passif par rôle, joué sur **1D6, réussi à 4+** (`ROLE_PASSIVES` dans src/engine/skillDefs.js) :
+
+| Icône | Rôle | Passif | Effet |
+|---|---|---|---|
+| `roles/guerrier` | Guerrier, Guerrière | Brise-garde | au corps à corps, ignore 1 point d'armure de la cible |
+| `roles/mage` | Mage | Esprit libre | ignore l'immobilisation |
+| `roles/tank` | Tank | Encaisseur | ignore le premier point de dégât d'une attaque ennemie |
+| `roles/tireur` | Archer, Chasseur | Regard perçant | ignore l'aveuglement |
+| `roles/assassin` | Assassin | Accoutumance | ignore le poison |
+| `roles/soutien` | Soutien | Veille | protège d'un état un allié adjacent |
+
+Le fil rouge de la planche : **un dé à six faces montrant la face 4** (quatre points, en losange de pips), pièce d'ivoire
+et d'or posée au premier plan, à demi devant l'emblème du rôle. C'est la signature visuelle « jet de rôle » : le joueur
+doit comprendre d'un coup d'œil « c'est mon rôle, et ça se joue au dé ». Fond ardoise et fin cadre doré, comme tous les passifs,
+mais chaque icône garde une **lueur de couleur** qui dit le rôle.
+
+```text
+Game ability icon sheet: exactly 6 square icons arranged in a grid of 3 columns and 2 rows, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: painterly yet clean fantasy game UI passive icon, a square with a charcoal slate background
+(#2B2F36 at the center, #15181D at the edges) and a thin ornate gold frame, a soft colored glow behind the symbol (the color given
+for each icon); one bold class emblem in the center with a strong readable silhouette, and in front of it, overlapping the lower
+right part of the emblem, a single six-sided die in carved ivory with gold edges, slightly tilted in 3/4 view, its visible top face
+clearly showing FOUR pips in a square pattern (the face 4), the pips inlaid in dark gold; the die catches a small rim light;
+2 or 3 tones per shape, crisp edges, subtle engraved details, a few tiny sparks around the die; readable even when shrunk to 48 pixels;
+same die, same size, same angle and same position on all six icons; no text, no letters, no numbers, no words.
+Icon backgrounds are dark slate, never pure black.
+
+Left to right, top to bottom:
+1) WARRIOR — glow: deep crimson. A heavy longsword driving straight through a cracked steel shield plate, shards of armor
+   flying off (the warrior bypasses armor); the ivory die in front.
+2) MAGE — glow: arcane violet. A floating spellbook open with a rune of light, a broken iron shackle and its snapped chain
+   falling away from it (the mage breaks free of immobilization); the ivory die in front.
+3) TANK — glow: steel blue. A massive tower shield seen from the front, an arrow and a sword blade bouncing off it with small
+   impact sparks, one dent on the shield (the tank shrugs off the first damage); the ivory die in front.
+4) MARKSMAN (archers and hunters) — glow: golden amber. A drawn longbow with a nocked arrow, and behind it a wide open eagle eye
+   piercing through a swirl of dark smoke that parts around it (the marksman is not blinded); the ivory die in front.
+5) ASSASSIN — glow: acid green. Two crossed curved daggers above a small poison vial, a drop of green venom falling and
+   evaporating harmlessly into a wisp (the assassin is used to poison); the ivory die in front.
+6) SUPPORT — glow: emerald with soft white light. An open hand holding a glowing protective halo shaped like a small dome,
+   sheltering a tiny silhouette of an ally beside it (the support protects an adjacent ally); the ivory die in front.
+```
+
+Découpe (les icônes sont des carrés pleins) :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/roles guerrier mage tank tireur assassin soutien
+```
+
+Tant que les fichiers manquent, le jeu affiche l'emoji du passif (⚔ ✦ 🛡 🎯 ☠ ✚).

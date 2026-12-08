@@ -6,7 +6,9 @@ import {
   rangedTargets, meleeTargets, healTargets, duneTargets, heroOptions, attackPreview, stancePending, escapeCells, moveOptions, movePath, RuleError, TEAM_PE,
   pickupOptions, portalOptions,
 } from './game.js';
-import { SKILL_DEFS, skillKey } from './skillDefs.js';
+import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
+import { addCondition } from './core.js';
+import { strike } from './combat.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -521,7 +523,7 @@ test('renforts Gnomes : Brumin inébranlable, Groum immunisé, flaque et drain',
 
   // Pluie contagieuse (Sukel) empoisonne tout le monde autour : pas Groum.
   s = battle([sukel, plain('A2'), plain('A3')], [groum, plain('E2'), plain('E3')], {
-    'A:Sukel': [5, 5], 'B:Groum': [6, 5], 'B:E2': [5, 6],
+    'A:Sukel': [5, 5], 'B:Groum': [6, 5], 'B:E2': [4, 5],
   });
   s = act(s, 'A:Sukel');
   s = applyAction(s, { type: 'USE_SKILL', index: idx(sukel, 'Pluie contagieuse') });
@@ -1433,4 +1435,78 @@ test('Porte étendard : +1D ATT à Hönur et aux alliés proches ; +1 DMG/dé à
   s = applyAction(s, { type: 'USE_SKILL', index: idx });
   assert.equal(mod(s, 'A:Hönur', 'ATT'), 1);
   assert.equal(mod(s, 'A:Hönur', 'DMG_EACH'), 0);
+});
+
+test('zone au sol (Poussière dorée) : toute case à portée se vise, sans ligne de vue, sauf un bloquant', () => {
+  const sono = byName('Sono');
+  const idx = skillIndex(sono, 'Poussière dorée');
+  let s = battle([sono, plain('Allie'), plain('Allie2')], [plain('E1'), plain('E2'), plain('E3')], {
+    'A:Sono': [5, 5], 'A:Allie': [0, 11], 'A:Allie2': [1, 11], 'B:E1': [11, 11], 'B:E2': [10, 11], 'B:E3': [9, 11],
+  });
+  // Un mur juste à droite du lanceur masque les cases derrière lui.
+  s.map = { ...s.map, obstacles: [{ x: 6, y: 5, type: 'rock' }, { x: 6, y: 4, type: 'rock' }, { x: 6, y: 6, type: 'rock' }] };
+  s = act(s, 'A:Sono');
+  const h = getHero(s, 'A:Sono');
+  const cells = skillTargets(s, h, idx).cells ?? skillTargets(s, h, idx);
+  const has = (x, y) => cells.some((c) => c.x === x && c.y === y);
+  assert.ok(has(7, 5), 'case derrière le mur, sans ligne de vue');
+  assert.ok(has(5, 5), 'case du lanceur');
+  assert.ok(!has(6, 5), 'case bloquante');
+});
+
+// ---------------------------------------------------------------------------
+// Passifs de rôle (1D6, 4+)
+// ---------------------------------------------------------------------------
+
+const withRole = (role, nom, stats) => ({ ...plain(nom, stats), role });
+const hasCond = (h, nom) => h.conditions.some((c) => c.nom === nom);
+
+test('passifs de rôle : chaque rôle a le sien, archers et chasseurs partagent Regard perçant, Guerrière = Guerrier', () => {
+  for (const raw of HEROS) assert.equal(innatePassives(raw).filter((p) => p.role).length, 1, raw.nom);
+  assert.equal(innatePassives(byName('Koav'))[0].id, 'roleTireur');
+  assert.equal(innatePassives(byName('Kujom'))[0].id, 'roleTireur');
+  assert.equal(innatePassives(byName('Shinzu'))[0].id, 'roleGuerrier');
+});
+
+test('Regard perçant, Esprit libre, Accoutumance : l\'état visé est ignoré sur 4+', () => {
+  const cases = [['Archer', 'Aveuglement'], ['Chasseur', 'Aveuglement'], ['Mage', 'Immobilisation'], ['Assassin', 'Poison']];
+  for (const [role, cond] of cases) {
+    for (const [face, resists] of [[4, true], [3, false]]) {
+      const s = battle([withRole(role, 'X'), plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')]);
+      const x = getHero(s, 'A:X');
+      addCondition(s, x, cond, undefined, dice(face));
+      assert.equal(hasCond(x, cond), !resists, `${role} / ${cond} / ${face}`);
+    }
+  }
+  // Un autre état prend sans jet.
+  const s = battle([withRole('Mage', 'X'), plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')]);
+  addCondition(s, getHero(s, 'A:X'), 'Aveuglement', undefined, dice(6));
+  assert.ok(hasCond(getHero(s, 'A:X'), 'Aveuglement'));
+});
+
+test('Veille : un soutien adjacent protège un allié d\'un état sur 4+, pas à distance', () => {
+  for (const [pos, face, protectedOk] of [[[1, 0], 4, true], [[1, 1], 4, true], [[1, 0], 3, false], [[5, 5], 6, false]]) {
+    const s = battle([plain('X'), withRole('Soutien', 'S'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:X': [0, 0], 'A:S': pos });
+    addCondition(s, getHero(s, 'A:X'), 'Poison', undefined, dice(face));
+    assert.equal(hasCond(getHero(s, 'A:X'), 'Poison'), !protectedOk, `${pos} / ${face}`);
+  }
+});
+
+test('Encaisseur : le tank ignore le premier point de dégât d\'une attaque sur 4+', () => {
+  for (const [face, pv] of [[4, 19], [3, 18]]) {
+    const s = battle([withRole('Archer', 'X'), plain('A2'), plain('A3')], [withRole('Tank', 'T', { DEF: 0 }), plain('E2'), plain('E3')]);
+    const r = strike(s, getHero(s, 'A:X'), getHero(s, 'B:T'), { kind: 'melee' }, dice(5, 5, face));
+    assert.equal(getHero(s, 'B:T').pv, pv, `jet ${face}`);
+    assert.equal(s.lastEvent.chances.at(-1).passive, 'roleTank');
+    assert.equal(r.damage, pv === 19 ? 1 : 2);
+  }
+});
+
+test('Brise-garde : le guerrier ignore 1 point d\'armure au corps à corps sur 4+, pas à distance', () => {
+  for (const [kind, face, pv, arm] of [['melee', 4, 19, 1], ['melee', 3, 20, 0], ['ranged', 4, 20, 0]]) {
+    const s = battle([plain('X'), plain('A2'), plain('A3')], [withRole('Archer', 'T', { DEF: 0, ARMURE: 2 }), plain('E2'), plain('E3')]);
+    strike(s, getHero(s, 'A:X'), getHero(s, 'B:T'), { kind, dice: 2 }, dice(5, 5, face));
+    const t = getHero(s, 'B:T');
+    assert.deepEqual([t.pv, t.arm], [pv, arm], `${kind} / ${face}`);
+  }
 });

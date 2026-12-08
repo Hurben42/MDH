@@ -7,26 +7,11 @@ import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
   log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
-  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace,
+  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll,
 } from './core.js';
-import { SKILL_DEFS, passiveIndex, skillKey } from './skillDefs.js';
+import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 
-/**
- * Jet de chance d'une passive (Venin, Regard sournois, Fuite…) : 1D6, réussi sur `need`+.
- * Le jet est joint au dernier évènement (`s.lastEvent.chances`) pour que le panneau de dés l'anime après le jet
- * d'attaque ou le déplacement qui l'a déclenché ; sans évènement en cours, il devient l'évènement (type 'chance').
- * `ok` / `ko` : verdict affiché ({ text, detail }). Renvoie { die, success }.
- */
-export function chanceRoll(s, h, { passive, need = 4, targetId = null, ok, ko }, rng) {
-  const die = roll(6, rng);
-  const success = die >= need;
-  const entry = { heroId: h.id, targetId, passive, die, need, success, ok, ko };
-  // Repère dans les évènements : ce qui suit (condition, recul…) n'apparaît qu'au verdict du dé.
-  emit(s, { type: 'chance', heroId: h.id, index: s.lastEvent?.chances?.length ?? 0 });
-  if (s.lastEvent) s.lastEvent = { ...s.lastEvent, chances: [...(s.lastEvent.chances ?? []), entry] };
-  else s.lastEvent = { type: 'chance', heroId: h.id, chances: [entry] };
-  return { die, success };
-}
+export { chanceRoll };
 
 /**
  * Bouclier vivant (Krimah) : quand `h` attaque `t`, un allié de `t` qui a ce passif et se tient à 1 case de lui
@@ -273,9 +258,22 @@ export function strike(s, h, t, opts, rng) {
   if (godRage) noteMod(h, 'rageDesDieux');
   // Un-deux (Ulf) : le bonus part avec cette attaque au corps à corps.
   if (kind === 'melee' && consumeNext && h.unDeux) { h.unDeux = false; noteMod(h, 'unDeux'); }
-  const dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre + godRage : 0;
+  let dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre + godRage : 0;
   const ignoreArmor = ignoresArmor(h, kind) || !!opts.ignoreArmor;
-  const absorbed = ignoreArmor ? 0 : Math.min(t.arm, dmg);
+  // Passifs de rôle (1D6, 4+), montrés avec les dés de l'attaque : Encaisseur (tank) ignore le premier point de dégât,
+  // Brise-garde (guerrier, au corps à corps) ignore 1 point d'armure de sa cible.
+  const roleChances = [];
+  const roleRoll = (hero, passive, ok, targetId) => {
+    const die = roll(6, rng), success = die >= ROLE_NEED;
+    roleChances.push({ heroId: hero.id, targetId, passive, die, need: ROLE_NEED, success, ok, ko: { text: 'Raté', detail: `il fallait ${ROLE_NEED}+` } });
+    return success;
+  };
+  const foe = t.team !== h.team;
+  if (dmg > 0 && foe && hasPassive(t, 'roleTank')
+    && roleRoll(t, 'roleTank', { text: 'Encaissé !', detail: `${t.nom} ignore 1 dégât` }, h.id)) dmg -= 1;
+  const breach = dmg > 0 && foe && kind === 'melee' && !ignoreArmor && t.arm > 0 && hasPassive(h, 'roleGuerrier')
+    && roleRoll(h, 'roleGuerrier', { text: 'Brèche !', detail: `1 point d'armure de ${t.nom} ignoré` }, t.id) ? 1 : 0;
+  const absorbed = ignoreArmor ? 0 : Math.min(t.arm - breach, dmg);
   const pvLoss = dmg - absorbed;
 
   const result = {
@@ -287,8 +285,10 @@ export function strike(s, h, t, opts, rng) {
   s.lastEvent = {
     type: 'attack', kind, magic, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, dodge, critMin, ...result,
     ...(opts.blind ? { blind: opts.blind } : {}),
-    ...(veil ? { chances: [veil] } : {}),
+    ...(veil || roleChances.length ? { chances: [...(veil ? [veil] : []), ...roleChances] } : {}),
   };
+  // Repères des jets de rôle : la suite (dégâts) attend leur verdict.
+  roleChances.forEach((c, i) => emit(s, { type: 'chance', heroId: c.heroId, index: (veil ? 1 : 0) + i }));
   // Pour l'animation du plateau : qui frappe qui, et si le coup porte.
   emit(s, { type: 'attack', kind, magic, passive, heroId: h.id, targetId: t.id, hit: dmg > 0 });
   if (crits > 0) emit(s, { type: 'crit', heroId: t.id });

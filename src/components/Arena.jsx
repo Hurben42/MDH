@@ -19,7 +19,7 @@ import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SpritPanel from './SpritPanel';
-import { actionIconUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, iconUrl, skillIconUrl, slug } from './sprites';
+import { actionIconUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
@@ -161,10 +161,10 @@ function buildSlots(game, hero, options, mode, veiled = []) {
   slots.length = 0;
   slots.push(...base, ...skills);
   // Traits innés (ex. Venin de Malfuri) : des passifs comme les autres, hors des cartes de compétence.
-  innatePassives(hero.nom).forEach((p) => {
+  innatePassives(hero).forEach((p) => {
     slots.push({
       id: `innate-${p.id}`, name: p.nom, cost: 'Passif', desc: p.description, icon: p.glyph, category: 'passive',
-      iconUrl: iconUrl(`${slug(hero.faction)}/${slug(hero.nom)}-${p.id}`),
+      iconUrl: innateIconUrl(hero, p),
       enabled: false, passive: true, used: false,
     });
   });
@@ -1200,7 +1200,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       )}
       {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} onOpenHero={(id) => { closeRoundModal(); setSheetId(id); }} />}
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
-      {levelModal != null && !roundModal && <LevelModal arena={game.map.id} level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
+      {levelModal != null && !roundModal && <LevelModal level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
       {awakened[0] && getHero(game, awakened[0].heroId) && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}
           auto={awakened[0].auto} more={awakened.length - 1} onClose={closeAwakened} />

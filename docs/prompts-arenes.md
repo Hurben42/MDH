@@ -1451,56 +1451,6 @@ descendre en fondu quand on passe au -1 :
 python3 scripts/detoure.py <image> src/assets/tiles/nalga/plafond.png
 ```
 
-#### Annonce du niveau : deux illustrations
-
-À chaque changement de niveau, après la fenêtre « Tour de jeu », une annonce s'affiche (« Les Profondeurs » ou
-« Retour à la surface ») avec un halo de rayons qui tourne. Tant que les illustrations manquent, elle montre le plateau
-peint du niveau. Les déposer, sans détourage, en `src/assets/tiles/nalga/niveau-surface.png` et
-`src/assets/tiles/nalga/niveau-profondeurs.png` (PNG ou WebP) : le jeu les prend aussitôt, bords fondus dans le halo.
-
-Surface :
-
-```text
-Epic establishing shot for a fantasy tactics game, hand-painted stylized illustration with soft painterly brushwork,
-chunky readable shapes and dramatic lighting, in the same style as the attached game board.
-
-Subject: the SURFACE of a vast ancient swamp at golden hour, seen from a low cinematic angle just above the water.
-Still dark water reflecting a glowing sky, giant lily pads with pink water-lily flowers, reeds and tall grasses,
-drowned gnarled trees with hanging moss, mossy stumps, wet slate rocks, fireflies and golden dust floating in the
-air, warm sun rays breaking through mist. In the middle distance, a flat muddy clearing rises slightly from the water:
-the battlefield. Under the surface of the water in the foreground, a hint of something deep and blue below: faint
-glowing shapes of corals and kelp far down, suggesting another world under the marsh.
-
-Mood: heroic, hopeful, the calm before battle. Palette: warm gold and amber light, swamp greens, teal water, touches of
-pink. Composition: strong central focus, darker edges (natural vignette), the centre of the image bright and readable.
-
-Image format: landscape 16:9. No characters, no creatures, no text, no letters, no logo, no frame, no watermark.
-```
-
-Profondeurs :
-
-```text
-Epic establishing shot for a fantasy tactics game, hand-painted stylized illustration with soft painterly brushwork,
-chunky readable shapes and dramatic lighting, in the same style as the attached underwater game board.
-
-Subject: the DEPTHS under an ancient swamp: a vast underwater cavern at the bottom of the marsh, seen from a low
-cinematic angle. Above, the ceiling is the underside of the swamp: dark mud and peat, huge drowned tree roots hanging
-down, long ribbons of kelp and seaweed. A few thin shafts of cold greenish light fall from the far surface through
-gaps in the roots. Below, a pale sandy sea floor with dark rocks, violet and pink corals, sea anemones, giant kelp,
-shells and starfish, bubbles rising everywhere, glowing cyan and lime bioluminescent mushrooms and specks. In the
-middle distance, a flat sandy clearing lit by the falling light: the battlefield. Ancient carved stones half buried in
-the sand hint at the sunken kingdom of the Nalga, a fish-folk.
-
-Mood: mysterious, oppressive and majestic, the silence of the abyss. Palette: deep navy and teal, glowing cyan and
-lime accents, violet corals, almost black at the edges. Composition: strong central focus, darker edges (natural
-vignette), the centre of the image bright and readable.
-
-Image format: landscape 16:9. No characters, no creatures, no text, no letters, no logo, no frame, no watermark.
-```
-
-
-
-
 ### Prompt : Aire des augures (Scribs)
 
 Gabarit : `docs/gabarits/plateau-scribs.png` (`node scripts/plateau-gabarit.mjs scribs`) · légende : **cyan** = ponts,

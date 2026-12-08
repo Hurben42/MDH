@@ -1,11 +1,10 @@
 /**
  * Annonce du changement de niveau d'une arène à deux niveaux (Nalga) : à chaque tour de jeu, le combat descend dans les
  * profondeurs du marécage ou remonte à la surface. Petite fenêtre au centre (le plateau reste visible autour) : halo de
- * rayons qui tourne derrière le visuel du niveau, flèche animée vers le bas ou le haut, titre.
+ * rayons qui tourne, flèche animée vers le bas ou le haut, titre.
  * Elle reste SHOW_MS, puis s'efface en FADE_MS (un clic, Entrée ou Échap l'efface aussitôt) ; le plateau bascule ensuite.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { levelArt } from './sprites';
 import './level.css';
 
 const SHOW_MS = 2000;
@@ -16,7 +15,7 @@ const TEXTS = {
   0: { kicker: 'La surface se déchire', title: 'Retour à la surface', line: 'L\'air, la lumière du marais… et le fracas des armes.' },
 };
 
-export default function LevelModal({ arena, level, tdj, onClose }) {
+export default function LevelModal({ level, tdj, onClose }) {
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -34,14 +33,13 @@ export default function LevelModal({ arena, level, tdj, onClose }) {
   }, [leaving, leave, onClose]);
 
   const text = TEXTS[level ? 1 : 0];
-  const art = levelArt(arena, level);
   return (
     <div className={`lv-modal ${level ? 'deep' : 'surface'} ${leaving ? 'out' : ''}`} role="status" aria-labelledby="lv-title"
       style={{ '--fade': `${FADE_MS}ms` }} onClick={leave}>
+      {/* Halo de rayons qui tourne, sans visuel par-dessus. */}
       <div className="lv-stage">
         <span className="lv-rays" />
         <span className="lv-halo" />
-        {art.url && <img className={`lv-art ${art.illus ? 'illus' : ''}`} src={art.url} alt="" draggable={false} />}
         {level ? <span className="lv-bubbles" /> : <span className="lv-motes" />}
       </div>
       <div className="lv-text">

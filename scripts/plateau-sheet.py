@@ -2,11 +2,13 @@
 """
 Détoure un plateau peint d'un seul tenant (docs/prompts-arenes.md, « Plateau peint d'un seul tenant »).
 
-    python3 scripts/plateau-sheet.py [--gabarit] [--180] [--bas] <image> <arène>
+    python3 scripts/plateau-sheet.py [--gabarit] [--180] [--bas] [--x1] <image> <arène>
     ex. python3 scripts/plateau-sheet.py plateau-lave.png drakko
 
 --180 : plateau de la VUE OPPOSÉE (peint sur docs/gabarits/plateau-<arène>-180.png) : écrit plateau-180.png et
 plateau-180.json au lieu de plateau.png et plateau.json.
+--x1 : sans agrandissement (par défaut, l'image est agrandie ×2 avant le détourage, pour un contour lisse :
+scripts/contour.py).
 --bas : plateau du NIVEAU -1 d'une arène à deux niveaux (Nalga) : écrit plateau-bas.png et plateau-bas.json
 (plateau-bas-180 avec --180).
 
@@ -25,6 +27,7 @@ import importlib.util
 import json
 import os
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAD = 2
@@ -35,6 +38,13 @@ G_TOP, G_LEFT, G_RIGHT = (768, 140), (128, 460), (1408, 460)
 HEX_A, HEX_H = 740, 350
 
 
+def load_module(name, file):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, file))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def load_slicer():
     spec = importlib.util.spec_from_file_location('slice_sheet', os.path.join(HERE, 'slice-sheet.py'))
     mod = importlib.util.module_from_spec(spec)
@@ -43,7 +53,7 @@ def load_slicer():
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone', '--bas') and not a.startswith(('--bordure=', '--coins='))]
+    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone', '--bas', '--x1') and not a.startswith(('--bordure=', '--coins='))]
     # --coins=xh,yh,xg,yg,xd,yd : les trois coins du quadrillage (haut, gauche, droite), mesurés à la main sur l'image
     # d'origine, en pixels. Pour un plateau dont le dessus déborde de la grille et dont le contour ne suit pas le
     # gabarit : on cale la grille sur le carré de jeu peint. Aucune mesure automatique n'est faite.
@@ -62,7 +72,10 @@ def main():
         sys.exit(__doc__)
     sheet, arena = args
     sl = load_slicer()
-    w, h, px = sl.read_rgba(sheet)
+    ct = load_module('contour', 'contour.py')
+    # L'image est agrandie ×2 avant le détourage (sauf --x1) : contour calculé finement, bord lisse en jeu.
+    with tempfile.TemporaryDirectory() as tmp:
+        w, h, px = sl.read_rgba(sheet if '--x1' in sys.argv else ct.upscale(sheet, 2, tmp))
     border = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
     bg = [sum(px[(y * w + x) * 4 + c] for x, y in border) // len(border) for c in range(3)]
     pink = bg[0] > 180 and bg[2] > 180 and bg[1] < 90
@@ -97,6 +110,19 @@ def main():
             r, g, b = px[p * 4], px[p * 4 + 1], px[p * 4 + 2]
             if max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) > 30:
                 mask[p] = 1
+    k = w / G_SIZE
+    # Petits trous enclavés qui ne sont pas du fond pur (mousse jaune-vert prise pour le fond) : rebouchés. Les vraies
+    # ouvertures (fond jaune vu à travers la roche) sont de la couleur exacte du fond : elles restent.
+    hole = bytearray(1 if not mask[p] and not outside[p] else 0 for p in range(w * h))
+    for comp in sl.components(hole, w, h):
+        if len(comp) < 0.0004 * w * h:
+            far = sorted(max(abs(px[p * 4 + c] - bg[c]) for c in range(3)) for p in comp)[len(comp) // 2]
+            # Sur le dessus du plateau (losange du gabarit), il n'y a jamais d'ouverture : tout trou est rebouché.
+            cx, cy = sum(p % w for p in comp) / len(comp) / k, sum(p // w for p in comp) / len(comp) / k
+            on_top = abs(cx - G_TOP[0]) / (G_RIGHT[0] - G_TOP[0]) + abs(cy - G_LEFT[1]) / (G_LEFT[1] - G_TOP[1]) < 1
+            if far > 30 or on_top:
+                for p in comp:
+                    mask[p] = 1
     for comp in sl.components(mask, w, h, diag=True):
         if len(comp) < 40:
             for p in comp:
@@ -129,7 +155,8 @@ def main():
             right = (x1, min(y for x, y in rx if x == x1))
 
     if coins:
-        top, left, right = (coins[0], coins[1]), (coins[2], coins[3]), (coins[4], coins[5])
+        f = 1 if '--x1' in sys.argv else 2  # mesurés sur l'image d'origine
+        top, left, right = (coins[0] * f, coins[1] * f), (coins[2] * f, coins[3] * f), (coins[4] * f, coins[5] * f)
     elif hexa:
         # De l'hexagone (bord plat du haut, pointes gauche et droite) aux coins du quadrillage : mêmes directions
         # depuis le centre, ramenées aux dimensions du losange du gabarit.
@@ -152,27 +179,30 @@ def main():
     x0, x1 = max(0, min(xs) - PAD), min(w - 1, max(xs) + PAD)
     y0, y1 = max(0, min(ys) - PAD), min(h - 1, max(ys) + PAD)
     cw, ch = x1 - x0 + 1, y1 - y0 + 1
-    out = bytearray(cw * ch * 4)
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            if mask[y * w + x]:
-                s, d = (y * w + x) * 4, ((y - y0) * cw + (x - x0)) * 4
-                r, g, b = px[s], px[s + 1], px[s + 2]
-                a = 255
-                if pink and r > g + 10 and b > g + 10:
+    alpha = None
+    if pink:
+        alpha = bytearray(b'\xff') * (w * h)
+        for p in range(w * h):
+            if mask[p]:
+                r, g, b = px[p * 4], px[p * 4 + 1], px[p * 4 + 2]
+                if r > g + 10 and b > g + 10:
                     # Reflet du fond magenta (coulée translucide, liseré) : on retire la part de magenta, et le pixel
                     # devient d'autant plus transparent qu'il était rose.
                     spill = min(r, b) - g
-                    r, b = r - spill, b - spill
-                    a = max(0, 255 - int(spill * 2.2))
-                out[d:d + 3] = bytes((r, g, b))
-                out[d + 3] = a
+                    px[p * 4], px[p * 4 + 2] = r - spill, b - spill
+                    alpha[p] = max(0, 255 - int(spill * 2.2))
+    # Contour propre (scripts/contour.py) : liseré du fond retiré, bord adouci.
+    full = ct.soften(w, h, px, mask, alpha, bg)
+    out = bytearray(cw * ch * 4)
+    for y in range(y0, y1 + 1):
+        out[(y - y0) * cw * 4:(y - y0 + 1) * cw * 4] = full[(y * w + x0) * 4:(y * w + x1 + 1) * 4]
 
     shift = lambda p: [round(p[0] - x0, 1), round(p[1] - y0, 1)]
     meta = {'w': cw, 'h': ch, 'top': shift(top), 'left': shift(left), 'right': shift(right)}
     out_dir = os.path.join(HERE, '..', 'src', 'assets', 'tiles', arena)
     os.makedirs(out_dir, exist_ok=True)
     sl.write_png(os.path.join(out_dir, f'{name}.png'), cw, ch, out)
+    ct.compress(os.path.join(out_dir, f'{name}.png'))
     json.dump(meta, open(os.path.join(out_dir, f'{name}.json'), 'w'), indent=1)
     print(f'{arena}: {name} {cw}×{ch}, coins haut {meta["top"]}, gauche {meta["left"]}, droite {meta["right"]}'
           f' (gabarit : {[round(v * k) for v in G_TOP]}, {[round(v * k) for v in G_LEFT]}, {[round(v * k) for v in G_RIGHT]})')

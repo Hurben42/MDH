@@ -72,7 +72,7 @@ export function makeHero(raw, team) {
     // plus les traits innés du héros (innatePassives).
     passives: [
       ...competences.map((c, i) => unlocked.includes(i) && SKILL_DEFS[skillKey(raw.nom, c.nom)]?.passive).filter(Boolean),
-      ...innatePassives(raw.nom).map((p) => p.id),
+      ...innatePassives(raw).map((p) => p.id),
     ],
     unlocked, // index des compétences éveillées (utilisables)
     awaken: [], // points d'éveil en attente : rang maximal que chacun peut débloquer
@@ -774,8 +774,8 @@ function takePortal(s, h, body, portal, rng) {
   emit(s, { type: 'text', heroId: body.id, text: 'Désorienté' });
   log(s, `${h.nom} est désorienté : -1 PE pour son équipe, -1 DEF, immobilisé et aveuglé jusqu'à la fin du prochain tour de jeu.`, 'condition');
   body.mods.push({ stat: 'DEF', v: -1, until: 'tdj+1', src: 'Désorientation' });
-  addCondition(s, body, 'Immobilisation', 2, rng);
-  addCondition(s, body, 'Aveuglement', 2, rng);
+  addCondition(s, body, 'Immobilisation', 2, rng, { self: true });
+  addCondition(s, body, 'Aveuglement', 2, rng, { self: true });
 }
 
 function startTdj(s) {

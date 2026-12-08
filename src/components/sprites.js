@@ -65,15 +65,6 @@ export const hasPlateau180 = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}
 /** Image du plateau peint de l'arène (illustration de l'écran d'initiative), ou undefined. */
 export const plateauUrl = (arena) => TILE_URLS[`${arena}/plateau`];
 
-/**
- * Visuel de l'annonce d'un niveau (arène à deux niveaux) : niveau-surface.png ou niveau-profondeurs.png s'ils existent,
- * sinon le plateau peint du niveau : { url, illus }.
- */
-export function levelArt(arena, level) {
-  const illus = TILE_URLS[`${arena}/${level ? 'niveau-profondeurs' : 'niveau-surface'}`];
-  return illus ? { url: illus, illus: true } : { url: TILE_URLS[`${arena}/${level ? 'plateau-bas' : 'plateau'}`], illus: false };
-}
-
 /** Plafond des profondeurs (plafond.png, détouré par scripts/detoure.py) : affiché en haut de l'écran au niveau -1. */
 export const ceilingUrl = (arena) => TILE_URLS[`${arena}/plafond`];
 
@@ -421,6 +412,8 @@ export const skillIconUrl = (hero, index) => ICON_URLS[`${slug(hero.faction)}/${
 export const actionIconUrl = (id) => ICON_URLS[`actions/${id}`];
 /** Icône de jeu par chemin : « states/poison », « ui/ko », « ui/capitaine »… (docs/prompts-icones.md), ou undefined. */
 export const iconUrl = (path) => ICON_URLS[path];
+/** Icône d'un trait inné : la sienne (`icon`, ex. roles/tank pour un passif de rôle) ou icons/<faction>/<héros>-<id>. */
+export const innateIconUrl = (hero, p) => ICON_URLS[p.icon ?? `${slug(hero.faction)}/${slug(hero.nom)}-${p.id}`];
 
 /** La même icône prête à dessiner sur le plateau (image chargée à la demande, `onReady` au chargement), ou null. */
 const ICON_IMAGES = new Map();

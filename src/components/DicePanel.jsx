@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { getHero, skillDef } from '../engine/game';
 import { DICE_TIMING, DODGE_TIMING, REROLL_TIMING, chanceTimeline, diceTimeline, preRollMs, readAttackRoll } from '../ui/dice';
-import { actionIconUrl, diceIconUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
+import { actionIconUrl, diceIconUrl, heroImageUrl, iconUrl, innateIconUrl, skillIconUrl } from './sprites';
 import { innatePassives, passiveIndex } from '../engine/skillDefs';
 import { skillCategory } from '../ui/heroUi';
 import { CONDITION_STYLE, roleIcon } from '../ui/constants';
@@ -238,10 +238,10 @@ function passiveInfo(hero, id) {
   // Jet porté par une compétence active (Posture guerrière) : `id` est son nom.
   const j = (hero.competences ?? []).findIndex((c) => c.nom === id);
   if (j >= 0) return { name: hero.competences[j].nom, icon: skillIconUrl(hero, j), description: hero.competences[j].description };
-  const innate = innatePassives(hero.nom).find((p) => p.id === id);
+  const innate = innatePassives(hero).find((p) => p.id === id);
   return {
     name: innate?.nom ?? 'Passif', glyph: innate?.glyph, description: innate?.description,
-    icon: innate ? iconUrl(`${slug(hero.faction)}/${slug(hero.nom)}-${id}`) : null,
+    icon: innate ? innateIconUrl(hero, innate) : null, ...(innate?.role ? { origin: 'Rôle' } : {}),
   };
 }
 

@@ -6,7 +6,7 @@ import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, skillCategory, UNTIL_SHORT } from '../ui/heroUi';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
-import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
+import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, innateIconUrl, skillIconUrl } from './sprites';
 import { RichText, TeamGauge } from './Hud';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
@@ -215,7 +215,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
   const skills = hero.competences.map((c, i) => ({ c, i, def: skillDef(hero, i) }));
   const isPassive = ({ def }) => !def || def.manual || (def.passive && !def.activePassive);
   const passives = skills.filter(isPassive);
-  const innate = innatePassives(hero.nom);
+  const innate = innatePassives(hero);
   const actives = skills.filter((sk) => !isPassive(sk));
   return (
     <div className="sheet-back" onClick={onClose}>
@@ -309,7 +309,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                 ))}
                 {innate.map((p) => (
                   <li key={p.id} className="passive-row">
-                    <SkillIcon url={iconUrl(`${slug(hero.faction)}/${slug(hero.nom)}-${p.id}`)} category="passive" glyph={p.glyph} size={34} />
+                    <SkillIcon url={innateIconUrl(hero, p)} category="passive" glyph={p.glyph} size={34} />
                     <div>
                       <div className="pr-head">
                         <b>{p.nom}</b>

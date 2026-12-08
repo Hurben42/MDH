@@ -4,6 +4,7 @@
  * travaillent sur la copie de travail créée par applyAction.
  */
 import { roll } from './dice.js';
+import { ROLE_NEED } from './skillDefs.js';
 import { key, distance, diagDistance, reachableCells, DIRS, inBounds } from './grid.js';
 import { XP_TIERS, MASTERY_TIER, tierMaxRank, RANK_LABEL, pointUsable } from './ranks.js';
 
@@ -337,8 +338,32 @@ export function syncTotems(s) {
   });
 }
 
-/** Inflige une condition ; `turns` remplace sa durée par défaut (Téléportation majeure : jusqu'au tour suivant). */
-export function addCondition(s, h, nom, turns, rng) {
+/**
+ * Jet de chance d'une passive (Venin, Regard sournois, Fuite…) : 1D6, réussi sur `need`+.
+ * Le jet est joint au dernier évènement (`s.lastEvent.chances`) pour que le panneau de dés l'anime après le jet
+ * d'attaque ou le déplacement qui l'a déclenché ; sans évènement en cours, il devient l'évènement (type 'chance').
+ * `ok` / `ko` : verdict affiché ({ text, detail }). Renvoie { die, success }.
+ */
+export function chanceRoll(s, h, { passive, need = 4, targetId = null, ok, ko }, rng) {
+  const die = roll(6, rng);
+  const success = die >= need;
+  const entry = { heroId: h.id, targetId, passive, die, need, success, ok, ko };
+  // Repère dans les évènements : ce qui suit (condition, recul…) n'apparaît qu'au verdict du dé.
+  emit(s, { type: 'chance', heroId: h.id, index: s.lastEvent?.chances?.length ?? 0 });
+  if (s.lastEvent) s.lastEvent = { ...s.lastEvent, chances: [...(s.lastEvent.chances ?? []), entry] };
+  else s.lastEvent = { type: 'chance', heroId: h.id, chances: [entry] };
+  return { die, success };
+}
+
+/** Passif de rôle qui fait résister à une condition (1D6, ROLE_NEED+) : Esprit libre, Regard perçant, Accoutumance. */
+const ROLE_RESIST = { Immobilisation: 'roleMage', Aveuglement: 'roleTireur', Poison: 'roleAssassin' };
+const COND_LABEL = { Immobilisation: "l'immobilisation", Aveuglement: "l'aveuglement", Poison: 'le poison' };
+
+/**
+ * Inflige une condition ; `turns` remplace sa durée par défaut (Téléportation majeure : jusqu'au tour suivant).
+ * `self` : le prix d'un effet de son camp (Téléportation majeure, portail) : les passifs de rôle n'y résistent pas.
+ */
+export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   const def = CONDITIONS[nom];
   if (!def) fail(`Condition inconnue : ${nom}`);
   if (!h.alive) return;
@@ -376,6 +401,26 @@ export function addCondition(s, h, nom, turns, rng) {
       return;
     }
     log(s, `${h.nom} tente de résister à ${nom} (${die}) : raté.`, 'condition');
+  }
+  // Passif de rôle : le mage, le tireur, l'assassin résistent chacun à un état (1D6, 4+).
+  const resist = ROLE_RESIST[nom];
+  if (resist && !self && hasPassive(h, resist)) {
+    const { die, success } = chanceRoll(s, h, {
+      passive: resist,
+      ok: { text: 'Résiste !', detail: `${h.nom} ignore ${COND_LABEL[nom]}` }, ko: { text: 'Raté', detail: `il fallait ${ROLE_NEED}+` },
+    }, rng);
+    if (success) { log(s, `${h.nom} résiste à ${nom} (${die}).`, 'condition'); return; }
+    log(s, `${h.nom} tente de résister à ${nom} (${die}) : raté.`, 'condition');
+  }
+  // Veille (rôle des soutiens) : un soutien allié à 1 case (diagonales comprises) l'en protège sur 4+.
+  const keeper = !self && onField(s).find((g) => g.team === h.team && g.id !== h.id && !g.decoy && hasPassive(g, 'roleSoutien') && diagDistance(g, h) <= 1);
+  if (keeper) {
+    const { die, success } = chanceRoll(s, keeper, {
+      passive: 'roleSoutien', targetId: h.id,
+      ok: { text: 'Protégé !', detail: `${h.nom} ne subit pas ${nom}` }, ko: { text: 'Raté', detail: `il fallait ${ROLE_NEED}+` },
+    }, rng);
+    if (success) { log(s, `${keeper.nom} veille sur ${h.nom} : ${nom} ne prend pas (${die}).`, 'condition'); return; }
+    log(s, `${keeper.nom} tente de protéger ${h.nom} de ${nom} (${die}) : raté.`, 'condition');
   }
   emit(s, { type: 'cond', heroId: h.id, nom });
   if (def.instant) {

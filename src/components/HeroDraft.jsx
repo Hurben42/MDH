@@ -13,7 +13,7 @@ import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
 import { initialUnlocked, skillRank, RANK_LABEL } from '../engine/ranks';
 import { makeHero, skillDef } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
-import { factionBgUrl, factionEmblemUrl, heroImageUrl, skillIconUrl } from './sprites';
+import { factionBgUrl, factionEmblemUrl, heroImageUrl, innateIconUrl, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import GameIcon, { LockIcon } from './GameIcon';
 import { RichText } from './Hud';
@@ -286,7 +286,7 @@ export default function HeroDraft({ factions, onBack, onStart }) {
               const open = initialUnlocked(shown.competences);
               const passives = all.filter(({ c }) => c.pe === 'Passif');
               const groups = [
-                { title: 'Passifs', hint: 'agissent tout seuls', list: passives, keep: innatePassives(shown.nom).length > 0 },
+                { title: 'Passifs', hint: 'agissent tout seuls', list: passives, keep: innatePassives(shown).length > 0 },
                 ...[1, 2, 3].map((rank) => ({
                   title: `Rang ${RANK_LABEL[rank - 1]}`, hint: RANK_NAME[rank - 1],
                   list: all.filter(({ c }) => c.pe !== 'Passif' && skillRank(c) === rank),
@@ -297,11 +297,11 @@ export default function HeroDraft({ factions, onBack, onStart }) {
                   <h3>{g.title}<span>{g.hint}</span></h3>
                   <ul>
                     {/* Traits innés (hors carte) : en tête des passifs. */}
-                    {g.title === 'Passifs' && innatePassives(shown.nom).map((p) => (
+                    {g.title === 'Passifs' && innatePassives(shown).map((p) => (
                       <li key={p.id} className="dr-skill passive">
-                        <span className="dr-glyph" aria-hidden="true">{p.glyph}</span>
+                        <SkillIcon url={innateIconUrl(shown, p)} category="passive" glyph={p.glyph} size={44} title="" />
                         <div>
-                          <b>{p.nom}<em className="dr-cost passive">Inné</em></b>
+                          <b>{p.nom}<em className="dr-cost passive">{p.role ? 'Rôle' : 'Inné'}</em></b>
                           <p><RichText text={p.description} /></p>
                         </div>
                       </li>

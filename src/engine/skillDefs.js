@@ -591,8 +591,50 @@ export const INNATE_PASSIVES = {
     description: 'Défaut. **Une fois par tour de jeu**, quand un ennemi lui inflige un **critique** au corps à corps, son équipe **perd 1 orbe**.',
   }],
 };
-/** Traits innés du héros (nom du héros), ou []. */
-export const innatePassives = (heroNom) => INNATE_PASSIVES[heroNom] ?? [];
+/**
+ * Passifs de rôle : chaque rôle a le sien, sur un jet de 1D6 réussi à 4+ (ROLE_NEED). Les archers et les chasseurs
+ * (les tireurs) partagent le même ; « Guerrière » (Shinzu) compte comme « Guerrier ». Icône commune : icons/roles/<rôle>.
+ */
+export const ROLE_NEED = 4;
+export const ROLE_PASSIVES = {
+  guerrier: {
+    id: 'roleGuerrier', nom: 'Brise-garde', glyph: '⚔', icon: 'roles/guerrier', role: true,
+    description: 'Rôle. Quand il touche au **corps à corps** une cible en armure, lance **1D6** : sur **4+**, il ignore **1 point d\'armure**.',
+  },
+  mage: {
+    id: 'roleMage', nom: 'Esprit libre', glyph: '✦', icon: 'roles/mage', role: true,
+    description: 'Rôle. Quand il va subir l\'**immobilisation**, lance **1D6** : sur **4+**, il l\'ignore.',
+  },
+  tank: {
+    id: 'roleTank', nom: 'Encaisseur', glyph: '🛡', icon: 'roles/tank', role: true,
+    description: 'Rôle. Quand une **attaque** ennemie le touche, lance **1D6** : sur **4+**, il ignore le **premier point de dégât**.',
+  },
+  tireur: {
+    id: 'roleTireur', nom: 'Regard perçant', glyph: '🎯', icon: 'roles/tireur', role: true,
+    description: 'Rôle. Quand il va subir l\'**aveuglement**, lance **1D6** : sur **4+**, il l\'ignore.',
+  },
+  assassin: {
+    id: 'roleAssassin', nom: 'Accoutumance', glyph: '☠', icon: 'roles/assassin', role: true,
+    description: 'Rôle. Quand il va subir le **poison**, lance **1D6** : sur **4+**, il l\'ignore.',
+  },
+  soutien: {
+    id: 'roleSoutien', nom: 'Veille', glyph: '✚', icon: 'roles/soutien', role: true,
+    description: 'Rôle. Quand un **allié adjacent** (diagonales comprises) va subir un **état**, lance **1D6** : sur **4+**, il l\'en protège.',
+  },
+};
+const ROLE_KEYS = {
+  Guerrier: 'guerrier', 'Guerrière': 'guerrier', Mage: 'mage', Tank: 'tank',
+  Archer: 'tireur', Chasseur: 'tireur', Assassin: 'assassin', Soutien: 'soutien',
+};
+/** Passif de rôle d'un héros (son `role` : « Archer », « Tank »…), ou null. */
+export const rolePassive = (role) => ROLE_PASSIVES[ROLE_KEYS[role]] ?? null;
+
+/** Traits innés du héros (le héros, ou ses données brutes : `nom`, `role`), passif de rôle compris ; ou []. */
+export const innatePassives = (h) => {
+  const own = INNATE_PASSIVES[h?.nom] ?? [];
+  const role = rolePassive(h?.role);
+  return role ? [role, ...own] : own;
+};
 
 /** Position (0-based) sur la carte du héros de la compétence qui porte la passive `id`, ou -1. */
 export const passiveIndex = (h, id) => (h.competences ?? []).findIndex((c) => SKILL_DEFS[skillKey(h.nom, c.nom)]?.passive === id);

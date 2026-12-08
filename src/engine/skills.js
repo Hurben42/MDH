@@ -27,7 +27,15 @@ export function skillDef(h, index, variant) {
 // Portée d'une compétence : diagonales comprises (comme le tir), sauf au CàC et pour les charges à portée de MOUV.
 const rangeDistance = (range) => (range === 'CAC' || range === 'MOUV' ? distance : diagDistance);
 const resolveRange = (h, r) => (r === 'DIST' ? effStat(h, 'DIST') : r === 'CAC' ? effStat(h, 'CAC') : r === 'MOUV' ? effStat(h, 'MOUV') : r ?? 0);
-const needsLos = (def) => def.los ?? (def.range !== 'CAC');
+/**
+ * Zone visée au sol (on vise des cases, pas un héros : Poussière dorée, pièges, souffles en ligne…) : la zone de portée
+ * est pleine. Toute case à portée se vise, sans ligne de vue, même celle du lanceur (sauf pour une ligne, qui part de
+ * lui) ; seule une case bloquante ne donne rien.
+ */
+export const groundArea = (def) => def?.target === 'cell' && !!def.area;
+const needsLos = (def) => def.los ?? (def.range !== 'CAC' && !groundArea(def));
+/** La case du lanceur se vise-t-elle ? Zone au sol (pas une ligne, qui a besoin d'une direction). */
+const ownCellOk = (def) => groundArea(def) && def.area.shape !== 'line';
 /** Compétence de soin (rend des PV ou retire des états à sa cible) : les héros ne lui coupent pas la vue. */
 const heals = (def) => (def.effects ?? []).some((e) => e.heal || e.cleanse);
 
@@ -131,7 +139,7 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     for (let x = 0; x < s.map.width; x++) {
       for (let y = 0; y < s.map.height; y++) {
         const d = dist(h, { x, y });
-        if (d === 0 || d > r || isObstacle(s.map, x, y)) continue;
+        if ((d === 0 && !ownCellOk(def)) || d > r || isObstacle(s.map, x, y)) continue;
         if (def.target === 'freeCell' && blockers.has(key(x, y))) continue;
         if (sees({ x, y })) cells.push({ x, y });
       }
@@ -164,7 +172,7 @@ export function skillRangeCells(s, h, index, variant) {
   for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
     for (let y = Math.max(0, h.y - r); y <= Math.min(s.map.height - 1, h.y + r); y++) {
       const d = dist(h, { x, y });
-      if (d > r || (d === 0 && def.target !== 'allyOrSelf') || isObstacle(s.map, x, y)) continue;
+      if (d > r || (d === 0 && def.target !== 'allyOrSelf' && !ownCellOk(def)) || isObstacle(s.map, x, y)) continue;
       cells.push({ x, y, los: !needsLos(def) || d === 0 || hasLineOfSight(h, { x, y }, blockers) });
     }
   }
@@ -206,7 +214,7 @@ export function clipToRange(h, def, cells) {
   // Une ligne part du lanceur : la case visée n'en donne que la direction (Nodachi), elle n'est pas rognée.
   if (!['cell', 'freeCell'].includes(def?.target) || def.area?.at === 'self' || def.area?.shape === 'line' || def.range == null) return cells;
   const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
-  return cells.filter((c) => { const d = dist(h, c); return d > 0 && d <= r; });
+  return cells.filter((c) => { const d = dist(h, c); return (d > 0 || ownCellOk(def)) && d <= r; });
 }
 
 /** Héros d'une zone filtrés selon `affects`, lanceur exclu. */
@@ -260,7 +268,7 @@ export function applyEffects(s, h, t, effects, rng) {
       passive: h.lastSkill, need: e.chance, targetId: t.id,
       ok: { text: `${e.cond} !`, detail: `${t.nom} est touché` }, ko: { text: 'Raté', detail: `il fallait ${e.chance}+` },
     }, rng).success;
-    if (e.cond && takes) { addCondition(s, t, e.cond, e.turns, rng); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
+    if (e.cond && takes) { addCondition(s, t, e.cond, e.turns, rng, { self: t.team === h.team }); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
     if (e.disengage && t.engagedWith.length) { breakEngagements(s, t); log(s, `${t.nom} quitte le corps à corps.`); }
     if (e.mod) {
       // 'HALF' : la caractéristique tombe à sa moitié arrondie au supérieur (malus de la moitié arrondie au-dessous).
