@@ -475,13 +475,19 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
 // Dés du dernier jet
 // ---------------------------------------------------------------------------
 
-export function VariantPicker({ def, onPick, onCancel }) {
+/** `disabled(variante)` : raison pour laquelle une option n'est pas disponible (Kaliana : totem déjà en jeu), ou null. */
+export function VariantPicker({ def, onPick, onCancel, disabled = () => null }) {
   return (
     <div className="variant-picker">
       <div className="vp-title">{def.comp.nom} : choisissez</div>
-      {def.variants.map((v, i) => (
-        <button key={i} type="button" className="btn" onClick={() => onPick(i)}>{v.label}</button>
-      ))}
+      {def.variants.map((v, i) => {
+        const why = disabled(v);
+        return (
+          <button key={i} type="button" className="btn" disabled={!!why} title={why ?? v.detail} onClick={() => onPick(i)}>
+            {v.label}{why ? ` (${why.toLowerCase()})` : ''}
+          </button>
+        );
+      })}
       <button type="button" className="btn ghost" onClick={onCancel}>Annuler</button>
     </div>
   );

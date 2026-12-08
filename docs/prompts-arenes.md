@@ -39,7 +39,7 @@ prompts des autres selon ce que le générateur aura respecté.
 | Atelier à vapeur | Gnomes | 10 | deux piles de caisses en L, deux machines au centre, deux lampadaires | postes |
 | Terres de lave | Drakko | 7 | tracé de la bêta : caisses en L au centre, deux arbres calcinés, deux poteaux | bord |
 | Marécage des profondeurs | Nalga | 6 | deux algues, deux coraux, deux souches au centre | postes |
-| Grande bibliothèque | Scribs | 10 | deux rayonnages de trois armoires terminés en L, deux piles de livres (basses : infranchissables, mais elles ne coupent pas la ligne de vue) | équerre |
+| Aire des augures | Scribs | 12 | cinq pitons au-dessus des nuages, reliés par quatre passerelles de 3 cases de large et deux ponts courts ; Grand nid au centre (4 cases), quatre pierres levées autour, deux perchoirs à l'entrée des camps, deux tas d'os (bas : infranchissables, mais ils ne coupent pas la ligne de vue) | aire (tout son camp) |
 
 Déploiement (`DEPLOYMENTS` dans `src/engine/maps.js`), le joueur 2 ayant toujours le reflet de la zone du joueur 1 :
 
@@ -694,50 +694,67 @@ no watermark.
 
 ---
 
-## Grande bibliothèque (Scribs) : `scribs`
+## Aire des augures (Scribs) : `scribs`
 
-**Intégrée** (sans décor peint, devenu inutile). Planches conformes, aucune retouche.
+Remplace la Grande bibliothèque (rangée dans `docs/archives/scribs-bibliotheque/`). Les Scribs sont des chamanes à
+crâne d'oiseau, plumes, aigle, serpent, parchemins aux runes vertes griffonnées : leur arène est le sommet d'une
+montagne sacrée au-dessus des nuages, où ils lisent l'avenir dans le vol des oiseaux.
+
+Carte (`AIRE_PLAN` dans `src/engine/maps.js`, 16 × 16) : cinq pitons reliés par des ponts de cordes et de planches.
+Un camp par joueur dans deux coins opposés (sa bannière au fond), le piton central et son Grand nid (2 × 2) entouré
+de quatre pierres levées (un pont court de 2 cases de large depuis chaque camp), deux pitons des présages avec une
+orbe chacun, reliés aux deux camps par de longues passerelles de 3 cases de large. Entre eux, la
+mer de nuages : cases vides, infranchissables, mais on voit et on tire par-dessus.
+
+Ordre de génération : **d'abord la planche de tuiles** (étape 2 : décors posés par le jeu), puis les **tuiles animées**
+(étape 3), puis **le plateau peint** (plus bas, « Prompt : Aire des augures (Scribs) »), qui donne le sol, les ponts
+et la roche des pitons. Tant qu'une image manque, le jeu dessine l'élément à la main (pitons ocre, ponts de planches).
+
+Style : celui des héros Scribs, **3D stylisée low-poly** aux arêtes nettes (pas de peinture à la main).
+
 ### 1. Décor
 
-```text
-Wide 16:9 landscape background illustration for a fantasy tactics video game, in exactly the same hand-painted style
-as the reference image: hand-painted stylized illustration with soft painterly brushwork, chunky readable shapes, gentle highlights, soft light from the upper left.
-Scene: the inside of a great ancient library, floors of marble and paving stones, very tall bookshelves full of books, ladders, reading desks, scrolls and papyrus, candles, dust in shafts of golden light.
-Palette: white and grey marble, dark warm wood, leather book covers in red, green and blue, parchment, golden candlelight.
-Composition: a large empty flat area of ground fills the centre and the lower middle of the image, evenly lit and
-free of objects (a game board will be placed on it); the scenery stands behind it and frames it on the left and
-right; the bottom corners hold only small dark foreground details that do not cover the centre.
-No characters, no creatures, no text, no signature, no watermark, no frame.
-```
+Pas de décor peint (inutile depuis les plateaux peints) : le fond de l'écran est un dégradé bleu-gris de ciel.
 
 ### 2. Planche de tuiles
 
 ```bash
-python3 scripts/slice-sheet.py <planche> src/assets/tiles/scribs floor-1 floor-2 floor-3 armoire pile decor-livres decor-papyrus
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/scribs floor-1 floor-2 floor-3 menhir perchoir ossements nid decor-plumes decor-crane
 ```
 
+Joindre en référence **une image de héros Scribs** (style, palette, matériaux).
+
 ```text
-Isometric game asset sheet for a fantasy tactics board game, in exactly the same hand-painted style, palette and mood
-as the reference background image: hand-painted stylized illustration with soft painterly brushwork, chunky readable shapes, gentle highlights, soft light from the upper left; consistent scale and camera angle.
-Palette: white and grey marble, dark warm wood, leather book covers in red, green and blue, parchment, golden candlelight.
+Isometric game asset sheet for a fantasy tactics board game, in exactly the same style as the reference character
+image: high quality stylized 3D game art, low-poly sculpted look with crisp faceted edges, soft daylight from the upper
+left, gentle shadows, readable at small size; consistent scale and camera angle.
+Theme: the sacred mountain-top eyrie of bird-skull shamans, high above a sea of clouds.
+Palette: warm ochre and sand-coloured sandstone, bleached bone, cream and brown feathers, dark weathered wood, rope,
+dark red cloth, and bright acid-green glowing runes scribbled like a child's scrawl.
 Image format: landscape with a 3:2 aspect ratio. All assets are separate, evenly spaced in a clean grid with generous
 empty space between them, nothing overlapping.
 
 Row 1, three floor tiles, each a thin square slab in true 2:1 isometric projection (the top face is a diamond exactly
-twice as wide as it is tall; the two front side faces show a thin edge, about one tenth of the tile width), all three
-exactly the same size and orientation so they tile seamlessly together:
-1) white marble slabs framed by a border of small grey paving stones,
-2) small dark grey paving stones laid in a pattern, worn smooth,
-3) plain polished white marble with soft grey veins.
+twice as wide as it is tall; the two front side faces show a thin rocky edge, about one tenth of the tile width), all
+three exactly the same size and orientation so they tile seamlessly together:
+1) weathered ochre sandstone with a few thin scratched glyphs,
+2) the same sandstone covered in scribbled carved glyphs, a few of them faintly green,
+3) plain weathered ochre sandstone, a little grit and one small white feather.
 
-Row 2, 2 obstacles, each standing on an area the size of one floor tile unless stated otherwise, same
-isometric angle, with no floor tile under them:
-4) a tall dark wooden bookshelf packed with leather-bound books and scrolls, about two tiles tall,
-5) an untidy pile of big books with an open one on top and a candle, about one tile tall.
+Row 2, 4 obstacles, each standing on an area the size of one floor tile unless stated otherwise, same isometric
+angle, with no floor tile under them:
+4) a tall rough standing stone, slightly leaning, covered in scribbled glyphs glowing acid green, a strip of dark red
+   cloth tied around it, about two tiles tall,
+5) a tall wooden perch pole for a great eagle: a twisted dark wooden pole with a crossbar at the top, wrapped in
+   rope and dark red cloth, bunches of white and brown feathers and small bird skulls hanging from the crossbar,
+   about two and a half tiles tall,
+6) a low heap of bleached bones and small bird skulls with a few feathers, about half a tile tall,
+7) a huge round nest of woven dark branches standing on an area of 2 × 2 floor tiles, rim about one tile tall, lined
+   with feathers, bones and scraps of parchment, holding one big pale egg with glowing green scribbled glyphs.
 
 Row 3, 2 small ground decorations, each much smaller than a floor tile:
-6) three small books lying on the floor, one of them open,
-7) two rolled papyrus scrolls and a loose sheet.
+8) three scattered feathers, one white, one brown, one black,
+9) a small bird skull lying on its side.
 
 On a plain flat solid magenta (#FF00FF) background, no ground plane around the assets, no cast shadows on the background,
 no text, no labels, no numbers, no signature, no watermark, no frame.
@@ -746,14 +763,17 @@ no text, no labels, no numbers, no signature, no watermark, no frame.
 ### 3. Planche de tuiles animées
 
 ```bash
-python3 scripts/fx-sheet.py --tuiles scribs <planche> 5 anim-pages
+python3 scripts/fx-sheet.py --tuiles scribs <planche> 5 anim-runes anim-brasier
 ```
 
-```text
-Animation sprite sheet for a fantasy tactics board game: 1 small animated ground detail, five animation frames each, in
-exactly the same hand-painted style and palette as the reference asset sheet: hand-painted stylized illustration with soft painterly brushwork, chunky readable shapes, gentle highlights, soft light from the upper left.
+Joindre en référence **la planche de tuiles** de l'étape 2.
 
-Layout: a strict grid of 1 row and 5 columns of equal cells. Image format: landscape. Each row is one detail; its
+```text
+Animation sprite sheet for a fantasy tactics board game: 2 small animated ground details, five animation frames each,
+in exactly the same style and palette as the reference asset sheet: high quality stylized 3D game art, low-poly
+sculpted look with crisp faceted edges, soft daylight from the upper left.
+
+Layout: a strict grid of 2 rows and 5 columns of equal cells. Image format: landscape. Each row is one detail; its
 five columns are the five steps of the same animation, from left to right.
 
 Camera: the same 3/4 view from above as an isometric game board. Each detail lies on flat ground and is small, about
@@ -761,12 +781,19 @@ half as wide as a floor tile; a round shape on the ground is drawn as a flat ell
 detail is drawn at exactly the same place, the same size and the same angle in the five cells of its row: only what
 is described changes from one frame to the next. Do not draw any floor tile under it.
 
-ROW 1, an open book whose pages flutter:
-1) An open book lying flat on the floor.
-2) The same book, one page lifting.
-3) The same book, the page standing upright, a loose sheet rising above.
-4) The same book, the page falling to the other side, the loose sheet higher.
-5) The same book flat again, the loose sheet drifting down.
+ROW 1, scribbled glyphs carved in the ground that light up and rewrite themselves:
+1) A few scribbled glyphs carved flat in a small patch of sandstone, dark and unlit.
+2) The same glyphs, the first ones glowing acid green.
+3) All the glyphs glowing bright acid green, two tiny green sparks above them.
+4) The glyphs glowing, but scribbled into different shapes, as if rewritten.
+5) The new glyphs fading back to dark.
+
+ROW 2, a small ritual fire in a ring of stones and bones:
+1) Small orange flames in a ring of stones and bird bones, leaning left.
+2) The flames taller, one green tongue of fire in the middle.
+3) The flames leaning right, a few sparks rising.
+4) The flames lower, the green tongue larger.
+5) The flames straight up, one spark high above.
 
 Opaque shapes with clean edges: no soft glow, no halo, no blur, no transparency. No character, no scenery, no cast
 shadow. Wide empty gaps between the cells; nothing touches or crosses into another cell.
@@ -974,30 +1001,9 @@ right borders. On a plain flat solid bright yellow (#FFFF00) background, no grou
 no labels, no signature, no watermark, no frame.
 ```
 
-### Grande bibliothèque (Scribs) : `scribs`
+### Aire des augures (Scribs) : `scribs`
 
-```text
-Game asset for a fantasy tactics board game, in exactly the same hand-painted style and palette as the reference
-asset sheet: hand-painted stylized illustration with soft painterly brushwork, chunky readable shapes, gentle
-highlights, soft light from the upper left.
-
-Subject: the rocky underside of a floating island, seen from the front in 3/4 view, as if a square game board had
-been cut out of the ground and lifted into the air. Only the underside is drawn, nothing on top.
-Shape: the top edge is a wide, perfectly straight, shallow V running the full width of the image: a straight line
-from the top-left corner down to the bottom of the V at the exact horizontal centre, then a straight line up to the
-top-right corner; each side descends with a 1 to 2 slope (it drops one unit for every two units across, about 26.5
-degrees). Below this edge the rock forms two big faces, the left face lit, the right face in shadow, meeting at the
-central ridge under the bottom of the V. The mass tapers down into an irregular jagged point, about as deep as 60 %
-of the image width below the V, with a few smaller rock spurs and hanging chunks.
-Theme: the foundations of a grand library. A band of carved white marble masonry with a gilded frieze under the top
-edge, then pale limestone, small arched niches holding old books and lit candles, scrolls and loose parchment
-pages fluttering down, a crimson banner with a gold fleur-de-lis hanging from one spur, gold leaf inscriptions.
-Palette: white and grey marble, warm limestone, gold, crimson, parchment cream, candlelight.
-
-Image format: landscape with a 4:3 aspect ratio, the rock filling the whole width, its V edge touching the left and
-right borders. On a plain flat solid magenta (#FF00FF) background, no ground, no sky, no cast shadow, no text, no
-labels, no signature, no watermark, no frame.
-```
+Pas de socle : chaque piton a son éperon de roche, peint avec le plateau (voir « Prompt : Aire des augures »).
 
 ## Plateau peint d'un seul tenant (toutes les arènes)
 
@@ -1303,40 +1309,164 @@ dim teal underwater light with glowing lime green accents, deep shadows, readabl
 python3 scripts/plateau-sheet.py <image> nalga
 ```
 
-### Prompt : Grande bibliothèque (Scribs)
+### Prompt : Aire des augures (Scribs)
 
-Gabarit : `docs/gabarits/plateau-scribs.png` · légende : bleu = armoires, vert = piles de livres, orange = pages qui volettent, animées.
+Gabarit : `docs/gabarits/plateau-scribs.png` (`node scripts/plateau-gabarit.mjs scribs`) · légende : **cyan** = ponts,
+**bleu** = perchoirs, **vert** = tas d'os, **blanc** = pierres levées, **violet** = Grand nid, **orange** = glyphes
+animés, **jaune** = brasiers animés ; magenta = la mer de nuages (rien à peindre), gris sous chaque piton = son éperon
+de roche. Joindre **le gabarit** et **une image de héros Scribs** (style). Le jeu pose lui-même perchoirs, os, pierres,
+nid, orbes, bannières et animations.
 
 ```text
-Use the attached template image as an exact layout guide: repaint it as a finished game board, keeping its geometry
-exactly — same image size, same position and outline of the board, same isometric angle (the template grid only shows
-where things go: do not paint it), same thickness edge and the same overall shape of the rock mass below. Keep the pure
-magenta (#FF00FF) background everywhere outside the board and the rock, flat and untouched, with no shadow, glow, smoke
-or sparks on it.
+Two images are attached: a template and a character for style. Use the template as an exact layout guide and repaint
+it as a finished game board, keeping its geometry exactly: same image size, same position and outline of every rock
+top and every bridge, same isometric angle (the template grid only shows where things go: do not paint it), same
+thickness edges and the same shape of the grey rock spurs below. Keep the pure magenta (#FF00FF) background everywhere
+outside the rocks and bridges, flat and untouched: no cloud, no sky, no shadow, glow, dust or feathers on it.
 
-Subject: a floating island arena, built as the floor of a grand library, seen from above at the template's isometric angle.
-The flat top surface is one continuous natural ground: NO tiles, NO flagstones, NO bricks, NO square pattern and NO grid
-lines at all (the game draws its own grid on top). It is a polished floor of veined white and grey marble, like one single huge slab with no joints, worn and softly reflective, a few loose parchment pages and a little dust. The whole top must stay flat and clearly walkable, evenly
-lit, with no tall objects, nothing standing up, no characters on it.
+SHAPE, the most important rule: the board is NOT one island. It is FIVE separate flat-topped rock pillars floating in
+the air, exactly where the template puts them (one at the left, one at the right, a large one in the centre, a small
+one at the top and a small one at the bottom), linked only by the cyan strips, which are rope-and-plank bridges:
+four long wide walkways, three cells wide, around the outside, and two short bridges, two cells wide, from the left
+and right pillars to the centre. Between them there is nothing: magenta background. Do not join the pillars, do not
+fill the gaps, do not change the width of the bridges.
 
-Colored cells of the template are instructions, not colors to keep:
-- blue cells: plain floor (a bookcase will be added on top later);
-- green cells: plain floor with a few scattered loose pages (a pile of books will be added later);
-- orange cells: a small scatter of three or four parchment pages lying flat, centered in the cell (pages will flutter there);
+Subject: the sacred mountain-top eyrie of bird-skull shamans, high above the clouds, seen from above at the template's
+isometric angle. Materials: warm ochre and sand-coloured sandstone, bleached bone, cream and brown feathers, dark
+weathered wood, frayed rope, dark red cloth, acid-green glowing scribbled glyphs.
+The flat top of each pillar is one continuous natural ground: weathered ochre sandstone with soft cracks, grit, a few
+small feathers and faint scratched glyphs. NO tiles, NO flagstones, NO square pattern and NO grid lines at all (the
+game draws its own grid on top). The tops must stay flat and clearly walkable, evenly lit, with nothing standing up
+and no characters.
+
+Colored cells of the template are instructions, not colors to keep. Paint each detail on its exact cell, no more, no
+less:
+- cyan cells: a wide rope-and-plank walkway covering every cyan cell, its whole width, dark weathered planks laid
+  ACROSS the walkway (from one side rope to the other), two thick ropes along its two outer sides only, held by
+  short wooden posts where it meets a pillar; under a walkway there is no rock, only the thin planks and a few
+  hanging ropes;
+- blue cells: plain sandstone with a small ring of stones at the foot (a tall eagle perch will stand there);
+- green cells: plain sandstone with a few scattered small bones (a heap of bones will be added);
+- white cells: plain sandstone with a darker patch at the foot (a standing stone will be added);
+- the 4 violet cells in the centre, as one group: a shallow round hollow in the rock lined with twigs and feathers,
+  covering exactly those four cells (a giant nest will be added);
+- orange cells: a few scribbled glyphs carved flat in the rock, centred in the cell;
+- yellow cells: a small flat ring of stones and bird bones with ash in the middle, centred in the cell;
 - grey checker cells: plain ground (the checker only shows where the cells are; do not paint it).
 No color of the template must remain visible.
 
-The board edge is a thick band of carved white marble with a gilded frieze. Below it, the rock mass is a jagged
-inverted mountain of pale limestone, small arched niches holding old books and lit candles, scrolls and loose
-parchment pages fluttering down, a crimson banner with a gold fleur-de-lis hanging from one spur, a few small floating
-stone shards around it.
+Edges: each pillar top ends in a clean sharp rock edge exactly where the template's grid ends, with a few small tufts
+of dry grass and feathers caught on it. Below each pillar, its rock spur follows the template's grey shape: layered
+ochre and grey sandstone tapering to a jagged point, carved with large scribbled glyphs glowing acid green, a few
+eagle nests tucked into ledges, strips of dark red cloth and strings of small bird skulls hanging from the rock,
+wisps of white cloud clinging to the lower part, one or two small rocks floating beside it.
 
-Style: high quality stylized 3D game art like a polished tactics game, low-poly sculpted look with crisp edges,
-warm candlelight and soft daylight from the upper left, gentle shadows, readable at small size, no text, no letters, no grid overlay, no frame, no characters.
+Style: high quality stylized 3D game art like a polished tactics game, low-poly sculpted look with crisp faceted
+edges, bright daylight from the upper left, soft shadows, readable at small size, no text, no letters, no grid
+overlay, no frame, no characters.
 ```
 
 ```bash
 python3 scripts/plateau-sheet.py <image> scribs
+```
+
+Les quatre coins du quadrillage sont des cases de rocher (piton du haut, camp de droite, piton du bas, camp de
+gauche) : le script les trouve comme pour un plateau carré. S'ils sont faux, relancer avec `--gabarit`.
+
+#### Retouche : remettre le plateau sur la géométrie du gabarit
+
+Premier essai (1254 × 1254) : beau rendu, mais hors gabarit, donc inutilisable tel quel (la grille du jeu ne tombe
+pas sur le sol peint) :
+- **perspective** : l'avant est plus grand que l'arrière (le piton du bas descend à y ≈ 865 au lieu de ≈ 775), les
+  bords ne sont pas parallèles ;
+- **camps carrés** (5 × 5 environ) au lieu de rectangles de 7 cases le long du bord sur 4 de profondeur ;
+- **passerelles extérieures de 2 cases** au lieu de 3 (aussi larges que les petits pitons) ;
+- **ponts intérieurs** posés en travers, d'un coin de camp au coin du piton central, au lieu de partir tout droit
+  du bord intérieur du camp ;
+- un **dallage** carré peint sur le dessus (double grille avec celle du jeu).
+
+Joindre **le gabarit en première image** et **le plateau raté en seconde** (pour le style seulement) :
+
+```text
+Two images are attached. Image 1 is a layout template; image 2 is a previous painting of the same game board.
+Repaint the board of image 2 so that it matches the geometry of image 1 EXACTLY, keeping the style, materials,
+colors, lighting and decorations of image 2 (ochre sandstone pillars, rope-and-plank walkways with wooden posts and
+dark red cloth, bird skulls, nests, feathers, green glowing glyphs on the rock, little clouds under the spurs).
+Output: the same size as image 1. Every rock top, every walkway and every edge must sit exactly on top of the
+corresponding shape of image 1, as if image 1 were traced; nothing may be larger, smaller or shifted.
+
+Fix these mistakes of image 2:
+1. CAMERA: true orthographic isometric projection, NO perspective at all. All parallel edges stay parallel; the far
+   pillar and the near pillar are drawn at exactly the same scale; each cell of the template grid is a diamond
+   exactly twice as wide as it is tall, the same size everywhere on the board.
+2. CAMPS: the left and right pillars are NOT squares. Each one is a long rectangle, 7 cells long along the outer edge
+   of the board and 4 cells deep, exactly like the template.
+3. OUTER WALKWAYS: the four long walkways are 3 cells wide, as wide as the small top and bottom pillars, covering
+   every cyan cell of the template, with the ropes only along their two outer sides.
+4. INNER BRIDGES: the two short bridges are 2 cells wide and 1 cell long; each goes straight from the inner edge of
+   a camp to the facing edge of the central pillar, exactly on the template's cyan cells, never from corner to
+   corner.
+5. GROUND: the top of every pillar is one continuous natural sandstone surface with soft cracks, grit and a few
+   feathers: NO tiles, NO flagstones, NO square pattern, NO grid lines (the game draws its own grid).
+6. Painted details stay on their template cells: a small ring of stones on each blue cell, a few small bones on each
+   green cell, a darker patch on each white cell, a shallow hollow lined with twigs and feathers over the 4 violet
+   cells, scribbled glyphs on each orange cell, a small ring of stones and bird bones with ash on each yellow cell.
+   Nothing standing up on the tops, no characters, no color of the template left visible.
+
+Keep the pure magenta (#FF00FF) background everywhere outside the pillars, walkways and rock spurs, flat and
+untouched. No text, no letters, no grid overlay, no frame.
+```
+
+Deuxième essai, avec ce prompt et les deux images : même défaut (camps carrés, passerelles de 2 cases, ponts
+intérieurs de coin à coin, perspective). Le générateur recopie la forme du plateau joint, comme pour les Mines.
+
+#### Ébauche à habiller (troisième méthode)
+
+**Intégré** (plateau retenu 1254 × 1254). Ce qui a marché : l'ébauche seule, dans une **conversation neuve** du
+générateur (dans l'ancienne, il redessinait le plateau gardé en mémoire, quelle que soit l'image jointe). Le rendu
+suit l'ébauche à quelques pixels près, un peu plus grand ; découpé avec les coins mesurés à la main :
+`python3 scripts/plateau-sheet.py --coins=633,87,88,375,1163,378 <image> scribs`. Les animations sont posées sur les
+motifs peints (positions fractionnaires de `plateaux.json`).
+
+On ne lui donne plus de consigne en couleurs, mais une **ébauche aux couleurs du rendu** : sable des pitons, planches
+des passerelles (joints en travers), roche des éperons, aux formes exactes, sans quadrillage. Il n'a plus qu'à
+l'habiller. `node scripts/plateau-gabarit.mjs --ebauche scribs` → `docs/gabarits/plateau-scribs-ebauche.png`.
+Joindre **l'ébauche seule** (aucun plateau précédent, aucun personnage) :
+
+```text
+One image is attached: a rough flat-colored 3D blockout of a game board. Turn it into a finished, detailed painting
+of the SAME board: keep every shape exactly where it is and exactly as large as it is. This is a texturing and
+detailing pass, not a redesign: same image size, same camera, same outline of every rock top, every walkway and
+every rock spur, pixel for pixel. Do not move, resize, rotate, reshape, add or remove any pillar or walkway. The
+camera is a true orthographic isometric view with no perspective: keep it.
+
+The blockout shows five flat-topped sandstone pillars floating in the air (two long rectangular camps at the left
+and right, a square one in the centre, two small square ones at the top and bottom), linked by plank walkways: four
+long walkways three cells wide around the outside, and two very short ones from the camps to the centre. The magenta
+background is empty sky: keep it pure flat magenta (#FF00FF), untouched, with no cloud, shadow, glow or dust on it.
+
+Paint it as the sacred mountain-top eyrie of bird-skull shamans:
+- pillar tops: one continuous surface of weathered ochre sandstone with soft cracks, grit, a few small tufts of dry
+  grass and feathers along the edges. NO tiles, NO flagstones, NO square pattern, NO grid lines. Flat, evenly lit,
+  nothing standing up, no characters;
+- walkways: dark weathered wooden planks laid across exactly as in the blockout, a thick rope along each of their two
+  outer sides held by short wooden posts at both ends, a few frayed ropes and strips of dark red cloth hanging
+  underneath; no rock under the walkways;
+- rock spurs under the pillars: layered ochre and brown sandstone tapering to a jagged point, large scribbled glyphs
+  glowing acid green carved into the rock, eagle nests with eggs tucked into ledges, strings of small bird skulls and
+  long strips of dark red cloth with a white feather hanging from the edges, a few wisps of white cloud clinging to
+  the lower part, one or two small rocks floating beside each spur.
+The small colored marks on the tops become flat details painted on the ground, at exactly the same spot and the same
+size, and no mark color may remain:
+- blue mark: a small flat ring of grey stones; green mark: a few small scattered bones;
+- white mark: a darker round patch of ground; the large violet square in the centre: a shallow round hollow lined
+  with twigs and feathers, exactly as large as the violet square;
+- orange mark: a small scribbled sun-and-eye glyph carved flat in the rock; yellow mark: a small flat ring of stones
+  and bird bones with ash in the middle.
+
+Style: high quality stylized 3D game art like a polished tactics game, low-poly sculpted look with crisp faceted
+edges, bright daylight from the upper left, soft shadows, readable at small size. No text, no letters, no grid
+overlay, no frame, no characters.
 ```
 
 ## Vue opposée (180°) : plateau vu depuis le coin d'en face
@@ -1457,58 +1587,31 @@ redressée par une déformation en perspective qui ramène les 4 coins du sol su
 
 ---
 
-## Grande bibliothèque : plateau en croix (15 × 15, bras de 5)
+## Totems de Kaliana (Planté totémique) : `totems`
 
-Tracé (x,y) : armoires (5,0) (5,1) (1,5) (2,5) et leur reflet ; piles de livres (7,4) (8,4) (9,4) et leur reflet ; pages
-animées (8,2) (11,6) (3,8) (6,12) ; cases à orbes (9,0) (5,14) ; bases bleue (0,5) et rouge (14,9) ; pas de portail.
-Les 4 angles de 5 × 5 sont vides (cases `void` : infranchissables, on voit et on tire par-dessus).
+Quatre totems posés sur le plateau par Kaliana (Kawap), communs à toutes les arènes : `src/assets/tiles/totems/`.
+Joindre une capture du plateau comme référence de style et d'angle. Sans image, le jeu dessine un poteau à leur couleur.
 
-Gabarit : `docs/gabarits/plateau-scribs.png` (`node scripts/plateau-gabarit.mjs --bordure=0.5 scribs`) · légende :
-**bleu** = armoires, **vert** = piles, **orange** = pages animées, **brun-rouge** = muret autour de la croix.
-Joindre **le gabarit seul**. Le jeu dessine lui-même armoires, piles, pages animées, orbes et bases.
-L'ancien plateau carré est rangé dans `docs/archives/plateau-scribs-12.*`.
-
-```text
-One image is attached: a template. Use it as an exact layout guide and repaint it as a finished game board, keeping its
-geometry exactly: same image size, same position and outline of the board, same isometric angle, same thickness edge
-and the same overall shape of the mass below. Keep the pure magenta (#FF00FF) background everywhere outside the board
-and the mass below, flat and untouched, with no shadow, glow, dust or sparks on it.
-
-SHAPE, the most important rule: the board is a CROSS with four equal arms, exactly like the template, seen in isometric
-view (so on screen it looks like an X). Its four corners are cut away: those corner areas are EMPTY magenta background,
-nothing is painted there, no floor, no wall, no rock. Do not fill the corners, do not turn the board into a square or a
-diamond, and keep every inner corner of the cross sharp and exactly where the template puts it.
-
-Subject: a floating island arena, a cross-shaped reading hall cut out of a great ancient library, seen from above at
-the template's isometric angle. Materials: white and grey marble, dark warm polished wood, gilded brass, leather book
-covers in red, green and blue, parchment, warm golden candlelight.
-The flat top surface inside the brown-red rim (the grid area) is one continuous natural floor: polished white and grey
-marble with soft veins, worn smooth, with a few loose parchment sheets lying flat, a little dust and faint golden light
-reflections. NO tiles, NO flagstones, NO square pattern and NO grid lines at all (the game draws its own grid on top).
-The whole top must stay flat and clearly walkable, evenly lit, with nothing standing on it and no characters.
-
-Colored cells of the template are instructions, not colors to keep. Paint nothing standing up on them; the game adds
-its own furniture on top later. Only mark their footprint lightly:
-- blue cells: plain marble with a faint dark rectangular wear mark, where a tall bookcase will stand;
-- green cells: plain marble with a small scattering of loose pages, where a stack of books will lie;
-- orange cells: plain marble with two or three loose parchment pages lying flat, centered in the cell;
-- grey checker cells: plain floor (the checker only shows where the cells are; do not paint it).
-No color of the template must remain visible.
-
-The brown-red band that outlines the whole cross is the rim: paint it as a low balustrade of carved white marble and
-dark wood, capped with a thin gilded brass rail, with small gilded book-shaped ornaments and a short candle holder with
-a lit candle at each outer corner of the cross. The rim follows every edge of the cross exactly, including the inner
-corners, and never covers the grid.
-Below it, the mass is shaped as an inverted wedge that tapers to a point, following the template's grey shape: carved
-white marble and dark wood shelves seen from outside, packed with leather-bound books, scrolls and rolled maps, little
-arched niches lit by candles, gilded brass brackets, a few loose pages and two or three books floating away from it.
-
-Style: high quality stylized 3D game art like a polished tactics game, low-poly sculpted look with crisp edges, warm
-golden candlelight from the upper left, soft shadows, readable at small size, no text, no letters, no grid overlay,
-no frame, no characters.
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/totems totem-feu totem-eau totem-foudre totem-terre
 ```
 
-Plateau retenu (1254 × 1254) : le générateur a peint des bras un peu plus courts que larges. L'image a été redressée
-pour que le sol tombe exactement sur la croix 15 × 15 : `scripts/croix-coins.py` trouve les 12 coins du sol (bord du
-garde-corps doré), `scripts/croix-redresse.py <image> 0 <sortie>` déforme l'image (spline) pour les poser sur une croix
-exacte et écrit ses coins de grille ; puis `plateau-sheet.py --coins=626,25,22,327,1229,327 <sortie> scribs`.
+```text
+Isometric game asset sheet for a fantasy tactics board game, in exactly the same hand-painted style as the reference
+image: hand-painted stylized illustration with soft painterly brushwork, chunky readable shapes, gentle highlights,
+soft light from the upper left; consistent scale and camera angle (true 2:1 isometric view from the front).
+Image format: landscape with a 3:2 aspect ratio. Four separate assets in a single row, evenly spaced, with generous
+empty space between them, nothing overlapping, all exactly the same size and height.
+
+Each asset is a small shamanic tribal totem pole of carved wood planted in a small mound of earth and stones, standing
+on an area the size of one floor tile, about one and a half tiles tall, with no floor tile under it. Same shape for
+all four, carved with a stylized animal face, feathers and painted bands; only the elemental spirit on top changes,
+with a soft glow of its color:
+1) fire totem: a blazing flame crowning the pole, orange and red painted bands, glowing embers;
+2) water totem: a floating swirl of water droplets crowning the pole, blue and turquoise painted bands;
+3) lightning totem: a crackling yellow lightning bolt crowning the pole, yellow and white painted bands, small sparks;
+4) earth totem: a mossy rock with a sprouting green shoot crowning the pole, green and brown painted bands, small leaves.
+
+On a plain flat solid magenta (#FF00FF) background, no ground plane around the assets, no cast shadows on the background,
+no text, no labels, no numbers, no signature, no watermark, no frame.
+```

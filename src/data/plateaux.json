@@ -37,9 +37,7 @@
     }
   },
   "scribs": {
-    "anims": {
-      "anim-pages": [[8, 2], [11, 6], [3, 8], [6, 12]]
-    }
+    "anims": {}
   },
   "necro": {
     "anims": {

@@ -25,7 +25,7 @@ import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
-  moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED,
+  moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, fitsSquare, totemStanding,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -689,6 +689,13 @@ export default function Arena({ teamA, teamB, onExit }) {
           tone: rgbOf(kind === 'air' ? GROUND_COLOR.support : GROUND_COLOR.attack),
         };
       }
+      // Fosse d'Oktav : jusqu'à `pits` cases, toutes dans un carré de 2 × 2.
+      if (skill.pits) {
+        const placed = mode.pits ?? [];
+        const free = skillCellTargets.filter((c) => !placed.some((p) => sameCell(p, c)) && fitsSquare([...placed, c]));
+        const hoverOk = hover && free.some((c) => sameCell(c, hover));
+        return { traps, range, cellTargets: free, area: [...placed, ...(hoverOk ? [hover] : [])], tone: rgbOf(skillGroundColor(skill)) };
+      }
       let area = [];
       if (skill.area) {
         if (skill.area.at === 'self' && skill.target === 'self') area = areaCells(game, active, skill.area, null);
@@ -780,6 +787,18 @@ export default function Arena({ teamA, teamB, onExit }) {
         const sprits = [...placed, { x, y, kind: mode.spritKind ?? 'feu' }];
         if (sprits.length >= skill.sprits) castSkill({ sprits });
         else setMode({ ...mode, sprits });
+        return;
+      }
+      if (skill.pits) {
+        const placed = mode.pits ?? [];
+        // Un clic sur une case déjà choisie la retire.
+        if (placed.some((p) => sameCell(p, cell))) { setMode({ ...mode, pits: placed.filter((p) => !sameCell(p, cell)) }); return; }
+        if (!skillCellTargets.some((c) => sameCell(c, cell)) || !fitsSquare([...placed, cell])) {
+          setError('Une fosse se creuse sur une case libre, à portée, dans un carré de 2 × 2 (Échap pour annuler).'); return;
+        }
+        const pits = [...placed, { x, y }];
+        if (pits.length >= skill.pits) castSkill({ cells: pits });
+        else setMode({ ...mode, pits });
         return;
       }
       if (['cell', 'freeCell'].includes(skill.target)) {
@@ -959,6 +978,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); }
       // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
+      // Fosse : Entrée creuse les cases déjà choisies (moins de 3).
+      if (e.key === 'Enter' && skill?.pits && mode.pits?.length) { castSkill({ cells: mode.pits }); return; }
       if (e.key === 'r' || e.key === 'R') turnBoard();
       if (e.code === 'Space' && game.phase === 'BATTLE' && active) {
         e.preventDefault();
@@ -991,8 +1012,9 @@ export default function Arena({ teamA, teamB, onExit }) {
       const label = skill.comp.nom;
       if (mode.targetId) return `${label} : choisissez la case d'arrivée de ${getHero(game, mode.targetId).nom} · Échap`;
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
-      if (skill.target === 'cell') return `${label} : visez une case${skill.area?.precision ? ' (jet de précision : 3+ sur 1D6)' : ''} · Échap`;
-      if (skill.target === 'freeCell') return `${label} : choisissez la case d'arrivée · Échap`;
+      if (skill.pits) return `${label} : choisissez jusqu'à ${skill.pits} cases dans un carré de 2 × 2 (${mode.pits?.length ?? 0}/${skill.pits})${mode.pits?.length ? ' · Entrée pour creuser' : ''} · Échap`;
+      if (skill.target === 'cell') return `${label} : visez une case · Échap`;
+      if (skill.target === 'freeCell') return `${label} : choisissez ${skill.dune || skill.totems ? 'la case où le poser' : 'la case d\'arrivée'} · Échap`;
       return `${label} : choisissez ${skill.target === 'enemy' ? 'un ennemi' : 'un allié'} · Échap`;
     }
     if (mode?.kind === 'melee') return 'Corps à corps : cliquez un ennemi en rouge · Échap pour annuler';
@@ -1089,6 +1111,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         )}
         {variantPick !== null && active && (
           <VariantPicker def={skillDef(active, variantPick)}
+            disabled={(v) => (v.totem && totemStanding(game, active, v.totem) ? 'Déjà en jeu' : null)}
             onPick={(v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); }}
             onCancel={() => setVariantPick(null)} />
         )}

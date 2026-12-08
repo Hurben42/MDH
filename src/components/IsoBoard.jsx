@@ -128,6 +128,15 @@ function buildTerrain(map, theme, plan = null) {
     return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots, obstacles: buildTerrain(map, theme).obstacles };
   }
   const blocked = new Set(map.obstacles.map((o) => `${o.x},${o.y}`));
+  // Cases de pont (aire des augures) : planches, sans petit décor ni tuile animée.
+  const bridges = new Set((map.bridges ?? []).map((c) => `${c.x},${c.y}`));
+  // Sens d'un pont : l'axe le long duquel il relie deux pitons (au bout de ses planches, de part et d'autre, du rocher).
+  const land = (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height && !voids.has(`${x},${y}`);
+  const reaches = (x, y, dx, dy) => {
+    while (bridges.has(`${x},${y}`)) { x += dx; y += dy; }
+    return land(x, y);
+  };
+  const bridgeAxis = (x, y) => (reaches(x, y, 1, 0) && reaches(x, y, -1, 0) ? 'x' : 'y');
   const pick = (list, r) => {
     let acc = 0;
     for (const item of list ?? []) { acc += item.chance; if (r < acc) return item; }
@@ -143,6 +152,10 @@ function buildTerrain(map, theme, plan = null) {
       // Sol courant par défaut, taches (cœur `floor-2`, bord `floor-1`), quelques cases de bord isolées.
       const alt = n < mix.edge - 0.07;
       const floor = n < mix.core ? 'floor-2' : n < mix.edge || r > mix.stray ? 'floor-1' : 'floor-3';
+      if (bridges.has(`${x},${y}`)) {
+        cells.push({ x, y, alt: false, r, floor: 'pont', bridge: true, along: bridgeAxis(x, y), decor: null, anim: null, seed: hash(x, y, 13) });
+        continue;
+      }
       const free = !blocked.has(`${x},${y}`);
       const anim = free ? pick((theme.animated ?? []).filter((a) => a.on === 'any' || (a.on === 'alt') === alt), hash(x, y, 11)) : null;
       const decor = free && !anim ? pick(theme.decor, hash(x, y, 5)) : null;
@@ -206,7 +219,9 @@ const NO_ORBS = { cells: [], orbs: [], tdj: 0, pickable: [] };
 const ORB_POP_MS = 750;
 
 /** Socle d'orbe : largeur du socle sur la case (en largeurs de case) et part de la vignette qu'il occupe. */
-const ORB_SEAL = { size: 0.56, w: 200 / 256 };
+// Socle d'orbe (src/assets/tiles/<arène>/orbe.png, scripts/orb-sheet.py) : un losange de la largeur de la case
+// (`size`), qui fait `w` de la largeur de son image ; le centre de l'image est le centre de son dessus.
+const ORB_SEAL = { size: 0.8, w: 220 / 256 };
 
 /**
  * Case à orbes : le socle de l'arène, à plat sur la case. Vide, il sommeille (lueur à peine visible) ; avec une orbe
@@ -218,12 +233,8 @@ function drawOrbCell(ctx, cx, cy, tw, now, seed, sheet, charged) {
   ctx.save();
   if (sheet) {
     const f = sheet.naturalHeight, w = (tw * ORB_SEAL.size) / ORB_SEAL.w;
-    ctx.drawImage(sheet, 0, 0, f, f, cx - w / 2, cy - w / 2, w, w);
-    if (charged) {
-      ctx.globalAlpha = 0.7 + 0.3 * pulse;
-      ctx.drawImage(sheet, f, 0, f, f, cx - w / 2, cy - w / 2, w, w);
-      ctx.globalAlpha = 1;
-    }
+    // Une seule vignette : le socle vide ne doit pas transparaître sous le socle allumé.
+    ctx.drawImage(sheet, charged ? f : 0, 0, f, f, cx - w / 2, cy - w / 2, w, w);
     // Lueur ajoutée par le jeu (l'image n'a que des formes nettes) : vive sous une orbe, à peine visible sinon.
     const glow = charged ? 0.3 + 0.25 * pulse : 0.05 + 0.06 * pulse, gr = tw * (charged ? 0.5 : 0.3);
     ctx.translate(cx, cy); ctx.scale(1, 0.5);
@@ -723,6 +734,18 @@ export default function IsoBoard({
         ctx.drawImage(socle.img, 0, 0, socle.w, socle.h);
         ctx.restore();
       }
+    } else if (!plan && !terrain.cells.some((c) => tileSprite(map.id, c.floor, onSpriteReady)) && map.obstacles.some((o) => o.void)) {
+      // Plateau à trous (pitons au-dessus des nuages) : l'épaisseur sous chaque case dont le voisin de devant (à
+      // l'écran) manque ; plus mince sous un pont.
+      const thick = th * 0.75;
+      const at = (c) => `${vx(c.x)},${vy(c.y)}`;
+      const here = new Set(terrain.cells.map(at));
+      for (const c of [...terrain.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y))) {
+        const { px, py } = toScreen(c.x, c.y);
+        const t = c.bridge ? thick * 0.3 : thick;
+        if (!here.has(`${vx(c.x)},${vy(c.y) + 1}`)) faces(px, py, 0, t, C.soilL, 'transparent');
+        if (!here.has(`${vx(c.x) + 1},${vy(c.y)}`)) faces(px, py, 0, t, 'transparent', C.soilR);
+      }
     } else if (!plan && !terrain.cells.some((c) => tileSprite(map.id, c.floor, onSpriteReady))) {
       const thick = th * 0.75;
       for (let i = 0; i < W; i++) {
@@ -754,8 +777,19 @@ export default function IsoBoard({
       if (floor) drawFit(floor, px, { width: tw * 1.01, topY: py - 0.5, tone: theme.floorTone });
       else if (!plateau) {
         diamond(px, py);
-        ctx.fillStyle = (cell.alt ? theme.alt : theme.ground)[(x + y) % 2];
+        ctx.fillStyle = ((cell.bridge && theme.bridge) || (cell.alt ? theme.alt : theme.ground))[(x + y) % 2];
         ctx.fill();
+        // Pont : trois joints de planches en travers du pont (parallèles à ses bords).
+        if (cell.bridge) {
+          ctx.strokeStyle = 'rgba(40, 24, 10, 0.55)'; ctx.lineWidth = Math.max(1, tw * 0.012);
+          const alongX = cell.along === 'x';
+          // Pont le long de x (à l'écran : vers le bas à droite, ou l'inverse vu d'en face) : joints parallèles aux bords en y.
+          const sx = alongX ? 1 : -1;
+          for (const f of [0.25, 0.5, 0.75]) {
+            const x0 = px + sx * f * tw / 2, y0 = py + f * th / 2;
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - sx * tw / 2, y0 + th / 2); ctx.stroke();
+          }
+        }
       }
       // Petit décor au sol (image seulement : rien n'est dessiné à sa place tant qu'elle manque).
       const decor = cell.decor && tileSprite(map.id, cell.decor.tile, onSpriteReady);
@@ -1101,6 +1135,20 @@ export default function IsoBoard({
         });
         continue;
       }
+      if (o.layer === 'obstacle' && o.kind === 'totem') {
+        // Totem de Kaliana : son image (src/assets/tiles/totems/totem-<type>.png), sinon un poteau dessiné à sa couleur.
+        const img = tileSprite('totems', `totem-${o.totem}`, onSpriteReady), cy = py + th / 2;
+        ctx.save();
+        if (xray || coversFocus(depth(o.x, o.y), px - tw / 2, px + tw / 2, cy - tw * 1.3, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
+        if (img) drawFit(img, px, { width: tw * 0.8, maxHeight: tw * 1.3, baseY: cy + th * 0.3 });
+        else drawTotem(ctx, o.totem, px, cy, tw);
+        // Animation : lueur qui pulse au sommet et particules de son élément.
+        if (!calm) { drawTotemSpirit(ctx, o.totem, px, cy - tw * (img ? 1.05 : 0.95), tw, now, hash(o.x, o.y, 31)); busy = true; }
+        ctx.globalAlpha = 1;
+        drawObstacleHp(ctx, px, cy - tw * (img ? 1.38 : 1.2), tw, o.team);
+        ctx.restore();
+        continue;
+      }
       if (o.layer === 'obstacle' && (o.kind === 'dune' || o.kind === 'fosse')) {
         // Dune de Séí, fosse d'Oktav : l'image centrale de leur effet (l'objet entier, au repos), posée sur sa case.
         const s = fxSprite(o.kind, onSpriteReady);
@@ -1115,6 +1163,8 @@ export default function IsoBoard({
           ctx.drawImage(s.img, 2 * s.w, 0, s.w, s.h, px - ax * k, cy - ay * k, s.w * k, s.h * k);
           ctx.restore();
         }
+        // Dune : 1 PV, qu'on peut abattre (la fosse, elle, est indestructible).
+        if (o.dune) drawObstacleHp(ctx, px, py + th / 2 - (s ? (s.h * 0.8) * ((tw * 0.7) / s.w) : tw * 0.4) - tw * 0.12, tw, o.team);
         continue;
       }
       if (o.layer === 'obstacle') {
@@ -1628,6 +1678,92 @@ function drawXpGain(ctx, f, now, { px, py }, tw, icon, style = MEDAL_XP) {
   ctx.fillStyle = f.color; ctx.fillText(f.text, x0 + iw + gap, y);
   ctx.restore();
   return true;
+}
+
+/**
+ * Barre de PV d'un obstacle destructible (dune de Séí, totem de Kaliana : 1 PV), cerclée à la couleur de son camp :
+ * l'adversaire voit qu'il peut l'abattre.
+ */
+function drawObstacleHp(ctx, x, y, tw, team) {
+  const w = tw * 0.34, h = Math.max(4, tw * 0.05);
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#4ade80'; ctx.fillRect(x - w / 2, y, w, h);
+  if (TEAM_RGB[team]) { ctx.lineWidth = 1.5; ctx.strokeStyle = `rgb(${TEAM_RGB[team]})`; ctx.strokeRect(x - w / 2 - 1.5, y - 1.5, w + 3, h + 3); }
+  // « 1 PV » à gauche de la barre : un petit cœur.
+  const r = h * 0.9, hx = x - w / 2 - r * 1.6, hy = y + h / 2;
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.moveTo(hx, hy + r * 0.9);
+  ctx.bezierCurveTo(hx - r * 1.4, hy - r * 0.2, hx - r * 0.6, hy - r * 1.3, hx, hy - r * 0.4);
+  ctx.bezierCurveTo(hx + r * 0.6, hy - r * 1.3, hx + r * 1.4, hy - r * 0.2, hx, hy + r * 0.9);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Couleurs des totems de Kaliana : [bois, pierre du sommet, lueur]. */
+const TOTEM_COLORS = { feu: ['#6b3a1f', '#ff7a1a', '255,140,40'], eau: ['#4a3a2a', '#3aa8ff', '80,170,255'], foudre: ['#4a3d2a', '#ffe14a', '255,230,90'], terre: ['#5a4126', '#7fbf4a', '140,200,90'] };
+
+/**
+ * Esprit d'un totem, animé au-dessus de son sommet (x, y) : un halo qui respire et des particules de son élément.
+ * feu : braises qui montent ; eau : gouttes qui tournent ; foudre : éclairs brefs ; terre : feuilles qui flottent.
+ */
+function drawTotemSpirit(ctx, type, x, y, tw, now, seed) {
+  const [, color, glow] = TOTEM_COLORS[type] ?? TOTEM_COLORS.terre;
+  const t = now / 1000 + seed;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+  const r = tw * (0.28 + 0.06 * pulse);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${glow},${0.35 + 0.25 * pulse})`); g.addColorStop(1, `rgba(${glow},0)`);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = color;
+  for (let i = 0; i < 5; i++) {
+    const u = (t * 0.45 + i / 5) % 1, a = Math.sin(u * Math.PI);
+    ctx.globalAlpha = a;
+    if (type === 'feu') {
+      // Braises : montent en ondulant.
+      const bx = x + Math.sin(t * 3 + i * 2.1) * tw * 0.08, by = y - u * tw * 0.45;
+      ctx.beginPath(); ctx.arc(bx, by, tw * 0.018 * (1.2 - u), 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'eau') {
+      // Gouttes : tournent autour du sommet.
+      const ang = t * 1.6 + (i / 5) * Math.PI * 2;
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath(); ctx.ellipse(x + Math.cos(ang) * tw * 0.17, y + Math.sin(ang) * tw * 0.07 - tw * 0.04, tw * 0.016, tw * 0.022, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'foudre') {
+      // Éclairs brefs : un zigzag qui clignote, à un endroit qui change.
+      if (Math.sin(t * 9 + i * 7.3) < 0.6) continue;
+      const ang = i * 1.3 + Math.floor(t * 3) * 0.9, len = tw * 0.16;
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, tw * 0.012);
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let k = 1; k <= 3; k++) ctx.lineTo(x + Math.cos(ang) * len * (k / 3) + (k % 2 ? 1 : -1) * tw * 0.02, y + Math.sin(ang) * len * (k / 3) * 0.6);
+      ctx.stroke();
+    } else {
+      // Feuilles : flottent et descendent doucement en tournant.
+      const lx = x + Math.sin(t * 1.3 + i * 1.7) * tw * 0.16, ly = y - tw * 0.1 + u * tw * 0.3;
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(t * 2 + i);
+      ctx.beginPath(); ctx.ellipse(0, 0, tw * 0.025, tw * 0.012, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/** Totem dessiné (sans image) : poteau de bois sculpté, pierre colorée et lueur à son sommet. */
+function drawTotem(ctx, type, x, baseY, tw) {
+  const [wood, stone, glow] = TOTEM_COLORS[type] ?? TOTEM_COLORS.terre;
+  const w = tw * 0.16, h = tw * 0.95, top = baseY - h;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(x, baseY, tw * 0.2, tw * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = wood; ctx.fillRect(x - w / 2, top, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  for (let i = 1; i < 4; i++) ctx.fillRect(x - w / 2, top + (h * i) / 4, w, tw * 0.025);
+  const g = ctx.createRadialGradient(x, top, 0, x, top, tw * 0.3);
+  g.addColorStop(0, `rgba(${glow},0.75)`); g.addColorStop(1, `rgba(${glow},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, top, tw * 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = stone;
+  ctx.beginPath(); ctx.moveTo(x, top - tw * 0.14); ctx.lineTo(x + tw * 0.1, top); ctx.lineTo(x, top + tw * 0.08); ctx.lineTo(x - tw * 0.1, top); ctx.closePath(); ctx.fill();
 }
 
 /** Marque « porteur de bannière » : icône `ui/banniere` si elle existe, sinon un fanion à deux pointes cerclé d'or. */

@@ -27,14 +27,20 @@ import PLATEAUX from '../src/data/plateaux.json' with { type: 'json' };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const turned = process.argv.includes('--180');
+// --ebauche : au lieu des couleurs de consigne, une ébauche aux couleurs du rendu attendu (sol de sable, planches des
+// ponts, roche des pitons), sans quadrillage ; les cases spéciales n'en gardent qu'une petite marque au centre. Pour
+// un générateur qui redessine la forme du plateau au lieu de suivre le gabarit : il n'a plus qu'à habiller l'ébauche.
+// Écrit plateau-<arène>-ebauche.png (arène à trous seulement : aire des augures).
+const SKETCH = process.argv.includes('--ebauche');
 // --bordure=0.5 : une bande de bordure (en cases) dessinée AUTOUR du quadrillage, en brun-rouge. Le dessus peint
 // déborde alors de la grille ; découper ensuite avec la même option (plateau-sheet.py --bordure=0.5).
 const RIM = Number((process.argv.find((a) => a.startsWith('--bordure=')) ?? '=0').split('=')[1]) || 0;
 // --hexagone : le dessus est un grand hexagone (plat en haut et en bas, pointes à gauche et à droite) qui contient le
 // quadrillage ; les zones hors grille sont en brun-rouge (décor non jouable). Découper avec plateau-sheet.py --hexagone.
 const HEX = process.argv.includes('--hexagone');
-// Arène en croix (cases `void` de la carte) : le dessus du plateau suit la croix (bordure --bordure comprise) ; les
-// angles vides sont laissés en magenta, comme le fond.
+// Arène à trous (cases `void` de la carte : les nuages de l'aire des augures) : le dessus du plateau suit les cases
+// jouables, les trous sont laissés en magenta, comme le fond. Les ponts (`bridges`) sont en cyan, sans roche dessous ;
+// chaque piton (groupe de cases reliées, hors ponts) a son propre éperon de roche.
 
 const HEX_A = 740, HEX_H = 350; // demi-largeur et demi-hauteur de l'hexagone à l'écran, autour du centre du plateau
 const arena = process.argv.slice(2).find((a) => !a.startsWith('--'));
@@ -54,12 +60,15 @@ const cellAt = (X, Y) => {
 // Fond magenta, ou jaune pour une arène aux teintes violettes (`"fond": "jaune"` dans plateaux.json).
 const BG = plan.fond === 'jaune' ? [255, 230, 0] : [255, 0, 255];
 // Couleurs des décors, par type dans l'ordre d'apparition sur la carte ; puis des animations, dans l'ordre du plan.
-const KIND_PALETTE = [['bleu', [40, 90, 210]], ['vert', [30, 160, 70]], ['blanc', [240, 240, 240]], ['violet', [150, 60, 200]], ['cyan', [0, 200, 220]]];
+const KIND_PALETTE = [['bleu', [40, 90, 210]], ['vert', [30, 160, 70]], ['blanc', [240, 240, 240]], ['violet', [150, 60, 200]]];
 const ANIM_PALETTE = [['orange', [255, 130, 0]], plan.fond === 'jaune' ? ['rouge', [220, 30, 30]] : ['jaune', [255, 225, 0]]];
 const legend = [];
 const kindColor = new Map();
 const VOID = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
-const CROSS = VOID.size > 0;
+const ISLANDS = VOID.size > 0;
+const BRIDGES = new Set((map.bridges ?? []).map((c) => `${c.x},${c.y}`));
+const BRIDGE_COLOR = [0, 200, 220];
+if (BRIDGES.size) legend.push('cyan = ponts de planches');
 for (const o of map.obstacles) {
   if (o.void) continue;
   if (!kindColor.has(o.kind)) {
@@ -72,6 +81,7 @@ const special = new Map();
 // Vue opposée : chaque case du jeu est dessinée à la place de la case symétrique par rapport au centre.
 const at = (x, y) => (turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
 for (const o of map.obstacles) if (!o.void) special.set(at(o.x, o.y), kindColor.get(o.kind));
+for (const k of BRIDGES) { const [x, y] = k.split(',').map(Number); special.set(at(x, y), BRIDGE_COLOR); }
 Object.entries(plan.anims ?? {}).forEach(([name, cells], i) => {
   const [nom, c] = ANIM_PALETTE[i % ANIM_PALETTE.length];
   legend.push(`${nom} = ${name}`);
@@ -85,55 +95,106 @@ const C0 = scr(W / 2, H / 2); // centre du plateau
 const L = HEX ? [C0[0] - HEX_A, C0[1]] : scr(-RIM, H + RIM), R = HEX ? [C0[0] + HEX_A, C0[1]] : scr(W + RIM, -RIM);
 const B = HEX ? [C0[0], C0[1] + HEX_H] : scr(W + RIM, H + RIM);
 const HALF = (R[0] - L[0]) / 2;
-let ARM = 0;
-if (CROSS) { while (VOID.has(`${ARM},0`)) ARM++; }
+const isVoid = (x, y) => turned ? VOID.has(`${W - 1 - x},${H - 1 - y}`) : VOID.has(`${x},${y}`);
+const isBridge = (x, y) => BRIDGES.has(turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
 const inHex = (X, Y) => Math.abs(Y - C0[1]) <= HEX_H && Math.abs(X - C0[0]) <= HEX_A - (HEX_A / 2) * (Math.abs(Y - C0[1]) / HEX_H);
 /** Le pixel (X, Y) est-il sur le dessus du plateau (quadrillage, bordure ou hexagone) ? */
 const onTop = (X, Y) => {
   if (HEX) return inHex(X, Y);
   const { x, y } = cellAt(X, Y);
-  if (CROSS) {
-    // Croix : un bras horizontal et un bras vertical, chacun élargi de la bordure.
-    const a = ARM;
-    return (x >= -RIM && x < W + RIM && y >= a - RIM && y < H - a + RIM) || (y >= -RIM && y < H + RIM && x >= a - RIM && x < W - a + RIM);
-  }
+  if (ISLANDS) return x >= 0 && y >= 0 && x < W && y < H && !isVoid(Math.floor(x), Math.floor(y));
   return x >= -RIM && y >= -RIM && x < W + RIM && y < H + RIM;
 };
-// Bord avant réel de chaque colonne (dernier pixel du dessus) : le socle part de là, même quand le dessus est découpé.
-const FRONT = new Float64Array(SIZE);
-for (let X = 0; X < SIZE; X++) { FRONT[X] = -1; for (let Y = SIZE - 1; Y >= 0; Y--) if (onTop(X, Y)) { FRONT[X] = Y; break; } }
-/** Bord avant du dessus à la colonne X (là où commence l'épaisseur). */
+/** Bord avant du dessus à la colonne X (là où commence l'épaisseur), pour un plateau d'un seul tenant. */
 const frontY = (X) => {
-  if (CROSS) return FRONT[X] >= 0 ? FRONT[X] : B[1];
   const d = Math.abs(X - B[0]);
   if (HEX) return d <= HEX_A / 2 ? B[1] : C0[1] + (HEX_H * (HEX_A - d)) / (HEX_A / 2);
   return B[1] - ((B[1] - L[1]) * d) / HALF;
 };
 const TIP = [B[0], 1380]; // pointe basse du socle
-let MASS_Y = L[1], MASS_HALF = HALF;
-if (CROSS) {
-  let x0 = 0; while (FRONT[x0] < 0) x0++;
-  let x1 = SIZE - 1; while (FRONT[x1] < 0) x1--;
-  MASS_HALF = (x1 - x0) / 2; MASS_Y = FRONT[x0 + 2];
+
+// Pitons : groupes de cases jouables reliées, ponts exclus. Chacun reçoit un éperon de roche sous son bord avant :
+// un triangle un peu bombé, aussi large que le piton, d'une profondeur proportionnelle à sa largeur.
+const spires = [];
+if (ISLANDS) {
+  const seen = new Set();
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    if (isVoid(x, y) || isBridge(x, y) || seen.has(`${x},${y}`)) continue;
+    const group = [], todo = [[x, y]]; seen.add(`${x},${y}`);
+    while (todo.length) {
+      const [cx, cy] = todo.pop(); group.push([cx, cy]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, k = `${nx},${ny}`;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen.has(k) || isVoid(nx, ny) || isBridge(nx, ny)) continue;
+        seen.add(k); todo.push([nx, ny]);
+      }
+    }
+    // Bord avant du piton, colonne par colonne (pixel le plus bas de ses cases).
+    const cells = new Set(group.map(([a, b]) => `${a},${b}`));
+    const front = new Map();
+    for (const [cx, cy] of group) {
+      const [X0, Y0] = scr(cx, cy);
+      for (let X = Math.floor(X0 - tw / 2); X <= Math.ceil(X0 + tw / 2); X++) {
+        for (let Y = Math.ceil(Y0 + th); Y >= Math.floor(Y0); Y--) {
+          const c = cellAt(X, Y);
+          if (cells.has(`${Math.floor(c.x)},${Math.floor(c.y)}`)) { if (Y > (front.get(X) ?? -1)) front.set(X, Y); break; }
+        }
+      }
+    }
+    const xs = [...front.keys()], x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const half = (x1 - x0) / 2, mid = (x0 + x1) / 2, top = Math.min(front.get(x0), front.get(x1));
+    spires.push({ front, half, mid, top, tip: top + half * 1.1 });
+  }
 }
+/** Sens d'un pont : l'axe le long duquel il relie deux pitons (du rocher au bout de ses planches, des deux côtés). */
+const bridgeAxis = (x, y) => {
+  const reaches = (dx) => { let i = x; while (isBridge(i, y)) i += dx; return i >= 0 && i < W && !isVoid(i, y); };
+  return reaches(1) && reaches(-1) ? 'x' : 'y';
+};
+const inSpire = (X, Y) => spires.some((p) => {
+  const f = p.front.get(X);
+  if (f === undefined || Y <= f + EDGE || Y > p.tip) return false;
+  const t = (Y - p.top) / (p.tip - p.top);
+  return Math.abs(X - p.mid) < p.half * Math.max(0, 1 - t) ** 0.8;
+});
+
 for (let Y = 0; Y < SIZE; Y++) {
   for (let X = 0; X < SIZE; X++) {
     let c = BG;
     const { x, y } = cellAt(X, Y);
-    if (x >= 0 && y >= 0 && x < W && y < H && !VOID.has(`${Math.floor(x)},${Math.floor(y)}`)) {
+    if (x >= 0 && y >= 0 && x < W && y < H && !isVoid(Math.floor(x), Math.floor(y))) {
       const cx = Math.floor(x), cy = Math.floor(y);
       const fx = x - cx, fy = y - cy;
       const line = Math.min(fx, 1 - fx, fy, 1 - fy) < 0.035;
       c = line ? [60, 55, 50] : special.get(`${cx},${cy}`) ?? ((cx + cy) % 2 ? [150, 140, 128] : [132, 122, 112]);
+      if (SKETCH) {
+        if (isBridge(cx, cy)) {
+          // Planches en travers du pont : joints sombres, deux par case, dans le sens du pont.
+          const f = bridgeAxis(cx, cy) === 'x' ? fx : fy;
+          c = (f * 2) % 1 < 0.1 ? [72, 44, 24] : (cx + cy) % 2 ? [128, 84, 48] : [120, 78, 44];
+        } else {
+          // Le grand décor (nid, 2 × 2) est marqué en entier, d'un seul tenant ; les autres d'une marque au centre.
+          const big = map.props?.some((p) => cx >= p.x && cx < p.x + p.size && cy >= p.y && cy < p.y + p.size);
+          const mark = special.has(`${cx},${cy}`) && (big || Math.min(fx, 1 - fx, fy, 1 - fy) > 0.22);
+          c = mark ? special.get(`${cx},${cy}`) : (Math.floor(x * 2) + Math.floor(y * 2)) % 2 ? [214, 166, 98] : [208, 160, 92];
+        }
+      }
     } else if (onTop(X, Y)) {
       c = [150, 60, 45]; // dessus hors quadrillage (--bordure, --hexagone) : décor non jouable
+    } else if (ISLANDS) {
+      // Épaisseur sous les bords avant (mince sous un pont), puis l'éperon de roche de chaque piton.
+      const up = cellAt(X, Y - EDGE), upThin = cellAt(X, Y - EDGE / 3);
+      const solid = (p) => p.x >= 0 && p.y >= 0 && p.x < W && p.y < H && !isVoid(Math.floor(p.x), Math.floor(p.y));
+      if (solid(up) && !isBridge(Math.floor(up.x), Math.floor(up.y))) c = SKETCH ? (X < scr(up.x, up.y)[0] ? [176, 124, 66] : [146, 100, 54]) : X < scr(up.x, up.y)[0] ? [96, 88, 80] : [80, 72, 66];
+      else if (solid(upThin)) c = SKETCH ? [88, 56, 30] : [96, 70, 50];
+      else if (inSpire(X, Y)) c = SKETCH ? [128, 92, 56] : [112, 112, 112];
     } else {
       // Épaisseur du plateau sous les bords avant, puis la silhouette du socle jusqu'à sa pointe.
       if (onTop(X, Y - EDGE)) c = X < B[0] ? [96, 88, 80] : [80, 72, 66];
-      else if (Y > MASS_Y && Y <= TIP[1]) {
-        // Triangle (L, R, TIP), un peu bombé, sous le plateau (sous une croix : entre les pointes de ses bras).
-        const t = (Y - MASS_Y) / (TIP[1] - MASS_Y);
-        const half = MASS_HALF * (1 - t) ** 0.8;
+      else if (Y > L[1] && Y <= TIP[1]) {
+        // Triangle (L, R, TIP), un peu bombé, sous le plateau.
+        const t = (Y - L[1]) / (TIP[1] - L[1]);
+        const half = HALF * (1 - t) ** 0.8;
         if (Math.abs(X - TIP[0]) < half && Y > frontY(X) + EDGE) c = [112, 112, 112];
       }
     }
@@ -154,10 +215,10 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}.png`);
+const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}.png`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, png(SIZE, SIZE, px));
 if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);
 if (HEX) legend.push('brun-rouge = dessus de l\'hexagone hors quadrillage (décor non jouable)');
-if (CROSS) legend.push(`croix de ${W} × ${H}, bras de ${ARM} ; angles vides en magenta`);
+if (ISLANDS) legend.push(`${W} × ${H}, ${spires.length} pitons, nuages (trous) en magenta, roche grise sous chaque piton`);
 console.log(`${out} : ${legend.join(', ')} ; losange ${BOARD_W}×${BOARD_W / 2}, coins haut ${(HEX ? [C0[0], C0[1] - HEX_H] : scr(-RIM, -RIM)).map(Math.round)}, gauche ${L.map(Math.round)}, droite ${R.map(Math.round)}, bas ${B.map(Math.round)}`);

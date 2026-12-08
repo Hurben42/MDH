@@ -11,7 +11,7 @@ const area = (a) => {
   if (!a) return '';
   const who = { enemies: 'ennemis', allies: 'alliés', all: 'tous (alliés compris)' }[a.affects];
   if (a.shape === 'radius') return `zone : ${a.r === 'CAC' ? 'allonge' : `${a.r} case(s)`} autour du lanceur, ${who}`;
-  if (a.shape === 'square') return `zone ${a.size}×${a.size}${a.precision ? ' + jet de précision' : ''}, ${who}`;
+  if (a.shape === 'square') return `zone ${a.size}×${a.size}, ${who}`;
   return `ligne de ${a.length} case(s), ${who}`;
 };
 const effect = (e) => {

@@ -34,7 +34,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Regard sournoi | Passif | Si un ennemi est à 2 pouces ou moins, vous lancer 1D6 pour tenter une esquive gratuite de 2 pouces. | ✦ Passive automatique | Quand un ennemi arrive à 2 cases ou moins : 1D6, sur 4+ recule automatiquement de 2 cases. 1 fois par tour. |
 | Eclaboussure | 2 PE | Vous lancez de la peinture. Votre cible reçoit les conditions épuisement et immobilisation. | un ennemi · portée DIST → Epuisement, Immobilisation |  |
 | Mauvais présage | 2 PE | Vous augmenter votre capacité de déplacement de +2 MOUV. | sur soi · lanceur : +2 MOUV |  |
-| Nid de vipères | 4 PE | Inflige aux ennemis touchés -2 PV et la condition empoisonnement. | une case · portée DIST · zone 2×2 + jet de précision, ennemis → -2 PV, Poison | Taille non précisée : zone 2×2 visée. |
+| Nid de vipères | 4 PE | Inflige aux ennemis touchés -2 PV et la condition empoisonnement. | une case · portée DIST · zone 2×2, ennemis → -2 PV, Poison | Taille non précisée : zone 2×2 visée. |
 
 ### Blac (Mage)
 
@@ -42,7 +42,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Rature | Passif | Une fois par tour de jeu, Blac fait relancer le jet d'un ennemi qui l'affronte : son jet d'attaque quand il vise Blac, ou son jet de défense quand Blac l'attaque. Tous les dés sont relancés, le second résultat est gardé. | ✦ Passive automatique | Seulement pour Blac : jet d'attaque d'un ennemi qui le vise, ou jet de défense d'un ennemi qu'il attaque. Se déclenche sur le premier jet où au moins la moitié des dés réussissent. 1 fois par tour de jeu. |
 | Biffure | 2 PE | Blac raye un ennemi à portée de DIST : -2D DEF jusqu'à la fin du tour de jeu. | un ennemi · portée DIST → -2 DEF |  |
-| Papyrus volants | 3 PE | Une nuée de papyrus tranchants s'abat sur une zone de 3 × 3 cases à portée de DIST : -1 PV et -2 MOUV à chaque ennemi. | une case · portée DIST · zone 3×3 + jet de précision, ennemis → -1 PV, -2 MOUV |  |
+| Papyrus volants | 3 PE | Une nuée de papyrus tranchants s'abat sur une zone de 3 × 3 cases à portée de DIST : -1 PV et -2 MOUV à chaque ennemi. | une case · portée DIST · zone 3×3, ennemis → -1 PV, -2 MOUV |  |
 | Point final | 4 PE | Blac met un point final à un ennemi à portée de DIST qui n'a plus que 4 PV ou moins : la cible est mise KO sur le coup, quelle que soit son armure. Un ennemi à plus de 4 PV ne peut pas être visé. | un ennemi · portée DIST → {"ko":true} | Seulement sur un ennemi à 4 PV ou moins : il est mis KO, quelle que soit son armure. |
 
 ### Oka (Assassin)
@@ -92,7 +92,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Regain victorieux | Passif | Lorsque vous réalisez un coup critique, vous régénérez +1 PV. | ✦ Passive automatique |  |
 | Pas de l'ombre | 2 PE | Vous vous téléportez sur une case libre à 3 cases au plus, même engagé au corps à corps. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case | Téléportation : ignore les obstacles et quitte le corps à corps. |
 | Bombe d'encre | 2 PE | Petite bombe lancée à 2 cases au plus : -1 PV et la condition aveuglement. | un ennemi · 2 case(s) → -1 PV, Aveuglement |  |
-| Lacération | 3 PE | Au CàC : -2 PV et la condition saignement. | un ennemi · allonge CàC → -2 PV, Saignement |  |
+| Lacération | 3 PE | Au CàC : -1 PV et la condition saignement. | un ennemi · allonge CàC → -1 PV, Saignement |  |
 | Danse des abysses | 5 PE | Zone de 4 × 4 cases : vous vous téléportez sur chaque ennemi de la zone et le frappez, l'un après l'autre (-2 PV chacun), puis revenez à votre point de départ. | une case · 3 case(s) · zone 4×4, ennemis → -2 PV | Zone de 4 × 4 visée à 3 cases au plus ; Kraama revient à son point de départ, il ne change donc pas de case. |
 
 ### Vanatü (Tank)
@@ -112,7 +112,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Riposte rageuse | Passif | Contre-attaque avec 2D ATT chaque ennemi rentrant dans votre zone de CàC. | ✦ Passive automatique | Un ennemi qui finit son déplacement dans votre allonge subit 2D ATT. 1 fois par tour. |
-| Traquenard | 5 PE | Zone piégée de 3 pouces : inflige -3 MOUV et la condition empoisonnement. | une case · portée DIST · zone 3×3, ennemis · piège → -3 MOUV, Poison | Piège 3×3 posé à portée ; se déclenche sur le premier ennemi qui y entre. |
+| Traquenard | 5 PE | Zone piégée de 3 pouces : -3 MOUV et la condition empoisonnement aux ennemis dans la zone à la pose, puis au premier ennemi qui y entre. | une case · portée DIST · zone 3×3, ennemis · piège → -3 MOUV, Poison | Piège 3×3 posé à portée : frappe les ennemis déjà dedans, puis le premier ennemi qui y entre. |
 | Hébétement | 1 PE | Cible un ennemi à distance : condition épuisement. | un ennemi · portée DIST → Epuisement |  |
 | Oracle de l'Ours | 3 PE | Déplacement sous camouflage : +2 MOUV et +1 DMG sur un dé réussi. | sur soi · lanceur : +2 MOUV, +1 DMG_ONCE |  |
 | Salve ravageuse | 5 PE | Cible à distance : condition saignement. Génère +2D ATT et +2 DIST sur la prochaine attaque. | un ennemi · portée DIST → Saignement · lanceur : prochaine attaque : +2D ATT, +2 DIST |  |
@@ -125,7 +125,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Visée ajustée | Passif | Permet de relancer 1D ATT manqué à distance. | ✦ Passive automatique | Relance automatique d'1 dé d'ATT raté à distance. |
 | Brume | 1 PE | Cible un ennemi à distance : condition aveuglement. | un ennemi · portée DIST → Aveuglement |  |
 | Combustion | 3 PE | Augmente vos dégâts à distance de +1DMG sur chaque dé réussi. | sur soi · lanceur : +1 DMG_EACH (distance) |  |
-| Pétarade | 3 PE | Rayon de 2 pouces : inflige -2 PV et la condition brûlure. | une case · portée DIST · zone 2×2 + jet de précision, tous (alliés compris) → -2 PV, Brûlure | Zone 2×2 visée ; touche tout le monde (règle des AOE). |
+| Pétarade | 3 PE | Rayon de 2 pouces : inflige -2 PV et la condition brûlure. | une case · portée DIST · zone 2×2, tous (alliés compris) → -2 PV, Brûlure | Zone 2×2 visée ; touche tout le monde (règle des AOE). |
 
 ### Thorak (Guerrier)
 
@@ -165,7 +165,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | À bout de souffle | 4 PE | Cible perd -3 MOUV et -1 PE. | un ennemi · portée DIST → -3 MOUV, -1 PE |  |
 | Illumination | 1 PE | Cible à max 5 pouces : condition aveuglement. | un ennemi · 5 case(s) → Aveuglement |  |
 | Purificateur | 3 PE | Enlève toutes les conditions actives d'un allié. Régénère +1 PV. | un allié · portée DIST → retire toutes les conditions · lanceur : +1 PV | Le +1 PV va au lanceur (cf. factions.json). |
-| Colère des dieux | 5 PE | Explosion rayon 3 pouces : inflige -3 PV et la condition brûlure. | une case · portée DIST · zone 3×3 + jet de précision, tous (alliés compris) → -3 PV, Brûlure |  |
+| Colère des dieux | 5 PE | Explosion rayon 3 pouces : inflige -3 PV et la condition brûlure. | une case · portée DIST · zone 3×3, tous (alliés compris) → -3 PV, Brûlure |  |
 
 ### Kaliana (Mage)
 
@@ -174,6 +174,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Rayon brûlant | 2 PE | Aura de 2 pouces : -1 PV à chaque ennemi dans la zone. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -1 PV |  |
 | Totem ancestral | Passif | Sort d'un combat automatiquement après l'attaque ennemie. Recul jusqu'à 4 pouces. | ✦ Passive automatique | Après une attaque au CàC subie : se désengage et recule automatiquement (≤ 4). 1 fois par tour. |
 | Afflux de mana | Passif | Vos sorts de dégâts infligent +2 DMG à chaque ennemi touché. | ✦ Passive automatique | +2 DMG à chaque ennemi touché par ses sorts de dégâts. |
+| Planté totémique | 3 PE | Kaliana plante un totem sur une case libre juste autour d'elle, du type de son choix. Ses alliés à 2 cases ou moins du totem (elle comprise) gagnent : feu +1 ATT, eau +1 SORT, foudre +1 dégât par critique, terre +1 DEF. Le totem bloque le passage mais pas la vue et reste en jeu ; en planter un nouveau retire l'ancien. | une case libre · 1 case(s) · sans ligne de vue — au choix : 1) Totem de feu ; 2) Totem d'eau ; 3) Totem de foudre ; 4) Totem de terre | Sur une case libre juste autour d'elle (diagonales comprises). Le totem bloque le passage, pas la vue ; il a 1 PV (une attaque ennemie qui touche l'abat), sinon il reste. Un totem par tour de jeu, jamais deux du même type en jeu. Bonus aux alliés (Kaliana comprise) à 2 cases ou moins, tant qu'ils y sont. |
 
 ### Bawal (Guerrier)
 
@@ -190,13 +191,14 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Bouclier vivant | Passif | Chaque fois qu'un allié dans la zone de 3 × 3 autour de vous est visé par une attaque (CàC, tir ou sort), lancez 1D6 : sur 5+, vous l'absorbez et elle est annulée. Ne bloque pas les conditions. | ✦ Passive automatique | Protège ses alliés adjacents (diagonales comprises), pas lui-même : l'attaque absorbée est annulée, dégâts des compétences compris. Un jet par attaque. |
 | Brise-armure | 3 PE | Vous retirez toute l'armure d'un ennemi à 1 case autour de vous, jusqu'à la fin du tour de jeu : elle lui revient ensuite. | un ennemi · 1 case(s) · sans ligne de vue → {"breakArmor":true} |  |
+| Posture guerrière | 2 PE | Krimah se campe sur ses appuis : +5 armure et il ignore les sorts ennemis sur 5+ (1D6), jusqu'à la fin du tour de jeu. | sur soi · lanceur : {"tempArm":5}, {"veil":true} | +5 armure (le maximum monte d'autant) et magie ennemie ignorée sur 5+, jusqu'à la fin du tour de jeu. |
 
 ### Séí (Soutien)
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Corps de sable | Passif | Vous vous déplacez en vous téléportant : ni les obstacles ni les héros ne vous gênent. | ✦ Passive automatique | Se téléporte (jusqu'à MOUV cases) au lieu de marcher : ignore obstacles, héros, engagement et pièges. |
-| Dune | 2 PE | Vous dressez une dune sur une case libre à 3 cases au plus. La case devient bloquante mais ne coupe pas la vue. La dune a 1 PV : une attaque qui la touche la détruit, sinon elle reste toute la partie. | une case libre · 3 case(s) · sans ligne de vue | On ne peut ni la traverser à pied ni s'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche. |
+| Dune | 1 PE | Vous dressez une dune sur une case libre à 3 cases au plus. La case devient bloquante mais ne coupe pas la vue. La dune a 1 PV : une attaque qui la touche la détruit, sinon elle reste toute la partie. | une case libre · 3 case(s) · sans ligne de vue | On ne peut ni la traverser à pied ni s'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche. |
 | Tempête de sable | 3 PE | Tempête à 2 cases autour de vous : condition aveuglement à chaque ennemi. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
 | Ensevelissement | 4 PE | Vous abattez vos deux poings sur un ennemi à votre allonge : -3 PV et la condition immobilisation. | un ennemi · allonge CàC → -3 PV, Immobilisation |  |
 
@@ -210,7 +212,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Déluge | 4 PE | Augmente vos dégâts de +2 DMG sur un dé réussi et provoque la condition saignement. | sur soi · lanceur : prochaine attaque : +2 DMG, Saignement | S'applique à la prochaine attaque. |
 | Assaut | 2 PE | Augmente capacité de mouvement de +1 MOUV et dégâts CàC de +1 DMG. | sur soi · lanceur : +1 MOUV, +1 DMG_ONCE (CàC) |  |
 | Détermination sanglante | 4 PE | Augmente vos dégâts à distance de +2 DMG sur chaque dé réussi. | sur soi · lanceur : +2 DMG_EACH (distance) |  |
-| Pluie explosive | 5 PE | Rayon de 3 pouces : inflige -3 PV et la condition brûlure. | une case · portée DIST · zone 3×3 + jet de précision, tous (alliés compris) → -3 PV, Brûlure |  |
+| Pluie explosive | 5 PE | Rayon de 3 pouces : inflige -2 PV et la condition brûlure. | une case · portée DIST · zone 3×3, tous (alliés compris) → -2 PV, Brûlure |  |
 
 ### Berim (Tank)
 
@@ -243,7 +245,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Flaque gluante | 3 PE | Zone de 2 × 2 cases à 4 cases au plus : condition immobilisation, et empoisonnement sur 4+ (1D6). | une case · 4 case(s) · zone 2×2, ennemis → Immobilisation, Poison | Empoisonnement : 1D6 par ennemi touché, réussi sur 4+. |
+| Flaque gluante | 2 PE | Zone de 2 × 2 cases à 4 cases au plus : condition immobilisation, et empoisonnement sur 4+ (1D6). | une case · 4 case(s) · zone 2×2, ennemis → Immobilisation, Poison | Empoisonnement : 1D6 par ennemi touché, réussi sur 4+. |
 | Drain mécanique | 2 PE | Ligne de 4 cases : restaure +1 PV à chaque allié. | une case · 4 case(s) · ligne de 4 case(s), alliés → +1 PV | Ligne de 4 cases dans la direction visée ; Groum ne se soigne pas lui-même. |
 | Immunisé | Passif | Ignore la condition empoisonnement. | ✦ Passive automatique | Ne peut pas être empoisonné. |
 | Bottes à ressort | 1 PE | Augmente la capacité de mouvement de +2 MOUV et quitte le corps à corps sans se désengager. | sur soi · lanceur : +2 MOUV, {"disengage":true} |  |
@@ -275,11 +277,11 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Flèche mortelle | 3 PE | Prochaine attaque à distance : +1 DEG sur dé réussi et condition empoisonnement. | sur soi · lanceur : prochaine attaque : +1 DMG, Poison |  |
-| Paralysie | 4 PE | Poussière paralysante rayon 3 pouces : ennemis perdent 1 PE et reçoivent condition immobilisation. | une case · portée DIST · zone 3×3 + jet de précision, ennemis → -1 PE, Immobilisation |  |
+| Flèche mortelle | 3 PE | Prochaine attaque à distance : +1 DEG une seule fois (sur un dé réussi, pas sur chacun) et condition empoisonnement. | sur soi · lanceur : prochaine attaque : +1 DMG, Poison |  |
+| Paralysie | 4 PE | Poussière paralysante rayon 3 pouces : ennemis perdent 1 PE et reçoivent condition immobilisation. | une case · portée DIST · zone 3×3, ennemis → -1 PE, Immobilisation |  |
 | Marcheur avisé | 2 PE | Augmentez votre capacité de mouvement de +2 MOUV. | sur soi · lanceur : +2 MOUV |  |
 | Visée chirurgicale | 3 PE | Cible à distance : inflige -2 PV et la condition saignement. | un ennemi · portée DIST → -2 PV, Saignement |  |
-| Tir multiple | 4 PE | Rayon 3 pouces : inflige -2 PV. Mouvement de retrait gratuit de 2 pouces. | une case · portée DIST · zone 3×3 + jet de précision, tous (alliés compris) → -2 PV · lanceur : repli gratuit 2 | Après le tir, un déplacement gratuit de 2 cases est disponible. |
+| Tir multiple | 4 PE | Rayon 3 pouces : inflige -2 PV. Mouvement de retrait gratuit de 2 pouces. | une case · portée DIST · zone 3×3, tous (alliés compris) → -2 PV · lanceur : repli gratuit 2 | Après le tir, un déplacement gratuit de 2 cases est disponible. |
 
 ### Wyrn (Assassin)
 
@@ -307,7 +309,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Piège de feu | 3 PE | Piège sur 2 pouces : inflige -1 PV et la condition brûlure. | une case · portée DIST · zone 2×2, ennemis · piège → -1 PV, Brûlure |  |
+| Piège de feu | 3 PE | Piège sur 2 pouces : -1 PV et la condition brûlure aux ennemis dans la zone à la pose. Le piège reste ensuite : le premier ennemi qui y entre reçoit la brûlure. | une case · portée DIST · zone 2×2, ennemis · piège → -1 PV, Brûlure |  |
 | Aura protectrice | Passif | Aucun coup critique ne peut être généré contre vous. | ✦ Passive automatique | Les critiques adverses comptent comme de simples touches. |
 | Oeil du dragon | Passif | Ennemi à distance touché par un critique : vous gagnez +1 DEG sur un dé réussi. | ✦ Passive automatique | Après un critique à distance : +1 DMG à la prochaine attaque. 1 fois par tour. |
 | Souffle aveuglant | 4 PE | Longueur 3 pouces : inflige -2 PV et condition aveuglement (ennemis et alliés). | une case · 3 case(s) · ligne de 3 case(s), tous (alliés compris) → -2 PV, Aveuglement | Ligne de 3 cases dans la direction visée, alliés compris. |
@@ -319,7 +321,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Enflammade | 1 PE | Cible à distance : condition brûlure. | un ennemi · portée DIST → Brûlure |  |
 | Aura protectrice | Passif | Aucun coup critique ne peut être généré contre vous. | ✦ Passive automatique |  |
-| Bombardement | 3 PE | Bombes sur 2 pouces : conditions brûlure et immobilisation, et -1 PV. | une case · portée DIST · zone 2×2 + jet de précision, tous (alliés compris) → Brûlure, Immobilisation, -1 PV |  |
+| Bombardement | 3 PE | Bombes sur 2 pouces : conditions brûlure et immobilisation, et -1 PV. | une case · portée DIST · zone 2×2, tous (alliés compris) → Brûlure, Immobilisation, -1 PV |  |
 | Fuite | Passif | Possibilité de fuir de 3 pouces sur un résultat 1D6 >= 4+. | ✦ Passive automatique | Quand un ennemi arrive à 2 cases ou moins : 1D6, sur 4+ fuit automatiquement de 3 cases. 1 fois par tour. |
 | Cri intimidant | 3 PE | Ennemis sur 4 pouces : condition immobilisation. Force de frappe +1 DEG sur dé réussi. | sur soi · zone : 4 case(s) autour du lanceur, ennemis → Immobilisation · lanceur : +1 DMG_ONCE |  |
 
@@ -327,7 +329,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Piège de feu | 2 PE | Piège de feu sur 2 pouces : -1 PV et la condition brûlure. | une case · portée DIST · zone 2×2, ennemis · piège → -1 PV, Brûlure |  |
+| Piège de feu | 2 PE | Piège de feu sur 2 pouces : -1 PV et la condition brûlure aux ennemis dans la zone à la pose. Le piège reste ensuite : le premier ennemi qui y entre reçoit la brûlure. | une case · portée DIST · zone 2×2, ennemis · piège → -1 PV, Brûlure |  |
 | Aura protectrice | Passif | Aucun coup critique ne peut être généré sur votre héros. | ✦ Passive automatique |  |
 | Couverture émaillée | Passif | Vous ignorez l'armure de votre adversaire au corps à corps. | ✦ Passive automatique | Ignore l'armure au CàC. |
 | Enfumage | 1 PE | Cible à distance : conditions aveuglement et immobilisation. | un ennemi · portée DIST → Aveuglement, Immobilisation |  |
@@ -389,7 +391,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Un-deux | Passif | Après avoir lancé une compétence sur un ennemi, la prochaine attaque au corps à corps d'Ulf pendant cette activation gagne +2D ATT. | ✦ Passive automatique |  |
 | Poings glacés | 2 PE | Ulf lance ses poings de glace sur un ennemi à portée de DIST : conditions immobilisation et aveuglement, à coup sûr. | un ennemi · portée DIST → Immobilisation, Aveuglement |  |
 | Uppercut givré | 3 PE | Ulf attaque au corps à corps avec +2D ATT ; la cible perd 2 MOUV et, si elle est blessée, est repoussée de 2 cases. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible), -2 MOUV |  |
-| L'heure du gel | 4 PE | La montre d'Ulf s'arrête : zone de 3 × 3 cases à portée de DIST, -3 PV et condition immobilisation à chaque ennemi. | une case · portée DIST · zone 3×3 + jet de précision, ennemis → -3 PV, Immobilisation |  |
+| L'heure du gel | 4 PE | La montre d'Ulf s'arrête : zone de 3 × 3 cases à portée de DIST, -3 PV et condition immobilisation à chaque ennemi. | une case · portée DIST · zone 3×3, ennemis → -3 PV, Immobilisation |  |
 
 ### Stig (Guerrier)
 
@@ -437,7 +439,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Âme en paix | Passif | Philipp ignore tous les états. Au début de chacune de ses activations, il récupère 1 PV. | ✦ Passive automatique | Ignore toutes les conditions (pas les déplacements forcés ni les malus de dés). +1 PV au début de chacune de ses activations. |
 | Dard spectral | 2 PE | Philipp lance un aiguillon sur un ennemi à portée de DIST : -2 PV. Sur 4+, la cible subit la condition immobilisation. | un ennemi · portée DIST → -2 PV, Immobilisation |  |
-| Essaim d'aiguillons | 3 PE | Une nuée d'aiguillons s'abat sur une zone de 3 × 3 cases à portée de DIST : -1 PV à chaque ennemi. Pour chacun, sur 4+, condition immobilisation. | une case · portée DIST · zone 3×3 + jet de précision, ennemis → -1 PV, Immobilisation |  |
+| Essaim d'aiguillons | 3 PE | Une nuée d'aiguillons s'abat sur une zone de 3 × 3 cases à portée de DIST : -1 PV à chaque ennemi. Pour chacun, sur 4+, condition immobilisation. | une case · portée DIST · zone 3×3, ennemis → -1 PV, Immobilisation |  |
 | Clouage d'âme | 4 PE | Philipp cloue l'ombre d'un ennemi à portée de DIST : -3 PV et condition immobilisation pendant 2 tours de jeu. | un ennemi · portée DIST → -3 PV, Immobilisation |  |
 
 ### Oktav (Soutien)
@@ -445,7 +447,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Lanterne du veilleur | Passif | Les alliés à 1 case autour d'Oktav ont +3 PV et ignorent la condition aveuglement tant qu'ils restent dans cette zone. En la quittant, ils reperdent ces 3 PV (sans descendre sous 1 PV). | ✦ Passive automatique | Alliés à 1 case (diagonales comprises), Oktav exclu : +3 PV au maximum et au compteur, Aveuglement ignoré. Les 3 PV repartent quand l'allié sort de la zone (jamais sous 1 PV). |
-| Fosse | 2 PE | Oktav creuse une fosse sur une case libre à 2 cases ou moins. La case devient bloquante : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. 5 fosses au plus : en creuser une sixième comble la plus ancienne. Oktav traverse ses propres fosses et gagne +1 XP à chaque fosse creusée. | une case libre · 2 case(s) · sans ligne de vue | Obstacle bas comme la dune de Séí, mais indestructible. 5 fosses au plus par Oktav : la plus ancienne se comble. Oktav traverse ses propres fosses à pied (sans s'y arrêter) et gagne 1 XP à chaque fosse creusée. |
+| Fosse | 2 PE | Oktav creuse jusqu'à 3 fosses d'un coup, sur des cases libres à 2 cases ou moins, toutes dans un carré de 2 × 2. Chaque fosse est bloquante : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. 5 fosses en jeu au plus : au-delà, les plus anciennes se comblent. Oktav traverse ses propres fosses et gagne +1 XP à chaque Fosse lancée. | une case libre · 2 case(s) · sans ligne de vue | Jusqu'à 3 fosses d'un coup, sur des cases libres à 2 cases ou moins, toutes dans un carré de 2 × 2. Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav traverse ses propres fosses à pied (sans s'y arrêter) et gagne 1 XP par lancer. |
 | Coup de pelle | 3 PE | Oktav attaque au corps à corps avec +1D ATT. Si l'attaque blesse la cible, elle est repoussée de 2 cases. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 | Mise en terre | 4 PE | Oktav précipite dans une fosse un ennemi à 3 cases ou moins et voisin d'une fosse : -4 PV et condition immobilisation. La fosse est comblée. | un ennemi · 3 case(s) · sans ligne de vue → -4 PV, Immobilisation | La cible doit être voisine d'une fosse (diagonales comprises) ; la fosse la plus proche d'elle est comblée. |
 
@@ -456,7 +458,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Mandibules | Passif | Sur un coup critique lors de son attaque, la cible reçoit automatiquement saignement. | ✦ Passive automatique | Chaque critique de ses attaques fait saigner la cible, sans jet. |
-| Rempart | 2 PE | Akito désigne un allié, n'importe où sur le plateau : la prochaine attaque qui vise cet allié est redirigée sur Akito. | un allié · 99 case(s) · sans ligne de vue → {"rempart":true} | Un allié, où qu'il soit : la prochaine attaque ennemie qui le vise frappe Akito à sa place (les compétences ne sont pas détournées). |
+| Rempart | 2 PE | Akito désigne un allié, n'importe où sur le plateau : la prochaine attaque qui vise cet allié est redirigée sur Akito. Quand elle l'est, Akito gagne 1 XP et +1 armure (sans dépasser son maximum). | un allié · 99 case(s) · sans ligne de vue → {"rempart":true} | Un allié, où qu'il soit : la prochaine attaque ennemie qui le vise frappe Akito à sa place (les compétences ne sont pas détournées). |
 | Étau | 3 PE | Akito attaque avec le double de ses dés d'attaque (6D ATT) durant ce tour. | sur soi · lanceur : x2 ATT | ATT doublée (6D) jusqu'à la fin du tour. |
 | Yorikiri | 4 PE | Poussée de sumo : Akito repousse de 3 cases un ennemi au contact, qui perd 2 PV et subit immobilisation. | un ennemi · allonge CàC → repousse de 3, -2 PV, Immobilisation |  |
 
@@ -468,6 +470,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Vol stationnaire | 2 PE | +2 MOUV, et Shinzu traverse héros et obstacles durant ce tour. | sur soi · lanceur : +2 MOUV, {"fly":true} | +2 MOUV ; elle vole par-dessus héros et obstacles jusqu'à la fin de son activation. |
 | Toujours dans les pattes | 3 PE | Tous les ennemis à 2 cases ou moins d'elle subissent -3 MOUV et -1 PE. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -3 MOUV, -1 PE | Chaque ennemi à 2 cases ou moins : -3 MOUV, et son équipe perd 1 PE. |
 | Sasumata | 4 PE | Shinzu cloue un ennemi au contact avec sa fourche : attaque à +1D ATT, et immobilisation si elle le blesse. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+| Coup d'aiguillon | 2 PE | Un ennemi à portée de corps à corps : -2 PV, et sa DIST est divisée par 2 (arrondi au supérieur) jusqu'à la fin de sa prochaine activation. | un ennemi · allonge CàC → -2 PV, HALF DIST | Ennemi à portée de CàC : -2 PV, et sa DIST tombe à la moitié arrondie au supérieur jusqu'à la fin de sa prochaine activation. |
 
 ### Jindo (Assassin)
 
@@ -486,6 +489,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Précision chirurgicale | 2 PE | Sur un héros à 3 cases ou moins, sur 3+ au dé. Sur un ennemi : il perd 1D DEF. Sur un allié : il gagne 1D DEF. L'effet dure jusqu'à la fin de la partie ; une fois par partie et par héros. | 3 case(s) → {"surgical":true} | Un héros à 3 cases ou moins. Sur 3+ : -1D DEF à un ennemi, +1D DEF à un allié, jusqu'à la fin de la partie. Une fois réussie, plus jamais sur le même héros. |
 | Fumigène | 3 PE | Aveuglement à un ennemi au contact, puis Wagu se déplace de 3 cases gratuitement, même engagé. | un ennemi · allonge CàC → Aveuglement · lanceur : repli gratuit 3 | Puis 3 cases de déplacement gratuit, même engagé (il quitte le corps à corps sans PE). |
 | Nodachi | 4 PE | Son grand sabre balaie une ligne de 3 cases devant lui : une attaque contre chaque ennemi touché. | une case · 1 case(s) · ligne de 3 case(s), ennemis → attaque (ATT + ATT de la cible) | Ligne de 3 cases devant lui, dans la direction de la case visée : une attaque au CàC contre chaque ennemi. |
+| Cornes du bœuf | 1 PE | Wagu baisse la tête et charge comme un bœuf : ses attaques sont des critiques sur 4+ durant ce tour. | sur soi · lanceur : +2 CRIT | Critiques sur 4+ jusqu'à la fin du tour. |
 
 ### Sono (Mage, capitaine)
 
@@ -493,5 +497,6 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Poudre d'écailles | Passif | Quand un ennemi le blesse au corps à corps, 1D6 : sur 4+, cet ennemi reçoit aveuglement. | ✦ Passive automatique | Blessé au corps à corps : 1D6, sur 4+ l'attaquant est aveuglé. |
 | Lanterne | 2 PE | +2 DIST et +1D SORT durant ce tour. | sur soi · lanceur : +2 DIST, +1 SORT |  |
-| Poussière dorée | 3 PE | Zone de 2 × 2 cases à portée : -2 PV et aveuglement aux ennemis touchés. | une case · portée DIST · zone 2×2 + jet de précision, ennemis → -2 PV, Aveuglement |  |
-| Danse de la lune | 5 PE | Zone de 3 × 3 cases à portée : -3 PV et épuisement aux ennemis touchés. | une case · portée DIST · zone 3×3 + jet de précision, ennemis → -3 PV, Epuisement |  |
+| Poussière dorée | 3 PE | Zone de 2 × 2 cases à portée : -2 PV et aveuglement aux ennemis touchés. | une case · portée DIST · zone 2×2, ennemis → -2 PV, Aveuglement |  |
+| Danse de la lune | 5 PE | Zone de 3 × 3 cases à portée : -3 PV et épuisement aux ennemis touchés. | une case · portée DIST · zone 3×3, ennemis → -3 PV, Epuisement |  |
+| Pluie d'écailles | 2 PE | Zone de 2 × 2 cases à portée : -1 PV à tous les héros touchés, alliés comme ennemis. | une case · portée DIST · zone 2×2, tous (alliés compris) → -1 PV | Zone 2×2 visée ; touche alliés comme ennemis (pas Sono lui-même). |

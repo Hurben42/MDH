@@ -1,30 +1,38 @@
 {
-  "armoire": {
-    "h": 527,
-    "sheet": "tuiles.png"
+  "decor-crane": {
+    "h": 82,
+    "sheet": "decor-crane.png"
   },
-  "decor-livres": {
-    "h": 157,
-    "sheet": "tuiles.png"
-  },
-  "decor-papyrus": {
-    "h": 154,
-    "sheet": "tuiles.png"
+  "decor-plumes": {
+    "h": 79,
+    "sheet": "decor-plumes.png"
   },
   "floor-1": {
-    "h": 229,
-    "sheet": "tuiles.png"
+    "h": 230,
+    "sheet": "floor-1.png"
   },
   "floor-2": {
-    "h": 230,
-    "sheet": "tuiles.png"
+    "h": 227,
+    "sheet": "floor-2.png"
   },
   "floor-3": {
-    "h": 232,
-    "sheet": "tuiles.png"
+    "h": 227,
+    "sheet": "floor-3.png"
   },
-  "pile": {
-    "h": 392,
-    "sheet": "tuiles.png"
+  "menhir": {
+    "h": 395,
+    "sheet": "menhir.png"
+  },
+  "nid": {
+    "h": 320,
+    "sheet": "nid.png"
+  },
+  "ossements": {
+    "h": 120,
+    "sheet": "ossements.png"
+  },
+  "perchoir": {
+    "h": 430,
+    "sheet": "perchoir.png"
   }
 }

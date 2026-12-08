@@ -7,7 +7,7 @@ import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
   log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
-  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat,
+  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace,
 } from './core.js';
 import { passiveIndex } from './skillDefs.js';
 
@@ -54,15 +54,18 @@ export const isMagicCaster = (h) => !!h.isMage || !!h.heal;
  * `t` l'ignore. Renvoie true si l'effet est ignoré. Le jet est montré comme les autres jets de chance.
  */
 export function veilIgnores(s, h, t, rng) {
-  if (!t?.alive || t.team === h.team || !hasPassive(t, 'voileNecrotique') || !isMagicCaster(h)) return false;
+  // Le Voile nécrotique (passif d'armée) ou une Posture guerrière en cours (Krimah, bonus VEIL jusqu'à la fin du tour).
+  if (!t?.alive || t.team === h.team || !isMagicCaster(h)) return false;
+  const veil = hasPassive(t, 'voileNecrotique') ? 'voileNecrotique' : modSum(t, 'VEIL') > 0 ? 'Posture guerrière' : null;
+  if (!veil) return false;
   const { die, success } = chanceRoll(s, t, {
-    passive: 'voileNecrotique', need: 5, targetId: h.id,
+    passive: veil, need: 5, targetId: h.id,
     ok: { text: 'Voile !', detail: `${t.nom} ignore la magie de ${h.nom}` }, ko: { text: 'Raté', detail: 'il fallait 5+' },
   }, rng);
   if (success) {
-    log(s, `Voile nécrotique de ${t.nom} (${die}) : la magie de ${h.nom} est ignorée.`, 'info', { heroId: t.id, targetId: h.id, die });
+    log(s, `${veil === 'voileNecrotique' ? 'Voile nécrotique' : veil} de ${t.nom} (${die}) : la magie de ${h.nom} est ignorée.`, 'info', { heroId: t.id, targetId: h.id, die });
     emit(s, { type: 'text', heroId: t.id, text: 'Voile !' });
-  } else log(s, `Voile nécrotique de ${t.nom} (${die}) : raté.`, 'info', { heroId: t.id, targetId: h.id, die });
+  } else log(s, `${veil === 'voileNecrotique' ? 'Voile nécrotique' : veil} de ${t.nom} (${die}) : raté.`, 'info', { heroId: t.id, targetId: h.id, die });
   return success;
 }
 
@@ -149,11 +152,14 @@ export function strike(s, h, t, opts, rng) {
     if (wall && wall.id !== h.id) {
       log(s, `${wall.nom} : Rempart, l'attaque de ${h.nom} contre ${t.nom} est pour lui.`, 'skill', { heroId: wall.id, targetId: h.id });
       emit(s, { type: 'text', heroId: wall.id, text: 'Rempart !' });
+      // Il y gagne 1 XP, et reprend 1 point d'armure s'il n'est pas déjà au maximum (avant d'encaisser le coup).
+      grantXp(s, wall, 1);
+      if (wall.arm < wall.stats.ARM) { wall.arm += 1; emit(s, { type: 'text', heroId: wall.id, text: '+1 🛡' }); }
       t = wall;
     }
   }
   // Œil du chasseur (Elowen) : critique sur 5+ (bonus CRIT).
-  const critMin = Math.min(opts.critMin ?? 6, modSum(h, 'CRIT') > 0 ? 5 : 6);
+  const critMin = Math.min(opts.critMin ?? 6, critFace(h));
   // Passives qui ont modifié ce jet (affichées avec les dés) : { heroId, skill }.
   const modifiers = [];
   const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
@@ -252,7 +258,8 @@ export function strike(s, h, t, opts, rng) {
   const through = Math.max(0, hits - blocks) + crits;
   const bonus = damageBonus(s, h, kind, t);
   // +DMG par critique : Rage au ventre, la compétence lancée (`critBonus`) et le bonus préparé (Hachoir).
-  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + crits * (critBonus + (consumeNext ? h.nextAttack?.critBonus ?? 0 : 0));
+  // Totem de foudre (Kaliana) : +1 DEG par critique (CRIT_DMG).
+  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + crits * (critBonus + modSum(h, 'CRIT_DMG') + (consumeNext ? h.nextAttack?.critBonus ?? 0 : 0));
   if (hasPassive(h, 'rageAuVentre') && crits && through > 0) noteMod(h, 'rageAuVentre');
   // Rage des dieux (Stig) : +2 DEG sur un critique, une fois par tour de jeu.
   const godRage = crits > 0 && through > 0 && enraged(h) && triggerPassive(h, 'rageDesDieux') ? 2 : 0;

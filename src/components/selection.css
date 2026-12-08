@@ -1,6 +1,6 @@
 /* Écran de sélection : deux camps face à face, séparés par une diagonale et un médaillon « VS ». */
 .selection {
-  position: relative; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  position: relative; height: 100vh; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden;
   background: radial-gradient(ellipse at 50% 0%, #4a3020 0%, #22150d 55%, #120a06 100%);
 }
 /* Retour à l'accueil depuis le choix des factions. */
@@ -10,30 +10,28 @@
 }
 .sel-back:hover { border-color: var(--gold); color: var(--gold); }
 
-.sel-header { text-align: center; padding: 10px 16px 6px; }
-.sel-header h1 {
-  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 34px; font-weight: 700; letter-spacing: .08em;
-  color: var(--gold); text-shadow: 0 2px 0 #5a3d00, 0 0 24px rgba(242, 196, 107, .25);
-}
-.sel-header h1 span { color: #f3e5c4; font-weight: 400; }
-.sel-header p { margin: 2px 0 0; font-size: 13px; color: #cdbb98; }
 
 /* --- Les deux camps ------------------------------------------------------------ */
-.sel-versus { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; padding: 0 10px; }
+/* Sans en-tête : une marge en haut pour les boutons Accueil et Son. */
+.sel-versus { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; padding: 0 10px; margin-top: 44px; }
+/* Chaque camp : la colonne des factions sur le bord extérieur, la faction choisie à côté. */
 .sel-side {
   --seam: 46px;
-  position: relative; min-height: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 10px;
-  padding: 12px calc(var(--seam) + 14px) 14px 18px;
+  --medal: clamp(34px, calc((100vh - 250px) / 10 - 10px), 58px);
+  position: relative; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px;
+  padding: 12px calc(var(--seam) + 10px) 12px 12px;
   background: linear-gradient(180deg, #33231a, #1b120c);
   isolation: isolate; /* les deux calques ci-dessous restent sous le contenu */
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--seam)) 100%, 0 100%);
   border-top: 3px solid var(--team);
 }
 .sel-side.side-B {
-  padding: 12px 18px 14px calc(var(--seam) + 14px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 12px 12px 12px calc(var(--seam) + 10px);
   clip-path: polygon(var(--seam) 0, 100% 0, 100% 100%, 0 100%);
   margin-left: calc(var(--seam) * -1 + 10px);
 }
+.side-B .faction-rail { order: 2; }
 .sel-side.chosen { box-shadow: inset 0 0 120px color-mix(in srgb, var(--fc) 25%, transparent); }
 /* Décor de la faction flouté et assombri : une ambiance, sans voler la vedette aux héros. */
 .sel-side::before {
@@ -44,9 +42,10 @@
 .sel-side::after {
   content: ''; position: absolute; inset: 0; z-index: -1;
   background:
-    radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--fc) 18%, transparent) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(14, 9, 6, .55) 0%, rgba(14, 9, 6, .15) 40%, rgba(14, 9, 6, .35) 62%, rgba(14, 9, 6, .9) 100%);
+    radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--fc) 18%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(14, 9, 6, .6) 0%, rgba(14, 9, 6, .15) 30%, rgba(14, 9, 6, .3) 62%, rgba(14, 9, 6, .9) 100%);
 }
+.side-main { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
 .sel-side.previewing .faction-title, .sel-side.previewing .lineup, .sel-side.previewing .faction-details { opacity: .82; }
 .preview-tag {
   margin-left: 10px; vertical-align: middle; font-family: system-ui, sans-serif; font-variant: normal; font-size: 11px; font-weight: 800;
@@ -54,11 +53,14 @@
   border-radius: 3px; padding: 2px 7px; text-shadow: none;
 }
 
-.side-head h2 {
-  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 24px; font-weight: 700; color: var(--team);
+/* « Joueur 1 », puis la faction : emblème, nom et accroche. */
+.side-head { display: flex; flex-direction: column; gap: 2px; min-height: 64px; }
+.side-player {
+  font-family: var(--font-title); font-variant: small-caps; font-size: 16px; font-weight: 700; letter-spacing: .12em; color: var(--team);
   text-shadow: 0 2px 4px #000;
 }
-.side-B .side-head { text-align: right; }
+.side-B .side-head { align-items: flex-end; text-align: right; }
+.side-B .faction-title { flex-direction: row-reverse; }
 
 /* Médaillon « VS » sur la diagonale. */
 .sel-vs {
@@ -69,58 +71,87 @@
 }
 .sel-vs span { font-family: var(--font-title); font-size: 34px; font-weight: 700; color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 14px rgba(242, 196, 107, .6); }
 
-/* --- Choix de la faction (emblèmes) ------------------------------------------- */
-/* Les neuf factions sur une seule ligne, colonnes égales : médaillon et nom rétrécissent avec la largeur. */
-.faction-picker { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; align-items: start; }
-.faction-btn {
-  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0; border: 0; background: none; cursor: pointer;
-  color: #e5d6b8; font: inherit;
+/* --- Choix de la faction : colonne d'emblèmes ---------------------------------- */
+.faction-rail {
+  align-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 7px;
+  border-radius: 999px; background: linear-gradient(180deg, rgba(14, 9, 6, .82), rgba(30, 20, 13, .7));
+  box-shadow: inset 0 0 0 1px rgba(196, 150, 84, .35), 0 6px 18px rgba(0, 0, 0, .5);
 }
+.faction-btn { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; color: #e5d6b8; font: inherit; }
 .fb-medal {
-  --medal: clamp(50px, 4.6vw, 74px); width: var(--medal); height: var(--medal); border-radius: 50%; display: grid; place-items: center;
+  width: var(--medal); height: var(--medal); border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 50% 40%, #3a281a, #150d08);
   box-shadow: 0 0 0 2px #150d08, 0 0 0 3px #6f5030, 0 4px 10px rgba(0, 0, 0, .6);
   transition: transform .15s, box-shadow .15s, filter .15s;
-  filter: saturate(.55) brightness(.85);
+  filter: saturate(.5) brightness(.8);
 }
-.faction-btn:hover .fb-medal { transform: translateY(-2px); filter: none; box-shadow: 0 0 0 2px #150d08, 0 0 0 3px var(--bronze-hi), 0 6px 14px rgba(0, 0, 0, .6); }
-/* Faction choisie : anneau doré et halo de sa couleur, sans agrandissement (le nom reste dégagé). */
+.faction-btn:hover .fb-medal { transform: scale(1.08); filter: none; box-shadow: 0 0 0 2px #150d08, 0 0 0 3px var(--bronze-hi), 0 6px 14px rgba(0, 0, 0, .6); }
+/* Faction choisie : anneau doré et halo de sa couleur. */
 .faction-btn.on .fb-medal {
-  filter: none;
-  box-shadow: 0 0 0 2px #150d08, 0 0 0 4px var(--gold), 0 0 22px color-mix(in srgb, var(--fc) 70%, transparent);
+  filter: none; transform: scale(1.12);
+  box-shadow: 0 0 0 2px #150d08, 0 0 0 4px var(--gold), 0 0 22px color-mix(in srgb, var(--fc) 75%, transparent);
 }
+/* Le nom, en étiquette à côté du médaillon, au survol seulement. */
 .fb-name {
-  font-family: var(--font-title); font-variant: small-caps; font-size: clamp(11px, 0.95vw, 15px); font-weight: 700; letter-spacing: .03em; line-height: 1;
-  color: #f6ead0; padding: 3px 7px 4px; border-radius: 10px;
-  background: rgba(12, 8, 5, .72); box-shadow: inset 0 0 0 1px rgba(196, 150, 84, .35);
-  text-shadow: 0 1px 2px #000; white-space: nowrap;
+  position: absolute; top: 50%; left: calc(100% + 12px); transform: translate(-6px, -50%); z-index: 20; pointer-events: none;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 15px; font-weight: 700; letter-spacing: .04em; line-height: 1;
+  color: var(--gold); padding: 5px 10px 6px; border-radius: 6px; white-space: nowrap;
+  background: rgba(12, 8, 5, .92); box-shadow: inset 0 0 0 1px var(--bronze-hi), 0 4px 10px rgba(0, 0, 0, .6);
+  text-shadow: 0 1px 2px #000; opacity: 0; transition: opacity .12s, transform .12s;
 }
-.faction-btn:hover .fb-name { color: #fff; box-shadow: inset 0 0 0 1px var(--bronze-hi); }
-.faction-btn.on .fb-name { color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.side-B .fb-name { left: auto; right: calc(100% + 12px); transform: translate(6px, -50%); }
+.faction-btn:hover .fb-name, .faction-btn:focus-visible .fb-name { opacity: 1; transform: translate(0, -50%); }
 .emblem { object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
 .emblem.emoji { line-height: 1; }
 .fb-medal .emblem { width: calc(var(--medal) * .78); height: calc(var(--medal) * .78); }
-.fb-medal .emblem.emoji { width: auto; height: auto; font-size: clamp(26px, 2.7vw, 44px); }
+.fb-medal .emblem.emoji { width: auto; height: auto; font-size: calc(var(--medal) * .55); }
 
 /* --- Titre de la faction ------------------------------------------------------ */
-.faction-title { display: flex; align-items: center; gap: 14px; }
+.faction-title { display: flex; align-items: center; gap: 12px; }
 .faction-title h3 {
   margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 32px; font-weight: 700; color: #f8ecd2;
   text-shadow: 0 2px 6px #000; border-bottom: 2px solid var(--fc); display: inline-block; line-height: 1.1;
 }
 .faction-title p { margin: 4px 0 0; font-size: 14px; color: #f0e4cb; text-shadow: 0 1px 3px #000; max-width: 520px; }
 
-/* --- Les trois héros ---------------------------------------------------------- */
-.lineup { display: flex; align-items: stretch; justify-content: center; gap: 6px; min-height: 0; }
-.hero-stand {
-  flex: 1; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center;
-  padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+/* --- La formation : deux rangs, capitaine devant au centre ----------------------- */
+/* --n : nombre de héros ; chaque héros a une place (--slot) et occupe deux places de large, ses voisins du même
+   rang étant à deux places de lui. Les plaques, elles, tiennent dans une place : toutes sur la ligne du bas. */
+.lineup { --plate: 44px; position: relative; min-height: 0; margin: 0 1%; }
+/* Le sol de la formation, éclairé à la couleur de la faction. */
+.lineup::before {
+  content: ''; position: absolute; left: -2%; right: -2%; bottom: calc(var(--plate) - 30px); height: 40%; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 50% 45% at 50% 70%, color-mix(in srgb, var(--fc) 40%, transparent), transparent 75%);
 }
-.hero-stand:hover .hs-art img { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 10px color-mix(in srgb, var(--fc) 70%, transparent)); transform: translateY(-3px); }
-.hs-art img { transition: transform .15s, filter .15s; }
+.hero-stand {
+  position: absolute; top: 0; bottom: 0; width: calc(150% / var(--n)); left: calc((var(--slot) + .5) * 100% / var(--n));
+  transform: translateX(-50%); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  pointer-events: none; /* seuls le héros et sa plaque réagissent : les boîtes se chevauchent */
+}
+.hero-stand.front { z-index: 3; }
+.hero-stand.cap { z-index: 4; }
+.hero-stand.back { z-index: 2; }
+.hero-stand:hover { z-index: 6; }
+.hs-art {
+  position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--plate) + 2px);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+/* Rang arrière : plus haut, plus petit, un peu dans l'ombre. */
+.back .hs-art { bottom: calc(var(--plate) + 16%); transform: scale(.84); transform-origin: 50% 100%; filter: brightness(.8) saturate(.9); transition: filter .15s; }
+.hero-stand.back:hover .hs-art { filter: none; }
+.hs-art::after {
+  content: ''; position: absolute; bottom: -5px; left: 26%; right: 26%; height: 18px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, .65), transparent 70%); z-index: 0;
+}
+.hs-art img {
+  position: relative; z-index: 1; max-width: 100%; object-fit: contain; object-position: bottom; pointer-events: auto;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); transition: transform .15s, filter .15s;
+}
+.hero-stand:hover .hs-art img { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 12px color-mix(in srgb, var(--fc) 75%, transparent)); transform: translateY(-4px); }
+.hs-emoji { font-size: 72px; pointer-events: auto; }
 /* « Voir le profil » : bouton posé à mi-hauteur du héros, visible au survol. */
 .hs-profile {
-  position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.9);
+  position: absolute; z-index: 2; left: 50%; top: 55%; transform: translate(-50%, -50%) scale(.9);
   padding: 7px 16px; border-radius: 8px; white-space: nowrap; pointer-events: none;
   font-family: var(--font-title); font-variant: small-caps; font-size: 15px; font-weight: 700; letter-spacing: .04em;
   color: #2a1a0a; background: linear-gradient(180deg, #f6d98a, #c9a24a);
@@ -128,61 +159,68 @@
   opacity: 0; transition: opacity .15s, transform .15s;
 }
 .hero-stand:hover .hs-profile, .hero-stand:focus-visible .hs-profile { opacity: 1; transform: translate(-50%, -50%); }
-.hero-stand.cap { flex: 1.2; }
-.hs-art { position: relative; width: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
-.hs-art::after {
-  content: ''; position: absolute; bottom: -4px; left: 15%; right: 15%; height: 16px; border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%); z-index: 0;
-}
-.hs-art img { position: relative; z-index: 1; max-width: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); }
-.hs-emoji { font-size: 72px; }
+/* Plaque sombre sous les pieds : nom doré, rôle en dessous ; une place de large. */
 .hs-plate {
-  margin-top: 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 12px 5px; min-width: 120px;
-  background: linear-gradient(180deg, #f3e5c4, #d6bf8f); color: var(--ink);
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: calc(100% / 1.5 - 6px); height: var(--plate); box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; padding: 0 12px; pointer-events: auto;
+  background: rgba(12, 8, 5, .86); color: #f6ead0;
+  border-top: 2px solid color-mix(in srgb, var(--fc) 80%, #fff 10%);
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+  transition: background .15s;
 }
-.hs-plate b { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; line-height: 1.1; }
-.hs-star { color: #a3231f; margin-right: 4px; }
-.hs-role { font-size: 11px; font-style: italic; color: #6b5638; text-transform: capitalize; }
+.hero-stand:hover .hs-plate { background: rgba(40, 27, 16, .95); }
+.hero-stand.cap .hs-plate { border-top-color: var(--gold); }
+.hs-plate b { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; line-height: 1.1; color: #f8ecd2; display: flex; align-items: center; white-space: nowrap; }
+.hero-stand.cap .hs-plate b { color: var(--gold); }
+.hs-star { margin-right: 4px; display: inline-flex; }
+.hs-role { font-size: 11px; font-style: italic; color: #c9b892; text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* --- Forces, faiblesses, compétences signatures ----------------------------- */
-.faction-details { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+.faction-details { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; }
 .fd-col {
-  padding: 10px 12px; border-radius: 8px; backdrop-filter: blur(3px);
-  background: linear-gradient(180deg, rgba(51, 35, 26, .86), rgba(26, 17, 11, .9));
-  border: 1px solid #6f5030; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5);
+  padding: 8px 12px 10px; border-radius: 6px; backdrop-filter: blur(4px);
+  background: rgba(14, 9, 6, .72); border-top: 2px solid color-mix(in srgb, var(--fc) 70%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(196, 150, 84, .18);
 }
 .fd-col h4 { margin: 0 0 5px; font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: var(--gold); letter-spacing: .05em; }
-.fd-col h4:not(:first-child) { margin-top: 8px; }
 .fd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #ece0c8; }
 .fd-list li { padding-left: 18px; position: relative; }
 .fd-list li::before { position: absolute; left: 0; font-size: 11px; top: 2px; }
 .fd-list .plus::before { content: '▲'; color: #7ad26a; }
 .fd-list .minus::before { content: '▼'; color: #f87171; }
-.sig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.sig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .sig-skill { display: flex; align-items: center; gap: 10px; cursor: help; }
-.sig-skill .skill-icon { border-radius: 8px; box-shadow: 0 0 0 1px #150d08, 0 0 0 2px var(--bronze); }
+.sig-skill .skill-icon { border-radius: 8px; box-shadow: 0 0 0 1px #150d08, 0 0 0 2px var(--bronze); flex: none; }
 .sig-skill b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: #f8ecd2; line-height: 1.1; }
 .sig-skill span { font-size: 12px; color: #d9ccb2; }
+/* Camp moins large : forces et faiblesses empilées, compétences à côté. */
+@media (max-width: 1600px) {
+  .faction-details { grid-template-columns: 1fr 1.25fr; }
+  .fd-sigs { grid-column: 2; grid-row: 1 / 3; }
+}
 
 /* --- Vide ---------------------------------------------------------------------- */
-.side-empty { grid-row: 3 / -1; display: grid; place-content: center; text-align: center; gap: 6px; color: #cdbb98; }
-.side-empty p { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 24px; color: #e5d6b8; }
+.side-empty { display: grid; place-content: center; text-align: center; gap: 6px; color: #cdbb98; grid-row: 2 / -1; }
+.side-empty p { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; color: #e5d6b8; }
 
 /* --- Lancement ------------------------------------------------------------------ */
 .sel-footer { display: flex; justify-content: center; padding: 10px; }
 .sel-start { min-width: 300px; padding: 12px 30px; font-size: 18px; }
 
-/* --- Écrans étroits : les deux camps l'un sous l'autre --------------------------- */
+/* --- Écrans étroits : les deux camps l'un sous l'autre, les factions en ligne --- */
 @media (max-width: 1000px) {
   .selection { overflow-y: auto; height: auto; min-height: 100vh; }
   .sel-versus { grid-template-columns: 1fr; gap: 0; }
-  .sel-side, .sel-side.side-B { clip-path: none; margin: 0; padding: 12px 14px; grid-template-rows: auto auto auto 300px auto; }
+  .sel-side, .sel-side.side-B { clip-path: none; margin: 0; padding: 12px 14px; grid-template-columns: 1fr; --medal: clamp(34px, 7vw, 52px); }
+  .side-B .faction-rail { order: 0; }
+  .faction-rail { flex-direction: row; flex-wrap: wrap; justify-content: center; border-radius: 14px; }
+  .fb-name, .side-B .fb-name { left: 50%; right: auto; top: auto; bottom: calc(100% + 8px); transform: translate(-50%, 4px); }
+  .faction-btn:hover .fb-name, .faction-btn:focus-visible .fb-name { transform: translate(-50%, 0); }
+  .side-main { grid-template-rows: auto 300px auto; }
   .sel-vs { position: relative; left: auto; top: auto; transform: none; margin: -20px auto; width: 64px; height: 64px; }
   .sel-vs span { font-size: 24px; }
-  .fb-medal { --medal: clamp(44px, 9vw, 64px); }
-  .fb-name { font-size: clamp(10px, 1.7vw, 14px); padding: 3px 5px 4px; }
   .faction-details { grid-template-columns: 1fr; }
+  .fd-sigs { grid-column: auto; grid-row: auto; }
 }
 
 /* Focus clavier : liseré doré discret plutôt que le cadre du navigateur. */

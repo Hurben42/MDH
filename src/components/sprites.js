@@ -289,12 +289,21 @@ export const factionEmblemUrl = (faction) => EMBLEM_URLS[slug(faction)];
  * Hauteur du héros relativement au plus imposant de sa faction (1 si inconnue) : garde hors du plateau les proportions
  * du plateau, échelle propre au héros comprise (HERO_SCALE).
  */
+/**
+ * Taille d'un héros dans la rangée de l'écran des factions seulement (le plateau n'en tient pas compte) :
+ * Akito, le colosse, domine les Hexapoda ; Shinzu, plus frêle ; Jindo et Wagu un peu plus massifs.
+ */
+const STAND_SCALE = { 'hexapoda/akito': 1.5, 'hexapoda/shinzu': 0.8, 'hexapoda/jindo': 1.2, 'hexapoda/wagu': 1.1 };
+
 export function heroSheetRatio(hero) {
   const f = slug(hero.faction);
   const sizes = SIZE_FILES[`../assets/heroes/${f}/sizes.json`] ?? {};
   if (!sizes[`${slug(hero.nom)}-se`]) return 1;
   const sheetMax = (sheet) => Math.max(...Object.values(sizes).filter((s) => s.sheet === sheet).map((s) => s.h));
-  const tall = (key) => (sizes[key].h / sheetMax(sizes[key].sheet)) * (HERO_SCALE[`${f}/${key.replace(/-se$/, '')}`] ?? 1);
+  const tall = (key) => {
+    const n = `${f}/${key.replace(/-se$/, '')}`;
+    return (sizes[key].h / sheetMax(sizes[key].sheet)) * (HERO_SCALE[n] ?? 1) * (STAND_SCALE[n] ?? 1);
+  };
   return tall(`${slug(hero.nom)}-se`) / Math.max(...Object.keys(sizes).map(tall));
 }
 

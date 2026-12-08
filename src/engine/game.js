@@ -13,7 +13,7 @@
  *    paient plus cher leur tir ou leur attaque magique (`coutAttaqueDistance` dans HerosData : Alfred, 2 PE).
  *  - Les obstacles et les héros bloquent la ligne de vue.
  *  - « +X DMG sur un dé réussi » = une fois par attaque ; « sur chaque dé » = par dé.
- *  - Zones « rayon N » = carré N×N visé, avec jet de précision.
+ *  - Zones « rayon N » = carré N×N visé, sans déviation.
  */
 
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
@@ -22,7 +22,7 @@ import { DEFAULT_MAP, arenaById, pickOtherArena } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
-  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, MAX_CAC,
+  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
@@ -35,7 +35,7 @@ export {
 };
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, escapeCells, escapeArea,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, escapeCells, escapeArea, fitsSquare, totemStanding,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -393,7 +393,8 @@ export function duneTargets(s) {
   if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape) return [];
   const dist = effStat(h, 'DIST'), shoots = !isEngaged(h) && dist > 0 && effStat(h, rangedStat(h)) > 0;
   const blockers = sightBlockers(s);
-  return s.map.obstacles.filter((o) => o.dune).map((o) => {
+  // Une dune (Séí) ou un totem (Kaliana) ne s'attaque que par l'adversaire : son camp ne l'abat pas par mégarde.
+  return s.map.obstacles.filter((o) => o.dune && o.team !== h.team).map((o) => {
     if (distance(h, o) <= effStat(h, 'CAC') && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
     if (shoots && diagDistance(h, o) <= dist && hasLineOfSight(h, o, blockers) && canSpend(s, h, rangedCost(h))) return { x: o.x, y: o.y, kind: 'ranged' };
     return null;
@@ -642,10 +643,11 @@ function initBanners(s) {
 /** Bannière que `h` pourrait ramasser sur la case (x, y), ou undefined. */
 function bannerToPick(s, h, x, y) {
   // Wyrn dédoublé : ni le vrai ni le faux ne prend la bannière tant que le double est en jeu.
-  if (h.banner || h.decoy || doubleOf(s, h)?.alive) return undefined;
+  if (h.decoy || doubleOf(s, h)?.alive) return undefined;
   return Object.values(s.banners ?? {}).find((b) => b.x === x && b.y === y
-    // La bannière adverse, sur sa base ou au sol ; la sienne seulement si elle est tombée au sol.
-    && (b.team !== h.team ? ['base', 'ground'].includes(b.state) : b.state === 'ground'));
+    // La bannière adverse, sur sa base ou au sol, si on n'en porte pas déjà une ; la sienne seulement si elle est
+    // tombée au sol (la renvoyer chez soi reste permis au porteur : il ne la prend pas en main).
+    && (b.team !== h.team ? !h.banner && ['base', 'ground'].includes(b.state) : b.state === 'ground'));
 }
 
 /** Après chaque action : la bannière suit son porteur, tombe s'il est hors de combat, et se plante s'il est rentré. */
@@ -808,6 +810,11 @@ function finishTdj(s) {
       const back = Math.min(h.brokenArm, h.stats.ARM - h.arm);
       if (back > 0) { h.arm += back; emit(s, { type: 'text', heroId: h.id, text: `+${back} 🛡` }); log(s, `${h.nom} retrouve ${back} d'armure.`, 'info'); }
       delete h.brokenArm;
+    }
+    // Posture guerrière : l'armure temporaire s'en va (ce qu'il en reste).
+    if (h.tempArm) {
+      h.stats.ARM -= h.tempArm; h.arm = Math.min(h.arm, h.stats.ARM);
+      delete h.tempArm;
     }
     // `tdj+1` (Désorientation) : le malus tient encore tout le tour de jeu suivant.
     h.mods = h.mods.filter((m) => m.until !== 'tdj').map((m) => (m.until === 'tdj+1' ? { ...m, until: 'tdj' } : m));
@@ -1104,15 +1111,16 @@ const handlers = {
   ATTACK_DUNE(s, { x, y }, rng) {
     const h = requireActive(s);
     const dune = duneTargets(s).find((d) => d.x === x && d.y === y);
-    if (!dune) fail('Dune hors de portée ou hors de vue.');
+    if (!dune) fail('Dune ou totem hors de portée ou hors de vue.');
     spend(s, h, dune.kind === 'melee' ? meleeCost(h) : rangedCost(h));
     h.attacked = true;
     const dice = rollMany(attackDice(h, null, dune.kind === 'melee' ? meleeStrike(h) : { kind: 'ranged' }), 6, rng);
     const hit = dice.some((d) => d >= 4);
-    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: 'Dune' });
+    const totem = s.map.obstacles.find((o) => o.dune && o.x === x && o.y === y)?.totem;
+    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: totem ? 'Totem' : 'Dune' });
     if (hit) s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.dune && o.x === x && o.y === y)) };
-    emit(s, { type: 'text', heroId: h.id, text: hit ? 'Dune détruite !' : 'Raté !' });
-    log(s, `${h.nom} attaque une dune (${dice.join(', ')}) : ${hit ? 'elle s\'effondre' : 'raté'}.`, 'attack', { heroId: h.id });
+    emit(s, { type: 'text', heroId: h.id, text: hit ? (totem ? 'Totem abattu !' : 'Dune détruite !') : 'Raté !' });
+    log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
   },
 
   HEAL(s, { targetId }, rng) {
@@ -1121,7 +1129,7 @@ const handlers = {
     if (s.healUsed[h.team]) fail('Un soin a déjà été lancé par l\'équipe ce tour.');
     const t = getHero(s, targetId);
     if (!healTargets(s).some((a) => a.id === targetId)) fail('Allié hors de portée.');
-    const r = resolveHeal({ dice: effStat(h, 'SORT'), threshold: h.heal.threshold, critMin: modSum(h, 'CRIT') > 0 ? 5 : 6, rng });
+    const r = resolveHeal({ dice: effStat(h, 'SORT'), threshold: h.heal.threshold, critMin: critFace(h), rng });
     // Bonus d'élite (orbes) : +1 PV sur un soin réussi.
     if (r.amount > 0) r.amount += modSum(h, 'SORT_ONCE');
     const before = t.pv;
@@ -1344,6 +1352,7 @@ export function applyAction(state, action, rng = Math.random) {
   syncBanners(s);
   settleAwakenings(s);
   syncLanterns(s);
+  syncTotems(s);
   syncDoubles(s);
   return s;
 }

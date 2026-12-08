@@ -9,7 +9,7 @@
  *  range    nombre de cases, ou 'DIST' | 'CAC' | 'MOUV' (stat effective du lanceur)
  *  los      ligne de vue requise (défaut : oui, sauf portée CàC et 'self')
  *  area     { shape: 'radius', r (nombre | 'CAC'), at: 'self' } — autour du lanceur
- *           { shape: 'square', size, precision: true } — zone visée (jet de précision)
+ *           { shape: 'square', size } — zone visée (jet de précision)
  *           { shape: 'line', length } — ligne depuis le lanceur vers la case visée
  *           affects : 'enemies' | 'allies' | 'all' (tous sauf le lanceur)
  *           healAllies : chaque allié de la zone récupère le total des PV perdus par les héros touchés
@@ -19,12 +19,14 @@
  *  moveTarget  la cible est déplacée sur une case choisie (≤ n, ou 'MOUV' du lanceur)
  *  teleport le bond est une téléportation (affichage)
  *  sprits   nombre de Sprits à poser (Alfred) : l'action porte `sprits: [{ x, y, kind: 'feu' | 'air' }]`
- *  pit      la case visée reçoit une fosse (Oktav) : obstacle bas indestructible ; la valeur est le nombre maximal de fosses
+ *  pit      les cases choisies reçoivent une fosse (Oktav) : obstacle bas indestructible ; la valeur est le nombre maximal de
+ *           fosses en jeu (les plus anciennes se comblent) ; `pits` : fosses par lancer, dans un carré de 2 × 2 (action `cells`)
  *  maxPv    la cible doit avoir au plus ce nombre de PV (Point final de Blac)
  *  bury     la cible doit être voisine d'une fosse, qui est comblée (Mise en terre)
  *  needsCond  la cible doit subir cette condition (Grand cru : Saignement)
  *  dune     la case visée reçoit une dune : obstacle bas (bloque le passage, pas la vue), détruit par une attaque
- *  trap     la zone devient un piège déclenché par le premier ennemi qui y entre
+ *  trap     à la pose, les ennemis dans la zone prennent tous les effets ; puis la zone reste un piège qui
+ *           applique ses effets sans dégâts (`dmg`) au premier ennemi qui y entre
  *  passive  identifiant de passive gérée par le moteur
  *  activePassive  passive à déclencher soi-même (gratuite, 1 fois par tour)
  *  stance   posture : le joueur choisit une des `variants` au début de l'activation du héros, avant toute autre
@@ -36,7 +38,8 @@
  *           (les trois assauts de Slam). L'attaque de base reste possible.
  *  manual   effet trop flou pour être automatisé (affiché seulement)
  *
- * Effets : dmg (PV directs), heal, arm, breakArmor (armure à 0 jusqu'à la fin du tour de jeu), cond (+ turns ; chance : 1D6 à réussir, ex. 4 = 4+), disengage (quitte le CàC), mod {stat, v, scope}, pe, cleanse,
+ * Effets : dmg (PV directs), heal, arm, tempArm (armure et maximum relevés jusqu'à la fin du tour de jeu), veil (magie
+ *          ennemie ignorée sur 5+ jusqu'à la fin du tour de jeu), breakArmor (armure à 0 jusqu'à la fin du tour de jeu), cond (+ turns ; chance : 1D6 à réussir, ex. 4 = 4+), disengage (quitte le CàC), mod {stat, v, scope}, pe, cleanse,
  *          next (prochaine attaque : att, dmgOnce, dmgEach, critBonus, conds, ignoreArmor), push, pull (au contact ; 'around' : diagonales comprises), pullBy (n cases vers le lanceur),
  *          engage ('contact' : même en diagonale),
  *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
@@ -73,14 +76,14 @@ export const SKILL_DEFS = {
   'Koav|Eclaboussure': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Epuisement' }, { cond: 'Immobilisation' }] },
   'Koav|Mauvais présage': { target: 'self', self: [MOUV(2)] },
   'Koav|Nid de vipères': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, precision: true, affects: 'enemies' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'enemies' },
     effects: [{ dmg: 2 }, { cond: 'Poison' }], note: 'Taille non précisée : zone 2×2 visée.',
   },
 
   'Blac|Rature': { passive: 'rature', note: 'Seulement pour Blac : jet d\'attaque d\'un ennemi qui le vise, ou jet de défense d\'un ennemi qu\'il attaque. Se déclenche sur le premier jet où au moins la moitié des dés réussissent. 1 fois par tour de jeu.' },
   'Blac|Biffure': { target: 'enemy', range: 'DIST', effects: [M('DEF', -2)] },
   'Blac|Papyrus volants': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' },
     effects: [{ dmg: 1 }, MOUV(-2)],
   },
   'Blac|Point final': { target: 'enemy', range: 'DIST', maxPv: 4, effects: [{ ko: true }], note: 'Seulement sur un ennemi à 4 PV ou moins : il est mis KO, quelle que soit son armure.' },
@@ -133,7 +136,7 @@ export const SKILL_DEFS = {
   'Kraama|Regain victorieux': { passive: 'regainVictorieux' },
   'Kraama|Pas de l\'ombre': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps.' },
   'Kraama|Bombe d\'encre': { target: 'enemy', range: 2, effects: [{ dmg: 1 }, { cond: 'Aveuglement' }] },
-  'Kraama|Lacération': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { cond: 'Saignement' }] },
+  'Kraama|Lacération': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
   'Kraama|Danse des abysses': {
     target: 'cell', range: 3, area: { shape: 'square', size: 4, affects: 'enemies' },
     effects: [{ dmg: 2 }], note: 'Zone de 4 × 4 visée à 3 cases au plus ; Kraama revient à son point de départ, il ne change donc pas de case.',
@@ -156,7 +159,7 @@ export const SKILL_DEFS = {
   'Faria|Riposte rageuse': { passive: 'riposteRageuse', note: 'Un ennemi qui finit son déplacement dans votre allonge subit 2D ATT. 1 fois par tour.' },
   'Faria|Traquenard': {
     target: 'cell', range: 'DIST', trap: true, area: { shape: 'square', size: 3, affects: 'enemies' },
-    effects: [MOUV(-3), { cond: 'Poison' }], note: 'Piège 3×3 posé à portée ; se déclenche sur le premier ennemi qui y entre.',
+    effects: [MOUV(-3), { cond: 'Poison' }], note: 'Piège 3×3 posé à portée : frappe les ennemis déjà dedans, puis le premier ennemi qui y entre.',
   },
   'Faria|Hébétement': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Epuisement' }] },
   'Faria|Oracle de l\'Ours': { target: 'self', self: [MOUV(2), M('DMG_ONCE', 1)] },
@@ -167,7 +170,7 @@ export const SKILL_DEFS = {
   'Baldur|Brume': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Aveuglement' }] },
   'Baldur|Combustion': { target: 'self', self: [M('DMG_EACH', 1, 'ranged')] },
   'Baldur|Pétarade': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, precision: true, affects: 'all' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'all' },
     effects: [{ dmg: 2 }, { cond: 'Brûlure' }], note: 'Zone 2×2 visée ; touche tout le monde (règle des AOE).',
   },
 
@@ -202,12 +205,22 @@ export const SKILL_DEFS = {
   'Gramdah|Illumination': { target: 'enemy', range: 5, effects: [{ cond: 'Aveuglement' }] },
   'Gramdah|Purificateur': { target: 'ally', range: 'DIST', effects: [{ cleanse: 'all' }], self: [{ heal: 1 }], note: 'Le +1 PV va au lanceur (cf. factions.json).' },
   'Gramdah|Colère des dieux': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'all' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'all' },
     effects: [{ dmg: 3 }, { cond: 'Brûlure' }],
   },
 
   'Kaliana|Rayon brûlant': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 1 }] },
   'Kaliana|Totem ancestral': { passive: 'totemAncestral', note: 'Après une attaque au CàC subie : se désengage et recule automatiquement (≤ 4). 1 fois par tour.' },
+  'Kaliana|Planté totémique': {
+    target: 'freeCell', range: 1, los: false, totems: true,
+    variants: [
+      { label: 'Totem de feu', detail: '+1 ATT aux alliés à 2 cases ou moins du totem.', totem: 'feu' },
+      { label: 'Totem d\'eau', detail: '+1 SORT aux alliés à 2 cases ou moins du totem.', totem: 'eau' },
+      { label: 'Totem de foudre', detail: '+1 dégât par critique aux alliés à 2 cases ou moins du totem.', totem: 'foudre' },
+      { label: 'Totem de terre', detail: '+1 DEF aux alliés à 2 cases ou moins du totem.', totem: 'terre' },
+    ],
+    note: 'Sur une case libre juste autour d\'elle (diagonales comprises). Le totem bloque le passage, pas la vue ; il a 1 PV (une attaque ennemie qui touche l\'abat), sinon il reste. Un totem par tour de jeu, jamais deux du même type en jeu. Bonus aux alliés (Kaliana comprise) à 2 cases ou moins, tant qu\'ils y sont.',
+  },
   'Kaliana|Afflux de mana': { passive: 'affluxMana', note: '+2 DMG à chaque ennemi touché par ses sorts de dégâts.' },
 
   'Bawal|insaisissable': { passive: 'insaisissable', note: '1D6 à chaque attaque subie (1 fois par tour) : sur 5+, l\'attaque est annulée.' },
@@ -221,6 +234,10 @@ export const SKILL_DEFS = {
 
   'Krimah|Bouclier vivant': { passive: 'bouclierVivant', note: 'Protège ses alliés adjacents (diagonales comprises), pas lui-même : l\'attaque absorbée est annulée, dégâts des compétences compris. Un jet par attaque.' },
   'Krimah|Brise-armure': { target: 'enemy', range: 1, los: false, effects: [{ breakArmor: true }] },
+  'Krimah|Posture guerrière': {
+    target: 'self', self: [{ tempArm: 5 }, { veil: true }],
+    note: '+5 armure (le maximum monte d\'autant) et magie ennemie ignorée sur 5+, jusqu\'à la fin du tour de jeu.',
+  },
 
   'Séí|Corps de sable': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
   'Séí|Dune': { target: 'freeCell', range: 3, los: false, dune: true, note: 'On ne peut ni la traverser à pied ni s\'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche.' },
@@ -233,8 +250,8 @@ export const SKILL_DEFS = {
   'Muryn|Assaut': { target: 'self', self: [MOUV(1), M('DMG_ONCE', 1, 'melee')] },
   'Muryn|Détermination sanglante': { target: 'self', self: [M('DMG_EACH', 2, 'ranged')] },
   'Muryn|Pluie explosive': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'all' },
-    effects: [{ dmg: 3 }, { cond: 'Brûlure' }],
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'all' },
+    effects: [{ dmg: 2 }, { cond: 'Brûlure' }],
   },
 
   'Berim|Grappin': { target: 'enemy', range: 3, effects: [{ pull: true }, { dmg: 1 }] },
@@ -301,13 +318,13 @@ export const SKILL_DEFS = {
 
   'Galmir|Flèche mortelle': { target: 'self', self: [{ next: { dmgOnce: 1, conds: ['Poison'] } }] },
   'Galmir|Paralysie': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' },
     effects: [{ pe: -1 }, { cond: 'Immobilisation' }],
   },
   'Galmir|Marcheur avisé': { target: 'self', self: [MOUV(2)] },
   'Galmir|Visée chirurgicale': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { cond: 'Saignement' }] },
   'Galmir|Tir multiple': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'all' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'all' },
     effects: [{ dmg: 2 }], self: [{ bonusMove: 2 }], note: 'Après le tir, un déplacement gratuit de 2 cases est disponible.',
   },
 
@@ -327,7 +344,7 @@ export const SKILL_DEFS = {
   'Jikh|Enflammade': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Brûlure' }] },
   'Jikh|Aura protectrice': { passive: 'auraProtectrice' },
   'Jikh|Bombardement': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, precision: true, affects: 'all' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'all' },
     effects: [{ cond: 'Brûlure' }, { cond: 'Immobilisation' }, { dmg: 1 }],
   },
   'Jikh|Fuite': { passive: 'fuite', note: 'Quand un ennemi arrive à 2 cases ou moins : 1D6, sur 4+ fuit automatiquement de 3 cases. 1 fois par tour.' },
@@ -376,7 +393,7 @@ export const SKILL_DEFS = {
   'Ulf|Un-deux': { passive: 'unDeux' },
   'Ulf|Poings glacés': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { cond: 'Aveuglement' }] },
   'Ulf|Uppercut givré': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, pushOnHit: 2 } }, MOUV(-2)] },
-  'Ulf|L\'heure du gel': { target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' }, effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
+  'Ulf|L\'heure du gel': { target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
   'Stig|Rage des dieux': { passive: 'rageDesDieux' },
   'Stig|Morsure du gel': { target: 'enemy', range: 3, effects: [{ dmg: 1 }, MOUV(-3)] },
   'Stig|Fauchaison': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }] },
@@ -432,13 +449,13 @@ export const SKILL_DEFS = {
   'Philipp|Âme en paix': { passive: 'amePaisible', note: 'Ignore toutes les conditions (pas les déplacements forcés ni les malus de dés). +1 PV au début de chacune de ses activations.' },
   'Philipp|Dard spectral': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { cond: 'Immobilisation', chance: 4 }] },
   'Philipp|Essaim d\'aiguillons': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' },
     effects: [{ dmg: 1 }, { cond: 'Immobilisation', chance: 4 }],
   },
   'Philipp|Clouage d\'âme': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation', turns: 2 }] },
 
   'Oktav|Lanterne du veilleur': { passive: 'lanterneVeilleur', note: 'Alliés à 1 case (diagonales comprises), Oktav exclu : +3 PV au maximum et au compteur, Aveuglement ignoré. Les 3 PV repartent quand l\'allié sort de la zone (jamais sous 1 PV).' },
-  'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, xp: 1, note: 'Obstacle bas comme la dune de Séí, mais indestructible. 5 fosses au plus par Oktav : la plus ancienne se comble. Oktav traverse ses propres fosses à pied (sans s\'y arrêter) et gagne 1 XP à chaque fosse creusée.' },
+  'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, xp: 1, note: 'Jusqu\'à 3 fosses d\'un coup, sur des cases libres à 2 cases ou moins, toutes dans un carré de 2 × 2. Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav traverse ses propres fosses à pied (sans s\'y arrêter) et gagne 1 XP par lancer.' },
   'Oktav|Coup de pelle': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
   'Oktav|Mise en terre': { target: 'enemy', range: 3, los: false, bury: true, effects: [{ dmg: 4 }, { cond: 'Immobilisation' }], note: 'La cible doit être voisine d\'une fosse (diagonales comprises) ; la fosse la plus proche d\'elle est comblée.' },
   // ---------------------------------------------------------------- Hexapoda
@@ -457,6 +474,10 @@ export const SKILL_DEFS = {
     effects: [MOUV(-3), { pe: -1 }], note: 'Chaque ennemi à 2 cases ou moins : -3 MOUV, et son équipe perd 1 PE.',
   },
   'Shinzu|Sasumata': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, condOnHit: 'Immobilisation' } }] },
+  'Shinzu|Coup d\'aiguillon': {
+    target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, M('DIST', 'HALF')],
+    note: 'Ennemi à portée de CàC : -2 PV, et sa DIST tombe à la moitié arrondie au supérieur jusqu\'à la fin de sa prochaine activation.',
+  },
 
   'Jindo|Pas feutré': { passive: 'pasFeutre', note: 'Après chacune de ses attaques, 2 cases de déplacement gratuit ; engagée, elle quitte le corps à corps sans PE ni riposte.' },
   'Jindo|Moulinet': { target: 'self', self: [M('ATT', 1)] },
@@ -473,16 +494,21 @@ export const SKILL_DEFS = {
     target: 'cell', range: 1, area: { shape: 'line', length: 3, affects: 'enemies' },
     effects: [{ strike: { kind: 'melee' } }], note: 'Ligne de 3 cases devant lui, dans la direction de la case visée : une attaque au CàC contre chaque ennemi.',
   },
+  'Wagu|Cornes du bœuf': { target: 'self', self: [M('CRIT', 2)], note: 'Critiques sur 4+ jusqu\'à la fin du tour.' },
 
   'Sono|Poudre d\'écailles': { passive: 'poudreEcailles', note: 'Blessé au corps à corps : 1D6, sur 4+ l\'attaquant est aveuglé.' },
   'Sono|Lanterne': { target: 'self', self: [M('DIST', 2), M('SORT', 1)] },
   'Sono|Poussière dorée': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, precision: true, affects: 'enemies' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'enemies' },
     effects: [{ dmg: 2 }, { cond: 'Aveuglement' }],
   },
   'Sono|Danse de la lune': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, precision: true, affects: 'enemies' },
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' },
     effects: [{ dmg: 3 }, { cond: 'Epuisement' }],
+  },
+  'Sono|Pluie d\'écailles': {
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'all' },
+    effects: [{ dmg: 1 }], note: 'Zone 2×2 visée ; touche alliés comme ennemis (pas Sono lui-même).',
   },
 };
 

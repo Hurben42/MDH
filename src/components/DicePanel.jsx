@@ -2,7 +2,7 @@
  * Panneau des jets de dés.
  * Attaque : les dés d'attaque roulent puis s'arrêtent un par un, puis ceux de défense ;
  * chaque parade annule une touche, les critiques passent ; enfin le résultat (dégâts, armure, PV).
- * Les autres jets (course, esquive, précision, soin) gardent un affichage court.
+ * Les autres jets (course, esquive, soin) gardent un affichage court.
  */
 import { useEffect, useState } from 'react';
 import { getHero, skillDef } from '../engine/game';
@@ -207,6 +207,9 @@ function DodgeBlock({ game, dodge, attackerId, t, from = 0, compact = false }) {
 function passiveInfo(hero, id) {
   const i = passiveIndex(hero, id);
   if (i >= 0) return { name: hero.competences[i].nom, icon: skillIconUrl(hero, i), description: hero.competences[i].description };
+  // Jet porté par une compétence active (Posture guerrière) : `id` est son nom.
+  const j = (hero.competences ?? []).findIndex((c) => c.nom === id);
+  if (j >= 0) return { name: hero.competences[j].nom, icon: skillIconUrl(hero, j), description: hero.competences[j].description };
   const innate = innatePassives(hero.nom).find((p) => p.id === id);
   return {
     name: innate?.nom ?? 'Passif', glyph: innate?.glyph, description: innate?.description,
@@ -341,21 +344,20 @@ export function RollDetail({ roll, game }) {
   );
 }
 
-/** Dés simples (course, esquive, précision, soin) : chiffres, petite entrée en rotation. */
+/** Dés simples (course, esquive, soin) : chiffres, petite entrée en rotation. */
 export const DieNumber = ({ v, cls }) => <span className={`d3 num landed ${cls}`}>{v}</span>;
 const Num = DieNumber;
 
 /** `dock` : bord où ranger le jet d'attaque (« top », ou « bottom » quand le duel se joue en haut de l'écran). */
 export function DicePanel({ game, dock = 'top' }) {
   const ev = game.lastEvent;
-  if (!ev || (!['attack', 'heal', 'run', 'skill', 'dodge', 'escape', 'blind'].includes(ev.type) && !ev.chances?.length)) return null;
+  if (!ev || (!['attack', 'heal', 'run', 'dodge', 'escape', 'blind'].includes(ev.type) && !ev.chances?.length)) return null;
   if (ev.type === 'attack') return <AttackRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.type === 'dodge') return <DodgeRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.type === 'blind') return <BlindRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
-  if (ev.chances?.length && !(ev.type === 'skill' && ev.precision != null)) return <ChanceRoll key={game.log.length} game={game} ev={ev} />;
+  if (ev.chances?.length) return <ChanceRoll key={game.log.length} game={game} ev={ev} />;
   const who = getHero(game, ev.heroId);
   const target = ev.targetId && getHero(game, ev.targetId);
-  if (ev.type === 'skill' && ev.precision == null) return null;
   return (
     <div className="dice-panel dice-roll small" key={game.log.length}>
       {ev.type === 'run' && <div className="dr-line"><b className={`team-${who.team}`}>{who.nom}</b> court : MOUV + <Num v={ev.die} cls="f-hit" /></div>}
@@ -363,12 +365,6 @@ export function DicePanel({ game, dock = 'top' }) {
         <div className="dr-line">
           <b className={`team-${who.team}`}>{who.nom}</b> · {ev.name} · 1D{ev.max} <Num v={ev.die} cls="f-hit" />
           <em>fuite de {ev.die} case{ev.die > 1 ? 's' : ''}</em>
-        </div>
-      )}
-      {ev.type === 'skill' && (
-        <div className="dr-line">
-          <b className={`team-${who.team}`}>{who.nom}</b> · {ev.name} · précision <Num v={ev.precision} cls={ev.precision >= 3 ? 'f-hit' : 'f-miss'} />
-          <em>{ev.deviation ? `dévie de ${ev.deviation.dist} case(s)` : 'dans le mille'}</em>
         </div>
       )}
       {ev.type === 'heal' && (

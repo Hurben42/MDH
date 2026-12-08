@@ -1,5 +1,5 @@
 /**
- * Compétences : ciblage, zones (avec jet de précision), effets, pièges,
+ * Compétences : ciblage, zones, effets, pièges,
  * et passives déclenchées par les déplacements ou la fin d'activation.
  */
 import { roll } from './dice.js';
@@ -7,7 +7,7 @@ import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reac
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
   triggerPassive, damage, healHero, addCondition, addMod, push, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
-  breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs,
+  breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
 } from './core.js';
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
@@ -43,6 +43,9 @@ export function skillExhaustedBy(h, index) {
 }
 
 /** Peut-on lancer cette compétence maintenant ? Renvoie un message d'erreur ou null. */
+/** Un totem de ce type (Kaliana) est-il déjà planté par `h` ? */
+export const totemStanding = (s, h, type) => s.map.obstacles.some((o) => o.totem === type && o.owner === h.id);
+
 export function skillBlocker(s, h, index) {
   const def = skillDef(h, index);
   if (!def) return 'Compétence inconnue.';
@@ -57,6 +60,10 @@ export function skillBlocker(s, h, index) {
   if ((def.double === 'guard' || def.double === 'burst' || def.double === 'swap') && !doubleOf(s, h)) return 'Aucun double en jeu.';
   if (def.double === 'guard' && h.mirrorGuard) return 'Son double le protège déjà ce tour.';
   if (h.ran) return 'Après une course, plus de compétence ce tour.';
+  if (def.totems) {
+    if (h.totemTdj === s.tdj) return 'Un seul totem par tour de jeu.';
+    if (def.variants.every((v) => totemStanding(s, h, v.totem))) return 'Ses quatre totems sont déjà en jeu.';
+  }
   // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
   if (h.banner && (def.leap || def.teleport || def.escape || def.double)) return 'Avec la bannière, on ne peut que marcher.';
   if (def.activePassive) {
@@ -68,6 +75,10 @@ export function skillBlocker(s, h, index) {
   if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return def.maxPv ? `Aucun ennemi à ${def.maxPv} PV ou moins à portée.` : 'Aucune cible à portée.';
   return null;
 }
+
+/** Les cases tiennent dans un carré de 2 × 2 (Fosse d'Oktav). */
+export const fitsSquare = (cells) => cells.length === 0 || (Math.max(...cells.map((c) => c.x)) - Math.min(...cells.map((c) => c.x)) <= 1
+  && Math.max(...cells.map((c) => c.y)) - Math.min(...cells.map((c) => c.y)) <= 1);
 
 /** Fosse d'Oktav la plus proche de `t` parmi celles qui le touchent (diagonales comprises), ou undefined. */
 const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && diagDistance(o, t) <= 1).sort((a, b) => distance(a, t) - distance(b, t))[0];
@@ -175,27 +186,6 @@ function heroesIn(s, h, cells, affects) {
     && (affects === 'all' || (affects === 'enemies' ? t.team !== h.team : t.team === h.team)));
 }
 
-/**
- * Jet de précision des règles : 1D6 ≥ 3 réussi ; sinon déviation de 1D3 cases,
- * direction 1D4 (1 face, 2 arrière, 3 gauche, 4 droite) vue depuis le lanceur.
- */
-function precision(s, h, c, rng) {
-  const d = roll(6, rng);
-  if (d >= 3) return { cell: c, die: d };
-  const dist = roll(3, rng), dir = roll(4, rng);
-  const dx = c.x - h.x, dy = c.y - h.y;
-  const fwd = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
-  const vec = { 1: fwd, 2: [-fwd[0], -fwd[1]], 3: [fwd[1], -fwd[0]], 4: [-fwd[1], fwd[0]] }[dir];
-  const cell = {
-    x: Math.min(s.map.width - 1, Math.max(0, c.x + vec[0] * dist)),
-    y: Math.min(s.map.height - 1, Math.max(0, c.y + vec[1] * dist)),
-  };
-  const dirLabel = { 1: 'en avant', 2: 'en arrière', 3: 'à gauche', 4: 'à droite' }[dir];
-  log(s, `Jet de précision raté (${d}) : la zone dévie de ${dist} case(s) ${dirLabel}.`);
-  emit(s, { type: 'text', heroId: h.id, text: `Dévié ${dirLabel}` });
-  return { cell, die: d, deviation: { dist, dir } };
-}
-
 /** Bonus des sorts offensifs (élite, Afflux de mana, Gribouillage) : voir combat.js. */
 export { spellBonus };
 
@@ -227,6 +217,13 @@ export function applyEffects(s, h, t, effects, rng) {
       t.brokenArm = (t.brokenArm ?? 0) + t.arm;
       damage(s, t, 0, t.arm, h);
     }
+    // Armure temporaire (Posture guerrière) : le maximum monte aussi ; les deux redescendent à la fin du tour de jeu.
+    if (e.tempArm) {
+      t.stats.ARM += e.tempArm; t.arm += e.tempArm; t.tempArm = (t.tempArm ?? 0) + e.tempArm;
+      emit(s, { type: 'text', heroId: t.id, text: `+${e.tempArm} 🛡` });
+    }
+    // Ignore la magie ennemie sur 5+ jusqu'à la fin du tour de jeu (comme le Voile nécrotique).
+    if (e.veil) addMod(s, t, { stat: 'VEIL', v: 1, until: 'tdj', src: h.nom });
     if (e.arm) { const before = t.arm; t.arm = Math.min(t.stats.ARM, t.arm + e.arm); if (t.arm > before) emit(s, { type: 'text', heroId: t.id, text: `+${t.arm - before} 🛡` }); }
     // `chance` : la condition ne prend que sur un jet de 1D6 réussi (Flaque gluante : poison sur 4+).
     const takes = !e.cond || !e.chance || chanceRoll(s, h, {
@@ -236,10 +233,11 @@ export function applyEffects(s, h, t, effects, rng) {
     if (e.cond && takes) { addCondition(s, t, e.cond, e.turns, rng); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
     if (e.disengage && t.engagedWith.length) { breakEngagements(s, t); log(s, `${t.nom} quitte le corps à corps.`); }
     if (e.mod) {
-      const v = e.mod.v === 'BASE' ? t.stats[e.mod.stat] : e.mod.v;
+      // 'HALF' : la caractéristique tombe à sa moitié arrondie au supérieur (malus de la moitié arrondie au-dessous).
+      const v = e.mod.v === 'BASE' ? t.stats[e.mod.stat] : e.mod.v === 'HALF' ? -Math.floor(effStat(t, e.mod.stat) / 2) : e.mod.v;
       const until = e.until ?? (t.team !== h.team ? 'next' : 'tdj');
       addMod(s, t, { ...e.mod, v, until, src: h.nom });
-      if (e.mod.stat === 'CRIT') emit(s, { type: 'text', heroId: t.id, text: 'Critique sur 5+' });
+      if (e.mod.stat === 'CRIT') emit(s, { type: 'text', heroId: t.id, text: `Critique sur ${critFace(t)}+` });
       else emit(s, { type: 'text', heroId: t.id, text: `${v > 0 ? '+' : ''}${v} ${e.mod.stat.replace('DMG_ONCE', 'DMG').replace('DMG_EACH', 'DMG/dé').replace('ATTACKER_ATT', 'ATT adverse')}` });
     }
     if (e.pe) { s.pe[t.team] = Math.max(0, s.pe[t.team] + e.pe); emit(s, { type: 'text', heroId: t.id, text: `${e.pe} PE` }); log(s, `L'équipe de ${t.nom} perd ${-e.pe} PE.`, 'condition'); }
@@ -413,7 +411,7 @@ export function castSkill(s, args, rng) {
   return actFrom(h, mine ? null : bodies[1], () => castSkillFrom(s, args, rng));
 }
 
-function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng) {
+function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells }, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
   const def = skillDef(h, index, variant);
@@ -435,6 +433,14 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng
       if (seen.has(key(sp.x, sp.y))) fail('Deux Sprits ne peuvent pas partager une case.');
       seen.add(key(sp.x, sp.y));
     }
+  } else if (def.pits) {
+    // Fosse (Oktav) : 1 à `def.pits` cases libres à portée, toutes dans un même carré de 2 × 2.
+    cells = cells ?? (cell ? [cell] : []);
+    const allowed = skillTargets(s, h, index, variant);
+    if (!Array.isArray(cells) || !cells.length || cells.length > def.pits) fail(`Choisissez de 1 à ${def.pits} case(s).`);
+    if (new Set(cells.map((c) => key(c.x, c.y))).size !== cells.length) fail('Deux fosses ne peuvent pas partager une case.');
+    if (cells.some((c) => !allowed.some((a) => a.x === c.x && a.y === c.y))) fail('Une fosse se creuse sur une case libre, à portée.');
+    if (!fitsSquare(cells)) fail('Les fosses tiennent dans un carré de 2 × 2.');
   } else if (def.target === 'cell' || def.target === 'freeCell') {
     if (!cell || !skillTargets(s, h, index, variant).some((c) => c.x === cell.x && c.y === cell.y)) fail('Case hors de portée.');
     at = cell;
@@ -442,6 +448,7 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng
     if (!skillTargets(s, h, index, variant).includes(targetId)) fail('Cible invalide ou hors de portée.');
     target = getHero(s, targetId);
   }
+  if (def.totem && totemStanding(s, h, def.totem)) fail(`Un totem de ${def.totem} de ${h.nom} est déjà en jeu.`);
   if (def.moveTarget) {
     const allowed = moveTargetCells(s, h, index, targetId);
     if (!cell2 || !allowed.some((c) => c.x === cell2.x && c.y === cell2.y)) fail('Choisissez une case d\'arrivée valide.');
@@ -489,21 +496,35 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng
 
   // Dune (Séí) : la case devient un obstacle bas, qui bloque le passage mais pas la vue.
   if (def.dune) {
-    s.map = { ...s.map, obstacles: [...s.map.obstacles, { x: at.x, y: at.y, low: true, kind: 'dune', dune: true }] };
+    s.map = { ...s.map, obstacles: [...s.map.obstacles, { x: at.x, y: at.y, low: true, kind: 'dune', dune: true, team: h.team }] };
     emit(s, { type: 'area', cells: [at], heroId: h.id, name });
     log(s, `${h.nom} dresse une dune.`, 'skill');
     applyEffects(s, h, h, def.self, rng);
     return;
   }
 
-  // Fosse (Oktav) : obstacle bas comme la dune, mais indestructible ; au-delà de `def.pit` fosses, la plus ancienne se comble.
+  // Fosse (Oktav) : obstacles bas comme la dune, mais indestructibles ; au-delà de `def.pit` fosses en jeu, les plus
+  // anciennes se comblent.
   if (def.pit) {
     const mine = s.map.obstacles.filter((o) => o.pit && o.owner === h.id);
-    const filled = mine.length >= def.pit ? mine[0] : null;
-    s.map = { ...s.map, obstacles: [...s.map.obstacles.filter((o) => o !== filled), { x: at.x, y: at.y, low: true, kind: 'fosse', pit: true, owner: h.id }] };
-    emit(s, { type: 'area', cells: [at], heroId: h.id, name });
-    log(s, `${h.nom} creuse une fosse${filled ? ' ; la plus ancienne se comble' : ''}.`, 'skill');
+    const filled = new Set(mine.slice(0, Math.max(0, mine.length + cells.length - def.pit)));
+    const dug = cells.map((c) => ({ x: c.x, y: c.y, low: true, kind: 'fosse', pit: true, owner: h.id }));
+    s.map = { ...s.map, obstacles: [...s.map.obstacles.filter((o) => !filled.has(o)), ...dug] };
+    emit(s, { type: 'area', cells: cells.map(({ x, y }) => ({ x, y })), heroId: h.id, name });
+    const n = cells.length;
+    log(s, `${h.nom} creuse ${n > 1 ? `${n} fosses` : 'une fosse'}${filled.size ? ` ; ${filled.size > 1 ? `les ${filled.size} plus anciennes se comblent` : 'la plus ancienne se comble'}` : ''}.`, 'skill');
     grantXp(s, h, def.xp ?? 0);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Planté totémique (Kaliana) : un totem du type choisi sur la case. Il a 1 PV comme une dune (`dune`) : une attaque
+  // ennemie qui touche l'abat. Ses totems restent en jeu ensemble, un seul par type, un seul planté par tour de jeu.
+  if (def.totem) {
+    h.totemTdj = s.tdj;
+    s.map = { ...s.map, obstacles: [...s.map.obstacles, { x: at.x, y: at.y, low: true, kind: 'totem', totem: def.totem, dune: true, owner: h.id, team: h.team }] };
+    emit(s, { type: 'area', cells: [at], heroId: h.id, name });
+    log(s, `${h.nom} plante un totem de ${def.totem}.`, 'skill');
     applyEffects(s, h, h, def.self, rng);
     return;
   }
@@ -511,23 +532,22 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits }, rng
   // Pièges.
   if (def.trap) {
     const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
-    s.traps.push({ id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, effects: def.effects });
     log(s, `${h.nom} pose un piège (${name}).`, 'skill');
+    // À la pose, les ennemis déjà dans la zone prennent tout : dégâts et effet. Le piège reste ensuite pour le
+    // premier ennemi qui y passe, qui ne reçoit que l'effet (pas les dégâts).
+    const caught = heroesIn(s, h, cells, def.area.affects);
+    if (caught.length) emit(s, { type: 'area', cells, heroId: h.id, name });
+    caught.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
+    const lasting = def.effects.filter((e) => e.dmg == null);
+    if (lasting.length) s.traps.push({ id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, effects: lasting });
     applyEffects(s, h, h, def.self, rng);
     return;
   }
 
   // Zones.
   if (def.area) {
-    let center = at;
-    let deviation = null;
-    if (def.area.precision && at) {
-      const p = precision(s, h, at, rng);
-      center = p.cell; deviation = p.deviation ?? null;
-      s.lastEvent = { ...s.lastEvent, precision: p.die, deviation, cell: center };
-    }
-    const origin = def.area.at === 'self' ? null : center;
-    const cells = clipToRange(h, def, areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : center)));
+    const origin = def.area.at === 'self' ? null : at;
+    const cells = clipToRange(h, def, areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : at)));
     emit(s, { type: 'area', cells, heroId: h.id, name });
     const hit = heroesIn(s, h, cells, def.area.affects);
     if (!hit.length) log(s, 'La zone ne touche personne.');

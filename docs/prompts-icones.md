@@ -259,6 +259,47 @@ Découpe :
 python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/kawap gramdah-1 gramdah-2 gramdah-3 gramdah-4 gramdah-5 kaliana-1 kaliana-2 kaliana-3 bawal-1 bawal-2 bawal-3 bawal-4
 ```
 
+### Krimah – Posture guerrière (1 icône)
+
+```text
+Single game ability icon, square, modern flat vector game UI icon, matching the attached reference sheet exactly
+(same rendering, same symbol thickness): a solid mustard ochre background with a very subtle radial lighter glow behind
+the symbol and a slight darker vignette at the edges; one single bold, simple, centered symbol: a broad tribal warrior's
+round shield planted firmly in front of two crossed feet in a wide braced stance, the shield rim glowing with a thin
+protective halo that deflects a small shattering purple magic spark; flat shapes with 2 or 3 tones and crisp edges,
+soft glow only on the halo and the spark; light, bright symbol on the darker background; readable at 48 pixels;
+no text, no letters, no numbers, no border. Pure black (#000000) outside the square.
+```
+
+Fichier : `src/assets/icons/kawap/krimah-3.png` (découpe : `python3 scripts/slice-sheet.py --opaque <image> src/assets/icons/kawap krimah-3`).
+
+### Hexapoda : nouvelles compétences (3 icônes)
+
+```text
+Game ability icon sheet: exactly 3 square icons arranged in a single row, read left to right, all the same size,
+separated by wide pure black (#000000) gutters, nothing touching or overlapping. Match the attached reference sheet exactly
+(same rendering, same symbol thickness).
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Sono – Pluie d'écailles (a shower of sharp moth-wing scales falling on a square area, hurting friend and foe alike): a pair of dusty moth wings at the top shedding a dense rain of small glittering diamond-shaped scales onto a square patch of ground; deep crimson background.
+2) Shinzu – Coup d'aiguillon (a sting that wounds an enemy in melee and halves its shooting range): a sharp insect stinger piercing forward, with a bow and arrow behind it snapping in half; deep indigo background.
+3) Wagu – Cornes du bœuf (self buff: critical hits on 4+ this turn): a charging ox head with large curved horns, lowered for the charge, a bright starburst glint on the horn tips; mustard ochre background.
+```
+
+Fichiers : `sono-5 shinzu-5 wagu-5`.
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/hexapoda sono-5 shinzu-5 wagu-5
+```
+
 ## Planche Gnomes (13 icônes)
 
 ```text

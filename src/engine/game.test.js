@@ -328,31 +328,30 @@ test('victoire quand une équipe n\'a plus de héros', () => {
   assert.throws(() => applyAction(s, { type: 'END_ACTIVATION' }), /terminée/);
 });
 
-test('bibliothèque : une pile de livres barre le passage, pas la ligne de vue ; une armoire barre les deux ; le vide des angles ne coupe pas la vue', () => {
-  // Zones de départ élargies à toute la croix, pour poser les héros où le test le veut.
-  const lib0 = arenaById('scribs'), blocked = new Set(lib0.obstacles.map((o) => key(o.x, o.y)));
+test('aire des augures : un tas d\'os barre le passage, pas la ligne de vue ; une pierre levée barre les deux ; on tire par-dessus les nuages', () => {
+  // Zones de départ élargies à tout le plateau, pour poser les héros où le test le veut.
+  const aire0 = arenaById('scribs'), blocked = new Set(aire0.obstacles.map((o) => key(o.x, o.y)));
   const everywhere = [];
-  for (let x = 0; x < 15; x++) for (let y = 0; y < 15; y++) if (!blocked.has(key(x, y))) everywhere.push({ x, y });
-  const library = { ...lib0, startZones: { A: everywhere, B: everywhere } };
-  // Placement d'origine au milieu de la croix (les coins du plateau sont vides).
-  const battle = (pos, m) => battleOn(pos, m, (id, i) => ({ x: id.startsWith('A') ? 5 : 9, y: 5 + Math.floor(i / 2) }));
-  const piles = library.obstacles.filter((o) => o.kind === 'pile').map((o) => `${o.x},${o.y}`).sort();
-  assert.deepEqual(piles, ['5,10', '6,10', '7,10', '7,4', '8,4', '9,4'], 'les six piles de livres');
-  assert.ok(library.obstacles.filter((o) => o.kind === 'pile').every((o) => o.low));
-  // Pile en (8,4), entre le tireur et sa cible.
-  let s = battle({ 'A:Tireur': [8, 2], 'B:Brute': [8, 6] }, library);
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) if (!blocked.has(key(x, y))) everywhere.push({ x, y });
+  const aire = { ...aire0, startZones: { A: everywhere, B: everywhere } };
+  // Placement d'origine sur le piton central.
+  const battle = (pos, m) => battleOn(pos, m, (id, i) => ({ x: id.startsWith('A') ? 6 : 9, y: 6 + Math.floor(i / 2) }));
+  const bones = aire.obstacles.filter((o) => o.kind === 'ossements').map((o) => `${o.x},${o.y}`).sort();
+  assert.deepEqual(bones, ['10,10', '5,5'], 'les deux tas d\'os');
+  // Tas d'os en (10,10), entre le tireur et sa cible.
+  let s = battle({ 'A:Tireur': [10, 9], 'B:Brute': [10, 11] }, aire);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
-  assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'il tire par-dessus la pile');
-  assert.ok(moveOptions(s).has(key(8, 3)) && !moveOptions(s).has(key(8, 4)), 'mais ne marche pas dessus');
-  // Armoires en (2,5) et (1,5), entre le tireur et sa cible.
-  s = battle({ 'A:Tireur': [3, 5], 'B:Brute': [0, 5] }, library);
+  assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'il tire par-dessus le tas d\'os');
+  assert.ok(!moveOptions(s).has(key(10, 10)), 'mais ne marche pas dessus');
+  // Pierre levée en (2,13), dans le camp du joueur 1, entre le tireur et sa cible.
+  s = battle({ 'A:Tireur': [1, 13], 'B:Brute': [3, 13] }, aire);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
-  assert.ok(!rangedTargets(s).some((t) => t.id === 'B:Brute'), 'l\'armoire coupe la vue');
-  // Angle vide (4,4) entre (3,5) et (5,3) : on tire au-dessus, mais on n'y marche pas.
-  s = battle({ 'A:Tireur': [3, 5], 'B:Brute': [5, 3] }, library);
+  assert.ok(!rangedTargets(s).some((t) => t.id === 'B:Brute'), 'la pierre levée coupe la vue');
+  // Nuages (3,6) et (4,6) entre la passerelle et le piton central : on tire au-dessus, mais on n'y marche pas.
+  s = battle({ 'A:Tireur': [2, 6], 'B:Brute': [5, 6] }, aire);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
-  assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'on tire par-dessus le vide');
-  assert.ok(!moveOptions(s).has(key(4, 4)) && !moveOptions(s).has(key(3, 4)), 'mais on n\'y marche pas');
+  assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'on tire par-dessus les nuages');
+  assert.ok(!moveOptions(s).has(key(3, 6)) && !moveOptions(s).has(key(4, 6)), 'mais on n\'y marche pas');
 });
 
 test('ligne de vue', () => {
@@ -817,6 +816,18 @@ test('bannière : porteur hors de combat, elle tombe ; son camp la renvoie sur s
   s = applyAction(s, { type: 'PICKUP', x: 6, y: 5 });
   assert.deepEqual(s.banners.B, { team: 'B', x: 9, y: 6, state: 'base', carrier: null, heldBy: null });
   assert.deepEqual([getHero(s, 'B:Chef').banner ?? null, s.pe.B], [null, pe - PICKUP_COST]);
+});
+
+test('bannière : le porteur peut renvoyer sa propre bannière tombée, pas en prendre une seconde', () => {
+  let s = battle({ 'A:Cap': [8, 7], 'B:Chef': [6, 6] }, bannerMap);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  s = applyAction(s, { type: 'PICKUP', x: 9, y: 6 });
+  // La bannière A est tombée au sol juste à côté de lui.
+  Object.assign(s.banners.A, { state: 'ground', x: 8, y: 8 });
+  assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 8, y: 8, team: 'A' }]);
+  s = applyAction(s, { type: 'PICKUP', x: 8, y: 8 });
+  assert.deepEqual([s.banners.A.state, s.banners.A.x, s.banners.A.y], ['base', 2, 6]);
+  assert.deepEqual([getHero(s, 'A:Cap').banner, s.banners.B.carrier], ['B', 'A:Cap'], 'il garde la bannière adverse');
 });
 
 test('Ramassage sans PE : la case reste repérée pour dire « Plus assez de PE »', () => {

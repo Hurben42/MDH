@@ -8,6 +8,7 @@
  *  - floorMix  : étendue des taches du sol, si les réglages par défaut ne conviennent pas (voir buildTerrain) ;
  *  - floorTone : { sat, light } pour adoucir un sol trop chargé (saturation et luminosité, 1 = inchangé) ;
  *  - ground, alt : les deux couleurs du sol courant et celles de ses taches (damier discret) ; grid : traits de la grille ;
+ *  - bridge    : couleurs des cases de pont (`bridges` de la carte) tant que l'image `pont` manque ;
  *  - move, path, moveEdge : surlignage des cases de déplacement, du chemin survolé, et contour de la zone atteignable,
  *                quand le jaune habituel se perd dans le sol (désert) ; tones : { « r, g, b » → « r, g, b » }, la même
  *                substitution pour les teintes d'action (portée d'un bond, d'une fuite…) ;
@@ -153,17 +154,27 @@ export const ARENA_THEMES = {
     ambient: { move: 'float', count: 30, colors: ['#b6ffb0', '#d7b6ff'], size: 2, speed: 0.4 },
     mist: { color: '150, 200, 150', every: 11, lasts: 6, radius: 2.6 },
   },
+  // Aire des augures : pitons de grès ocre au-dessus d'une mer de nuages, reliés par des ponts de cordes et de
+  // planches. Nids, perchoirs, pierres levées couvertes de runes vertes griffonnées, tas d'os et crânes d'oiseaux.
   scribs: {
-    backdrop: 'radial-gradient(ellipse at 50% 35%, #5a4430, #17100b 80%)',
-    ground: ['#e6e0d4', '#dcd5c8'], alt: ['#b9b2a6', '#aea79b'], grid: 'rgba(40, 30, 20, 0.28)',
+    backdrop: 'radial-gradient(ellipse at 50% 38%, #6d7f95, #2a3446 62%, #121823 100%)',
+    ground: ['#c9a676', '#c19e6e'], alt: ['#a98457', '#a17c50'], grid: 'rgba(60, 36, 16, 0.3)',
+    // Ponts (cases `bridges` de la carte) : planches, tant que l'image `pont` manque.
+    bridge: ['#8a5f36', '#7c5430'],
     obstacles: {
-      armoire: { ...img('armoire', 0.9, 2.3, 0.9), ...tall(['#8a5a2b', '#6e4520', '#57361a'], 3.2), inset: 0 },
-      pile: { ...img('pile', 1, 1.4, 0.9), ...block(['#b0483a', '#7a5a8a', '#3f6f8a'], 1.3) },
+      menhir: { ...img('menhir', 0.72, 2, 0.86), ...tall(['#b9ab92', '#8d806b', '#6b604f'], 2.6) },
+      perchoir: { ...img('perchoir', 0.7, 2.4, 0.88), ...tall(['#8a5f36', '#6b4626', '#4f331b'], 3) },
+      ossements: { ...img('ossements', 0.85, 0.9, 0.86), ...mound(['#efe6d2', '#cfc3a8', '#a89b80'], 0.7) },
+      // Le Grand nid : une couronne de branches de 2 × 2 cases, son œuf au milieu.
+      nid: { ...img('nid', 0.8, 1.5, 0.74), ...mound(['#9b7447', '#755532', '#553b22'], 2.2) },
     },
-    decor: [{ tile: 'decor-livres', chance: 0.05, width: 0.5 }, { tile: 'decor-papyrus', chance: 0.05, width: 0.5 }],
-    animated: [{ name: 'anim-pages', on: 'any', chance: 0.05, fallback: 'glint', every: 7, width: 0.5 }],
-    ambient: { move: 'float', count: 28, colors: ['#fff1c4', '#f0d48a'], size: 1.5, speed: 0.3 },
-    mist: null,
+    decor: [{ tile: 'decor-plumes', chance: 0.05, width: 0.45 }, { tile: 'decor-crane', chance: 0.03, width: 0.4 }],
+    // Pas d'animation au sol : les glyphes et les brasiers se confondaient avec les cases à orbes (archivés dans
+    // docs/archives/scribs-anim-sol/).
+    animated: [],
+    // Plumes qui tombent en tournoyant, et un banc de nuages qui traverse le plateau de temps en temps.
+    ambient: { move: 'fall', count: 22, colors: ['#f4efe4', '#d9c6a4', '#8c6a4a'], size: 2.6, speed: 0.3, shape: 'petal' },
+    mist: { color: '235, 240, 248', every: 14, lasts: 6, radius: 2.6 },
   },
   necro: {
     backdrop: 'radial-gradient(ellipse at 50% 40%, #243a3a, #0a1012 78%)',

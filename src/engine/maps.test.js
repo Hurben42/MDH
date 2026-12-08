@@ -19,8 +19,8 @@ test('le tirage au sort couvre toutes les arènes', () => {
 });
 
 test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
-  // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; la bibliothèque (en
-  // croix, 15 × 15) a la sienne hors de DEPLOYMENTS.
+  // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; l'aire des augures
+  // (16 × 16) a la sienne hors de DEPLOYMENTS.
   const solo = new Set(['ruche', 'mines']);
   for (const d of Object.keys(DEPLOYMENTS)) assert.ok((solo.has(d) ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
@@ -41,10 +41,10 @@ test('chaque disposition de déploiement sert à deux ou trois arènes, et le jo
     assert.equal(DEPLOYMENTS[d].A.length, n, d);
     assert.ok(DEPLOYMENTS[d].A.every((c) => c.zone == null), d);
   }
-  // Bibliothèque : 19 cases de départ ; le joueur 2 a leur reflet sur la croix 15 × 15.
-  const lib = arenaById('scribs');
-  assert.equal(lib.startZones.A.length, 19);
-  assert.deepEqual(lib.startZones.B.map(key).sort(), lib.startZones.A.map((c) => `${14 - c.x},${14 - c.y}`).sort());
+  // Aire des augures : tout son camp (26 cases) ; le joueur 2 a son reflet sur le plateau 16 × 16.
+  const aire = arenaById('scribs');
+  assert.equal(aire.startZones.A.length, 26);
+  assert.deepEqual(aire.startZones.B.map(key).sort(), aire.startZones.A.map((c) => `${15 - c.x},${15 - c.y}`).sort());
 });
 
 for (const a of ARENAS) {
@@ -119,18 +119,28 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
       for (const b of a.bases) assert.ok(free(b) && !zones.has(key(b)), `${a.id} : base mal placée ${key(b)}`);
     }
   }
-  // Aujourd'hui seules les Mines ont un portail (la Ruche d'ambre n'en a pas) ; Mines, Bibliothèque et Ruche ont des bases.
+  // Aujourd'hui seules les Mines ont un portail (la Ruche d'ambre n'en a pas) ; Mines, Aire des augures et Ruche ont des bases.
   assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain']);
   assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'scribs', 'hexapoda']);
 });
 
-test('bibliothèque en croix : 15 × 15, angles de 5 × 5 vides, 125 cases jouables, tout en miroir', () => {
+test('aire des augures : 16 × 16, cinq pitons, passerelles extérieures de 3 cases, tout en miroir', () => {
   const a = arenaById('scribs');
-  assert.deepEqual([a.width, a.height], [15, 15]);
+  assert.deepEqual([a.width, a.height], [16, 16]);
   const voids = a.obstacles.filter((o) => o.void);
-  assert.equal(voids.length, 100);
   assert.ok(voids.every((o) => o.low && o.kind === 'vide'));
-  assert.equal(a.width * a.height - voids.length, 125);
+  assert.equal(a.width * a.height - voids.length, 204);
+  const count = (kind) => a.obstacles.filter((o) => o.kind === kind).length;
+  assert.deepEqual([count('nid'), count('menhir'), count('perchoir'), count('ossements')], [4, 2, 0, 2]);
+  assert.ok(a.obstacles.filter((o) => o.kind === 'ossements').every((o) => o.low));
+  assert.equal(a.bridges.length, 94);
   const k = (o) => `${o.kind}@${o.x},${o.y}`;
-  assert.deepEqual(a.obstacles.map(k).sort(), a.obstacles.map((o) => k({ ...o, x: 14 - o.x, y: 14 - o.y })).sort());
+  const flip = (c) => ({ ...c, x: 15 - c.x, y: 15 - c.y });
+  assert.deepEqual(a.obstacles.map(k).sort(), a.obstacles.map((o) => k(flip(o))).sort());
+  assert.deepEqual(a.bridges.map(key).sort(), a.bridges.map((c) => key(flip(c))).sort());
+  assert.deepEqual(a.orbCells.map(key).sort(), ['1,1', '14,14']);
+  assert.deepEqual(a.bases.map((b) => `${b.team}@${key(b)}`).sort(), ['A@0,15', 'B@15,0']);
+  // Les ponts et les orbes sont sur des cases libres.
+  const blocked = new Set(a.obstacles.map(key));
+  assert.ok([...a.bridges, ...a.orbCells].every((c) => !blocked.has(key(c))));
 });

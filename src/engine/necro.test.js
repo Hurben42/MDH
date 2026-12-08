@@ -295,8 +295,8 @@ test('Fracas : un critique de Slam au CàC immobilise les ennemis sur 3×3 autou
 test('Exécution : +3D ATT, un 5 compte comme critique', () => {
   let s = battle([byName('Slam'), plain('X'), plain('Y')], [plain('E', { DEF: 4 }), plain('F'), plain('G')], { 'A:Slam': [5, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Slam');
-  s = applyAction(s, { type: 'USE_SKILL', index: skill('Slam', 'Exécution'), targetId: 'B:E' }, dice(5, 5, 4, 1, 1, 1, 1, 1, 6, 6, 6, 6));
-  assert.equal(s.lastEvent.atkDice.length, 8);
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Slam', 'Exécution'), targetId: 'B:E' }, dice(5, 5, 4, 1, 1, 1, 1, 6, 6, 6, 6));
+  assert.equal(s.lastEvent.atkDice.length, 7);
   assert.deepEqual([s.lastEvent.hits, s.lastEvent.crits], [1, 2]);
   assert.equal(getHero(s, 'B:E').pv, 18, 'la touche est parée, les 2 critiques passent');
 });

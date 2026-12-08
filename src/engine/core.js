@@ -57,6 +57,9 @@ export function modSum(h, stat, scope) {
   return h.mods.reduce((n, m) => (m.stat === stat && (!m.scope || !scope || m.scope === scope) ? n + m.v : n), 0);
 }
 
+/** Face minimale d'un critique : 6, moins les bonus CRIT (Œil du chasseur +1 → 5+, Cornes du bœuf +2 → 4+). */
+export const critFace = (h) => Math.max(2, 6 - modSum(h, 'CRIT'));
+
 /** Valeur de base d'une stat (celle de la carte). */
 export const baseStat = (h, stat) => h.stats[stat] ?? 0;
 
@@ -99,7 +102,7 @@ export function blockedCells(s, exceptId = null) {
 }
 /**
  * Cases qui coupent la ligne de vue (tir, sorts, soins, compétences) : les héros vivants et le décor, sauf le décor
- * bas (`low` : piles de livres de la bibliothèque…), infranchissable mais par-dessus lequel on voit et on tire.
+ * bas (`low` : tas d'os de l'aire des augures…), infranchissable mais par-dessus lequel on voit et on tire.
  * `heroes: false` pour les soins : on soigne par-dessus les héros, alliés ou ennemis ; seul le décor gêne.
  */
 export function sightBlockers(s, { heroes = true } = {}) {
@@ -309,6 +312,27 @@ export function syncLanterns(s) {
         emit(s, { type: 'text', heroId: h.id, text: `-${LANTERN_PV} PV (lanterne)` });
         log(s, `${h.nom} quitte la lumière de la lanterne : -${LANTERN_PV} PV.`, 'info');
       }
+    }
+  });
+}
+
+/**
+ * Totems de Kaliana (Planté totémique) : chaque allié du totem à `TOTEM_RANGE` cases ou moins (diagonales comprises)
+ * reçoit son bonus, tant qu'il y reste. Les bonus sont des mods `until: 'totem'`, recalculés après chaque action.
+ */
+export const TOTEM_RANGE = 2;
+export const TOTEM_BONUS = { feu: 'ATT', eau: 'SORT', foudre: 'CRIT_DMG', terre: 'DEF' };
+const TOTEM_LABEL = { ATT: '+1 ATT', SORT: '+1 SORT', CRIT_DMG: '+1 DEG critique', DEF: '+1 DEF' };
+export function syncTotems(s) {
+  const totems = s.map.obstacles.filter((o) => o.totem);
+  s.heroes.forEach((h) => {
+    const before = new Set(h.mods.filter((m) => m.until === 'totem').map((m) => m.stat));
+    h.mods = h.mods.filter((m) => m.until !== 'totem');
+    if (!h.alive || !h.placed || h.decoy) return;
+    const stats = new Set(totems.filter((t) => t.team === h.team && diagDistance(t, h) <= TOTEM_RANGE).map((t) => TOTEM_BONUS[t.totem]));
+    for (const stat of stats) {
+      h.mods.push({ stat, v: 1, until: 'totem', src: 'totem' });
+      if (!before.has(stat)) emit(s, { type: 'text', heroId: h.id, text: `${TOTEM_LABEL[stat]} (totem)` });
     }
   });
 }

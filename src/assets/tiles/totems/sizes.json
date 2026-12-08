@@ -1,0 +1,18 @@
+{
+  "totem-eau": {
+    "h": 623,
+    "sheet": "39.webp"
+  },
+  "totem-feu": {
+    "h": 613,
+    "sheet": "39.webp"
+  },
+  "totem-foudre": {
+    "h": 623,
+    "sheet": "39.webp"
+  },
+  "totem-terre": {
+    "h": 601,
+    "sheet": "39.webp"
+  }
+}

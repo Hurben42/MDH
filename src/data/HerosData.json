@@ -174,7 +174,7 @@
       "faction": "scribs",
       "role": "Assassin",
       "stats": {
-        "PV": 14,
+        "PV": 12,
         "ARMURE": 0,
         "DEF": 4,
         "MOUV": 7,
@@ -336,11 +336,11 @@
       "faction": "nalga",
       "role": "Assassin",
       "stats": {
-        "PV": 10,
+        "PV": 12,
         "ARMURE": 0,
         "DEF": 3,
         "MOUV": 4,
-        "ATT": 5,
+        "ATT": 4,
         "CAC": 1,
         "DIST": 0,
         "SORT": 0,
@@ -365,7 +365,7 @@
         {
           "nom": "Lacération",
           "pe": "3 PE",
-          "description": "Au CàC : **-2 PV** et la condition **saignement**."
+          "description": "Au CàC : **-1 PV** et la condition **saignement**."
         },
         {
           "nom": "Danse des abysses",
@@ -428,7 +428,7 @@
         "DEF": 4,
         "MOUV": 6,
         "ATT": 5,
-        "CAC": 2,
+        "CAC": 1,
         "DIST": 5,
         "SORT": 0,
         "PE": 5
@@ -442,7 +442,7 @@
         {
           "nom": "Traquenard",
           "pe": "5 PE",
-          "description": "Zone piégée de 3 pouces : inflige **-3 MOUV** et la condition **empoisonnement**."
+          "description": "Zone piégée de 3 pouces : **-3 MOUV** et la condition **empoisonnement** aux ennemis dans la zone à la pose, puis au premier ennemi qui y entre."
         },
         {
           "nom": "Hébétement",
@@ -470,8 +470,8 @@
         "ARMURE": 2,
         "DEF": 4,
         "MOUV": 4,
-        "ATT": 3,
-        "TIR": 3,
+        "ATT": 2,
+        "TIR": 5,
         "CAC": 1,
         "DIST": 6,
         "SORT": 0,
@@ -510,12 +510,12 @@
       "faction": "nain",
       "role": "Guerrier",
       "stats": {
-        "PV": 20,
+        "PV": 18,
         "ARMURE": 4,
         "DEF": 2,
         "MOUV": 4,
         "ATT": 6,
-        "CAC": 2,
+        "CAC": 1,
         "DIST": 0,
         "SORT": 0,
         "PE": 4
@@ -675,11 +675,11 @@
         "PV": 13,
         "ARMURE": 0,
         "DEF": 5,
-        "MOUV": 7,
+        "MOUV": 5,
         "ATT": 3,
         "CAC": 1,
-        "DIST": 7,
-        "SORT": 6,
+        "DIST": 5,
+        "SORT": 5,
         "PE": 3
       },
       "competences": [
@@ -697,6 +697,12 @@
           "nom": "Afflux de mana",
           "pe": "Passif",
           "description": "Vos sorts de dégâts infligent **+2 DMG** à chaque ennemi touché."
+        },
+        {
+          "nom": "Planté totémique",
+          "pe": "3 PE",
+          "rang": 2,
+          "description": "Kaliana plante un **totem** sur une case libre **juste autour d'elle**, du type de son choix. Ses alliés à **2 cases** ou moins du totem (elle comprise) gagnent : **feu** +1 ATT, **eau** +1 SORT, **foudre** +1 dégât par critique, **terre** +1 DEF. Le totem bloque le passage mais pas la vue et reste en jeu ; en planter un nouveau retire l'ancien."
         }
       ]
     },
@@ -705,14 +711,14 @@
       "faction": "kawap",
       "role": "Guerrier",
       "stats": {
-        "PV": 15,
-        "ARMURE": 2,
+        "PV": 13,
+        "ARMURE": 0,
         "DEF": 3,
         "MOUV": 3,
-        "ATT": 6,
-        "CAC": 3,
+        "ATT": 5,
+        "CAC": 1,
         "DIST": 3,
-        "SORT": 3,
+        "SORT": 2,
         "PE": 2
       },
       "competences": [
@@ -764,6 +770,12 @@
           "pe": "3 PE",
           "rang": 1,
           "description": "Vous retirez **toute l'armure** d'un ennemi à **1 case** autour de vous, **jusqu'à la fin du tour de jeu** : elle lui revient ensuite."
+        },
+        {
+          "nom": "Posture guerrière",
+          "pe": "2 PE",
+          "rang": 1,
+          "description": "Krimah se campe sur ses appuis : **+5 armure** et il **ignore les sorts ennemis sur 5+** (1D6), **jusqu'à la fin du tour de jeu**."
         }
       ]
     },
@@ -790,7 +802,7 @@
         },
         {
           "nom": "Dune",
-          "pe": "2 PE",
+          "pe": "1 PE",
           "description": "Vous dressez une dune sur une case libre à **3 cases** au plus. La case devient **bloquante** mais ne coupe pas la vue. La dune a **1 PV** : une attaque qui la touche la détruit, sinon elle reste toute la partie."
         },
         {
@@ -815,7 +827,7 @@
         "DEF": 2,
         "MOUV": 4,
         "ATT": 3,
-        "TIR": 3,
+        "TIR": 5,
         "CAC": 2,
         "DIST": 4,
         "SORT": 0,
@@ -845,7 +857,7 @@
         {
           "nom": "Pluie explosive",
           "pe": "5 PE",
-          "description": "Rayon de 3 pouces : inflige **-3 PV** et la condition **brûlure**."
+          "description": "Rayon de 3 pouces : inflige **-2 PV** et la condition **brûlure**."
         }
       ]
     },
@@ -969,7 +981,7 @@
       "faction": "gnome",
       "role": "Soutien",
       "stats": {
-        "PV": 12,
+        "PV": 14,
         "ARMURE": 0,
         "DEF": 3,
         "MOUV": 6,
@@ -983,7 +995,8 @@
       "competences": [
         {
           "nom": "Flaque gluante",
-          "pe": "3 PE",
+          "pe": "2 PE",
+          "rang": 2,
           "description": "Zone de 2 × 2 cases à 4 cases au plus : condition **immobilisation**, et **empoisonnement** sur 4+ (1D6)."
         },
         {
@@ -1017,7 +1030,7 @@
         "ARMURE": 2,
         "DEF": 3,
         "MOUV": 5,
-        "ATT": 2,
+        "ATT": 3,
         "CAC": 2,
         "DIST": 0,
         "SORT": 0,
@@ -1057,12 +1070,12 @@
       "role": "Soutien",
       "stats": {
         "PV": 12,
-        "ARMURE": 3,
+        "ARMURE": 0,
         "DEF": 4,
         "MOUV": 6,
         "ATT": 2,
         "CAC": 1,
-        "DIST": 6,
+        "DIST": 4,
         "SORT": "3/5+",
         "PE": 3
       },
@@ -1103,10 +1116,10 @@
         "ARMURE": 0,
         "DEF": 3,
         "MOUV": 7,
-        "ATT": 2,
-        "TIR": 3,
+        "ATT": 3,
+        "TIR": 4,
         "CAC": 1,
-        "DIST": 6,
+        "DIST": 4,
         "SORT": 0,
         "PE": 4
       },
@@ -1114,7 +1127,7 @@
         {
           "nom": "Flèche mortelle",
           "pe": "3 PE",
-          "description": "Prochaine attaque à distance : **+1 DEG** sur dé réussi et condition **empoisonnement**."
+          "description": "Prochaine attaque à distance : **+1 DEG** une seule fois (sur un dé réussi, pas sur chacun) et condition **empoisonnement**."
         },
         {
           "nom": "Paralysie",
@@ -1247,7 +1260,7 @@
         {
           "nom": "Piège de feu",
           "pe": "3 PE",
-          "description": "Piège sur 2 pouces : inflige **-1 PV** et la condition **brûlure**."
+          "description": "Piège sur 2 pouces : **-1 PV** et la condition **brûlure** aux ennemis dans la zone à la pose. Le piège reste ensuite : le premier ennemi qui y entre reçoit la **brûlure**."
         },
         {
           "nom": "Aura protectrice",
@@ -1334,7 +1347,7 @@
         {
           "nom": "Piège de feu",
           "pe": "2 PE",
-          "description": "Piège de feu sur 2 pouces : **-1 PV** et la condition **brûlure**."
+          "description": "Piège de feu sur 2 pouces : **-1 PV** et la condition **brûlure** aux ennemis dans la zone à la pose. Le piège reste ensuite : le premier ennemi qui y entre reçoit la **brûlure**."
         },
         {
           "nom": "Aura protectrice",
@@ -1730,7 +1743,7 @@
         "ARMURE": 0,
         "DEF": 4,
         "MOUV": 6,
-        "ATT": 5,
+        "ATT": 4,
         "CAC": 1,
         "DIST": 0,
         "SORT": 0,
@@ -1822,7 +1835,7 @@
         {
           "nom": "Fosse",
           "pe": "2 PE",
-          "description": "Oktav creuse une **fosse** sur une case libre à **2 cases** ou moins. La case devient **bloquante** : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. **5 fosses** au plus : en creuser une sixième comble la plus ancienne. **Oktav** traverse ses propres fosses et gagne **+1 XP** à chaque fosse creusée."
+          "description": "Oktav creuse **jusqu'à 3 fosses d'un coup**, sur des cases libres à **2 cases** ou moins, toutes dans un **carré de 2 × 2**. Chaque fosse est **bloquante** : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. **5 fosses** en jeu au plus : au-delà, les plus anciennes se comblent. **Oktav** traverse ses propres fosses et gagne **+1 XP** à chaque Fosse lancée."
         },
         {
           "nom": "Coup de pelle",
@@ -1845,7 +1858,7 @@
         "ARMURE": 10,
         "DEF": 4,
         "MOUV": 2,
-        "ATT": 3,
+        "ATT": 4,
         "CAC": 2,
         "DIST": 0,
         "SORT": 0,
@@ -1860,7 +1873,7 @@
         {
           "nom": "Rempart",
           "pe": "2 PE",
-          "description": "Akito désigne un **allié**, n'importe où sur le plateau : la **prochaine attaque** qui vise cet allié est **redirigée sur Akito**."
+          "description": "Akito désigne un **allié**, n'importe où sur le plateau : la **prochaine attaque** qui vise cet allié est **redirigée sur Akito**. Quand elle l'est, Akito gagne **1 XP** et **+1 armure** (sans dépasser son maximum)."
         },
         {
           "nom": "Étau",
@@ -1909,6 +1922,12 @@
           "nom": "Sasumata",
           "pe": "4 PE",
           "description": "Shinzu cloue un ennemi au contact avec sa fourche : attaque à **+1D ATT**, et **immobilisation** si elle le blesse."
+        },
+        {
+          "nom": "Coup d'aiguillon",
+          "pe": "2 PE",
+          "rang": 1,
+          "description": "Un ennemi à portée de **corps à corps** : **-2 PV**, et sa **DIST est divisée par 2** (arrondi au supérieur) jusqu'à la fin de sa prochaine activation."
         }
       ]
     },
@@ -1918,8 +1937,8 @@
       "role": "Assassin",
       "stats": {
         "PV": 12,
-        "ARMURE": 0,
-        "DEF": 2,
+        "ARMURE": 3,
+        "DEF": 4,
         "MOUV": 6,
         "ATT": 6,
         "CAC": 1,
@@ -1985,6 +2004,12 @@
           "nom": "Nodachi",
           "pe": "4 PE",
           "description": "Son grand sabre balaie une **ligne de 3 cases** devant lui : **une attaque** contre chaque ennemi touché."
+        },
+        {
+          "nom": "Cornes du bœuf",
+          "pe": "1 PE",
+          "rang": 2,
+          "description": "Wagu baisse la tête et charge comme un bœuf : ses attaques sont des **critiques sur 4+** durant ce tour."
         }
       ]
     },
@@ -2023,6 +2048,12 @@
           "nom": "Danse de la lune",
           "pe": "5 PE",
           "description": "Zone de **3 × 3** cases à portée : **-3 PV** et **épuisement** aux ennemis touchés."
+        },
+        {
+          "nom": "Pluie d'écailles",
+          "pe": "2 PE",
+          "rang": 1,
+          "description": "Zone de **2 × 2** cases à portée : **-1 PV** à tous les héros touchés, **alliés comme ennemis**."
         }
       ]
     }

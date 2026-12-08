@@ -12,6 +12,7 @@
  *  - orbCells : les cases à orbes, où des orbes apparaissent au début de chaque tour de jeu (voir game.js). Par
  *    défaut les quatre coins du plateau, sauf ceux qu'un décor occupe ;
  *  - bases : les bases de bannière, { x, y, team }, une par équipe (capture de bannière) ;
+ *  - bridges : les cases de pont (aire des augures), du sol ordinaire pour le moteur ; le plateau les dessine en planches ;
  *  - portals : les portails, { id, x, y, to }, par paires (A et B, C et D), chacun en face de l'autre : le portail
  *    `id` mène au portail `to`, et inversement (voir game.js).
  */
@@ -118,9 +119,9 @@ export const DEPLOYMENTS = {
 
 /**
  * Décors bas : on ne les traverse pas, mais on voit et on tire par-dessus (ils ne coupent pas la ligne de vue des
- * tirs, des sorts, des soins ni des compétences). Les piles de livres de la bibliothèque.
+ * tirs, des sorts, des soins ni des compétences). Les tas d'os de l'aire des augures.
  */
-export const LOW_KINDS = new Set(['pile']);
+export const LOW_KINDS = new Set(['ossements']);
 
 /** Cases à orbes par défaut : les quatre coins du plateau, sauf ceux qu'un décor occupe. */
 const cornerOrbCells = (obstacles) => [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]]
@@ -145,33 +146,60 @@ function arena(id, nom, faction, deploy, half, big = []) {
   return { id, nom, faction, width: SIZE, height: SIZE, obstacles, props, deploy, startZones: DEPLOYMENTS[deploy], orbCells: cornerOrbCells(obstacles) };
 }
 
-// Chaque arène a son relief : de 4 bloquants épars (désert) à 10 (bibliothèque), parfois regroupés en L ou en U
+// Chaque arène a son relief : de 4 bloquants épars (désert) à 8 (aire des augures), parfois regroupés en L ou en U
 // pour former un abri ou un couloir. Et sa disposition de déploiement : bord (lave, désert, ossuaire), coins (clairière, lac),
-// postes (atelier, marécage) ; les mines, la ruche et la bibliothèque ont la leur.
+// postes (atelier, marécage) ; les mines, la ruche et l'aire des augures ont la leur.
 
 /**
- * Grande bibliothèque : une croix grecque de 15 × 15 cases (bras de 5) ; les quatre angles de 5 × 5 n'existent pas.
- * Ces cases vides (`void`) sont des obstacles qu'on ne dessine pas : infranchissables, mais on voit et on tire
- * par-dessus (comme au-dessus d'un vide). Le joueur 2 a le reflet de tout ce qu'a le joueur 1 (x, y) → (14 - x, 14 - y).
+ * Aire des augures : le sommet d'une montagne sacrée au-dessus des nuages, 16 × 16. Cinq pitons de rocher reliés par
+ * des ponts de cordes : un camp par joueur dans deux coins opposés, le piton central et son Grand nid (pont court de
+ * 2 cases de large depuis chaque camp), et deux pitons des présages, chacun avec son orbe, reliés aux deux camps par
+ * de longues passerelles de 3 cases de large. Entre eux, la mer de nuages : cases `void`, des obstacles qu'on ne
+ * dessine pas (infranchissables, mais on voit et on tire par-dessus).
+ * Dessinée vue de dessus, une chaîne par rangée (y = 0 en premier), le joueur 1 à gauche :
+ *   `#` nuages · `.` rocher · `=` pont · `a` / `b` camp (case de départ) du joueur 1 / 2 · `A` / `B` sa bannière ·
+ *   `O` orbe · `N` Grand nid (2 × 2) · `M` pierre levée · `o` tas d'os (bas : on voit par-dessus).
+ * Le joueur 2 a le reflet de tout ce qu'a le joueur 1 (x, y) → (15 - x, 15 - y).
  */
-export const CROSS_SIZE = 15, CROSS_ARM = 5;
-export const isCrossVoid = (x, y) => (x < CROSS_ARM || x >= CROSS_SIZE - CROSS_ARM) && (y < CROSS_ARM || y >= CROSS_SIZE - CROSS_ARM);
-function bibliotheque() {
-  const N = CROSS_SIZE, flip = ([x, y]) => [N - 1 - x, N - 1 - y];
-  const pairs = (cells) => cells.flatMap((c) => [c, flip(c)]);
-  const obstacles = [
-    ...pairs([[5, 0], [5, 1], [1, 5], [2, 5]]).map(([x, y]) => ({ x, y, kind: 'armoire' })),
-    ...pairs([[7, 4], [8, 4], [9, 4]]).map(([x, y]) => ({ x, y, kind: 'pile', low: true })),
-  ];
-  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (isCrossVoid(x, y)) obstacles.push({ x, y, kind: 'vide', low: true, void: true });
-  const campA = [[0, 7], [1, 7], [0, 8], [1, 8], [2, 8], [3, 8], [0, 9], [1, 9], [2, 9], [3, 9],
-    [5, 11], [6, 11], [5, 12], [6, 12], [5, 13], [6, 13], [7, 13], [6, 14], [7, 14]];
+export const AIRE_PLAN = [
+  '...======bbbbbbB',
+  '.O.======bbbbbbb',
+  '...======bbbbMbb',
+  '===######bbbbbbb',
+  '===######==##===',
+  '===##o.....##===',
+  '===##......##===',
+  '===##..NN..##===',
+  '===##..NN..##===',
+  '===##......##===',
+  '===##.....o##===',
+  '===##==######===',
+  'aaaaaaa######===',
+  'aaMaaaa======...',
+  'aaaaaaa======.O.',
+  'Aaaaaaa======...',
+];
+const AIRE_KINDS = { M: 'menhir', o: 'ossements', '#': 'vide' };
+function aireDesAugures() {
+  const N = AIRE_PLAN.length;
+  const obstacles = [], bridges = [], orbCells = [], bases = [], startZones = { A: [], B: [] };
+  AIRE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = AIRE_KINDS[ch];
+    if (ch === '#') obstacles.push({ x, y, kind, low: true, void: true });
+    else if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    else if (ch === '=') bridges.push({ x, y });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (ch === 'A' || ch === 'B') bases.push({ x, y, team: ch });
+  }));
+  // Le Grand nid : un grand décor de 2 × 2 cases au centre.
+  const props = [{ x: 7, y: 7, kind: 'nid', size: 2 }];
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
+  }
   return {
-    id: 'scribs', nom: 'Grande bibliothèque', faction: 'Scribs', width: N, height: N, obstacles, props: [],
-    deploy: 'croix',
-    startZones: { A: campA.map(([x, y]) => ({ x, y })), B: campA.map(flip).map(([x, y]) => ({ x, y })) },
-    orbCells: [{ x: 9, y: 0 }, { x: 5, y: 14 }],
-    bases: [{ x: 0, y: 5, team: 'A' }, { x: 14, y: 9, team: 'B' }],
+    id: 'scribs', nom: 'Aire des augures', faction: 'Scribs', width: N, height: N, obstacles, props,
+    deploy: 'aire', startZones, orbCells, bases, bridges,
   };
 }
 
@@ -213,9 +241,9 @@ export const ARENAS = [
   // Marécage (6) : grandes algues, coraux, deux souches noyées au centre.
   arena('nalga', 'Marécage des profondeurs', 'Nalga', 'postes',
     [[3, 4, 'algue'], [4, 8, 'corail'], [5, 6, 'souche']]),
-  // Bibliothèque : croix grecque de 15 × 15 (voir bibliotheque()).
-  // Les piles sont basses : infranchissables, mais elles ne coupent pas la ligne de vue.
-  bibliotheque(),
+  // Aire des augures (12) : cinq pitons reliés par des ponts au-dessus des nuages (voir aireDesAugures()).
+  // Les tas d'os sont bas : infranchissables, mais ils ne coupent pas la ligne de vue.
+  aireDesAugures(),
   // Ossuaire (10) : un mausolée au centre (4 cases), deux paires de pierres tombales, deux cages de gibet.
   arena('necro', 'Ossuaire des âmes', 'Nécro', 'bord',
     [[3, 3, 'tombe'], [4, 3, 'tombe'], [2, 8, 'gibet']],

@@ -108,7 +108,7 @@ test('dégâts directs + condition, et une seule utilisation par activation', ()
   assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: i, targetId: 'B:E' }), /Déjà utilisée/);
 });
 
-test('zone visée : jet de précision réussi, touche aussi les alliés', () => {
+test('zone visée : touche aussi les alliés', () => {
   const gramdah = byName('Gramdah');
   const i = skillIndex(gramdah, 'Colère des dieux');
   let s = battle([gramdah, plain('Ami'), plain('Y')], [plain('E'), plain('F'), plain('G')],
@@ -121,17 +121,16 @@ test('zone visée : jet de précision réussi, touche aussi les alliés', () => 
   assert.equal(getHero(s, 'B:G').pv, 20);
 });
 
-test('zone visée : précision ratée, la zone dévie', () => {
+test('zone visée : pas de jet de précision, la zone tombe toujours sur la case visée', () => {
   const gramdah = byName('Gramdah');
   const i = skillIndex(gramdah, 'Colère des dieux');
   let s = battle([gramdah, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Gramdah': [2, 5], 'B:E': [6, 5], 'B:F': [9, 5] });
   s = act(s, 'A:Gramdah');
-  // 1D6 = 1 (raté), 1D3 = 3 cases (la face « 5 » du générateur D6 donne 3 sur un D3), 1D4 = 1 (en avant, vers +x).
-  s = applyAction(s, { type: 'USE_SKILL', index: i, cell: { x: 6, y: 5 } }, dice(1, 5, 1));
-  assert.deepEqual(s.lastEvent.cell, { x: 9, y: 5 });
-  assert.equal(getHero(s, 'B:E').pv, 20, 'la cible d\'origine est épargnée');
-  // La zone déviée ne déborde pas de la portée (DIST 6) : F, à 7 cases, est épargné.
+  // Des 1 partout : autrefois une précision ratée et une zone déviée de 3 cases ; plus maintenant.
+  s = applyAction(s, { type: 'USE_SKILL', index: i, cell: { x: 6, y: 5 } }, dice(1, 1, 1));
+  assert.equal(getHero(s, 'B:E').pv, 17, 'la cible visée est touchée');
   assert.equal(getHero(s, 'B:F').pv, 20);
+  assert.ok(!s.log.some((l) => /dévie/.test(l.text ?? l)), 'aucune déviation au journal');
 });
 
 test('zone visée : elle ne déborde jamais de la portée de la compétence', () => {
@@ -147,19 +146,25 @@ test('zone visée : elle ne déborde jamais de la portée de la compétence', ()
   assert.equal(getHero(s, 'B:F').pv, 20, 'F, hors de portée, est épargné');
 });
 
-test('piège : se déclenche sur le premier ennemi qui y entre', () => {
+test('piège : -1 PV et effet aux ennemis dedans à la pose, puis l\'effet seul au premier ennemi qui y entre', () => {
   const trakna = byName('Trakna');
   const i = skillIndex(trakna, 'Piège de feu');
-  let s = battle([trakna, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Trakna': [2, 5], 'B:E': [8, 5] });
+  // E est hors de la zone (2 × 2 en (5,5)-(6,6)), F est dedans.
+  let s = battle([trakna, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Trakna': [2, 5], 'B:E': [8, 5], 'B:F': [6, 6] });
   s = act(s, 'A:Trakna');
   s = applyAction(s, { type: 'USE_SKILL', index: i, cell: { x: 5, y: 5 } });
-  assert.equal(s.traps.length, 1);
+  const f = getHero(s, 'B:F');
+  assert.equal(f.pv, 19, 'à la pose : -1 PV');
+  assert.ok(f.conditions.some((c) => c.nom === 'Brûlure'), 'à la pose : brûlure');
+  assert.equal(getHero(s, 'B:E').pv, 20, 'hors de la zone : rien');
+  assert.equal(s.traps.length, 1, 'le piège reste en place');
+  assert.deepEqual(s.traps[0].effects, [{ cond: 'Brûlure' }], 'sans les dégâts');
   s = applyAction(s, { type: 'END_ACTIVATION' });
   s = act(s, 'B:E');
-  s = applyAction(s, { type: 'MOVE', x: 4, y: 5 });
+  s = applyAction(s, { type: 'MOVE', x: 5, y: 5 });
   const e = getHero(s, 'B:E');
-  assert.equal(e.pv, 19);
-  assert.ok(e.conditions.some((c) => c.nom === 'Brûlure'));
+  assert.equal(e.pv, 20, 'au passage : pas de dégâts');
+  assert.ok(e.conditions.some((c) => c.nom === 'Brûlure'), 'au passage : brûlure');
   assert.equal(s.traps.length, 0);
 });
 
@@ -197,8 +202,8 @@ test('« sur un dé réussi » une fois, « sur chaque dé réussi » par dé', 
   s = act(s, 'A:Baldur');
   s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(baldur, 'Tir frénétique') });
   s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(baldur, 'Combustion') });
-  // 3 touches : 3 + 1 (une fois) + 3×1 (par dé) = 7.
-  s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(4, 5, 4));
+  // 5D de tir (Visée ajustée relance un raté, encore raté), 3 touches : 3 + 1 (une fois) + 3×1 (par dé) = 7.
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(4, 5, 4, 1, 1, 1));
   assert.equal(getHero(s, 'B:E').pv, 13);
 });
 
@@ -228,7 +233,7 @@ test('passives : Aura protectrice, Insaisissable, Regain victorieux', () => {
   assert.equal(s.lastEvent.type, 'dodge');
   assert.equal(s.lastEvent.die, 5);
   assert.equal(bawal.competences[s.lastEvent.skill].nom, 'insaisissable', 'la compétence est jointe pour l\'affichage');
-  assert.equal(getHero(s, 'B:Bawal').pv, 15);
+  assert.equal(getHero(s, 'B:Bawal').pv, 13);
   // Esquive ratée : l'attaque passe, avec le jet d'esquive joint (affiché avant les dés d'attaque).
   s = battle([plain('Att'), plain('X'), plain('Y')], [bawal, plain('F'), plain('G')], { 'A:Att': [5, 5], 'B:Bawal': [6, 5] });
   s = act(s, 'A:Att');
@@ -248,7 +253,7 @@ test('passives : Aura protectrice, Insaisissable, Regain victorieux', () => {
 
 test('passives de déplacement : Riposte rageuse et Bec et ongle', () => {
   const faria = byName('Faria');
-  let s = battle([plain('Mover'), plain('X'), plain('Y')], [faria, plain('F'), plain('G')], { 'A:Mover': [3, 5], 'B:Faria': [6, 5] });
+  let s = battle([plain('Mover'), plain('X'), plain('Y')], [faria, plain('F'), plain('G')], { 'A:Mover': [2, 5], 'B:Faria': [5, 5] });
   s = act(s, 'A:Mover');
   s = applyAction(s, { type: 'MOVE', x: 4, y: 5 }, dice(4, 5));
   assert.equal(getHero(s, 'A:Mover').pv, 18, 'riposte 2D : deux touches');
@@ -676,6 +681,9 @@ test('renforts Kawap : Krimah (bouclier vivant, brise-armure, sans XP) et Séí 
   s = applyAction(s, { type: 'USE_SKILL', index: idx(sei, 'Dune'), cell: { x: 7, y: 5 } });
   assert.deepEqual(s.map.obstacles.filter((o) => o.dune).map((o) => [o.x, o.y, o.low]), [[7, 5, true]]);
   assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: idx(sei, 'Dune'), cell: { x: 7, y: 5 } }));
+  // Son camp ne peut pas abattre sa dune par mégarde.
+  Object.assign(getHero(s, 'A:Séí'), { x: 6, y: 5 });
+  assert.deepEqual(duneTargets(s), [], 'Séí n\'attaque pas sa propre dune');
   // Tempête de sable : aveuglement aux ennemis à 2 cases.
   s = battle([sei, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Séí': [5, 5], 'B:E1': [7, 5], 'B:E2': [9, 5] });
   s = act(s, 'A:Séí');
@@ -722,8 +730,8 @@ test('renforts Nécro : Philipp (entrave sur 4+, insensible aux états, +1 PV pa
   assert.equal(getHero(s, 'B:E1').pv, 18);
   assert.ok(rooted(s));
   assert.ok(!rooted(applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Dard spectral'), targetId: 'B:E1' }, dice(3))));
-  // Essaim d'aiguillons : 3 × 3, -1 PV chacun, un jet d'entrave par ennemi (précision réussie puis 4 et 3).
-  s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Essaim d\'aiguillons'), cell: { x: 7, y: 5 } }, dice(6, 4, 3));
+  // Essaim d'aiguillons : 3 × 3, -1 PV chacun, un jet d'entrave par ennemi (4 puis 3).
+  s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Essaim d\'aiguillons'), cell: { x: 7, y: 5 } }, dice(4, 3));
   assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv], [19, 19]);
   assert.equal([rooted(s, 'B:E1'), rooted(s, 'B:E2')].filter(Boolean).length, 1);
   // Clouage d'âme : -3 PV et immobilisation certaine pour 2 tours.
@@ -795,6 +803,18 @@ test('renforts Nécro : Oktav (lanterne, fosses, coup de pelle, mise en terre)',
   s = act(s, 'A:Oktav');
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Fosse'), cell: { x: 5, y: 7 } });
   assert.deepEqual(s.map.obstacles.map((o) => [o.x, o.y]), [[2, 8], [3, 8], [4, 8], [5, 9], [5, 7]]);
+  // Jusqu'à 3 fosses d'un coup, dans un carré de 2 × 2 ; au-delà de 5 en jeu, les plus anciennes se comblent.
+  s = battle(team(), foes(), { 'A:Oktav': [5, 5], 'B:E1': [9, 5] });
+  s.map = { ...s.map, obstacles: [pit(1, 8), pit(2, 8), pit(3, 8), pit(4, 9)] };
+  s = act(s, 'A:Oktav');
+  const xp = getHero(s, 'A:Oktav').xp;
+  const dig = (cells) => applyAction(s, { type: 'USE_SKILL', index: idx('Fosse'), cells });
+  assert.throws(() => dig([{ x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }, { x: 7, y: 7 }]), /de 1 à 3/);
+  assert.throws(() => dig([{ x: 6, y: 6 }, { x: 7, y: 6 }, { x: 4, y: 6 }]), /carré de 2 × 2/);
+  assert.throws(() => dig([{ x: 7, y: 7 }, { x: 8, y: 7 }]), /à portée/);
+  s = dig([{ x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }]);
+  assert.deepEqual(s.map.obstacles.map((o) => [o.x, o.y]), [[3, 8], [4, 9], [6, 6], [7, 6], [6, 7]]);
+  assert.equal(getHero(s, 'A:Oktav').xp, xp + 1, '1 XP par lancer');
 
   // Coup de pelle : la cible blessée recule de 2 cases ; une attaque ratée ne la déplace pas.
   const shovel = (...faces) => {
@@ -948,7 +968,7 @@ test('renforts Scribs : Blac (rature, sans arme, désengagement gratuit) et Oka 
   s = act(s, 'A:Kujom');
   s = applyAction(s, { type: 'RANGED', targetId: 'B:Oka' }, dice(6, 6, 6, 1, 1, 1, 1));
   assert.equal(s.lastEvent.crits, 0);
-  assert.equal(getHero(s, 'B:Oka').pv, 11);
+  assert.equal(getHero(s, 'B:Oka').pv, 9);
   // … et l'attaque à distance ne lui inflige aucun état (aiguillons de Philipp réussis sur 4).
   s = battle([philipp, plain('A2'), plain('A3')], [oka, plain('E2'), plain('E3')], { 'A:Philipp': [3, 5], 'B:Oka': [7, 5] });
   s = act(s, 'A:Philipp');
@@ -1214,7 +1234,7 @@ test('renforts Dévian : Ulf (poings glacés, un-deux, uppercut, heure du gel) e
   s = act(s, 'A:Ulf');
   s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Uppercut givré'), targetId: 'B:E1' }, dice(4));
   assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E1').x, effStat(getHero(s, 'B:E1'), 'MOUV')], [14, 8, 2]);
-  // L'heure du gel : 3 × 3, -3 PV et immobilisation (jet de précision réussi sur 3+).
+  // L'heure du gel : 3 × 3, -3 PV et immobilisation.
   s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [3, 5], 'B:E1': [6, 5], 'B:E2': [7, 6] });
   s = act(s, 'A:Ulf');
   s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'L\'heure du gel'), cell: { x: 6, y: 5 } }, dice(6));
@@ -1313,4 +1333,75 @@ test('Wyrn dédoublé : les deux corps ramassent les orbes, aucun ne prend la ba
   Object.assign(getHero(s, 'A:Wyrn'), { x: 5, y: 6 });
   assert.deepEqual(portalOptions(s), []);
   assert.throws(() => applyAction(s, { type: 'ENTER_PORTAL', x: 5, y: 7 }), /dédoublé/);
+});
+
+test('Posture guerrière (Krimah, rang I) : +5 armure et sorts ignorés sur 5+, jusqu\'à la fin du tour de jeu', () => {
+  const krimah = byName('Krimah');
+  const comp = krimah.competences.find((c) => c.nom === 'Posture guerrière');
+  assert.deepEqual([comp.pe, comp.rang], ['2 PE', 1]);
+  let s = battle([krimah, plain('A2'), plain('A3')], [byName('Sukel'), plain('E2'), plain('E3')], { 'A:Krimah': [5, 5], 'B:Sukel': [8, 5] });
+  s = act(s, 'A:Krimah');
+  s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(krimah, 'Posture guerrière') });
+  const k = () => getHero(s, 'A:Krimah');
+  assert.deepEqual([k().arm, k().stats.ARM], [5, 5]);
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  // L'attaque magique de Sukel : le jet de posture (6) l'ignore.
+  s = applyAction(applyAction(s, { type: 'ACTIVATE', heroId: 'B:Sukel' }), { type: 'RANGED', targetId: 'A:Krimah' }, dice(6, 6, 6, 6, 6));
+  assert.equal(s.lastEvent.type, 'chance');
+  assert.equal(s.lastEvent.chances[0].passive, 'Posture guerrière');
+  assert.deepEqual([k().pv, k().arm], [15, 5]);
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  for (let guard = 0; s.tdj === 1 && guard < 10; guard++) {
+    const next = s.heroes.find((x) => x.alive && x.team === s.currentPlayer && !x.activated);
+    s = applyAction(applyAction(s, { type: 'ACTIVATE', heroId: next.id }), { type: 'END_ACTIVATION' });
+  }
+  assert.equal(s.tdj, 2);
+  assert.deepEqual([k().arm, k().stats.ARM, k().mods.some((m) => m.stat === 'VEIL')], [0, 0, false]);
+});
+
+test('Planté totémique (Kaliana, rang II) : un totem par tour, un par type, bonus à 2 cases, 1 PV', () => {
+  const kaliana = byName('Kaliana');
+  const comp = kaliana.competences.find((c) => c.nom === 'Planté totémique');
+  assert.deepEqual([comp.pe, comp.rang], ['3 PE', 2]);
+  const i = skillIndex(kaliana, 'Planté totémique');
+  let s = battle([kaliana, plain('A2'), plain('A3')], [plain('E1', { ATT: 3 }), plain('E2'), plain('E3')],
+    { 'A:Kaliana': [5, 5], 'A:A2': [8, 5], 'A:A3': [9, 5], 'B:E1': [6, 7] });
+  s = act(s, 'A:Kaliana');
+  s = applyAction(s, { type: 'USE_SKILL', index: i, variant: 0, cell: { x: 6, y: 5 } });
+  const att = (id) => effStat(getHero(s, id), 'ATT') - getHero(s, id).stats.ATT;
+  // Feu : +1 ATT aux alliés à 2 cases ou moins du totem (6, 5), pas au-delà, pas à l'ennemi.
+  assert.deepEqual([att('A:Kaliana'), att('A:A2'), att('A:A3'), att('B:E1')], [1, 1, 0, 0]);
+  assert.ok(s.map.obstacles.some((o) => o.kind === 'totem' && o.totem === 'feu' && o.x === 6 && o.y === 5));
+  // Un seul totem par tour de jeu.
+  assert.match(skillBlocker(s, getHero(s, 'A:Kaliana'), i) ?? '', /Un seul totem par tour/);
+  // Tour de jeu suivant : un deuxième, pas du même type ; les deux restent.
+  getHero(s, 'A:Kaliana').totemTdj = 0;
+  getHero(s, 'A:Kaliana').skillsUsed = [];
+  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: i, variant: 0, cell: { x: 4, y: 5 } }), /déjà en jeu/);
+  s = applyAction(s, { type: 'USE_SKILL', index: i, variant: 3, cell: { x: 4, y: 5 } });
+  assert.equal(s.map.obstacles.filter((o) => o.totem).length, 2);
+  assert.equal(effStat(getHero(s, 'A:Kaliana'), 'DEF') - getHero(s, 'A:Kaliana').stats.DEF, 1);
+  // 1 PV : l'ennemi l'abat d'une attaque qui touche ; l'allié ne peut pas l'attaquer.
+  assert.ok(!duneTargets(s).length, 'Kaliana n\'attaque pas ses totems');
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = act(s, 'B:E1');
+  Object.assign(getHero(s, 'B:E1'), { x: 6, y: 6 });
+  assert.ok(duneTargets(s).some((d) => d.x === 6 && d.y === 5));
+  s = applyAction(s, { type: 'ATTACK_DUNE', x: 6, y: 5 }, dice(6));
+  assert.ok(!s.map.obstacles.some((o) => o.totem === 'feu'));
+  assert.equal(att('A:A2'), 0, 'le bonus tombe avec le totem');
+});
+
+test('Totem de foudre : +1 dégât par critique', () => {
+  const kaliana = byName('Kaliana');
+  let s = battle([kaliana, plain('A2', { ATT: 2 }), plain('A3')], [plain('E1'), plain('E2'), plain('E3')],
+    { 'A:Kaliana': [5, 5], 'A:A2': [6, 6], 'B:E1': [7, 6] });
+  s = act(s, 'A:Kaliana');
+  s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(kaliana, 'Planté totémique'), variant: 2, cell: { x: 5, y: 6 } });
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = applyAction(applyAction(s, { type: 'ACTIVATE', heroId: 'B:E2' }), { type: 'END_ACTIVATION' });
+  s = act(s, 'A:A2');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(6, 1));
+  // 1 critique : 1 + 1 (foudre).
+  assert.equal(getHero(s, 'B:E1').pv, 18);
 });

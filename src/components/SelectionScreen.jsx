@@ -62,10 +62,6 @@ export default function SelectionScreen({ onStartGame, onBack }) {
   return (
     <div className="selection">
       {onBack && <button type="button" className="sel-back" onClick={onBack}>‹ Accueil</button>}
-      <header className="sel-header">
-        <h1>MDH <span>Arène</span></h1>
-        <p>Chaque joueur choisit sa faction. Les héros se choisissent à l'étape suivante.</p>
-      </header>
 
       <div className="sel-versus">
         <PlayerSide team="A" faction={picks.A} onPick={(f) => pick('A', f)} 
@@ -98,90 +94,100 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero }) {
   const info = faction ? FACTIONS_INFO[faction] : null;
   const lore = faction ? FACTIONS_LORE[faction] : null;
   const lineup = lineupOf(faction ? teamOf(faction) : []);
+  const center = (lineup.length - 1) / 2;
   const bg = faction ? factionBgUrl({ faction }) : null;
 
   return (
     <section className={`sel-side side-${team} team-${team} ${faction ? 'chosen' : ''} ${previewing ? 'previewing' : ''}`}
       style={{ '--fc': info?.color ?? '#a77a3e', '--side-bg': bg ? `url("${bg}")` : 'none' }}>
-      <div className="side-head">
-        <h2>{team === 'A' ? 'Joueur 1' : 'Joueur 2'}</h2>
-      </div>
-
-      <div className="faction-picker" role="radiogroup" aria-label="Faction">
+      {/* Les factions en colonne sur le bord extérieur du camp ; le nom apparaît au survol. */}
+      <div className="faction-rail" role="radiogroup" aria-label="Faction" style={{ '--n': FACTIONS.length }}>
         {FACTIONS.map((f) => (
-          <button key={f} type="button" role="radio" aria-checked={f === picked}
+          <button key={f} type="button" role="radio" aria-checked={f === picked} aria-label={FACTIONS_INFO[f]?.nom ?? f}
             className={`faction-btn ${f === picked ? 'on' : ''}`} style={{ '--fc': FACTIONS_INFO[f]?.color }}
-            onClick={() => onPick(f)} title={FACTIONS_INFO[f]?.nom ?? f}
+            onClick={() => onPick(f)}
             onMouseEnter={() => setHovered(f)} onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered(f)} onBlur={() => setHovered(null)}>
             <span className="fb-medal"><Emblem faction={f} /></span>
-            <span className="fb-name">{FACTIONS_INFO[f]?.nom ?? f}</span>
+            <span className="fb-name" aria-hidden="true">{FACTIONS_INFO[f]?.nom ?? f}</span>
           </button>
         ))}
       </div>
 
-      {faction ? (
-        <>
-          <div className="faction-title">
-            <Emblem faction={faction} size={76} />
-            <div>
-              <h3>{info?.nom ?? faction}{previewing && <span className="preview-tag">Aperçu</span>}</h3>
-              <p>{lore?.tagline ?? info?.orientation}</p>
-            </div>
-          </div>
-
-          <div className="lineup">
-            {lineup.map((h) => <HeroStand key={h.nom} hero={h} onOpen={() => onOpenHero(h)} />)}
-          </div>
-
-          {lore && (
-            <div className="faction-details">
-              <div className="fd-col">
-                <h4>Forces</h4>
-                <ul className="fd-list">{lore.strengths.map((s) => <li key={s} className="plus">{s}</li>)}</ul>
-                <h4>Faiblesses</h4>
-                <ul className="fd-list">{lore.weaknesses.map((s) => <li key={s} className="minus">{s}</li>)}</ul>
-              </div>
-              <div className="fd-col">
-                <h4>Compétences signatures</h4>
-                <ul className="sig-list">
-                  {lore.skills.map((sk) => <SignatureSkill key={`${sk.hero}-${sk.index}`} {...sk} />)}
-                </ul>
+      <div className="side-main">
+        <header className="side-head">
+          <span className="side-player">{team === 'A' ? 'Joueur 1' : 'Joueur 2'}</span>
+          {faction && (
+            <div className="faction-title">
+              <Emblem faction={faction} size={58} />
+              <div>
+                <h3>{info?.nom ?? faction}{previewing && <span className="preview-tag">Aperçu</span>}</h3>
+                <p>{lore?.tagline ?? info?.orientation}</p>
               </div>
             </div>
           )}
-        </>
-      ) : (
-        <div className="side-empty">
-          <p>Choisissez une faction</p>
-          <small>Trois héros par équipe, à choisir à l'étape suivante.</small>
-        </div>
-      )}
+        </header>
+
+        {faction ? (
+          <>
+            <div className="lineup" style={{ '--n': lineup.length }}>
+              {lineup.map((h, i) => (
+                <HeroStand key={h.nom} hero={h} slot={i} back={i % 2 !== center % 2} onOpen={() => onOpenHero(h)} />
+              ))}
+            </div>
+
+            {lore && (
+              <div className="faction-details">
+                <div className="fd-col">
+                  <h4>Forces</h4>
+                  <ul className="fd-list">{lore.strengths.map((s) => <li key={s} className="plus">{s}</li>)}</ul>
+                </div>
+                <div className="fd-col">
+                  <h4>Faiblesses</h4>
+                  <ul className="fd-list">{lore.weaknesses.map((s) => <li key={s} className="minus">{s}</li>)}</ul>
+                </div>
+                <div className="fd-col fd-sigs">
+                  <h4>Compétences signatures</h4>
+                  <ul className="sig-list">
+                    {lore.skills.map((sk) => <SignatureSkill key={`${sk.hero}-${sk.index}`} {...sk} />)}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="side-empty">
+            <p>{team === 'A' ? '‹ ' : ''}Choisissez une faction{team === 'B' ? ' ›' : ''}</p>
+            <small>Trois héros par équipe, à choisir à l'étape suivante.</small>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
 
-function HeroStand({ hero, onOpen }) {
+/**
+ * Un héros de la formation, à sa place (`slot`) dans la rangée. Deux rangs : le capitaine et les ailiers devant,
+ * les autres en retrait (`back`), plus haut et un peu plus petits, entre eux. Les plaques restent toutes sur la
+ * même ligne, sous chaque héros.
+ */
+function HeroStand({ hero, slot, back, onOpen }) {
   const url = heroImageUrl(hero);
   const ratio = heroSheetRatio(hero);
-  // Largeur de l'image pour une hauteur de 1 : un héros large (Vanatü, Brumin) reçoit plus de place dans la rangée.
-  const [aspect, setAspect] = useState(0.8);
   return (
-    <button type="button" className={`hero-stand ${isCaptain(hero) ? 'cap' : ''}`} onClick={onOpen}
-      style={{ flex: ratio * Math.max(aspect, 0.6) }}
-      title={`Fiche de ${hero.nom} : statistiques et compétences`}>
-      <div className="hs-art">
+    <button type="button" className={`hero-stand ${isCaptain(hero) ? 'cap' : ''} ${back ? 'back' : 'front'}`} onClick={onOpen}
+      style={{ '--slot': slot }} title={`Fiche de ${hero.nom} : statistiques et compétences`}>
+      <span className="hs-art">
         {url
-          ? <img src={url} alt={hero.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%` }}
-            onLoad={(e) => setAspect(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
+          ? <img src={url} alt={hero.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%` }} />
           : <span className="hs-emoji">{roleIcon(hero.role)}</span>}
         {/* Tout le héros est déjà un bouton : ce « bouton » n'est qu'un repère visuel, affiché au survol. */}
         <span className="hs-profile" aria-hidden="true">Voir le profil</span>
-      </div>
-      <div className="hs-plate">
+      </span>
+      <span className="hs-plate">
         <b>{isCaptain(hero) && <span className="hs-star"><GameIcon name="ui/capitaine" size={14} fallback="★" /></span>}{hero.nom}</b>
         <span className="hs-role">{hero.role}{isCaptain(hero) ? ' · Capitaine' : ''}</span>
-      </div>
+      </span>
     </button>
   );
 }

@@ -71,6 +71,25 @@ test('Rempart : la prochaine attaque contre l\'allié protégé frappe Akito', (
   assert.equal(getHero(s, 'A:X').rempartBy, undefined);
 });
 
+test('Rempart déclenché : Akito gagne 1 XP et reprend 1 armure, sans dépasser son maximum', () => {
+  const setup = (arm) => {
+    let s = battle([byName('Akito'), plain('X'), plain('Y')], [plain('E', { ATT: 1 }), plain('F'), plain('G')],
+      { 'A:Akito': [1, 9], 'A:X': [5, 5], 'B:E': [6, 5] });
+    getHero(s, 'A:Akito').arm = arm;
+    s = act(s, 'A:Akito');
+    s = applyAction(s, { type: 'USE_SKILL', index: skill('Akito', 'Rempart'), targetId: 'A:X' });
+    s = applyAction(s, { type: 'END_ACTIVATION' });
+    const xp = getHero(s, 'A:Akito').xp;
+    s = act(s, 'B:E');
+    // Attaque ratée (1 dé, un 1) : seul l'effet du Rempart compte.
+    s = applyAction(s, { type: 'MELEE', targetId: 'A:X' }, dice(1));
+    const a = getHero(s, 'A:Akito');
+    return [a.xp - xp, a.arm];
+  };
+  assert.deepEqual(setup(7), [1, 8]);
+  assert.deepEqual(setup(10), [1, 10]);
+});
+
 test('Pattes collantes : l\'ennemi qui s\'éloigne de Shinzu, son joueur choisit qu\'elle le suive', () => {
   let s = battle([plain('X'), plain('Y'), plain('Z')], [byName('Shinzu'), plain('F'), plain('G')],
     { 'A:X': [5, 5], 'B:Shinzu': [6, 5] });
@@ -162,4 +181,40 @@ test('Cocon de soie : aucun état ne prend sur Sono, les malus de caractéristiq
   assert.deepEqual(sono.conditions, []);
   addMod(s, sono, { stat: 'MOUV', v: -2 });
   assert.equal(effStat(sono, 'MOUV'), 2);
+});
+
+test('Pluie d\'écailles (Sono, rang I) : zone 2×2 à distance, -1 PV aux alliés comme aux ennemis, pas à Sono', () => {
+  const comp = byName('Sono').competences.find((c) => c.nom === 'Pluie d\'écailles');
+  assert.deepEqual([comp.pe, comp.rang], ['2 PE', 1]);
+  let s = battle([byName('Sono'), plain('Y'), plain('Z')], [plain('E'), plain('F'), plain('G')],
+    { 'A:Sono': [3, 3], 'A:Y': [5, 5], 'B:E': [6, 6], 'B:F': [8, 8] });
+  s = act(s, 'A:Sono');
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Sono', 'Pluie d\'écailles'), cell: { x: 5, y: 5 } }, dice(6));
+  const pv = (id) => getHero(s, id).pv;
+  assert.deepEqual([pv('A:Y'), pv('B:E'), pv('B:F'), pv('A:Sono')], [19, 19, 20, 10]);
+});
+
+test('Coup d\'aiguillon (Shinzu, rang I) : -2 PV et DIST divisée par 2 (arrondi au supérieur) à un ennemi au contact', () => {
+  const comp = byName('Shinzu').competences.find((c) => c.nom === 'Coup d\'aiguillon');
+  assert.deepEqual([comp.pe, comp.rang], ['2 PE', 1]);
+  let s = battle([byName('Shinzu'), plain('Y'), plain('Z')], [plain('E', { DIST: 7 }), plain('F'), plain('G')],
+    { 'A:Shinzu': [4, 4], 'B:E': [5, 4] });
+  s = act(s, 'A:Shinzu');
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Shinzu', 'Coup d\'aiguillon'), targetId: 'B:E' }, dice(6));
+  const e = getHero(s, 'B:E');
+  assert.deepEqual([e.pv, effStat(e, 'DIST')], [18, 4]);
+});
+
+test('Cornes du bœuf (Wagu, rang II, 1 PE) : ses attaques sont critiques sur 4+ durant ce tour', () => {
+  const comp = byName('Wagu').competences.find((c) => c.nom === 'Cornes du bœuf');
+  assert.deepEqual([comp.pe, comp.rang], ['1 PE', 2]);
+  let s = battle([byName('Wagu'), plain('Y'), plain('Z')], [plain('E', { DEF: 0 }), plain('F'), plain('G')],
+    { 'A:Wagu': [4, 4], 'B:E': [5, 4] });
+  s = act(s, 'A:Wagu');
+  const pe = s.pe.A;
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Wagu', 'Cornes du bœuf') });
+  assert.equal(s.pe.A, pe - 1);
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(4, 4, 4, 4));
+  const atk = s.lastEvent;
+  assert.deepEqual([atk.critMin, atk.crits], [4, 4]);
 });
