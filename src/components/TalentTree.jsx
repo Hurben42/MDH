@@ -9,7 +9,7 @@
  *   - openTag / lockTag : étiquettes d'une compétence débloquée / verrouillée.
  *   - costLabel(c, i) : coût affiché à la place du nombre de PE (ex. « Gratuit · 1/tour »), ou null.
  *   - extra(node) : contenu ajouté sous la description dans la fiche (règle, bouton d'éveil…).
- * Les cadres (losange, rond) peuvent être propres à la faction : voir talentFrames dans sprites.js.
+ * Le cadre losange peut être propre à la faction (talentFrames dans sprites.js) ; les passifs gardent le rond doré.
  */
 import { useState } from 'react';
 import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
@@ -59,7 +59,6 @@ export default function TalentTree({
   const frames = talentFrames(hero);
   const frameVars = {
     ...(frames.losange && { '--frame-losange': `url("${frames.losange}")` }),
-    ...(frames.rond && { '--frame-rond': `url("${frames.rond}")` }),
   };
   return (
     <div className={`tt ${frames.losange ? 'faction-frames' : ''} ${className}`} style={frameVars}>

@@ -25,9 +25,9 @@
 /* Cadre doré peint (src/assets/ui/selection) : losange pour les compétences, rond pour les passifs. */
 .tt-gem::after { content: ''; position: absolute; inset: -16px; transform: rotate(-45deg); background: var(--frame-losange, url('../assets/ui/selection/cadre-losange.webp')) center / contain no-repeat; pointer-events: none; }
 .tt-node.passive .tt-gem::after { inset: -9px; transform: none; background-image: var(--frame-rond, url('../assets/ui/selection/cadre-rond.webp')); }
-/* Cadres de la faction (src/assets/ui/talents) : ouverture à 38 % de l'image, plus d'ornements autour. */
-.tt.faction-frames .tt-gem::after { inset: -30px; }
-.tt.faction-frames .tt-node.passive .tt-gem::after { inset: -25px; }
+/* Cadres de la faction (src/assets/ui/talents) : ouverture à 38 % de l'image, plus d'ornements autour. Les passifs
+   gardent le cadre rond doré, quelle que soit la faction. */
+.tt.faction-frames .tt-node:not(.passive) .tt-gem::after { inset: -30px; }
 .tt-gem .skill-icon { transform: rotate(-45deg); border-radius: 50%; overflow: hidden; }
 /* Passifs : des ronds dorés, non tournés (toujours actifs). */
 .tt-node.passive .tt-gem { transform: none; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #6b4d1f, #140c05 80%); }
