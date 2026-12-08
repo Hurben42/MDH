@@ -74,6 +74,9 @@ export function levelArt(arena, level) {
   return illus ? { url: illus, illus: true } : { url: TILE_URLS[`${arena}/${level ? 'plateau-bas' : 'plateau'}`], illus: false };
 }
 
+/** Plafond des profondeurs (plafond.png, détouré par scripts/detoure.py) : affiché en haut de l'écran au niveau -1. */
+export const ceilingUrl = (arena) => TILE_URLS[`${arena}/plafond`];
+
 /** L'arène a-t-elle un niveau -1 peint (plateau-bas.png et plateau-bas.json : arène à deux niveaux, Nalga) ? */
 export const hasPlateauBas = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau-bas.json`] && !!TILE_URLS[`${arena}/plateau-bas`];
 
@@ -89,12 +92,15 @@ export function plateauSprite(arena, onReady, view = 0, depth = 0) {
   const name = view === 180 && has180 ? `${base}-180` : base;
   const url = TILE_URLS[`${arena}/${name}`], meta = PLATEAU_META[`../assets/tiles/${arena}/${name}.json`];
   if (!url || !meta) return null;
-  let img = PLATEAU_IMAGES.get(url);
+  // En développement, l'URL d'une image remplacée ne change pas : le navigateur garderait l'ancienne en mémoire
+  // alors que plateau.json décrit déjà la nouvelle. Sa taille dans l'URL force le rechargement.
+  const src = import.meta.env.DEV ? `${url}${url.includes('?') ? '&' : '?'}v=${meta.w}x${meta.h}` : url;
+  let img = PLATEAU_IMAGES.get(src);
   if (!img) {
     img = new Image();
     img.onload = onReady;
-    img.src = url;
-    PLATEAU_IMAGES.set(url, img);
+    img.src = src;
+    PLATEAU_IMAGES.set(src, img);
   }
   return img.complete && img.naturalWidth ? { img, ...meta, turned: view === 180 && name === base } : null;
 }

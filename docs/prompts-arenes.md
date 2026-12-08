@@ -1444,8 +1444,12 @@ Image format: very wide landscape, 3:1 aspect ratio. Below the hanging silhouett
 no letters, no frame.
 ```
 
-L'image se détoure comme les autres (fond jaune) ; le jeu la pose en haut de l'écran, sur toute la largeur, et la fait
-apparaître en fondu quand on descend au -1.
+Détourage (bord doux, sans liseré jaune), puis le jeu la pose en haut de l'écran, sur toute la largeur, et la fait
+descendre en fondu quand on passe au -1 :
+
+```bash
+python3 scripts/detoure.py <image> src/assets/tiles/nalga/plafond.png
+```
 
 #### Annonce du niveau : deux illustrations
 

@@ -19,7 +19,7 @@ import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SpritPanel from './SpritPanel';
-import { actionIconUrl, hasFx, hasPlateauBas, hasSkillAnim, iconUrl, skillIconUrl, slug } from './sprites';
+import { actionIconUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, iconUrl, skillIconUrl, slug } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
@@ -1117,6 +1117,10 @@ export default function Arena({ teamA, teamB, onExit }) {
           banners={banners}
         />
       </div>
+      {/* Arène à deux niveaux : au niveau -1, le dessous du marais pend en haut de l'écran. */}
+      {ceilingUrl(game.map.id) && (
+        <img className={`arena-ceiling ${boardLevel ? 'on' : ''}`} src={ceilingUrl(game.map.id)} alt="" aria-hidden="true" draggable={false} />
+      )}
 
       {/* Bord de l'écran du joueur dont c'est le tour : barre lumineuse animée à sa couleur. */}
       {['A', 'B'].map((t) => (

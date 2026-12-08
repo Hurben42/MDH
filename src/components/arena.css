@@ -6,6 +6,16 @@
 }
 .arena-board { position: absolute; inset: 0; }
 .iso-board { position: absolute; inset: 0; touch-action: none; }
+/* Plafond des profondeurs (Nalga, niveau -1) : descend du haut de l'écran en fondu, puis ondule doucement. */
+.arena-ceiling {
+  position: absolute; top: 0; left: 0; width: 100%; height: auto; max-height: 62vh; object-fit: cover; object-position: top;
+  pointer-events: none; opacity: 0; transform: translateY(-35%);
+  transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.2, .8, .3, 1);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .55));
+}
+.arena-ceiling.on { opacity: 1; transform: none; animation: ceiling-sway 9s ease-in-out 1.8s infinite; }
+@keyframes ceiling-sway { 50% { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .arena-ceiling, .arena-ceiling.on { transition: opacity .3s; animation: none; transform: none; } }
 .iso-board canvas { display: block; cursor: pointer; }
 
 /* --- Portraits ------------------------------------------------------------ */
