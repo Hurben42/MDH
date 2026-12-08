@@ -1271,43 +1271,109 @@ warm lantern light and brass reflections, soft shadows, readable at small size, 
 python3 scripts/plateau-sheet.py <image> gnome
 ```
 
-### Prompt : Marécage des profondeurs (Nalga)
+### Prompt : Marécage des profondeurs (Nalga) — deux niveaux
 
-Gabarit : `docs/gabarits/plateau-nalga.png` · légende : bleu = algues, vert = coraux, blanc = souches, orange = flaque d'eau animée, rouge = vase qui bouillonne, animée.
+L'arène Nalga est une **odyssée sous-marine** : le combat alterne à chaque tour entre la **surface** et le **niveau -1**,
+sous l'eau. Le terrain est exactement le même aux deux niveaux (mêmes cases, mêmes obstacles, mêmes flaques) : seul le
+rendu change. Il faut donc **deux plateaux peints sur le même gabarit**, qu'on reconnaît au premier coup d'œil :
+
+| | Surface | Niveau -1 |
+|---|---|---|
+| lumière | plein jour, chaude, soleil doré venu d'en haut à gauche | pénombre bleu nuit, rais de lumière qui tombent de la surface |
+| sol | vase mouillée, ardoise, mousse, nénuphars, reflets du ciel | sable pâle et roche de fond, coquillages, reflets ondulants (caustiques) |
+| couleurs | vert marais, ocre, brun, touches de rose (fleurs de nénuphar) | bleu profond, turquoise, violet, accents vert fluo bioluminescents |
+| socle (le « cône ») | une colonne d'eau translucide où l'on devine le niveau -1 | roche de fond massive, coraux et algues géantes, bulles qui montent |
+
+Gabarits : `docs/gabarits/plateau-nalga.png` (et `plateau-nalga-180.png` pour la vue opposée), plateau 18 × 18 ·
+légende : bleu = algues, vert = souches, blanc = coraux, orange = flaque d'eau animée.
+
+Pour que les deux images se superposent case pour case, peindre d'abord la surface, puis joindre **le gabarit et la
+surface peinte** au générateur pour le niveau -1 (« same board, same layout, now underwater »).
+
+#### Surface
 
 ```text
 Use the attached template image as an exact layout guide: repaint it as a finished game board, keeping its geometry
 exactly — same image size, same position and outline of the board, same isometric angle (the template grid only shows
-where things go: do not paint it), same thickness edge and the same overall shape of the rock mass below. Keep the pure
-yellow (#FFE600) background everywhere outside the board and the rock, flat and untouched, with no shadow, glow, smoke
+where things go: do not paint it), same thickness edge and the same overall shape of the mass below. Keep the pure
+yellow (#FFE600) background everywhere outside the board and the mass, flat and untouched, with no shadow, glow, smoke
 or sparks on it.
 
-Subject: a floating island arena, in a sunken deep-sea swamp, seen from above at the template's isometric angle.
-The flat top surface is one continuous natural ground: NO tiles, NO flagstones, NO bricks, NO square pattern and NO grid
-lines at all (the game draws its own grid on top). It is a shallow swamp bed: dark wet mud and slate, patches of green algae and moss, small shells and pebbles. The whole top must stay flat and clearly walkable, evenly
-lit, with no tall objects, nothing standing up, no characters on it.
+Subject: the SURFACE level of a sunken swamp arena, in broad daylight, seen from above at the template's isometric
+angle. The flat top surface is one continuous natural ground: NO tiles, NO flagstones, NO bricks, NO square pattern and
+NO grid lines at all (the game draws its own grid on top). It is a shallow sunlit marsh: dark wet mud and slate, tufts
+of moss and short grass, scattered lily pads with a few pink water-lily flowers, thin films of water reflecting a blue
+sky, small pebbles. The whole top must stay flat and clearly walkable, evenly lit, with no tall objects, nothing
+standing up, no characters on it.
 
 Colored cells of the template are instructions, not colors to keep:
-- blue cells: plain mud with the base of some seaweed at ground level (tall seaweed will be added on top later);
-- green cells: plain ground with a small flat ring of coral rubble (a coral will be added later);
-- white cells: a dark ring of rotten wood at ground level (a drowned stump will be added later);
+- blue cells: plain mud with the base of a clump of reeds and seaweed at ground level (tall plants will be added later);
+- green cells: a dark ring of rotten wood and roots at ground level (a drowned stump will be added later);
+- white cells: plain ground with a small flat ring of pale coral rubble and shells (a coral will be added later);
 - orange cells: a small round puddle of clear shallow teal water, centered in the cell, filling about half of it;
-- red cells: a small round patch of dark green mud with bubbles, centered in the cell;
 - grey checker cells: plain ground (the checker only shows where the cells are; do not paint it).
 No color of the template must remain visible.
 
-The board edge is a thick slab of dark wet slate covered in algae. Below it, the rock mass is a jagged inverted
-mountain of dark wet slate covered in thick green algae and slime, long strands of seaweed hanging down, purple tube
-corals and branching corals on the ledges, glowing green mushrooms, barnacles and shells, murky water dripping from
-the point, a few small floating rock shards around it.
+The board edge is a thick slab of wet mud and slate, with water lapping along it. The mass below the board is NOT rock:
+it is a deep column of clear blue-green WATER, seen in cross-section like a cut-away aquarium, the same shape as the
+template mass. The water gets darker and bluer with depth. Inside it, blurred and dim as if seen through deep water,
+we glimpse the drowned level below: a pale sandy seabed with kelp forests, violet and pink corals, sunken stumps and
+glowing lime green specks; shafts of sunlight slanting down from the surface, small bubbles and a few small fish.
+The bottom tip of the mass fades into dark navy blue.
 
-Style: high quality stylized 3D game art like a polished tactics game, low-poly sculpted look with crisp edges,
-dim teal underwater light with glowing lime green accents, deep shadows, readable at small size, no text, no letters, no grid overlay, no frame, no characters.
+Style: high quality stylized 3D game art like a polished tactics game, hand-painted textures, crisp readable shapes,
+warm golden daylight from the upper left, readable at small size, no text, no letters, no grid overlay, no frame, no
+characters.
 ```
 
 ```bash
 python3 scripts/plateau-sheet.py <image> nalga
 ```
+
+#### Niveau -1 (sous l'eau)
+
+Joindre le gabarit **et** la surface peinte.
+
+```text
+The first attached image is a layout template, the second is the same game board already painted at the surface.
+Paint the SAME board one level deeper, UNDERWATER, keeping the template's geometry exactly — same image size, same
+position and outline of the board, same isometric angle, same thickness edge and the same overall shape of the mass
+below (the template grid only shows where things go: do not paint it). Keep the pure yellow (#FFE600) background
+everywhere outside the board and the mass, flat and untouched, with no shadow, glow, bubbles or particles on it.
+
+Subject: the UNDERWATER level -1 of a sunken swamp arena, on the sea floor, seen from above at the template's isometric
+angle. The flat top surface is one continuous natural sea floor: NO tiles, NO flagstones, NO bricks, NO square pattern
+and NO grid lines at all (the game draws its own grid on top). Pale blue-grey sand and smooth dark seabed rock, shells,
+starfish, small sea urchins, patches of short sea grass, rippling light caustics dancing on the sand, everything bathed
+in deep blue-teal water light. The whole top must stay flat and clearly walkable, evenly lit, with no tall objects,
+nothing standing up, no characters on it. It must look unmistakably underwater, much darker and bluer than the surface
+board, while staying readable.
+
+Colored cells of the template are instructions, not colors to keep (they are at the same places as on the surface board):
+- blue cells: sand with the holdfast base of a giant kelp at ground level (the tall kelp will be added later);
+- green cells: a dark ring of drowned rotten wood covered in barnacles at ground level (a stump will be added later);
+- white cells: a small flat ring of glowing violet coral rubble (a coral will be added later);
+- orange cells: a small round spring of clear glowing turquoise water with tiny bubbles rising, centered in the cell,
+  filling about half of it;
+- grey checker cells: plain sea floor (do not paint the checker).
+No color of the template must remain visible.
+
+The board edge is a thick slab of dark seabed rock crusted with barnacles. Below it, the mass is a jagged inverted
+mountain of dark blue-black rock, covered in violet tube corals, branching pink corals, sea anemones, long ribbons of
+kelp swaying down, glowing lime green and cyan bioluminescent spots, small strings of bubbles rising along it. No sky,
+no sunlight from the side: only faint light rays falling from far above.
+
+Style: high quality stylized 3D game art like a polished tactics game, hand-painted textures, crisp readable shapes,
+cold deep-blue underwater light with soft light rays from above, glowing cyan and lime accents, readable at small size,
+no text, no letters, no grid overlay, no frame, no characters.
+```
+
+```bash
+python3 scripts/plateau-sheet.py --bas <image> nalga
+```
+
+Le même couple de prompts sert pour la vue opposée, sur `plateau-nalga-180.png` (`--180`, et `--bas --180`).
+
 
 ### Prompt : Aire des augures (Scribs)
 

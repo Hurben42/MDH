@@ -215,6 +215,8 @@ function toned(img, tone) {
   return c;
 }
 /** Plateau sans case à orbes (cartes de test, aperçus). */
+/** Durée du fondu entre la surface et le niveau -1 (arène à deux niveaux). */
+const LEVEL_FADE_MS = 1400;
 const NO_ORBS = { cells: [], orbs: [], tdj: 0, pickable: [] };
 /** Durée du jaillissement d'une orbe qui apparaît sur sa case (ms). */
 const ORB_POP_MS = 750;
@@ -516,6 +518,7 @@ const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
+  level = 0,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -523,6 +526,7 @@ export default function IsoBoard({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
   const activeSince = useRef({ id: null, at: 0 }); // début de l'activation en cours (petit sursaut du héros)
+  const levelFade = useRef({ level, from: level, at: -Infinity }); // niveau affiché (0 surface, 1 niveau -1) et fondu en cours
   const orbSeen = useRef({ tdj: null, at: new Map() }); // quand chaque orbe posée sur le plateau est apparue
   const [, setSpritesLoaded] = useState(0);
   const onSpriteReady = () => setSpritesLoaded((n) => n + 1);
@@ -679,7 +683,14 @@ export default function IsoBoard({
     // Le V de l'image est souvent moins pentu que celui du plateau : chaque moitié est cisaillée verticalement
     // (les colonnes glissent, les verticales restent droites) pour que ses pointes tombent sur les coins.
     // Plateau peint : une seule image, posée par transformation affine (ses trois coins du haut sur ceux du plateau).
-    const plateau = plan && plateauSprite(map.id, onSpriteReady, view);
+    // Arène à deux niveaux (Nalga) : la surface ou le niveau -1 selon le tour ; au changement, le nouveau niveau
+    // apparaît en fondu par-dessus l'ancien.
+    const lv = levelFade.current;
+    if (lv.level !== level) { lv.from = lv.level; lv.level = level; lv.at = now; }
+    const fadeT = Math.min(1, (now - lv.at) / LEVEL_FADE_MS);
+    if (fadeT < 1) busy = true;
+    const plateau = plan && plateauSprite(map.id, onSpriteReady, view, level);
+    const plateauFrom = plan && fadeT < 1 && lv.from !== level ? plateauSprite(map.id, onSpriteReady, view, lv.from) : null;
     let frontRim = null;
     const socle = !plan && socleSprite(map.id, onSpriteReady);
     if (plateau) {
@@ -705,21 +716,31 @@ export default function IsoBoard({
         ctx.drawImage(plateau.img, 0, 0, plateau.w, plateau.h);
         ctx.restore();
       };
-      ctx.save();
-      ctx.transform(m11, m12, m21, m22, T.px - m11 * plateau.top[0] - m21 * plateau.top[1], T.py - m12 * plateau.top[0] - m22 * plateau.top[1]);
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(plateau.img, 0, 0, plateau.w, plateau.h);
-      // Vue opposée sans plateau peint pour elle : le dessus de l'image de face, tourné d'un demi-tour sur son centre
-      // (le sol vu depuis l'autre coin) ; l'épaisseur et le socle restent ceux de l'image.
-      if (plateau.turned) {
-        const [tx, ty] = plateau.top, [lx, ly] = plateau.left, [rx, ry] = plateau.right;
-        const bx2 = lx + rx - tx, by2 = ly + ry - ty;
-        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(rx, ry); ctx.lineTo(bx2, by2); ctx.lineTo(lx, ly); ctx.closePath();
-        ctx.clip();
-        ctx.transform(-1, 0, 0, -1, tx + bx2, ty + by2);
-        ctx.drawImage(plateau.img, 0, 0, plateau.w, plateau.h);
-      }
-      ctx.restore();
+      const drawPlateau = (pl, alpha) => {
+        const ax = pl.right[0] - pl.top[0], ay = pl.right[1] - pl.top[1];
+        const bx = pl.left[0] - pl.top[0], by = pl.left[1] - pl.top[1];
+        const det = ax * by - ay * bx;
+        const n11 = (ex * by - fx * ay) / det, n21 = (fx * ax - ex * bx) / det;
+        const n12 = (ey * by - fy * ay) / det, n22 = (fy * ax - ey * bx) / det;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.transform(n11, n12, n21, n22, T.px - n11 * pl.top[0] - n21 * pl.top[1], T.py - n12 * pl.top[0] - n22 * pl.top[1]);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(pl.img, 0, 0, pl.w, pl.h);
+        // Vue opposée sans plateau peint pour elle : le dessus de l'image de face, tourné d'un demi-tour sur son centre
+        // (le sol vu depuis l'autre coin) ; l'épaisseur et le socle restent ceux de l'image.
+        if (pl.turned) {
+          const [tx, ty] = pl.top, [lx, ly] = pl.left, [rx, ry] = pl.right;
+          const bx2 = lx + rx - tx, by2 = ly + ry - ty;
+          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(rx, ry); ctx.lineTo(bx2, by2); ctx.lineTo(lx, ly); ctx.closePath();
+          ctx.clip();
+          ctx.transform(-1, 0, 0, -1, tx + bx2, ty + by2);
+          ctx.drawImage(pl.img, 0, 0, pl.w, pl.h);
+        }
+        ctx.restore();
+      };
+      if (plateauFrom) drawPlateau(plateauFrom, 1);
+      drawPlateau(plateau, plateauFrom ? fadeT * fadeT * (3 - 2 * fadeT) : 1);
     } else if (socle) {
       const lip = th * 0.1; // le haut du socle passe sous l'épaisseur des dalles
       const L = project(0, H - 1), B = project(W - 1, H - 1), R = project(W - 1, 0);

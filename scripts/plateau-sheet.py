@@ -2,11 +2,13 @@
 """
 Détoure un plateau peint d'un seul tenant (docs/prompts-arenes.md, « Plateau peint d'un seul tenant »).
 
-    python3 scripts/plateau-sheet.py [--gabarit] [--180] <image> <arène>
+    python3 scripts/plateau-sheet.py [--gabarit] [--180] [--bas] <image> <arène>
     ex. python3 scripts/plateau-sheet.py plateau-lave.png drakko
 
 --180 : plateau de la VUE OPPOSÉE (peint sur docs/gabarits/plateau-<arène>-180.png) : écrit plateau-180.png et
 plateau-180.json au lieu de plateau.png et plateau.json.
+--bas : plateau du NIVEAU -1 d'une arène à deux niveaux (Nalga) : écrit plateau-bas.png et plateau-bas.json
+(plateau-bas-180 avec --180).
 
 L'image a été peinte sur le gabarit docs/gabarits/plateau-<arène>.png (scripts/plateau-gabarit.mjs), fond magenta
 (ou jaune).
@@ -41,7 +43,7 @@ def load_slicer():
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone') and not a.startswith(('--bordure=', '--coins='))]
+    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone', '--bas') and not a.startswith(('--bordure=', '--coins='))]
     # --coins=xh,yh,xg,yg,xd,yd : les trois coins du quadrillage (haut, gauche, droite), mesurés à la main sur l'image
     # d'origine, en pixels. Pour un plateau dont le dessus déborde de la grille et dont le contour ne suit pas le
     # gabarit : on cale la grille sur le carré de jeu peint. Aucune mesure automatique n'est faite.
@@ -54,7 +56,8 @@ def main():
     # --bordure=0.5 : le plateau a été peint sur un gabarit à bordure (plateau-gabarit.mjs --bordure=0.5). Les coins
     # mesurés sont ceux du dessus, bordure comprise ; ceux du quadrillage en sont déduits et écrits dans le json.
     rim = next((float(a.split('=')[1]) for a in sys.argv[1:] if a.startswith('--bordure=')), 0.0)
-    name = 'plateau-180' if '--180' in sys.argv else 'plateau'
+    # --bas : plateau du NIVEAU -1 (arène à deux niveaux, Nalga) : écrit plateau-bas(-180).png et .json.
+    name = ('plateau-bas' if '--bas' in sys.argv else 'plateau') + ('-180' if '--180' in sys.argv else '')
     if len(args) != 2:
         sys.exit(__doc__)
     sheet, arena = args

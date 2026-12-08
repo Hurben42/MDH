@@ -18,7 +18,7 @@ import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import SpritPanel from './SpritPanel';
-import { actionIconUrl, hasFx, hasSkillAnim, iconUrl, skillIconUrl, slug } from './sprites';
+import { actionIconUrl, hasFx, hasPlateauBas, hasSkillAnim, iconUrl, skillIconUrl, slug } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
@@ -1095,6 +1095,8 @@ export default function Arena({ teamA, teamB, onExit }) {
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}
           view={boardTurn}
+          // Arène à deux niveaux (Nalga) : surface aux tours impairs, niveau -1 aux tours pairs.
+          level={hasPlateauBas(game.map.id) && game.tdj > 0 && game.tdj % 2 === 0 ? 1 : 0}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
           banners={banners}

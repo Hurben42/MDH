@@ -65,13 +65,19 @@ export const hasPlateau180 = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}
 /** Image du plateau peint de l'arène (illustration de l'écran d'initiative), ou undefined. */
 export const plateauUrl = (arena) => TILE_URLS[`${arena}/plateau`];
 
+/** L'arène a-t-elle un niveau -1 peint (plateau-bas.png et plateau-bas.json : arène à deux niveaux, Nalga) ? */
+export const hasPlateauBas = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau-bas.json`] && !!TILE_URLS[`${arena}/plateau-bas`];
+
 /**
  * Plateau peint : { img, w, h, top, left, right, turned } (coins du dessus du plateau en pixels de l'image), ou null.
  * Vue opposée (`view` 180) : plateau-180.png s'il existe ; sinon le plateau de face, avec `turned` (le dessin tourne
  * alors le dessus d'un demi-tour).
+ * `depth` 1 : le niveau -1 (plateau-bas.png, et plateau-bas-180.png pour la vue opposée s'il existe).
  */
-export function plateauSprite(arena, onReady, view = 0) {
-  const name = view === 180 && hasPlateau180(arena) ? 'plateau-180' : 'plateau';
+export function plateauSprite(arena, onReady, view = 0, depth = 0) {
+  const base = depth === 1 && hasPlateauBas(arena) ? 'plateau-bas' : 'plateau';
+  const has180 = !!PLATEAU_META[`../assets/tiles/${arena}/${base}-180.json`] && !!TILE_URLS[`${arena}/${base}-180`];
+  const name = view === 180 && has180 ? `${base}-180` : base;
   const url = TILE_URLS[`${arena}/${name}`], meta = PLATEAU_META[`../assets/tiles/${arena}/${name}.json`];
   if (!url || !meta) return null;
   let img = PLATEAU_IMAGES.get(url);
@@ -81,7 +87,7 @@ export function plateauSprite(arena, onReady, view = 0) {
     img.src = url;
     PLATEAU_IMAGES.set(url, img);
   }
-  return img.complete && img.naturalWidth ? { img, ...meta, turned: view === 180 && name === 'plateau' } : null;
+  return img.complete && img.naturalWidth ? { img, ...meta, turned: view === 180 && name === base } : null;
 }
 
 /** Bande d'une tuile animée : { img, frames, w, h, ax, ay, rx }, ou null (→ animation dessinée à la main). */
