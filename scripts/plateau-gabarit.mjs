@@ -2,7 +2,7 @@
 /**
  * Gabarit d'un plateau peint (docs/prompts-arenes.md, « Plateau peint d'un seul tenant »).
  *
- *     node scripts/plateau-gabarit.mjs [--180] <arène>
+ *     node scripts/plateau-gabarit.mjs [--180] [--sans-socle] <arène>
  *     ex. node scripts/plateau-gabarit.mjs drakko
  *
  * --180 : gabarit de la VUE OPPOSÉE (plateau vu depuis le coin d'en face) : les cases marquées sont tournées d'un
@@ -38,6 +38,9 @@ const RIM = Number((process.argv.find((a) => a.startsWith('--bordure=')) ?? '=0'
 // --hexagone : le dessus est un grand hexagone (plat en haut et en bas, pointes à gauche et à droite) qui contient le
 // quadrillage ; les zones hors grille sont en brun-rouge (décor non jouable). Découper avec plateau-sheet.py --hexagone.
 const HEX = process.argv.includes('--hexagone');
+// --sans-socle : le dessus et son épaisseur seulement, sans le cône de roche dessous (niveau -1 de Nalga, où le décor
+// des profondeurs est une image à part en haut de l'écran). Écrit plateau-<arène>-sans-socle.png.
+const NO_BASE = process.argv.includes('--sans-socle');
 // Arène à trous (cases `void` de la carte : les nuages de l'aire des augures) : le dessus du plateau suit les cases
 // jouables, les trous sont laissés en magenta, comme le fond. Les ponts (`bridges`) sont en cyan, sans roche dessous ;
 // chaque piton (groupe de cases reliées, hors ponts) a son propre éperon de roche.
@@ -191,7 +194,7 @@ for (let Y = 0; Y < SIZE; Y++) {
     } else {
       // Épaisseur du plateau sous les bords avant, puis la silhouette du socle jusqu'à sa pointe.
       if (onTop(X, Y - EDGE)) c = X < B[0] ? [96, 88, 80] : [80, 72, 66];
-      else if (Y > L[1] && Y <= TIP[1]) {
+      else if (!NO_BASE && Y > L[1] && Y <= TIP[1]) {
         // Triangle (L, R, TIP), un peu bombé, sous le plateau.
         const t = (Y - L[1]) / (TIP[1] - L[1]);
         const half = HALF * (1 - t) ** 0.8;
@@ -215,7 +218,7 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}.png`);
+const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}.png`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, png(SIZE, SIZE, px));
 if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);

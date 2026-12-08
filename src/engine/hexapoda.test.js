@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { addCondition, addMod } from './core.js';
-import { createGame, applyAction, getHero, effStat, hasCondition, heroOptions, skillTargets, RuleError } from './game.js';
+import { createGame, applyAction, getHero, effStat, hasCondition, heroOptions, skillTargets, skillBlocker, RuleError } from './game.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -69,6 +69,21 @@ test('Rempart : la prochaine attaque contre l\'allié protégé frappe Akito', (
   assert.equal(getHero(s, 'A:X').pv, 20);
   assert.ok(getHero(s, 'A:Akito').arm < 10);
   assert.equal(getHero(s, 'A:X').rempartBy, undefined);
+});
+
+test('après une course : Rempart reste possible, pas les compétences qui blessent, attaquent ou préparent une attaque', () => {
+  let s = battle([byName('Akito'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')],
+    { 'A:Akito': [5, 6], 'A:X': [5, 5], 'B:E': [6, 6] });
+  s = act(s, 'A:Akito');
+  s = applyAction(s, { type: 'START_RUN' }, dice(3));
+  const akito = getHero(s, 'A:Akito');
+  assert.equal(akito.ran, true);
+  assert.equal(skillBlocker(s, akito, skill('Akito', 'Rempart')), null);
+  assert.match(skillBlocker(s, akito, skill('Akito', 'Yorikiri')), /course/);
+  assert.match(skillBlocker(s, akito, skill('Akito', 'Étau')), /course/);
+  assert.ok(heroOptions(s).peLeft > 0);
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Akito', 'Rempart'), targetId: 'A:X' });
+  assert.equal(getHero(s, 'A:X').rempartBy, 'A:Akito');
 });
 
 test('Rempart déclenché : Akito gagne 1 XP et reprend 1 armure, sans dépasser son maximum', () => {

@@ -1374,6 +1374,128 @@ python3 scripts/plateau-sheet.py --bas <image> nalga
 
 Le même couple de prompts sert pour la vue opposée, sur `plateau-nalga-180.png` (`--180`, et `--bas --180`).
 
+#### Niveau -1 sans cône, et plafond du marais
+
+Au niveau -1, le cône sous le plateau disparaît : on est **sous** le marais, pas au-dessus du vide. Le plateau du -1
+est repeint sans socle, et l'ambiance vient d'une **image fixée en haut de l'écran** : le dessous du marais vu
+d'en bas, comme un plafond de vase, de racines et d'algues qui pend sur toute la largeur de la page.
+
+Gabarit : `docs/gabarits/plateau-nalga-sans-socle.png` (dessus et épaisseur seulement) :
+
+```bash
+node scripts/plateau-gabarit.mjs --sans-socle nalga
+```
+
+Plateau du -1 sans cône : joindre ce gabarit **et** le plateau du -1 déjà peint (pour garder le même sol).
+
+```text
+The first attached image is a layout template, the second is the same underwater game board already painted.
+Repaint ONLY the board itself: its flat top and its thin thickness edge, keeping the template's geometry exactly —
+same image size, same position and outline of the board, same isometric angle, same thickness edge (the template grid
+only shows where things go: do not paint it). There is NOTHING below the board: no rock mass, no cone, no roots, no
+seaweed or bubbles hanging under it, no shadow. Keep the pure yellow (#FFE600) background everywhere outside the board,
+flat and untouched.
+
+Keep the top surface exactly as on the painted reference: the UNDERWATER sea floor of a sunken swamp, pale blue-grey
+sand and smooth dark seabed rock, shells, starfish, small sea urchins, short sea grass, rippling light caustics, deep
+blue-teal water light. NO tiles, NO square pattern and NO grid lines (the game draws its own grid). Flat, walkable,
+nothing standing up, no characters.
+
+Colored cells of the template are instructions, not colors to keep:
+- blue cells: sand with the holdfast base of a giant kelp at ground level;
+- green cells: a dark ring of drowned rotten wood covered in barnacles at ground level;
+- white cells: a small flat ring of glowing violet coral rubble;
+- orange cells: a small round spring of clear glowing turquoise water with tiny bubbles, centered in the cell;
+- grey checker cells: plain sea floor.
+No color of the template must remain visible.
+
+The thickness edge is a thin slab of dark seabed rock crusted with barnacles, with a clean straight bottom edge.
+
+Style: high quality stylized 3D game art like a polished tactics game, hand-painted textures, cold deep-blue underwater
+light, glowing cyan and lime accents, no text, no letters, no grid overlay, no frame, no characters.
+```
+
+```bash
+python3 scripts/plateau-sheet.py --bas <image> nalga
+```
+
+Plafond du marais (image en haut de l'écran au niveau -1) :
+
+```text
+Game background overlay for a fantasy tactics game, hand-painted stylized illustration in the same style as the
+attached underwater board: soft painterly brushwork, chunky readable shapes, deep blue-teal underwater light.
+
+Subject: the UNDERSIDE of a deep swamp, seen from below, from the bottom of the water: a ceiling of dark wet mud,
+peat and tangled roots that fills the TOP of the image across its whole width, as if the viewer were deep under the
+marsh looking up. Hanging from it: drowned tree roots, long ribbons of dark green seaweed and kelp, drips of mud
+forming soft stalactites, barnacles, a few shells and bones stuck in the mud, small glowing lime green and cyan
+mushrooms and bioluminescent specks, tiny strings of bubbles. A faint, cold greenish light filters through a few
+thin gaps in the mud, in soft rays.
+
+Shape: the top edge of the image is fully covered by the mud ceiling. Its BOTTOM edge is a very irregular, jagged
+hanging silhouette, like an inverted mountain range: shallow in most places (about 10 to 20 % of the image height),
+with a few long hanging masses of roots and seaweed that reach much lower — one long mass hanging down at the far
+left, one at the far right (both reaching about 45 % of the image height), and smaller drips around one fifth and
+two thirds of the width. The centre of the image stays fairly shallow so the game board below stays visible.
+The lower parts of the hanging shapes fade slightly into the murky blue water, darker at the top, lighter at the tips.
+
+Image format: very wide landscape, 3:1 aspect ratio. Below the hanging silhouette, a plain flat solid bright yellow
+(#FFFF00) background everywhere, no water haze, no particles, no shadow on it. No ground, no characters, no text,
+no letters, no frame.
+```
+
+L'image se détoure comme les autres (fond jaune) ; le jeu la pose en haut de l'écran, sur toute la largeur, et la fait
+apparaître en fondu quand on descend au -1.
+
+#### Annonce du niveau : deux illustrations
+
+À chaque changement de niveau, après la fenêtre « Tour de jeu », une annonce s'affiche (« Les Profondeurs » ou
+« Retour à la surface ») avec un halo de rayons qui tourne. Tant que les illustrations manquent, elle montre le plateau
+peint du niveau. Les déposer, sans détourage, en `src/assets/tiles/nalga/niveau-surface.png` et
+`src/assets/tiles/nalga/niveau-profondeurs.png` (PNG ou WebP) : le jeu les prend aussitôt, bords fondus dans le halo.
+
+Surface :
+
+```text
+Epic establishing shot for a fantasy tactics game, hand-painted stylized illustration with soft painterly brushwork,
+chunky readable shapes and dramatic lighting, in the same style as the attached game board.
+
+Subject: the SURFACE of a vast ancient swamp at golden hour, seen from a low cinematic angle just above the water.
+Still dark water reflecting a glowing sky, giant lily pads with pink water-lily flowers, reeds and tall grasses,
+drowned gnarled trees with hanging moss, mossy stumps, wet slate rocks, fireflies and golden dust floating in the
+air, warm sun rays breaking through mist. In the middle distance, a flat muddy clearing rises slightly from the water:
+the battlefield. Under the surface of the water in the foreground, a hint of something deep and blue below: faint
+glowing shapes of corals and kelp far down, suggesting another world under the marsh.
+
+Mood: heroic, hopeful, the calm before battle. Palette: warm gold and amber light, swamp greens, teal water, touches of
+pink. Composition: strong central focus, darker edges (natural vignette), the centre of the image bright and readable.
+
+Image format: landscape 16:9. No characters, no creatures, no text, no letters, no logo, no frame, no watermark.
+```
+
+Profondeurs :
+
+```text
+Epic establishing shot for a fantasy tactics game, hand-painted stylized illustration with soft painterly brushwork,
+chunky readable shapes and dramatic lighting, in the same style as the attached underwater game board.
+
+Subject: the DEPTHS under an ancient swamp: a vast underwater cavern at the bottom of the marsh, seen from a low
+cinematic angle. Above, the ceiling is the underside of the swamp: dark mud and peat, huge drowned tree roots hanging
+down, long ribbons of kelp and seaweed. A few thin shafts of cold greenish light fall from the far surface through
+gaps in the roots. Below, a pale sandy sea floor with dark rocks, violet and pink corals, sea anemones, giant kelp,
+shells and starfish, bubbles rising everywhere, glowing cyan and lime bioluminescent mushrooms and specks. In the
+middle distance, a flat sandy clearing lit by the falling light: the battlefield. Ancient carved stones half buried in
+the sand hint at the sunken kingdom of the Nalga, a fish-folk.
+
+Mood: mysterious, oppressive and majestic, the silence of the abyss. Palette: deep navy and teal, glowing cyan and
+lime accents, violet corals, almost black at the edges. Composition: strong central focus, darker edges (natural
+vignette), the centre of the image bright and readable.
+
+Image format: landscape 16:9. No characters, no creatures, no text, no letters, no logo, no frame, no watermark.
+```
+
+
+
 
 ### Prompt : Aire des augures (Scribs)
 

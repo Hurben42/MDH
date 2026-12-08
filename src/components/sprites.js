@@ -65,6 +65,15 @@ export const hasPlateau180 = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}
 /** Image du plateau peint de l'arène (illustration de l'écran d'initiative), ou undefined. */
 export const plateauUrl = (arena) => TILE_URLS[`${arena}/plateau`];
 
+/**
+ * Visuel de l'annonce d'un niveau (arène à deux niveaux) : niveau-surface.png ou niveau-profondeurs.png s'ils existent,
+ * sinon le plateau peint du niveau : { url, illus }.
+ */
+export function levelArt(arena, level) {
+  const illus = TILE_URLS[`${arena}/${level ? 'niveau-profondeurs' : 'niveau-surface'}`];
+  return illus ? { url: illus, illus: true } : { url: TILE_URLS[`${arena}/${level ? 'plateau-bas' : 'plateau'}`], illus: false };
+}
+
 /** L'arène a-t-elle un niveau -1 peint (plateau-bas.png et plateau-bas.json : arène à deux niveaux, Nalga) ? */
 export const hasPlateauBas = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau-bas.json`] && !!TILE_URLS[`${arena}/plateau-bas`];
 

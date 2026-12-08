@@ -45,6 +45,34 @@ export function skillExhaustedBy(h, index) {
 /** Compétence offensive : elle frappe (`strike`) ou inflige des dégâts (`dmg`). */
 const isAttackSkill = (def) => [...(def.effects ?? []), ...(def.self ?? [])].some((e) => e.strike || e.dmg != null);
 
+// Ce qui frappe, blesse, gêne un adversaire ou prépare une attaque : interdit après une course.
+const HOSTILE_EFFECTS = ['dmg', 'strike', 'next', 'breakArmor', 'push', 'pull', 'pullBy', 'engage', 'surgical', 'ko'];
+// Bonus qui ne servent qu'à attaquer ou à bouger : sans objet sur soi après une course (on ne peut plus ni l'un ni l'autre).
+const ATTACK_OR_MOVE_STATS = ['ATT', 'TIR', 'SORT', 'DMG_ONCE', 'DMG_EACH', 'CRIT', 'REROLL', 'CAC', 'DIST', 'MOUV'];
+
+/**
+ * Compétence de soutien, permise après une course : elle ne fait pas de dégâts, ne lance pas d'attaque et ne met pas
+ * d'état à un adversaire (Rempart d'Akito, soins, armure, purification, bonus aux alliés, invisibilité, dune, totem…).
+ * Exclues : ce qui vise un ennemi ou touche une zone où il peut se trouver, les bonds, téléportations et fuites (la
+ * course est déjà le déplacement), et les bonus à soi qui ne servent qu'à attaquer ou à bouger. `afterRun` dans
+ * SKILL_DEFS force le choix (true ou false).
+ */
+export function usableAfterRun(def) {
+  if (!def || def.manual || (def.passive && !def.activePassive) || def.stance) return false;
+  if (def.afterRun != null) return def.afterRun;
+  const forms = [def, ...(def.variants ?? [])];
+  if (forms.some((f) => ['enemy', 'other'].includes(f.target) || (f.area && f.area.affects !== 'allies'))) return false;
+  if (forms.some((f) => f.leap || f.teleport || f.escape || f.sprits || f.trap || f.maxPv || f.bury || ['burst', 'swarm'].includes(f.double))) return false;
+  const effects = forms.flatMap((f) => f.effects ?? []), self = forms.flatMap((f) => f.self ?? []);
+  if ([...effects, ...self].some((e) => HOSTILE_EFFECTS.some((k) => e[k] != null) || (e.pe ?? 0) < 0)) return false;
+  // Rien d'utile après une course : sur soi, rien qu'un bonus d'attaque ou de mouvement (vol, désengagement, marche en
+  // plus), éventuellement avec un état que l'on s'impose.
+  const pointless = (e) => (e.mod && ATTACK_OR_MOVE_STATS.includes(e.mod.stat)) || e.cond || e.fly || e.bonusMove || e.disengage;
+  const onlySelf = def.target === 'self' && !effects.length && !def.double;
+  if (onlySelf && self.every(pointless)) return false;
+  return true;
+}
+
 /** Peut-on lancer cette compétence maintenant ? Renvoie un message d'erreur ou null. */
 /** Un totem de ce type (Kaliana) est-il déjà planté par `h` ? */
 export const totemStanding = (s, h, type) => s.map.obstacles.some((o) => o.totem === type && o.owner === h.id);
@@ -62,7 +90,7 @@ export function skillBlocker(s, h, index) {
   if (def.double === 'spawn' && doubleOf(s, h)) return 'Son double est déjà en jeu.';
   if ((def.double === 'guard' || def.double === 'burst' || def.double === 'swap') && !doubleOf(s, h)) return 'Aucun double en jeu.';
   if (def.double === 'guard' && h.mirrorGuard) return 'Son double le protège déjà ce tour.';
-  if (h.ran) return 'Après une course, plus de compétence ce tour.';
+  if (h.ran && !usableAfterRun(def)) return 'Après une course, seules les compétences de soutien (sans dégâts, attaque ni état) sont possibles.';
   if (def.totems) {
     if (h.totemTdj === s.tdj) return 'Un seul totem par tour de jeu.';
     if (def.variants.every((v) => totemStanding(s, h, v.totem))) return 'Ses quatre totems sont déjà en jeu.';

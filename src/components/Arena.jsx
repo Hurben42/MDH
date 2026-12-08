@@ -17,6 +17,7 @@ import { HeroSheet, TeamPanel } from './TeamPanel';
 import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
+import LevelModal from './LevelModal';
 import SpritPanel from './SpritPanel';
 import { actionIconUrl, hasFx, hasPlateauBas, hasSkillAnim, iconUrl, skillIconUrl, slug } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
@@ -37,6 +38,9 @@ import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
 
 const TURN_SECONDS = 60;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
+/** Niveau d'une arène à deux niveaux (Nalga) au tour `tdj` : surface aux tours impairs, profondeurs (1) aux tours pairs. */
+const levelOf = (map, tdj) => (hasPlateauBas(map.id) && tdj > 0 && tdj % 2 === 0 ? 1 : 0);
+
 const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}`;
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
 
@@ -99,7 +103,7 @@ function buildSlots(game, hero, options, mode, veiled = []) {
     rangedSlot(hero, options, mode),
     {
       id: 'run', icon: '🏃', name: 'Course', cost: '1 PE',
-      desc: 'Déplacement de **MOUV + 1D6** cases. Ensuite, **plus d\'attaque ni de tir**, plus aucune action coûtant des PE ni passive ce tour.',
+      desc: 'Déplacement de **MOUV + 1D6** cases. Ensuite, **plus d\'attaque ni de tir** ce tour, ni de compétence qui blesse, attaque ou met un état : seules les **compétences de soutien** restent possibles (Rempart, soins, armure, bonus aux alliés…).',
       enabled: options.run,
       // Pas spectral : Alfred se téléporte seulement (même engagé) : ni course ni désengagement.
       hidden: teleports(hero),
@@ -551,6 +555,9 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [orbShop, setOrbShop] = useState(null); // équipe qui échange ses orbes
   const [xrayHold, setXrayHold] = useState(false); // vue dégagée tant que Maj est maintenue // action survolée dans la barre (aperçu sur la carte)
   const [roundModal, setRoundModal] = useState(null); // n° du tour de jeu qui commence (fenêtre affichée)
+  // Arène à deux niveaux : niveau affiché par le plateau, et annonce du nouveau niveau (après la fenêtre du tour).
+  const [boardLevel, setBoardLevel] = useState(() => levelOf(game.map, game.tdj));
+  const [levelModal, setLevelModal] = useState(null);
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
   const [veiled, setVeiled] = useState([]);
@@ -950,10 +957,18 @@ export default function Arena({ teamA, teamB, onExit }) {
   };
 
   // Fenêtre de début de tour : à sa fermeture, le chrono d'activation repart de zéro.
+  // Arène à deux niveaux : si le tour change de niveau, l'annonce suit, et le plateau bascule quand elle se ferme.
   const closeRoundModal = useCallback(() => {
     setRoundModal(null);
+    const next = levelOf(game.map, game.tdj);
+    if (next !== boardLevel) setLevelModal(next);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
-  }, []);
+  }, [game.map, game.tdj, boardLevel]);
+  const closeLevelModal = useCallback(() => {
+    if (levelModal != null) setBoardLevel(levelModal);
+    setLevelModal(null);
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, [levelModal]);
 
   const closeJournal = useCallback(() => setJournalOpen(false), []);
   const closeAwakened = useCallback(() => setAwakened((q) => q.slice(1)), []);
@@ -1013,7 +1028,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || journalOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || journalOpen || awakened.length) return;
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
       // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
@@ -1095,8 +1110,8 @@ export default function Arena({ teamA, teamB, onExit }) {
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}
           view={boardTurn}
-          // Arène à deux niveaux (Nalga) : surface aux tours impairs, niveau -1 aux tours pairs.
-          level={hasPlateauBas(game.map.id) && game.tdj > 0 && game.tdj % 2 === 0 ? 1 : 0}
+          // Arène à deux niveaux (Nalga) : le niveau bascule à la fermeture de son annonce.
+          level={boardLevel}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
           banners={banners}
@@ -1181,6 +1196,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       )}
       {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} onOpenHero={(id) => { closeRoundModal(); setSheetId(id); }} />}
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
+      {levelModal != null && !roundModal && <LevelModal arena={game.map.id} level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
       {awakened[0] && getHero(game, awakened[0].heroId) && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}
           auto={awakened[0].auto} more={awakened.length - 1} onClose={closeAwakened} />

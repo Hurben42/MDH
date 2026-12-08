@@ -39,6 +39,8 @@
  *  exclusive  groupe d'exclusion : une seule compétence du groupe par activation, les autres sont alors « épuisées »
  *           (les trois assauts de Slam). L'attaque de base reste possible.
  *  manual   effet trop flou pour être automatisé (affiché seulement)
+ *  afterRun true | false : permise ou non après une course, à la place de la règle automatique (usableAfterRun :
+ *           compétences de soutien, sans dégâts, attaque ni état sur un adversaire)
  *
  * Effets : dmg (PV directs), heal, arm, tempArm (armure et maximum relevés jusqu'à la fin du tour de jeu), veil (magie
  *          ennemie ignorée sur 5+ jusqu'à la fin du tour de jeu), breakArmor (armure à 0 jusqu'à la fin du tour de jeu), cond (+ turns ; chance : 1D6 à réussir, ex. 4 = 4+), disengage (quitte le CàC), mod {stat, v, scope}, pe, cleanse,
@@ -303,7 +305,7 @@ export const SKILL_DEFS = {
   'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }] },
   'Nerdaël|Rapidité féline': { target: 'ally', range: 'DIST', effects: [MOUV(2)], self: [MOUV(2)] },
   'Nerdaël|Aura naturelle': { passive: 'auraNaturelle', note: 'Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque.' },
-  'Nerdaël|Reflet lunaire': { target: 'self', self: [M('SORT', 1)], note: '+1 dé pour le soin de ce tour.' },
+  'Nerdaël|Reflet lunaire': { target: 'self', self: [M('SORT', 1)], afterRun: true, note: '+1 dé pour le soin de ce tour (le soin reste permis après une course).' },
   'Nerdaël|Sommeil réparateur': { target: 'ally', range: 'DIST', effects: [{ heal: 1 }, { cond: 'Immobilisation' }] },
 
   'Wyrn|Force du double': { passive: 'forceDuDouble' },

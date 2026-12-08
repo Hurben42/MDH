@@ -27,7 +27,7 @@ import {
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
-import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo } from './skills.js';
+import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun } from './skills.js';
 
 export {
   TEAM_PE, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
@@ -200,7 +200,7 @@ export function heroOptions(s, heroId = s.activeHeroId) {
       stancePending: stancePending(s, h), escape: h.escape,
       walk: false, run: false, disengage: false, melee: false, ranged: false, heal: false,
       attackPe: false, rangedPe: false, rangedCost: rangedCost(h), meleeCost: meleeCost(h), engaged: isEngaged(h),
-      peLeft: h.ran ? 0 : s.pe[h.team], mouvLeft: effStat(h, 'MOUV'),
+      peLeft: peLeft(s, h), mouvLeft: effStat(h, 'MOUV'),
     };
   }
   return {
@@ -217,9 +217,15 @@ export function heroOptions(s, heroId = s.activeHeroId) {
     rangedCost: rangedCost(h),
     heal: !!h.heal && !s.healUsed[h.team] && healTargets(s).length > 0,
     engaged: isEngaged(h),
-    peLeft: h.ran ? 0 : s.pe[h.team],
+    peLeft: peLeft(s, h),
     mouvLeft: onBonusMove(h) ? h.bonusMove : h.moved ? 0 : (h.runRange ?? effStat(h, 'MOUV')),
   };
+}
+
+/** PE encore dépensables par `h` : après une course, seulement s'il lui reste une compétence de soutien permise. */
+function peLeft(s, h) {
+  if (!h.ran) return s.pe[h.team];
+  return h.competences.some((_, i) => usableAfterRun(skillDef(h, i))) ? s.pe[h.team] : 0;
 }
 
 /** Coût en PE du désengagement : gratuit pour Blac (Feuille volante). */
