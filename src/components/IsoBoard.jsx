@@ -1474,6 +1474,8 @@ function drawSprit(ctx, kind, px, cy, tw, now, { scale = 1, glow = 0, img = null
 }
 
 function drawObstacle(ctx, look, px, py, tw, th, diamond, faces) {
+  // Décor peint sur le plateau (fosse de l'Ossuaire) : il bloque en jeu, mais il n'y a rien à dessiner.
+  if (look?.shape === 'none') return;
   const [c0, c1, c2] = look?.colors ?? ['#a3a8b3', '#6d717c', '#4f535c'];
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   ctx.beginPath(); ctx.ellipse(px, py + th * 0.55, tw * 0.34, th * 0.32, 0, 0, Math.PI * 2); ctx.fill();
@@ -1564,6 +1566,27 @@ function drawTileAnim(ctx, anim, u, sprite, cx, cy, tw, seed) {
         const v = (u + d) % 1;
         ctx.globalAlpha = 0.8 * (1 - v);
         ctx.beginPath(); ctx.ellipse(x, y, tw * (0.05 + 0.25 * v), tw * (0.025 + 0.125 * v), 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      break;
+    }
+    case 'souls': {
+      // Fosse à crâne (Ossuaire) : une lueur qui respire au fond, et des feux follets qui montent en ondulant puis
+      // s'éteignent. Dessiné en lumière additive, sans contour : rien ne reste posé sur la fosse.
+      if (u == null) break;
+      ctx.globalCompositeOperation = 'lighter';
+      const breathe = 0.5 + 0.5 * Math.sin(u * Math.PI * 4);
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, tw * 0.3);
+      glow.addColorStop(0, `rgba(127, 247, 230, ${0.22 + 0.16 * breathe})`); glow.addColorStop(1, 'rgba(127, 247, 230, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.ellipse(cx, cy, tw * 0.3, tw * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 5; i++) {
+        const p = (u * 2 + i / 5 + seed) % 1, fade = Math.sin(p * Math.PI);
+        const wx = cx + Math.sin(p * Math.PI * 3 + i * 1.7) * tw * 0.07 + (i - 2) * tw * 0.035, wy = cy - p * tw * 0.85;
+        const r = tw * (0.045 - 0.025 * p);
+        const g = ctx.createRadialGradient(wx, wy, 0, wx, wy, r * 2.2);
+        g.addColorStop(0, `rgba(201, 255, 244, ${0.9 * fade})`); g.addColorStop(0.4, `rgba(127, 247, 230, ${0.55 * fade})`); g.addColorStop(1, 'rgba(31, 111, 102, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(wx, wy, r * 1.6, r * 2.4, 0, 0, Math.PI * 2); ctx.fill();
       }
       break;
     }

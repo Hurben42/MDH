@@ -649,6 +649,33 @@ Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on t
 python3 scripts/slice-sheet.py <image> src/assets/icons/ui ramasser
 ```
 
+## Icône « case » (unité des déplacements et des portées) — fond vert
+
+Pendant du dé (`ui/des`) dans la fiche du héros : les caractéristiques en cases (Mouvement, Allonge, Portée) affichent
+cette icône après leur valeur. Tant que l'image manque, le jeu dessine une dalle isométrique (`CaseIcon`,
+src/components/GameIcon.jsx). Même style que le dé ; aucune trace de vert dans l'icône.
+
+Fichier : `src/assets/icons/ui/case.png`.
+
+```text
+A single game interface symbol for a fantasy tactics video game, centered, with a very wide empty margin all around.
+One single bold symbol, no background shape, no frame, no circle, no badge, no text, no letters, no numbers.
+Style: exactly the same as the attached dice icon, hand-painted game UI icon, chunky simplified shapes with large
+clean facets, 2 or 3 flat tones per material, a light upper-left facet and a darker lower-right facet, a thin dark
+brown outline around the whole symbol to stay readable on dark wood, small white highlight; extremely simple
+silhouette, readable when shrunk to 20 pixels. No green anywhere in the icon.
+
+The symbol: one single square floor tile of a game board seen from a 3/4 isometric view (a flat diamond shape with a
+visible thick edge), made of cream-colored carved stone like the dice, with a thin golden inset border around its
+top face; nothing on the tile.
+
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/icons/ui case
+```
+
 ## Icônes d'états v2 : fond bonus / malus (3 planches, 30 icônes)
 
 Remplace la planche A des états (symboles sans fond). Chaque état a maintenant **son fond**, comme les icônes de
@@ -870,3 +897,47 @@ python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/roles guerrie
 ```
 
 Tant que les fichiers manquent, le jeu affiche l'emoji du passif (⚔ ✦ 🛡 🎯 ☠ ✚).
+
+## Planche Traits innés et rattrapage (12 icônes)
+
+Point du 8 décembre : toutes les compétences ont leur icône sauf **Planté totémique** (Kaliana, rang II, ajoutée avec
+les renforts), et dix **traits innés** (passifs propres à un héros, `INNATE_PASSIVES` dans src/engine/skillDefs.js)
+s'affichent encore avec leur emoji. S'y ajoute la marque du **porteur de bannière** (`ui/banniere`, sinon un fanion
+dessiné). L'icône « ramasser » a sa propre planche (fond vert, plus haut).
+
+Les traits innés gardent le style des passifs : fond ardoise et fin cadre doré ; un **défaut** (malus du héros) a un
+fond ardoise teinté de rouge sombre.
+
+```text
+Game ability icon sheet: exactly 12 square icons arranged in a grid of 4 columns and 3 rows, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Flink – Ailes du démon (flies over heroes and obstacles): a pair of spread bat-like demon wings above a small stone wall, a dotted arc flying over it; charcoal slate background with a thin gold frame.
+2) Blac – Feuille volante (free disengage from melee): a single paper leaf slipping away on the wind out from between two crossed blades; charcoal slate background with a thin gold frame.
+3) Blac – Sans arme (flaw: no melee attack): an empty open hand next to a quill pen, a small broken dagger crossed out by a red slash; dark slate background tinted deep red, with a thin gold frame.
+4) Frym – Rage dévorante (flaw: loses health each melee attack): a burning axe whose flames lick back at a cracked red heart; dark slate background tinted deep red, with a thin gold frame.
+5) Merlo – Main-crochet (attacks may cause bleeding): an iron hook hand with three red blood drops falling from its tip; charcoal slate background with a thin gold frame.
+6) Krimah – Sans gloire (flaw: never gains experience): a laurel wreath crumbling into dust, with a small falling star going dark; dark slate background tinted deep red, with a thin gold frame.
+7) Séí – Sablier fêlé (flaw: a critical hit costs the team an orb): a cracked hourglass leaking sand, one glowing orb shattering beside it; dark slate background tinted deep red, with a thin gold frame.
+8) Vanatü – Frappe du sol (melee hits every enemy in reach): a huge fist punching the ground, a circular shockwave of cracks spreading all around; charcoal slate background with a thin gold frame.
+9) Malfuri – Venin (attacks may poison): a curved fang dripping bright green venom into a small bubbling drop; charcoal slate background with a thin gold frame.
+10) Sono – Cocon de soie (immune to all conditions): a shimmering silk cocoon with a butterfly wing emerging, small poison drops and chain links bouncing off it; charcoal slate background with a thin gold frame.
+11) Kaliana – Planté totémique (plants a totem that empowers nearby allies): a carved wooden totem pole planted in the ground, its four faces glowing with a flame, a water drop, a lightning bolt and a stone, a circle of light on the ground around it; burnt orange background.
+12) Banner bearer mark (the hero carries the banner): a small swallow-tailed war banner on a short pole, cloth waving, a gold finial on top; royal blue background with a thin gold frame.
+```
+
+Découpe (les fichiers vont ensuite dans leur dossier de faction ; la marque de bannière dans `ui`) :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> <dossier-temporaire> flink-ailesDuDemon blac-feuilleVolante blac-sansArme frym-rageDevorante merlo-mainCrochet krimah-sansGloire sei-sablierFele vanatu-frappeDuSol malfuri-venin sono-coconDeSoie kaliana-4 banniere
+```
+
+Destinations : `drakko/flink-…`, `scribs/blac-…`, `nain/frym-…` et `nain/merlo-…`, `kawap/krimah-…`, `kawap/sei-…` et
+`kawap/kaliana-4`, `nalga/vanatu-…`, `elfe/malfuri-…`, `hexapoda/sono-…`, `ui/banniere`.

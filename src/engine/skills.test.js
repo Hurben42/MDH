@@ -1510,3 +1510,21 @@ test('Brise-garde : le guerrier ignore 1 point d\'armure au corps à corps sur 4
     assert.deepEqual([t.pv, t.arm], [pv, arm], `${kind} / ${face}`);
   }
 });
+
+test('Tempête de sable (Séí) : ses dunes dans la zone explosent, -1 PV par dune aux ennemis voisins', () => {
+  const sei = byName('Séí');
+  let s = battle([sei, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Séí': [5, 5], 'B:E1': [6, 7], 'B:E2': [9, 9] });
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  s.map = { ...s.map, obstacles: [
+    { x: 5, y: 7, low: true, kind: 'dune', dune: true, owner: 'A:Séí', team: 'A' },
+    { x: 6, y: 6, low: true, kind: 'dune', dune: true, owner: 'A:Séí', team: 'A' },
+    { x: 9, y: 8, low: true, kind: 'dune', dune: true, owner: 'A:Séí', team: 'A' },
+  ] };
+  const pv = (id) => getHero(s, id).pv;
+  const [e1, e2] = [pv('B:E1'), pv('B:E2')];
+  s = act(s, 'A:Séí');
+  s = applyAction(s, { type: 'USE_SKILL', index: sei.competences.findIndex((c) => c.nom === 'Tempête de sable') }, dice(1));
+  assert.equal(e1 - pv('B:E1'), 2, 'deux dunes voisines : -2 PV');
+  assert.equal(pv('B:E2'), e2, 'la dune hors de la zone n\'explose pas');
+  assert.deepEqual(s.map.obstacles.map((o) => `${o.x},${o.y}`), ['9,8']);
+});

@@ -328,6 +328,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={s.passive ? 38 : 46} title="" />
         {s.locked && !s.awaken && <LockIcon size={s.passive ? 16 : 20} className="slot-lock" />}
         {s.awaken && <span className="slot-awaken" aria-hidden="true">✦</span>}
+        {s.count > 0 && <span className="slot-count" title={`${s.count} en jeu`}>{s.count}</span>}
         {(!s.passive || s.awaken || s.locked) && (
           <span className="slot-cost">
             {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')

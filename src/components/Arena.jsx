@@ -153,6 +153,8 @@ function buildSlots(game, hero, options, mode, veiled = []) {
       // Épuisée : une autre compétence du même groupe d'exclusion a servi pendant cette activation (assauts de Slam).
       exhausted: !passive && !!skillExhaustedBy(hero, i),
       selected: mode?.kind === 'skill' && mode.index === i,
+      // Dune (Séí) : combien de ses dunes sont sur le plateau (une Tempête de sable les fait exploser).
+      count: def.dune ? game.map.obstacles.filter((o) => o.kind === 'dune' && (o.owner ?? hero.id) === hero.id && o.team === hero.team).length : undefined,
     });
   });
   // Compétences rangées par rang (I, II, III) après les actions de base : la barre les groupe par rang.
@@ -1157,9 +1159,9 @@ export default function Arena({ teamA, teamB, onExit }) {
           onRemove={(sp) => setMode((m) => ({ ...m, sprits: (m.sprits ?? []).filter((p) => !sameCell(p, sp)) }))}
           onCancel={() => setMode(null)} />
       ) : null}
-      {error && <div className="hud-toast">{error}</div>}
-
       <div className="hud-bottom">
+        {/* Alerte (action refusée) : au-dessus de l'indication ou de la légende des portées, jamais par-dessus. */}
+        {error && <div className="hud-toast">{error}</div>}
         {/* Indication du moment (ou légende des portées) : posée juste au-dessus de la barre, quelle que soit sa hauteur. */}
         {spritsOpen ? null : hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
           <div className="hud-hint range-legend">

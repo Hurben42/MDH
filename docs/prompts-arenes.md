@@ -9,8 +9,9 @@ arènes une par une. Chaque arène demande **deux images** :
 1. **La planche de tuiles** : 3 sols, les obstacles, les petits décors.
 2. **La planche de tuiles animées** : une ligne par tuile, 5 images par ligne. Joindre la planche de l'étape 1.
 
-**Le décor peint n'est plus utilisé** : derrière le plateau, le jeu met un dégradé sobre aux couleurs de l'arène, pour
-que le plateau ressorte. Les prompts « Décor » plus bas ne servent plus que de référence d'ambiance pour les planches.
+Derrière le plateau, le jeu met un dégradé sobre aux couleurs de l'arène. Le vide au-dessus du plateau est comblé par
+l'**extension** du plateau peint lui-même (voir « Extension du plateau » à la fin). Les anciens prompts « Décor » plus
+bas ne servent plus que de référence d'ambiance.
 
 Conseil : générer d'abord **une seule arène complète** (le Lac givré, par exemple) et me l'envoyer ; j'ajusterai les
 prompts des autres selon ce que le générateur aura respecté.
@@ -1035,11 +1036,19 @@ cases**, par-dessus l'image. Pour les déplacer, modifier ce fichier puis régé
 2. Joindre au générateur **le gabarit** (géométrie à respecter) et, si possible, **une dalle et le socle actuels** de
    l'arène (`src/assets/tiles/drakko/floor-1.png`, `socle.png`) comme références de style, avec le prompt ci-dessous.
 
-3. Caler l'image et l'installer (écrit `src/assets/tiles/drakko/plateau.png` et `plateau.json`) :
+3. **Ne pas dépasser ×2.** Le script agrandit l'image ×2 en interne (~2200 px de large pour une image de ~1250 px).
+   Un plateau ×4 (~4400 px) est plus net mais fait ramer le jeu (constaté sur l'Ossuaire, 8 décembre) : on garde le ×2.
+   Une image agrandie par IA reste un bon point de départ pour la netteté, à condition de la ramener à ~1250 px (ou de
+   l'installer avec `--x1` à ~2200 px) avant de l'installer.
+
+4. Caler l'image et l'installer (écrit `src/assets/tiles/drakko/plateau.png` et `plateau.json`) :
 
    ```bash
    python3 scripts/plateau-sheet.py <image> drakko
    ```
+
+   Puis convertir le plateau détouré en WebP (qualité 90, transparence gardée) et supprimer le PNG : dix fois plus
+   léger, et le jeu charge `plateau.webp` comme `plateau.png` (conversion faite avec `sharp`, paquet npm).
 
    Le script affiche les coins trouvés à côté de ceux du gabarit ; s'ils sont faux (une éclaboussure dépasse d'un coin),
    relancer avec `--gabarit`. Dès que `plateau.png` existe, il remplace dans le jeu les dalles, le petit décor et le socle
@@ -1756,4 +1765,239 @@ with a soft glow of its color:
 
 On a plain flat solid magenta (#FF00FF) background, no ground plane around the assets, no cast shadows on the background,
 no text, no labels, no numbers, no signature, no watermark, no frame.
+```
+
+## Extension du plateau : le décor peint derrière le haut de la map (toutes les arènes)
+
+Au-dessus du plateau, l'écran est vide. L'**extension** le comble : un décor peint **d'un seul tenant avec le
+plateau**, dans la même image, aussi soigné que lui (sanctuaire, ruines, temple…). Il se dresse derrière les deux
+bords du haut, du coin gauche au coin droit, comme si l'île continuait vers l'arrière. Il n'a **pas de quadrillage** et
+**n'est pas jouable** : la grille du jeu reste le losange, calé sur ses trois coins comme avant. Le jeu dessine
+tout ce qui dépasse de la grille tel quel : l'extension suit le zoom et le déplacement de la vue.
+
+1. Gabarit à extension : le plateau est un peu plus petit et plus bas, pour laisser la place au décor.
+
+   ```bash
+   node scripts/plateau-gabarit.mjs --extension necro
+   ```
+
+   → `docs/gabarits/plateau-necro-extension.png`. Couleurs : celles du plateau peint (damier = sol, bleu, vert,
+   blanc = pieds de décors, orange = cases animées), plus le **bleu ardoise** : l'extension.
+
+2. Joindre au générateur **le gabarit** et **le plateau actuel** de l'arène (`src/assets/tiles/<arène>/plateau.png`,
+   pour garder exactement son style), avec le prompt de l'arène. Format carré.
+
+3. Découper et installer, avec les coins du gabarit à extension :
+
+   ```bash
+   python3 scripts/plateau-sheet.py --extension <image> necro
+   ```
+
+### Prompt : Ossuaire des âmes (Nécro) avec son sanctuaire
+
+Gabarit : `docs/gabarits/plateau-necro-extension.png` (plan du crâne, 18 × 18) · légende : bleu = gibets, vert = tas
+d'os, blanc = orbites (fosses à crâne), violet = mausolée (2 × 2), orange = âmes animées, bleu ardoise =
+extension (le sanctuaire).
+Joindre aussi le plateau actuel (`src/assets/tiles/necro/plateau.webp`) : **le plateau garde exactement ce design**.
+Puis l'installer en ×2 au plus (voir « Plateau peint d'un seul tenant ») : le ×4 fait ramer le jeu.
+
+Premier essai (8 décembre) : le sanctuaire est exactement celui qu'on veut, mais le générateur a **agrandi le plateau**
+(il remplit presque toute l'image) et a **bâti le sanctuaire sur les dernières rangées du dessus** au lieu de derrière.
+D'où les règles strictes en tête du prompt. Si ça recommence, lui renvoyer le gabarit et le résultat avec la correction
+ci-dessous.
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. Do NOT move, enlarge, shrink or re-frame the board. The output must have exactly the same size as the template,
+   and the four corners of the board's flat top surface must land on exactly the same pixels as in the template.
+   The board stays as small and as low in the image as in the template, with the same empty space around it.
+2. The flat top surface of the board (the gridded diamond of the template) is ground only, from edge to edge,
+   all the way to its two back edges: nothing of the sanctuary stands on it, not even on its back rows — no wall,
+   fence, statue, tomb, tree, step or stair on any grid cell. The sanctuary starts just BEHIND the two back edges.
+3. The sanctuary is painted ONLY inside the slate-blue area of the template and never outside it.
+4. The colored cells of the template keep their exact positions (see below).
+
+Use the first attached image as an exact layout guide and the second attached image as the exact style and design
+reference. Repaint the template as a finished game board: the floating ossuary island of the second image, same design,
+same materials, same colors, same details, same rock mass below with its skull niches, roots, hanging cage lantern and
+teal spectral waterfalls, but fitted exactly to the template's geometry — same image size, same position and outline of
+the board, same isometric angle, same thickness edge. The template grid only shows where things go: do not paint it.
+
+The flat top surface is one continuous ground of packed dark earth, worn slate flagstones half sunk in it, moss and dry
+grass, scattered bones and small skulls, a few cracked slabs glowing teal: NO regular tiles, NO grid lines (the game
+draws its own grid on top). It stays flat, clearly walkable and evenly lit, with no tall objects on it.
+Colored cells are instructions, not colors to keep:
+- blue cells: plain ground with a rusty iron ring and chain fixed in the ground (a gibbet will be added on top);
+- green cells: plain ground with a few scattered bones (a low pile of bones will be added on top);
+- white cells: a small dug grave pit, its bottom glowing teal (the eyes of the skull: a soul beam comes out of them);
+- violet cells (2 × 2 block in the center): a low square base of worn grey stone with a faint violet glow (a mausoleum
+  will be added on top);
+- orange cells: a small cracked slab with a teal soul glow coming from below, centered in the cell.
+
+SHARPNESS: render at the highest resolution available (4096 × 4096 if possible), crisp and sharp everywhere:
+clean edges, readable stone and earth texture, fine brushwork. No blur, no soft focus, no depth of field, no haze.
+
+THE EXTENSION (slate-blue area of the template, behind the two top edges of the board): paint there, as one piece with
+the island and with the same quality, care and level of detail, the SANCTUARY OF SOULS standing on the back of the
+island, as if the island continues backward and rises: the same blue-grey stone, built on the same rock mass.
+Behind the top corner: a ruined gothic chapel of dark stone with a broken pointed arch, a cracked rose window glowing
+pale teal from within, a small bell tower with a silent bell, and a wide worn staircase coming down to the top edge of
+the board. Left and right, behind the two top edges, down to the left and right corners: terraces of an old graveyard
+climbing toward the chapel — leaning tombstones, celtic crosses, two small mausoleums with rusty iron doors, a statue
+of a hooded weeping angel with folded wings on each side, wrought-iron fences, dead twisted trees with bare branches,
+candles on the steps, ghostly teal soul wisps rising from open graves, a few crows. Its silhouette follows the
+slate-blue area: highest behind the top corner, lower toward the left and right corners.
+Everything of the extension stands BEHIND the board: nothing covers, overlaps or casts shadow on the top surface of the
+board, and the board's two top edges stay clearly visible as a clean border. No grid, no tiles on the extension.
+
+Keep the pure magenta (#FF00FF) background everywhere outside the island, its rock mass and the extension, flat and
+untouched, with no shadow, glow, smoke or particles on it. No characters, no text, no labels, no frame, no watermark.
+```
+
+Correction à envoyer avec le gabarit et l'image ratée, si le plateau a encore bougé :
+
+```text
+The sanctuary design is perfect, keep it exactly. But fix the layout: put the board back at exactly the size and
+position of the template (first image) — smaller and lower in the frame, its four top corners on the same pixels as
+the template. Its flat top is ground only, edge to edge: move every wall, fence, statue, tomb, tree and stair of the
+sanctuary off the top surface, to just behind its two back edges, inside the slate-blue area of the template.
+Do not change anything else.
+```
+
+### Idées d'extension pour les autres arènes
+
+Même méthode ; le bloc « THE EXTENSION » du prompt change, le reste du prompt de l'arène ne bouge pas :
+
+| Arène | Extension derrière le plateau |
+|---|---|
+| Nalga, `nalga` | ruines d'un temple englouti à demi sorti du marais, racines géantes, saules, lucioles |
+| Scribs, `scribs` | pitons de roche plus hauts, grands nids, mâts à bannières de prière, plumes au vent |
+| Nains, `nain` | façade d'une forteresse taillée dans la roche, grande porte, statues de rois, forges |
+| Kawap, `kawap` | falaise de grès en gradins, arche naturelle, tipis, totems |
+| Dévian, `devian` | rive gelée, proue de drakkar prise dans la glace, longue maison, pierres runiques |
+| Elfes, `elfe` | racines d'un arbre millénaire, temple de lune, escaliers de marbre, lucioles |
+| Gnomes, `gnome` | façade d'atelier, cheminées, engrenages géants, passerelles |
+| Drakko, `drakko` | autel draconique en ruine, crâne de dragon géant, coulées de lave figées |
+| Hexapoda, `hexapoda` | flanc de ruche d'ambre, alvéoles lumineuses, colonnes de cire |
+
+### Animation des fosses à crâne : dessinée par le jeu
+
+Une planche `anim-orbite` (âmes qui forment un crâne fantôme) a été essayée le 8 décembre puis abandonnée : son image de
+repos (un anneau turquoise) restait posée sur la fosse comme un socle. Les fosses sont maintenant animées par le jeu
+lui-même, sans image (`fallback: 'souls'` sur l'obstacle `orbite`, `src/ui/arenaThemes.js`) : une lueur qui respire au
+fond et des feux follets qui montent en lumière additive. Aucune image à générer.
+
+---
+
+## Lac givré (Dévian) : plateau avec bordure de glace et poste de garde
+
+Comme l'Ossuaire : un plateau peint d'un seul tenant avec un décor derrière lui. En plus, le quadrillage 18 × 18 est
+entouré d'une **bordure de 3 cases de large, sans cases** (non jouable) : glace, stalactites, neige.
+
+1. Plan validé dans l'éditeur, puis le gabarit :
+
+   ```bash
+   node scripts/plateau-gabarit.mjs --extension --bordure=3 devian
+   ```
+
+   → `docs/gabarits/plateau-devian-extension.png`. Couleurs : damier = sol jouable, bleu = pierres runiques,
+   vert = congères, blanc = blocs de glace, violet = épave (2 × 2), rose = glaçons, orange = glace qui se fissure,
+   jaune = bulles,
+   brun-rouge = bordure de 3 cases, bleu ardoise = décor du fond.
+2. Joindre le gabarit et le plateau actuel (`src/assets/tiles/devian/plateau.webp`, référence de style).
+3. Installer en ×2 au plus, coins du quadrillage mesurés à la main (`--coins`, comme l'Ossuaire), puis WebP.
+
+### Prompt
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. Do NOT move, enlarge, shrink or re-frame the board. The output must have exactly the same size as the template,
+   and the corners of the board's flat top surface (the inner gridded diamond AND the outer red-brown border) must
+   land on exactly the same pixels as in the template.
+2. The inner gridded diamond is the playable ice field: flat, evenly lit, clearly walkable from edge to edge. Nothing
+   tall stands on it except where a colored cell asks for an object. Do NOT paint any grid lines.
+3. The red-brown band around it (3 cells wide) is a NON-playable frozen rim, on the same flat level as the field: it is
+   decoration only, with no grid and no cells.
+4. The slate-blue area behind the board is NOT a sky and NOT a picture: it only marks where the guard post may
+   stand. Do not fill it; leave magenta everywhere around the guard post.
+5. The colored cells keep their exact positions (see below).
+
+Use the first attached image as an exact layout guide and the second attached image as the exact style reference.
+Repaint the template as a finished game board for a fantasy tactics game: a frozen lake island floating in the air, same hand-painted style, same palette of icy blues, snow white and cold grey stone as the second image, same
+isometric angle, same thickness edge, same rock and ice mass below with long icicles and a frozen waterfall.
+
+The playable field (inner diamond): smooth blue lake ice with faint white cracks and swirls of frost, a little powdery
+snow, readable and calm. No regular tiles, no grid lines (the game draws its own grid on top).
+Colored cells are instructions, not colors to keep:
+- blue cells: a tall carved standing rune stone, grey granite with glowing pale-blue runes;
+- green cells: a low rounded snowdrift;
+- white cells: a jagged block of clear blue ice;
+- violet cells (2 x 2): the wreck of a Viking longship caught in the ice, dragon prow, broken mast, torn sail;
+- orange cells: a patch of ice with a spider web of fresh white cracks (the game animates it);
+- yellow cells: a darker patch of clear ice with trapped air bubbles under the surface (the game animates it);
+- pink cells: a low line of small icicles and ice spikes sticking out of the ice, ankle-high, small enough to walk over.
+
+The frozen rim (red-brown band, 3 cells wide, all around the field): a thick crust of packed snow and blue ice on the
+same level as the field, rougher than the field, with jagged ice shards and crystals pushing up along its outer edge,
+small snow mounds and a few half-buried rocks; along the outer edge of the island, long icicles and stalactites of
+ice hang down the thickness edge. The rim must look clearly different from the playable field (rougher, more snow,
+more relief) but keep its top flat and low, so it never hides the field.
+
+NO BACKGROUND PICTURE: do NOT paint any sky, clouds, distant mountains, horizon or landscape panel, and NO dome or
+half-circle shape behind the board. Everything that is not the island or the guard post must be plain flat magenta
+(#FF00FF), so the game can cut it out.
+The slate-blue area only tells where the guard post may stand: right behind the far edge of the island, a Nordic
+stone guard post built like a fortified bunker, standing ON the island's back rim and attached to it (its base merges
+into the rock and snow of the rim): low thick walls of massive grey stone blocks, a squat round watchtower with a few
+narrow arrow slits, a heavy wooden door reinforced with iron, a sloped roof of stone slabs heavy with snow, a brazier
+with a small cold-blue fire, icicles hanging from every edge, a Dévian banner frozen stiff on a pole, and two or
+three jagged snowy rock spurs rising behind it like the tips of a mountain. The guard post sits low and wide, a
+little smaller than the board, so it frames the board without hiding it; magenta shows all around its silhouette.
+
+Count check before finishing (exactly as in the template, no more, no less): 4 rune stones, 2 ice blocks,
+4 snowdrifts, 1 longship wreck, 2 lines of 3 pink icicle cells, 2 cracked patches, 4 bubble patches.
+
+Lighting: cold morning light from the upper left, soft blue shadows. No snowflakes floating over the magenta.
+On a plain flat solid bright magenta (#FF00FF) background outside the island and the guard post.
+No characters, no creatures, no text, no letters, no signature, no watermark, no frame.
+```
+
+### Variante « maquette » (si l'outil ne suit pas les cases colorées)
+
+Le premier essai a redessiné sa propre carte. On lui donne alors une maquette : le gabarit avec les sprites du jeu posés
+à leurs cases exactes (`docs/gabarits/plateau-devian-maquette.png`), à repeindre par-dessus. Joindre la maquette en
+premier, le plateau actuel en second, et le prompt suivant.
+
+```text
+This is an IMAGE EDIT, not a new picture. The first attached image is a rough mockup of a game board: repaint it in
+the finished hand-painted style of the second image, keeping EVERYTHING exactly where it is.
+
+ABSOLUTE RULES:
+1. Same canvas size, same framing. The board's diamond, its red-brown border and its thickness edge stay on exactly
+   the same pixels. Do not zoom, crop, rotate or recenter.
+2. Every object of the mockup stays at its exact position and keeps its size: do not move, add, remove, duplicate or
+   mirror anything. The layout is deliberately NOT mirrored left-right: do not make it symmetric.
+   There are exactly: 4 rune stones (near the top, left, right and bottom corners of the field), 2 ice blocks,
+   4 snowdrifts (two pairs), 1 longship wreck in the center, 2 short lines of small icicles (one on the upper-right
+   side, one on the lower-left side), 2 orange cells, 4 yellow cells.
+3. The grey checkered diamond becomes smooth blue lake ice with faint white cracks and frost swirls. No grid lines.
+4. Orange cells become patches of ice with a spider web of fresh white cracks; yellow cells become darker patches of
+   clear ice with trapped air bubbles. Pink cells under the small icicles become plain ice.
+5. The red-brown border (3 cells wide) becomes a non-playable frozen rim on the same flat level: packed snow, blue
+   ice, jagged ice crystals along its outer edge, a few half-buried rocks, long icicles and stalactites hanging down
+   the thickness edge. Rougher than the field, but low and flat, never hiding the field.
+6. The grey mass below becomes the island's rock and ice underside, as in the second image (long icicles, a frozen
+   waterfall, the hexagonal snowflake emblem).
+7. The slate-blue half-circle is NOT a sky: remove it entirely, and do NOT build walls along the back edges of the
+   board. In its place, one single compact landmark rising behind the TOP corner of the island only: a jagged cliff
+   of dark grey granite and blue glacier ice, with an ancient Nordic stone bunker carved INTO the cliff face: a deep
+   squat entrance framed by two huge monolithic pillars carved with glowing pale-blue runes, a heavy lintel stone
+   shaped like a stylised dragon head, a massive round iron-bound door half covered by frost, two narrow slit windows
+   glowing cold blue, snow piled on every ledge, long icicles. The cliff is narrow (about a third of the board's
+   width) and its base merges into the snow and rock of the back rim. Magenta all around its silhouette; the rim on
+   both back edges stays open and low.
+
+Lighting: cold morning light from the upper left, soft blue shadows. No snowflakes over the magenta.
+Plain flat solid bright magenta (#FF00FF) everywhere outside the island and the cliff.
+No characters, no creatures, no text, no letters, no signature, no watermark, no frame.
 ```

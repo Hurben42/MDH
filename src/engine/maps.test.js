@@ -16,11 +16,13 @@ test('arènes agrandies : 15 × 15 ou 18 × 18 (l\'aire des augures garde ses 16
     const n = ARENA_SIZES[a.id] ?? 16;
     assert.equal(a.width, n, a.id);
     assert.equal(a.height, n, a.id);
-    assert.deepEqual(a.startZones.B.map(key).sort(), a.startZones.A.map((c) => `${n - 1 - c.x},${n - 1 - c.y}`).sort(), `${a.id} : camps pas en face`);
+    // En face : reflet par le centre, ou haut-bas à l'écran pour l'Ossuaire (crâne symétrique gauche-droite).
+    const face = (c) => (a.mirror === 'lr' ? `${n - 1 - c.y},${n - 1 - c.x}` : `${n - 1 - c.x},${n - 1 - c.y}`);
+    assert.deepEqual(a.startZones.B.map(key).sort(), a.startZones.A.map(face).sort(), `${a.id} : camps pas en face`);
   }
   // Les agrandissements gardent la symétrie des décors (sauf les Terres de lave, dont le L central ne l'est pas, et
   // les grands décors 2 × 2 du centre d'un plateau impair).
-  for (const id of ['kawap', 'elfe', 'gnome', 'devian', 'necro', 'nalga']) {
+  for (const id of ['kawap', 'elfe', 'gnome', 'devian', 'nalga']) {
     const a = arenaById(id), n = a.width;
     const cells = new Set(a.obstacles.map(key));
     for (const o of a.obstacles) assert.ok(cells.has(`${n - 1 - o.x},${n - 1 - o.y}`), `${id} : ${key(o)} sans reflet`);
@@ -37,7 +39,7 @@ test('le tirage au sort couvre toutes les arènes', () => {
 test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
   // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; l'aire des augures
   // (16 × 16) a la sienne hors de DEPLOYMENTS.
-  const solo = new Set(['ruche', 'mines', 'postes']);
+  const solo = new Set(['ruche', 'mines', 'postes', 'coins']);
   for (const d of Object.keys(DEPLOYMENTS)) assert.ok((solo.has(d) ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
     assert.ok(A.length >= 3);
@@ -106,7 +108,9 @@ test('plateaux peints : animations sur le plateau et hors décors ; cases du gab
       assert.ok(x > -0.5 && y > -0.5 && x < m.width - 0.5 && y < m.height - 0.5, `${id} : (${x},${y}) hors du plateau`);
       assert.ok(!decor.has(k(Math.round(x), Math.round(y))), `${id} : (${x},${y}) sur un décor`);
       if (!exact) continue;
-      assert.ok(set.has(k(m.width - 1 - x, m.height - 1 - y)), `${id} : (${x},${y}) sans case miroir`);
+      // L'Ossuaire (le crâne) est symétrique gauche-droite à l'écran : (x, y) → (y, x).
+      const [mx, my] = m.mirror === 'lr' ? [y, x] : [m.width - 1 - x, m.height - 1 - y];
+      assert.ok(set.has(k(mx, my)), `${id} : (${x},${y}) sans case miroir`);
     }
   }
 });
@@ -137,7 +141,21 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
   }
   // Aujourd'hui seules les Mines ont un portail (la Ruche d'ambre n'en a pas) ; Mines, Aire des augures et Ruche ont des bases.
   assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain']);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'scribs', 'hexapoda']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'scribs', 'necro', 'hexapoda']);
+});
+
+test('ossuaire des âmes : 18 × 18, décors symétriques gauche-droite, camps en face', () => {
+  const a = arenaById('necro');
+  assert.deepEqual([a.width, a.height], [18, 18]);
+  const k = (o) => `${o.kind}@${o.x},${o.y}`;
+  const lr = (c) => ({ ...c, x: c.y, y: c.x });
+  assert.deepEqual(a.obstacles.map(k).sort(), a.obstacles.map((o) => k(lr(o))).sort(), 'décors en miroir gauche-droite');
+  assert.equal(a.startZones.A.length, 35);
+  assert.deepEqual(a.bases.map((b) => `${b.team}@${key(b)}`).sort(), ['A@0,0', 'B@17,17']);
+  assert.deepEqual(a.orbCells.map(key).sort(), ['0,17', '17,0']);
+  assert.equal(a.obstacles.filter((o) => o.kind === 'orbite').length, 4);
+  // Seul le mausolée coupe la vue : chaînes, tas d'os et yeux sont bas.
+  assert.ok(a.obstacles.filter((o) => o.kind !== 'mausolee').every((o) => o.low));
 });
 
 test('aire des augures : 16 × 16, cinq pitons, passerelles extérieures de 3 cases, tout en miroir', () => {
@@ -159,4 +177,18 @@ test('aire des augures : 16 × 16, cinq pitons, passerelles extérieures de 3 ca
   // Les ponts et les orbes sont sur des cases libres.
   const blocked = new Set(a.obstacles.map(key));
   assert.ok([...a.bridges, ...a.orbCells].every((c) => !blocked.has(key(c))));
+});
+
+test('lac givré : 18 × 18, le plan de l\'éditeur, symétrique par le centre', () => {
+  const a = arenaById('devian');
+  assert.deepEqual([a.width, a.height], [18, 18]);
+  const k = (o) => `${o.kind}@${o.x},${o.y}`;
+  const flip = (c) => ({ ...c, x: 17 - c.x, y: 17 - c.y });
+  assert.deepEqual(a.obstacles.map(k).sort(), a.obstacles.map((o) => k(flip(o))).sort());
+  const count = (kind) => a.obstacles.filter((o) => o.kind === kind).length;
+  assert.deepEqual([count('rune'), count('glace'), count('monticule'), count('epave')], [4, 2, 4, 4]);
+  assert.deepEqual(a.props, [{ x: 8, y: 8, kind: 'epave', size: 2 }]);
+  assert.deepEqual(a.orbCells.map(key).sort(), ['10,2', '15,9', '2,8', '7,15']);
+  assert.equal(a.startZones.A.length, a.startZones.B.length);
+  assert.equal(a.decor.length, 6);
 });

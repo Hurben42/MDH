@@ -803,12 +803,12 @@
         {
           "nom": "Dune",
           "pe": "1 PE",
-          "description": "Vous dressez une dune sur une case libre à **3 cases** au plus. La case devient **bloquante** mais ne coupe pas la vue. La dune a **1 PV** : une attaque qui la touche la détruit, sinon elle reste toute la partie."
+          "description": "Vous dressez une dune sur une case libre à **3 cases** au plus. La case devient **bloquante** mais ne coupe pas la vue. La dune a **1 PV** : une attaque qui la touche la détruit, sinon elle reste toute la partie. Une **Tempête de sable** la fait **exploser** : **-1 PV** aux ennemis des cases voisines."
         },
         {
           "nom": "Tempête de sable",
           "pe": "3 PE",
-          "description": "Tempête à **2 cases** autour de vous : condition **aveuglement** à chaque ennemi."
+          "description": "Tempête à **2 cases** autour de vous : condition **aveuglement** à chaque ennemi. Vos **dunes** dans la zone **explosent** : **-1 PV par dune** à chaque ennemi d'une case voisine."
         },
         {
           "nom": "Ensevelissement",

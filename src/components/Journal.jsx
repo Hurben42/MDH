@@ -4,10 +4,14 @@
  *   de l'attaque ou de la compétence ; bouton pour ouvrir le journal détaillé.
  * - Détaillé (fenêtre) : toute la partie, filtrable, avec les jets de dés de chaque attaque, soin ou course.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BLIND_NEED, getHero, skillDef } from '../engine/game';
-import { ACTION_CATEGORY, skillCategory } from '../ui/heroUi';
-import { actionIconUrl, skillIconUrl } from './sprites';
+import { ACTION_CATEGORY, CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
+import { innatePassives } from '../engine/skillDefs';
+import { HeroCard } from './TeamPanel';
+import { RichText } from './Hud';
+import { actionIconUrl, innateIconUrl, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import GameIcon from './GameIcon';
@@ -47,6 +51,117 @@ function EntryIcon({ game, entry, size }) {
   return <span className={`jl-ico glyph k-${entry.kind}`} style={{ fontSize: size * 0.6 }}>{KIND_GLYPH[entry.kind] ?? '•'}</span>;
 }
 
+/**
+ * Noms survolables d'un texte du journal : les héros de la partie, leurs compétences et leurs passifs innés (rôle
+ * compris). Chacun est souligné en pointillé ; au survol, la carte du héros (comme dans les panneaux d'équipe) ou celle
+ * de la compétence s'affiche. Une compétence portée par plusieurs héros est d'abord cherchée chez le héros de la ligne.
+ */
+const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const LINKS = new WeakMap(); // game.heroes → { names, re } : calculé une fois pour toutes les lignes
+function useLinks(game) {
+  return useMemo(() => {
+    if (LINKS.has(game.heroes)) return LINKS.get(game.heroes);
+    const names = new Map(); // nom → [{ kind: 'hero' | 'skill' | 'innate', hero, index?, passive? }]
+    const add = (nom, item) => { if (!nom) return; if (!names.has(nom)) names.set(nom, []); names.get(nom).push(item); };
+    for (const h of game.heroes) {
+      if (h.decoy) continue;
+      add(h.nom, { kind: 'hero', hero: h });
+      (h.competences ?? []).forEach((c, index) => add(c.nom, { kind: 'skill', hero: h, index }));
+      innatePassives(h).forEach((p) => add(p.nom, { kind: 'innate', hero: h, passive: p }));
+    }
+    const keys = [...names.keys()].sort((a, b) => b.length - a.length).map(escapeRe);
+    const re = keys.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${keys.join('|')})(?![\\p{L}\\p{N}])`, 'gu') : null;
+    const links = { names, re };
+    LINKS.set(game.heroes, links);
+    return links;
+  }, [game.heroes]);
+}
+
+/** Carte d'une compétence ou d'un passif inné, au survol d'un nom dans le journal. */
+function SkillCard({ hero, index, passive }) {
+  const c = passive ?? hero.competences[index];
+  const category = passive ? 'passive' : skillCategory(skillDef(hero, index));
+  const url = passive ? innateIconUrl(hero, passive) : skillIconUrl(hero, index);
+  const style = CATEGORY_STYLE[category];
+  return (
+    <div className="jl-card-skill" style={{ '--cat': style?.bg }}>
+      <div className="jl-cs-head">
+        <SkillIcon url={url} category={category} glyph={passive?.glyph} size={44} title="" />
+        <div>
+          <b>{c.nom}</b>
+          <small>
+            <span className="jl-cs-cat">{passive?.role ? 'Rôle' : style?.label}</span>
+            {!passive && c.pe && category !== 'passive' && <span className="jl-cs-cost">{c.pe}</span>}
+            <span className={`jl-cs-who team-${hero.team}`}>{hero.nom}</span>
+          </small>
+        </div>
+      </div>
+      <p><RichText text={c.description ?? ''} /></p>
+    </div>
+  );
+}
+
+/** Info-bulle flottante (position fixe), calée sous le nom survolé, ou au-dessus s'il n'y a pas la place. */
+function LinkTip({ rect, children }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const w = el.offsetWidth, h = el.offsetHeight, m = 8;
+    const left = Math.min(Math.max(m, rect.left), window.innerWidth - w - m);
+    const below = rect.bottom + 6;
+    const top = below + h > window.innerHeight - m ? Math.max(m, rect.top - h - 6) : below;
+    setPos({ left, top });
+  }, [rect]);
+  // Rendue hors du journal (dans <body>) : elle n'hérite ni de ses couleurs ni de sa mise en page.
+  return createPortal(
+    <div ref={ref} className="jl-tip" role="tooltip" style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden', left: 0, top: 0 }}>
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
+/** Texte d'une ligne du journal, noms de héros et de compétences survolables. */
+function LogText({ game, text, heroId }) {
+  const { names, re } = useLinks(game);
+  const [hover, setHover] = useState(null); // { item, rect }
+  if (!re) return text;
+  const parts = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    const list = names.get(m[1]);
+    // Le héros de la ligne d'abord (compétence partagée), puis un héros, puis le premier venu.
+    const item = list.find((it) => it.kind !== 'hero' && it.hero.id === heroId) ?? list.find((it) => it.kind === 'hero') ?? list[0];
+    const live = item.hero && getHero(game, item.hero.id);
+    parts.push(
+      <span key={m.index} className={`jl-link ${item.kind === 'hero' ? `hero team-${item.hero.team}` : 'skill'}`} tabIndex={0}
+        onMouseEnter={(e) => setHover({ item: { ...item, hero: live ?? item.hero }, rect: e.currentTarget.getBoundingClientRect() })}
+        onFocus={(e) => setHover({ item: { ...item, hero: live ?? item.hero }, rect: e.currentTarget.getBoundingClientRect() })}
+        onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)}>
+        {m[1]}
+      </span>,
+    );
+    last = m.index + m[1].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  const it = hover?.item;
+  return (
+    <>
+      {parts}
+      {it && (
+        <LinkTip rect={hover.rect}>
+          {it.kind === 'hero'
+            ? <HeroCard hero={it.hero} side={it.hero.team === 'B' ? 'right' : 'left'} onOpen={() => {}} />
+            : <SkillCard hero={it.hero} index={it.index} passive={it.passive} />}
+        </LinkTip>
+      )}
+    </>
+  );
+}
+
 /** Entrées regroupées par tour de jeu, le plus récent en premier (les lignes « Tour de jeu N » deviennent des titres). */
 function byRound(entries) {
   const groups = new Map();
@@ -75,7 +190,7 @@ export function CombatLog({ game, open, onToggle, onExpand }) {
               {list.map((e) => (
                 <div key={e.i} className={`log-line log-${e.kind}`}>
                   <EntryIcon game={game} entry={e} size={18} />
-                  <span>{e.text}</span>
+                  <span><LogText game={game} text={e.text} heroId={e.data?.heroId} /></span>
                 </div>
               ))}
             </div>
@@ -155,7 +270,7 @@ export function JournalModal({ game, onClose }) {
                     <li key={e.i} className={`jl-entry log-${e.kind} ${hero ? `team-${hero.team}` : ''} ${!e.data && e.kind === 'info' ? 'plain' : ''}`}>
                       <EntryIcon game={game} entry={e} size={34} />
                       <div className="jl-main">
-                        <p>{e.text}</p>
+                        <p><LogText game={game} text={e.text} heroId={e.data?.heroId} /></p>
                         <EntryDice game={game} entry={e} />
                       </div>
                     </li>

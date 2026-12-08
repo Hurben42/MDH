@@ -116,7 +116,7 @@
 }
 .hero-sheet {
   position: relative; width: min(1040px, 94vw); height: min(660px, 90vh); border-radius: 18px; overflow: hidden;
-  display: grid; grid-template-columns: 250px 1fr 340px; grid-template-rows: auto 1fr; gap: 0 18px; padding: 18px 22px;
+  display: grid; grid-template-columns: 250px 1fr 340px; grid-template-rows: minmax(0, 1fr); gap: 0 18px; padding: 18px 22px;
   background:
     radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--team) 38%, #0d1726) 0%, #0b1220 55%, #070b13 100%);
   border: 1px solid color-mix(in srgb, var(--team) 50%, #2a2f3a); box-shadow: 0 30px 80px rgba(0, 0, 0, .7);
@@ -126,7 +126,10 @@
   background: rgba(0, 0, 0, .45); color: #e8e8ea; border: 1px solid var(--line); font-size: 16px; font-weight: 900;
 }
 .sheet-close:hover { border-color: #fff; }
-.sheet-head { grid-column: 1 / -1; text-align: center; margin-bottom: 6px; }
+/* Colonne gauche : le nom (et les états actifs), puis le panneau des caractéristiques. */
+.sheet-side { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.sheet-side > .sheet-left { flex: 1; }
+.sheet-head { text-align: center; }
 .sheet-head h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: .02em; display: inline-flex; gap: 10px; align-items: center; }
 .sheet-sub { color: #aeb4c2; text-transform: capitalize; font-size: 14px; }
 .sheet-team { color: var(--team); font-weight: 800; }
@@ -135,6 +138,10 @@
 .sheet-left, .sheet-right {
   background: rgba(8, 11, 18, .72); border: 1px solid var(--line); border-radius: 14px; padding: 14px; overflow-y: auto; min-height: 0;
 }
+/* Droite : l'arbre des talents (TalentTree, comme à la sélection), le détail fixe en bas. */
+.sheet-right { display: flex; flex-direction: column; overflow: hidden; }
+.sheet-tree-title { margin-top: 0; }
+.sheet-tree { flex: 1; min-height: 0; }
 /* Icônes de statistiques (StatIcon) : images non carrées, centrées dans leur case. */
 .stat-ico { display: inline-block; flex: none; object-fit: contain; vertical-align: middle; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
 .stat-ico.emoji { display: inline-grid; place-items: center; line-height: 1; }
@@ -161,16 +168,30 @@
 /* Caractéristiques : une ligne par stat, nom + précision à gauche, valeur en gros à droite. */
 .sheet-stats { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .sheet-stat {
-  display: flex; align-items: center; gap: 9px; padding: 5px 10px 5px 6px; border-radius: 7px;
-  background: rgba(0, 0, 0, .32); box-shadow: inset 0 0 0 1px rgba(111, 80, 48, .7);
+  display: flex; align-items: center; gap: 9px; padding: 5px 8px 5px 6px; border-radius: 9px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, rgba(0, 0, 0, .35)), rgba(0, 0, 0, .32) 60%);
+  box-shadow: inset 0 0 0 1px rgba(111, 80, 48, .7);
+}
+/* Médaillon de couleur, comme sur la roue des caractéristiques de l'écran de sélection. */
+.ss-medal {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--c) 45%, #3a2815), #120b06 78%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, #f2c46b), 0 0 0 2px #1b1108, 0 0 0 3px rgba(242, 196, 107, .5),
+    0 3px 8px rgba(0, 0, 0, .5), 0 0 12px color-mix(in srgb, var(--c) 30%, transparent);
 }
 .ss-label { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .ss-label b { font-family: var(--font-title); font-variant: small-caps; font-size: 15px; font-weight: 700; color: #f3e5c4; letter-spacing: .02em; }
-.ss-label small { font-size: 10.5px; color: #b9a582; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ss-val { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px; }
+.ss-label small { font-size: 10.5px; line-height: 1.2; color: #b9a582; }
+/* Valeur + unité : « N 🎲 » (dés) ou « N ▱ » (cases), dans la même pastille. */
+.ss-val {
+  flex: none; min-width: 48px; justify-content: flex-end; display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 8px; border-radius: 8px;
+  font-size: 21px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums;
+  background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .4);
+}
 .ss-val small { font-size: 11px; font-weight: 700; color: #b9a582; text-decoration: line-through; }
-/* Caractéristique en dés : « N 🎲 », comme dans les infobulles des actions. */
-.ss-val.dice { align-items: center; gap: 3px; padding: 1px 6px 1px 8px; border-radius: 8px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .4); }
+.ss-legend { margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 10.5px; color: #b9a582; }
+.ss-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.case-ico { flex: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
 .sheet-stat.bonus { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .6); }
 .sheet-stat.bonus .ss-val { color: #86efac; }
 .sheet-stat.malus { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .6); }
@@ -193,6 +214,15 @@
    Posée en absolu au-dessus du socle : en flux, un héros très élancé (Krimah) prenait sa hauteur de sa largeur et débordait. */
 .sheet-art { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 28px); object-fit: contain; object-position: bottom center; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .6)); }
 .sheet-emoji { position: relative; font-size: 140px; align-self: center; }
+/* Socle peint de la faction (src/assets/ui/socles) : le héros pose les pieds sur le bord avant de son plateau. */
+/* Socle de la faction (src/assets/ui/socles), dimensionné d'après le héros (heroStage.js) : plus le héros est grand,
+   plus le socle l'est ; entier, posé au bas de la case, le héros a les pieds au milieu du plateau. */
+.sheet-center.has-socle { container-type: size; padding-bottom: 0; overflow: hidden; }
+.sheet-socle {
+  position: absolute; left: 50%; bottom: calc(var(--stw) * var(--sink) * -1); width: var(--stw); transform: translateX(-50%); pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .65));
+}
+.has-socle .sheet-art { top: auto; left: 50%; bottom: var(--lift); width: auto; max-width: none; height: var(--hh); transform: translateX(-50%); }
 .sheet-ko { position: absolute; top: 40%; font-size: 30px; font-weight: 900; color: #fca5a5; text-shadow: 0 2px 8px #000; transform: rotate(-8deg); }
 
 
@@ -207,16 +237,16 @@
   .hero-card.right .hc-body { align-items: stretch; }
   .hc-bar b { font-size: 9px; padding: 0 2px; }
   .hc-states, .hero-card.right .hc-states { justify-content: center; }
-  .hero-sheet { grid-template-columns: 1fr; grid-template-rows: auto 260px auto auto; overflow-y: auto; height: 90vh; }
+  .hero-sheet { grid-template-columns: 1fr; grid-template-rows: auto 260px auto; overflow-y: auto; height: 90vh; }
   .sheet-center { grid-row: 2; }
   .sheet-left, .sheet-right { overflow: visible; margin-top: 10px; }
 }
 
 /* --- États actifs : en haut à gauche de la fiche, au-dessus des caractéristiques --------- */
-.hero-sheet .sheet-head { display: grid; grid-template-columns: 250px 1fr 340px; column-gap: 18px; align-items: start; }
-.sheet-head-main { grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hero-sheet .sheet-head { display: flex; flex-direction: column; gap: 10px; }
+.sheet-head-main { order: -1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .sheet-head-states {
-  grid-column: 1; grid-row: 1; position: relative; z-index: 4; align-self: stretch; text-align: left;
+  position: relative; z-index: 4; align-self: stretch; text-align: left;
   padding: 6px 10px 8px; border-radius: 10px;
   background: linear-gradient(180deg, rgba(51, 35, 26, .84), rgba(26, 17, 11, .9));
   box-shadow: inset 0 0 0 1px #6f5030, 0 4px 12px rgba(0, 0, 0, .4);
@@ -271,9 +301,6 @@
 
 /* Fiche étroite : titre puis états, sur une seule colonne (après la règle de base pour la surcharger). */
 @media (max-width: 1000px) {
-  .hero-sheet .sheet-head { grid-template-columns: 1fr; row-gap: 8px; }
-  .sheet-head-main { grid-column: 1; grid-row: 1; }
-  .sheet-head-states { grid-column: 1; grid-row: 2; }
   /* Le personnage tient dans sa rangée (240 px) au lieu de recouvrir les caractéristiques. */
   .hero-sheet .sheet-center { overflow: hidden; min-height: 240px; }
   .hero-sheet .sheet-art { max-height: 210px; }

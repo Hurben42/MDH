@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   createGame, applyAction, getHero, moveOptions, effStat, hasCondition, heroOptions, skillBlocker, skillExhaustedBy, attackPreview, RuleError,
-  meleeTargets, skillTargets,
+  meleeTargets, skillTargets, rangedTargets,
 } from './game.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
@@ -316,4 +316,24 @@ test('Fardeau maudit : un critique subi au CàC coûte 1 orbe à l\'équipe de S
   s = act(s, 'A:V');
   s = applyAction(s, { type: 'MELEE', targetId: 'B:Slam' }, dice(6, 1, 1, 1, 1, 1));
   assert.equal(s.orbs.B, 2, 'une seule fois par tour de jeu');
+});
+
+test('Fosse d\'Oktav : elle gêne la marche des ennemis, pas la vue (tir, attaque magique, compétences)', () => {
+  let s = battle([byName('Philipp'), plain('X'), plain('Y')], [byName('Oktav'), plain('F'), plain('G')], { 'A:Philipp': [3, 5], 'B:F': [7, 5] });
+  s.map = { ...s.map, obstacles: [{ x: 5, y: 5, low: true, kind: 'fosse', pit: true, owner: 'B:Oktav', team: 'B' }] };
+  s = act(s, 'A:Philipp');
+  assert.deepEqual(rangedTargets(s).map((t) => t.id), ['B:F'], 'attaque magique par-dessus la fosse');
+  assert.deepEqual(skillTargets(s, getHero(s, 'A:Philipp'), skill('Philipp', 'Dard spectral')), ['B:F'], 'Dard spectral par-dessus la fosse');
+  assert.ok(!moveOptions(s).has('5,5'), 'on ne marche pas dans la fosse ennemie');
+});
+
+test('Sprit de feu : la dune (ou le totem) ennemie prise dans l\'explosion s\'effondre, pas celle de son camp', () => {
+  let s = battle([byName('Alfred'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Alfred': [3, 5] });
+  s.map = { ...s.map, obstacles: [
+    { x: 5, y: 5, low: true, kind: 'dune', dune: true, team: 'B' },
+    { x: 5, y: 4, low: true, kind: 'dune', dune: true, team: 'A' },
+  ] };
+  s = act(s, 'A:Alfred');
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Alfred', 'Sprit errant'), sprits: [{ x: 4, y: 5, kind: 'feu' }] });
+  assert.deepEqual(s.map.obstacles.map((o) => `${o.team}@${o.x},${o.y}`), ['A@5,4']);
 });

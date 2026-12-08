@@ -41,6 +41,11 @@ const HEX = process.argv.includes('--hexagone');
 // --sans-socle : le dessus et son épaisseur seulement, sans le cône de roche dessous (niveau -1 de Nalga, où le décor
 // des profondeurs est une image à part en haut de l'écran). Écrit plateau-<arène>-sans-socle.png.
 const NO_BASE = process.argv.includes('--sans-socle');
+// --extension : le plateau est plus petit et plus bas dans l'image, et une grande zone bleu ardoise l'entoure par
+// derrière (au-dessus de ses deux bords du haut, du coin gauche au coin droit) : l'EXTENSION, un décor peint
+// d'un seul tenant avec le plateau (sanctuaire, ruines…), sans quadrillage et non jouable. Découper avec
+// plateau-sheet.py --extension. Écrit plateau-<arène>-extension.png.
+const EXT = process.argv.includes('--extension');
 // Arène à trous (cases `void` de la carte : les nuages de l'aire des augures) : le dessus du plateau suit les cases
 // jouables, les trous sont laissés en magenta, comme le fond. Les ponts (`bridges`) sont en cyan, sans roche dessous ;
 // chaque piton (groupe de cases reliées, hors ponts) a son propre éperon de roche.
@@ -52,7 +57,7 @@ const map = arenaById(arena);
 const plan = PLATEAUX[arena] ?? { anims: {} };
 
 // Géométrie : losange de 1280 × 640 px, coin du haut en (768, 140). Mêmes formules que IsoBoard (toScreen).
-export const SIZE = 1536, TOP = [768, 140], BOARD_W = 1280;
+export const SIZE = 1536, TOP = EXT ? [768, 520] : [768, 140], BOARD_W = EXT ? 1000 : 1280;
 const W = map.width, H = map.height;
 const tw = BOARD_W / ((W + H) / 2), th = tw / 2, EDGE = 26;
 const cellAt = (X, Y) => {
@@ -85,6 +90,17 @@ const special = new Map();
 const at = (x, y) => (turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
 for (const o of map.obstacles) if (!o.void) special.set(at(o.x, o.y), kindColor.get(o.kind));
 for (const k of BRIDGES) { const [x, y] = k.split(',').map(Number); special.set(at(x, y), BRIDGE_COLOR); }
+// Petits décors du plan (glaçons, tas de neige…) : rose, puis marron, une couleur par tuile.
+const DECOR_PALETTE = [['rose', [255, 150, 200]], ['marron', [140, 90, 40]]];
+const decorColor = new Map();
+for (const d of map.decor ?? []) {
+  if (!decorColor.has(d.tile)) {
+    const [nom, c] = DECOR_PALETTE[decorColor.size % DECOR_PALETTE.length];
+    decorColor.set(d.tile, c);
+    legend.push(`${nom} = ${d.tile}`);
+  }
+  special.set(at(d.x, d.y), decorColor.get(d.tile));
+}
 Object.entries(plan.anims ?? {}).forEach(([name, cells], i) => {
   const [nom, c] = ANIM_PALETTE[i % ANIM_PALETTE.length];
   legend.push(`${nom} = ${name}`);
@@ -161,6 +177,15 @@ const inSpire = (X, Y) => spires.some((p) => {
   return Math.abs(X - p.mid) < p.half * Math.max(0, 1 - t) ** 0.8;
 });
 
+// Extension : un dôme derrière le plateau, du coin gauche au coin droit, qui monte bien au-dessus du coin du haut ;
+// seulement au-dessus des deux bords du haut (le devant du plateau et son socle restent dégagés).
+const EXT_A = HALF + 60, EXT_B = L[1] - 150;
+const inExtension = (X, Y) => {
+  const dx = (X - C0[0]) / EXT_A;
+  if (Math.abs(dx) >= 1 || Y > L[1]) return false;
+  return Y >= L[1] - EXT_B * Math.sqrt(1 - dx * dx);
+};
+
 for (let Y = 0; Y < SIZE; Y++) {
   for (let X = 0; X < SIZE; X++) {
     let c = BG;
@@ -184,6 +209,8 @@ for (let Y = 0; Y < SIZE; Y++) {
       }
     } else if (onTop(X, Y)) {
       c = [150, 60, 45]; // dessus hors quadrillage (--bordure, --hexagone) : décor non jouable
+    } else if (EXT && inExtension(X, Y)) {
+      c = [70, 90, 140]; // extension : décor derrière le plateau, sans quadrillage
     } else if (ISLANDS) {
       // Épaisseur sous les bords avant (mince sous un pont), puis l'éperon de roche de chaque piton.
       const up = cellAt(X, Y - EDGE), upThin = cellAt(X, Y - EDGE / 3);
@@ -218,10 +245,11 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}.png`);
+const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}${EXT ? '-extension' : ''}.png`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, png(SIZE, SIZE, px));
 if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);
 if (HEX) legend.push('brun-rouge = dessus de l\'hexagone hors quadrillage (décor non jouable)');
+if (EXT) legend.push('bleu ardoise = extension derrière le plateau (décor peint, sans quadrillage)');
 if (ISLANDS) legend.push(`${W} × ${H}, ${spires.length} pitons, nuages (trous) en magenta, roche grise sous chaque piton`);
 console.log(`${out} : ${legend.join(', ')} ; losange ${BOARD_W}×${BOARD_W / 2}, coins haut ${(HEX ? [C0[0], C0[1] - HEX_H] : scr(-RIM, -RIM)).map(Math.round)}, gauche ${L.map(Math.round)}, droite ${R.map(Math.round)}, bas ${B.map(Math.round)}`);

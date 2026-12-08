@@ -147,7 +147,7 @@ function arena(id, nom, faction, deploy, half, big = []) {
 }
 
 // Chaque arène a son relief : de 4 bloquants épars (désert) à 8 (aire des augures), parfois regroupés en L ou en U
-// pour former un abri ou un couloir. Et sa disposition de déploiement : bord (lave, désert, ossuaire), coins (clairière, lac),
+// pour former un abri ou un couloir. Et sa disposition de déploiement : bord (lave, désert, ossuaire), coins (clairière),
 // postes (atelier, marécage) ; les mines, la ruche et l'aire des augures ont la leur.
 
 /**
@@ -238,6 +238,110 @@ function marecage() {
   return {
     id: 'nalga', nom: 'Marécage des profondeurs', faction: 'Nalga', width: NALGA_PLAN.length, height: NALGA_PLAN.length,
     obstacles, props: [], deploy: 'marais', startZones, orbCells, decor,
+  };
+}
+
+/**
+ * Ossuaire des âmes (Nécro), 18 × 18, relevé sur le plateau peint (src/assets/tiles/necro/plateau.webp) : le
+ * mausolée au centre, quatre fosses à crâne en losange autour, une chaîne et un tas d'os par quart.
+ * Seul le mausolée coupe la vue ; les autres décors ne gênent que la marche. Symétrique gauche-droite à l'écran (reflet (x, y) → (y, x)). Le joueur 1 en haut, le joueur 2 en face, en bas
+ * ((x, y) → (17 - y, 17 - x)). Vu de dessus, une chaîne par rangée (y = 0 en premier) :
+ *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `F` / `f` sa bannière · `O` orbe · `M` mausolée (2 × 2) ·
+ *   `G` chaîne scellée au sol · `o` tas d'os (bas, comme les chaînes et les fosses : on voit par-dessus) · `E` fosse à crâne (orbite, basse) ·
+ *   `w` dalle d'âmes (tuile animée) · `d` ossements · `c` bougies (petits décors franchissables).
+ * Choix assumé : la peinture, en perspective, serre les décors du fond ; ils ne sont donc pas symétriques haut-bas.
+ */
+export const NECRO_PLAN = [
+  'Faaaaaaa.........O',
+  'aaaaaaa.d....G....',
+  'aaaaaa............',
+  'aaaaa.o...........',
+  'aaaa..............',
+  'aaa...........E...',
+  'aa.o..E....w.....w',
+  'a.................',
+  '.d......MM........',
+  '........MM........',
+  '................Gb',
+  '......w........obb',
+  '...............bbb',
+  '.G...........Ebbbb',
+  '.....E.......bbbbb',
+  '...........obbbbbb',
+  '..........Gbbbbbbb',
+  'O.....w...bbbbbbbf',
+];
+const NECRO_KINDS = { G: 'chaine', o: 'ossements', E: 'orbite' };
+const NECRO_DECOR = { d: 'decor-ossements', c: 'decor-bougies' };
+function ossuaire() {
+  const obstacles = [], orbCells = [], decor = [], souls = [], bases = [], startZones = { A: [], B: [] };
+  NECRO_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = NECRO_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, low: true });
+    if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (ch === 'F' || ch === 'f') bases.push({ x, y, team: ch === 'F' ? 'A' : 'B' });
+    else if (ch === 'w') souls.push({ x, y });
+    else if (NECRO_DECOR[ch]) decor.push({ x, y, tile: NECRO_DECOR[ch] });
+  }));
+  // Sur la dalle violette peinte au centre du plateau (cases 8 et 9).
+  const props = [{ x: 8, y: 8, kind: 'mausolee', size: 2 }];
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
+  }
+  return {
+    id: 'necro', nom: 'Ossuaire des âmes', faction: 'Nécro', width: NECRO_PLAN.length, height: NECRO_PLAN.length,
+    obstacles, props, deploy: 'ossuaire', startZones, orbCells, bases, decor, souls, mirror: 'lr',
+  };
+}
+
+/**
+ * Lac givré (Dévian), 18 × 18, dessiné à la main dans l'éditeur de carte : l'épave d'un drakkar prise dans la glace
+ * au centre, quatre pierres runiques, deux blocs de glace, quatre congères. Symétrique par le centre ; le joueur 1
+ * a le bord gauche et le bas, le joueur 2 le coin d'en face. Une chaîne par rangée (y = 0 en premier) :
+ *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `E` épave (2 × 2) · `R` pierre runique ·
+ *   `G` bloc de glace · `N` congère · `k` glaçons et `n` tas de neige (petits décors franchissables) ·
+ *   `g` glace qui se fissure et `u` bulles sous la glace (tuiles animées, franchissables, voir plateaux.json).
+ */
+export const DEVIAN_PLAN = [
+  '.........kbbbbbbbb',
+  '.........kbbbbbbbb',
+  '...R....gkO....Rbb',
+  'aa..............bb',
+  'aa..............bb',
+  'aa..N....u.....Gbb',
+  'aa............bbbb',
+  'aa.N........u.bbbb',
+  'aaO.....EE....bbbb',
+  'aaaa....EE.....Obb',
+  'aaaa.u........N.bb',
+  'aaaa............bb',
+  'aaG.....u....N..bb',
+  'aa..............bb',
+  'aa..............bb',
+  'aaR....Okg....R...',
+  'aaaaaaaak.........',
+  'aaaaaaaak.........',
+];
+const DEVIAN_KINDS = { R: 'rune', G: 'glace', N: 'monticule' };
+const DEVIAN_DECOR = { k: 'decor-glacons', n: 'decor-neige' };
+function lacGivre() {
+  const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
+  const props = [];
+  DEVIAN_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (DEVIAN_KINDS[ch]) obstacles.push({ x, y, kind: DEVIAN_KINDS[ch] });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (DEVIAN_DECOR[ch]) decor.push({ x, y, tile: DEVIAN_DECOR[ch] });
+    // L'épave : son coin arrière est la première case `E` rencontrée.
+    else if (ch === 'E' && !props.length) props.push({ x, y, kind: 'epave', size: 2 });
+  }));
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
+  }
+  return {
+    id: 'devian', nom: 'Lac givré', faction: 'Dévian', width: DEVIAN_PLAN.length, height: DEVIAN_PLAN.length,
+    obstacles, props, deploy: 'lac', startZones, orbCells, decor,
   };
 }
 
@@ -354,11 +458,8 @@ const BASE_ARENAS = [
   // Désert (4) : presque nu, deux tipis et deux totems qui bouchent la vue.
   arena('kawap', 'Désert aride', 'Kawap', 'bord',
     [[4, 3, 'tipi'], [3, 8, 'totem']]),
-  // Lac givré (9) : l'épave d'un drakkar prise dans la glace (4 cases), deux congères en L autour d'une pierre
-  // runique, deux blocs de glace.
-  arena('devian', 'Lac givré', 'Dévian', 'coins',
-    [[3, 2, 'rune'], [3, 4, 'monticule'], [4, 3, 'monticule'], [2, 8, 'glace']],
-    [[5, 5, 'epave', 2]]),
+  // Lac givré : dessiné à la main dans l'éditeur (voir DEVIAN_PLAN).
+  lacGivre(),
   // Clairière (10) : deux ruines en U (colonnes autour d'une statue, flanquées d'arbres), ouvertes vers le bord.
   arena('elfe', 'Clairière des anciens', 'Elfe', 'coins',
     [[4, 2, 'arbre'], [4, 3, 'colonne'], [5, 3, 'statue'], [6, 3, 'colonne'], [6, 2, 'arbre']]),
@@ -380,10 +481,8 @@ const BASE_ARENAS = [
   // Aire des augures (12) : cinq pitons reliés par des ponts au-dessus des nuages (voir aireDesAugures()).
   // Les tas d'os sont bas : infranchissables, mais ils ne coupent pas la ligne de vue.
   aireDesAugures(),
-  // Ossuaire (10) : un mausolée au centre (4 cases), deux paires de pierres tombales, deux cages de gibet.
-  arena('necro', 'Ossuaire des âmes', 'Nécro', 'bord',
-    [[3, 3, 'tombe'], [4, 3, 'tombe'], [2, 8, 'gibet']],
-    [[5, 5, 'mausolee', 2]]),
+  // Ossuaire des âmes : relevé sur le plateau peint (voir NECRO_PLAN).
+  ossuaire(),
   // Ruche d'ambre (14) : une ruche dans deux coins opposés (4 cases chacune), un cocon dans les deux autres,
   // quatre obélisques brisés en carré autour du centre. Bases de drapeau au pied des ruches.
   {

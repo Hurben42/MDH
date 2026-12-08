@@ -86,3 +86,42 @@
 .jl-entry.plain { padding: 0 8px 0 52px; background: none; box-shadow: none; }
 .jl-entry.plain .jl-ico { display: none; }
 .jl-entry.plain p { margin: 0; font-size: 12px; font-style: italic; color: #7a5f3c; }
+
+/* --- Noms survolables (héros, compétences) et leur carte ---------------------------- */
+.jl-link { cursor: help; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 3px; outline: none; }
+.jl-link.hero { font-weight: 700; text-decoration-color: color-mix(in srgb, var(--team) 80%, transparent); }
+.jl-link.skill { font-style: italic; text-decoration-color: rgba(160, 110, 40, .8); }
+.jl-link:hover, .jl-link:focus-visible { background: rgba(242, 196, 107, .22); border-radius: 3px; }
+.combat-log .jl-link.skill { text-decoration-color: rgba(242, 196, 107, .7); }
+
+.jl-tip { position: fixed; z-index: 90; pointer-events: none; width: max-content; max-width: 340px; animation: fade .12s ease-out; }
+/* La carte du héros, comme dans les panneaux d'équipe, mais toujours opaque, en ligne, sur un fond plein. */
+.jl-tip:has(.hero-card) { border-radius: 10px; background: #14100c; }
+.jl-tip .hero-card.hero-card {
+  width: 300px; pointer-events: none; opacity: 1; filter: none; transform: none; flex-direction: row; align-items: stretch;
+  gap: 8px; padding: 6px; text-align: left;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--team) 60%, #000), 0 12px 28px rgba(0, 0, 0, .7);
+}
+.jl-tip .hero-card .hc-portrait { width: 70px; height: 78px; }
+.jl-tip .hero-card .hc-res { display: flex; }
+.jl-tip .hero-card .hc-name { display: block; }
+.jl-tip .hero-card .hc-body { align-items: stretch; }
+.jl-tip .hero-card .hc-states { justify-content: flex-start; }
+.jl-tip .hero-card .hc-bar b { font-size: 10px; }
+.jl-card-skill {
+  width: 340px; padding: 0 0 12px; border-radius: 12px; overflow: hidden; color: #f1ead9;
+  font-family: var(--font-body, inherit); font-size: 14px; font-style: normal; font-weight: 400;
+  background: #15171d; border: 1px solid #5c4a2e; box-shadow: 0 12px 30px rgba(0, 0, 0, .75);
+}
+.jl-cs-head {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat, #232a36) 70%, #15171d), #15171d);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.jl-cs-head b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 19px; color: #ffe3a3; text-shadow: 0 1px 0 #000; }
+.jl-cs-head small { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; font-size: 11px; }
+.jl-cs-cat, .jl-cs-cost, .jl-cs-who { padding: 1px 8px; border-radius: 99px; color: #f1ead9; background: rgba(0, 0, 0, .45); border: 1px solid rgba(255, 255, 255, .18); }
+.jl-cs-cost { color: #ffd54a; }
+.jl-cs-who { color: color-mix(in srgb, var(--team) 55%, #fff); border-color: color-mix(in srgb, var(--team) 70%, transparent); }
+.jl-card-skill p { margin: 10px 12px 0; font-size: 13.5px; line-height: 1.5; color: #e9e1d0; }
+.jl-card-skill p strong, .jl-card-skill p b { color: #fff; font-weight: 800; }

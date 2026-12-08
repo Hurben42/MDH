@@ -74,8 +74,8 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dr-emoji { font-size: 30px; align-self: center; }
 
 /* --- Portraits · héros · compétences --------------------------------------------- */
-.dr-main { min-height: 0; display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr) minmax(280px, 380px); gap: 16px; }
-.dr-grid, .dr-skills {
+.dr-main { min-height: 0; display: grid; grid-template-columns: minmax(190px, min(270px, 21vw)) minmax(0, 1fr); gap: 16px; }
+.dr-grid {
   min-height: 0; display: flex; flex-direction: column; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line);
   background: rgba(22, 14, 9, .8);
 }
@@ -103,67 +103,139 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dr-card.cap .dc-mark { background: var(--gold); font-size: 11px; }
 .dr-hint { margin: auto 0 0; padding-top: 10px; font-size: 12px; font-style: italic; color: var(--muted); }
 
-.dr-stage { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto auto; justify-items: center; gap: 8px; }
-.dr-figure { min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; animation: dr-in .22s ease-out; }
-.dr-figure img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .6)) drop-shadow(0 0 22px color-mix(in srgb, var(--fc) 45%, transparent)); }
-.dr-figure .dr-emoji { font-size: 120px; }
+/* --- Scène du héros : debout au centre sur son socle, profil à gauche, passifs et compétences à droite ------- */
+.dr-scene {
+  position: relative; min-height: 0; display: grid; gap: 0 18px; padding: 12px 16px;
+  grid-template-columns: minmax(220px, .8fr) minmax(300px, 1.1fr) minmax(290px, 1.2fr);
+  border-radius: 14px; overflow: hidden; isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--fc) 30%, rgba(217, 168, 92, .4));
+  background:
+    radial-gradient(ellipse 26% 60% at 50% 52%, color-mix(in srgb, var(--fc) 30%, transparent), transparent 72%),
+    radial-gradient(ellipse 60% 80% at 50% 110%, rgba(0, 0, 0, .55), transparent 70%),
+    linear-gradient(180deg, rgba(20, 24, 30, .78), rgba(10, 12, 16, .9));
+  box-shadow: inset 0 0 0 1px rgba(255, 230, 180, .05), inset 0 0 80px rgba(0, 0, 0, .6), 0 10px 30px rgba(0, 0, 0, .45);
+}
+.dr-scene::before, .dr-scene::after {
+  content: ''; position: absolute; left: 6%; right: 6%; height: 1px; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(242, 196, 107, .7), transparent);
+}
+.dr-scene::before { top: 0; }
+.dr-scene::after { bottom: 0; }
+
+/* Colonnes latérales : titres en petites capitales centrés, contenu qui défile seulement si l'écran est petit. */
+.dr-col { min-height: 0; min-width: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; animation: dr-in .22s ease-out; }
+.dr-col.left { align-items: center; justify-content: flex-start; }
+.dr-col.left .dr-id { align-self: stretch; justify-items: start; text-align: left; padding: 2px 4px 6px; }
+.dr-col.left .dr-id h2 { font-size: 36px; }
+.dr-lore { margin: 2px 0 0; max-width: 34ch; font-size: 12.5px; font-style: italic; line-height: 1.4; color: #d9c7a0; }
+/* La roue et son titre, centrés dans la hauteur restante. */
+.dr-col.left .dr-col-title { margin-top: auto; }
+.dr-col.left .dr-wheel { margin-bottom: auto; }
+.dr-col-title {
+  align-self: stretch; margin: 2px 0 0; display: flex; align-items: center; gap: 10px; text-align: center;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 15px; letter-spacing: .12em; color: #f3e5c4;
+}
+.dr-col-title::before, .dr-col-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(242, 196, 107, .55)); }
+.dr-col-title::after { transform: scaleX(-1); }
+
+/* Profil en toile : six axes, la forme du héros teintée de sa faction. */
+.dr-radar-ring { fill: rgba(255, 255, 255, .025); stroke: rgba(242, 196, 107, .22); stroke-width: 1; }
+.dr-radar-axis { stroke: rgba(242, 196, 107, .18); stroke-width: 1; }
+.dr-radar-shape {
+  fill: color-mix(in srgb, var(--fc) 30%, rgba(255, 170, 60, .25)); stroke: #f2b04a; stroke-width: 2; stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgba(255, 160, 50, .55)); animation: dr-radar .35s ease-out;
+}
+.dr-radar-dot { stroke: #1a1008; stroke-width: 1.2; }
+@keyframes dr-radar { from { transform: scale(.2); opacity: 0; } }
+
+/* Centre : nom, rôle, le héros sur son socle, les boutons. */
+.dr-center { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: 6px; }
+.dr-figure { position: relative; min-height: 0; width: 100%; container-type: size; animation: dr-in .22s ease-out; }
+/* Socle : la scène (heroStage.js) le dimensionne d'après le héros (plus le héros est grand, plus le socle l'est),
+   entier, posé au bas de la case ; le héros a les pieds au milieu du plateau.
+   L'image de la faction (src/assets/ui/socles), sinon un disque sombre cerclé d'or. */
+.dr-socle { position: absolute; left: 50%; bottom: calc(var(--stw) * var(--sink) * -1); width: var(--stw); transform: translateX(-50%); z-index: 0; pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .7)) drop-shadow(0 0 26px color-mix(in srgb, var(--fc) 30%, transparent)); }
+.dr-socle.disc {
+  height: calc(var(--stw) * .16); border-radius: 50%; bottom: calc(var(--lift) - var(--stw) * .08);
+  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--fc) 45%, #2b2f36), #101318 70%);
+  box-shadow: 0 0 0 2px rgba(242, 196, 107, .35), 0 6px 18px rgba(0, 0, 0, .7), 0 0 40px color-mix(in srgb, var(--fc) 35%, transparent);
+}
+.dr-figure > img:not(.dr-socle), .dr-anim {
+  position: absolute; z-index: 1; left: 50%; bottom: var(--lift); height: var(--hh); width: auto; max-width: none; transform: translateX(-50%);
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .7)) drop-shadow(0 0 22px color-mix(in srgb, var(--fc) 40%, transparent));
+}
+/* Animation de sélection : la planche défile image par image (--ms chacune), une fois par prise. */
+.dr-anim {
+  background-repeat: no-repeat; background-size: calc(var(--n) * 100%) 100%;
+  animation: dr-anim calc(var(--n) * var(--ms, 170ms)) steps(var(--n), jump-none) 1;
+}
+@keyframes dr-anim { from { background-position: 0 0; } to { background-position: 100% 0; } }
+.dr-figure .dr-emoji { position: absolute; left: 50%; bottom: var(--lift); transform: translateX(-50%); font-size: 120px; }
 @keyframes dr-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
-.dr-id { text-align: center; display: grid; justify-items: center; gap: 6px; }
-.dr-id h2 { margin: 0; font-size: 32px; line-height: 1; display: flex; align-items: center; gap: 8px; }
-.dr-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.dr-chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
-  color: #f3e5c4; border: 1px solid var(--line); background: rgba(0, 0, 0, .45); text-transform: capitalize;
+.dr-id { text-align: center; display: grid; justify-items: center; gap: 8px; }
+.dr-id h2 {
+  margin: 0; font-size: 34px; line-height: 1; letter-spacing: .04em;
+  text-shadow: 0 2px 0 #2a1a0a, 0 0 18px color-mix(in srgb, var(--fc) 55%, transparent);
 }
-.dr-chip i { font-style: normal; font-size: 14px; }
-.dr-chip.cap { color: #2a1a0a; background: linear-gradient(180deg, #f6d98a, #c9a24a); border-color: #5a3d1c; text-transform: none; }
-.dr-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.dr-stats li {
-  min-width: 66px; padding: 6px 8px 5px; display: grid; justify-items: center; gap: 1px; border-radius: 9px; cursor: help;
-  border: 1px solid var(--line); background: linear-gradient(180deg, rgba(48, 33, 21, .9), rgba(20, 13, 8, .9));
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, .08);
+
+/* Caractéristiques : un médaillon par valeur (icône dans un rond teinté, valeur en pastille, nom dessous). */
+/* Roue des caractéristiques : la toile au centre d'un cercle doré, un médaillon au bout de chaque axe. */
+.dr-wheel { position: relative; width: calc(100% - 20px); max-width: 290px; aspect-ratio: 1; flex: none; margin: 4px auto 0; }
+/* Anneau de la faction autour de la toile : les médaillons, dehors, dépassent un peu en bas. */
+.dr-col.left:has(.dr-wheel.big-ring) { overflow: visible; }
+.dr-wheel.big-ring { margin: 14px auto 26px; }
+.dr-wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dr-wheel-ring { opacity: .9; }
+.dr-wheel-halo { fill: rgba(0, 0, 0, .28); stroke: rgba(242, 196, 107, .5); stroke-width: 1.2; }
+.dr-stats { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; }
+.dr-stats li { position: absolute; width: 58px; transform: translate(-50%, -32%); display: grid; justify-items: center; cursor: help; }
+.dr-medal {
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--c) 45%, #3a2815), #120b06 78%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, #f2c46b), 0 0 0 2px #1b1108, 0 0 0 3px rgba(242, 196, 107, .55),
+    0 4px 10px rgba(0, 0, 0, .55), 0 0 14px color-mix(in srgb, var(--c) 35%, transparent);
+  transition: transform .15s;
 }
-.dr-stats b { font-size: 19px; line-height: 1.1; color: #fff; }
-.dr-stats span { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.dr-actions { display: flex; gap: 10px; align-items: center; }
-.dr-confirm { min-width: 260px; padding: 12px 26px; font-size: 18px; }
-.dr-sheet { padding: 10px 16px; font-size: 13px; }
+.dr-stats li:hover .dr-medal { transform: translateY(-2px) scale(1.06); }
+.dr-stats b {
+  position: relative; z-index: 1; margin-top: -10px; min-width: 28px; padding: 0 6px; border-radius: 999px; text-align: center;
+  font-size: 15px; font-weight: 800; line-height: 18px; color: #fff; text-shadow: 0 1px 0 #000;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #2a1a0a), color-mix(in srgb, var(--c) 30%, #0e0805));
+  border: 1px solid rgba(242, 196, 107, .8);
+}
+/* Le nom passe sur l'anneau runique : une pastille sombre pour rester lisible. */
+.dr-stat-name {
+  margin-top: 3px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; font-size: 10.5px; font-weight: 800; letter-spacing: .05em;
+  text-transform: uppercase; color: #f3e3bd; text-shadow: 0 1px 1px #000; background: rgba(10, 7, 4, .82); box-shadow: 0 0 0 1px rgba(242, 196, 107, .3);
+}
+
+.dr-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; align-items: center; }
+.drr-start.dr-confirm { min-width: 250px; padding: 11px 30px; font-size: 19px; white-space: nowrap; }
+.drr-start.dr-confirm:disabled { cursor: default; animation: none; filter: grayscale(.7) brightness(.7); }
+.drr-start.dr-confirm:disabled::before { display: none; }
+.drr-glow.off::before { display: none; }
 .dr-undo { padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 12.5px; color: #d9c7a0; text-decoration: underline; }
 .dr-undo:hover { color: var(--gold); }
 
-.dr-skill-scroll { min-height: 0; overflow-y: auto; display: grid; gap: 12px; align-content: start; padding-right: 2px; }
-.dr-skill-group h3 {
-  margin: 0 0 6px; display: flex; align-items: baseline; gap: 8px; padding-bottom: 3px; border-bottom: 1px solid rgba(217, 168, 92, .3);
-  font-family: var(--font-title); font-variant: small-caps; font-size: 15px; letter-spacing: .06em; color: #f6e7c2;
+/* Écran moyen : cartes de compétence un peu plus serrées, pour tout garder visible sans défiler. */
+@media (max-width: 1150px) {
+  .dr-scene { gap: 0 10px; padding: 10px; grid-template-columns: minmax(200px, .85fr) minmax(220px, 1fr) minmax(240px, 1.1fr); }
+  .drr-start.dr-confirm { min-width: 0; font-size: 17px; padding: 10px 24px; }
+  .dr-main { grid-template-columns: minmax(160px, 18vw) minmax(0, 1fr); gap: 10px; }
+  .dr-card { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; }
+  .dc-art { height: 60px; }
 }
-.dr-skill-group h3 span { font-family: inherit; font-variant: normal; font-size: 11.5px; font-style: italic; letter-spacing: 0; color: var(--muted); }
-.dr-skills ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-.dr-skill { display: flex; gap: 10px; align-items: flex-start; padding: 7px 9px; border-radius: 8px; background: rgba(0, 0, 0, .32); border: 1px solid rgba(217, 168, 92, .18); }
-.dr-glyph { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; font-size: 24px; background: rgba(0, 0, 0, .45); box-shadow: 0 0 0 1px rgba(242, 196, 107, .55); }
-.dr-skill.passive { border-color: rgba(242, 196, 107, .55); background: linear-gradient(180deg, rgba(60, 46, 22, .5), rgba(0, 0, 0, .32)); }
-.dr-skill.locked .skill-icon { filter: saturate(.55) brightness(.8); }
-.dr-skill > div { min-width: 0; flex: 1; }
-.dr-skill b { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14.5px; color: #f6e7c2; }
-.dr-cost { flex: none; display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 14px; font-weight: 800; color: #fff; }
-.dr-cost.passive { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
-.dr-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
-.dr-tags i {
-  display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; font-style: normal; font-size: 10.5px; font-weight: 700;
-  color: #fff; background: color-mix(in srgb, var(--tag, #333) 80%, #000); border: 1px solid color-mix(in srgb, var(--tag, #666) 60%, #fff);
-}
-.dr-tags i.lock { color: #d9c7a0; background: rgba(0, 0, 0, .4); border-color: rgba(217, 168, 92, .4); cursor: help; }
-.dr-tags i.open { color: #1c2a12; background: #9fd36a; border-color: #3f5f22; }
-.dr-skill p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.38; color: #d9cbb0; }
-.dr-skill p b, .dr-skill p strong { display: inline; color: #fff; font-size: inherit; }
 
 @media (max-width: 900px) {
   .draft { height: auto; min-height: 100vh; overflow-y: auto; }
   .dr-teams { grid-template-columns: 1fr; gap: 8px; }
   .dr-vs { display: none; }
   .dr-main { grid-template-columns: 1fr; }
+  .dr-scene { grid-template-columns: 1fr; }
   .dr-figure { height: 260px; }
 }
-@media (prefers-reduced-motion: reduce) { .dr-slot.empty.next, .dr-figure { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dr-slot.empty.next, .dr-figure, .dr-anim, .dr-col, .dr-radar-shape { animation: none; } }
 /* Le survol générique des boutons assombrit le fond : le bouton principal reste clair. */
 .btn.primary.dr-confirm:hover:not(:disabled) { background: linear-gradient(#fff6de, #e6cd98); border-color: var(--gold); }
 
@@ -208,7 +280,7 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .drr-art img { max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .7)); }
 .drr-name { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-title); font-variant: small-caps; font-size: 19px; color: #f3e5c4; }
 .drr-hero.cap .drr-name { color: var(--gold); }
-.drr-role { font-size: 12.5px; color: #cdbb98; }
+.drr-role { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: #cdbb98; }
 .drr-vs {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; width: 64px; height: 64px; border-radius: 50%;
   display: grid; place-items: center; background: radial-gradient(circle, #3a2614, #140b05); box-shadow: 0 0 0 2px var(--gold), 0 6px 16px rgba(0, 0, 0, .7);
@@ -247,3 +319,15 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 @keyframes drr-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 @keyframes drr-halo { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .drr-start, .drr-start::before, .drr-glow::before { animation: none; } }
+
+
+/* Rôle sous le nom. */
+.dr-role {
+  display: inline-flex; align-items: center; gap: 7px; padding: 3px 14px 3px 5px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  color: #f6e7c2; border: 1px solid rgba(242, 196, 107, .7); background: linear-gradient(180deg, rgba(86, 62, 26, .95), rgba(24, 16, 8, .95));
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .4);
+}
+
+/* --- Arbre des talents : voir talents.css (composant TalentTree) ---------------------------------------- */
+.dr-col.right { overflow: hidden; }
+.dr-col.right .tt { flex: 1; min-height: 0; }

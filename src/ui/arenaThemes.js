@@ -78,11 +78,13 @@ export const ARENA_THEMES = {
   devian: {
     backdrop: 'linear-gradient(180deg, #9db8d0 0%, #6f8fae 50%, #33475e 100%)',
     ground: ['#e8f1f7', '#dde9f1'], alt: ['#a9d3ea', '#9dcbe4'], grid: 'rgba(40, 70, 100, 0.25)',
+    // Tous les décors sont peints sur le plateau (src/assets/tiles/devian/plateau.webp, relevé de DEVIAN_PLAN) :
+    // le jeu n'y dessine rien. Les sprites (rune.png, glace.png…) restent pour la maquette du gabarit.
     obstacles: {
-      monticule: { ...img('monticule', 0.98, 1.2, 0.8), ...mound(['#ffffff', '#d7e4ee', '#b9cddc'], 1.5) },
-      glace: { ...img('glace', 0.92, 1.5, 0.82), ...block(['#d6f1fb', '#8fc7e2', '#6aaed0'], 2) },
-      rune: { ...img('rune', 0.9, 1.8, 0.8), ...tall(['#8e98a6', '#6b7482', '#525a66'], 2.6) },
-      epave: { ...img('epave', 1, 1.6, 0.9), ...block(['#7a5a3c', '#5b4129', '#48331f'], 2.2) },
+      monticule: { shape: 'none' },
+      glace: { shape: 'none' },
+      rune: { shape: 'none' },
+      epave: { shape: 'none' },
     },
     decor: [{ tile: 'decor-neige', chance: 0.08, width: 0.45 }, { tile: 'decor-glacons', chance: 0.06, width: 0.4 }],
     animated: [
@@ -183,6 +185,13 @@ export const ARENA_THEMES = {
       tombe: { ...img('tombe', 0.85, 1.6, 0.86), ...tall(['#a9a6b0', '#7c7985', '#5e5b66'], 2.2) },
       gibet: { ...img('gibet', 0.9, 2.3, 0.88), ...tall(['#5a4636', '#3e3026', '#2c221b'], 3) },
       mausolee: { ...img('mausolee', 1, 2.3, 0.96), ...block(['#8e8a98', '#66626f', '#4c4955'], 3.4) },
+      // Tas d'os (bas) : le petit décor d'ossements, en plus grand, en attendant le plateau repeint.
+      ossements: { ...img('decor-ossements', 0.8, 0.8, 0.8), ...mound(['#efe6d2', '#cfc3a8', '#a89b80'], 0.7) },
+      // Orbite du crâne : la fosse à crâne est peinte sur le plateau ; le jeu n'y dessine que des âmes (feux follets
+      // qui montent de la fosse, sans image : voir 'souls' dans IsoBoard).
+      // Chaîne scellée au sol (Ossuaire) : peinte sur le plateau, basse ; rien à dessiner.
+      chaine: { shape: 'none' },
+      orbite: { shape: 'none', anim: { name: 'ames-fosse', fallback: 'souls', loop: true, loopMs: 6000, at: [0, -0.12] } },
     },
     decor: [{ tile: 'decor-ossements', chance: 0.05, width: 0.5 }, { tile: 'decor-bougies', chance: 0.04, width: 0.4 }],
     // Une dalle fendue d'où une âme s'échappe de temps en temps, puis y retourne.
@@ -223,7 +232,10 @@ export const TILE_ANIM_MS = 1300, TILE_LOOP_MS = 900;
  * `seed` (0 à 1, propre à la case) décale chaque case : elles ne s'animent jamais toutes ensemble.
  */
 export function tileAnimProgress(anim, now, seed) {
-  if (anim.loop) return ((now + seed * TILE_LOOP_MS * 7) % TILE_LOOP_MS) / TILE_LOOP_MS;
+  if (anim.loop) {
+    const ms = anim.loopMs ?? TILE_LOOP_MS;
+    return ((now + seed * ms * 7) % ms) / ms;
+  }
   const period = (anim.every ?? 6) * 1000 * (0.7 + seed * 0.6);
   const t = (now + seed * period) % period;
   return t < TILE_ANIM_MS ? t / TILE_ANIM_MS : null;

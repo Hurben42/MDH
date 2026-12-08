@@ -1608,3 +1608,41 @@ frame, no watermark.
 ```
 
 Noms pour le découpage : `piege-feu piege-traquenard`.
+
+## 7. Animation signature (écran de sélection)
+
+Une courte animation propre à chaque héros, jouée à l'écran de sélection quand on l'affiche, puis de temps en temps.
+Version retenue : **une planche de six images** faite par le générateur d'images (net, au style exact du héros,
+détourage propre), plutôt qu'une vidéo (floue et mal détourée une fois réduite). Même règles que les poses (§ 6) :
+référence `-se` jointe, image 1 = la référence telle quelle, fond magenta, format 3:1, plus haute résolution.
+Fichier final : `src/assets/heroes/<faction>/anim/<nom>-selection-6-<ms>ms.webp` (planche horizontale, image 1 = repos).
+
+### Hönur : le cri de guerre
+
+```text
+Animation keyframe sheet for a fantasy tactics video game. Use the attached image as the exact character reference:
+Hönur, a giant helmeted colossus in white wolf fur with a banner strapped on his back. Draw this same character six
+times, as six consecutive keyframes of one short "war cry" animation, from left to right:
+1) Exactly the pose of the reference image, unchanged.
+2) Anticipation: he crouches slightly, shoulders hunched, both fists lowered and drawn back at his sides.
+3) He straightens up, chest pushed out, both huge fists rising to shoulder height.
+4) Climax: both fists raised high above his helmet, arms wide in a V, chest fully out, head tilted back as if roaring,
+   fur bristling, the banner on his back flapping.
+5) He brings one fist down and pounds it against his chest, the other fist still raised.
+6) Settling back: almost the reference pose again, fists lowering, so that the loop returns smoothly to image 1.
+
+Rules for the whole sheet. It must be exactly the same character in all six images: same face, same helmet, same body
+proportions, same outfit, same colors, same banner and accessories as the attached reference, nothing added, nothing
+removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3
+flat tones per material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+Crisp, sharp edges, high resolution, no blur.
+
+Layout: the six images in a single horizontal row, evenly spaced, with wide empty gaps between them so that nothing
+touches or overlaps, not even the raised fists, the banner or the fur; all six drawn at exactly the same scale; feet
+always at the same place on the same invisible ground line (he does not walk or move sideways); every image entirely
+visible, nothing cropped by the edges. Same camera for all six: same 3/4 view as the reference.
+
+No visual effects at all: no motion lines, no speed streaks, no shout lines, no sparks, no frost breath, no snow, no
+glow added. On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no
+scenery, no text, no numbers, no frame, no watermark.
+```

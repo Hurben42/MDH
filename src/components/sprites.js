@@ -51,7 +51,7 @@ export function socleSprite(arena, onReady) {
   return img.complete && img.naturalWidth ? { img, ...meta } : null;
 }
 
-// Plateau peint d'un seul tenant (dessus du plateau, étiré sur toute la grille, épaisseur et socle) : src/assets/tiles/<arène>/plateau.png et
+// Plateau peint d'un seul tenant (dessus du plateau, étiré sur toute la grille, épaisseur et socle) : src/assets/tiles/<arène>/plateau.webp (ou .png) et
 // plateau.json (scripts/plateau-sheet.py). Il remplace les dalles, le petit décor et le socle de l'arène.
 const PLATEAU_META = import.meta.glob('../assets/tiles/*/plateau*.json', { eager: true, import: 'default' });
 const PLATEAU_IMAGES = new Map();
@@ -127,7 +127,7 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
 // Gnomes : le plus petit peuple ; Berim (mi-homme) reste le plus grand de sa planche.
 // Scribs : petit peuple chétif, de la taille des Gnomes et des Nains. La hauteur de base de leur planche est
 // celle de Sukel AVEC les écritures enflammées au-dessus de son bâton (son corps n'en fait que les trois quarts).
-const FACTION_SCALE = { devian: 1.08, nain: 0.56, gnome: 0.425, scribs: 0.79 };
+const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
 // Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
 const HERO_SCALE = { 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86 };
 
@@ -572,6 +572,30 @@ function load(url, onReady) {
   return null;
 }
 
+/** Force du renforcement de netteté des images réduites (0 : aucun). */
+const SHARPEN = 0.4;
+
+/**
+ * Masque flou (renforcement de netteté) en croix, sur les pixels opaques seulement : les bords translucides du
+ * détourage ne prennent pas de liseré.
+ */
+function sharpen(ctx, w, h, amount) {
+  if (amount <= 0 || w < 3 || h < 3) return;
+  const image = ctx.getImageData(0, 0, w, h);
+  const d = image.data, s = new Uint8ClampedArray(d);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y * w + x) * 4;
+      const up = i - w * 4, dn = i + w * 4, lf = i - 4, rt = i + 4;
+      if (s[i + 3] < 250 || s[up + 3] < 250 || s[dn + 3] < 250 || s[lf + 3] < 250 || s[rt + 3] < 250) continue;
+      for (let k = 0; k < 3; k++) {
+        d[i + k] = s[i + k] + amount * (4 * s[i + k] - s[up + k] - s[dn + k] - s[lf + k] - s[rt + k]);
+      }
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
 /**
  * Version de l'image déjà réduite à `heightPx` pixels réels (arrondi à 4 px), mise en cache :
  * le plateau se redessine en continu, on évite de refaire une réduction de qualité à chaque image.
@@ -583,10 +607,22 @@ export function spriteAtHeight(sprite, heightPx) {
     c = document.createElement('canvas');
     c.height = hPx;
     c.width = Math.max(1, Math.round((sprite.w * hPx) / sprite.h));
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(sprite.img, 0, 0, c.width, c.height);
+    // Forte réduction : par moitiés successives, plus fidèle qu'un seul passage.
+    let src = sprite.img;
+    while (src.height > c.height * 2.2) {
+      const half = document.createElement('canvas');
+      half.width = Math.max(1, Math.round(src.width / 2)); half.height = Math.max(1, Math.round(src.height / 2));
+      const hc = half.getContext('2d');
+      hc.imageSmoothingEnabled = true; hc.imageSmoothingQuality = 'high';
+      hc.drawImage(src, 0, 0, half.width, half.height);
+      src = half;
+    }
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    // Réduite, une image peinte perd ses contours et ses détails (héros, décors) : on lui rend du piqué.
+    if (c.height < sprite.h * 0.9) sharpen(ctx, c.width, c.height, SHARPEN);
     if (sprite.sizes.size >= 8) sprite.sizes.delete(sprite.sizes.keys().next().value);
     sprite.sizes.set(hPx, c);
   }
@@ -658,4 +694,56 @@ export function portalSprite(arena, onReady) {
   let img = PORTAL_IMAGES.get(url);
   if (!img) { img = new Image(); img.onload = () => onReady?.(); img.src = url; PORTAL_IMAGES.set(url, img); }
   return img.complete && img.naturalWidth ? { img, ...meta } : null;
+}
+
+// Socles de l'écran de sélection (docs/prompts-cadres.md, « Socles de faction ») : src/assets/ui/socles/<faction>.webp.
+const SOCLE_FILES = import.meta.glob('../assets/ui/socles/*.{webp,png}', { eager: true, query: '?url', import: 'default' });
+const SOCLE_URLS = Object.fromEntries(
+  Object.entries(SOCLE_FILES).map(([path, url]) => [path.replace('../assets/ui/socles/', '').replace(/\.\w+$/, ''), url]),
+);
+/** Hauteur des pieds du héros au-dessus du bas du socle, en part de sa largeur (le milieu du plateau, un peu en avant). */
+const SOCLE_FEET = {
+  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31,
+};
+/** Socle peint de la faction du héros ({ url, feet }), s'il existe (sinon l'écran dessine un disque). */
+export const factionSocle = (hero) => {
+  const url = SOCLE_URLS[slug(hero.faction)];
+  return url && { url, feet: SOCLE_FEET[slug(hero.faction)] ?? 0.2 };
+};
+
+// Animation de sélection d'un héros (docs/prompts-personnages.md, « Animation signature ») : une planche horizontale
+// src/assets/heroes/<faction>/anim/<nom>-selection-<images>[-<ms>ms].webp (170 ms par image par défaut), la première
+// image étant la pose de repos.
+const SELECTION_ANIMS = Object.fromEntries(
+  Object.entries(import.meta.glob('../assets/heroes/*/anim/*-selection-*.webp', { eager: true, query: '?url', import: 'default' }))
+    .map(([path, url]) => {
+      const [, faction, nom, frames, ms] = path.match(/heroes\/([^/]+)\/anim\/(.+)-selection-(\d+)(?:-(\d+)ms)?\.webp$/);
+      return [`${faction}/${nom}`, { url, frames: Number(frames), ms: Number(ms ?? 170) }];
+    }),
+);
+/** Planche animée de sélection du héros ({ url, frames, ms }), ou undefined. */
+export const heroSelectionAnim = (hero) => SELECTION_ANIMS[`${slug(hero.faction)}/${slug(hero.nom)}`];
+
+// Cadres de l'arbre des talents et anneau des caractéristiques, propres à chaque faction (docs/prompts-cadres.md,
+// « Cadres de talents ») : src/assets/ui/talents/<faction>-losange.webp, -rond.webp, -roue.webp. Sans fichier, les
+// cadres dorés communs (src/assets/ui/selection) servent.
+const TALENT_FILES = import.meta.glob('../assets/ui/talents/*.webp', { eager: true, query: '?url', import: 'default' });
+const TALENT_URLS = Object.fromEntries(
+  Object.entries(TALENT_FILES).map(([path, url]) => [path.replace('../assets/ui/talents/', '').replace(/\.\w+$/, ''), url]),
+);
+/** { losange, rond, roue } de la faction du héros (chacun undefined s'il manque). */
+export const talentFrames = (hero) => {
+  const f = slug(hero.faction);
+  return { losange: TALENT_URLS[`${f}-losange`], rond: TALENT_URLS[`${f}-rond`], roue: TALENT_URLS[`${f}-roue`] };
+};
+
+// Taille du héros en présentation (sélection, fiche) : 1 = toute la place au-dessus du socle. Les petits peuples
+// (Gnomes, Scribs, Nains) y sont plus petits, sans l'écart du plateau (racine de la taille réelle, plancher 0,62) ;
+// PRESENT_SCALE corrige un héros dont l'image remplit mal la place (trop large, trop haut).
+const PRESENT_SCALE = { 'hexapoda/akito': 0.82, 'drakko/kalha': 0.88 };
+export function presentScale(hero) {
+  if (!hero?.faction) return 1;
+  const k = `${slug(hero.faction)}/${slug(hero.nom)}`;
+  if (PRESENT_SCALE[k]) return PRESENT_SCALE[k];
+  return Math.max(0.62, Math.min(1, Math.sqrt(heroSize(hero).body)));
 }

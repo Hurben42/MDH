@@ -184,10 +184,14 @@ export function skillRangeCells(s, h, index, variant) {
   return cells;
 }
 
-/** Cases touchées par une zone centrée sur `c` (ou autour de `origin` pour les rayons). */
-export function areaCells(s, h, area, c) {
+/**
+ * Cases touchées par une zone centrée sur `c` (ou autour de `origin` pour les rayons). Le décor en est exclu, sauf
+ * avec `dunes` : les dunes et totems (1 PV) y restent, pour qu'une zone de dégâts puisse les abattre.
+ */
+export function areaCells(s, h, area, c, { dunes = false } = {}) {
   const cells = [];
-  const add = (x, y) => { if (inBounds(s.map, x, y) && !isObstacle(s.map, x, y)) cells.push({ x, y }); };
+  const dune = (x, y) => dunes && s.map.obstacles.some((o) => o.dune && o.x === x && o.y === y);
+  const add = (x, y) => { if (inBounds(s.map, x, y) && (!isObstacle(s.map, x, y) || dune(x, y))) cells.push({ x, y }); };
   if (area.shape === 'radius') {
     const r = area.r === 'CAC' ? effStat(h, 'CAC') : area.r;
     const o = c ?? h;
@@ -535,7 +539,7 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
 
   // Dune (Séí) : la case devient un obstacle bas, qui bloque le passage mais pas la vue.
   if (def.dune) {
-    s.map = { ...s.map, obstacles: [...s.map.obstacles, { x: at.x, y: at.y, low: true, kind: 'dune', dune: true, team: h.team }] };
+    s.map = { ...s.map, obstacles: [...s.map.obstacles, { x: at.x, y: at.y, low: true, kind: 'dune', dune: true, owner: h.id, team: h.team }] };
     emit(s, { type: 'area', cells: [at], heroId: h.id, name });
     log(s, `${h.nom} dresse une dune.`, 'skill');
     applyEffects(s, h, h, def.self, rng);
@@ -590,6 +594,8 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
     emit(s, { type: 'area', cells, heroId: h.id, name });
     const hit = heroesIn(s, h, cells, def.area.affects);
     if (!hit.length) log(s, 'La zone ne touche personne.');
+    if (def.area.duneBurst) burstDunes(s, h, areaCells(s, h, def.area, origin, { dunes: true }), def.area.duneBurst, rng);
+    breakDunes(s, h, clipToRange(h, def, areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : at), { dunes: true })), def.area.affects, def.effects);
     const pvBefore = hit.reduce((n, t) => n + t.pv, 0);
     hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
     // Porte étendard : le lanceur gagne un bonus de plus si au moins un allié est dans la zone.
@@ -684,6 +690,38 @@ function castDouble(s, h, def, at, index, rng) {
 }
 
 /** Les deux Sprits d'Alfred : le feu blesse les ennemis, l'air soigne les alliés (lanceur compris). */
+/**
+ * Tempête de sable (Séí) : ses dunes prises dans la zone explosent. Chacune disparaît et inflige `dmg` PV à chaque
+ * ennemi des cases voisines (diagonales comprises) ; un ennemi entre deux dunes prend les deux.
+ */
+function burstDunes(s, h, cells, dmg, rng) {
+  const set = new Set(cells.map((c) => key(c.x, c.y)));
+  const mine = s.map.obstacles.filter((o) => o.kind === 'dune' && (o.owner ?? h.id) === h.id && o.team === h.team && set.has(key(o.x, o.y)));
+  if (!mine.length) return;
+  s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !mine.includes(o)) };
+  log(s, mine.length > 1 ? `${mine.length} dunes explosent !` : 'La dune explose !', 'skill', { heroId: h.id });
+  for (const d of mine) {
+    const around = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (inBounds(s.map, d.x + dx, d.y + dy)) around.push({ x: d.x + dx, y: d.y + dy });
+    emit(s, { type: 'area', cells: around, heroId: h.id, name: 'Explosion de dune' });
+    const near = onField(s).filter((t) => t.team !== h.team && diagDistance(t, d) <= 1);
+    near.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, [{ dmg }], rng); });
+  }
+}
+
+/**
+ * Dunes (Séí) et totems (Kaliana) ennemis pris dans une zone qui inflige des dégâts directs (`dmg`, sans jet) : ils
+ * n'ont qu'1 PV, ils s'effondrent. Les dégâts lancés aux dés (`strike`) ne les touchent pas : on les attaque à part.
+ */
+function breakDunes(s, h, cells, affects, effects) {
+  if (affects === 'allies' || !effects?.some((e) => e.dmg > 0)) return;
+  const set = new Set(cells.map((c) => key(c.x, c.y)));
+  const broken = s.map.obstacles.filter((o) => o.dune && o.team !== h.team && set.has(key(o.x, o.y)));
+  if (!broken.length) return;
+  s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !broken.includes(o)) };
+  for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : 'La dune s\'effondre.', 'attack', { heroId: h.id });
+}
+
 export const SPRIT_KINDS = {
   feu: { nom: 'Sprit de feu', affects: 'enemies', effects: [{ dmg: 1 }] },
   air: { nom: 'Sprit d\'air', affects: 'allies', effects: [{ heal: 1 }] },
@@ -700,6 +738,7 @@ function summonSprits(s, h, sprits, rng) {
     const hit = onField(s).filter((t) => set.has(key(t.x, t.y)) && (kind.affects === 'enemies' ? t.team !== h.team : t.team === h.team));
     log(s, `${kind.nom} explose${hit.length ? ` : ${hit.map((t) => t.nom).join(', ')}` : ', sans toucher personne'}.`, 'skill');
     hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, kind.effects, rng); });
+    breakDunes(s, h, areaCells(s, h, { shape: 'square', size: 3 }, sp, { dunes: true }), kind.affects, kind.effects);
   }
 }
 

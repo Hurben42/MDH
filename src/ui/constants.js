@@ -6,6 +6,9 @@ const ROLE_ICON = {
   Soutien: '🌿', Chasseur: '🐾', Assassin: '🗡️',
 };
 export const roleIcon = (role) => ROLE_ICON[role] ?? '◆';
+/** Icône dessinée d'un rôle (src/assets/icons/roles) : les tireurs (Archer, Chasseur) partagent la leur. */
+const ROLE_FILE = { Archer: 'tireur', Chasseur: 'tireur', 'Guerrière': 'guerrier' };
+export const roleIconName = (role) => `roles/${ROLE_FILE[role] ?? String(role).toLowerCase()}`;
 
 /**
  * Cercle d'un état, partout dans le jeu (plateau, cartes, fiche) : vert pour un bonus, rouge pour un malus, quel que

@@ -53,7 +53,7 @@ def load_slicer():
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone', '--bas', '--x1') and not a.startswith(('--bordure=', '--coins='))]
+    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone', '--bas', '--x1', '--extension') and not a.startswith(('--bordure=', '--coins='))]
     # --coins=xh,yh,xg,yg,xd,yd : les trois coins du quadrillage (haut, gauche, droite), mesurés à la main sur l'image
     # d'origine, en pixels. Pour un plateau dont le dessus déborde de la grille et dont le contour ne suit pas le
     # gabarit : on cale la grille sur le carré de jeu peint. Aucune mesure automatique n'est faite.
@@ -62,7 +62,13 @@ def main():
         sys.exit('--coins attend six nombres : xh,yh,xg,yg,xd,yd')
     # --hexagone : plateau peint sur un gabarit hexagonal (plateau-gabarit.mjs --hexagone) ; même principe que --bordure.
     hexa = '--hexagone' in sys.argv
-    keep = '--gabarit' in sys.argv
+    # --extension : peint sur un gabarit à extension (plateau-gabarit.mjs --extension) : plateau plus petit et plus bas,
+    # décor peint derrière lui. Les coins sont ceux de ce gabarit (l'extension tromperait la mesure de la pointe).
+    ext = '--extension' in sys.argv
+    if ext:
+        global G_TOP, G_LEFT, G_RIGHT
+        G_TOP, G_LEFT, G_RIGHT = (768, 520), (268, 770), (1268, 770)
+    keep = '--gabarit' in sys.argv or ext
     # --bordure=0.5 : le plateau a été peint sur un gabarit à bordure (plateau-gabarit.mjs --bordure=0.5). Les coins
     # mesurés sont ceux du dessus, bordure comprise ; ceux du quadrillage en sont déduits et écrits dans le json.
     rim = next((float(a.split('=')[1]) for a in sys.argv[1:] if a.startswith('--bordure=')), 0.0)
