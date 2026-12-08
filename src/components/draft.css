@@ -31,11 +31,25 @@
 .dr-team {
   --team: #3b82f6;
   display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 14px; border-radius: 10px;
-  border: 1px solid var(--line); border-top: 3px solid var(--team); background: rgba(22, 14, 9, .78);
-  opacity: .72; transition: opacity .2s, box-shadow .2s;
+  border: 1px solid var(--line); border-top: 3px solid var(--team);
+  transition: box-shadow .2s;
+  position: relative; overflow: hidden; isolation: isolate;
 }
+/* Équipe qui attend son tour : fond plus sombre, contenu en retrait (sans délaver le fond). */
+.dr-team:not(.current) > * { opacity: .72; transition: opacity .2s; }
+.dr-team:not(.current)::before { filter: blur(1px) brightness(.5) saturate(.8); }
+/* Fond de la faction de l'équipe, assombri ; plus sombre du côté du nom pour qu'il reste lisible. */
+.dr-team::before {
+  content: ''; position: absolute; inset: -8px; z-index: -2;
+  background: var(--team-bg) center 62% / cover; filter: blur(1px) brightness(.9) saturate(1.05); transition: filter .2s;
+}
+.dr-team::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(14, 9, 6, .78), rgba(14, 9, 6, .12) 40%, rgba(14, 9, 6, .3));
+}
+.dr-team.team-B::after { background: linear-gradient(270deg, rgba(14, 9, 6, .78), rgba(14, 9, 6, .12) 40%, rgba(14, 9, 6, .3)); }
 .dr-team.team-B { --team: #ef4444; flex-direction: row-reverse; }
-.dr-team.current { opacity: 1; box-shadow: 0 0 0 1px var(--team), 0 0 22px color-mix(in srgb, var(--team) 40%, transparent); }
+.dr-team.current { box-shadow: 0 0 0 1px var(--team), 0 0 22px color-mix(in srgb, var(--team) 40%, transparent); }
 .dr-team-head { display: flex; align-items: center; gap: 10px; }
 .dr-team.team-B .dr-team-head { flex-direction: row-reverse; text-align: right; }
 .dr-emblem { width: 46px; height: 46px; object-fit: contain; }
@@ -152,3 +166,84 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .dr-slot.empty.next, .dr-figure { animation: none; } }
 /* Le survol générique des boutons assombrit le fond : le bouton principal reste clair. */
 .btn.primary.dr-confirm:hover:not(:disabled) { background: linear-gradient(#fff6de, #e6cd98); border-color: var(--gold); }
+
+/* --- Équipes prêtes : les deux équipes face à face, « Lancer le combat » en dessous ------------------------- */
+.draft-ready {
+  position: relative; height: 100vh; overflow: hidden; display: grid; grid-template-rows: auto auto auto; align-content: center; gap: 18px;
+  padding: 0 24px 22px; background: #120a06; color: #f3e5c4;
+}
+/* Le bloc des deux équipes : la moitié de l'écran en hauteur, centré. */
+.drr-versus {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  width: min(100%, 1400px); height: clamp(300px, 46vh, 520px); justify-self: center;
+}
+.drr-side {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-height: 0;
+  padding: 14px 18px 18px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--team) 55%, #5a4126);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--team) 25%, transparent), inset 0 0 40px rgba(0, 0, 0, .55);
+}
+.drr-side.team-A { --team: #3b82f6; }
+.drr-side.team-B { --team: #ef4444; }
+.drr-side::before {
+  content: ''; position: absolute; inset: -20px; z-index: -2;
+  background: var(--side-bg) center 40% / cover; filter: blur(6px) brightness(.5) saturate(.9);
+}
+.drr-side::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse at 50% 75%, color-mix(in srgb, var(--fc) 22%, transparent), transparent 65%),
+    linear-gradient(180deg, rgba(14, 9, 6, .55), rgba(14, 9, 6, .1) 45%, rgba(14, 9, 6, .8));
+}
+.drr-head { display: flex; align-items: center; gap: 10px; }
+.drr-side.team-B .drr-head { flex-direction: row-reverse; text-align: right; }
+.drr-head .dr-emblem { width: 46px; height: 46px; }
+.drr-head b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 22px; color: color-mix(in srgb, var(--team) 65%, #fff); }
+.drr-head span { font-size: 14px; color: #d8c8a8; }
+.drr-heroes { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+.drr-hero {
+  height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: 2px;
+  padding: 6px 4px 8px; border: 0; background: none; color: inherit; cursor: pointer;
+}
+.drr-hero:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 10px; }
+.drr-art { width: 100%; height: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+.drr-art img { max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .7)); }
+.drr-name { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-title); font-variant: small-caps; font-size: 19px; color: #f3e5c4; }
+.drr-hero.cap .drr-name { color: var(--gold); }
+.drr-role { font-size: 12.5px; color: #cdbb98; }
+.drr-vs {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; width: 64px; height: 64px; border-radius: 50%;
+  display: grid; place-items: center; background: radial-gradient(circle, #3a2614, #140b05); box-shadow: 0 0 0 2px var(--gold), 0 6px 16px rgba(0, 0, 0, .7);
+  font-family: var(--font-title); font-size: 24px; font-weight: 700; color: var(--gold);
+}
+.drr-footer { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* « Lancer le combat » : lame dorée avec un reflet qui la parcourt et une lueur qui respire. */
+.drr-start {
+  position: relative; overflow: hidden; isolation: isolate; min-width: 320px; padding: 14px 40px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 14px;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 22px; font-weight: 700; letter-spacing: .06em; color: #2a1808;
+  border: 2px solid #f6dc8e; border-radius: 6px; cursor: pointer;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  background: linear-gradient(180deg, #ffe9a6 0%, #e7b54a 48%, #b9802a 52%, #d9a441 100%);
+  text-shadow: 0 1px 0 rgba(255, 240, 200, .6);
+  animation: drr-breathe 2.2s ease-in-out infinite;
+}
+.drr-start::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .75) 48%, transparent 60%);
+  transform: translateX(-120%); animation: drr-sheen 2.8s ease-in-out infinite;
+}
+.drr-start .drr-sword { display: inline-block; font-size: 20px; transition: transform .25s; }
+.drr-start .drr-sword.r { transform: scaleX(-1); }
+.drr-start:hover { filter: brightness(1.08) saturate(1.1); }
+.drr-start:hover .drr-sword.l { transform: translateX(5px) rotate(-12deg); }
+.drr-start:hover .drr-sword.r { transform: scaleX(-1) translateX(5px) rotate(-12deg); }
+.drr-start:active { filter: brightness(.95); transform: translateY(1px); }
+.drr-glow { position: relative; display: inline-block; }
+.drr-glow::before {
+  content: ''; position: absolute; inset: -10px -18px; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(246, 196, 84, .55), transparent 70%); filter: blur(8px);
+  animation: drr-halo 2.2s ease-in-out infinite;
+}
+@keyframes drr-sheen { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
+@keyframes drr-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes drr-halo { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .drr-start, .drr-start::before, .drr-glow::before { animation: none; } }

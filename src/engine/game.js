@@ -35,7 +35,7 @@ export {
 };
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, escapeCells, escapeArea, fitsSquare, totemStanding,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, escapeCells, escapeArea, totemStanding,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -257,8 +257,13 @@ function teleportCells(s, h, max) {
   return cells;
 }
 
-/** Fosses creusées par `h` (Oktav) : lui seul les traverse à pied, sans pouvoir s'y arrêter. */
-const ownPits = (s, h) => s.map.obstacles.filter((o) => o.pit && o.owner === h.id).map((o) => key(o.x, o.y));
+/**
+ * Fosses que `h` traverse à pied, sans pouvoir s'y arrêter : celles creusées par Oktav ou par un allié (les Nécros
+ * connaissent leurs fosses). Les ennemis, eux, les contournent.
+ */
+const ownPits = (s, h) => s.map.obstacles
+  .filter((o) => o.pit && (o.owner === h.id || (o.team ?? getHero(s, o.owner)?.team) === h.team))
+  .map((o) => key(o.x, o.y));
 /** Cases qui arrêtent la marche de `h` : décor et héros, moins ses propres fosses. */
 function walkBlocked(s, h) {
   const blocked = blockedCells(s, h.id);
@@ -992,9 +997,10 @@ const handlers = {
     if (h.runRange) fail('La course est déjà lancée.');
     spend(s, h, 1);
     const die = roll(6, rng);
-    h.runRange = effStat(h, 'MOUV') + die;
+    const mouv = effStat(h, 'MOUV');
+    h.runRange = mouv + die;
     h.ran = true;
-    s.lastEvent = { type: 'run', heroId: h.id, die };
+    s.lastEvent = { type: 'run', heroId: h.id, die, mouv };
     emit(s, { type: 'text', heroId: h.id, text: `🏃 +${die}` });
     log(s, `${h.nom} court : MOUV ${effStat(h, 'MOUV')} + 1D6 (${die}) = ${h.runRange}.`, 'info', { heroId: h.id, action: 'run', die });
   },

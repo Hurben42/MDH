@@ -119,9 +119,9 @@ export const DEPLOYMENTS = {
 
 /**
  * Décors bas : on ne les traverse pas, mais on voit et on tire par-dessus (ils ne coupent pas la ligne de vue des
- * tirs, des sorts, des soins ni des compétences). Les tas d'os de l'aire des augures.
+ * tirs, des sorts, des soins ni des compétences). Les tas d'os de l'aire des augures, les souches noyées du marécage.
  */
-export const LOW_KINDS = new Set(['ossements']);
+export const LOW_KINDS = new Set(['ossements', 'souche']);
 
 /** Cases à orbes par défaut : les quatre coins du plateau, sauf ceux qu'un décor occupe. */
 const cornerOrbCells = (obstacles) => [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]]
@@ -203,7 +203,144 @@ function aireDesAugures() {
   };
 }
 
-export const ARENAS = [
+/**
+ * Marécage des profondeurs (Nalga), tracé en 12 × 12 dans l'éditeur de carte, agrandi en 18 × 18 (ARENA_SIZES). Vu de dessus, une chaîne par rangée
+ * (y = 0 en premier), le joueur 1 en bas à gauche :
+ *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `A` algue géante · `C` corail ·
+ *   `S` souche noyée (basse : on voit par-dessus) · `n` nénuphar · `q` coquillage (petits décors franchissables).
+ * Le joueur 2 a le reflet de tout ce qu'a le joueur 1 (x, y) → (11 - x, 11 - y), petits décors mis à part.
+ */
+export const NALGA_PLAN = [
+  '..n.....bbbq',
+  '.A...S..bbbb',
+  '........Cbbb',
+  '........CCbb',
+  '.S..q....nbb',
+  '.....CO.....',
+  '.....OC.....',
+  'aan....q..S.',
+  'aaCC........',
+  'aaaC........',
+  'aaaa..S...A.',
+  'qaaa.....n..',
+];
+const NALGA_KINDS = { A: 'algue', C: 'corail', S: 'souche' };
+const NALGA_DECOR = { n: 'decor-nenuphar', q: 'decor-coquillage' };
+function marecage() {
+  const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
+  NALGA_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = NALGA_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (NALGA_DECOR[ch]) decor.push({ x, y, tile: NALGA_DECOR[ch] });
+  }));
+  return {
+    id: 'nalga', nom: 'Marécage des profondeurs', faction: 'Nalga', width: NALGA_PLAN.length, height: NALGA_PLAN.length,
+    obstacles, props: [], deploy: 'marais', startZones, orbCells, decor,
+  };
+}
+
+/**
+ * Taille des arènes agrandies (côté en cases). Elles sont décrites en 12 × 12 plus haut (gabarits, plans), puis
+ * agrandies par `enlarge`. L'aire des augures (16 × 16) garde son plan.
+ */
+export const ARENA_SIZES = { nain: 15, kawap: 15, elfe: 15, gnome: 15, drakko: 15, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
+
+/**
+ * Agrandit une arène décrite en 12 × 12 à `n` × `n` en insérant des rangées et des colonnes vides entre celles du
+ * plan. Les insertions vont, par paires symétriques (et au milieu pour un nombre impair), là où elles séparent le
+ * moins de choses qui se touchent (décors, cases de départ, orbes, diagonales comprises) : les formes dessinées
+ * restent entières, les bords et les coins restent des bords et des coins, et la symétrie entre les deux camps est
+ * gardée. Un grand décor (2 × 2) ne se coupe jamais : il suit sa case d'angle.
+ */
+export function enlarge(a, n) {
+  const from = a.width;
+  if (n === from) return a;
+  const k = (x, y) => `${x},${y}`;
+  const occupied = new Map();
+  const mark = (c, w) => occupied.set(k(c.x, c.y), Math.max(occupied.get(k(c.x, c.y)) ?? 0, w));
+  // Ce qu'il coûte de séparer : un décor de son voisin (3), une case de départ de la suivante (2), le reste (1).
+  a.obstacles.filter((o) => !o.part).forEach((o) => mark(o, 3));
+  [...a.startZones.A, ...a.startZones.B].forEach((c) => mark(c, 2));
+  [...(a.orbCells ?? []), ...(a.bases ?? []), ...(a.portals ?? []), ...(a.decor ?? [])].forEach((c) => mark(c, 1));
+  // Grands décors : posés sur leur case d'angle, d'un seul tenant (une coupure au milieu est interdite).
+  const propCells = new Set(a.props.flatMap((p) => Array.from({ length: p.size * p.size }, (_, i) => k(p.x + (i % p.size), p.y + Math.floor(i / p.size)))));
+  a.props.forEach((p) => mark(p, 3));
+  // Coût d'une coupure entre la colonne (ou rangée) b et b + 1.
+  const cut = (axis, b) => {
+    let cost = 0;
+    for (const key of occupied.keys()) {
+      const [x, y] = key.split(',').map(Number);
+      const v = axis === 'x' ? x : y;
+      if (v !== b) continue;
+      for (const d of [-1, 0, 1]) {
+        const nk = axis === 'x' ? k(x + 1, y + d) : k(x + d, y + 1);
+        if (occupied.has(nk)) cost += Math.min(occupied.get(key), occupied.get(nk));
+      }
+    }
+    for (const p of a.props) if ((axis === 'x' ? p.x : p.y) <= b && b < (axis === 'x' ? p.x : p.y) + p.size - 1) cost += 1000;
+    return cost;
+  };
+  // Répartition des rangées ajoutées sur un axe : gaps[b] = nombre de rangées insérées après la rangée b.
+  const spread = (axis) => {
+    const gaps = Array(from - 1).fill(0);
+    let extra = n - from;
+    const centre = (from - 2) / 2; // coupure du milieu (entre 5 et 6), son propre reflet
+    if (extra % 2) { gaps[centre] += 1; extra -= 1; }
+    const base = Array.from({ length: from - 1 }, (_, b) => cut(axis, b) + cut(axis, from - 2 - b));
+    while (extra > 0) {
+      let best = null;
+      for (let b = 0; b < centre; b++) {
+        // On évite d'empiler les rangées au même endroit, et de coller une rangée vide au bord du plateau.
+        const score = base[b] + gaps[b] * 4 + (b === 0 ? 2 : 0);
+        if (!best || score < best.score) best = { b, score };
+      }
+      gaps[best.b] += 1; gaps[from - 2 - best.b] += 1; extra -= 2;
+    }
+    const to = [0];
+    for (let v = 1; v < from; v++) to.push(to[v - 1] + 1 + gaps[v - 1]);
+    return to;
+  };
+  const gx = spread('x'), gy = spread('y');
+  const move = (c) => ({ ...c, x: gx[c.x], y: gy[c.y] });
+  /**
+   * Étire un ensemble de cases (une zone de départ, un même décor) : une rangée insérée entre deux de ses cases est
+   * remplie, la zone ou le mur s'allonge au lieu de se couper. `same` : les deux cases vont-elles ensemble ?
+   */
+  const stretch = (list, same = () => true) => {
+    const at = new Map(list.map((c) => [k(c.x, c.y), c]));
+    const out = new Map(list.map((c) => { const m = move(c); return [k(m.x, m.y), m]; }));
+    for (const c of list) {
+      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1]]) {
+        const group = [[0, 0], [dx, 0], [0, dy], [dx, dy]].map(([i, j]) => at.get(k(c.x + i, c.y + j)));
+        if (group.some((g) => !g || !same(c, g))) continue;
+        for (let x = gx[c.x]; x <= gx[c.x + dx]; x++) {
+          for (let y = gy[c.y]; y <= gy[c.y + dy]; y++) if (!out.has(k(x, y))) out.set(k(x, y), { ...c, x, y });
+        }
+      }
+    }
+    return [...out.values()];
+  };
+  const props = a.props.map(move);
+  // Décors d'une case : un mur de caisses ou de congères s'allonge ; deux décors différents laissent un passage.
+  const obstacles = stretch(a.obstacles.filter((o) => !propCells.has(k(o.x, o.y))), (p, q) => p.kind === q.kind);
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
+  }
+  const sameZone = (p, q) => p.zone === q.zone;
+  const out = {
+    ...a, width: n, height: n, obstacles, props,
+    startZones: { A: stretch(a.startZones.A, sameZone), B: stretch(a.startZones.B, sameZone) },
+    orbCells: (a.orbCells ?? []).map(move),
+  };
+  if (a.bases) out.bases = a.bases.map(move);
+  if (a.portals) out.portals = a.portals.map(move);
+  if (a.decor) out.decor = a.decor.map(move);
+  return out;
+}
+
+const BASE_ARENAS = [
   // Mines : une statue colossale au centre (4 cases), quatre statues en carré autour, deux gisements. Plateau
   // hexagonal ; un portail d'un coin libre à l'autre, les bannières dans les deux autres coins.
   {
@@ -238,9 +375,8 @@ export const ARENAS = [
     ],
     orbCells: cornerOrbCells([]),
   },
-  // Marécage (6) : grandes algues, coraux, deux souches noyées au centre.
-  arena('nalga', 'Marécage des profondeurs', 'Nalga', 'postes',
-    [[3, 4, 'algue'], [4, 8, 'corail'], [5, 6, 'souche']]),
+  // Marécage des profondeurs (12 bloquants) : dessiné à la main (voir NALGA_PLAN).
+  marecage(),
   // Aire des augures (12) : cinq pitons reliés par des ponts au-dessus des nuages (voir aireDesAugures()).
   // Les tas d'os sont bas : infranchissables, mais ils ne coupent pas la ligne de vue.
   aireDesAugures(),
@@ -259,6 +395,8 @@ export const ARENAS = [
     orbCells: [{ x: 2, y: 0 }, { x: 9, y: 11 }, { x: 3, y: 11 }, { x: 8, y: 0 }],
   },
 ];
+
+export const ARENAS = BASE_ARENAS.map((a) => (ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
 
 export const arenaById = (id) => ARENAS.find((a) => a.id === id);
 

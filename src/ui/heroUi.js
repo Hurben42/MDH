@@ -1,5 +1,5 @@
 /** Aides d'affichage des héros : catégories de compétences (couleur des icônes) et liste des états actifs. */
-import { CONDITION_STYLE } from './constants';
+import { CONDITION_STYLE, POLARITY_COLOR } from './constants';
 
 /** Code couleur des icônes (même code que docs/prompts-icones.md). */
 export const CATEGORY_STYLE = {
@@ -87,26 +87,49 @@ const CONDITION_EFFECT = {
 /**
  * États actifs d'un héros : [{ key, icon, label, short, detail, tone, stat?, turns? }] ;
  * tone : 'cond' | 'buff' | 'debuff' | 'info' ; `short` = effet en quelques caractères (sous l'icône) ;
+ * `ring` = couleur du cercle (POLARITY_COLOR : vert bonus, rouge malus) ; `color` = couleur propre de l'état ;
  * `stat` = statistique modifiée (icône de stat) ; `turns` = tours restants.
  */
+/**
+ * Icône d'un bonus ou malus de statistique : src/assets/icons/states/<stat>-bonus|malus (docs/prompts-icones.md,
+ * « Icônes d'états v2 »). Les dés de tir comptent comme l'attaque, les dégâts (une fois ou par dé) partagent la leur.
+ */
+const MOD_ICON = {
+  ATT: 'att', TIR: 'att', REROLL: 'relance', DEF: 'def', ATTACKER_ATT: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist',
+  SORT: 'sort', SORT_ONCE: 'sort', DMG_ONCE: 'dmg', DMG_EACH: 'dmg', CRIT: 'crit', ARM: 'armure', ARMURE: 'armure',
+};
+export const modIconKey = (stat, v) => {
+  const name = MOD_ICON[stat];
+  if (!name) return undefined;
+  return name === 'relance' ? 'states/relance' : `states/${name}-${v > 0 ? 'bonus' : 'malus'}`;
+};
+
 export function heroStatuses(h) {
   const out = h.conditions.map((c) => ({
     key: `c-${c.nom}`, icon: CONDITION_STYLE[c.nom]?.icon ?? '●', iconKey: CONDITION_STYLE[c.nom]?.iconKey, tone: 'cond', name: c.nom, turns: c.turns,
+    color: CONDITION_STYLE[c.nom]?.color, ring: POLARITY_COLOR.malus,
     label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: CONDITION_SHORT[c.nom] ?? c.nom,
     detail: [CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression'].filter(Boolean).join(' '),
   }));
-  if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
-  if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
+  if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', ring: POLARITY_COLOR.bonus, color: '#e5e7eb', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
+  if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
   h.mods.forEach((m, i) => {
     const label = `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
     out.push({
-      key: `m-${i}`, icon: m.v > 0 ? '▲' : '▼', tone: m.v > 0 ? 'buff' : 'debuff', stat: m.stat, src: m.src, until: m.until,
+      key: `m-${i}`, icon: m.v > 0 ? '▲' : '▼', tone: m.v > 0 ? 'buff' : 'debuff', ring: POLARITY_COLOR[m.v > 0 ? 'bonus' : 'malus'],
+      iconKey: modIconKey(m.stat, m.v), stat: m.stat, src: m.src, until: m.until,
       label, short: label.replace(/ \((dist\.|CàC)\)$/, ''),
       detail: [m.src && `Source : ${m.src}`, UNTIL[m.until]].filter(Boolean).join(' · '),
     });
   });
   if (h.nextAttack) {
-    out.push({ key: 'next', icon: '⚡', iconKey: 'states/prepare', tone: 'buff', label: 'Prochaine attaque', sub: 'sur la prochaine attaque', short: nextLabel(h.nextAttack) || 'Préparée', detail: `Bonus préparé pour sa prochaine attaque : ${nextLabel(h.nextAttack)}` });
+    out.push({ key: 'next', icon: '⚡', iconKey: 'states/prepare', tone: 'buff', ring: POLARITY_COLOR.bonus, label: 'Prochaine attaque', sub: 'sur la prochaine attaque', short: nextLabel(h.nextAttack) || 'Préparée', detail: `Bonus préparé pour sa prochaine attaque : ${nextLabel(h.nextAttack)}` });
   }
   return out;
 }
+
+/** Icône de statistique pour un bonus/malus (les bonus de dégâts prennent l'icône d'attaque). */
+export const MOD_STAT = {
+  ATT: 'att', TIR: 'tir', DEF: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist', SORT: 'sort', PE: 'pe',
+  DMG_ONCE: 'att', DMG_EACH: 'att', ATTACKER_ATT: 'def', REROLL: 'att', SORT_ONCE: 'sort',
+};

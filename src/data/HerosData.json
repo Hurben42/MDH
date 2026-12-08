@@ -907,7 +907,7 @@
     {
       "nom": "Duna",
       "faction": "gnome",
-      "role": "Guerrière",
+      "role": "Guerrier",
       "stats": {
         "PV": 17,
         "ARMURE": 4,
@@ -1417,7 +1417,7 @@
         "PV": 14,
         "ARMURE": 0,
         "DEF": 2,
-        "MOUV": 7,
+        "MOUV": 5,
         "ATT": 6,
         "CAC": 2,
         "DIST": 0,
@@ -1443,7 +1443,7 @@
         {
           "nom": "Lame ensorcelée",
           "pe": "4 PE",
-          "description": "Flink attaque au corps à corps avec **+2D ATT** ; il **récupère 1 PV par PV retiré**."
+          "description": "Flink attaque au corps à corps avec **+2D ATT** ; il **récupère 1 PV par PV retiré**. C'est sa **dernière attaque** de l'activation : il ne peut plus attaquer ensuite, ni de base ni avec une autre compétence."
         }
       ]
     },
@@ -1471,7 +1471,7 @@
         {
           "nom": "Porte étendard",
           "pe": "3 PE",
-          "description": "Alliés à max 3 pouces gagnent **+1D ATT** sur ce tour."
+          "description": "Hönur et ses alliés à max 3 pouces gagnent **+1D ATT** sur ce tour. Si au moins un allié en profite, Hönur gagne aussi **+1 DMG** sur chaque dé réussi."
         },
         {
           "nom": "Chaud devant",
@@ -1835,7 +1835,7 @@
         {
           "nom": "Fosse",
           "pe": "2 PE",
-          "description": "Oktav creuse **jusqu'à 3 fosses d'un coup**, sur des cases libres à **2 cases** ou moins, toutes dans un **carré de 2 × 2**. Chaque fosse est **bloquante** : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. **5 fosses** en jeu au plus : au-delà, les plus anciennes se comblent. **Oktav** traverse ses propres fosses et gagne **+1 XP** à chaque Fosse lancée."
+          "description": "Oktav creuse **jusqu'à 3 fosses d'un coup**, sur des cases libres à **2 cases** ou moins, **où il veut** : elles n'ont pas à se toucher. Chaque fosse est **bloquante** : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. **5 fosses** en jeu au plus : au-delà, les plus anciennes se comblent. **Oktav et ses alliés** traversent ses fosses à pied (sans s'y arrêter) ; les ennemis non. Oktav gagne **+1 XP** à chaque Fosse lancée."
         },
         {
           "nom": "Coup de pelle",

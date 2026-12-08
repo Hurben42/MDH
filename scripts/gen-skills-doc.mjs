@@ -40,8 +40,9 @@ const describe = (d) => {
     d.escape && `fuite : 1D${d.escape} cases, téléportation sur une case libre au choix`].filter(Boolean);
   const eff = (d.effects ?? []).map(effect).join(', ');
   const self = (d.self ?? []).map(effect).join(', ');
+  const ifAllies = (d.area?.selfIfAllies ?? []).map(effect).join(', ');
   const vars = d.variants ? ` — au choix : ${d.variants.map((v, i) => `${i + 1}) ${v.label}`).join(' ; ')}` : '';
-  return `${parts.join(' · ')}${eff ? ` → ${eff}` : ''}${self ? ` · lanceur : ${self}` : ''}${vars}`;
+  return `${parts.join(' · ')}${eff ? ` → ${eff}` : ''}${self ? ` · lanceur : ${self}` : ''}${ifAllies ? ` · lanceur, si un allié est dans la zone : ${ifAllies}` : ''}${vars}`;
 };
 
 let md = `# Compétences : traduction en jeu\n\nGénéré par \`npm run doc:skills\` depuis \`src/engine/skillDefs.js\`. Pour corriger une interprétation, modifier ce fichier puis régénérer.\n\nRègles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG sur un dé réussi » = une fois par attaque ; « sur chaque dé » = par dé ; les bonus sur soi durent jusqu'à la fin du tour, les malus infligés jusqu'à la fin de la prochaine activation de la cible ; chaque compétence 1 fois par activation ; les passives déclenchées 1 fois par tour.\n`;

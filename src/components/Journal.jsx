@@ -11,7 +11,8 @@ import { actionIconUrl, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import GameIcon from './GameIcon';
-import { CONDITION_STYLE } from '../ui/constants';
+import { CONDITION_STYLE, POLARITY_COLOR } from '../ui/constants';
+import StateIcon from './StateIcon';
 import { DieNumber, RollDetail } from './DicePanel';
 import './journal.css';
 
@@ -37,8 +38,11 @@ function EntryIcon({ game, entry, size }) {
   if (d?.action === 'awaken') return <span className="jl-ico"><StatIcon stat="xp" size={size * 0.8} /></span>;
   if (d?.action === 'move') return <span className="jl-ico"><StatIcon stat="mouv" size={size * 0.8} /></span>;
   if (d?.action === 'dodge') return <span className="jl-ico"><StatIcon stat="def" size={size * 0.8} /></span>;
-  if (d?.action === 'blind') return <span className="jl-ico"><GameIcon name={CONDITION_STYLE.Aveuglement.iconKey} size={size * 0.85} fallback={CONDITION_STYLE.Aveuglement.icon} /></span>;
-  const icon = entry.kind === 'condition' ? conditionIcon(entry.text) : KIND_ICON[entry.kind];
+  if (d?.action === 'blind') return <span className="jl-ico"><StateIcon name={CONDITION_STYLE.Aveuglement.iconKey} ring={POLARITY_COLOR.malus} size={size * 0.95} fallback={CONDITION_STYLE.Aveuglement.icon} /></span>;
+  // Conditions : l'hexagone des états, bordé de rouge (ce sont des malus).
+  const cond = entry.kind === 'condition' && conditionIcon(entry.text);
+  if (cond) return <span className="jl-ico"><StateIcon name={cond} ring={POLARITY_COLOR.malus} size={size * 0.95} /></span>;
+  const icon = KIND_ICON[entry.kind];
   if (icon) return <span className="jl-ico"><GameIcon name={icon} size={size * 0.85} fallback={KIND_GLYPH[entry.kind] ?? '•'} /></span>;
   return <span className={`jl-ico glyph k-${entry.kind}`} style={{ fontSize: size * 0.6 }}>{KIND_GLYPH[entry.kind] ?? '•'}</span>;
 }

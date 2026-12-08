@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FX, STEP_MS, attackStart, fxEnd, heroPose, koShowing, moveDuration, movePose, unitDir } from './heroAnim.js';
+import { FX, SKILL_PEAK_MS, SKILL_STEP_MS, STEP_MS, attackStart, fxEnd, heroPose, koShowing, moveDuration, movePose, unitDir } from './heroAnim.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 
@@ -122,4 +122,19 @@ test('poses dessinées : une compétence prend son élan puis fait le geste, sau
   assert.equal(heroPose([cast], FX.cast.ms * 0.7).frame, 'strike');
   const then = [cast, { kind: 'lunge', start: 2000, dx: 1, dy: 0 }];
   assert.equal(heroPose(then, FX.cast.ms * 0.7).frame, 'prep', 'le geste viendra avec le coup');
+});
+
+test('compétence dessinée : les cinq images défilent, l\'attaque portée ne montre pas ses poses', () => {
+  const skill = { kind: 'skill', skill: 'Biffure', start: 0, dx: 1, dy: 0 };
+  assert.deepEqual(heroPose([skill], 10).skill, { name: 'Biffure', step: 1 });
+  assert.equal(heroPose([skill], SKILL_PEAK_MS).skill.step, 3, "l'apogée");
+  assert.equal(heroPose([skill], FX.skill.ms - 1).skill.step, SKILL_STEP_MS.length);
+  assert.equal(heroPose([skill], FX.skill.ms).skill, null, 'terminée');
+  assert.deepEqual(heroPose([skill], 10).face, { dx: 1, dy: 0 });
+  // Le coup part à l'apogée : ni « prep » ni « strike » par-dessus le dessin, même avant le début du geste.
+  const lunge = { kind: 'lunge', start: SKILL_PEAK_MS - FX.lunge.impact, dx: 1, dy: 0 };
+  assert.equal(heroPose([{ ...skill, start: 400 }, lunge], 300).frame, null);
+  assert.equal(heroPose([skill, lunge], SKILL_PEAK_MS).frame, null);
+  // Coup reçu pendant le geste : l'encaisse passe devant.
+  assert.equal(heroPose([skill, { kind: 'hit', start: 100, dx: 1, dy: 0 }], 200).skill, null);
 });

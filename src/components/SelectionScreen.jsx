@@ -10,7 +10,7 @@ import { FACTIONS_LORE } from '../data/factionsLore';
 import { roleIcon } from '../ui/constants';
 import { skillCategory } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
-import { factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, skillIconUrl } from './sprites';
+import { factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroStandBoost, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import { HeroSheet } from './TeamPanel';
 import './selection.css';
@@ -23,10 +23,32 @@ const isCaptain = (h) => h.stats.PE === 5;
 /** Tous les héros de la faction, capitaine en premier. */
 const teamOf = (faction) => HEROES.filter((h) => h.faction === faction).sort((a, b) => isCaptain(b) - isCaptain(a));
 /** Ordre d'affichage sur la scène : capitaine au centre. */
+/** Places échangées dans la rangée, pour l'équilibre visuel (un grand héros sur le bord plutôt qu'au milieu). */
+const LINEUP_SWAPS = [['Kraama', 'Vanatü']];
+/**
+ * Rangées composées à la main (clé : le capitaine) : l'ordre de gauche à droite et les héros en retrait. Les Nécro :
+ * Herni, le colosse, au centre derrière ; Alfred et Slam devant lui ; Philipp et Oktav en retrait sur les bords.
+ */
+const LINEUP_LAYOUTS = {
+  Alfred: { order: ['Philipp', 'Alfred', 'Herni', 'Slam', 'Oktav'], back: ['Philipp', 'Herni', 'Oktav'] },
+  Sono: { order: ['Shinzu', 'Sono', 'Akito', 'Jindo', 'Wagu'], back: ['Shinzu', 'Akito', 'Wagu'] },
+  'Hönur': { order: ['Frigg', 'Virgil', 'Hönur', 'Stig', 'Ulf'], back: ['Frigg', 'Hönur', 'Ulf'] },
+};
+const layoutOf = (team) => LINEUP_LAYOUTS[team[0]?.nom];
 const lineupOf = ([captain, ...others]) => {
+  const layout = captain && LINEUP_LAYOUTS[captain.nom];
+  if (layout) {
+    const all = [captain, ...others];
+    return layout.order.map((n) => all.find((h) => h.nom === n)).filter(Boolean);
+  }
   if (!captain) return [];
   const half = Math.ceil(others.length / 2);
-  return [...others.slice(0, half), captain, ...others.slice(half)];
+  const row = [...others.slice(0, half), captain, ...others.slice(half)];
+  for (const [a, b] of LINEUP_SWAPS) {
+    const i = row.findIndex((h) => h.nom === a), j = row.findIndex((h) => h.nom === b);
+    if (i >= 0 && j >= 0) [row[i], row[j]] = [row[j], row[i]];
+  }
+  return row;
 };
 const heroByName = (nom) => HEROES.find((h) => h.nom === nom);
 
@@ -46,7 +68,7 @@ export default function SelectionScreen({ onStartGame, onBack }) {
   // Fiche détaillée ouverte : camp et héros (brut). Les flèches passent aux autres héros de la même faction,
   // dans l'ordre de la scène, sans boucler.
   const [sheet, setSheet] = useState(null); // { team, raw }
-  const sheetLineup = sheet ? teamOf(sheet.raw.faction) : [];
+  const sheetLineup = sheet ? lineupOf(teamOf(sheet.raw.faction)) : [];
   const sheetIdx = sheet ? sheetLineup.findIndex((h) => h.nom === sheet.raw.nom) : -1;
   const neighbour = (d) => {
     const raw = sheetLineup[sheetIdx + d];
@@ -93,7 +115,8 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero }) {
   const previewing = !picked && !!hovered;
   const info = faction ? FACTIONS_INFO[faction] : null;
   const lore = faction ? FACTIONS_LORE[faction] : null;
-  const lineup = lineupOf(faction ? teamOf(faction) : []);
+  const members = faction ? teamOf(faction) : [];
+  const lineup = lineupOf(members), layout = layoutOf(members);
   const center = (lineup.length - 1) / 2;
   const bg = faction ? factionBgUrl({ faction }) : null;
 
@@ -132,7 +155,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero }) {
           <>
             <div className="lineup" style={{ '--n': lineup.length }}>
               {lineup.map((h, i) => (
-                <HeroStand key={h.nom} hero={h} slot={i} back={i % 2 !== center % 2} onOpen={() => onOpenHero(h)} />
+                <HeroStand key={h.nom} hero={h} slot={i} back={layout ? layout.back.includes(h.nom) : i % 2 !== center % 2} onOpen={() => onOpenHero(h)} />
               ))}
             </div>
 
@@ -173,13 +196,13 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero }) {
  */
 function HeroStand({ hero, slot, back, onOpen }) {
   const url = heroImageUrl(hero);
-  const ratio = heroSheetRatio(hero);
+  const ratio = heroSheetRatio(hero), boost = heroStandBoost(hero);
   return (
     <button type="button" className={`hero-stand ${isCaptain(hero) ? 'cap' : ''} ${back ? 'back' : 'front'}`} onClick={onOpen}
       style={{ '--slot': slot }} title={`Fiche de ${hero.nom} : statistiques et compétences`}>
       <span className="hs-art">
         {url
-          ? <img src={url} alt={hero.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%` }} />
+          ? <img src={url} alt={hero.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%`, scale: boost === 1 ? undefined : `${boost}` }} />
           : <span className="hs-emoji">{roleIcon(hero.role)}</span>}
         {/* Tout le héros est déjà un bouton : ce « bouton » n'est qu'un repère visuel, affiché au survol. */}
         <span className="hs-profile" aria-hidden="true">Voir le profil</span>

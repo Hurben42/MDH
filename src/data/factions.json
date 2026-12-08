@@ -72,7 +72,7 @@
           "capacites": {
             "recto": [
               { "nom": "Brise glaciale", "cout": 0, "effet": "Passif: -4 MOUV aux ennemis à 1 pouce" },
-              { "nom": "Porte étendard", "cout": 3, "effet": "+1D ATT alliés (3 pouces)" }
+              { "nom": "Porte étendard", "cout": 3, "effet": "+1D ATT à Hönur et aux alliés (3 pouces) ; +1 DMG/dé réussi à Hönur si un allié en profite" }
             ],
             "verso": [
               { "seuil": 3, "nom": "Chaud devant", "cout": 2, "effet": "+2 MOUV" },
@@ -268,7 +268,7 @@
         },
         {
           "nom": "Duna",
-          "role": "Guerrière",
+          "role": "Guerrier",
           "type": "Héros",
           "stats": { "ATT": 4, "DEF": 3, "SORT": 0, "DIST": 0, "MOUV": 3, "PE": 3, "CAC": 1 },
           "capacites": {

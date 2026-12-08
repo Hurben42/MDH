@@ -1,0 +1,272 @@
+{
+  "frigg": {
+    "Chant envoutant": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 190
+        },
+        {
+          "ax": 112,
+          "ay": 191
+        },
+        {
+          "ax": 149,
+          "ay": 219
+        },
+        {
+          "ax": 87,
+          "ay": 181
+        },
+        {
+          "ax": 85,
+          "ay": 183
+        }
+      ],
+      "ref": 189,
+      "sheet": "devian-competences-A.png"
+    },
+    "Mauvais présage": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 190
+        },
+        {
+          "ax": 145,
+          "ay": 174
+        },
+        {
+          "ax": 166,
+          "ay": 191
+        },
+        {
+          "ax": 120,
+          "ay": 165
+        },
+        {
+          "ax": 86,
+          "ay": 190
+        }
+      ],
+      "ref": 189,
+      "sheet": "devian-competences-B.png"
+    }
+  },
+  "honur": {
+    "Hurlement barbare": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 226
+        },
+        {
+          "ax": 143,
+          "ay": 225
+        },
+        {
+          "ax": 148,
+          "ay": 230
+        },
+        {
+          "ax": 125,
+          "ay": 225
+        },
+        {
+          "ax": 94,
+          "ay": 226
+        }
+      ],
+      "ref": 225,
+      "sheet": "devian-competences-B.png"
+    },
+    "Porte étendard": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 225
+        },
+        {
+          "ax": 131,
+          "ay": 224
+        },
+        {
+          "ax": 147,
+          "ay": 226
+        },
+        {
+          "ax": 120,
+          "ay": 226
+        },
+        {
+          "ax": 106,
+          "ay": 226
+        }
+      ],
+      "ref": 224,
+      "sheet": "devian-competences-A.png"
+    }
+  },
+  "stig": {
+    "Fauchaison": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 202
+        },
+        {
+          "ax": 147,
+          "ay": 200
+        },
+        {
+          "ax": 168,
+          "ay": 195
+        },
+        {
+          "ax": 131,
+          "ay": 187
+        },
+        {
+          "ax": 86,
+          "ay": 203
+        }
+      ],
+      "ref": 201,
+      "sheet": "devian-competences-A.png"
+    },
+    "Mort blanche": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 203
+        },
+        {
+          "ax": 129,
+          "ay": 220
+        },
+        {
+          "ax": 173,
+          "ay": 215
+        },
+        {
+          "ax": 118,
+          "ay": 194
+        },
+        {
+          "ax": 84,
+          "ay": 204
+        }
+      ],
+      "ref": 202,
+      "sheet": "devian-competences-B.png"
+    }
+  },
+  "ulf": {
+    "L'heure du gel": {
+      "frames": [
+        {
+          "ax": 103,
+          "ay": 185
+        },
+        {
+          "ax": 131,
+          "ay": 183
+        },
+        {
+          "ax": 176,
+          "ay": 208
+        },
+        {
+          "ax": 131,
+          "ay": 198
+        },
+        {
+          "ax": 95,
+          "ay": 188
+        }
+      ],
+      "ref": 184,
+      "sheet": "devian-competences-A.png"
+    },
+    "Uppercut givré": {
+      "frames": [
+        {
+          "ax": 105,
+          "ay": 184
+        },
+        {
+          "ax": 138,
+          "ay": 151
+        },
+        {
+          "ax": 160,
+          "ay": 204
+        },
+        {
+          "ax": 133,
+          "ay": 202
+        },
+        {
+          "ax": 106,
+          "ay": 184
+        }
+      ],
+      "ref": 183,
+      "sheet": "devian-competences-B.png"
+    }
+  },
+  "virgil": {
+    "Balafre": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 206
+        },
+        {
+          "ax": 107,
+          "ay": 191
+        },
+        {
+          "ax": 147,
+          "ay": 226
+        },
+        {
+          "ax": 96,
+          "ay": 184
+        },
+        {
+          "ax": 92,
+          "ay": 206
+        }
+      ],
+      "ref": 205,
+      "sheet": "devian-competences-B.png"
+    },
+    "Bond dévastateur": {
+      "frames": [
+        {
+          "ax": 88,
+          "ay": 207
+        },
+        {
+          "ax": 128,
+          "ay": 173
+        },
+        {
+          "ax": 143,
+          "ay": 215
+        },
+        {
+          "ax": 168,
+          "ay": 158
+        },
+        {
+          "ax": 108,
+          "ay": 198
+        }
+      ],
+      "ref": 206,
+      "sheet": "devian-competences-A.png"
+    }
+  }
+}

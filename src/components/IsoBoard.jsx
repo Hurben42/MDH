@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { roleIcon, CONDITION_STYLE } from '../ui/constants';
+import { roleIcon, CONDITION_STYLE, POLARITY_COLOR } from '../ui/constants';
+import { modIconKey } from '../ui/heroUi';
 import {
-  heroSprite, heroPoseSprite, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
+  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -1199,7 +1200,10 @@ export default function IsoBoard({
         const dir = screenDir(o.dir ?? idleDir(o.h, heroes));
         const sprite = heroSprite(o.h, dir, onSpriteReady);
         // Héros doté de poses dessinées : celle du moment (repos, élan, frappe, coup reçu, K.O.) remplace l'image fixe.
-        const poseSprite = sprite && heroPoseSprite(o.h, o.pose.frame ?? 'idle', dir, onSpriteReady);
+        // Compétence dessinée en cours de lecture : son image du moment, à la place de la pose.
+        if (sprite) preloadSkillAnims(o.h, onSpriteReady);
+        const poseSprite = sprite && ((o.pose.skill && heroSkillSprite(o.h, o.pose.skill.name, o.pose.skill.step, dir, onSpriteReady))
+          || heroPoseSprite(o.h, o.pose.frame ?? 'idle', dir, onSpriteReady));
         const size = heroSize(o.h);
         // Héros devant la zone visée (ou vue dégagée) : silhouette à la couleur de son équipe.
         const feet = py + th / 2;
@@ -1970,14 +1974,24 @@ function drawHero(ctx, h, cx, cy, tw, {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     badges.forEach((b, i) => {
       const bx2 = startX + i * (bs + 2);
-      ctx.beginPath(); ctx.arc(bx2, rowY, bs / 2, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(10,12,16,0.9)'; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = b.color; ctx.stroke();
+      // Hexagone debout (comme StateIcon) : l'icône le remplit, bordure à la couleur du type.
+      const hexPath = (rad) => {
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = Math.PI / 3 * k - Math.PI / 2;
+          ctx[k ? 'lineTo' : 'moveTo'](bx2 + Math.cos(a) * rad, rowY + Math.sin(a) * rad);
+        }
+        ctx.closePath();
+      };
+      hexPath(bs / 2 + 1);
+      ctx.fillStyle = b.color; ctx.fill();
+      hexPath(bs / 2 - 1);
+      ctx.fillStyle = 'rgba(10,12,16,0.92)'; ctx.fill();
       const img = b.iconKey ? icon(b.iconKey) : null;
       if (img) {
-        const s = bs * 0.82, ratio = img.naturalHeight / img.naturalWidth;
-        const w = ratio > 1 ? s / ratio : s, hh = ratio > 1 ? s : s * ratio;
-        ctx.drawImage(img, bx2 - w / 2, rowY - hh / 2, w, hh);
+        ctx.save(); hexPath(bs / 2 - 1); ctx.clip();
+        ctx.drawImage(img, bx2 - bs / 2, rowY - bs / 2, bs, bs);
+        ctx.restore();
       } else if (b.glyph) {
         ctx.font = `900 ${Math.round(bs * 0.7)}px system-ui, sans-serif`;
         ctx.fillStyle = b.color; ctx.fillText(b.glyph, bx2, rowY + 1);
@@ -2003,11 +2017,14 @@ function drawHero(ctx, h, cx, cy, tw, {
 
 /** Pastilles affichées sur le plateau : conditions, engagement, bonus et malus. */
 function statusBadges(h) {
-  const out = h.conditions.map((c) => ({ ...(CONDITION_STYLE[c.nom] ?? { icon: '●', color: '#e5e7eb' }) }));
-  if (h.invisible) out.push({ icon: '👻', color: '#e5e7eb', iconKey: 'states/invisible' });
-  if (h.engagedWith.length) out.push({ icon: '⚔️', color: '#fbbf24', iconKey: 'states/engage' });
-  if (h.mods.some((m) => m.v > 0) || h.nextAttack) out.push({ glyph: '▲', color: '#4ade80' });
-  if (h.mods.some((m) => m.v < 0)) out.push({ glyph: '▼', color: '#f87171' });
+  // Cercle : vert pour un bonus, rouge pour un malus (POLARITY_COLOR), quel que soit l'état.
+  const out = h.conditions.map((c) => ({ ...(CONDITION_STYLE[c.nom] ?? { icon: '●' }), color: POLARITY_COLOR.malus }));
+  if (h.invisible) out.push({ icon: '👻', color: POLARITY_COLOR.bonus, iconKey: 'states/invisible' });
+  if (h.engagedWith.length) out.push({ icon: '⚔️', color: POLARITY_COLOR.neutral, iconKey: 'states/engage' });
+  // Bonus et malus de statistique : une pastille chacun, à l'icône du premier (la fiche les détaille tous).
+  const up = h.mods.find((m) => m.v > 0), down = h.mods.find((m) => m.v < 0);
+  if (up || h.nextAttack) out.push({ glyph: '▲', color: POLARITY_COLOR.bonus, iconKey: up ? modIconKey(up.stat, up.v) : 'states/prepare' });
+  if (down) out.push({ glyph: '▼', color: POLARITY_COLOR.malus, iconKey: modIconKey(down.stat, down.v) });
   return out;
 }
 

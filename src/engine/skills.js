@@ -42,6 +42,9 @@ export function skillExhaustedBy(h, index) {
   return other == null ? null : h.competences[other].nom;
 }
 
+/** Compétence offensive : elle frappe (`strike`) ou inflige des dégâts (`dmg`). */
+const isAttackSkill = (def) => [...(def.effects ?? []), ...(def.self ?? [])].some((e) => e.strike || e.dmg != null);
+
 /** Peut-on lancer cette compétence maintenant ? Renvoie un message d'erreur ou null. */
 /** Un totem de ce type (Kaliana) est-il déjà planté par `h` ? */
 export const totemStanding = (s, h, type) => s.map.obstacles.some((o) => o.totem === type && o.owner === h.id);
@@ -69,16 +72,15 @@ export function skillBlocker(s, h, index) {
   if (def.activePassive) {
     if (h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
   } else if (h.skillsUsed.includes(index)) return 'Déjà utilisée pendant cette activation.';
+  // Lame ensorcelée (Flink) : après elle, plus aucune attaque, ni de base ni par une compétence qui frappe ou blesse.
+  const finalBlow = h.skillsUsed.find((j) => skillDef(h, j)?.lastAttack);
+  if (finalBlow != null && isAttackSkill(def)) return `${h.competences[finalBlow].nom} a été sa dernière attaque de l'activation.`;
   const spentBy = skillExhaustedBy(h, index);
   if (spentBy) return `Épuisé : ${spentBy} a déjà servi pendant cette activation.`;
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
   if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return def.maxPv ? `Aucun ennemi à ${def.maxPv} PV ou moins à portée.` : 'Aucune cible à portée.';
   return null;
 }
-
-/** Les cases tiennent dans un carré de 2 × 2 (Fosse d'Oktav). */
-export const fitsSquare = (cells) => cells.length === 0 || (Math.max(...cells.map((c) => c.x)) - Math.min(...cells.map((c) => c.x)) <= 1
-  && Math.max(...cells.map((c) => c.y)) - Math.min(...cells.map((c) => c.y)) <= 1);
 
 /** Fosse d'Oktav la plus proche de `t` parmi celles qui le touchent (diagonales comprises), ou undefined. */
 const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && diagDistance(o, t) <= 1).sort((a, b) => distance(a, t) - distance(b, t))[0];
@@ -434,13 +436,12 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
       seen.add(key(sp.x, sp.y));
     }
   } else if (def.pits) {
-    // Fosse (Oktav) : 1 à `def.pits` cases libres à portée, toutes dans un même carré de 2 × 2.
+    // Fosse (Oktav) : 1 à `def.pits` cases libres à portée, où il veut (pas forcément voisines).
     cells = cells ?? (cell ? [cell] : []);
     const allowed = skillTargets(s, h, index, variant);
     if (!Array.isArray(cells) || !cells.length || cells.length > def.pits) fail(`Choisissez de 1 à ${def.pits} case(s).`);
     if (new Set(cells.map((c) => key(c.x, c.y))).size !== cells.length) fail('Deux fosses ne peuvent pas partager une case.');
     if (cells.some((c) => !allowed.some((a) => a.x === c.x && a.y === c.y))) fail('Une fosse se creuse sur une case libre, à portée.');
-    if (!fitsSquare(cells)) fail('Les fosses tiennent dans un carré de 2 × 2.');
   } else if (def.target === 'cell' || def.target === 'freeCell') {
     if (!cell || !skillTargets(s, h, index, variant).some((c) => c.x === cell.x && c.y === cell.y)) fail('Case hors de portée.');
     at = cell;
@@ -460,6 +461,8 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
   track(s, h, 'pe', def.cost);
   track(s, h, 'skills');
   if (def.activePassive) h.passiveUsed.push(name); else h.skillsUsed.push(index);
+  // Dernière attaque de l'activation (Lame ensorcelée) : plus d'attaque de base ensuite.
+  if (def.lastAttack) h.attacked = true;
   log(s, `${h.nom} lance ${name}${def.cost ? ` (${def.cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'skill', skill: index });
   emit(s, { type: 'skill', heroId: h.id, name, targetId: target?.id });
   s.lastEvent = { type: 'skill', heroId: h.id, name, targetId: target?.id };
@@ -508,7 +511,7 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
   if (def.pit) {
     const mine = s.map.obstacles.filter((o) => o.pit && o.owner === h.id);
     const filled = new Set(mine.slice(0, Math.max(0, mine.length + cells.length - def.pit)));
-    const dug = cells.map((c) => ({ x: c.x, y: c.y, low: true, kind: 'fosse', pit: true, owner: h.id }));
+    const dug = cells.map((c) => ({ x: c.x, y: c.y, low: true, kind: 'fosse', pit: true, owner: h.id, team: h.team }));
     s.map = { ...s.map, obstacles: [...s.map.obstacles.filter((o) => !filled.has(o)), ...dug] };
     emit(s, { type: 'area', cells: cells.map(({ x, y }) => ({ x, y })), heroId: h.id, name });
     const n = cells.length;
@@ -553,6 +556,8 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
     if (!hit.length) log(s, 'La zone ne touche personne.');
     const pvBefore = hit.reduce((n, t) => n + t.pv, 0);
     hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
+    // Porte étendard : le lanceur gagne un bonus de plus si au moins un allié est dans la zone.
+    if (def.area.selfIfAllies && hit.some((t) => t.team === h.team && t.id !== h.id)) applyEffects(s, h, h, def.area.selfIfAllies, rng);
     // Tourbillon de colère : -1 PE à chaque équipe qui a un héros dans la zone.
     if (def.area.drainPe) {
       for (const team of new Set(hit.map((t) => t.team))) {

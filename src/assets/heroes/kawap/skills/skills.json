@@ -1,0 +1,272 @@
+{
+  "bawal": {
+    "Charge électrique": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 160
+        },
+        {
+          "ax": 102,
+          "ay": 181
+        },
+        {
+          "ax": 133,
+          "ay": 185
+        },
+        {
+          "ax": 95,
+          "ay": 160
+        },
+        {
+          "ax": 78,
+          "ay": 160
+        }
+      ],
+      "ref": 159,
+      "sheet": "kawap-competences-B.png"
+    },
+    "Court-jus": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 160
+        },
+        {
+          "ax": 105,
+          "ay": 117
+        },
+        {
+          "ax": 174,
+          "ay": 144
+        },
+        {
+          "ax": 92,
+          "ay": 129
+        },
+        {
+          "ax": 84,
+          "ay": 160
+        }
+      ],
+      "ref": 159,
+      "sheet": "kawap-competences-A.png"
+    }
+  },
+  "gramdah": {
+    "Colère des dieux": {
+      "frames": [
+        {
+          "ax": 85,
+          "ay": 214
+        },
+        {
+          "ax": 107,
+          "ay": 204
+        },
+        {
+          "ax": 114,
+          "ay": 217
+        },
+        {
+          "ax": 99,
+          "ay": 201
+        },
+        {
+          "ax": 90,
+          "ay": 214
+        }
+      ],
+      "ref": 213,
+      "sheet": "kawap-competences-A.png"
+    },
+    "Vent violent": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 211
+        },
+        {
+          "ax": 112,
+          "ay": 213
+        },
+        {
+          "ax": 127,
+          "ay": 213
+        },
+        {
+          "ax": 80,
+          "ay": 207
+        },
+        {
+          "ax": 84,
+          "ay": 211
+        }
+      ],
+      "ref": 210,
+      "sheet": "kawap-competences-B.png"
+    }
+  },
+  "kaliana": {
+    "Planté totémique": {
+      "frames": [
+        {
+          "ax": 83,
+          "ay": 223
+        },
+        {
+          "ax": 86,
+          "ay": 225
+        },
+        {
+          "ax": 115,
+          "ay": 185
+        },
+        {
+          "ax": 98,
+          "ay": 223
+        },
+        {
+          "ax": 90,
+          "ay": 223
+        }
+      ],
+      "ref": 222,
+      "sheet": "kawap-competences-A.png"
+    },
+    "Rayon brûlant": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 220
+        },
+        {
+          "ax": 102,
+          "ay": 223
+        },
+        {
+          "ax": 134,
+          "ay": 222
+        },
+        {
+          "ax": 102,
+          "ay": 217
+        },
+        {
+          "ax": 90,
+          "ay": 220
+        }
+      ],
+      "ref": 219,
+      "sheet": "kawap-competences-B.png"
+    }
+  },
+  "krimah": {
+    "Brise-armure": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 229
+        },
+        {
+          "ax": 152,
+          "ay": 225
+        },
+        {
+          "ax": 144,
+          "ay": 210
+        },
+        {
+          "ax": 93,
+          "ay": 215
+        },
+        {
+          "ax": 71,
+          "ay": 228
+        }
+      ],
+      "ref": 228,
+      "sheet": "kawap-competences-B.png"
+    },
+    "Posture guerrière": {
+      "frames": [
+        {
+          "ax": 80,
+          "ay": 232
+        },
+        {
+          "ax": 134,
+          "ay": 232
+        },
+        {
+          "ax": 134,
+          "ay": 220
+        },
+        {
+          "ax": 89,
+          "ay": 227
+        },
+        {
+          "ax": 79,
+          "ay": 231
+        }
+      ],
+      "ref": 231,
+      "sheet": "kawap-competences-A.png"
+    }
+  },
+  "sei": {
+    "Ensevelissement": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 212
+        },
+        {
+          "ax": 86,
+          "ay": 234
+        },
+        {
+          "ax": 143,
+          "ay": 186
+        },
+        {
+          "ax": 115,
+          "ay": 177
+        },
+        {
+          "ax": 91,
+          "ay": 213
+        }
+      ],
+      "ref": 211,
+      "sheet": "kawap-competences-A.png"
+    },
+    "Tempête de sable": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 210
+        },
+        {
+          "ax": 138,
+          "ay": 211
+        },
+        {
+          "ax": 144,
+          "ay": 226
+        },
+        {
+          "ax": 104,
+          "ay": 207
+        },
+        {
+          "ax": 72,
+          "ay": 211
+        }
+      ],
+      "ref": 209,
+      "sheet": "kawap-competences-B.png"
+    }
+  }
+}

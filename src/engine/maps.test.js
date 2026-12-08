@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena } from './maps.js';
+import { ARENAS, ARENA_SIZES, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena } from './maps.js';
 
 const key = (c) => `${c.x},${c.y}`;
 
@@ -9,6 +9,22 @@ test('il y a une arène par faction, chacune avec son nom', () => {
   assert.equal(new Set(ARENAS.map((a) => a.id)).size, 10);
   assert.equal(new Set(ARENAS.map((a) => a.faction)).size, 10);
   assert.equal(DEFAULT_MAP, arenaById('drakko'));
+});
+
+test('arènes agrandies : 15 × 15 ou 18 × 18 (l\'aire des augures garde ses 16 × 16), camps et obstacles symétriques', () => {
+  for (const a of ARENAS) {
+    const n = ARENA_SIZES[a.id] ?? 16;
+    assert.equal(a.width, n, a.id);
+    assert.equal(a.height, n, a.id);
+    assert.deepEqual(a.startZones.B.map(key).sort(), a.startZones.A.map((c) => `${n - 1 - c.x},${n - 1 - c.y}`).sort(), `${a.id} : camps pas en face`);
+  }
+  // Les agrandissements gardent la symétrie des décors (sauf les Terres de lave, dont le L central ne l'est pas, et
+  // les grands décors 2 × 2 du centre d'un plateau impair).
+  for (const id of ['kawap', 'elfe', 'gnome', 'devian', 'necro', 'nalga']) {
+    const a = arenaById(id), n = a.width;
+    const cells = new Set(a.obstacles.map(key));
+    for (const o of a.obstacles) assert.ok(cells.has(`${n - 1 - o.x},${n - 1 - o.y}`), `${id} : ${key(o)} sans reflet`);
+  }
 });
 
 test('le tirage au sort couvre toutes les arènes', () => {
@@ -21,7 +37,7 @@ test('le tirage au sort couvre toutes les arènes', () => {
 test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
   // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; l'aire des augures
   // (16 × 16) a la sienne hors de DEPLOYMENTS.
-  const solo = new Set(['ruche', 'mines']);
+  const solo = new Set(['ruche', 'mines', 'postes']);
   for (const d of Object.keys(DEPLOYMENTS)) assert.ok((solo.has(d) ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
     assert.ok(A.length >= 3);

@@ -1,0 +1,272 @@
+{
+  "brakkar": {
+    "Enfumage": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 198
+        },
+        {
+          "ax": 162,
+          "ay": 192
+        },
+        {
+          "ax": 168,
+          "ay": 189
+        },
+        {
+          "ax": 109,
+          "ay": 187
+        },
+        {
+          "ax": 90,
+          "ay": 197
+        }
+      ],
+      "ref": 197,
+      "sheet": "drakko-competences-A.png"
+    },
+    "Piège de feu": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 196
+        },
+        {
+          "ax": 127,
+          "ay": 174
+        },
+        {
+          "ax": 136,
+          "ay": 194
+        },
+        {
+          "ax": 98,
+          "ay": 182
+        },
+        {
+          "ax": 86,
+          "ay": 196
+        }
+      ],
+      "ref": 195,
+      "sheet": "drakko-competences-B.png"
+    }
+  },
+  "flink": {
+    "Lame ensorcelée": {
+      "frames": [
+        {
+          "ax": 130,
+          "ay": 192
+        },
+        {
+          "ax": 163,
+          "ay": 186
+        },
+        {
+          "ax": 198,
+          "ay": 209
+        },
+        {
+          "ax": 136,
+          "ay": 229
+        },
+        {
+          "ax": 122,
+          "ay": 193
+        }
+      ],
+      "ref": 191,
+      "sheet": "drakko-competences-A.png"
+    },
+    "Tourbillon de colère": {
+      "frames": [
+        {
+          "ax": 130,
+          "ay": 195
+        },
+        {
+          "ax": 161,
+          "ay": 210
+        },
+        {
+          "ax": 183,
+          "ay": 242
+        },
+        {
+          "ax": 107,
+          "ay": 202
+        },
+        {
+          "ax": 118,
+          "ay": 195
+        }
+      ],
+      "ref": 194,
+      "sheet": "drakko-competences-B.png"
+    }
+  },
+  "jikh": {
+    "Bombardement": {
+      "frames": [
+        {
+          "ax": 44,
+          "ay": 213
+        },
+        {
+          "ax": 84,
+          "ay": 208
+        },
+        {
+          "ax": 92,
+          "ay": 194
+        },
+        {
+          "ax": 49,
+          "ay": 210
+        },
+        {
+          "ax": 33,
+          "ay": 213
+        }
+      ],
+      "ref": 212,
+      "sheet": "drakko-competences-A.png"
+    },
+    "Cri intimidant": {
+      "frames": [
+        {
+          "ax": 45,
+          "ay": 213
+        },
+        {
+          "ax": 84,
+          "ay": 177
+        },
+        {
+          "ax": 111,
+          "ay": 187
+        },
+        {
+          "ax": 30,
+          "ay": 173
+        },
+        {
+          "ax": 84,
+          "ay": 213
+        }
+      ],
+      "ref": 212,
+      "sheet": "drakko-competences-B.png"
+    }
+  },
+  "kalha": {
+    "Coup de massue": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 201
+        },
+        {
+          "ax": 115,
+          "ay": 191
+        },
+        {
+          "ax": 143,
+          "ay": 191
+        },
+        {
+          "ax": 69,
+          "ay": 181
+        },
+        {
+          "ax": 72,
+          "ay": 201
+        }
+      ],
+      "ref": 197,
+      "sheet": "drakko-competences-B.png"
+    },
+    "Éruption": {
+      "frames": [
+        {
+          "ax": 91,
+          "ay": 205
+        },
+        {
+          "ax": 124,
+          "ay": 205
+        },
+        {
+          "ax": 169,
+          "ay": 171
+        },
+        {
+          "ax": 125,
+          "ay": 191
+        },
+        {
+          "ax": 85,
+          "ay": 204
+        }
+      ],
+      "ref": 200,
+      "sheet": "drakko-competences-A.png"
+    }
+  },
+  "trakna": {
+    "Feu de joie": {
+      "frames": [
+        {
+          "ax": 83,
+          "ay": 212
+        },
+        {
+          "ax": 113,
+          "ay": 211
+        },
+        {
+          "ax": 109,
+          "ay": 221
+        },
+        {
+          "ax": 59,
+          "ay": 210
+        },
+        {
+          "ax": 65,
+          "ay": 208
+        }
+      ],
+      "ref": 211,
+      "sheet": "drakko-competences-B.png"
+    },
+    "Souffle aveuglant": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 214
+        },
+        {
+          "ax": 112,
+          "ay": 211
+        },
+        {
+          "ax": 155,
+          "ay": 205
+        },
+        {
+          "ax": 87,
+          "ay": 212
+        },
+        {
+          "ax": 68,
+          "ay": 208
+        }
+      ],
+      "ref": 213,
+      "sheet": "drakko-competences-A.png"
+    }
+  }
+}

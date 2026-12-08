@@ -13,6 +13,7 @@
  *           { shape: 'line', length } — ligne depuis le lanceur vers la case visée
  *           affects : 'enemies' | 'allies' | 'all' (tous sauf le lanceur)
  *           healAllies : chaque allié de la zone récupère le total des PV perdus par les héros touchés
+ *           selfIfAllies : effets appliqués en plus au lanceur si au moins un allié est dans la zone
  *  effects  appliqués à la cible ou à chaque héros de la zone
  *  self     appliqués au lanceur
  *  leap     'toTarget' : le lanceur bondit à côté de la cible ; 'cell' : sur la case visée
@@ -20,7 +21,7 @@
  *  teleport le bond est une téléportation (affichage)
  *  sprits   nombre de Sprits à poser (Alfred) : l'action porte `sprits: [{ x, y, kind: 'feu' | 'air' }]`
  *  pit      les cases choisies reçoivent une fosse (Oktav) : obstacle bas indestructible ; la valeur est le nombre maximal de
- *           fosses en jeu (les plus anciennes se comblent) ; `pits` : fosses par lancer, dans un carré de 2 × 2 (action `cells`)
+ *           fosses en jeu (les plus anciennes se comblent) ; `pits` : fosses par lancer, n'importe où à portée (action `cells`)
  *  maxPv    la cible doit avoir au plus ce nombre de PV (Point final de Blac)
  *  bury     la cible doit être voisine d'une fosse, qui est comblée (Mise en terre)
  *  needsCond  la cible doit subir cette condition (Grand cru : Saignement)
@@ -34,6 +35,7 @@
  *           elle seule : cost (son coût en PE, 0 = gratuite ; 1 par défaut), dice (dés imposés à la place de l'ATT),
  *           extraDice (dés en plus), onHit (effets sur la cible si l'attaque passe). Ce n'est pas une attaque en plus.
  *  variants choix proposés au joueur
+ *  lastAttack  dernière attaque de l'activation : ensuite, plus d'attaque de base ni de compétence qui frappe ou blesse
  *  exclusive  groupe d'exclusion : une seule compétence du groupe par activation, les autres sont alors « épuisées »
  *           (les trois assauts de Slam). L'attaque de base reste possible.
  *  manual   effet trop flou pour être automatisé (affiché seulement)
@@ -363,14 +365,18 @@ export const SKILL_DEFS = {
   'Flink|Souffle de bannissement': { target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' }, effects: [M('ATT', -1), M('DEF', -1), { push: 1 }] },
   // `drainPe` : -1 PE par équipe touchée (pas par héros).
   'Flink|Tourbillon de colère': { target: 'cell', range: 4, area: { shape: 'square', size: 2, affects: 'all', drainPe: 1 }, effects: [{ dmg: 2 }] },
-  'Flink|Lame ensorcelée': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, lifesteal: true } }] },
+  'Flink|Lame ensorcelée': { target: 'enemy', range: 'CAC', lastAttack: true, effects: [{ strike: { kind: 'melee', extraDice: 2, lifesteal: true } }] },
   'Brakkar|Couverture émaillée': { passive: 'couvertureEmaillee', note: 'Ignore l\'armure au CàC.' },
   'Brakkar|Enfumage': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Aveuglement' }, { cond: 'Immobilisation' }] },
   'Brakkar|Regain': { target: 'allyOrSelf', range: 5, effects: [{ heal: 1 }, { cleanse: 'all' }] },
 
   // ---------------------------------------------------------------- Dévian
   'Hönur|Brise glaciale': { passive: 'briseGlaciale', note: 'Après son déplacement, les ennemis adjacents prennent -4 MOUV. 1 fois par tour.' },
-  'Hönur|Porte étendard': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1)] },
+  // Hönur gagne aussi +1D ATT ; si un allié en profite (dans la zone), il gagne en plus +1 DMG par dé réussi.
+  'Hönur|Porte étendard': {
+    target: 'self', self: [M('ATT', 1)],
+    area: { shape: 'radius', r: 3, at: 'self', affects: 'allies', selfIfAllies: [M('DMG_EACH', 1)] }, effects: [M('ATT', 1)],
+  },
   'Hönur|Chaud devant': { target: 'self', self: [MOUV(2)] },
   'Hönur|Hurlement barbare': { target: 'self', self: [M('DMG_ONCE', 2)] },
   'Hönur|Donnant donnant': {
@@ -455,7 +461,7 @@ export const SKILL_DEFS = {
   'Philipp|Clouage d\'âme': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation', turns: 2 }] },
 
   'Oktav|Lanterne du veilleur': { passive: 'lanterneVeilleur', note: 'Alliés à 1 case (diagonales comprises), Oktav exclu : +3 PV au maximum et au compteur, Aveuglement ignoré. Les 3 PV repartent quand l\'allié sort de la zone (jamais sous 1 PV).' },
-  'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, xp: 1, note: 'Jusqu\'à 3 fosses d\'un coup, sur des cases libres à 2 cases ou moins, toutes dans un carré de 2 × 2. Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav traverse ses propres fosses à pied (sans s\'y arrêter) et gagne 1 XP par lancer.' },
+  'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, xp: 1, note: 'Jusqu\'à 3 fosses d\'un coup, sur des cases libres à 2 cases ou moins, où il veut (pas forcément voisines). Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav et ses alliés traversent ses fosses à pied (sans s\'y arrêter), pas les ennemis ; Oktav gagne 1 XP par lancer.' },
   'Oktav|Coup de pelle': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
   'Oktav|Mise en terre': { target: 'enemy', range: 3, los: false, bury: true, effects: [{ dmg: 4 }, { cond: 'Immobilisation' }], note: 'La cible doit être voisine d\'une fosse (diagonales comprises) ; la fosse la plus proche d\'elle est comblée.' },
   // ---------------------------------------------------------------- Hexapoda

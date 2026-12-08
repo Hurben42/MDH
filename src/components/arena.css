@@ -121,7 +121,7 @@
 .die { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 6px; font-weight: 900; border: 1px solid #3a4150; background: #1d212a; animation: roll .3s ease-out backwards; }
 .die:nth-child(3) { animation-delay: .04s; } .die:nth-child(4) { animation-delay: .08s; } .die:nth-child(5) { animation-delay: .12s; } .die:nth-child(6) { animation-delay: .16s; }
 .die.hit { border-color: var(--a); color: #93c5fd; }
-.die.crit { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 8px rgba(255, 213, 74, .5); }
+.die.crit { border-color: #b67cf7; color: #c4a1ff; box-shadow: 0 0 8px rgba(167, 109, 250, .55); }
 .die.def { border-color: #22c55e; color: #86efac; }
 .die.miss { opacity: .35; }
 .hud-hint { position: absolute; bottom: 104px; left: 50%; transform: translateX(-50%); background: rgba(10, 12, 16, .85); border: 1px solid var(--line); padding: 5px 12px; border-radius: 16px; font-size: 13px; white-space: nowrap; }

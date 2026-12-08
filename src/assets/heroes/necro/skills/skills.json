@@ -1,0 +1,272 @@
+{
+  "alfred": {
+    "Marionnette": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 225
+        },
+        {
+          "ax": 128,
+          "ay": 224
+        },
+        {
+          "ax": 119,
+          "ay": 219
+        },
+        {
+          "ax": 107,
+          "ay": 207
+        },
+        {
+          "ax": 69,
+          "ay": 225
+        }
+      ],
+      "ref": 224,
+      "sheet": "necro-competences-A.png"
+    },
+    "Pluie nécrotique": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 225
+        },
+        {
+          "ax": 147,
+          "ay": 223
+        },
+        {
+          "ax": 150,
+          "ay": 221
+        },
+        {
+          "ax": 160,
+          "ay": 216
+        },
+        {
+          "ax": 66,
+          "ay": 225
+        }
+      ],
+      "ref": 224,
+      "sheet": "necro-competences-B.png"
+    }
+  },
+  "herni": {
+    "Croc de chaîne": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 174
+        },
+        {
+          "ax": 137,
+          "ay": 203
+        },
+        {
+          "ax": 173,
+          "ay": 154
+        },
+        {
+          "ax": 108,
+          "ay": 157
+        },
+        {
+          "ax": 94,
+          "ay": 174
+        }
+      ],
+      "ref": 173,
+      "sheet": "necro-competences-B.png"
+    },
+    "Ventre spectral": {
+      "frames": [
+        {
+          "ax": 105,
+          "ay": 172
+        },
+        {
+          "ax": 157,
+          "ay": 178
+        },
+        {
+          "ax": 191,
+          "ay": 202
+        },
+        {
+          "ax": 115,
+          "ay": 166
+        },
+        {
+          "ax": 106,
+          "ay": 172
+        }
+      ],
+      "ref": 171,
+      "sheet": "necro-competences-A.png"
+    }
+  },
+  "oktav": {
+    "Fosse": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 217
+        },
+        {
+          "ax": 117,
+          "ay": 202
+        },
+        {
+          "ax": 165,
+          "ay": 245
+        },
+        {
+          "ax": 168,
+          "ay": 274
+        },
+        {
+          "ax": 87,
+          "ay": 217
+        }
+      ],
+      "ref": 216,
+      "sheet": "necro-competences-A.png"
+    },
+    "Mise en terre": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 216
+        },
+        {
+          "ax": 123,
+          "ay": 199
+        },
+        {
+          "ax": 167,
+          "ay": 203
+        },
+        {
+          "ax": 154,
+          "ay": 190
+        },
+        {
+          "ax": 88,
+          "ay": 216
+        }
+      ],
+      "ref": 215,
+      "sheet": "necro-competences-B.png"
+    }
+  },
+  "philipp": {
+    "Clouage d'âme": {
+      "frames": [
+        {
+          "ax": 71,
+          "ay": 212
+        },
+        {
+          "ax": 136,
+          "ay": 212
+        },
+        {
+          "ax": 183,
+          "ay": 207
+        },
+        {
+          "ax": 170,
+          "ay": 207
+        },
+        {
+          "ax": 69,
+          "ay": 212
+        }
+      ],
+      "ref": 211,
+      "sheet": "necro-competences-A.png"
+    },
+    "Essaim d'aiguillons": {
+      "frames": [
+        {
+          "ax": 70,
+          "ay": 211
+        },
+        {
+          "ax": 131,
+          "ay": 215
+        },
+        {
+          "ax": 169,
+          "ay": 204
+        },
+        {
+          "ax": 257,
+          "ay": 194
+        },
+        {
+          "ax": 67,
+          "ay": 211
+        }
+      ],
+      "ref": 210,
+      "sheet": "necro-competences-B.png"
+    }
+  },
+  "slam": {
+    "Exécution": {
+      "frames": [
+        {
+          "ax": 112,
+          "ay": 192
+        },
+        {
+          "ax": 140,
+          "ay": 198
+        },
+        {
+          "ax": 161,
+          "ay": 196
+        },
+        {
+          "ax": 123,
+          "ay": 141
+        },
+        {
+          "ax": 111,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "necro-competences-B.png"
+    },
+    "Tourbillon rouillé": {
+      "frames": [
+        {
+          "ax": 112,
+          "ay": 192
+        },
+        {
+          "ax": 194,
+          "ay": 157
+        },
+        {
+          "ax": 191,
+          "ay": 195
+        },
+        {
+          "ax": 129,
+          "ay": 152
+        },
+        {
+          "ax": 110,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "necro-competences-A.png"
+    }
+  }
+}

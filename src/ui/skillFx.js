@@ -191,12 +191,14 @@ export const SKILL_SFX = {
   'Oktav|Fosse': 'terre', 'Oktav|Mise en terre': 'terre', 'Séí|Dune': 'terre', 'Séí|Ensevelissement': 'terre',
   // Kalha fend le sol de sa massue.
   'Kalha|Crevasse de lave': 'terre',
+  // Salve rotative de Brumin : la rafale de son canon rotatif.
+  'Brumin|Salve rotative': 'salve-rotative',
   // Feu : la hache et le souffle de Frym.
   'Frym|Hache embrasée': 'impact-feu',
 };
 
-/** Héroïnes : leur K.O. a un cri de femme (`mort-femme`), celui des autres un cri d'homme (`mort-homme`). */
-export const HEROINES = new Set(['Duna']);
+/** Héroïnes (aucune pour l'instant) : leur K.O. a un cri de femme (`mort-femme`), celui des autres un cri d'homme (`mort-homme`). */
+export const HEROINES = new Set([]);
 export const koSfx = (nom) => (HEROINES.has(nom) ? 'mort-femme' : 'mort-homme');
 /** Héros touché (PV perdus) : grognement d'homme ; pas encore de son pour les héroïnes. */
 export const hurtSfx = (hero) => (HEROINES.has(hero?.nom) ? null : factionSfx('touche', hero));
@@ -305,6 +307,11 @@ export const MAGIC_SFX = {
 /** Son des tirs (pas des attaques magiques) par faction du tireur : faction → son. */
 export const RANGED_SFX = {
   nain: 'fusil',
+};
+
+/** Son des tirs propre à un héros, à la place de celui de sa faction : héros → son. Brumin tire à la mitrailleuse. */
+export const RANGED_HERO_SFX = {
+  Brumin: 'mitrailleuse',
 };
 
 /** Sprits : délai entre deux Sprits qui apparaissent, puis temps avant qu'ils n'explosent tous ensemble (ms). */

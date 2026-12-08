@@ -6,8 +6,8 @@
  */
 import { useEffect, useState } from 'react';
 import { getHero, skillDef } from '../engine/game';
-import { DICE_TIMING, DODGE_TIMING, chanceTimeline, diceTimeline, preRollMs, readAttackRoll } from '../ui/dice';
-import { diceIconUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
+import { DICE_TIMING, DODGE_TIMING, REROLL_TIMING, chanceTimeline, diceTimeline, preRollMs, readAttackRoll } from '../ui/dice';
+import { actionIconUrl, diceIconUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
 import { innatePassives, passiveIndex } from '../engine/skillDefs';
 import { skillCategory } from '../ui/heroUi';
 import { CONDITION_STYLE, roleIcon } from '../ui/constants';
@@ -54,14 +54,26 @@ function FaceSymbol({ face, kind, size = 26 }) {
 }
 
 /** Un dé : roule (faces qui défilent) jusqu'à `landAt`, puis montre sa face. */
-function Die3D({ die, kind, side, index, t, landAt, resolved }) {
-  const rolling = t < landAt;
+function Die3D({ die, kind, side, index, t, landAt, resolved, reroll = null }) {
+  // Dé relancé : il se pose d'abord sur sa première valeur (ratée), s'allume quand la relance est annoncée, puis roule
+  // à nouveau jusqu'à `reroll.land`.
+  const first = reroll && t < reroll.land;
+  const rerolling = first && t >= reroll.land - REROLL_TIMING.roll;
+  if (first && !rerolling && t >= landAt) {
+    const marked = t >= reroll.at;
+    return (
+      <span className={`d3 landed f-miss ${marked ? 'reroll-mark' : ''}`} title={`${reroll.from} · Raté, relancé`}>
+        {marked && <i className="d3-reroll-arrow" aria-hidden="true">▼</i>}
+      </span>
+    );
+  }
+  const rolling = t < landAt || rerolling;
   const started = side === 'def' ? t >= landAt - DICE_TIMING.roll : true;
   if (!started) return <span className="d3 waiting" />;
   const shown = rolling ? ROLL_FACES[side][(Math.floor(t / 75) + index * 2) % 6] : die.face;
   const name = shown === 'hit' ? (kind === 'ranged' ? 'hit-ranged' : 'hit-melee') : shown;
   const cls = [
-    'd3', rolling ? 'rolling' : 'landed', `f-${shown}`,
+    'd3', rolling ? 'rolling' : 'landed', `f-${shown}`, reroll && !rolling && t >= reroll.land && 'rerolled',
     !rolling && resolved && die.cancelled && 'cancelled',
     !rolling && resolved && die.used && 'used',
     !rolling && resolved && die.wasted && 'wasted',
@@ -71,6 +83,7 @@ function Die3D({ die, kind, side, index, t, landAt, resolved }) {
       style={{ '--spin': `${(index % 2 ? -1 : 1) * (300 + index * 40)}deg` }}>
       <FaceSymbol face={shown} kind={kind} />
       {!rolling && resolved && die.cancelled && <i className="d3-cut" />}
+      {reroll && !rolling && t >= reroll.land && <i className="d3-reroll-badge" aria-hidden="true">↻</i>}
     </span>
   );
 }
@@ -79,13 +92,28 @@ function Die3D({ die, kind, side, index, t, landAt, resolved }) {
 function RollRows({ ev, t, tl, resolved }) {
   const { atk, def } = readAttackRoll(ev);
   const n = (k) => `${k} dé${k > 1 ? 's' : ''}`;
+  const rerollOf = (i) => {
+    const r = tl?.rerollAt != null && ev.rerolls?.find((x) => x.i === i);
+    return r ? { from: r.from, at: tl.rerollAt, land: tl.rerollLand } : null;
+  };
+  // Annonce de la relance, au-dessus des dés, du moment où ils s'allument jusqu'à leur second atterrissage.
+  const announce = tl?.rerollAt != null && t >= tl.rerollAt;
+  const max = ev.rerollMax ?? ev.rerolls?.length ?? 0;
   return (
     <>
-      <div className="dr-row">
+      <div className={`dr-row ${announce ? 'has-reroll' : ''}`}>
         <span className="dr-label">Attaque<small>{n(ev.atkDice.length)}</small></span>
         <div className="dr-dice">
-          {atk.map((d, i) => <Die3D key={i} die={d} kind={ev.kind} side="atk" index={i} t={t} landAt={tl ? tl.atkLand(i) : 0} resolved={resolved} />)}
+          {atk.map((d, i) => <Die3D key={i} die={d} kind={ev.kind} side="atk" index={i} t={t} landAt={tl ? tl.atkLand(i) : 0} resolved={resolved} reroll={rerollOf(i)} />)}
         </div>
+        {announce && (
+          <span className={`dr-reroll ${t >= tl.rerollLand ? 'done' : ''}`}>
+            <b>{ev.rerollBy}</b>
+            {t >= tl.rerollLand
+              ? `${ev.rerolls.length} dé${ev.rerolls.length > 1 ? 's' : ''} relancé${ev.rerolls.length > 1 ? 's' : ''}`
+              : `Relancer jusqu'à ${max} dé${max > 1 ? 's' : ''}`}
+          </span>
+        )}
       </div>
       <div className="dr-row">
         <span className="dr-label">Défense<small>{ev.defDice.length ? n(ev.defDice.length) : 'aucun dé'}</small></span>
@@ -283,6 +311,22 @@ function ChanceRoll({ game, ev }) {
   );
 }
 
+/** Course : le 1D6 roule, se pose, et donne les cases gagnées ; la portée de déplacement n'apparaît qu'après. */
+function RunRoll({ game, ev }) {
+  const t = useElapsed(DODGE_TIMING.hold);
+  const hero = getHero(game, ev.heroId);
+  if (!hero) return null;
+  const mouv = ev.mouv ?? 0;
+  return (
+    <div className="dice-panel dice-roll dodge-roll chance-roll run-roll dock-top" style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
+      <ChanceBlock hero={hero} origin="Action" name="Course" icon={actionIconUrl('run')} glyph="🏃" rule="MOUV + 1D6"
+        description={`${hero.nom} lance **1D6** : le résultat s'ajoute à son **MOUV** (${mouv}) pour cette course.`}
+        die={ev.die} success done={t >= DODGE_TIMING.verdict}
+        ok={{ text: `+${ev.die} case${ev.die > 1 ? 's' : ''}`, detail: `MOUV ${mouv} + ${ev.die} = ${mouv + ev.die} cases` }} />
+    </div>
+  );
+}
+
 function DodgeRoll({ game, ev, dock }) {
   const t = useElapsed(DODGE_TIMING.hold);
   const [side] = useState(dock);
@@ -353,6 +397,7 @@ export function DicePanel({ game, dock = 'top' }) {
   const ev = game.lastEvent;
   if (!ev || (!['attack', 'heal', 'run', 'dodge', 'escape', 'blind'].includes(ev.type) && !ev.chances?.length)) return null;
   if (ev.type === 'attack') return <AttackRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
+  if (ev.type === 'run') return <RunRoll key={game.log.length} game={game} ev={ev} />;
   if (ev.type === 'dodge') return <DodgeRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.type === 'blind') return <BlindRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.chances?.length) return <ChanceRoll key={game.log.length} game={game} ev={ev} />;
@@ -360,7 +405,6 @@ export function DicePanel({ game, dock = 'top' }) {
   const target = ev.targetId && getHero(game, ev.targetId);
   return (
     <div className="dice-panel dice-roll small" key={game.log.length}>
-      {ev.type === 'run' && <div className="dr-line"><b className={`team-${who.team}`}>{who.nom}</b> court : MOUV + <Num v={ev.die} cls="f-hit" /></div>}
       {ev.type === 'escape' && (
         <div className="dr-line">
           <b className={`team-${who.team}`}>{who.nom}</b> · {ev.name} · 1D{ev.max} <Num v={ev.die} cls="f-hit" />

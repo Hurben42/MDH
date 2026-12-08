@@ -145,6 +145,7 @@
 }
 .hs-art img {
   position: relative; z-index: 1; max-width: 100%; object-fit: contain; object-position: bottom; pointer-events: auto;
+  transform-origin: 50% 100%; /* le zoom des héros agrandis (STAND_BOOST) part des pieds */
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); transition: transform .15s, filter .15s;
 }
 .hero-stand:hover .hs-art img { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 12px color-mix(in srgb, var(--fc) 75%, transparent)); transform: translateY(-4px); }

@@ -5,9 +5,9 @@ import {
 } from './Hud';
 import { CombatLog, JournalModal } from './Journal';
 import { DicePanel } from './DicePanel';
-import { chanceVerdictMs, diceRevealMs } from '../ui/dice';
-import { FX, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
-import { FX_DELAY_MS, FX_MAX_CELLS, SPRIT_HOLD_MS, SPRIT_STEP_MS, BUFF_SFX, COND_SFX, MAGIC_SFX, MELEE_SFX, PASSIVE_ATTACK_SFX, factionSfx, hurtSfx, koSfx, RANGED_SFX, TEXT_SFX, auraSfx, fxSfx, skillFx, skillSfx } from '../ui/skillFx';
+import { DODGE_TIMING, chanceVerdictMs, diceRevealMs } from '../ui/dice';
+import { FX, SKILL_PEAK_MS, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
+import { FX_DELAY_MS, FX_MAX_CELLS, SPRIT_HOLD_MS, SPRIT_STEP_MS, BUFF_SFX, COND_SFX, MAGIC_SFX, MELEE_SFX, PASSIVE_ATTACK_SFX, factionSfx, hurtSfx, koSfx, RANGED_HERO_SFX, RANGED_SFX, TEXT_SFX, auraSfx, fxSfx, skillFx, skillSfx } from '../ui/skillFx';
 import { heldView } from '../ui/heldView';
 import { rangesFrom } from '../ui/rangePreview';
 import { arenaTheme } from '../ui/arenaThemes';
@@ -18,14 +18,14 @@ import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import SpritPanel from './SpritPanel';
-import { actionIconUrl, hasFx, iconUrl, skillIconUrl, slug } from './sprites';
+import { actionIconUrl, hasFx, hasSkillAnim, iconUrl, skillIconUrl, slug } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
-  moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, fitsSquare, totemStanding,
+  moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -214,6 +214,9 @@ function visualsFrom(next, t0) {
   let impactAt = t0 + delay, attacks = 0, lastAttack = null;
   const moveEnds = {};
   let soloFx = null, soloSound = null, orbPurchase = false, buffSound = null, skillHero = null;
+  // Compétence dessinée en cours de lecture, et premier coup porté par chaque héros (pour y caler son apogée).
+  let skillAnim = null;
+  const firstStrike = {};
   const pose = (heroId, kind, start, dir = { dx: 0, dy: 0 }) => heroFx.push({ heroId, kind, start, ...dir });
   const awayFromAttacker = (heroId) => (lastAttack?.targetId === heroId ? lastAttack.dir : undefined);
   for (const ev of next.events) {
@@ -239,6 +242,7 @@ function visualsFrom(next, t0) {
         impactAt = Math.max(t0 + delay, (moveEnds[a.id] ?? 0) + FX[kind].impact) + attacks * 260;
         attacks += 1;
         lastAttack = { targetId: t.id, dir };
+        firstStrike[a.id] ??= { at: impactAt, dir };
         pose(a.id, kind, attackStart(kind, impactAt), dir);
         // Double de Wyrn : les deux corps frappent en même temps, l'adversaire ne sait pas lequel porte le coup.
         const twin = next.heroes.find((d) => d.decoy && d.ownerId === a.id && d.alive);
@@ -263,6 +267,7 @@ function visualsFrom(next, t0) {
         const dir = unitDir(a, t);
         // Une fois le dé d'esquive posé (`delay`), l'attaque part et le héros fait un pas de côté.
         const at = t0 + delay + FX[kind].impact + 120;
+        firstStrike[a.id] ??= { at, dir };
         pose(a.id, kind, attackStart(kind, at), dir);
         const twinD = next.heroes.find((d) => d.decoy && d.ownerId === a.id && d.alive);
         if (twinD) pose(twinD.id, kind, attackStart(kind, at), unitDir(twinD, t));
@@ -300,7 +305,7 @@ function visualsFrom(next, t0) {
         if (at != null && COND_SFX[ev.nom]) sounds.push({ name: COND_SFX[ev.nom], at });
         break;
       }
-      case 'crit': float(ev.heroId, 'Critique !', '#ffd54a', true); break;
+      case 'crit': float(ev.heroId, 'Critique !', '#c4a1ff', true); break;
       case 'ko':
         float(ev.heroId, 'K.O.', '#ffffff', true);
         pose(ev.heroId, 'ko', impactAt + 140, awayFromAttacker(ev.heroId));
@@ -353,7 +358,13 @@ function visualsFrom(next, t0) {
       }
       case 'chance': chanceWait = Math.max(chanceWait, chanceVerdictMs(next.lastEvent, ev.index) - delay); break;
       case 'skill': {
-        float(ev.heroId, ev.name, '#ffd54a'); pose(ev.heroId, 'cast', t0);
+        float(ev.heroId, ev.name, '#ffd54a');
+        // Compétence dessinée (planches d'animation) : ses cinq images, tournées vers la cible ; sinon un petit bond.
+        const caster = getHero(next, ev.heroId), aim = ev.targetId && ev.targetId !== ev.heroId && getHero(next, ev.targetId);
+        if (hasSkillAnim(caster, ev.name)) {
+          skillAnim = { heroId: ev.heroId, kind: 'skill', skill: ev.name, start: t0, ...(aim ? unitDir(caster, aim) : { dx: 0, dy: 0 }) };
+          heroFx.push(skillAnim);
+        } else pose(ev.heroId, 'cast', t0);
         // Compétence sans zone dotée d'un effet : il se joue sous la cible (sous le lanceur s'il se vise lui-même),
         // sauf si une zone suit.
         const fx = skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx);
@@ -418,6 +429,12 @@ function visualsFrom(next, t0) {
   if (skillHero && !sounds.length && !buffSound && !soloSound && auraSfx(skillHero)) {
     soloSound = { name: auraSfx(skillHero), heroId: skillHero.id };
   }
+  // Compétence qui porte une attaque : son apogée tombe sur le coup (le geste attend que les dés soient posés).
+  const strike = skillAnim && firstStrike[skillAnim.heroId];
+  if (strike) {
+    skillAnim.start = Math.max(t0, strike.at - SKILL_PEAK_MS);
+    if (!skillAnim.dx && !skillAnim.dy) Object.assign(skillAnim, strike.dir);
+  }
   if (buffSound) sounds.push(buffSound);
   if (soloSound) sounds.push({ name: soloSound.name, at: Math.max(t0 + FX_DELAY_MS + delay, moveEnds[soloSound.heroId] ?? 0) });
   const solo = soloFx && getHero(next, soloFx.targetId);
@@ -431,7 +448,7 @@ function visualsFrom(next, t0) {
     const h = getHero(next, heroId);
     if (!h) continue;
     const start = Math.max(impactAt, t0 + delay) + XP_AFTER_HIT_MS;
-    floaters.push({ id: `${t0}-xp-${heroId}`, x: h.x, y: h.y, text: `+${amount}`, color: '#ffd54a', xp: true, start });
+    floaters.push({ id: `${t0}-xp-${heroId}`, x: h.x, y: h.y, text: `+${amount}`, color: '#c4a1ff', xp: true, start });
     holds.push({ heroId, xp: amount, until: start });
     // Gain d'XP : son quand le médaillon surgit (une seule fois si plusieurs héros en gagnent ensemble).
     sounds.push({ name: 'xp', at: start });
@@ -463,9 +480,9 @@ const SWOOP_LEAD_MS = 500;
 const KNIFE_LEAD_MS = 60;
 /** La corde de l'arc claque ~0,25 s après le début du son : on l'avance d'autant pour la caler sur le tir (ms). */
 const BOW_LEAD_MS = 250;
-/** Son d'un tir : l'arme de la faction (fusil des Nains), sinon l'arc. */
-const shotSound = (shooter, at) => (RANGED_SFX[shooter.faction]
-  ? { name: RANGED_SFX[shooter.faction], at }
+/** Son d'un tir : l'arme du héros (mitrailleuse de Brumin), sinon celle de sa faction (fusil des Nains), sinon l'arc. */
+const shotSound = (shooter, at) => (RANGED_HERO_SFX[shooter.nom] ?? RANGED_SFX[shooter.faction]
+  ? { name: RANGED_HERO_SFX[shooter.nom] ?? RANGED_SFX[shooter.faction], at }
   : { name: factionSfx('arc', shooter), at: Math.max(0, at - BOW_LEAD_MS) });
 /** Phases avant la bataille (initiative, placement) : colonnes d'équipe et journal cachés. */
 const PREPARATION_PHASES = ['INITIATIVE', 'CHOOSE_FIRST', 'PLACEMENT'];
@@ -497,9 +514,13 @@ export default function Arena({ teamA, teamB, onExit }) {
   // null | { kind: 'melee' | 'ranged' | 'heal' } | { kind: 'skill', index, variant?, targetId? }
   const [mode, setMode] = useState(null);
   const [variantPick, setVariantPick] = useState(null);
+  // Course : tant que son 1D6 roule dans le panneau des dés, la portée de déplacement reste cachée.
+  const [runRolling, setRunRolling] = useState(false);
   const [placingId, setPlacingId] = useState(null);
   const [inspectId, setInspectId] = useState(null);
   const [sheetId, setSheetId] = useState(null);
+  // Aperçu d'un héros qu'on ne peut pas activer (déjà joué, ou du camp adverse) : sa barre d'action, grisée.
+  const [peekId, setPeekId] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [boardView, setBoardView] = useState(null); // origine et taille des cases à l'écran (suit le zoom et la caméra)
   const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [], heroFx: [] });
@@ -689,10 +710,10 @@ export default function Arena({ teamA, teamB, onExit }) {
           tone: rgbOf(kind === 'air' ? GROUND_COLOR.support : GROUND_COLOR.attack),
         };
       }
-      // Fosse d'Oktav : jusqu'à `pits` cases, toutes dans un carré de 2 × 2.
+      // Fosse d'Oktav : jusqu'à `pits` cases libres à portée, où il veut.
       if (skill.pits) {
         const placed = mode.pits ?? [];
-        const free = skillCellTargets.filter((c) => !placed.some((p) => sameCell(p, c)) && fitsSquare([...placed, c]));
+        const free = skillCellTargets.filter((c) => !placed.some((p) => sameCell(p, c)));
         const hoverOk = hover && free.some((c) => sameCell(c, hover));
         return { traps, range, cellTargets: free, area: [...placed, ...(hoverOk ? [hover] : [])], tone: rgbOf(skillGroundColor(skill)) };
       }
@@ -718,7 +739,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         cellTargets: skillCellTargets, landingMarks,
       };
     }
-    const move = moveOptions(game);
+    const move = runRolling ? new Map() : moveOptions(game);
     const path = hover && move.has(`${hover.x},${hover.y}`) ? movePath(game, hover.x, hover.y, trailCells) : [];
     const rangedOnly = hoveredTarget && !melee.some((t) => t.id === hoveredTarget.id) && ranged.some((t) => t.id === hoveredTarget.id);
     // Portées (tir, sort, compétences) depuis la case de déplacement survolée, ou depuis le héros.
@@ -793,8 +814,8 @@ export default function Arena({ teamA, teamB, onExit }) {
         const placed = mode.pits ?? [];
         // Un clic sur une case déjà choisie la retire.
         if (placed.some((p) => sameCell(p, cell))) { setMode({ ...mode, pits: placed.filter((p) => !sameCell(p, cell)) }); return; }
-        if (!skillCellTargets.some((c) => sameCell(c, cell)) || !fitsSquare([...placed, cell])) {
-          setError('Une fosse se creuse sur une case libre, à portée, dans un carré de 2 × 2 (Échap pour annuler).'); return;
+        if (!skillCellTargets.some((c) => sameCell(c, cell))) {
+          setError('Une fosse se creuse sur une case libre, à portée (Échap pour annuler).'); return;
         }
         const pits = [...placed, { x, y }];
         if (pits.length >= skill.pits) castSkill({ cells: pits });
@@ -822,13 +843,17 @@ export default function Arena({ teamA, teamB, onExit }) {
       dispatch({ type: 'ENTER_PORTAL', x, y });
       return;
     }
-    // Ramassage : un clic sur des orbes à portée (la case du héros actif ou une case voisine) les ramasse.
-    if (!mode && (!h || h.id === active?.id) && pickups.some((p) => sameCell(p, cell))) {
+    // Ramassage : un clic sur des orbes à portée (la case du héros actif ou une case voisine) les ramasse. Si un
+    // autre héros se tient sur l'orbe, le clic l'attaque (ennemi à portée) ou l'active (allié encore à jouer) ;
+    // sinon il ramasse l'orbe sous ses pieds.
+    const heroFirst = h && h.id !== active?.id && (h.team === game.currentPlayer
+      ? activatable(game).some((x) => x.id === h.id) : !!attackKindOn(h));
+    if (!mode && !heroFirst && pickups.some((p) => sameCell(p, cell))) {
       dispatch({ type: 'PICKUP', x, y });
       return;
     }
     // Bannière ou orbes à portée, mais l'équipe n'a plus de PE pour les ramasser : on le dit.
-    if (!mode && (!h || h.id === active?.id) && pickupNeedsPe(game, x, y)) {
+    if (!mode && !heroFirst && pickupNeedsPe(game, x, y)) {
       setError('Plus assez de PE');
       return;
     }
@@ -839,7 +864,11 @@ export default function Arena({ teamA, teamB, onExit }) {
           if (!!h.decoy !== (options.moveBody === 'double')) dispatch({ type: 'SELECT_BODY', double: !!h.decoy });
           return;
         }
-        if (h.id !== active?.id) dispatch({ type: 'ACTIVATE', heroId: h.id });
+        if (h.id === active?.id) { setPeekId(null); return; }
+        // Déjà joué : on montre sa barre en aperçu au lieu de refuser l'activation.
+        if (!activatable(game).some((x) => x.id === h.id)) { setPeekId((id) => (id === h.id ? null : h.id)); return; }
+        setPeekId(null);
+        dispatch({ type: 'ACTIVATE', heroId: h.id });
         return;
       }
       if (!active) { setError('Activez d\'abord un de vos héros.'); return; }
@@ -858,6 +887,12 @@ export default function Arena({ teamA, teamB, onExit }) {
   };
 
   const slots = active && options ? buildSlots(game, active, options, mode, veiled) : [];
+  // Barre d'aperçu : les options du héros comme s'il était actif, toutes désactivées (on regarde, on ne joue pas).
+  const peekHero = game.phase === 'BATTLE' && peekId && peekId !== active?.id ? getHero(game, peekId) : null;
+  const peekOptions = peekHero?.alive ? heroOptions({ ...game, activeHeroId: peekHero.id, currentPlayer: peekHero.team }, peekHero.id) : null;
+  const peekSlots = peekOptions
+    ? buildSlots({ ...game, activeHeroId: peekHero.id, currentPlayer: peekHero.team }, peekHero, peekOptions, null, [])
+      .map((sl) => ({ ...sl, enabled: false, selected: false, awaken: false })) : [];
   // Posture à choisir (Tranchoir courroucé d'Aata) : tant que ce n'est pas fait, la barre ne montre que ce choix.
   const stanceIndex = active && options?.stancePending ? stanceSkill(active) : -1;
   // Pattes collantes (Shinzu) : un ennemi s'est éloigné d'elle, son joueur dit si elle le suit. Rien d'autre avant.
@@ -900,7 +935,11 @@ export default function Arena({ teamA, teamB, onExit }) {
     }
     if (!s.enabled) { if (s.reason) setError(s.reason); return; }
     setVariantPick(null);
-    if (s.id === 'run') dispatch({ type: 'START_RUN' });
+    if (s.id === 'run') {
+      dispatch({ type: 'START_RUN' });
+      setRunRolling(true);
+      setTimeout(() => setRunRolling(false), window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : DODGE_TIMING.verdict);
+    }
     else if (s.id === 'disengage') dispatch({ type: 'DISENGAGE' });
     else if (s.index !== undefined) {
       if (mode?.kind === 'skill' && mode.index === s.index) { setMode(null); return; }
@@ -975,7 +1014,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.('input, textarea') || sheetId || roundModal || journalOpen || awakened.length) return;
-      if (e.key === 'Escape') { setMode(null); setVariantPick(null); }
+      if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
       // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
       // Fosse : Entrée creuse les cases déjà choisies (moins de 3).
@@ -1012,7 +1051,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       const label = skill.comp.nom;
       if (mode.targetId) return `${label} : choisissez la case d'arrivée de ${getHero(game, mode.targetId).nom} · Échap`;
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
-      if (skill.pits) return `${label} : choisissez jusqu'à ${skill.pits} cases dans un carré de 2 × 2 (${mode.pits?.length ?? 0}/${skill.pits})${mode.pits?.length ? ' · Entrée pour creuser' : ''} · Échap`;
+      if (skill.pits) return `${label} : choisissez jusqu'à ${skill.pits} cases à portée (${mode.pits?.length ?? 0}/${skill.pits})${mode.pits?.length ? ' · Entrée pour creuser' : ''} · Échap`;
       if (skill.target === 'cell') return `${label} : visez une case · Échap`;
       if (skill.target === 'freeCell') return `${label} : choisissez ${skill.dune || skill.totems ? 'la case où le poser' : 'la case d\'arrivée'} · Échap`;
       return `${label} : choisissez ${skill.target === 'enemy' ? 'un ennemi' : 'un allié'} · Échap`;
@@ -1072,7 +1111,9 @@ export default function Arena({ teamA, teamB, onExit }) {
         <span aria-hidden="true" />
         <Timeline game={shown} onInspect={setInspectId}
           onPick={(h) => {
-            if (game.phase === 'BATTLE' && activatable(game).some((x) => x.id === h.id)) dispatch({ type: 'ACTIVATE', heroId: h.id });
+            if (game.phase === 'BATTLE' && activatable(game).some((x) => x.id === h.id)) { setPeekId(null); dispatch({ type: 'ACTIVATE', heroId: h.id }); }
+            // Héros déjà joué (ou adverse) : sa barre d'action en aperçu, grisée.
+            else if (game.phase === 'BATTLE') setPeekId((id) => (id === h.id ? null : h.id));
             else if (game.phase === 'PLACEMENT' && h.team === game.currentPlayer && !h.placed) setPlacingId(h.id);
           }} />
         {hudTools}
@@ -1116,8 +1157,11 @@ export default function Arena({ teamA, teamB, onExit }) {
             onCancel={() => setVariantPick(null)} />
         )}
         <ActionBar
-          game={game} hero={game.phase === 'BATTLE' ? active : null} options={options} slots={slots}
-          onSlot={onSlot} onEnd={endActivation} timer={timer} stance={stanceChoice} escape={escapeChoice}
+          game={game} hero={peekOptions ? peekHero : game.phase === 'BATTLE' ? active : null}
+          options={peekOptions ?? options} slots={peekOptions ? peekSlots : slots}
+          peek={peekOptions ? { activated: peekHero.activated, back: active?.nom, onClose: () => setPeekId(null) } : null}
+          onSlot={peekOptions ? () => {} : onSlot} onEnd={endActivation} timer={timer}
+          stance={peekOptions ? null : stanceChoice} escape={peekOptions ? null : escapeChoice}
           onPreview={(s) => setPreviewSlot(s && active ? { ...s, heroId: active.id } : null)}
           placement={game.phase === 'PLACEMENT' ? {
             heroes: teamHeroes(game, game.currentPlayer), selectedId: toPlace?.id, onSelect: setPlacingId,

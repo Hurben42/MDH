@@ -785,7 +785,7 @@ test('renforts Nécro : Oktav (lanterne, fosses, coup de pelle, mise en terre)',
   assert.deepEqual(s.map.obstacles.map((o) => [o.x, o.y, o.low, o.kind]), [[7, 5, true, 'fosse']]);
   assert.deepEqual(duneTargets(s), [], 'une fosse ne s\'attaque pas');
   assert.equal(getHero(s, 'A:Oktav').xp, 1, 'creuser rapporte 1 XP');
-  // Oktav traverse ses fosses sans s'y arrêter ; elles bloquent toujours les autres.
+  // Oktav et ses alliés traversent ses fosses sans s'y arrêter ; elles bloquent les ennemis.
   s = battle(team(), foes(), { 'A:Oktav': [5, 5], 'A:A2': [5, 7] });
   s.map = { ...s.map, obstacles: [pit(6, 5)] };
   s = act(s, 'A:Oktav');
@@ -794,26 +794,30 @@ test('renforts Nécro : Oktav (lanterne, fosses, coup de pelle, mise en terre)',
   assert.deepEqual(movePath(s, 6, 5), []);
   s = applyAction(s, { type: 'MOVE', x: 7, y: 5 });
   assert.deepEqual([getHero(s, 'A:Oktav').x, getHero(s, 'A:Oktav').y], [7, 5]);
-  s = battle(team(), foes(), { 'A:Oktav': [0, 0], 'A:A2': [5, 5] });
+  s = battle(team(), foes(), { 'A:Oktav': [0, 0], 'A:A2': [5, 5], 'B:E1': [5, 9] });
   s.map = { ...s.map, obstacles: [pit(6, 5)] };
   s = act(s, 'A:A2');
-  assert.notDeepEqual(movePath(s, 7, 5), [{ x: 6, y: 5 }, { x: 7, y: 5 }], 'un allié contourne la fosse');
+  assert.deepEqual(movePath(s, 7, 5), [{ x: 6, y: 5 }, { x: 7, y: 5 }], 'un allié traverse la fosse');
+  assert.ok(!moveOptions(s).has('6,5'), 'sans s\'y arrêter');
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s.map = { ...s.map, obstacles: [pit(5, 8)] };
+  s = act(s, 'B:E1');
+  assert.notDeepEqual(movePath(s, 5, 7), [{ x: 5, y: 8 }, { x: 5, y: 7 }], 'un ennemi contourne la fosse');
   s = battle(team(), foes(), { 'A:Oktav': [5, 5] });
   s.map = { ...s.map, obstacles: [pit(1, 8), pit(2, 8), pit(3, 8), pit(4, 8), pit(5, 9)] };
   s = act(s, 'A:Oktav');
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Fosse'), cell: { x: 5, y: 7 } });
   assert.deepEqual(s.map.obstacles.map((o) => [o.x, o.y]), [[2, 8], [3, 8], [4, 8], [5, 9], [5, 7]]);
-  // Jusqu'à 3 fosses d'un coup, dans un carré de 2 × 2 ; au-delà de 5 en jeu, les plus anciennes se comblent.
+  // Jusqu'à 3 fosses d'un coup, où il veut à portée (pas forcément voisines) ; au-delà de 5 en jeu, les plus anciennes se comblent.
   s = battle(team(), foes(), { 'A:Oktav': [5, 5], 'B:E1': [9, 5] });
   s.map = { ...s.map, obstacles: [pit(1, 8), pit(2, 8), pit(3, 8), pit(4, 9)] };
   s = act(s, 'A:Oktav');
   const xp = getHero(s, 'A:Oktav').xp;
   const dig = (cells) => applyAction(s, { type: 'USE_SKILL', index: idx('Fosse'), cells });
   assert.throws(() => dig([{ x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }, { x: 7, y: 7 }]), /de 1 à 3/);
-  assert.throws(() => dig([{ x: 6, y: 6 }, { x: 7, y: 6 }, { x: 4, y: 6 }]), /carré de 2 × 2/);
   assert.throws(() => dig([{ x: 7, y: 7 }, { x: 8, y: 7 }]), /à portée/);
-  s = dig([{ x: 6, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 7 }]);
-  assert.deepEqual(s.map.obstacles.map((o) => [o.x, o.y]), [[3, 8], [4, 9], [6, 6], [7, 6], [6, 7]]);
+  s = dig([{ x: 7, y: 5 }, { x: 3, y: 5 }, { x: 5, y: 7 }]);
+  assert.deepEqual(s.map.obstacles.map((o) => [o.x, o.y]), [[3, 8], [4, 9], [7, 5], [3, 5], [5, 7]]);
   assert.equal(getHero(s, 'A:Oktav').xp, xp + 1, '1 XP par lancer');
 
   // Coup de pelle : la cible blessée recule de 2 cases ; une attaque ratée ne la déplace pas.
@@ -1203,6 +1207,10 @@ test('renforts Drakko : Kalha (crevasse, massue, éruption) et Flink (vol, souff
   s = applyAction(s, { type: 'USE_SKILL', index: idx(flink, 'Lame ensorcelée'), targetId: 'B:E1' }, dice(4));
   assert.equal(getHero(s, 'B:E1').pv, 12);
   assert.equal(getHero(s, 'A:Flink').pv, 12);
+  // C'est sa dernière attaque : plus d'attaque de base ni de compétence qui blesse ; le Souffle (sans dégâts) reste permis.
+  assert.deepEqual(meleeTargets(s), []);
+  assert.match(skillBlocker(s, getHero(s, 'A:Flink'), idx(flink, 'Tourbillon de colère')), /dernière attaque/);
+  assert.doesNotMatch(skillBlocker(s, getHero(s, 'A:Flink'), idx(flink, 'Souffle de bannissement')) ?? '', /dernière attaque/);
 });
 
 test('renforts Dévian : Ulf (poings glacés, un-deux, uppercut, heure du gel) et Stig (rage des dieux, faux)', () => {
@@ -1404,4 +1412,25 @@ test('Totem de foudre : +1 dégât par critique', () => {
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(6, 1));
   // 1 critique : 1 + 1 (foudre).
   assert.equal(getHero(s, 'B:E1').pv, 18);
+});
+
+test('Porte étendard : +1D ATT à Hönur et aux alliés proches ; +1 DMG/dé à Hönur seulement si un allié en profite', () => {
+  const honur = byName('Hönur');
+  const idx = skillIndex(honur, 'Porte étendard');
+  const team = () => [honur, plain('A2'), plain('A3')], foes = () => [plain('E1'), plain('E2'), plain('E3')];
+  const mod = (g, id, stat) => getHero(g, id).mods.filter((m) => m.stat === stat).reduce((n, m) => n + m.v, 0);
+
+  // Un allié à 3 cases, l'autre trop loin : Hönur et A2 gagnent +1D ATT, Hönur +1 DMG par dé réussi.
+  let s = battle(team(), foes(), { 'A:Hönur': [5, 5], 'A:A2': [8, 5], 'A:A3': [5, 10] });
+  s = act(s, 'A:Hönur');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx });
+  assert.deepEqual(['A:Hönur', 'A:A2', 'A:A3'].map((id) => mod(s, id, 'ATT')), [1, 1, 0]);
+  assert.equal(mod(s, 'A:Hönur', 'DMG_EACH'), 1);
+
+  // Aucun allié dans la zone : Hönur garde son +1D ATT, sans le bonus de dégâts.
+  s = battle(team(), foes(), { 'A:Hönur': [5, 5], 'A:A2': [10, 5], 'A:A3': [5, 10] });
+  s = act(s, 'A:Hönur');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx });
+  assert.equal(mod(s, 'A:Hönur', 'ATT'), 1);
+  assert.equal(mod(s, 'A:Hönur', 'DMG_EACH'), 0);
 });

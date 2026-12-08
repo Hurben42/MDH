@@ -7,11 +7,18 @@ const ROLE_ICON = {
 };
 export const roleIcon = (role) => ROLE_ICON[role] ?? '◆';
 
-/** Icône et couleur de chaque condition (clé = nom du moteur). */
+/**
+ * Cercle d'un état, partout dans le jeu (plateau, cartes, fiche) : vert pour un bonus, rouge pour un malus, quel que
+ * soit l'état. Les états neutres (engagé) gardent un cercle doré. La couleur propre de l'état (CONDITION_STYLE) sert
+ * à son nom et à son liseré dans la fiche.
+ */
+export const POLARITY_COLOR = { bonus: '#3ccf6e', malus: '#ef4444', neutral: '#fbbf24' };
+
+/** Icône et couleur propre de chaque condition (clé = nom du moteur) ; toutes sont des malus. */
 export const CONDITION_STYLE = {
-  Poison: { icon: '🧪', color: '#4ade80', iconKey: 'states/poison' },
+  Poison: { icon: '🧪', color: '#84cc16', iconKey: 'states/poison' },
   Immobilisation: { icon: '⛓️', color: '#a5dcf7', iconKey: 'states/immobilisation' },
-  Saignement: { icon: '🩸', color: '#f87171', iconKey: 'states/saignement' },
+  Saignement: { icon: '🩸', color: '#dc2626', iconKey: 'states/saignement' },
   Epuisement: { icon: '💤', color: '#a5b4fc', iconKey: 'states/epuisement' },
   Aveuglement: { icon: '🙈', color: '#d8b4fe', iconKey: 'states/aveuglement' },
   Brûlure: { icon: '🔥', color: '#fb923c', iconKey: 'states/brulure' },

@@ -3,7 +3,7 @@
  */
 import { useEffect } from 'react';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
-import { CATEGORY_STYLE, heroStatuses, skillCategory, UNTIL_SHORT } from '../ui/heroUi';
+import { CATEGORY_STYLE, heroStatuses, MOD_STAT, skillCategory, UNTIL_SHORT } from '../ui/heroUi';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, iconUrl, skillIconUrl, slug } from './sprites';
@@ -11,6 +11,7 @@ import { RichText, TeamGauge } from './Hud';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import './teams.css';
+import StateIcon from './StateIcon';
 import GameIcon, { LockIcon } from './GameIcon';
 import { awakenOptions, nextTier as nextXpTier, skillRank, RANK_LABEL, unlockHint } from '../engine/ranks';
 
@@ -34,8 +35,8 @@ function StatusChips({ hero, detailed = false }) {
   return (
     <div className={detailed ? 'sheet-states' : 'hc-states'}>
       {list.map((s) => (
-        <span key={s.key} className={`st st-${s.tone}`} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
-          <i>{s.iconKey ? <GameIcon name={s.iconKey} size={detailed ? 18 : 15} fallback={s.icon} /> : s.icon}</i>{detailed && <><b>{s.label}</b>{s.detail && <em>{s.detail}</em>}</>}
+        <span key={s.key} className={`st st-${s.tone}`} style={s.ring ? { '--ring': s.ring } : undefined} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
+          <i>{s.iconKey ? <StateIcon name={s.iconKey} ring={s.ring} size={detailed ? 20 : 17} fallback={s.icon} /> : s.icon}</i>{detailed && <><b>{s.label}</b>{s.detail && <em>{s.detail}</em>}</>}
         </span>
       ))}
     </div>
@@ -132,11 +133,6 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, childre
   );
 }
 
-/** Icône de statistique pour un bonus/malus (les bonus de dégâts prennent l'icône d'attaque). */
-const MOD_STAT = {
-  ATT: 'att', TIR: 'tir', DEF: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist', SORT: 'sort', PE: 'pe',
-  DMG_ONCE: 'att', DMG_EACH: 'att', ATTACKER_ATT: 'def', REROLL: 'att', SORT_ONCE: 'sort',
-};
 
 /** États au-dessus du personnage : icône, effet court dessous, détail au survol (ou au focus clavier). */
 function StateBadges({ hero }) {
@@ -154,11 +150,11 @@ function StateBadges({ hero }) {
   return (
     <ul className="state-rows" aria-label="États actifs">
       {rows.map(({ st, title, sub }) => (
-        <li key={st.key} className={`sr sb-${st.tone}`} tabIndex={0}>
+        <li key={st.key} className={`sr sb-${st.tone}`} tabIndex={0}
+          style={{ ...(st.color && { '--tone': st.color }), ...(st.ring && { '--ring': st.ring }) }}>
           <span className="sr-ico">
-            {st.stat && MOD_STAT[st.stat]
-              ? <><StatIcon stat={MOD_STAT[st.stat]} size={22} /><i className="sr-arrow">{st.icon}</i></>
-              : st.iconKey ? <GameIcon name={st.iconKey} size={22} fallback={st.icon} /> : <span className="sb-emoji">{st.icon}</span>}
+            <StateIcon name={st.iconKey} ring={st.ring} size={28}
+              fallback={st.stat && MOD_STAT[st.stat] ? <><StatIcon stat={MOD_STAT[st.stat]} size={16} />{st.icon}</> : st.icon} />
           </span>
           <b className="sr-name">{title}</b>
           {st.turns ? <em className="sr-turns">{st.turns}</em> : null}

@@ -3,18 +3,22 @@
  * Purement présentatifs : ils lisent l'état du moteur et remontent des intentions.
  */
 import { useRef, useState } from 'react';
-import { CONDITION_STYLE, roleIcon, TEAM_LABEL } from '../ui/constants';
+import { CONDITION_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
 import { FACTIONS_INFO } from '../data/factionsInfo';
-import { CATEGORY_STYLE, heroStatuses } from '../ui/heroUi';
+import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
 import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
 import GameIcon, { LockIcon } from './GameIcon';
+import StateIcon from './StateIcon';
 import InitiativeModal from './InitiativeModal';
+
+/** Nom de la polarité d'un état d'après la couleur de son cercle (info-bulle de la barre d'actions). */
+const POLARITY_NAME = { [POLARITY_COLOR.bonus]: 'Bonus', [POLARITY_COLOR.malus]: 'Malus', [POLARITY_COLOR.neutral]: 'État' };
 import VictoryModal from './VictoryModal';
 
 /** Racines des mots qui désignent un état (poison, empoisonnement, empoisonné…) → l'état, pour sa couleur de badge. */
@@ -223,7 +227,7 @@ const framing = (h) => (h && hasFactionFrame(h)
   }
   : { cls: '', style: undefined, layer: null });
 
-export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview, stance, escape }) {
+export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview, stance, escape, peek }) {
   const [tip, setTip] = useState(null);
   // Infobulle rangée à gauche de la barre (largeur en px) quand l'écran laisse la place, sinon au-dessus (null).
   const [tipDock, setTipDock] = useState(null);
@@ -335,8 +339,11 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   };
   const frame = factionFrameUrl(hero), emblem = factionEmblemUrl(hero.faction);
   const fr = framing(hero), plate = !!fr.layer;
+  // États actifs du héros (bonus, malus, conditions), rappelés à côté des passifs : cercle vert (bonus) ou rouge (malus).
+  const states = heroStatuses(hero);
+  const perched = passives.length > 0 || states.length > 0;
   return (
-    <div ref={barRef} className={`action-bar ${fr.cls} ${passives.length && !pending ? 'has-passives' : ''}`} style={fr.style}>
+    <div ref={barRef} className={`action-bar ${fr.cls} ${perched && !pending ? 'has-passives' : ''} ${peek ? 'peek' : ''}`} style={fr.style}>
       {fr.layer}
       <div className={`ab-hero ${heroImageUrl(hero) ? 'has-bust' : ''}`}>
         {heroImageUrl(hero)
@@ -406,9 +413,12 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         </div>
       ) : (
         <>
-        {passives.length > 0 && (
+        {perched && (
           // Passifs du héros, au-dessus de son nom : des bulles sans légende (le titre suffit), détail au survol.
+          // Puis ses états actifs, au même endroit.
           <div className="ab-passives">
+          {passives.length > 0 && (
+          <div className="abp-group">
             <div className="abp-title">Passifs</div>
             <div className="abp-row">
               {passives.map((s) => renderSlot(s))}
@@ -419,6 +429,29 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                 </span>
               )}
             </div>
+          </div>
+          )}
+          {states.length > 0 && (
+            <div className="abp-group abp-states">
+              <div className="abp-title">États</div>
+              <div className="abp-row">
+                {states.map((st) => (
+                  <span key={st.key} className="abp-state" tabIndex={0} aria-label={`${st.label}${st.detail ? ` — ${st.detail}` : ''}`}
+                    style={{ '--ring': st.ring }}>
+                    <StateIcon name={st.iconKey} ring={st.ring} size={44}
+                      fallback={st.stat && MOD_STAT[st.stat] ? <><StatIcon stat={MOD_STAT[st.stat]} size={22} />{st.icon}</> : st.icon} />
+                    {st.turns ? <em className="abs-turns">{st.turns}</em> : null}
+                    {/* Info-bulle aux couleurs de l'état, au-dessus de son icône. */}
+                    <span className="abs-tip" role="tooltip">
+                      <span className="abs-tip-kind">{POLARITY_NAME[st.ring] ?? 'État'}</span>
+                      <b>{st.label}</b>
+                      {st.detail && <small>{st.detail.split(' · ').map((d) => <span key={d}>{d}</span>)}</small>}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           </div>
         )}
         <div className="ab-slots">
@@ -464,7 +497,12 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
       {(!pending || timer) && (
         <div className="ab-end">
           {timer}
-          {!pending && <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<small>Espace</small></button>}
+          {peek ? (
+            // Aperçu : on regarde un héros qu'on ne joue pas ; le bouton referme l'aperçu.
+            <button type="button" className="end-btn peek-btn" onClick={peek.onClose}>
+              {peek.back ? `Revenir à ${peek.back}` : 'Fermer'}<small>{peek.activated ? 'Déjà joué · Échap' : 'Aperçu · Échap'}</small>
+            </button>
+          ) : !pending && <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<small>Espace</small></button>}
         </div>
       )}
     </div>
@@ -554,9 +592,9 @@ function CleanupModal({ game, dispatch }) {
                   </div>
                   <ul className="cu-conds">
                     {removable(h).map((st) => (
-                      <li key={st.key} title={st.detail}>
-                        <GameIcon name={st.iconKey} size={30} fallback={st.icon} />
-                        <span><b>{st.name}</b><small>{st.short}</small></span>
+                      <li key={st.key} title={st.detail} style={{ '--tone': st.color ?? st.ring }}>
+                        <StateIcon name={st.iconKey} ring={st.ring} size={38} fallback={st.icon} />
+                        <span className="cu-txt"><b>{st.name}</b><small>{st.short}</small></span>
                         <button type="button" className="btn cu-btn" disabled={pe < 1}
                           onClick={() => dispatch({ type: 'CLEANSE', heroId: h.id, condition: st.name })}>
                           Retirer · 1 <StatIcon stat="pe" size={14} />

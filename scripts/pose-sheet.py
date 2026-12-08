@@ -53,8 +53,13 @@ def run_slicer(sheet, out_dir, names, dx=0, dy=0):
 
 
 def centres(values, k, span):
-    """k centres (k-moyennes à une dimension), en partant de k bandes égales sur `span`."""
-    c = [span * (i + 0.5) / k for i in range(k)]
+    """
+    k centres (k-moyennes à une dimension), en partant des quantiles des valeurs (chaque ligne ou colonne a à peu
+    près autant de morceaux) ; `span` ne sert que sans valeurs. Des bandes égales comme départ échouent quand les
+    valeurs sont toutes d'un même côté de leur bande (les pieds, en bas de chaque ligne).
+    """
+    v = sorted(values)
+    c = [v[min(len(v) - 1, int((i + 0.5) * len(v) / k))] for i in range(k)] if v else [span * (i + 0.5) / k for i in range(k)]
     for _ in range(20):
         groups = [[] for _ in c]
         for v in values:
@@ -63,7 +68,7 @@ def centres(values, k, span):
     return c
 
 
-def slice_grid(slicer, sheet, out_dir, heroes):
+def slice_grid(slicer, sheet, out_dir, heroes, frames=FRAMES):
     """
     Planche de faction (une ligne par héros, une colonne par pose). Les lignes se touchent parfois presque et une
     pose peut être en plusieurs morceaux (bâton tombé à côté du corps) : on range d'abord chaque morceau dans sa
@@ -81,19 +86,30 @@ def slice_grid(slicer, sheet, out_dir, heroes):
         xs = [p % w for p in comp]; ys = [p // w for p in comp]
         parts.append({'px': comp, 'n': len(comp), 'box': (min(xs), min(ys), max(xs), max(ys))})
     parts.sort(key=lambda c: -c['n'])
-    want = len(heroes) * len(FRAMES)
+    want = len(heroes) * len(frames)
     if len(parts) < want:
         sys.exit(f'{len(parts)} morceau(x) trouvé(s) pour {want} poses : vérifier la planche.')
     # Les gros morceaux sont les corps : ils donnent les lignes et les colonnes de la grille.
     big = sorted(c['n'] for c in parts[:want])[want // 2] * 0.3
     major = [c for c in parts if c['n'] >= big]
     mid = lambda c: ((c['box'][0] + c['box'][2]) / 2, (c['box'][1] + c['box'][3]) / 2)
-    row_c = centres([mid(c)[1] for c in major], len(heroes), h)
-    col_c = centres([mid(c)[0] for c in major], len(FRAMES), w)
+    # Les lignes se reconnaissent aux pieds (bas du morceau) : un effet très haut (tornade, flammes) déborde sur la
+    # ligne du dessus, mais il part du sol de la sienne.
+    foot = lambda c: c['box'][3]
+    row_c = centres([foot(c) for c in major], len(heroes), h)
+    col_c = centres([mid(c)[0] for c in major], len(frames), w)
+    nearest = lambda c: (min(range(len(row_c)), key=lambda i: abs(foot(c) - row_c[i])),
+                         min(range(len(col_c)), key=lambda i: abs(mid(c)[0] - col_c[i])))
     for c in major:
-        x, y = mid(c)
-        c['cell'] = (min(range(len(row_c)), key=lambda i: abs(y - row_c[i])),
-                     min(range(len(col_c)), key=lambda i: abs(x - col_c[i])))
+        c['cell'] = nearest(c)
+    # Case sans gros morceau (héros qui s'efface dans l'ombre : il ne reste que ses yeux) : son plus gros morceau
+    # en tient lieu.
+    held = {c['cell'] for c in major}
+    for c in parts:
+        if 'cell' not in c and nearest(c) not in held:
+            c['cell'] = nearest(c)
+            held.add(c['cell'])
+            major.append(c)
     # Les petits morceaux (arme tombée, feuille détachée) rejoignent le gros morceau le plus proche.
     def gap(a, b):
         return max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3], 0)
@@ -108,7 +124,7 @@ def slice_grid(slicer, sheet, out_dir, heroes):
     origin = {}
     with tempfile.TemporaryDirectory() as tmp:
         for r, hero in enumerate(heroes):
-            for k, f in enumerate(FRAMES):
+            for k, f in enumerate(frames):
                 mine = [c for c in parts if c['cell'] == (r, k)]
                 if not mine:
                     sys.exit(f'Case vide : {hero}, pose « {f} ». Vérifier la planche.')

@@ -224,7 +224,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Jeu de jambe | 3 PE | Augmenter votre capacité de défense de +1D DEF. | sur soi · lanceur : +1 DEF |  |
 | Tremblements | 4 PE | Cible à max 3 pouces : inflige -2 PV, -2 MOUV et la condition immobilisation. Gagne 1D DEF. | un ennemi · 3 case(s) → -2 PV, -2 MOUV, Immobilisation · lanceur : +1 DEF |  |
 
-### Duna (Guerrière)
+### Duna (Guerrier)
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
@@ -351,7 +351,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Aura protectrice | Passif | Aucun coup critique ne peut être généré contre lui. | ✦ Passive automatique |  |
 | Souffle de bannissement | 2 PE | Flink souffle sur une ligne de 3 cases : chaque ennemi subit -1D ATT et -1D DEF, et recule d'1 case. | une case · 3 case(s) · ligne de 3 case(s), ennemis → -1 ATT, -1 DEF, repousse de 1 |  |
 | Tourbillon de colère | 3 PE | Un tourbillon noir et rouge sang s'abat sur une zone de 2 × 2 cases à 4 cases ou moins : -2 PV à tous les héros présents, amis comme ennemis, et -1 PE à chaque équipe touchée. | une case · 4 case(s) · zone 2×2, tous (alliés compris) → -2 PV |  |
-| Lame ensorcelée | 4 PE | Flink attaque au corps à corps avec +2D ATT ; il récupère 1 PV par PV retiré. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+| Lame ensorcelée | 4 PE | Flink attaque au corps à corps avec +2D ATT ; il récupère 1 PV par PV retiré. C'est sa dernière attaque de l'activation : il ne peut plus attaquer ensuite, ni de base ni avec une autre compétence. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 
 ## Dévian
 
@@ -360,7 +360,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Brise glaciale | Passif | Applique -4 MOUV à tous les ennemis à 1 pouce de vous lors de vos déplacements. | ✦ Passive automatique | Après son déplacement, les ennemis adjacents prennent -4 MOUV. 1 fois par tour. |
-| Porte étendard | 3 PE | Alliés à max 3 pouces gagnent +1D ATT sur ce tour. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 ATT |  |
+| Porte étendard | 3 PE | Hönur et ses alliés à max 3 pouces gagnent +1D ATT sur ce tour. Si au moins un allié en profite, Hönur gagne aussi +1 DMG sur chaque dé réussi. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 ATT · lanceur : +1 ATT · lanceur, si un allié est dans la zone : +1 DMG_EACH |  |
 | Chaud devant | 2 PE | Augmentez votre capacité de mouvement de +2 MOUV. | sur soi · lanceur : +2 MOUV |  |
 | Hurlement barbare | 4 PE | Augmente vos dégâts de +2 DMG sur un dé réussi. | sur soi · lanceur : +2 DMG_ONCE |  |
 | Donnant donnant | 5 PE | Ajoute les dés d'attaque de la cible à votre attaque. Inflige -2 PV et condition immobilisation. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible), -2 PV, Immobilisation | Attaque avec ATT + ATT de la cible, puis -2 PV et Immobilisation. |
@@ -447,7 +447,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Lanterne du veilleur | Passif | Les alliés à 1 case autour d'Oktav ont +3 PV et ignorent la condition aveuglement tant qu'ils restent dans cette zone. En la quittant, ils reperdent ces 3 PV (sans descendre sous 1 PV). | ✦ Passive automatique | Alliés à 1 case (diagonales comprises), Oktav exclu : +3 PV au maximum et au compteur, Aveuglement ignoré. Les 3 PV repartent quand l'allié sort de la zone (jamais sous 1 PV). |
-| Fosse | 2 PE | Oktav creuse jusqu'à 3 fosses d'un coup, sur des cases libres à 2 cases ou moins, toutes dans un carré de 2 × 2. Chaque fosse est bloquante : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. 5 fosses en jeu au plus : au-delà, les plus anciennes se comblent. Oktav traverse ses propres fosses et gagne +1 XP à chaque Fosse lancée. | une case libre · 2 case(s) · sans ligne de vue | Jusqu'à 3 fosses d'un coup, sur des cases libres à 2 cases ou moins, toutes dans un carré de 2 × 2. Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav traverse ses propres fosses à pied (sans s'y arrêter) et gagne 1 XP par lancer. |
+| Fosse | 2 PE | Oktav creuse jusqu'à 3 fosses d'un coup, sur des cases libres à 2 cases ou moins, où il veut : elles n'ont pas à se toucher. Chaque fosse est bloquante : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. 5 fosses en jeu au plus : au-delà, les plus anciennes se comblent. Oktav et ses alliés traversent ses fosses à pied (sans s'y arrêter) ; les ennemis non. Oktav gagne +1 XP à chaque Fosse lancée. | une case libre · 2 case(s) · sans ligne de vue | Jusqu'à 3 fosses d'un coup, sur des cases libres à 2 cases ou moins, où il veut (pas forcément voisines). Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav et ses alliés traversent ses fosses à pied (sans s'y arrêter), pas les ennemis ; Oktav gagne 1 XP par lancer. |
 | Coup de pelle | 3 PE | Oktav attaque au corps à corps avec +1D ATT. Si l'attaque blesse la cible, elle est repoussée de 2 cases. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 | Mise en terre | 4 PE | Oktav précipite dans une fosse un ennemi à 3 cases ou moins et voisin d'une fosse : -4 PV et condition immobilisation. La fosse est comblée. | un ennemi · 3 case(s) · sans ligne de vue → -4 PV, Immobilisation | La cible doit être voisine d'une fosse (diagonales comprises) ; la fosse la plus proche d'elle est comblée. |
 

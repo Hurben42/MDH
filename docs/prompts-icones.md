@@ -648,3 +648,171 @@ Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on t
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/icons/ui ramasser
 ```
+
+## Icônes d'états v2 : fond bonus / malus (3 planches, 30 icônes)
+
+Remplace la planche A des états (symboles sans fond). Chaque état a maintenant **son fond**, comme les icônes de
+compétences : un carré plein, de la couleur de son type, avec un **motif discret** dans le fond (pas un aplat).
+La couleur reprend le cercle des états en jeu (`POLARITY_COLOR`, src/ui/constants.js) :
+
+| Type | Fond | Motif du fond | Cercle en jeu |
+|---|---|---|---|
+| **Bonus** | vert émeraude profond (#1E6B3C → #0F3D22 aux bords) | petits chevrons montants et feuilles de laurier, ton sur ton | vert #3CCF6E |
+| **Malus** | rouge sang profond (#8E1C1C → #4A0D0D aux bords) | fines épines et fissures, chevrons descendants, ton sur ton | rouge #EF4444 |
+| **Neutre (engagé)** | or ambré (#B7791F → #6B430E aux bords) | lames croisées minuscules en filigrane, ton sur ton | doré #FBBF24 |
+
+Le symbole dit **l'état** ; le fond dit **bonus ou malus**. Une statistique a donc deux versions : en bonus, son symbole
+est **renforcé** (éclat, lueur montante) ; en malus, il est **diminué** (fêlé, terni, alourdi). Pas de flèche dessinée :
+le jeu ajoute déjà ▲ / ▼ en CSS. Les icônes s'affichent souvent **rondes** (bulles de 24 à 46 px) : le symbole doit tenir
+dans le **cercle central** (70 % de la largeur), sans rien d'important dans les coins.
+
+### Fichiers
+
+`src/assets/icons/states/<nom>.png`. Les conditions gardent leur nom actuel (`poison`, `brulure`…), elles sont toutes
+des malus. Les statistiques ont deux fichiers : `<stat>-bonus` et `<stat>-malus`.
+
+| Fichier | État | Type |
+|---|---|---|
+| `att-bonus` / `att-malus` | +/- dés d'attaque | bonus / malus |
+| `def-bonus` / `def-malus` | +/- dés de défense | bonus / malus |
+| `mouv-bonus` / `mouv-malus` | +/- mouvement | bonus / malus |
+| `cac-bonus` / `cac-malus` | +/- allonge au corps à corps | bonus / malus |
+| `dist-bonus` / `dist-malus` | +/- portée | bonus / malus |
+| `sort-bonus` / `sort-malus` | +/- dés de sort | bonus / malus |
+| `dmg-bonus` / `dmg-malus` | +/- dégâts (par dé ou une fois) | bonus / malus |
+| `crit-bonus` / `crit-malus` | critiques plus / moins fréquents | bonus / malus |
+| `armure-bonus` / `armure-malus` | +/- armure | bonus / malus |
+| `relance` | relance de dés | bonus |
+| `invisible` | invisible | bonus |
+| `prepare` | prochaine attaque renforcée | bonus |
+| `poison`, `saignement`, `brulure`, `immobilisation`, `aveuglement`, `epuisement` | conditions | malus |
+| `engage` | engagé au corps à corps | neutre |
+
+### Gabarit commun (déjà inclus dans chaque prompt)
+
+```text
+Icon style, identical for every icon: modern flat vector fantasy game UI status icon, a full square tile (no rounded corners,
+no frame, no border) filled with a rich colored background that carries a subtle tone-on-tone ornamental pattern
+(the color and pattern given for each row), slightly lighter at the center and darker at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows the status effect,
+kept inside the central circle (70 % of the tile width) because the icon is often cropped to a circle;
+flat shapes with 2 or 3 tones, crisp edges, thin dark outline around the symbol, small white highlight,
+a soft glow only on magical, burning or empowered parts; light bright symbol on the darker background;
+readable even when shrunk to 24 pixels; no text, no letters, no numbers, no arrows, no plus or minus signs.
+```
+
+### Planche 1 : bonus — fond vert (12 icônes)
+
+```text
+Game status icon sheet: exactly 12 square icons arranged in a grid of 4 columns and 3 rows, read left to right and top to
+bottom, all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector fantasy game UI status icon, a full square tile (no rounded corners,
+no frame, no border) filled with a rich colored background that carries a subtle tone-on-tone ornamental pattern,
+slightly lighter at the center and darker at the edges; one single bold, simple, centered symbol with a strong readable
+silhouette that clearly shows the status effect, kept inside the central circle (70 % of the tile width) because the icon is
+often cropped to a circle; flat shapes with 2 or 3 tones, crisp edges, thin dark outline around the symbol, small white
+highlight, a soft glow only on magical or empowered parts; light bright symbol on the darker background; readable even when
+shrunk to 24 pixels; no text, no letters, no numbers, no arrows, no plus or minus signs.
+
+Background of icons 1 to 11 (BONUS): deep emerald green, #1E6B3C at the center fading to #0F3D22 at the edges, with a faint
+tone-on-tone pattern of small rising chevrons and tiny laurel leaves. Every bonus symbol looks strengthened: bright,
+polished, with a soft golden-green glow rising from it.
+Background of icon 12 (NEUTRAL): warm amber gold, #B7791F at the center fading to #6B430E at the edges, with a faint
+tone-on-tone pattern of tiny crossed blades.
+
+Row 1, left to right:
+1) a short broad sword pointing up, gleaming steel blade, red-orange hilt, wrapped in a rising glow (attack bonus)
+2) a round blue shield with a polished steel rim and a bright central boss, shining (defense bonus)
+3) a teal leather boot with two large white wings on its heel, speed lines behind it (movement bonus)
+4) a bronze spear held diagonally, its tip extended by a glowing ethereal blade (melee reach bonus)
+
+Row 2, left to right:
+5) a brown wooden bow with a nocked arrow whose trail of light stretches far ahead (range bonus)
+6) a glowing cyan magic orb, larger and brighter, ringed by small sparkles (spell power bonus)
+7) a sword blade with three glowing red-orange impact sparks along its edge (damage bonus)
+8) a bright violet starburst with sharp rays, like a critical hit flash (critical bonus)
+
+Row 3, left to right:
+9) a steel chest plate with a radiant glowing rim and a small shining rivet on each shoulder (armor bonus)
+10) two white six-sided dice tumbling in a circular golden arrow of motion, dots drawn only as plain round pips (reroll)
+11) a pale icy-cyan translucent hooded cloak with no face inside, softly fading at the bottom (invisible)
+12) two steel blades clashing edge to edge with a small yellow spark burst where they meet (engaged in melee)
+```
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche-1> src/assets/icons/states att-bonus def-bonus mouv-bonus cac-bonus dist-bonus sort-bonus dmg-bonus crit-bonus armure-bonus relance invisible engage
+```
+
+`prepare` (prochaine attaque renforcée) manque à cette planche : elle se génère avec la planche 3.
+
+### Planche 2 : malus — fond rouge (15 icônes)
+
+```text
+Game status icon sheet: exactly 15 square icons arranged in a grid of 5 columns and 3 rows, read left to right and top to
+bottom, all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector fantasy game UI status icon, a full square tile (no rounded corners,
+no frame, no border) filled with a rich colored background that carries a subtle tone-on-tone ornamental pattern,
+slightly lighter at the center and darker at the edges; one single bold, simple, centered symbol with a strong readable
+silhouette that clearly shows the status effect, kept inside the central circle (70 % of the tile width) because the icon is
+often cropped to a circle; flat shapes with 2 or 3 tones, crisp edges, thin dark outline around the symbol, small white
+highlight, a soft glow only on burning or poisonous parts; light bright symbol on the darker background; readable even when
+shrunk to 24 pixels; no text, no letters, no numbers, no arrows, no plus or minus signs.
+
+Background of every icon (MALUS): deep blood red, #8E1C1C at the center fading to #4A0D0D at the edges, with a faint
+tone-on-tone pattern of thin thorns, hairline cracks and small falling chevrons. The symbols stay bright enough to read
+on the red, but every weakened stat looks diminished: cracked, dulled, chipped or weighed down.
+
+Row 1, left to right (weakened stats):
+1) a short sword pointing down with a cracked, chipped steel blade (attack penalty)
+2) a round blue shield split by a deep crack, its rim dented (defense penalty)
+3) a teal leather boot with a heavy iron ball chained to its ankle (movement penalty)
+4) a bronze spear snapped in two, the tip half hanging (melee reach penalty)
+5) a brown wooden bow with a snapped string curling loose (range penalty)
+
+Row 2, left to right:
+6) a dim cyan magic orb, cracked, with a wisp of grey smoke escaping (spell power penalty)
+7) a blunt rounded sword blade with a dull, notched edge (damage penalty)
+8) a grey starburst shattered into fragments, its rays broken (critical penalty)
+9) a steel chest plate with a hole punched through it and loose rivets falling (armor penalty)
+10) a round glass flask of bubbling acid-green poison with a tiny skull on its label (poison)
+
+Row 3, left to right (conditions):
+11) three bright red blood drops falling, the biggest one in front, outlined in pale cream so they read on red (bleeding)
+12) a lively orange and yellow flame with a hot white core (burning)
+13) a heavy steel shackle with a short broken chain (immobilized)
+14) a wide open pale eye crossed by a dark cloth blindfold band (blinded)
+15) a dull grey-blue lightning bolt cracked in two, its pieces drooping (exhausted)
+```
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche-2> src/assets/icons/states att-malus def-malus mouv-malus cac-malus dist-malus sort-malus dmg-malus crit-malus armure-malus poison saignement brulure immobilisation aveuglement epuisement
+```
+
+### Planche 3 : bonus restants — fond vert (3 icônes)
+
+`prepare` et deux pièces de rechange (la première sert, les deux autres sont des variantes à garder si elles sont plus lisibles).
+
+```text
+Game status icon sheet: exactly 3 square icons in one row, all the same size, separated by wide pure black (#000000) gutters,
+nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector fantasy game UI status icon, a full square tile (no rounded corners,
+no frame, no border) filled with deep emerald green, #1E6B3C at the center fading to #0F3D22 at the edges, with a faint
+tone-on-tone pattern of small rising chevrons and tiny laurel leaves; one single bold, simple, centered symbol kept inside the
+central circle (70 % of the tile width); flat shapes with 2 or 3 tones, crisp edges, thin dark outline, small white highlight,
+soft golden glow; readable even when shrunk to 24 pixels; no text, no letters, no numbers, no arrows, no plus or minus signs.
+
+Left to right:
+1) a short steel sword wrapped in a rising golden aura with small golden sparkles (empowered next attack)
+2) a clenched gauntlet fist glowing gold, ready to strike (empowered next attack, variant)
+3) a sword drawn halfway from its sheath, the blade shining gold (empowered next attack, variant)
+```
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche-3> src/assets/icons/states prepare prepare-v2 prepare-v3
+```
+
+Une fois les fichiers en place, le jeu affichera ces icônes à la place du couple « icône de statistique + flèche » pour
+les bonus et malus (à brancher : `MOD_STAT` dans src/ui/heroUi.js → `states/<stat>-bonus|malus`).

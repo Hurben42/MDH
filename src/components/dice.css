@@ -27,9 +27,10 @@
 .d3 .df-sym { display: block; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); }
 .df-sym.glyph { line-height: 1; font-weight: 900; }
 .df-sym.glyph.hit-melee, .df-sym.glyph.hit-ranged { color: #b42318; }
-.df-sym.glyph.crit { color: #d97706; text-shadow: 0 0 6px rgba(251, 191, 36, .8); }
+/* Critiques à la couleur de l'expérience (gemme violette) : un critique rapporte de l'XP. */
+.df-sym.glyph.crit { color: #7c3aed; text-shadow: 0 0 6px rgba(196, 161, 255, .8); }
 .df-sym.glyph.def { color: #1d5fb8; }
-.df-sym.glyph.def-crit { color: #c58a00; text-shadow: 0 0 6px rgba(251, 191, 36, .8); }
+.df-sym.glyph.def-crit { color: #6b2fc0; text-shadow: 0 0 6px rgba(196, 161, 255, .8); }
 
 /* Roulement : rotation et rebonds, faces qui défilent ; arrêt : petit choc. */
 .d3.rolling { animation: d3-tumble .46s linear infinite; }
@@ -47,17 +48,17 @@
 .d3.landed.f-miss { background: radial-gradient(circle at 32% 26%, #efe6d2 0%, #d9ccb0 60%, #b8a684 100%); opacity: .55; }
 .d3.landed.f-hit { box-shadow: inset 0 -3px 0 rgba(110, 80, 40, .45), inset 0 2px 0 rgba(255, 255, 255, .7), 0 0 0 2px #b42318, 0 3px 6px rgba(0, 0, 0, .55); }
 .d3.landed.f-crit {
-  background: radial-gradient(circle at 32% 26%, #fff8e0 0%, #f6d98a 50%, #d19a2a 100%);
-  box-shadow: inset 0 -3px 0 rgba(120, 70, 0, .45), 0 0 0 2px #f2c46b, 0 0 14px rgba(251, 191, 36, .85), 0 3px 6px rgba(0, 0, 0, .55);
+  background: radial-gradient(circle at 32% 26%, #faf2ff 0%, #d9bcff 50%, #9b5cf6 100%);
+  box-shadow: inset 0 -3px 0 rgba(60, 20, 110, .45), 0 0 0 2px #b67cf7, 0 0 14px rgba(167, 109, 250, .85), 0 3px 6px rgba(0, 0, 0, .55);
 }
 .d3.landed.f-def { box-shadow: inset 0 -3px 0 rgba(110, 80, 40, .45), inset 0 2px 0 rgba(255, 255, 255, .7), 0 0 0 2px #2f6fc0, 0 3px 6px rgba(0, 0, 0, .55); }
 .d3.landed.f-def-crit {
-  background: radial-gradient(circle at 32% 26%, #fff8e0 0%, #f6d98a 50%, #d19a2a 100%);
-  box-shadow: inset 0 -3px 0 rgba(120, 70, 0, .45), 0 0 0 2px #2f6fc0, 0 0 14px rgba(96, 165, 250, .8), 0 3px 6px rgba(0, 0, 0, .55);
+  background: radial-gradient(circle at 32% 26%, #faf2ff 0%, #d9bcff 50%, #9b5cf6 100%);
+  box-shadow: inset 0 -3px 0 rgba(60, 20, 110, .45), 0 0 0 2px #2f6fc0, 0 0 14px rgba(96, 165, 250, .8), 0 3px 6px rgba(0, 0, 0, .55);
 }
 .d3.num.f-hit { color: #b42318; }
 .d3.num.f-def { color: #1d5fb8; }
-.d3.num.f-crit { color: #b45309; }
+.d3.num.f-crit { color: #6b2fc0; }
 .d3.num.f-miss { opacity: .5; }
 
 /* Résolution : touches annulées par les parades, parades inutiles. */
@@ -76,7 +77,7 @@
 .dr-sum.on, .dr-result.on { opacity: 1; transform: none; }
 .dr-sum { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; flex-wrap: wrap; font-size: 12px; }
 .dr-sum .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px #5a4126; }
-.dr-sum .chip.crit { box-shadow: inset 0 0 0 1px #c9a24a; color: #fde68a; }
+.dr-sum .chip.crit { box-shadow: inset 0 0 0 1px #9b5cf6; color: #e2ccff; }
 .dr-sum .chip .df-sym.glyph { font-size: 13px !important; }
 .dr-sum .op { color: #cdbb98; font-weight: 800; }
 .dr-result { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
@@ -199,3 +200,34 @@
 .dr-chances .dodge-block.compact { margin-bottom: 0; animation: chance-in .3s ease-out; }
 @keyframes chance-in { from { opacity: 0; transform: translateY(6px); } }
 .dice-panel.dice-roll.chance-roll:not(.small) { display: flex; flex-direction: column; gap: 10px; }
+
+/* Relance de dés ratés (Double lame, Visée ajustée) : les dés désignés s'allument en or, une flèche les pointe,
+   l'annonce s'affiche au bout de la ligne ; une fois relancés, ils gardent un petit ↻. */
+.dr-row.has-reroll { position: relative; }
+.d3.reroll-mark {
+  position: relative; opacity: 1;
+  box-shadow: 0 0 0 2px #fbbf24, 0 0 14px rgba(251, 191, 36, .85);
+  animation: d3-reroll-pulse .6s ease-in-out infinite alternate;
+}
+.d3-reroll-arrow {
+  position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%);
+  font-style: normal; font-size: 18px; line-height: 1; color: #fbbf24; text-shadow: 0 0 6px rgba(251, 191, 36, .9), 0 1px 0 #000;
+  animation: d3-reroll-arrow .5s ease-in-out infinite alternate;
+}
+.d3.rerolled { position: relative; }
+.d3-reroll-badge {
+  position: absolute; right: -5px; top: -5px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-size: 10px; font-weight: 900; color: #1a100a; background: #fbbf24; box-shadow: 0 0 0 1.5px #150d08;
+}
+.dr-reroll {
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 10px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; color: #fde68a; white-space: nowrap;
+  background: rgba(251, 191, 36, .14); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .6);
+  animation: d3-reroll-in .25s ease-out;
+}
+.dr-reroll b { font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: #fbbf24; }
+.dr-reroll.done { opacity: .8; }
+@keyframes d3-reroll-pulse { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes d3-reroll-arrow { from { transform: translate(-50%, -2px); } to { transform: translate(-50%, 3px); } }
+@keyframes d3-reroll-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .d3.reroll-mark, .d3-reroll-arrow, .dr-reroll { animation: none; } }

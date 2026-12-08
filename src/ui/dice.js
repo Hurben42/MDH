@@ -7,6 +7,11 @@
 export const DICE_TIMING = { land: 560, step: 120, defGap: 140, roll: 460, resolve: 280, result: 360, hold: 3800 };
 /** Jet d'esquive (Insaisissable) : le dé 3D se pose (~1,5 s), puis le verdict ; un jet d'attaque qui suit attend. */
 export const DODGE_TIMING = { land: 1550, verdict: 1750, hold: 5000 };
+/**
+ * Relance de dés ratés (Double lame, Visée ajustée) : une fois les dés d'attaque posés, les dés relancés s'allument
+ * et une flèche les désigne (`show`), puis ils roulent à nouveau (`roll`) avant la défense.
+ */
+export const REROLL_TIMING = { gap: 220, show: 900, roll: 560 };
 
 /** Durée du jet d'Aveuglement réussi qui précède une attaque (0 sans ce jet). */
 export const preRollMs = (ev) => (ev?.blind ? DODGE_TIMING.verdict : 0);
@@ -17,14 +22,19 @@ export function diceTimeline(ev) {
   // Jets passés avant l'attaque (Aveuglement réussi, puis esquive ratée) : ses dés attendent leur verdict.
   const offset = preRollMs(ev) + (ev.dodge ? DODGE_TIMING.verdict : 0);
   const atkLand = (i) => offset + T.land + i * T.step;
-  const atkEnd = nA ? atkLand(nA - 1) : offset;
+  const firstEnd = nA ? atkLand(nA - 1) : offset;
+  // Relance : les dés désignés (rerollAt), puis posés une seconde fois (rerollLand).
+  const R = REROLL_TIMING;
+  const rerollAt = ev.rerolls?.length ? firstEnd + R.gap : null;
+  const rerollLand = rerollAt != null ? rerollAt + R.show + R.roll : null;
+  const atkEnd = rerollLand ?? firstEnd;
   const defStart = atkEnd + T.defGap;
   const defLand = (j) => defStart + T.roll + j * T.step;
   const defEnd = nD ? defLand(nD - 1) : atkEnd;
   const resolve = defEnd + T.resolve;
   const result = resolve + T.result;
   const end = Math.max(result + T.hold, chanceTimeline(ev, result).end);
-  return { atkLand, defStart, defLand, resolve, result, end };
+  return { atkLand, rerollAt, rerollLand, defStart, defLand, resolve, result, end };
 }
 
 /**

@@ -1,0 +1,272 @@
+{
+  "elowen": {
+    "Appel de la meute": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 207
+        },
+        {
+          "ax": 130,
+          "ay": 201
+        },
+        {
+          "ax": 179,
+          "ay": 233
+        },
+        {
+          "ax": 132,
+          "ay": 214
+        },
+        {
+          "ax": 107,
+          "ay": 207
+        }
+      ],
+      "ref": 206,
+      "sheet": "elfe-competences-B.png"
+    },
+    "Lâcher le loup": {
+      "frames": [
+        {
+          "ax": 99,
+          "ay": 208
+        },
+        {
+          "ax": 134,
+          "ay": 198
+        },
+        {
+          "ax": 158,
+          "ay": 202
+        },
+        {
+          "ax": 142,
+          "ay": 202
+        },
+        {
+          "ax": 110,
+          "ay": 208
+        }
+      ],
+      "ref": 207,
+      "sheet": "elfe-competences-A.png"
+    }
+  },
+  "galmir": {
+    "Flèche mortelle": {
+      "frames": [
+        {
+          "ax": 57,
+          "ay": 201
+        },
+        {
+          "ax": 97,
+          "ay": 208
+        },
+        {
+          "ax": 115,
+          "ay": 211
+        },
+        {
+          "ax": 82,
+          "ay": 203
+        },
+        {
+          "ax": 56,
+          "ay": 200
+        }
+      ],
+      "ref": 200,
+      "sheet": "elfe-competences-B.png"
+    },
+    "Tir multiple": {
+      "frames": [
+        {
+          "ax": 56,
+          "ay": 201
+        },
+        {
+          "ax": 85,
+          "ay": 214
+        },
+        {
+          "ax": 99,
+          "ay": 210
+        },
+        {
+          "ax": 93,
+          "ay": 201
+        },
+        {
+          "ax": 56,
+          "ay": 201
+        }
+      ],
+      "ref": 200,
+      "sheet": "elfe-competences-A.png"
+    }
+  },
+  "malfuri": {
+    "Enraciner": {
+      "frames": [
+        {
+          "ax": 92,
+          "ay": 221
+        },
+        {
+          "ax": 127,
+          "ay": 224
+        },
+        {
+          "ax": 163,
+          "ay": 200
+        },
+        {
+          "ax": 113,
+          "ay": 164
+        },
+        {
+          "ax": 95,
+          "ay": 221
+        }
+      ],
+      "ref": 220,
+      "sheet": "elfe-competences-B.png"
+    },
+    "Métamorphose": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 220
+        },
+        {
+          "ax": 128,
+          "ay": 200
+        },
+        {
+          "ax": 176,
+          "ay": 196
+        },
+        {
+          "ax": 105,
+          "ay": 216
+        },
+        {
+          "ax": 104,
+          "ay": 220
+        }
+      ],
+      "ref": 219,
+      "sheet": "elfe-competences-A.png"
+    }
+  },
+  "nerdael": {
+    "Eau de source": {
+      "frames": [
+        {
+          "ax": 58,
+          "ay": 220
+        },
+        {
+          "ax": 92,
+          "ay": 229
+        },
+        {
+          "ax": 125,
+          "ay": 183
+        },
+        {
+          "ax": 75,
+          "ay": 217
+        },
+        {
+          "ax": 57,
+          "ay": 220
+        }
+      ],
+      "ref": 219,
+      "sheet": "elfe-competences-A.png"
+    },
+    "Reflet lunaire": {
+      "frames": [
+        {
+          "ax": 56,
+          "ay": 220
+        },
+        {
+          "ax": 103,
+          "ay": 229
+        },
+        {
+          "ax": 129,
+          "ay": 236
+        },
+        {
+          "ax": 62,
+          "ay": 213
+        },
+        {
+          "ax": 55,
+          "ay": 219
+        }
+      ],
+      "ref": 219,
+      "sheet": "elfe-competences-B.png"
+    }
+  },
+  "wyrn": {
+    "Dédoublement": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 191
+        },
+        {
+          "ax": 156,
+          "ay": 193
+        },
+        {
+          "ax": 132,
+          "ay": 191
+        },
+        {
+          "ax": 142,
+          "ay": 179
+        },
+        {
+          "ax": 126,
+          "ay": 179
+        }
+      ],
+      "ref": 190,
+      "sheet": "elfe-competences-A.png"
+    },
+    "Essaim de papillons": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 192
+        },
+        {
+          "ax": 158,
+          "ay": 192
+        },
+        {
+          "ax": 150,
+          "ay": 204
+        },
+        {
+          "ax": 121,
+          "ay": 189
+        },
+        {
+          "ax": 84,
+          "ay": 188
+        }
+      ],
+      "ref": 191,
+      "sheet": "elfe-competences-B.png"
+    }
+  }
+}

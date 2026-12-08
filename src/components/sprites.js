@@ -51,7 +51,7 @@ export function socleSprite(arena, onReady) {
   return img.complete && img.naturalWidth ? { img, ...meta } : null;
 }
 
-// Plateau peint d'un seul tenant (dessus 12 × 12, épaisseur et socle) : src/assets/tiles/<arène>/plateau.png et
+// Plateau peint d'un seul tenant (dessus du plateau, étiré sur toute la grille, épaisseur et socle) : src/assets/tiles/<arène>/plateau.png et
 // plateau.json (scripts/plateau-sheet.py). Il remplace les dalles, le petit décor et le socle de l'arène.
 const PLATEAU_META = import.meta.glob('../assets/tiles/*/plateau*.json', { eager: true, import: 'default' });
 const PLATEAU_IMAGES = new Map();
@@ -174,6 +174,50 @@ export function heroPoseSprite(hero, frame, dir, onReady) {
   return found;
 }
 
+// Animations de compétence (docs/prompts-animations-competences.md, découpées et calées par scripts/skill-sheet.py) :
+// src/assets/heroes/<faction>/skills/<nom>-<compétence>-1…5.png et skills.json
+// ({ <nom>: { <compétence>: { ref, scale?, frames: [{ ax, ay } × 5] } } }).
+const SKILL_FILES = import.meta.glob('../assets/heroes/*/skills/*.png', { eager: true, query: '?url', import: 'default' });
+const SKILL_URLS = Object.fromEntries(
+  Object.entries(SKILL_FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace('/skills/', '/').replace(/\.\w+$/, ''), url]),
+);
+const SKILL_META = import.meta.glob('../assets/heroes/*/skills/skills.json', { eager: true, import: 'default' });
+const skillMeta = (hero, skill) => SKILL_META[`../assets/heroes/${slug(hero.faction)}/skills/skills.json`]?.[slug(hero.nom)]?.[skill];
+
+/** Le héros a-t-il une animation dessinée pour cette compétence ? */
+export const hasSkillAnim = (hero, skill) => !!(hero && skillMeta(hero, skill));
+
+/**
+ * Image `step` (1 à 5) de l'animation de compétence du héros, au format de heroPoseSprite (frame : « skill »), ou null
+ * (pas d'animation, ou image pas encore chargée : la pose ordinaire s'affiche). Les cinq images sont chargées ensemble.
+ */
+export function heroSkillSprite(hero, skill, step, dir, onReady) {
+  const f = slug(hero.faction), n = slug(hero.nom);
+  const meta = skillMeta(hero, skill);
+  const se = SIZE_FILES[`../assets/heroes/${f}/sizes.json`]?.[`${n}-se`];
+  if (!meta || !se) return null;
+  const rel = (se.h / meta.ref) * (meta.scale ?? 1);
+  let found = null;
+  meta.frames.forEach((at, i) => {
+    const url = SKILL_URLS[`${f}/${n}-${slug(skill)}-${i + 1}`];
+    const s = url && load(url, onReady);
+    if (s && i + 1 === step) found = { ...s, flip: dir === 'sw' || dir === 'nw', frame: 'skill', ax: at.ax, ay: at.ay, rel };
+  });
+  return found;
+}
+
+/** Charge d'avance les animations de compétence du héros (aucune image ne manque au premier lancement). */
+export function preloadSkillAnims(hero, onReady) {
+  const f = slug(hero.faction), n = slug(hero.nom);
+  const all = SKILL_META[`../assets/heroes/${f}/skills/skills.json`]?.[n];
+  for (const skill of Object.keys(all ?? {})) {
+    for (let i = 1; i <= 5; i++) {
+      const url = SKILL_URLS[`${f}/${n}-${slug(skill)}-${i}`];
+      if (url) load(url, onReady);
+    }
+  }
+}
+
 // Effets au sol des compétences (docs/prompts-personnages.md § 7, découpés par scripts/fx-sheet.py) :
 // src/assets/fx/<effet>.png (les images de l'animation côte à côte) et fx.json ({ <effet>: { frames, w, h, ax, ay, rx } }).
 const FX_FILES = import.meta.glob('../assets/fx/*.png', { eager: true, query: '?url', import: 'default' });
@@ -294,6 +338,8 @@ export const factionEmblemUrl = (faction) => EMBLEM_URLS[slug(faction)];
  * Akito, le colosse, domine les Hexapoda ; Shinzu, plus frêle ; Jindo et Wagu un peu plus massifs.
  */
 const STAND_SCALE = { 'hexapoda/akito': 1.5, 'hexapoda/shinzu': 0.8, 'hexapoda/jindo': 1.2, 'hexapoda/wagu': 1.1 };
+/** Zoom après coup, sans rapetisser le reste de la faction : le héros grandit depuis ses pieds et déborde de sa place. */
+const STAND_BOOST = { 'gnome/brumin': 2, 'kawap/bawal': 1.6, 'kawap/gramdah': 1.2, 'drakko/kalha': 2, 'nalga/vanatu': 2, 'elfe/wyrn': 2, 'necro/philipp': 0.8, 'necro/herni': 2, 'hexapoda/akito': 1.6, 'devian/honur': 1.2 };
 
 export function heroSheetRatio(hero) {
   const f = slug(hero.faction);
@@ -306,6 +352,9 @@ export function heroSheetRatio(hero) {
   };
   return tall(`${slug(hero.nom)}-se`) / Math.max(...Object.keys(sizes).map(tall));
 }
+
+/** Zoom d'un héros dans la rangée de l'écran des factions, appliqué à ce qui s'affiche (voir STAND_BOOST). */
+export const heroStandBoost = (hero) => STAND_BOOST[`${slug(hero.faction)}/${slug(hero.nom)}`] ?? 1;
 
 /**
  * Où se trouve le visage dans l'image `-se` des héros dont la tête n'est pas en haut au centre (machine, monstre,

@@ -9,7 +9,7 @@ import {
   log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
   alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace,
 } from './core.js';
-import { passiveIndex } from './skillDefs.js';
+import { SKILL_DEFS, passiveIndex, skillKey } from './skillDefs.js';
 
 /**
  * Jet de chance d'une passive (Venin, Regard sournois, Fuite…) : 1D6, réussi sur `need`+.
@@ -209,12 +209,19 @@ export function strike(s, h, t, opts, rng) {
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
 
-  // Relances de dés ratés : Double lame (bonus REROLL) et Visée ajustée (1 dé, à distance).
-  let rerolls = modSum(h, 'REROLL') + (kind === 'ranged' && hasPassive(h, 'viseeAjustee') ? 1 : 0);
-  atkDice = atkDice.map((v) => {
-    if (v < 4 && rerolls > 0) { rerolls--; const nv = roll(6, rng); rerolled.push(nv); return nv; }
+  // Relances de dés ratés : Double lame (bonus REROLL) et Visée ajustée (1 dé, à distance). `rerolls` garde, pour
+  // l'affichage, chaque dé relancé (`i`) et sa première valeur (`from`) ; `rerollBy` : la compétence qui relance.
+  const skillRerolls = modSum(h, 'REROLL');
+  let rerolls = skillRerolls + (kind === 'ranged' && hasPassive(h, 'viseeAjustee') ? 1 : 0);
+  const rerollMax = rerolls;
+  const rerollLog = [];
+  atkDice = atkDice.map((v, i) => {
+    if (v < 4 && rerolls > 0) { rerolls--; const nv = roll(6, rng); rerolled.push(nv); rerollLog.push({ i, from: v }); return nv; }
     return v;
   });
+  const rerollBy = skillRerolls > 0
+    ? (h.competences ?? []).find((c) => SKILL_DEFS[skillKey(h.nom, c.nom)]?.self?.some((e) => e.mod?.stat === 'REROLL'))?.nom ?? 'Relance'
+    : 'Visée ajustée';
   if (rerolled.length && kind === 'ranged' && hasPassive(h, 'viseeAjustee')) noteMod(h, 'viseeAjustee');
   // Défense renforcée : l'attaquant relance un de ses dés réussis.
   if (hasPassive(t, 'defenseRenforcee')) {
@@ -274,6 +281,7 @@ export function strike(s, h, t, opts, rng) {
   const result = {
     atkDice, defDice, hits, crits, blocks, defCrits, damage: dmg, absorbed, pvLoss,
     bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre + godRage : 0, rerolled, ignoreArmor,
+    ...(rerollLog.length ? { rerolls: rerollLog, rerollBy, rerollMax } : {}),
   };
   const magic = kind === 'ranged' && castsMagic(h);
   s.lastEvent = {

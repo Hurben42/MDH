@@ -385,8 +385,8 @@ Accents : jaune moutarde `#eab308`, cuivre, champignons.
   `Character: Muryn, captain gnome grenadier-archer, small but confident, mushroom-cap shaped helmet with captain plume, mustard and copper armor, compact crossbow loaded with explosive bolts, belt of round bombs.`
 - **Berim** (Tank)
   `Character: Berim, gnome tank, very round and sturdy, oversized riveted copper armor, grappling hook launcher on one arm, huge padded helmet, determined headbutt-ready posture.`
-- **Duna** (Guerrière)
-  `Character: Duna, female gnome warrior, small and fierce, two short blades crossed, mustard scarf, light copper armor with mushroom motifs, battle braids.`
+- **Duna** (Guerrier)
+  `Character: Duna, old male gnome warrior-engineer, thin and wrinkled, very long grey-white beard, tall bent pointed slate hat with brass goggles, long dark cloak, tall steel staff topped with a mechanical claw and a glowing blue crystal.`
 
 ### Elfe — mobilité, régénération, archerie précise
 Accents : vert `#22c55e`, bois, feuilles, lune.

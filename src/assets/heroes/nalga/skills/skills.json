@@ -1,0 +1,272 @@
+{
+  "aata": {
+    "Hurlements anciens": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 227
+        },
+        {
+          "ax": 139,
+          "ay": 230
+        },
+        {
+          "ax": 155,
+          "ay": 230
+        },
+        {
+          "ax": 112,
+          "ay": 220
+        },
+        {
+          "ax": 111,
+          "ay": 226
+        }
+      ],
+      "ref": 226,
+      "sheet": "nalga-competences-B.png"
+    },
+    "Saccageur": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 227
+        },
+        {
+          "ax": 111,
+          "ay": 233
+        },
+        {
+          "ax": 173,
+          "ay": 209
+        },
+        {
+          "ax": 115,
+          "ay": 197
+        },
+        {
+          "ax": 103,
+          "ay": 225
+        }
+      ],
+      "ref": 226,
+      "sheet": "nalga-competences-A.png"
+    }
+  },
+  "hunapo": {
+    "Bain de sang": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 174
+        },
+        {
+          "ax": 117,
+          "ay": 179
+        },
+        {
+          "ax": 135,
+          "ay": 191
+        },
+        {
+          "ax": 72,
+          "ay": 173
+        },
+        {
+          "ax": 72,
+          "ay": 149
+        }
+      ],
+      "ref": 173,
+      "sheet": "nalga-competences-B.png"
+    },
+    "Saut brutal": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 173
+        },
+        {
+          "ax": 101,
+          "ay": 152
+        },
+        {
+          "ax": 125,
+          "ay": 205
+        },
+        {
+          "ax": 135,
+          "ay": 167
+        },
+        {
+          "ax": 68,
+          "ay": 173
+        }
+      ],
+      "ref": 172,
+      "sheet": "nalga-competences-A.png"
+    }
+  },
+  "kraama": {
+    "Bombe d'encre": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 190
+        },
+        {
+          "ax": 118,
+          "ay": 190
+        },
+        {
+          "ax": 143,
+          "ay": 179
+        },
+        {
+          "ax": 165,
+          "ay": 189
+        },
+        {
+          "ax": 91,
+          "ay": 190
+        }
+      ],
+      "ref": 189,
+      "sheet": "nalga-competences-B.png"
+    },
+    "Danse des abysses": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 189
+        },
+        {
+          "ax": 138,
+          "ay": 192
+        },
+        {
+          "ax": 154,
+          "ay": 193
+        },
+        {
+          "ax": 121,
+          "ay": 183
+        },
+        {
+          "ax": 97,
+          "ay": 188
+        }
+      ],
+      "ref": 188,
+      "sheet": "nalga-competences-A.png"
+    }
+  },
+  "marama": {
+    "Griffes acérées": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 210
+        },
+        {
+          "ax": 99,
+          "ay": 201
+        },
+        {
+          "ax": 127,
+          "ay": 224
+        },
+        {
+          "ax": 150,
+          "ay": 198
+        },
+        {
+          "ax": 122,
+          "ay": 208
+        }
+      ],
+      "ref": 209,
+      "sheet": "nalga-competences-B.png"
+    },
+    "Tapi dans l'ombre": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 212
+        },
+        {
+          "ax": 101,
+          "ay": 210
+        },
+        {
+          "ax": 107,
+          "ay": 213
+        },
+        {
+          "ax": 78,
+          "ay": 212
+        },
+        {
+          "ax": 44,
+          "ay": 126
+        }
+      ],
+      "ref": 211,
+      "sheet": "nalga-competences-A.png"
+    }
+  },
+  "vanatu": {
+    "Donnant donnant": {
+      "frames": [
+        {
+          "ax": 136,
+          "ay": 196
+        },
+        {
+          "ax": 133,
+          "ay": 211
+        },
+        {
+          "ax": 198,
+          "ay": 178
+        },
+        {
+          "ax": 127,
+          "ay": 167
+        },
+        {
+          "ax": 119,
+          "ay": 193
+        }
+      ],
+      "ref": 195,
+      "sheet": "nalga-competences-A.png"
+    },
+    "Lame de fond": {
+      "frames": [
+        {
+          "ax": 135,
+          "ay": 197
+        },
+        {
+          "ax": 160,
+          "ay": 177
+        },
+        {
+          "ax": 167,
+          "ay": 211
+        },
+        {
+          "ax": 151,
+          "ay": 176
+        },
+        {
+          "ax": 130,
+          "ay": 194
+        }
+      ],
+      "ref": 196,
+      "sheet": "nalga-competences-B.png"
+    }
+  }
+}

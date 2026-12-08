@@ -1,0 +1,272 @@
+{
+  "baldur": {
+    "Combustion": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 190
+        },
+        {
+          "ax": 137,
+          "ay": 193
+        },
+        {
+          "ax": 136,
+          "ay": 165
+        },
+        {
+          "ax": 103,
+          "ay": 168
+        },
+        {
+          "ax": 103,
+          "ay": 190
+        }
+      ],
+      "ref": 189,
+      "sheet": "nain-competences-B.png"
+    },
+    "Pétarade": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 191
+        },
+        {
+          "ax": 124,
+          "ay": 176
+        },
+        {
+          "ax": 174,
+          "ay": 195
+        },
+        {
+          "ax": 132,
+          "ay": 191
+        },
+        {
+          "ax": 104,
+          "ay": 190
+        }
+      ],
+      "ref": 190,
+      "sheet": "nain-competences-A.png"
+    }
+  },
+  "faria": {
+    "Oracle de l'Ours": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 211
+        },
+        {
+          "ax": 128,
+          "ay": 189
+        },
+        {
+          "ax": 144,
+          "ay": 174
+        },
+        {
+          "ax": 112,
+          "ay": 181
+        },
+        {
+          "ax": 110,
+          "ay": 214
+        }
+      ],
+      "ref": 210,
+      "sheet": "nain-competences-A.png"
+    },
+    "Traquenard": {
+      "frames": [
+        {
+          "ax": 91,
+          "ay": 211
+        },
+        {
+          "ax": 140,
+          "ay": 219
+        },
+        {
+          "ax": 136,
+          "ay": 172
+        },
+        {
+          "ax": 102,
+          "ay": 182
+        },
+        {
+          "ax": 108,
+          "ay": 212
+        }
+      ],
+      "ref": 210,
+      "sheet": "nain-competences-B.png"
+    }
+  },
+  "frym": {
+    "Cornes du balrog": {
+      "frames": [
+        {
+          "ax": 102,
+          "ay": 190
+        },
+        {
+          "ax": 150,
+          "ay": 171
+        },
+        {
+          "ax": 173,
+          "ay": 174
+        },
+        {
+          "ax": 126,
+          "ay": 170
+        },
+        {
+          "ax": 113,
+          "ay": 189
+        }
+      ],
+      "ref": 189,
+      "sheet": "nain-competences-B.png"
+    },
+    "Souffle du balrog": {
+      "frames": [
+        {
+          "ax": 106,
+          "ay": 191
+        },
+        {
+          "ax": 131,
+          "ay": 185
+        },
+        {
+          "ax": 160,
+          "ay": 186
+        },
+        {
+          "ax": 131,
+          "ay": 187
+        },
+        {
+          "ax": 116,
+          "ay": 190
+        }
+      ],
+      "ref": 190,
+      "sheet": "nain-competences-A.png"
+    }
+  },
+  "merlo": {
+    "Grand cru": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 212
+        },
+        {
+          "ax": 136,
+          "ay": 219
+        },
+        {
+          "ax": 149,
+          "ay": 190
+        },
+        {
+          "ax": 109,
+          "ay": 213
+        },
+        {
+          "ax": 108,
+          "ay": 212
+        }
+      ],
+      "ref": 211,
+      "sheet": "nain-competences-B.png"
+    },
+    "Tournée générale": {
+      "frames": [
+        {
+          "ax": 102,
+          "ay": 213
+        },
+        {
+          "ax": 132,
+          "ay": 201
+        },
+        {
+          "ax": 166,
+          "ay": 208
+        },
+        {
+          "ax": 125,
+          "ay": 210
+        },
+        {
+          "ax": 109,
+          "ay": 211
+        }
+      ],
+      "ref": 212,
+      "sheet": "nain-competences-A.png"
+    }
+  },
+  "thorak": {
+    "Cri barbare": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 211
+        },
+        {
+          "ax": 122,
+          "ay": 202
+        },
+        {
+          "ax": 163,
+          "ay": 209
+        },
+        {
+          "ax": 123,
+          "ay": 198
+        },
+        {
+          "ax": 115,
+          "ay": 208
+        }
+      ],
+      "ref": 210,
+      "sheet": "nain-competences-A.png"
+    },
+    "Frisson": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 210
+        },
+        {
+          "ax": 144,
+          "ay": 201
+        },
+        {
+          "ax": 147,
+          "ay": 228
+        },
+        {
+          "ax": 110,
+          "ay": 163
+        },
+        {
+          "ax": 101,
+          "ay": 209
+        }
+      ],
+      "ref": 209,
+      "sheet": "nain-competences-B.png"
+    }
+  }
+}

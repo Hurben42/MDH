@@ -126,6 +126,42 @@
   letter-spacing: .06em; color: #d8c3ff; background: rgba(20, 13, 30, .82); box-shadow: inset 0 0 0 1px rgba(155, 92, 246, .45);
 }
 .abp-row { display: flex; gap: 6px; pointer-events: auto; }
+.ab-passives:has(.abp-group) { flex-direction: row; align-items: flex-end; gap: 14px; }
+.abp-group { display: flex; flex-direction: column; align-items: flex-start; }
+/* États actifs du héros : même bulle que les passifs, cercle vert (bonus) ou rouge (malus). */
+.abp-states .abp-title { color: #f3e5c4; box-shadow: inset 0 0 0 1px rgba(243, 229, 196, .35); }
+.abp-state { position: relative; height: 38px; margin: 0 1px; display: grid; place-items: center; cursor: help; }
+/* Info-bulle d'un état : au-dessus de son icône, cadre et titre à la couleur de l'état (vert, rouge ou or). */
+.abs-tip {
+  position: absolute; left: 50%; bottom: calc(100% + 14px); z-index: 30; width: max-content; max-width: 260px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 14px 9px; border-radius: 10px;
+  text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, 6px); transition: opacity .14s, transform .14s;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ring) 22%, #1d130c), #150d08 75%);
+  border: 1.5px solid var(--ring);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 16px color-mix(in srgb, var(--ring) 40%, transparent), 0 8px 18px rgba(0, 0, 0, .6);
+}
+.abs-tip::after {
+  content: ''; position: absolute; left: 50%; top: 100%; width: 12px; height: 12px; background: #150d08;
+  border-right: 1.5px solid var(--ring); border-bottom: 1.5px solid var(--ring); transform: translate(-50%, -6px) rotate(45deg);
+}
+/* Pendant le survol, la rangée passe devant les colonnes d'équipe pour que l'info-bulle ne soit pas cachée. */
+.ab-passives:has(.abp-state:hover, .abp-state:focus-visible) { z-index: 40; }
+.abp-state:hover .abs-tip, .abp-state:focus-visible .abs-tip { opacity: 1; transform: translate(-50%, 0); }
+.abp-state:focus-visible { outline: none; }
+.abs-tip-kind {
+  padding: 0 8px; border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: #150d08; background: var(--ring);
+}
+.abs-tip b { font-family: var(--font-title); font-variant: small-caps; font-size: 17px; color: color-mix(in srgb, var(--ring) 70%, #fff); }
+.abs-tip small { display: flex; flex-direction: column; font-size: 12px; line-height: 1.35; color: #e2d4b6; }
+.abs-arrow {
+  position: absolute; right: -4px; bottom: -4px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-size: 8px; font-weight: 900; color: #fff; background: var(--ring); box-shadow: 0 0 0 1.5px #150d08;
+}
+.abs-turns {
+  position: absolute; right: -6px; top: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center;
+  font-style: normal; font-size: 10px; font-weight: 900; color: #1a100a; background: #f3e5c4; box-shadow: 0 0 0 1.5px #150d08;
+}
 .ab-passives .slot { width: 46px; min-height: 0; padding: 0; }
 .ab-passives .slot .skill-icon { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px #8b5cf6, 0 0 0 5px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .6); }
 .ab-passives .slot:hover .skill-icon { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px #c4b5fd, 0 0 14px rgba(167, 139, 250, .6); }
@@ -169,7 +205,7 @@
 .die { background: linear-gradient(#f3e8d0, #d3bf96); color: var(--ink); border: 1px solid #6f5030; box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
 .die.hit { color: #1d4f9a; border-color: #3b6fc0; }
 .die.def { color: #17623f; border-color: #2f8f5d; }
-.die.crit { color: #8a4b00; border-color: var(--gold); box-shadow: 0 0 10px rgba(242, 196, 107, .75); }
+.die.crit { color: #5b21b6; border-color: #b67cf7; box-shadow: 0 0 10px rgba(167, 109, 250, .75); }
 .die.miss { opacity: .45; }
 .dice-result .loss { color: #ffb4a8; }
 
@@ -503,14 +539,22 @@ img.face-focus.face-focus {
 .cu-who small em { font-style: normal; color: #fca5a5; font-weight: 700; }
 .cu-conds { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
 .cu-conds li {
-  display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px; border-radius: 8px;
-  background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(180, 108, 240, .55);
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 6px; border-radius: 10px;
+  /* La couleur de l'état (poison vert, saignement rouge…) teinte la ligne, son bord et son nom. */
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone, #b46cf0) 24%, transparent), rgba(0, 0, 0, .35) 60%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, #b46cf0) 55%, transparent), inset 3px 0 0 var(--tone, #b46cf0);
 }
-.cu-conds li > span { flex: 1; display: flex; flex-direction: column; line-height: 1.15; }
-.cu-conds li b { font-size: 13px; color: #e3c6ff; }
-.cu-conds li small { font-size: 11px; color: #fca5a5; font-weight: 700; }
-.cu-btn { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; font-size: 12px; white-space: nowrap; }
-.cu-btn:disabled { opacity: .45; cursor: not-allowed; }
+.cu-conds li .state-hex { flex: none; }
+.cu-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
+.cu-conds li b { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; color: color-mix(in srgb, var(--tone, #e3c6ff) 55%, #fff); }
+.cu-conds li small { font-size: 11.5px; color: #e9d9bd; font-weight: 700; }
+.cu-conds .cu-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; font-size: 12.5px; white-space: nowrap;
+  border-radius: 8px; border: 1px solid #c9a25a; color: #f6e7c4; background: linear-gradient(#4a3418, #2c1e0d);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 170, .25), 0 2px 6px rgba(0, 0, 0, .5);
+}
+.cu-conds .cu-btn:hover:not(:disabled) { border-color: #f6d27a; background: linear-gradient(#5e4320, #382610); color: #fff3d6; }
+.cu-conds .cu-btn:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(.6); }
 .cu-go { margin-top: 14px; }
 @media (max-width: 700px) { .cu-teams { grid-template-columns: 1fr; } }
 
@@ -781,3 +825,10 @@ img.face-focus.face-focus {
 
 /* Pastille vrai / faux double de Wyrn dans le texte des cartes. */
 .twin-mark { display: inline-block; vertical-align: -0.2em; margin: 0 0.1em; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+
+/* Aperçu d'un héros déjà joué (ou adverse) : on voit sa barre, mais grisée et sans rien de cliquable. */
+.action-bar.peek .ab-bust img, .action-bar.peek .ab-hero > :not(.ab-bust) { filter: grayscale(.85) brightness(.8); }
+.action-bar.peek .ab-slots, .action-bar.peek .abp-row .slot { filter: grayscale(.6) brightness(.85); }
+.action-bar.peek .slot { cursor: help; }
+.action-bar.peek .slot:hover:not(.off) { transform: none; }
+.end-btn.peek-btn { filter: saturate(.4); font-size: 15px; }

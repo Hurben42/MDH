@@ -1,0 +1,272 @@
+{
+  "blac": {
+    "Biffure": {
+      "frames": [
+        {
+          "ax": 80,
+          "ay": 176
+        },
+        {
+          "ax": 103,
+          "ay": 187
+        },
+        {
+          "ax": 128,
+          "ay": 174
+        },
+        {
+          "ax": 102,
+          "ay": 175
+        },
+        {
+          "ax": 120,
+          "ay": 175
+        }
+      ],
+      "ref": 175,
+      "sheet": "scribs-competences-A.webp"
+    },
+    "Point final": {
+      "frames": [
+        {
+          "ax": 80,
+          "ay": 177
+        },
+        {
+          "ax": 112,
+          "ay": 193
+        },
+        {
+          "ax": 122,
+          "ay": 174
+        },
+        {
+          "ax": 92,
+          "ay": 172
+        },
+        {
+          "ax": 74,
+          "ay": 176
+        }
+      ],
+      "ref": 176,
+      "sheet": "scribs-competences-B.webp"
+    }
+  },
+  "koav": {
+    "Eclaboussure": {
+      "frames": [
+        {
+          "ax": 80,
+          "ay": 164
+        },
+        {
+          "ax": 139,
+          "ay": 174
+        },
+        {
+          "ax": 163,
+          "ay": 165
+        },
+        {
+          "ax": 96,
+          "ay": 159
+        },
+        {
+          "ax": 71,
+          "ay": 164
+        }
+      ],
+      "ref": 163,
+      "sheet": "scribs-competences-B.webp"
+    },
+    "Nid de vipères": {
+      "frames": [
+        {
+          "ax": 81,
+          "ay": 166
+        },
+        {
+          "ax": 134,
+          "ay": 145
+        },
+        {
+          "ax": 136,
+          "ay": 182
+        },
+        {
+          "ax": 108,
+          "ay": 151
+        },
+        {
+          "ax": 71,
+          "ay": 164
+        }
+      ],
+      "ref": 165,
+      "sheet": "scribs-competences-A.webp"
+    }
+  },
+  "kujom": {
+    "Oeil du faucon": {
+      "frames": [
+        {
+          "ax": 92,
+          "ay": 194
+        },
+        {
+          "ax": 109,
+          "ay": 188
+        },
+        {
+          "ax": 125,
+          "ay": 181
+        },
+        {
+          "ax": 85,
+          "ay": 171
+        },
+        {
+          "ax": 95,
+          "ay": 192
+        }
+      ],
+      "ref": 190,
+      "sheet": "scribs-competences-B.webp"
+    },
+    "Vol plané": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 194
+        },
+        {
+          "ax": 127,
+          "ay": 186
+        },
+        {
+          "ax": 145,
+          "ay": 207
+        },
+        {
+          "ax": 102,
+          "ay": 203
+        },
+        {
+          "ax": 94,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "scribs-competences-A.webp"
+    }
+  },
+  "oka": {
+    "Verdict gravé": {
+      "frames": [
+        {
+          "ax": 115,
+          "ay": 222
+        },
+        {
+          "ax": 130,
+          "ay": 219
+        },
+        {
+          "ax": 160,
+          "ay": 222
+        },
+        {
+          "ax": 108,
+          "ay": 219
+        },
+        {
+          "ax": 93,
+          "ay": 220
+        }
+      ],
+      "ref": 221,
+      "sheet": "scribs-competences-A.webp"
+    },
+    "Vol silencieux": {
+      "frames": [
+        {
+          "ax": 106,
+          "ay": 221
+        },
+        {
+          "ax": 148,
+          "ay": 173
+        },
+        {
+          "ax": 143,
+          "ay": 228
+        },
+        {
+          "ax": 111,
+          "ay": 179
+        },
+        {
+          "ax": 84,
+          "ay": 219
+        }
+      ],
+      "ref": 220,
+      "sheet": "scribs-competences-B.webp"
+    }
+  },
+  "sukel": {
+    "Chemin de croix": {
+      "frames": [
+        {
+          "ax": 80,
+          "ay": 211
+        },
+        {
+          "ax": 97,
+          "ay": 188
+        },
+        {
+          "ax": 111,
+          "ay": 208
+        },
+        {
+          "ax": 136,
+          "ay": 171
+        },
+        {
+          "ax": 83,
+          "ay": 211
+        }
+      ],
+      "ref": 184,
+      "sheet": "scribs-competences-A.webp"
+    },
+    "Tempête de l'ombre": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 212
+        },
+        {
+          "ax": 119,
+          "ay": 210
+        },
+        {
+          "ax": 182,
+          "ay": 187
+        },
+        {
+          "ax": 100,
+          "ay": 168
+        },
+        {
+          "ax": 74,
+          "ay": 211
+        }
+      ],
+      "ref": 185,
+      "sheet": "scribs-competences-B.webp"
+    }
+  }
+}

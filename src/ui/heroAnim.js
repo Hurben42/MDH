@@ -13,11 +13,20 @@
 /** Durée d'une case de marche. */
 export const STEP_MS = 130;
 
+/**
+ * Animation de compétence dessinée (docs/prompts-animations-competences.md) : durée de chacune des cinq images
+ * (départ, élan, apogée, relâchement, retour au calme). L'apogée commence SKILL_PEAK_MS après le début : c'est là
+ * que l'effet au sol part, ou que le coup porte quand la compétence est une attaque.
+ */
+export const SKILL_STEP_MS = [130, 170, 420, 260, 300];
+export const SKILL_PEAK_MS = SKILL_STEP_MS[0] + SKILL_STEP_MS[1];
+
 /** Durée de chaque effet (ms) et, pour une attaque, instant où le coup porte (ms après son début). */
 export const FX = {
   lunge: { ms: 440, impact: 190 }, // attaque au corps à corps : recul, fente, retour
   shoot: { ms: 420, impact: 170 }, // tir : visée, recul de l'arme, retour
   cast: { ms: 380 }, // compétence : petit bond
+  skill: { ms: SKILL_STEP_MS.reduce((a, b) => a + b, 0) }, // compétence dessinée : ses cinq images
   hit: { ms: 460 }, // coup reçu : recul et éclair rouge
   block: { ms: 280 }, // coup paré : léger recul, éclair blanc
   dodge: { ms: 460 }, // esquive : pas de côté
@@ -142,15 +151,19 @@ const hitFlash = (p) => (p < 0.15
  * - face : { dx, dy } vers où regarder (attaque en cours ou qui se prépare), ou null
  * - frame : pose dessinée à afficher (« prep », « strike », « hurt », « ko »), ou null pour l'image de repos ;
  *   avec la pose « ko » le héros est dessiné à terre, sans la rotation `rot` (qui sert aux héros sans poses)
+ * - skill : { name, step } pendant une animation de compétence dessinée (image `step` de 1 à 5, à la place de la pose),
+ *   sauf si le héros encaisse un coup ou tombe ; null sinon
  * - busy : un effet est en cours ou à venir ; dying : la chute a commencé ; gone : le héros a disparu
  */
 export function heroPose(effects, now) {
   const pose = {
-    ox: 0, oy: 0, sx: 0, lift: 0, rot: 0, alpha: 1, flash: null, face: null, frame: null, busy: false, dying: false, gone: false,
+    ox: 0, oy: 0, sx: 0, lift: 0, rot: 0, alpha: 1, flash: null, face: null, frame: null, skill: null, busy: false, dying: false, gone: false,
   };
   const flash = (f) => { if (f.alpha > (pose.flash?.alpha ?? 0)) pose.flash = f; };
   const frame = (f) => { if (FRAME_RANK[f] > (FRAME_RANK[pose.frame] ?? 0)) pose.frame = f; };
   const isAttack = (e) => e.kind === 'lunge' || e.kind === 'shoot';
+  // Une compétence dessinée à venir ou en cours fait elle-même le geste de l'attaque qu'elle porte.
+  const drawnSkill = effects.some((e) => e.kind === 'skill' && now < fxEnd(e));
   for (const e of effects) {
     const spec = FX[e.kind];
     if (!spec) continue;
@@ -159,7 +172,7 @@ export function heroPose(effects, now) {
     pose.busy = true;
     // L'attaquant se tourne vers sa cible dès que les dés roulent.
     if (isAttack(e) && (e.dx || e.dy)) pose.face = { dx: e.dx, dy: e.dy };
-    if (isAttack(e)) {
+    if (isAttack(e) && !drawnSkill) {
       const t = now - e.start;
       if (t >= -PREP_LEAD_MS && t < spec.impact - STRIKE_BEFORE_MS) frame('prep');
       else if (t >= 0) frame('strike');
@@ -179,6 +192,14 @@ export function heroPose(effects, now) {
         // Compétence : l'élan, puis le geste ; si elle porte une attaque, le geste viendra avec le coup.
         frame(p < 0.45 || effects.some((o) => isAttack(o) && o.start > now) ? 'prep' : 'strike');
         break;
+      case 'skill': {
+        // Le dessin fait tout le geste : ni bond ni éclair, juste l'image du moment.
+        let t = now - e.start, step = 0;
+        while (step < SKILL_STEP_MS.length - 1 && t >= SKILL_STEP_MS[step]) t -= SKILL_STEP_MS[step++];
+        pose.skill = { name: e.skill, step: step + 1 };
+        if (e.dx || e.dy) pose.face = { dx: e.dx, dy: e.dy };
+        break;
+      }
       case 'hit':
         if (e.dx || e.dy) along = 0.22 * outAndBack(p, 0.15);
         else pose.sx += 0.06 * Math.sin(p * 8 * Math.PI) * (1 - p); // dégâts sans attaquant (poison, piège) : tremblement
@@ -215,6 +236,8 @@ export function heroPose(effects, now) {
     pose.ox += (e.dx ?? 0) * along;
     pose.oy += (e.dy ?? 0) * along;
   }
+  // Coup reçu ou chute pendant la compétence : la pose dessinée de l'encaisse l'emporte.
+  if (pose.frame === 'hurt' || pose.frame === 'ko') pose.skill = null;
   return pose;
 }
 

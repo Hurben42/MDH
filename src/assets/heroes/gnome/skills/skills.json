@@ -1,0 +1,272 @@
+{
+  "berim": {
+    "Grappin": {
+      "frames": [
+        {
+          "ax": 73,
+          "ay": 188
+        },
+        {
+          "ax": 132,
+          "ay": 204
+        },
+        {
+          "ax": 137,
+          "ay": 158
+        },
+        {
+          "ax": 60,
+          "ay": 139
+        },
+        {
+          "ax": 76,
+          "ay": 188
+        }
+      ],
+      "ref": 187,
+      "sheet": "gnome-competences-A.png"
+    },
+    "Tremblements": {
+      "frames": [
+        {
+          "ax": 72,
+          "ay": 183
+        },
+        {
+          "ax": 109,
+          "ay": 205
+        },
+        {
+          "ax": 119,
+          "ay": 138
+        },
+        {
+          "ax": 101,
+          "ay": 137
+        },
+        {
+          "ax": 77,
+          "ay": 183
+        }
+      ],
+      "ref": 182,
+      "sheet": "gnome-competences-B.png"
+    }
+  },
+  "brumin": {
+    "Ancrage": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 191
+        },
+        {
+          "ax": 112,
+          "ay": 197
+        },
+        {
+          "ax": 146,
+          "ay": 196
+        },
+        {
+          "ax": 125,
+          "ay": 201
+        },
+        {
+          "ax": 99,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "gnome-competences-B.png"
+    },
+    "Salve rotative": {
+      "frames": [
+        {
+          "ax": 97,
+          "ay": 194
+        },
+        {
+          "ax": 137,
+          "ay": 198
+        },
+        {
+          "ax": 149,
+          "ay": 193
+        },
+        {
+          "ax": 113,
+          "ay": 192
+        },
+        {
+          "ax": 102,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "gnome-competences-A.png"
+    }
+  },
+  "duna": {
+    "Casse genoux": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 207
+        },
+        {
+          "ax": 140,
+          "ay": 175
+        },
+        {
+          "ax": 144,
+          "ay": 190
+        },
+        {
+          "ax": 110,
+          "ay": 159
+        },
+        {
+          "ax": 90,
+          "ay": 207
+        }
+      ],
+      "ref": 206,
+      "sheet": "gnome-competences-B.png"
+    },
+    "Droit dans les yeux": {
+      "frames": [
+        {
+          "ax": 92,
+          "ay": 208
+        },
+        {
+          "ax": 134,
+          "ay": 185
+        },
+        {
+          "ax": 185,
+          "ay": 217
+        },
+        {
+          "ax": 117,
+          "ay": 193
+        },
+        {
+          "ax": 96,
+          "ay": 208
+        }
+      ],
+      "ref": 207,
+      "sheet": "gnome-competences-A.png"
+    }
+  },
+  "groum": {
+    "Bottes à ressort": {
+      "frames": [
+        {
+          "ax": 70,
+          "ay": 219
+        },
+        {
+          "ax": 87,
+          "ay": 187
+        },
+        {
+          "ax": 115,
+          "ay": 252
+        },
+        {
+          "ax": 97,
+          "ay": 174
+        },
+        {
+          "ax": 74,
+          "ay": 219
+        }
+      ],
+      "ref": 218,
+      "sheet": "gnome-competences-B.png"
+    },
+    "Flaque gluante": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 224
+        },
+        {
+          "ax": 109,
+          "ay": 225
+        },
+        {
+          "ax": 136,
+          "ay": 225
+        },
+        {
+          "ax": 85,
+          "ay": 221
+        },
+        {
+          "ax": 67,
+          "ay": 224
+        }
+      ],
+      "ref": 223,
+      "sheet": "gnome-competences-A.png"
+    }
+  },
+  "muryn": {
+    "Déluge": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 194
+        },
+        {
+          "ax": 104,
+          "ay": 192
+        },
+        {
+          "ax": 109,
+          "ay": 202
+        },
+        {
+          "ax": 98,
+          "ay": 193
+        },
+        {
+          "ax": 90,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "gnome-competences-B.png"
+    },
+    "Pluie explosive": {
+      "frames": [
+        {
+          "ax": 88,
+          "ay": 198
+        },
+        {
+          "ax": 125,
+          "ay": 199
+        },
+        {
+          "ax": 151,
+          "ay": 211
+        },
+        {
+          "ax": 119,
+          "ay": 205
+        },
+        {
+          "ax": 97,
+          "ay": 198
+        }
+      ],
+      "ref": 197,
+      "sheet": "gnome-competences-A.png"
+    }
+  }
+}

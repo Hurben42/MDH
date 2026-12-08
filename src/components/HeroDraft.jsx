@@ -76,6 +76,65 @@ function Portrait({ hero, size }) {
     : <span className="dr-emoji">{roleIcon(hero.role)}</span>;
 }
 
+/** Les deux équipes choisies, face à face, sur le décor de leur faction ; « Lancer le combat » en dessous. */
+function TeamsReady({ factions, teams, canUndo, onUndo, onBack, onStart }) {
+  const [sheet, setSheet] = useState(null); // { team, hero }
+  const sheetHero = useMemo(() => (sheet ? makeHero(sheet.hero, sheet.team) : null), [sheet]);
+  // Capitaine au centre de son équipe.
+  const lineup = (list) => {
+    const cap = list.find(isCaptain);
+    if (!cap) return list;
+    const others = list.filter((h) => h !== cap);
+    return [others[0], cap, ...others.slice(1)].filter(Boolean);
+  };
+  return (
+    <div className="draft-ready">
+      <button type="button" className="sel-back" onClick={onBack}>‹ Factions</button>
+      <header className="dr-header">
+        <h1>Les équipes sont prêtes</h1>
+        <p className="dr-turn done">Vérifiez vos héros, puis lancez le combat.</p>
+      </header>
+      <div className="drr-versus">
+        {TEAMS.map((team) => {
+          const info = FACTIONS_INFO[factions[team]];
+          const bg = factionBgUrl({ faction: factions[team] });
+          return (
+            <section key={team} className={`drr-side team-${team}`}
+              style={{ '--fc': info?.color ?? '#a77a3e', '--side-bg': bg ? `url("${bg}")` : 'none' }}>
+              <div className="drr-head">
+                {factionEmblemUrl(factions[team]) && <img className="dr-emblem" src={factionEmblemUrl(factions[team])} alt="" draggable={false} />}
+                <div><b>{PLAYER[team]}</b><span>{info?.nom ?? factions[team]}</span></div>
+              </div>
+              <div className="drr-heroes">
+                {lineup(teams[team]).map((h) => (
+                  <button key={h.nom} type="button" className={`drr-hero ${isCaptain(h) ? 'cap' : ''}`}
+                    onClick={() => setSheet({ team, hero: h })} title={`Voir la fiche de ${h.nom}`}>
+                    <span className="drr-art"><Portrait hero={h} /></span>
+                    <span className="drr-name">
+                      {isCaptain(h) && <GameIcon name="ui/capitaine" size={16} fallback="★" />}{h.nom}
+                    </span>
+                    <span className="drr-role">{isCaptain(h) ? `Capitaine · ${h.role}` : h.role}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+        <div className="drr-vs" aria-hidden="true"><span>VS</span></div>
+      </div>
+      <footer className="drr-footer">
+        <span className="drr-glow">
+          <button type="button" className="drr-start" onClick={onStart}>
+            <span className="drr-sword l" aria-hidden="true">⚔</span>Lancer le combat<span className="drr-sword r" aria-hidden="true">⚔</span>
+          </button>
+        </span>
+        {canUndo && <button type="button" className="dr-undo" onClick={onUndo}>↶ Annuler le dernier choix</button>}
+      </footer>
+      {sheetHero && <HeroSheet hero={sheetHero} preview onClose={() => { setSheet(null); document.activeElement?.blur(); }} />}
+    </div>
+  );
+}
+
 export default function HeroDraft({ factions, onBack, onStart }) {
   const pools = useMemo(() => ({ A: teamOf(factions.A), B: teamOf(factions.B) }), [factions.A, factions.B]);
   // Choix faits, dans l'ordre : { team, nom }. Le capitaine se choisit comme les autres : il n'est pas imposé.
@@ -111,6 +170,11 @@ export default function HeroDraft({ factions, onBack, onStart }) {
   const info = FACTIONS_INFO[factions[viewTeam]];
   const bg = factionBgUrl({ faction: factions[viewTeam] });
 
+  // Les deux équipes sont complètes : on quitte le choix pour un écran à part, les deux équipes face à face
+  // et le bouton pour lancer le combat en dessous.
+  if (done) return <TeamsReady factions={factions} teams={{ A: roster('A'), B: roster('B') }} canUndo={picks.length > 0}
+    onUndo={undo} onBack={onBack} onStart={() => onStart(roster('A'), roster('B'))} />;
+
   return (
     <div className={`draft team-${viewTeam}`} style={{ '--fc': info?.color ?? '#a77a3e', '--draft-bg': bg ? `url("${bg}")` : 'none' }}>
       <button type="button" className="sel-back" onClick={onBack}>‹ Factions</button>
@@ -126,8 +190,10 @@ export default function HeroDraft({ factions, onBack, onStart }) {
       <div className="dr-teams">
         {TEAMS.map((team) => {
           const r = roster(team);
+          const teamBg = factionBgUrl({ faction: factions[team] });
           return (
-            <section key={team} className={`dr-team team-${team} ${turn === team ? 'current' : ''}`}>
+            <section key={team} className={`dr-team team-${team} ${turn === team ? 'current' : ''}`}
+              style={{ '--team-bg': teamBg ? `url("${teamBg}")` : 'none' }}>
               <div className="dr-team-head">
                 {factionEmblemUrl(factions[team]) && <img className="dr-emblem" src={factionEmblemUrl(factions[team])} alt="" draggable={false} />}
                 <div><b>{PLAYER[team]}</b><span>{FACTIONS_INFO[factions[team]]?.nom ?? factions[team]}</span></div>
