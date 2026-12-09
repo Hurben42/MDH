@@ -546,17 +546,34 @@ export default function IsoBoard({
   useEffect(() => { if (zoom === 1) setPan({ x: 0, y: 0 }); }, [zoom]);
 
   const W = map.width, H = map.height;
-  // Avec les panneaux d'équipe sur les côtés, le plateau tient dans l'espace entre eux (cf. teams.css).
-  const side = sidePanels ? (size.w > 1000 ? 236 : 94) : 0;
-  const fit = Math.min(((size.w - 2 * side) * 0.96 * 2) / (W + H), (size.h * 0.78 * 4) / (W + H));
-  const tw = Math.max(20, fit * zoom), th = tw / 2;
-  const originX = size.w / 2 + ((H - W) * tw) / 4 + pan.x;
-  // Une arène qui a son socle rocheux remonte un peu : on voit davantage l'île sous le plateau.
-  const lift = hasSocle(map.id) || plan ? size.h * 0.07 : 0;
-  const originY = (size.h - ((W + H) * th) / 2) / 2 + th * 0.5 - lift + pan.y;
   // Vue opposée (view = 180) : le plateau est vu depuis le coin d'en face. La case (x, y) s'affiche à la place de
   // (W-1-x, H-1-y) ; `project` place une position de la vue, `toScreen` une case du jeu, `depth` donne l'ordre de dessin.
   const flip = view === 180;
+  // Étendue à l'écran des cases jouables, en demi-cases : u = x - y (horizontale), v = x + y (verticale). Une arène
+  // en croix (Désert aride) ou à trous n'occupe qu'une partie de son carré : la caméra cadre ce qui se joue, pas les
+  // angles vides. Pour un plateau plein, c'est le carré entier (u de -H à W, v de 0 à W + H).
+  const extent = useMemo(() => {
+    const voids = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) {
+        if (voids.has(`${x},${y}`)) continue;
+        const ax = flip ? W - 1 - x : x, ay = flip ? H - 1 - y : y;
+        u0 = Math.min(u0, ax - ay - 1); u1 = Math.max(u1, ax - ay + 1);
+        v0 = Math.min(v0, ax + ay); v1 = Math.max(v1, ax + ay + 2);
+      }
+    }
+    return { u0, u1, v0, v1 };
+  }, [map, W, H, flip]);
+  // Avec les panneaux d'équipe sur les côtés, le plateau tient dans l'espace entre eux (cf. teams.css).
+  const side = sidePanels ? (size.w > 1000 ? 236 : 94) : 0;
+  const spanU = extent.u1 - extent.u0, spanV = extent.v1 - extent.v0;
+  const fit = Math.min(((size.w - 2 * side) * 0.96 * 2) / spanU, (size.h * 0.78 * 4) / spanV);
+  const tw = Math.max(20, fit * zoom), th = tw / 2;
+  const originX = size.w / 2 - ((extent.u0 + extent.u1) * tw) / 4 + pan.x;
+  // Une arène qui a son socle rocheux remonte un peu : on voit davantage l'île sous le plateau.
+  const lift = hasSocle(map.id) || plan ? size.h * 0.07 : 0;
+  const originY = size.h / 2 - ((extent.v0 + extent.v1) * th) / 4 + th * 0.5 - lift + pan.y;
   const vx = (x) => (flip ? W - 1 - x : x), vy = (y) => (flip ? H - 1 - y : y);
   const project = (x, y) => ({ px: originX + ((x - y) * tw) / 2, py: originY + ((x + y) * th) / 2 });
   const toScreen = (x, y) => project(vx(x), vy(y));
@@ -1956,7 +1973,10 @@ function drawHero(ctx, h, cx, cy, tw, {
       ctx.drawImage(tinted(img, pose.flash.color), ix, iy, dw, dh);
     }
     ctx.restore();
-    bodyTop = feetY - box.h * ih * k;
+    // Haut de ce qui est vraiment dessiné (pose ou image fixe), mesuré sur l'image : les barres se posent juste
+    // au-dessus de la tête. Une pose n'a pas toujours la hauteur de l'image fixe (planches de poses des Hexapoda).
+    const shown = poseSprite ?? sprite;
+    bodyTop = feetY + (iy + shown.box.y * dh) * breath;
   } else {
     // Corps : médaillon avec l'icône du rôle.
     ctx.beginPath(); ctx.arc(cx, headY, r, 0, Math.PI * 2);

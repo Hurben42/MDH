@@ -69,6 +69,9 @@ export const ARENA_THEMES = {
       tipi: { ...img('tipi', 1.3, 2, 1.12), ...tall(['#f0dcb4', '#c9a36c', '#a57f4c'], 3) },
       // Le totem est mesuré ailes comprises : sa largeur dépasse la case, son socle n'en occupe que les deux tiers.
       totem: { ...img('totem', 1.15, 2.2, 0.72), ...tall(['#c0462e', '#8a5a2b', '#6e4520'], 3.2) },
+      // Rocher de grès et squelette de bison (2 × 2, bas) : dessinés au trait en attendant le plateau peint en croix.
+      rocher: { ...img('rocher', 1, 1.5, 0.86), ...mound(['#d08a52', '#b0683a', '#8a4f2a'], 1.6) },
+      bison: { ...img('bison', 1, 1.2, 0.92), ...mound(['#f4ecdc', '#d9ccb0', '#b8a88a'], 0.6) },
     },
     decor: [{ tile: 'decor-squelette', chance: 0.04, width: 0.8 }, { tile: 'decor-cactus', chance: 0.06, width: 0.5 }],
     animated: [{ name: 'anim-sable', on: 'alt', chance: 0.14, fallback: 'ripple', every: 7, width: 0.6, idle: false }],

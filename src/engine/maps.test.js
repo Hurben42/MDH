@@ -39,7 +39,7 @@ test('le tirage au sort couvre toutes les arènes', () => {
 test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
   // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; l'aire des augures
   // (16 × 16) a la sienne hors de DEPLOYMENTS.
-  const solo = new Set(['ruche', 'mines', 'postes', 'coins']);
+  const solo = new Set(['ruche', 'mines', 'postes', 'coins', 'bord']);
   for (const d of Object.keys(DEPLOYMENTS)) assert.ok((solo.has(d) ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
     assert.ok(A.length >= 3);
@@ -141,7 +141,21 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
   }
   // Aujourd'hui seules les Mines ont un portail (la Ruche d'ambre n'en a pas) ; Mines, Aire des augures et Ruche ont des bases.
   assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain']);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'scribs', 'necro', 'hexapoda']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'kawap', 'scribs', 'necro', 'hexapoda']);
+});
+
+test('désert aride : croix de 25 × 25 (carré de 15 et quatre bras de 5), trou de 5 × 5 au centre', () => {
+  const a = arenaById('kawap');
+  assert.deepEqual([a.width, a.height], [25, 25]);
+  const voids = new Set(a.obstacles.filter((o) => o.void).map(key));
+  // 4 angles de 10 × 10 moins les bras (4 × 75) et le trou (25) : 300 cases jouables.
+  assert.equal(25 * 25 - voids.size, 300);
+  for (let x = 10; x <= 14; x++) for (let y = 10; y <= 14; y++) assert.ok(voids.has(`${x},${y}`), 'trou');
+  assert.ok(!voids.has('12,0') && !voids.has('0,12') && voids.has('0,0') && voids.has('9,4'));
+  // Le trou ne coupe pas la vue ; le squelette de bison (2 × 2) non plus.
+  assert.ok(a.obstacles.filter((o) => o.void || o.kind === 'bison').every((o) => o.low));
+  assert.equal(a.props.filter((p) => p.kind === 'bison').length, 2);
+  assert.equal(a.startZones.A.length, 14);
 });
 
 test('ossuaire des âmes : 18 × 18, décors symétriques gauche-droite, camps en face', () => {

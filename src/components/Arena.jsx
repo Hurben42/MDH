@@ -1207,7 +1207,9 @@ export default function Arena({ teamA, teamB, onExit }) {
       <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} />
       {sheetId && (
         <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}
-          onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase) ? (index) => dispatch({ type: 'AWAKEN', heroId: sheetId, index }) : null} />
+          onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase)
+            // Éveil confirmé dans l'arbre : la fiche se ferme et la fenêtre d'éveil prend le relais.
+            ? (index) => { setSheetId(null); dispatch({ type: 'AWAKEN', heroId: sheetId, index }); } : null} />
       )}
       {orbShop && game.phase === 'BATTLE' && game.currentPlayer === orbShop && (
         <OrbShop game={game} team={orbShop} dispatch={dispatch} onClose={() => setOrbShop(null)} />

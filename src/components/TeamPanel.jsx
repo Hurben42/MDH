@@ -327,7 +327,9 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
             isOpen={(i) => !hero.unlocked || hero.unlocked.includes(i)}
             openTag={preview ? 'Dès le début' : 'Débloquée'} lockTag={preview ? 'À éveiller' : 'Verrouillée'}
             costLabel={(c, i) => (skillDef(hero, i)?.activePassive ? 'Gratuit · 1/tour' : null)}
-            extra={(n) => {
+            canAwaken={(i) => awakenOptions(hero).some((o) => o.index === i)}
+            onAwaken={!preview && onAwaken ? onAwaken : null}
+            extra={(n, awaken) => {
               const byXp = !n.open && hero.awaken?.some((max) => max >= n.rank);
               return (
                 <>
@@ -335,8 +337,10 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                   <SkillRule note={n.def?.note} />
                   {!n.open && (
                     <div className="sr-unlock">
-                      {!preview && onAwaken && byXp && (
-                        <button type="button" className="btn primary awaken-btn" onClick={() => onAwaken(n.i)}>Éveiller (point d'éveil)</button>
+                      {awaken && (
+                        <button type="button" className={`btn primary awaken-btn ${awaken.armed ? 'armed' : ''}`} onClick={awaken.click}>
+                          {awaken.armed ? 'Confirmer l\'éveil' : 'Éveiller (point d\'éveil)'}
+                        </button>
                       )}
                       {!byXp || preview || !onAwaken ? <small>Verrouillée : {unlockHint(n.rank)}.</small> : null}
                     </div>

@@ -74,6 +74,22 @@ const legend = [];
 const kindColor = new Map();
 const VOID = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
 const ISLANDS = VOID.size > 0;
+// Trou intérieur (vasque au centre du Désert aride) : cases `void` qui ne rejoignent pas le bord de la grille.
+// Contrairement aux trous ouverts (magenta), il est peint avec le plateau : un dessin à plat, non jouable.
+const HOLE = new Set();
+{
+  const open = new Set(), todo = [];
+  for (const k of VOID) { const [x, y] = k.split(',').map(Number); if (x === 0 || y === 0 || x === W - 1 || y === H - 1) { open.add(k); todo.push([x, y]); } }
+  while (todo.length) {
+    const [x, y] = todo.pop();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = `${x + dx},${y + dy}`;
+      if (VOID.has(k) && !open.has(k)) { open.add(k); todo.push([x + dx, y + dy]); }
+    }
+  }
+  for (const k of VOID) if (!open.has(k)) HOLE.add(k);
+}
+const HOLE_COLOR = [90, 50, 30];
 const BRIDGES = new Set((map.bridges ?? []).map((c) => `${c.x},${c.y}`));
 const BRIDGE_COLOR = [0, 200, 220];
 if (BRIDGES.size) legend.push('cyan = ponts de planches');
@@ -114,7 +130,8 @@ const C0 = scr(W / 2, H / 2); // centre du plateau
 const L = HEX ? [C0[0] - HEX_A, C0[1]] : scr(-RIM, H + RIM), R = HEX ? [C0[0] + HEX_A, C0[1]] : scr(W + RIM, -RIM);
 const B = HEX ? [C0[0], C0[1] + HEX_H] : scr(W + RIM, H + RIM);
 const HALF = (R[0] - L[0]) / 2;
-const isVoid = (x, y) => turned ? VOID.has(`${W - 1 - x},${H - 1 - y}`) : VOID.has(`${x},${y}`);
+const isHole = (x, y) => HOLE.has(turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
+const isVoid = (x, y) => !isHole(x, y) && (turned ? VOID.has(`${W - 1 - x},${H - 1 - y}`) : VOID.has(`${x},${y}`));
 const isBridge = (x, y) => BRIDGES.has(turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
 const inHex = (X, Y) => Math.abs(Y - C0[1]) <= HEX_H && Math.abs(X - C0[0]) <= HEX_A - (HEX_A / 2) * (Math.abs(Y - C0[1]) / HEX_H);
 /** Le pixel (X, Y) est-il sur le dessus du plateau (quadrillage, bordure ou hexagone) ? */
@@ -195,6 +212,7 @@ for (let Y = 0; Y < SIZE; Y++) {
       const fx = x - cx, fy = y - cy;
       const line = Math.min(fx, 1 - fx, fy, 1 - fy) < 0.035;
       c = line ? [60, 55, 50] : special.get(`${cx},${cy}`) ?? ((cx + cy) % 2 ? [150, 140, 128] : [132, 122, 112]);
+      if (isHole(cx, cy)) c = HOLE_COLOR; // trou intérieur : d'un seul aplat, sans quadrillage
       if (SKETCH) {
         if (isBridge(cx, cy)) {
           // Planches en travers du pont : joints sombres, deux par case, dans le sens du pont.
@@ -251,5 +269,6 @@ writeFileSync(out, png(SIZE, SIZE, px));
 if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);
 if (HEX) legend.push('brun-rouge = dessus de l\'hexagone hors quadrillage (décor non jouable)');
 if (EXT) legend.push('bleu ardoise = extension derrière le plateau (décor peint, sans quadrillage)');
+if (HOLE.size) legend.push(`brun foncé = trou central de ${HOLE.size} cases (dessin peint à plat, non jouable, sans quadrillage)`);
 if (ISLANDS) legend.push(`${W} × ${H}, ${spires.length} pitons, nuages (trous) en magenta, roche grise sous chaque piton`);
 console.log(`${out} : ${legend.join(', ')} ; losange ${BOARD_W}×${BOARD_W / 2}, coins haut ${(HEX ? [C0[0], C0[1] - HEX_H] : scr(-RIM, -RIM)).map(Math.round)}, gauche ${L.map(Math.round)}, droite ${R.map(Math.round)}, bas ${B.map(Math.round)}`);

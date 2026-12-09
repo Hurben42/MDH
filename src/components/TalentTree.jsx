@@ -8,7 +8,10 @@
  *   - isOpen(i) : la compétence est-elle déjà débloquée ? Par défaut, celles débloquées dès le début.
  *   - openTag / lockTag : étiquettes d'une compétence débloquée / verrouillée.
  *   - costLabel(c, i) : coût affiché à la place du nombre de PE (ex. « Gratuit · 1/tour »), ou null.
- *   - extra(node) : contenu ajouté sous la description dans la fiche (règle, bouton d'éveil…).
+ *   - extra(node, awaken) : contenu ajouté sous la description dans la fiche (règle…) ; `awaken` : { armed, click }
+ *     quand la compétence peut être éveillée (même bouton en deux temps que le nœud).
+ *   - canAwaken(i) / onAwaken(i) : compétence verrouillée qu'un point d'éveil peut débloquer maintenant. Comme dans la
+ *     barre d'action : anneau violet qui pulse, un clic arme (« Confirmer »), un second clic éveille.
  * Le cadre losange peut être propre à la faction (talentFrames dans sprites.js) ; les passifs gardent le rond doré.
  */
 import { useState } from 'react';
@@ -31,6 +34,7 @@ const XP_FOR_RANK = { 2: XP_TIERS[0], 3: XP_TIERS[1] };
 export default function TalentTree({
   hero, isPassive = (c) => c.pe === 'Passif', isOpen = null,
   openTag = 'Dès le début', lockTag = 'À éveiller', costLabel = () => null, extra = null, className = '',
+  canAwaken = () => false, onAwaken = null,
 }) {
   const start = initialUnlocked(hero.competences);
   const opened = isOpen ?? ((i) => start.includes(i));
@@ -65,6 +69,12 @@ export default function TalentTree({
   const handlers = (key) => (mobile
     ? { onClick: () => setFocus((f) => (f === key ? null : key)) }
     : { onMouseEnter: () => setFocus(key), onFocus: () => setFocus(key), onClick: () => setFocus(key) });
+  // Éveil en deux clics : le premier arme la compétence (et montre sa fiche), le second l'éveille.
+  const [armed, setArmed] = useState(null);
+  const awakenable = (n) => !!onAwaken && !n.open && !n.passive && n.i != null && canAwaken(n.i);
+  const awaken = (n) => {
+    if (armed === n.key) { setArmed(null); onAwaken(n.i); } else { setArmed(n.key); setFocus(n.key); }
+  };
   const rows = [0, 1, 2, 3].map((rank) => ({ rank, list: nodes.filter((n) => n.rank === rank) })).filter((r) => r.list.length);
   const frames = talentFrames(hero);
   const frameVars = {
@@ -79,19 +89,26 @@ export default function TalentTree({
               <b>{rank ? RANK_LABEL[rank - 1] : '✦'}</b><small>{rank ? RANK_NAME[rank - 1] : 'Passifs'}</small>
             </span>
             <div className="tt-nodes">
-              {list.map((n) => (
-                <button key={n.key} type="button" className={`tt-node ${n.passive ? 'passive' : ''} ${n.open ? 'open' : 'locked'} ${cur?.key === n.key ? 'on' : ''}`}
-                  style={{ '--tag': n.color }} aria-label={n.nom} aria-pressed={cur?.key === n.key}
-                  {...handlers(n.key)}>
+              {list.map((n) => {
+                const aw = awakenable(n), isArmed = aw && armed === n.key;
+                return (
+                <button key={n.key} type="button"
+                  className={`tt-node ${n.passive ? 'passive' : ''} ${n.open ? 'open' : 'locked'} ${cur?.key === n.key ? 'on' : ''} ${aw ? 'awakenable' : ''} ${isArmed ? 'armed' : ''}`}
+                  style={{ '--tag': n.color }} aria-label={aw ? `${isArmed ? 'Confirmer l\'éveil de' : 'Éveiller'} ${n.nom}` : n.nom}
+                  aria-pressed={cur?.key === n.key}
+                  {...handlers(n.key)} {...(aw && { onClick: () => awaken(n) })}>
                   <span className="tt-gem"><SkillIcon url={n.url} category={n.category} glyph={n.glyph} size={34} title="" /></span>
-                  {!n.open && XP_FOR_RANK[n.rank] && (
+                  {aw && <span className="tt-awaken-star" aria-hidden="true">✦</span>}
+                  {aw && <span className="tt-awaken-cta" aria-hidden="true">{isArmed ? 'Confirmer' : 'Éveiller'}</span>}
+                  {!aw && !n.open && XP_FOR_RANK[n.rank] && (
                     <em className="tt-xp" title={`S'éveille au palier de ${XP_FOR_RANK[n.rank]} XP du héros`}>
                       <StatIcon stat="xp" size={14} />{XP_FOR_RANK[n.rank]}
                     </em>
                   )}
-                  {!n.open && <span className="tt-lock"><LockIcon size={12} /></span>}
+                  {!aw && !n.open && <span className="tt-lock"><LockIcon size={12} /></span>}
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
         ))}
@@ -125,7 +142,7 @@ export default function TalentTree({
             </div>
           </div>
           <p><RichText text={cur.text} /></p>
-          {extra?.(cur)}
+          {extra?.(cur, awakenable(cur) ? { armed: armed === cur.key, click: () => awaken(cur) } : null)}
         </div>
       )}
     </div>

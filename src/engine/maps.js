@@ -121,7 +121,7 @@ export const DEPLOYMENTS = {
  * Décors bas : on ne les traverse pas, mais on voit et on tire par-dessus (ils ne coupent pas la ligne de vue des
  * tirs, des sorts, des soins ni des compétences). Les tas d'os de l'aire des augures, les souches noyées du marécage.
  */
-export const LOW_KINDS = new Set(['ossements', 'souche']);
+export const LOW_KINDS = new Set(['ossements', 'souche', 'bison']);
 
 /** Cases à orbes par défaut : les quatre coins du plateau, sauf ceux qu'un décor occupe. */
 const cornerOrbCells = (obstacles) => [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]]
@@ -346,10 +346,71 @@ function lacGivre() {
 }
 
 /**
+ * Désert aride (Kawap), 25 × 25, dessiné à la main dans l'éditeur de carte : un carré de 15 × 15 et, au milieu de
+ * chaque côté, un bras de 5 × 5 qu'on aurait déplié ; au centre, un trou de 5 × 5 (une vasque de grès gravée, peinte
+ * sur le plateau) où l'on ne va pas mais par-dessus lequel on voit et on tire. Les camps sont dans les bras gauche et
+ * droit, bannière au bout ; une orbe au bout des deux autres bras. Symétrique par le centre ((x, y) → (24 - x, 24 - y)).
+ * Une chaîne par rangée (y = 0 en premier) :
+ *   ` ` hors plateau (angles de la croix) · `~` trou central (les deux : cases `void`) · `.` sable ·
+ *   `a` / `b` case de départ du joueur 1 / 2 · `F` / `f` sa bannière · `O` orbe · `T` tipi · `M` totem ·
+ *   `R` rocher de grès · `B` squelette de bison (2 × 2, bas : on voit par-dessus ses côtes) ·
+ *   `c` cactus et `k` crâne de bison (petits décors franchissables) · `s` sable qui s'écoule (tuile animée).
+ */
+export const KAWAP_PLAN = [
+  '          ..O..          ',
+  '          .....          ',
+  '          ...BB          ',
+  '          ...BB          ',
+  '          .....          ',
+  '     O..............     ',
+  '     .......c...k...     ',
+  '     .......s.......     ',
+  '     ..T.........R..     ',
+  '     ....M.....M....     ',
+  'aaa.......~~~~~.......bbb',
+  'aaa.......~~~~~.......bbb',
+  'Faa...c.s.~~~~~.s.c...bbf',
+  'aaa.......~~~~~.......bbb',
+  'aaa.......~~~~~.......bbb',
+  '     ....M.....M....     ',
+  '     ..R.........T..     ',
+  '     .......s.......     ',
+  '     ...k...c.......     ',
+  '     ..............O     ',
+  '          .....          ',
+  '          BB...          ',
+  '          BB...          ',
+  '          .....          ',
+  '          ..O..          ',
+];
+const KAWAP_KINDS = { T: 'tipi', M: 'totem', R: 'rocher' };
+const KAWAP_DECOR = { c: 'decor-cactus', k: 'decor-squelette' };
+function desertAride() {
+  const obstacles = [], orbCells = [], decor = [], bases = [], props = [], startZones = { A: [], B: [] };
+  KAWAP_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === ' ' || ch === '~') obstacles.push({ x, y, kind: 'vide', low: true, void: true });
+    else if (KAWAP_KINDS[ch]) obstacles.push({ x, y, kind: KAWAP_KINDS[ch] });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (ch === 'F' || ch === 'f') bases.push({ x, y, team: ch === 'F' ? 'A' : 'B' });
+    else if (KAWAP_DECOR[ch]) decor.push({ x, y, tile: KAWAP_DECOR[ch] });
+    // Squelette de bison : son coin arrière est la case `B` sans autre `B` au-dessus ni à gauche.
+    else if (ch === 'B' && KAWAP_PLAN[y - 1]?.[x] !== 'B' && row[x - 1] !== 'B') props.push({ x, y, kind: 'bison', size: 2 });
+  }));
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true, low: true });
+  }
+  return {
+    id: 'kawap', nom: 'Désert aride', faction: 'Kawap', width: KAWAP_PLAN.length, height: KAWAP_PLAN.length,
+    obstacles, props, deploy: 'croix', startZones, orbCells, bases, decor,
+  };
+}
+
+/**
  * Taille des arènes agrandies (côté en cases). Elles sont décrites en 12 × 12 plus haut (gabarits, plans), puis
  * agrandies par `enlarge`. L'aire des augures (16 × 16) garde son plan.
  */
-export const ARENA_SIZES = { nain: 15, kawap: 15, elfe: 15, gnome: 15, drakko: 15, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
+export const ARENA_SIZES = { nain: 15, kawap: 25, elfe: 15, gnome: 15, drakko: 15, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
 
 /**
  * Agrandit une arène décrite en 12 × 12 à `n` × `n` en insérant des rangées et des colonnes vides entre celles du
@@ -455,9 +516,8 @@ const BASE_ARENAS = [
     portals: [{ id: 'A', x: 0, y: 0, to: 'B' }, { id: 'B', x: 11, y: 11, to: 'A' }],
     orbCells: [{ x: 7, y: 4 }, { x: 4, y: 7 }],
   },
-  // Désert (4) : presque nu, deux tipis et deux totems qui bouchent la vue.
-  arena('kawap', 'Désert aride', 'Kawap', 'bord',
-    [[4, 3, 'tipi'], [3, 8, 'totem']]),
+  // Désert aride : la croix dessinée dans l'éditeur (voir KAWAP_PLAN).
+  desertAride(),
   // Lac givré : dessiné à la main dans l'éditeur (voir DEVIAN_PLAN).
   lacGivre(),
   // Clairière (10) : deux ruines en U (colonnes autour d'une statue, flanquées d'arbres), ouvertes vers le bord.
