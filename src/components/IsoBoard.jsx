@@ -1177,8 +1177,8 @@ export default function IsoBoard({
         });
         continue;
       }
-      if (o.layer === 'obstacle' && o.kind === 'totem') {
-        // Totem de Kaliana : son image (src/assets/tiles/totems/totem-<type>.png), sinon un poteau dessiné à sa couleur.
+      if (o.layer === 'obstacle' && o.kind === 'totem' && o.totem) {
+        // Totem de Kaliana (pas le totem sculpté du Désert aride, décor de la carte qui a le même nom) : son image (src/assets/tiles/totems/totem-<type>.png), sinon un poteau dessiné à sa couleur.
         const img = tileSprite('totems', `totem-${o.totem}`, onSpriteReady), cy = py + th / 2;
         ctx.save();
         if (xray || coversFocus(depth(o.x, o.y), px - tw / 2, px + tw / 2, cy - tw * 1.3, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
