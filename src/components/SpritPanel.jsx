@@ -72,3 +72,25 @@ export default function SpritPanel({ name, cost, iconUrl, total, placed, kind, o
     </div>
   );
 }
+
+/**
+ * Ciblage en cours (compétence, corps à corps, tir, soin) : même cartouche que la pose des Sprits, posé au-dessus de la
+ * barre d'actions. L'icône, le nom et le coût de l'action, la consigne, et le bouton « Annuler » (Échap).
+ * `extra` : touche de plus à rappeler (ex. « Entrée pour creuser »).
+ */
+export function TargetPanel({ name, cost, iconUrl, glyph, text, extra = null, onCancel }) {
+  return (
+    <div className="sprit-panel target-panel" role="status" aria-label={`${name} : ciblage`}>
+      <header className="sp-head">
+        {iconUrl ? <img className="sp-icon" src={iconUrl} alt="" draggable={false} />
+          : glyph && <span className="sp-icon sp-glyph" aria-hidden="true">{glyph}</span>}
+        <div className="sp-title">
+          <b>{name}</b>
+          {cost && <span>{cost}</span>}
+        </div>
+        <button type="button" className="sp-cancel" onClick={onCancel} title="Annuler (Échap)">✕ <span>Annuler</span><kbd>Échap</kbd></button>
+      </header>
+      <p className="sp-step">{text}{extra && <> <kbd>{extra}</kbd></>}</p>
+    </div>
+  );
+}

@@ -68,3 +68,12 @@
 .sp-note.solo { display: block; margin: 8px 2px 0; }
 
 @media (prefers-reduced-motion: reduce) { .sprit-panel { animation: none; } .sp-kind:hover { transform: none; } }
+
+/* Ciblage en cours (TargetPanel) : le même cartouche, dans la colonne du bas, juste au-dessus de la barre (ou de sa
+   rangée de passifs), à la place de l'ancienne indication sur une ligne. */
+.hud-bottom > .target-panel { position: static; transform: none; margin-bottom: 8px; flex: none; width: min(460px, calc(100vw - 32px)); }
+.hud-bottom:has(.action-bar.has-passives) > .target-panel { margin-bottom: 58px; }
+.target-panel .sp-step { margin-bottom: 2px; }
+.target-panel .sp-glyph { display: grid; place-items: center; font-size: 20px; background: rgba(0, 0, 0, .35); }
+@keyframes tp-in { from { opacity: 0; transform: translateY(6px); } }
+.hud-bottom > .target-panel { animation-name: tp-in; }

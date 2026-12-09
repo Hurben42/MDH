@@ -18,7 +18,7 @@ import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
-import SpritPanel from './SpritPanel';
+import SpritPanel, { TargetPanel } from './SpritPanel';
 import { actionIconUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
@@ -1076,18 +1076,28 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (game.phase === 'PLACEMENT') return toPlace && `${TEAM_LABEL[game.currentPlayer]} place ${toPlace.nom}`;
     if (game.phase !== 'BATTLE' || !active) return null;
     if (active.escape) return `${active.competences[active.escape.index].nom} : cliquez la case libre où ${active.nom} se téléporte (${active.escape.range} case(s) ou moins)`;
+    // Ciblage en cours : panneau avec l'icône, le nom, le coût et le bouton « Annuler · Échap » (TargetPanel).
     if (skill) {
-      const label = skill.comp.nom;
-      if (mode.targetId) return `${label} : choisissez la case d'arrivée de ${getHero(game, mode.targetId).nom} · Échap`;
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
-      if (skill.pits) return `${label} : choisissez jusqu'à ${skill.pits} cases à portée (${mode.pits?.length ?? 0}/${skill.pits})${mode.pits?.length ? ' · Entrée pour creuser' : ''} · Échap`;
-      if (skill.target === 'cell') return `${label} : visez une case · Échap`;
-      if (skill.target === 'freeCell') return `${label} : choisissez ${skill.dune || skill.totems ? 'la case où le poser' : 'la case d\'arrivée'} · Échap`;
-      return `${label} : choisissez ${skill.target === 'enemy' ? 'un ennemi' : 'un allié'} · Échap`;
+      const at = (text, extra = null) => ({ name: skill.comp.nom, cost: skill.comp.pe, iconUrl: skillIconUrl(active, mode.index), text, extra });
+      if (mode.targetId) return at(<>Choisissez <b>la case d'arrivée de {getHero(game, mode.targetId).nom}</b>.</>);
+      if (skill.pits) {
+        return at(<>Choisissez <b>jusqu'à {skill.pits} cases</b> à portée ({mode.pits?.length ?? 0}/{skill.pits}).</>,
+          mode.pits?.length ? <>Entrée pour creuser</> : null);
+      }
+      if (skill.target === 'cell') return at(<>Visez <b>une case</b> en surbrillance.</>);
+      if (skill.target === 'freeCell') return at(<>Choisissez <b>{skill.dune || skill.totems ? 'la case où le poser' : 'la case d\'arrivée'}</b>.</>);
+      return at(<>Choisissez <b>{skill.target === 'enemy' ? 'un ennemi' : 'un allié'}</b> en surbrillance.</>);
     }
-    if (mode?.kind === 'melee') return 'Corps à corps : cliquez un ennemi en rouge · Échap pour annuler';
-    if (mode?.kind === 'ranged') return `${active && castsMagic(active) ? 'Attaque magique' : 'Tir'} : cliquez un ennemi en rouge (cases pâles = hors de vue) · Échap`;
-    if (mode?.kind === 'heal') return 'Soin : cliquez un allié · Échap pour annuler';
+    if (mode?.kind === 'melee' || mode?.kind === 'ranged' || mode?.kind === 'heal') {
+      const sl = slots.find((x) => x.id === mode.kind);
+      const text = {
+        melee: <>Cliquez <b>un ennemi en rouge</b>.</>,
+        ranged: <>Cliquez <b>un ennemi en rouge</b> (cases pâles : hors de vue).</>,
+        heal: <>Cliquez <b>un allié</b>.</>,
+      }[mode.kind];
+      return { name: sl?.name ?? 'Action', cost: sl?.cost, iconUrl: sl?.iconUrl, glyph: sl?.icon, text };
+    }
     if (active.moved && active.bonusMove > 0) return `Repli gratuit : ${active.bonusMove} case(s) disponibles`;
     return null;
   })();
@@ -1175,7 +1185,8 @@ export default function Arena({ teamA, teamB, onExit }) {
         {/* Alerte (action refusée) : au-dessus de l'indication ou de la légende des portées, jamais par-dessus. */}
         {error && <div className="hud-toast">{error}</div>}
         {/* Indication du moment (ou légende des portées) : posée juste au-dessus de la barre, quelle que soit sa hauteur. */}
-        {spritsOpen ? null : hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
+        {spritsOpen ? null : hint?.text ? <TargetPanel {...hint} onCancel={() => setMode(null)} />
+          : hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
           <div className="hud-hint range-legend">
             <span>{highlights.ringFrom ? 'Portées depuis cette case' : 'Portées'} :</span>
             {highlights.rings.map((r) => (

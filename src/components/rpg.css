@@ -71,6 +71,9 @@
 
 /* La rangée défile en largeur (overflow-x), ce qui rogne aussi le haut : on laisse de la marge aux anneaux et halos. */
 .ab-slots { padding: 9px 6px 2px; margin: -9px -6px 0; }
+/* Jamais de barre de défilement verticale : la rangée rogne déjà en hauteur (overflow-x l'impose), et une barre qui
+   apparaît et disparaît au gré d'une animation fait trembler toute la barre d'action. */
+.ab-slots { overflow-y: hidden; }
 .slot { width: 66px; min-height: 76px; background: none; border: 0; padding: 2px 0 0; gap: 3px; justify-content: flex-start; }
 .slot:hover:not(.off) { transform: translateY(-2px); border: 0; }
 .slot .skill-icon {
@@ -90,16 +93,19 @@
 @keyframes slot-armed {
   50% { box-shadow: 0 0 0 2px #2a1a06, 0 0 0 6px #fff0b0, 0 0 0 7px rgba(0, 0, 0, .7), 0 0 34px 8px rgba(255, 214, 100, 1); }
 }
-/* Halo : un arc de lumière dorée qui tourne autour de l'icône. */
+/* Halo : un arc de lumière dorée qui tourne autour de l'icône. C'est l'angle du dégradé qui tourne, pas la boîte :
+   une boîte carrée qui pivote dépasse de la rangée par ses coins, et la rangée (qui défile) faisait alors apparaître
+   et disparaître sa barre de défilement à chaque tour (la barre tremblait). */
+@property --halo { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .slot .slot-armed {
   position: absolute; left: 50%; top: 26px; width: 66px; height: 66px; margin: -33px 0 0 -33px; border-radius: 50%; z-index: -1;
   pointer-events: none; transform: translateY(-3px);
-  background: conic-gradient(from 0deg, transparent 0 55%, rgba(255, 224, 130, .0) 60%, rgba(255, 230, 150, .95) 85%, transparent 100%);
+  background: conic-gradient(from var(--halo), transparent 0 55%, rgba(255, 224, 130, .0) 60%, rgba(255, 230, 150, .95) 85%, transparent 100%);
   -webkit-mask: radial-gradient(circle, transparent 29px, #000 30px, #000 33px, transparent 34px);
   mask: radial-gradient(circle, transparent 29px, #000 30px, #000 33px, transparent 34px);
   animation: slot-halo 1.4s linear infinite;
 }
-@keyframes slot-halo { to { rotate: 1turn; } }
+@keyframes slot-halo { to { --halo: 1turn; } }
 .slot.selected .slot-cost {
   padding: 1px 8px; border-radius: 8px; color: #2a1a06; font-weight: 800;
   background: linear-gradient(#fff1b8, #f0b93a); box-shadow: 0 0 0 1px #150d08, 0 0 10px rgba(255, 200, 80, .8);
@@ -218,7 +224,7 @@
 /* Dans la colonne du bas, l'alerte s'empile au-dessus de l'indication (ou, sans elle, de la rangée de passifs). */
 .hud-bottom > .hud-toast { position: static; transform: none; margin-bottom: 8px; flex: none; pointer-events: none; animation-name: drop-in; }
 @keyframes drop-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.hud-bottom:has(.action-bar.has-passives) > .hud-toast:not(:has(+ .hud-hint)) { margin-bottom: 58px; }
+.hud-bottom:has(.action-bar.has-passives) > .hud-toast:not(:has(+ .hud-hint, + .target-panel)) { margin-bottom: 58px; }
 .hud-toast { background: linear-gradient(#8b1e1e, #5e1111); border: 1px solid #e07a5f; border-radius: 4px; color: #ffe8d6; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
 .attack-preview {
   background: linear-gradient(var(--parchment), var(--parchment-lo)); color: var(--ink); border: 2px solid #8a6a3a; border-radius: 6px;
