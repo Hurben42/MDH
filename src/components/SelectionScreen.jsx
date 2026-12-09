@@ -198,7 +198,7 @@ function HeroStand({ hero, slot, back, onOpen }) {
   const url = heroImageUrl(hero);
   const ratio = heroSheetRatio(hero), boost = heroStandBoost(hero);
   return (
-    <button type="button" className={`hero-stand ${isCaptain(hero) ? 'cap' : ''} ${back ? 'back' : 'front'}`} onClick={onOpen}
+    <button type="button" className={`hero-stand ${back ? 'back' : 'front'}`} onClick={onOpen}
       style={{ '--slot': slot }} title={`Fiche de ${hero.nom} : statistiques et compétences`}>
       <span className="hs-art">
         {url
@@ -208,8 +208,8 @@ function HeroStand({ hero, slot, back, onOpen }) {
         <span className="hs-profile" aria-hidden="true">Voir le profil</span>
       </span>
       <span className="hs-plate">
-        <b>{isCaptain(hero) && <span className="hs-star"><GameIcon name="ui/capitaine" size={14} fallback="★" /></span>}{hero.nom}</b>
-        <span className="hs-role">{hero.role}{isCaptain(hero) ? ' · Capitaine' : ''}</span>
+        <b>{hero.nom}</b>
+        <span className="hs-role">{hero.role}</span>
       </span>
     </button>
   );

@@ -74,3 +74,20 @@
 
 @media (prefers-reduced-motion: reduce) { .tt-detail { animation: none; } }
 .tt-note { margin: 6px 0 0; font-size: 12px; color: #c9b48a; font-style: italic; }
+
+/* Bulle d'éveil sur un nœud verrouillé : l'icône XP et le palier qui le débloque. */
+.tt-xp {
+  position: absolute; top: -2px; right: 2px; z-index: 3; display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px 0 3px;
+  border-radius: 999px; font-style: normal; font-size: 11.5px; font-weight: 800; color: #f3e8ff; text-shadow: 0 1px 1px #000;
+  background: linear-gradient(180deg, #7b4bc4, #3b1d6e); border: 1px solid #c9a6ff; box-shadow: 0 2px 5px rgba(0, 0, 0, .6);
+}
+.tt-xp .stat-ico { filter: drop-shadow(0 0 2px rgba(200, 160, 255, .8)); }
+/* Coût dans la fiche : une pastille « ⚡ 4 PE », lisible sans connaître le jeu. */
+.tt-pe {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 5px; border-radius: 999px;
+  font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: #2a1a05;
+  background: linear-gradient(180deg, #ffe7a0, #e0a83a); border: 1px solid #7a5216;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 6px rgba(0, 0, 0, .45);
+}
+.tt-pe .tt-pe-n { font-size: 15px; line-height: 1; color: #2a1a05; }
+.tt-tags i.xp { gap: 3px; color: #f3e8ff; background: linear-gradient(180deg, #6a3fb0, #34195f); border-color: #b48cf0; }

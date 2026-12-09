@@ -51,6 +51,32 @@
       ],
       "ref": 176,
       "sheet": "scribs-competences-B.webp"
+    },
+    "Rature": {
+      "frames": [
+        {
+          "ax": 133,
+          "ay": 257
+        },
+        {
+          "ax": 133,
+          "ay": 257
+        },
+        {
+          "ax": 133,
+          "ay": 257
+        },
+        {
+          "ax": 133,
+          "ay": 257
+        },
+        {
+          "ax": 133,
+          "ay": 257
+        }
+      ],
+      "ref": 252,
+      "sheet": "13.webp"
     }
   },
   "koav": {
@@ -105,6 +131,32 @@
       ],
       "ref": 165,
       "sheet": "scribs-competences-A.webp"
+    },
+    "Mauvais présage": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 257
+        },
+        {
+          "ax": 116,
+          "ay": 257
+        },
+        {
+          "ax": 116,
+          "ay": 257
+        },
+        {
+          "ax": 116,
+          "ay": 257
+        },
+        {
+          "ax": 116,
+          "ay": 257
+        }
+      ],
+      "ref": 252,
+      "sheet": "15.webp"
     }
   },
   "kujom": {
@@ -159,6 +211,32 @@
       ],
       "ref": 190,
       "sheet": "scribs-competences-A.webp"
+    },
+    "Griffes acérées": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 258
+        },
+        {
+          "ax": 93,
+          "ay": 258
+        },
+        {
+          "ax": 93,
+          "ay": 258
+        },
+        {
+          "ax": 93,
+          "ay": 258
+        },
+        {
+          "ax": 93,
+          "ay": 258
+        }
+      ],
+      "ref": 211,
+      "sheet": "12.webp"
     }
   },
   "oka": {
@@ -213,6 +291,32 @@
       ],
       "ref": 220,
       "sheet": "scribs-competences-B.webp"
+    },
+    "Coupe-papier": {
+      "frames": [
+        {
+          "ax": 132,
+          "ay": 257
+        },
+        {
+          "ax": 132,
+          "ay": 257
+        },
+        {
+          "ax": 132,
+          "ay": 257
+        },
+        {
+          "ax": 132,
+          "ay": 257
+        },
+        {
+          "ax": 132,
+          "ay": 257
+        }
+      ],
+      "ref": 254,
+      "sheet": "14.webp"
     }
   },
   "sukel": {
@@ -267,6 +371,32 @@
       ],
       "ref": 185,
       "sheet": "scribs-competences-B.webp"
+    },
+    "Pluie contagieuse": {
+      "frames": [
+        {
+          "ax": 91,
+          "ay": 258
+        },
+        {
+          "ax": 91,
+          "ay": 258
+        },
+        {
+          "ax": 91,
+          "ay": 258
+        },
+        {
+          "ax": 91,
+          "ay": 258
+        },
+        {
+          "ax": 91,
+          "ay": 258
+        }
+      ],
+      "ref": 226,
+      "sheet": "11.webp"
     }
   }
 }

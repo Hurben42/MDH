@@ -94,8 +94,28 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dc-name { font-family: var(--font-title); font-variant: small-caps; font-size: 18px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-card.cap .dc-name { color: var(--gold); }
 .dc-role { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #cbb994; }
-.dr-card.taken .dc-art img { filter: grayscale(.7) brightness(.6); }
-.dr-card.taken .dc-text { opacity: .65; }
+/* Une seule couleur pour les deux joueurs (ni bleu ni rouge), distincte de l'or du héros regardé. */
+.dr-cards { --taken: #7fae6a; }
+/* Héros déjà dans l'équipe : liseré et onglet verts (coche + rang du choix), portrait grisé. */
+.dr-card.taken {
+  border-color: color-mix(in srgb, var(--taken) 75%, #000);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--taken) 22%, #1b120c), #1b120c 70%);
+  box-shadow: inset 4px 0 0 var(--taken);
+}
+.dr-card.taken:hover { border-color: var(--taken); }
+.dr-card.taken .dc-art img { filter: grayscale(.85) brightness(.55); }
+.dr-card.taken .dc-name { color: #cdbd9c; padding-right: 48px; } /* place de l'onglet : un nom long s'arrête avant */
+/* Onglet dans l'angle haut droit : coche + rang du choix (« 1er », « 2e »), collé au cadre. Il épouse son arrondi
+   (8 px de rayon - 2 px de bordure) et s'arrondit largement vers l'intérieur de la carte. */
+.dc-check {
+  position: absolute; top: 0; right: 0; height: 24px; display: inline-flex; align-items: center; gap: 3px; padding: 0 9px 1px 8px;
+  border-radius: 0 6px 0 14px;
+  font-size: 13px; font-weight: 800; letter-spacing: .02em; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .55);
+  background: linear-gradient(200deg, color-mix(in srgb, var(--taken) 80%, #fff), var(--taken) 45%, color-mix(in srgb, var(--taken) 70%, #000));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), -1px 1px 3px rgba(0, 0, 0, .45);
+}
+.dc-check span sup, .dc-check > span { line-height: 1; }
+.dc-check svg { width: 13px; height: 13px; flex: none; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)); }
 .dc-mark {
   width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
   font-size: 13px; font-weight: 800; color: #1c2a12; background: #9fd36a; box-shadow: 0 0 0 2px #150d08;
@@ -161,16 +181,10 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
   background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--fc) 45%, #2b2f36), #101318 70%);
   box-shadow: 0 0 0 2px rgba(242, 196, 107, .35), 0 6px 18px rgba(0, 0, 0, .7), 0 0 40px color-mix(in srgb, var(--fc) 35%, transparent);
 }
-.dr-figure > img:not(.dr-socle), .dr-anim {
+.dr-figure > img:not(.dr-socle) {
   position: absolute; z-index: 1; left: 50%; bottom: var(--lift); height: var(--hh); width: auto; max-width: none; transform: translateX(-50%);
   filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .7)) drop-shadow(0 0 22px color-mix(in srgb, var(--fc) 40%, transparent));
 }
-/* Animation de sélection : la planche défile image par image (--ms chacune), une fois par prise. */
-.dr-anim {
-  background-repeat: no-repeat; background-size: calc(var(--n) * 100%) 100%;
-  animation: dr-anim calc(var(--n) * var(--ms, 170ms)) steps(var(--n), jump-none) 1;
-}
-@keyframes dr-anim { from { background-position: 0 0; } to { background-position: 100% 0; } }
 .dr-figure .dr-emoji { position: absolute; left: 50%; bottom: var(--lift); transform: translateX(-50%); font-size: 120px; }
 @keyframes dr-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 .dr-id { text-align: center; display: grid; justify-items: center; gap: 8px; }
@@ -235,7 +249,7 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
   .dr-scene { grid-template-columns: 1fr; }
   .dr-figure { height: 260px; }
 }
-@media (prefers-reduced-motion: reduce) { .dr-slot.empty.next, .dr-figure, .dr-anim, .dr-col, .dr-radar-shape { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dr-slot.empty.next, .dr-figure, .dr-col, .dr-radar-shape { animation: none; } }
 /* Le survol générique des boutons assombrit le fond : le bouton principal reste clair. */
 .btn.primary.dr-confirm:hover:not(:disabled) { background: linear-gradient(#fff6de, #e6cd98); border-color: var(--gold); }
 
@@ -328,6 +342,73 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
   box-shadow: 0 3px 8px rgba(0, 0, 0, .4);
 }
 
+/* --- Colonne gauche : nom, rôle, description et caractéristiques en un seul bloc -------------------------- */
+.dr-profile { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* Hauteur fixe (4 lignes, la plus longue description en prend 3) : la roue ne bouge pas d'un héros à l'autre. */
+.dr-col.left .dr-lore { height: calc(1.4em * 4); max-width: none; overflow: hidden; }
+.dr-col.left .dr-col-title { margin-top: 0; }
+.dr-col.left .dr-wheel { margin-bottom: 0; }
+.dr-col.left .dr-wheel.big-ring { margin: 8px auto 26px; }
+
 /* --- Arbre des talents : voir talents.css (composant TalentTree) ---------------------------------------- */
-.dr-col.right { overflow: hidden; }
-.dr-col.right .tt { flex: 1; min-height: 0; }
+.dr-col.right { overflow: hidden; justify-content: center; }
+.dr-tree { min-height: 0; display: flex; flex-direction: column; }
+.dr-col.right .tt { flex: none; min-height: 0; gap: 10px; }
+/* Le titre en cartouche, posé sur la bordure haute du cadre. */
+.dr-col.right .dr-col-title {
+  position: relative; z-index: 2; align-self: center; margin: 0 0 -13px; padding: 3px 16px;
+  border: 1px solid rgba(242, 196, 107, .75); border-radius: 4px;
+  background: linear-gradient(180deg, #2c2012, #140e08); box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
+}
+.dr-col.right .dr-col-title::before, .dr-col.right .dr-col-title::after { display: none; }
+/* Cadre classique, le même pour toutes les factions : double filet doré, fond sombre, équerres aux coins.
+   Plus compact qu'avant : les rangées se suivent au lieu de remplir toute la hauteur. */
+.dr-tree .tt-rows {
+  --pt: 26px; --pb: 12px;
+  flex: none; justify-content: flex-start; gap: 10px; padding: var(--pt) 12px var(--pb); border-radius: 6px;
+  border: 1px solid rgba(242, 196, 107, .6);
+  background: linear-gradient(180deg, rgba(30, 22, 13, .82), rgba(12, 9, 6, .88));
+  box-shadow: inset 0 0 0 3px rgba(12, 8, 4, .9), inset 0 0 0 4px rgba(242, 196, 107, .22), inset 0 0 40px rgba(0, 0, 0, .55), 0 8px 20px rgba(0, 0, 0, .45);
+}
+.dr-tree .tt-rows::before { top: calc(var(--pt) + 30px); bottom: calc(var(--pb) + 46px); }
+.dr-tree .tt-rows::after {
+  content: ''; position: absolute; inset: 6px; pointer-events: none; --g: rgba(242, 196, 107, .9);
+  background:
+    linear-gradient(var(--g), var(--g)) left top / 18px 2px, linear-gradient(var(--g), var(--g)) left top / 2px 18px,
+    linear-gradient(var(--g), var(--g)) right top / 18px 2px, linear-gradient(var(--g), var(--g)) right top / 2px 18px,
+    linear-gradient(var(--g), var(--g)) left bottom / 18px 2px, linear-gradient(var(--g), var(--g)) left bottom / 2px 18px,
+    linear-gradient(var(--g), var(--g)) right bottom / 18px 2px, linear-gradient(var(--g), var(--g)) right bottom / 2px 18px;
+  background-repeat: no-repeat;
+}
+.dr-tree .tt-row.passives { padding-bottom: 6px; }
+
+/* Icônes plus grosses à l'écran de sélection (la fiche du héros en partie garde la taille de talents.css).
+   La hauteur du cadre ne change pas : nœuds plus larges (noms sur moins de lignes) et espacements resserrés. */
+.dr-tree { --gem: 58px; }
+/* Les cadres ornés dépassent d'environ 12 px autour des losanges : de l'air entre les rangées et au bas du cadre. */
+.dr-tree .tt-rows { --pt: 30px; --pb: 30px; gap: 34px; }
+.dr-tree .tt-row.passives { padding-bottom: 14px; }
+.dr-tree .tt-rows::before { top: calc(var(--pt) + var(--gem) / 2 + 6px); bottom: calc(var(--pb) + var(--gem) / 2); }
+.dr-tree .tt-nodes { gap: 10px; }
+.dr-tree .tt-nodes::before { top: calc(var(--gem) / 2 + 6px); }
+.dr-tree .tt-node { width: 94px; gap: 6px; }
+.dr-tree .tt-gem { width: var(--gem); height: var(--gem); margin-top: 6px; border-radius: 10px; }
+.dr-tree .tt-gem .skill-icon { --size: 46px !important; }
+.dr-tree .tt-gem::after { inset: -21px; }
+.dr-tree .tt-node.passive .tt-gem::after { inset: -12px; }
+.dr-tree .tt.faction-frames .tt-node:not(.passive) .tt-gem::after { inset: -40px; }
+.dr-tree .tt-xp { top: 0; right: 4px; height: 22px; font-size: 12.5px; }
+.dr-tree .tt-lock { top: 42px; left: 12px; }
+/* Pas de nom sous les icônes : il s'affiche dans la fiche au survol (et reste lu par les lecteurs d'écran). */
+.dr-tree .tt-name { display: none; }
+.dr-tree .tt-rank b { font-size: 22px; }
+
+/* Écrans plus petits : l'arbre garde ses grosses icônes mais se resserre pour ne pas couper la fiche. */
+@media (max-width: 1300px) {
+  .dr-tree .tt-node { width: 76px; }
+  .dr-tree .tt-nodes { gap: 6px; min-width: 0; }
+}
+@media (max-height: 820px) {
+  .dr-tree .tt-rows { --pt: 24px; --pb: 22px; gap: 22px; }
+  .dr-tree .tt-row.passives { padding-bottom: 10px; }
+}

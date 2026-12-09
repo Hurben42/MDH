@@ -1611,13 +1611,58 @@ Noms pour le découpage : `piege-feu piege-traquenard`.
 
 ## 7. Animation signature (écran de sélection)
 
-Une courte animation propre à chaque héros, jouée à l'écran de sélection quand on l'affiche, puis de temps en temps.
-Version retenue : **une planche de six images** faite par le générateur d'images (net, au style exact du héros,
-détourage propre), plutôt qu'une vidéo (floue et mal détourée une fois réduite). Même règles que les poses (§ 6) :
-référence `-se` jointe, image 1 = la référence telle quelle, fond magenta, format 3:1, plus haute résolution.
-Fichier final : `src/assets/heroes/<faction>/anim/<nom>-selection-6-<ms>ms.webp` (planche horizontale, image 1 = repos).
+**Prompts de tous les héros : `docs/prompts-animations-selection.md`** (une planche de 5 poses par héros, même
+méthode que les poses de combat du § 6). La suite de cette section garde l'historique (Hönur).
+
+Une courte animation propre à chaque héros, jouée sur le plateau (à son activation, puis au hasard au repos).
+L'écran de sélection et la fiche du héros gardent l'illustration fixe `-se`.
+
+Version retenue : **une image par pose (6 poses)**, chacune générée à part avec la référence `-se` jointe, au moins
+aussi grande que la référence. Pas de vidéo ni d'images interpolées : elles sortent floues (fourrure lissée, arêtes
+fondues) et le héros perd la netteté de son illustration. Une planche de six images en une seule génération marche
+aussi, mais chaque pose y est plus petite, donc moins nette.
+
+Assemblage : le script détoure le fond magenta (trous fermés et liseré rose compris), cale chaque pose sur ses pieds,
+rogne au plus juste, répète une pose qu'on veut tenir plus longtemps, plafonne la hauteur à 1024 px et encode en
+WebP qualité 90 ; il range le résultat sous `src/assets/heroes/<faction>/anim/<nom>-selection-<N>-<ms>ms.webp` :
+
+```text
+node scripts/signature-sheet.mjs pose-1.png pose-2.png … pose-6.png <faction> <nom> --ms 140 --tenir 4:3
+```
+
+`--tenir 4:3` garde la pose 4 (le sommet du geste) trois fois plus longtemps ; `--echelle 3:0.95` corrige une pose
+dessinée un peu trop grande ou trop petite (le script prévient si une pose s'écarte nettement de la pose 1).
+Une planche déjà assemblée passe aussi : `node scripts/signature-sheet.mjs <planche> <faction> <nom> --images <N>`.
 
 ### Hönur : le cri de guerre
+
+Prompt d'une pose (à lancer 6 fois, `honur-se.png` jointe, en remplaçant la ligne « Pose ») :
+
+```text
+Single animation keyframe for a fantasy tactics video game. Use the attached image as the exact character
+reference: Hönur, a giant helmeted colossus in white wolf fur with an icy blue banner strapped on his back.
+Redraw this exact same character, same three-quarter front view, in the pose described below.
+
+Pose: [pose]
+
+The character must be identical to the reference: same face and helmet, same body proportions and size, same fur,
+straps, studded bracers, belt, blue cloth, banner and colors, nothing added, nothing removed. Same art style as the
+reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left. Crisp, sharp edges,
+no blur, no motion blur, no painterly softening.
+
+Framing: full body, feet on the same ground line as the reference, centered, the whole character visible with a
+margin on every side (raised fists and banner included). Plain solid magenta background (#FF00FF), no floor, no
+shadow, no other element. High resolution, at least 1024 px tall.
+```
+
+Poses : 1) `Exactly the pose of the reference image, unchanged.` · 2) `Anticipation: he crouches slightly, shoulders
+hunched, both fists lowered and drawn back at his sides.` · 3) `He straightens up, chest pushed out, both huge fists
+rising to shoulder height.` · 4) `Climax: both fists raised high above his helmet, arms wide in a V, chest out, head
+tilted back as if roaring, fur bristling, banner flapping.` · 5) `He brings one fist down and pounds it against his
+chest, the other fist still raised.` · 6) `Settling back: almost the reference pose again, fists lowering.`
+
+Ancienne version (une planche de six images en une génération) :
 
 ```text
 Animation keyframe sheet for a fantasy tactics video game. Use the attached image as the exact character reference:

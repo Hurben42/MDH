@@ -13,16 +13,19 @@
  */
 import { useState } from 'react';
 import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
-import { initialUnlocked, skillRank, RANK_LABEL } from '../engine/ranks';
+import { initialUnlocked, skillRank, RANK_LABEL, XP_TIERS } from '../engine/ranks';
 import { skillDef } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import { innateIconUrl, skillIconUrl, talentFrames } from './sprites';
 import SkillIcon from './SkillIcon';
 import GameIcon, { LockIcon } from './GameIcon';
 import { RichText } from './Hud';
+import StatIcon from './StatIcon';
 import './talents.css';
 
 const RANK_NAME = ['De base', 'Avancé', 'Ultime'];
+/** XP du héros qui donne le point d'éveil d'un rang : 3 XP pour le rang II, 6 XP pour le rang III (ranks.js). */
+const XP_FOR_RANK = { 2: XP_TIERS[0], 3: XP_TIERS[1] };
 
 export default function TalentTree({
   hero, isPassive = (c) => c.pe === 'Passif', isOpen = null,
@@ -74,7 +77,11 @@ export default function TalentTree({
                   style={{ '--tag': n.color }} aria-label={n.nom} aria-pressed={cur?.key === n.key}
                   onMouseEnter={() => setFocus(n.key)} onFocus={() => setFocus(n.key)} onClick={() => setFocus(n.key)}>
                   <span className="tt-gem"><SkillIcon url={n.url} category={n.category} glyph={n.glyph} size={34} title="" /></span>
-                  {n.cost != null && <em className="tt-cost">{n.cost}</em>}
+                  {!n.open && XP_FOR_RANK[n.rank] && (
+                    <em className="tt-xp" title={`S'éveille au palier de ${XP_FOR_RANK[n.rank]} XP du héros`}>
+                      <StatIcon stat="xp" size={14} />{XP_FOR_RANK[n.rank]}
+                    </em>
+                  )}
                   {!n.open && <span className="tt-lock"><LockIcon size={12} /></span>}
                   <span className="tt-name">{n.nom}</span>
                 </button>
@@ -90,7 +97,11 @@ export default function TalentTree({
             <div>
               <b>
                 {cur.nom}
-                {cur.cost != null && <em className="tt-price" title={`Coûte ${cur.cost} PE`}>{cur.cost}<GameIcon name="stats/pe" size={15} fallback="⚡" /></em>}
+                {cur.cost != null && (
+                  <em className="tt-pe" title={`Coûte ${cur.cost} point${cur.cost > 1 ? 's' : ''} d'énergie (PE) à chaque utilisation`}>
+                    <GameIcon name="stats/pe" size={16} fallback="⚡" /><span className="tt-pe-n">{cur.cost}</span> PE
+                  </em>
+                )}
                 {cur.costLabel && <em className="tt-price label">{cur.costLabel}</em>}
               </b>
               <span className="tt-tags">
@@ -99,6 +110,11 @@ export default function TalentTree({
                     {t.cls === 'lock' && <LockIcon size={11} />}{t.cls === 'lock' ? ` ${t.label}` : t.label}
                   </i>
                 ))}
+                {!cur.open && XP_FOR_RANK[cur.rank] && (
+                  <i className="xp" title="Palier d'XP du héros qui donne le point d'éveil">
+                    <StatIcon stat="xp" size={12} />{XP_FOR_RANK[cur.rank]} XP
+                  </i>
+                )}
               </span>
             </div>
           </div>

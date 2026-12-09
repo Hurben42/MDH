@@ -68,7 +68,6 @@
   display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7));
 }
-.counter { background: var(--wood-lo); box-shadow: inset 0 0 0 1px #5a4126; border-radius: 12px; }
 
 /* La rangée défile en largeur (overflow-x), ce qui rogne aussi le haut : on laisse de la marge aux anneaux et halos. */
 .ab-slots { padding: 9px 6px 2px; margin: -9px -6px 0; }
@@ -253,7 +252,6 @@
 .hero-card.active .hc-name { color: var(--gold); }
 .hc-bar { background: #120b07; box-shadow: inset 0 0 0 1px #5a4126; }
 .hc-bar i { background: linear-gradient(#7ad26a, #2f7d32); }
-.hc-bar.arm i { background: linear-gradient(#9cc6f0, #3567b0); }
 .hc-pe { color: var(--gold); }
 .st { background: var(--wood-lo); }
 
@@ -661,10 +659,10 @@ img.face-focus.face-focus {
 
 /* Barre d'actions groupée : actions de base, puis une rangée par rang de compétence, séparées par un filet. */
 .ab-slots { gap: 0; }
-.ab-group { display: flex; flex-direction: column; align-items: stretch; flex: none; padding: 0 8px; }
+.ab-group { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 9px; flex: none; padding: 0 8px; }
 .ab-group + .ab-group { border-left: 1px solid rgba(242, 196, 107, .22); box-shadow: inset 1px 0 0 rgba(0, 0, 0, .5); }
 .ab-group-title {
-  margin: 0 2px 1px; text-align: center; font-family: var(--font-title); font-variant: small-caps; font-size: 12px; line-height: 13px;
+  margin: 0 2px; text-align: center; font-family: var(--font-title); font-variant: small-caps; font-size: 12px; line-height: 13px;
   letter-spacing: .06em; color: #cdbb98; text-shadow: 0 1px 0 #000;
   background: linear-gradient(90deg, transparent, rgba(242, 196, 107, .14), transparent);
 }
@@ -762,31 +760,11 @@ img.face-focus.face-focus {
   color: color-mix(in srgb, var(--fc) 55%, #fff); background: rgba(0, 0, 0, .5);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fc) 50%, transparent);
 }
-.ab-counters { gap: 5px; }
-/* Un compteur : icône et valeur sur une ligne, légende dessous, jauge au pied quand la valeur a un maximum. */
-.ab-counters .counter {
-  --c: var(--gold);
-  position: relative; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center;
-  column-gap: 4px; min-width: 52px; padding: 4px 7px 6px; border-radius: 8px; overflow: hidden; color: var(--c);
-  background: linear-gradient(180deg, rgba(0, 0, 0, .38), rgba(0, 0, 0, .62));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 42%, transparent), inset 0 1px 0 rgba(255, 255, 255, .07);
-}
-.ab-counters .counter.pe { --c: #fde68a; }
-.ab-counters .counter.mv { --c: #86efac; }
-.ab-counters .counter.hp { --c: #fca5a5; }
-.ab-counters .counter.arm { --c: #a9cdf5; }
-.counter-val { display: inline-flex; align-items: baseline; font-family: var(--font-title); font-variant-numeric: tabular-nums; }
-.counter-val b { font-size: 18px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 1px 2px #000; }
-.counter-val i { margin-left: 1px; font-style: normal; font-size: 10px; opacity: .8; }
-.ab-counters .counter small {
-  grid-column: 1 / -1; margin-top: 3px; font-size: 8.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
-  text-align: center; opacity: .9;
-}
-.counter-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0, 0, 0, .6); }
-.counter-bar i { display: block; height: 100%; background: var(--c); transition: width .3s; }
+/* --- Vitalité du héros actif : le nom, puis les barres de vie et d'armure (VitalBars, dessin dans teams.css). --- */
+.ab-vitals { --vh: 19px; min-width: 190px; gap: 5px; }
+
 @media (max-width: 1000px) {
-  .ab-counters .counter { min-width: 0; }
-  .ab-counters .counter small, .ab-role { display: none; }
+  .ab-role { display: none; }
 }
 
 /* --- Posture à choisir en début d'activation (Tranchoir courroucé d'Aata) ---------- */

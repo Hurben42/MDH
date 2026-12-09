@@ -133,7 +133,7 @@ export function StatsTable({ game, summary: shown }) {
             <tr key={hero.id} className={hero.alive ? '' : 'ko'}>
               <th scope="row">
                 {heroImageUrl(hero) && <img className="rm-face" src={heroImageUrl(hero)} alt="" />}
-                {hero.isCaptain && <span className="rm-star"><GameIcon name="ui/capitaine" size={14} fallback="★" /></span>}{hero.nom}
+                {hero.nom}
                 {!hero.alive && <span className="rm-ko">K.O.</span>}
               </th>
               {COLUMNS.map(([k]) => (

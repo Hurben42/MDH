@@ -5,14 +5,14 @@
  * à droite, ses compétences. Un clic sur un portrait le montre, « Confirmer » le prend dans l'équipe.
  * Une faction de trois héros n'a rien à choisir : son équipe est complète d'office et son tour est sauté.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
 import { roleIcon } from '../ui/constants';
 import { makeHero } from '../engine/game';
 import { useHeroStage } from './heroStage';
-import { factionBgUrl, factionEmblemUrl, heroSelectionAnim, heroImageUrl, talentFrames } from './sprites';
+import { factionBgUrl, factionEmblemUrl, heroImageUrl, talentFrames } from './sprites';
 import SkillIcon from './SkillIcon';
 import GameIcon, { RoleIcon } from './GameIcon';
 import { HeroSheet } from './TeamPanel';
@@ -25,6 +25,9 @@ const TEAM_SIZE = 3;
 const TEAMS = ['A', 'B'];
 const PLAYER = { A: 'Joueur 1', B: 'Joueur 2' };
 const isCaptain = (h) => h.stats.PE === 5;
+/** « 1er choix », « 2e choix »… pour un héros déjà pris. */
+const rankShort = (n) => (n === 1 ? '1er' : `${n}e`);
+const rankLabel = (n) => `${rankShort(n)} choix`;
 /** Tous les héros de la faction, capitaine en premier. */
 const teamOf = (faction) => HEROES.filter((h) => h.faction === faction).sort((a, b) => isCaptain(b) - isCaptain(a));
 
@@ -103,36 +106,14 @@ function Portrait({ hero, size }) {
     : <span className="dr-emoji">{roleIcon(hero.role)}</span>;
 }
 
-/**
- * Le héros en grand sur sa scène. S'il a une animation de sélection, elle se joue à son arrivée puis de temps en
- * temps (toutes les 7 à 12 s) ; entre deux, il garde la première image, sa pose de repos.
- */
-function HeroFigure({ hero }) {
-  const anim = heroSelectionAnim(hero);
-  const [ratio, setRatio] = useState(null);
-  const [take, setTake] = useState(0);
-  useEffect(() => {
-    if (!anim) return undefined;
-    const t = setTimeout(() => setTake((n) => n + 1), 7000 + Math.random() * 5000);
-    return () => clearTimeout(t);
-  }, [anim, take]);
-  if (!anim) return <Portrait hero={hero} />;
-  return (
-    <>
-      {!ratio && <Portrait hero={hero} />}
-      <img src={anim.url} alt="" hidden onLoad={(e) => setRatio(e.currentTarget.naturalWidth / anim.frames / e.currentTarget.naturalHeight)} />
-      {ratio && <div key={take} className="dr-anim" style={{ aspectRatio: ratio, '--n': anim.frames, '--ms': `${anim.ms}ms`, backgroundImage: `url("${anim.url}")` }} />}
-    </>
-  );
-}
-
 /** Le héros sur le socle de sa faction, à sa taille (heroStage.js). */
 function HeroStage({ hero }) {
   const { socle, style } = useHeroStage(hero);
   return (
     <div className="dr-figure" style={style}>
       {socle ? <img className="dr-socle" src={socle.url} alt="" draggable={false} /> : <span className="dr-socle disc" />}
-      <HeroFigure hero={hero} />
+      {/* Image fixe : l'animation signature est réservée au plateau (plus fluide à petite taille). */}
+      <Portrait hero={hero} />
     </div>
   );
 }
@@ -168,11 +149,11 @@ function TeamsReady({ factions, teams, canUndo, onUndo, onBack, onStart }) {
               </div>
               <div className="drr-heroes">
                 {lineup(teams[team]).map((h) => (
-                  <button key={h.nom} type="button" className={`drr-hero ${isCaptain(h) ? 'cap' : ''}`}
+                  <button key={h.nom} type="button" className="drr-hero"
                     onClick={() => setSheet({ team, hero: h })} title={`Voir la fiche de ${h.nom}`}>
                     <span className="drr-art"><Portrait hero={h} /></span>
                     <span className="drr-name">
-                      {isCaptain(h) && <GameIcon name="ui/capitaine" size={16} fallback="★" />}{h.nom}
+                      {h.nom}
                     </span>
                     <span className="drr-role"><RoleIcon role={h.role} size={14} />{h.role}</span>
                   </button>
@@ -262,10 +243,9 @@ export default function HeroDraft({ factions, onBack, onStart }) {
                   const h = r[i];
                   const next = turn === team && i === r.length;
                   return h ? (
-                    <button key={i} type="button" className={`dr-slot filled ${isCaptain(h) ? 'cap' : ''}`} onClick={() => setLooked({ team, nom: h.nom })}
-                      disabled={!done && turn !== team} title={`${h.nom}${isCaptain(h) ? ' · Capitaine' : ''}`}>
+                    <button key={i} type="button" className="dr-slot filled" onClick={() => setLooked({ team, nom: h.nom })}
+                      disabled={!done && turn !== team} title={h.nom}>
                       <Portrait hero={h} />
-                      {isCaptain(h) && <span className="dr-crown"><GameIcon name="ui/capitaine" size={13} fallback="★" /></span>}
                       <small>{h.nom}</small>
                     </button>
                   ) : (
@@ -288,7 +268,7 @@ export default function HeroDraft({ factions, onBack, onStart }) {
               const taken = roster(viewTeam).includes(h);
               return (
                 <button key={h.nom} type="button" aria-pressed={h === shown}
-                  className={`dr-card ${h === shown ? 'on' : ''} ${taken ? 'taken' : ''} ${isCaptain(h) ? 'cap' : ''}`}
+                  className={`dr-card ${h === shown ? 'on' : ''} ${taken ? 'taken' : ''} `}
                   onClick={() => setLooked({ team: viewTeam, nom: h.nom })}
                   title={taken ? `${h.nom} : déjà dans l'équipe` : `Voir ${h.nom}`}>
                   <span className="dc-art"><Portrait hero={h} /></span>
@@ -296,7 +276,13 @@ export default function HeroDraft({ factions, onBack, onStart }) {
                     <span className="dc-name">{h.nom}</span>
                     <span className="dc-role"><RoleIcon role={h.role} size={16} />{h.role}</span>
                   </span>
-                  {taken && <span className="dc-mark">✓</span>}
+                  {/* Onglet dans l'angle du cadre : coche (dans l'équipe) et rang du choix. */}
+                  {taken && (
+                    <span className="dc-check" aria-label={`Dans l'équipe, ${rankLabel(roster(viewTeam).indexOf(h) + 1)}`}>
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                      <span aria-hidden="true">{rankShort(roster(viewTeam).indexOf(h) + 1)}</span>
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -310,13 +296,16 @@ export default function HeroDraft({ factions, onBack, onStart }) {
           return (
             <section className="dr-scene" aria-label={`${shown.nom}, ${shown.role}`}>
               <div className="dr-col left" key={`l-${shown.nom}`}>
-                <div className="dr-id">
-                  <h2>{shown.nom}</h2>
-                  <span className="dr-role"><RoleIcon role={shown.role} size={22} />{shown.role}</span>
-                  {HEROS_LORE[shown.nom] && <p className="dr-lore">{HEROS_LORE[shown.nom]}</p>}
+                {/* Un seul bloc : nom, rôle, description (hauteur fixe) puis, juste dessous, les caractéristiques. */}
+                <div className="dr-profile">
+                  <div className="dr-id">
+                    <h2>{shown.nom}</h2>
+                    <span className="dr-role"><RoleIcon role={shown.role} size={22} />{shown.role}</span>
+                    <p className="dr-lore">{HEROS_LORE[shown.nom] ?? ''}</p>
+                  </div>
+                  <h3 className="dr-col-title">Caractéristiques</h3>
+                  <StatWheel hero={shown} />
                 </div>
-                <h3 className="dr-col-title">Caractéristiques</h3>
-                <StatWheel hero={shown} />
               </div>
 
               <div className="dr-center">
@@ -343,8 +332,11 @@ export default function HeroDraft({ factions, onBack, onStart }) {
               </div>
 
               <div className="dr-col right" key={`r-${shown.nom}`}>
-                <h3 className="dr-col-title">Arbre des talents</h3>
-                <TalentTree hero={shown} key={shown.nom} />
+                {/* Le cadre (.dr-tree, draft.css) est le même pour toutes les factions ; le titre est posé sur sa bordure. */}
+                <div className="dr-tree">
+                  <h3 className="dr-col-title">Arbre des talents</h3>
+                  <TalentTree hero={shown} key={shown.nom} />
+                </div>
               </div>
             </section>
           );

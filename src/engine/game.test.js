@@ -144,10 +144,10 @@ test('engagé au corps à corps : ni tir ni attaque magique', () => {
   assert.ok(meleeTargets(s).some((e) => e.id === 'B:Brute'), 'le CàC reste possible');
 });
 
-test('portées : le CàC sans diagonale, le tir avec', () => {
+test('portées : le CàC et le tir comptent les diagonales', () => {
   let s = battle({ 'A:Tireur': [4, 8], 'B:Brute': [5, 9], 'B:Archer': [8, 4] });
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
-  assert.deepEqual(meleeTargets(s), [], 'la case en diagonale n\'est pas au contact');
+  assert.deepEqual(meleeTargets(s).map((t) => t.id), ['B:Brute'], 'la case en diagonale est au contact');
   // DIST 6 : l'Archer est à 8 cases sans diagonale, à 4 en diagonale.
   assert.deepEqual(rangedTargets(s).map((t) => t.id).sort(), ['B:Archer', 'B:Brute']);
 });
@@ -393,7 +393,7 @@ test('portées affichées : CàC sans ligne de vue, distance avec', async () => 
   assert.ok(!ranged.some((c) => c.x === 5 && c.y === 5), 'obstacle exclu');
   assert.equal(ranged.find((c) => c.x === 5 && c.y === 7).los, false, 'derrière l\'obstacle');
   assert.equal(ranged.find((c) => c.x === 5 && c.y === 4).los, true);
-  assert.equal(actionRangeCells(s, 'melee').length, 4);
+  assert.equal(actionRangeCells(s, 'melee').length, 8, 'allonge 1 : les 8 cases voisines, diagonales comprises');
 });
 
 test('statistiques par tour : dégâts, K.O., soins, PE, cumul de la partie', () => {

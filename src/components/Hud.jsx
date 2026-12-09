@@ -9,6 +9,8 @@ import StatIcon from './StatIcon';
 import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
+import { hpTier, hpVars } from '../ui/health';
+import VitalBars from './VitalBars';
 import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
@@ -67,11 +69,10 @@ export function Portrait({ hero, size = 44, onClick, title }) {
   const pct = Math.round((hero.pv / hero.stats.PV) * 100);
   return (
     <button type="button" className={`portrait team-${hero.team} ${hero.alive ? '' : 'dead'}`}
-      style={{ '--size': `${size}px`, '--pv': `${pct}%` }} onClick={onClick} title={title ?? hero.nom}>
+      style={{ '--size': `${size}px`, '--pv': `${pct}%`, '--pv-color': hpTier(hero.pv, hero.stats.PV).mid }} onClick={onClick} title={title ?? hero.nom}>
       {heroImageUrl(hero)
         ? <span className="portrait-face"><img {...faceFocus(hero)} src={heroImageUrl(hero)} alt="" draggable={false} /></span>
         : <span className="portrait-icon">{hero.alive ? roleIcon(hero.role) : <GameIcon name="ui/ko" size={size * 0.55} fallback="☠" />}</span>}
-      {hero.isCaptain && <span className="portrait-star"><GameIcon name="ui/capitaine" size={16} fallback="★" /></span>}
     </button>
   );
 }
@@ -175,7 +176,7 @@ export function AttackPreview({ preview, target }) {
 
 export function Bar({ value, max, kind, label }) {
   return (
-    <div className={`bar ${kind}`}>
+    <div className={`bar ${kind}`} style={kind === 'pv' ? hpVars(value, max) : undefined}>
       <div className="bar-fill" style={{ width: `${(value / max) * 100}%` }} />
       <span>{label} {value} / {max}</span>
     </div>
@@ -204,15 +205,6 @@ function groupSlots(actions) {
 const TIP_WIDTH = 340, TIP_MIN_WIDTH = 250, TIP_MARGIN = 14;
 
 /** Compteur du cartouche du héros actif : icône, valeur (sur son maximum, avec une jauge, s'il y en a un) et légende. */
-const Counter = ({ kind, stat, value, max, label, title }) => (
-  <span className={`counter ${kind}`} title={title}>
-    <StatIcon stat={stat} size={18} />
-    <span className="counter-val"><b>{value}</b>{max != null && <i>/{max}</i>}</span>
-    <small>{label}</small>
-    {max != null && <span className="counter-bar"><i style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%` }} /></span>}
-  </span>
-);
-
 /**
  * slots : [{ id, icon, name, cost, enabled, selected, desc, soon }]
  */
@@ -274,7 +266,6 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                 <span className="pl-art">
                   {art ? <img src={art} alt="" draggable={false} /> : <span className="pl-glyph">{roleIcon(h.role)}</span>}
                 </span>
-                {h.isCaptain && <span className="pl-crown" title="Capitaine"><GameIcon name="ui/capitaine" size={18} fallback="★" /></span>}
                 <span className="pl-info">
                   <b className="pl-name">{h.nom}{h.role && <small className="pl-role">{h.role}</small>}</b>
                   <span className="pl-stats">
@@ -306,7 +297,6 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
       </div>
     );
   }
-  const mouv = options.mouvLeft;
   // Les passifs se déclenchent seuls : ils quittent la rangée d'actions (et sa numérotation au clavier).
   const passives = slots.filter((s) => s.passive), actions = slots.filter((s) => !s.passive);
   // Épuisée (une compétence du même groupe a servi) : ne s'affiche que sur une compétence éveillée et pas déjà utilisée.
@@ -338,7 +328,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
       </button>
     );
   };
-  const frame = factionFrameUrl(hero), emblem = factionEmblemUrl(hero.faction);
+  const frame = factionFrameUrl(hero);
   const fr = framing(hero), plate = !!fr.layer;
   // États actifs du héros (bonus, malus, conditions), rappelés à côté des passifs : cercle vert (bonus) ou rouge (malus).
   const states = heroStatuses(hero);
@@ -358,17 +348,12 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         {/* Cartouche du héros actif : une plaque sur le fond de cadre de sa faction. */}
         <div className={`ab-res ${frame ? 'has-frame' : ''} ${plate ? 'plate' : ''}`}
           style={{ '--frame-bg': frame ? `url("${frame}")` : undefined, '--fc': FACTIONS_INFO[hero.faction]?.color }}>
+          {/* Le nom, puis la vie et l'armure (mêmes barres que les cartes d'équipe). Les PE de l'équipe sont dans sa jauge, en haut de l'écran ;
+              le mouvement restant se lit sur le plateau (cases atteignables). */}
           <div className="ab-name">
-            {emblem && <img className="ab-emblem" src={emblem} alt="" draggable={false} />}
             <span>{hero.nom}</span>
-            {hero.role && <small className="ab-role">{hero.role}</small>}
           </div>
-          <div className="ab-counters">
-            <Counter kind="pe" stat="pe" value={options.peLeft} label="PE" title="PE encore dépensables par ce héros" />
-            <Counter kind="mv" stat="mouv" value={mouv} label="Mouv." title="Cases de déplacement restantes" />
-            <Counter kind="hp" stat="pv" value={hero.pv} max={hero.stats.PV} label="PV" title="Points de vie" />
-            {hero.stats.ARM > 0 && <Counter kind="arm" stat="armure" value={hero.arm} max={hero.stats.ARM} label="Armure" title="Armure restante" />}
-          </div>
+          <VitalBars hero={hero} className="ab-vitals" />
         </div>
       </div>
       {escape ? (

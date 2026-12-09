@@ -628,3 +628,31 @@ Same materials, colors and ornaments on all three, so they read as one set. Ever
 the frames is pure flat magenta (#FF00FF). No icon, no character, no symbol inside the frames, no text, no watermark,
 no shadow on the background, nothing cut off.
 ```
+
+## Barres de vie et d'armure de la barre d'action
+
+La plaque du héros actif montre sa **vie** en barre de verre (liquide rouge qui baisse avec les PV, valeur au centre),
+son **armure** en fine barre acier dessous, et son **mouvement** en pastille à droite du nom. Le jeu les dessine déjà
+en CSS (tube sombre, liquide, reflet, filet doré) ; ces cadres peints remplacent le filet par un vrai sertissage. Le
+**centre doit rester vide** : le jeu y dessine le liquide et la valeur.
+
+Une planche, deux cadres l'un sous l'autre, bien espacés. Joindre `src/assets/ui/selection/cadre-rond.webp` comme
+référence de rendu. Découpe : `src/assets/ui/vitals/barre-pv.webp` et `barre-armure.webp` (fond transparent, étirables
+en largeur par leur milieu). Sans eux, le jeu garde le filet CSS.
+
+```text
+Game UI asset sheet for a fantasy tactics game: two separate horizontal bar frames, one above the other, widely
+spaced so that nothing touches, seen perfectly straight on (flat front view, no perspective, no tilt). Rendering: the
+same style, thickness and level of detail as the attached round golden frame: polished bevelled game UI ornaments,
+clean shapes, soft light from the upper left, crisp edges, no blur.
+1. Top, the larger: a life bar frame, a long thin capsule-shaped frame (about 9 times wider than tall) of dark bronze
+   and gold, with a small ornate cap at each end (a tiny blood-red ruby on the left cap, a small curled thorn on the
+   right cap) and a plain, thin, even middle section so that it can be stretched in width.
+2. Bottom, about 60 % of the height of the first one, same length: an armor bar frame of dark riveted steel with a thin
+   silver rim, a small shield emblem on the left cap and a small steel bolt on the right cap, plain even middle
+   section.
+The inside of both frames is completely empty and plain flat magenta like the background: no glass, no liquid, no
+gem inside, no text, no number.
+Plain flat solid magenta (#FF00FF) background, no shadow, no text, no labels, no watermark. Wide image (3:1), highest
+resolution available.
+```

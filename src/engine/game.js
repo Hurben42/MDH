@@ -363,7 +363,7 @@ function meleeBlow(s, h, t, stance, blind, rng) {
     log(s, `${stance.nom} : ${stance.label} pour ${t.nom}.`, 'skill', { heroId: h.id, targetId: t.id });
     applyEffects(s, h, t, stance.onHit, rng);
   }
-  if (h.alive && t.alive && distance(h, t) <= effStat(h, 'CAC')) {
+  if (h.alive && t.alive && diagDistance(h, t) <= effStat(h, 'CAC')) {
     if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
     if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
   }
@@ -380,7 +380,8 @@ export function meleeTargets(s) {
 
 /** Le corps (le héros, ou son double) d'où `h` atteint `e` au corps à corps, le héros d'abord ; null si aucun. */
 export function meleeOrigin(s, h, e) {
-  return bodiesOf(s, h).find((b) => distance(b, e) <= effStat(h, 'CAC')) ?? (inContact(h, e) ? h : null);
+  // L'allonge compte toutes les cases autour du héros, diagonales comprises (CàC 1 = les 8 cases voisines).
+  return bodiesOf(s, h).find((b) => diagDistance(b, e) <= effStat(h, 'CAC')) ?? (inContact(h, e) ? h : null);
 }
 
 export function rangedTargets(s) {
@@ -406,7 +407,7 @@ export function duneTargets(s) {
   const blockers = sightBlockers(s);
   // Une dune (Séí) ou un totem (Kaliana) ne s'attaque que par l'adversaire : son camp ne l'abat pas par mégarde.
   return s.map.obstacles.filter((o) => o.dune && o.team !== h.team).map((o) => {
-    if (distance(h, o) <= effStat(h, 'CAC') && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
+    if (diagDistance(h, o) <= effStat(h, 'CAC') && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
     if (shoots && diagDistance(h, o) <= dist && hasLineOfSight(h, o, blockers) && canSpend(s, h, rangedCost(h))) return { x: o.x, y: o.y, kind: 'ranged' };
     return null;
   }).filter(Boolean);
@@ -436,7 +437,7 @@ export function actionRangeCells(s, kind) {
   for (const b of kind === 'heal' ? [h] : bodiesOf(s, h)) {
     for (let x = Math.max(0, b.x - r); x <= Math.min(s.map.width - 1, b.x + r); x++) {
       for (let y = Math.max(0, b.y - r); y <= Math.min(s.map.height - 1, b.y + r); y++) {
-        const d = (kind === 'melee' ? distance : diagDistance)(b, { x, y });
+        const d = diagDistance(b, { x, y });
         if (d > r || (d === 0 && kind !== 'heal') || isObstacle(s.map, x, y)) continue;
         if (bodiesOf(s, h).some((o) => o.x === x && o.y === y) && kind !== 'heal') continue;
         const los = kind === 'melee' || d === 0 || hasLineOfSight(b, { x, y }, blockers);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE, POLARITY_COLOR } from '../ui/constants';
 import { modIconKey } from '../ui/heroUi';
+import { hpTier } from '../ui/health';
 import {
   heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
@@ -1891,21 +1892,6 @@ function drawHero(ctx, h, cx, cy, tw, {
     }
   }
 
-  const star = (x, y) => {
-    // Capitaine : couronne dessinée (planche « ui »), sinon une étoile.
-    const crown = icon('ui/capitaine');
-    if (crown) {
-      const s = r * 0.475; // couronne du capitaine (moitié de la taille d'origine)
-      ctx.drawImage(crown, x - s / 2, y - s / 2, s, (s * crown.naturalHeight) / crown.naturalWidth);
-      return;
-    }
-    ctx.font = `900 ${Math.round(r * 0.75)}px system-ui`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = '#000';
-    ctx.strokeText('★', x, y);
-    ctx.fillStyle = C.gold; ctx.fillText('★', x, y);
-  };
-
   let bodyTop;
   if (sprite) {
     // Corps : image du héros, pieds posés au centre de la case, hauteur visible normalisée.
@@ -1965,7 +1951,6 @@ function drawHero(ctx, h, cx, cy, tw, {
     ctx.font = `${Math.round(r * 1.05)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(roleIcon(h.role), cx, headY + r * 0.06);
-    if (h.isCaptain) star(cx + r * 0.85, headY - r * 0.8);
     bodyTop = headY - r;
   }
 
@@ -1974,11 +1959,10 @@ function drawHero(ctx, h, cx, cy, tw, {
 
   // Barres PV / armure.
   const bw = r * 2.3, bh = Math.max(4, r * 0.24), bx = cx - bw / 2, by = bodyTop - bh * 2.8;
-  if (sprite && h.isCaptain) star(bx - r * 0.45, by + bh / 2);
-  // Porteur de bannière : petit fanion à la couleur de la bannière prise, à côté de la couronne (ou à sa place).
-  if (h.banner) drawBannerMark(ctx, bx - r * (sprite && h.isCaptain ? 0.95 : 0.45), by + bh / 2, r * 0.5, h.banner, icon('ui/banniere'));
+  // Porteur de bannière : petit fanion à la couleur de la bannière prise, à gauche de la barre de vie.
+  if (h.banner) drawBannerMark(ctx, bx - r * 0.45, by + bh / 2, r * 0.5, h.banner, icon('ui/banniere'));
   // Double de Wyrn : marque verte sur le vrai, rouge sur le leurre, à gauche de la barre de vie.
-  if (twin) drawTwinMark(ctx, bx - r * (h.banner || (sprite && h.isCaptain) ? 0.95 : 0.45), by + bh / 2, Math.max(9, r * 0.36), twin === 'real');
+  if (twin) drawTwinMark(ctx, bx - r * (h.banner ? 0.95 : 0.45), by + bh / 2, Math.max(9, r * 0.36), twin === 'real');
   // Point d'éveil à dépenser : losange violet qui pulse au bout de la barre de vie.
   if (awakenOptions(h).length && !h.decoy) {
     const ax = bx + bw + r * 0.5, ay = by + bh / 2, beat = 0.5 + 0.5 * Math.sin(now / 240);
@@ -2000,7 +1984,7 @@ function drawHero(ctx, h, cx, cy, tw, {
   }
   ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
   const pct = h.pv / h.stats.PV;
-  ctx.fillStyle = pct > 0.5 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';
+  ctx.fillStyle = hpTier(h.pv, h.stats.PV).mid; // même code couleur que les barres de l'interface (ui/health.js)
   ctx.fillRect(bx, by, bw * pct, bh);
   if (h.stats.ARM > 0) {
     ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx - 1, by + bh + 1, bw + 2, bh * 0.6 + 2);

@@ -6,6 +6,8 @@ import TalentTree from './TalentTree';
 import { useHeroStage } from './heroStage';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import { heroStatuses, MOD_STAT, UNTIL_SHORT } from '../ui/heroUi';
+import { hpVars } from '../ui/health';
+import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
 import { TeamGauge } from './Hud';
@@ -69,7 +71,6 @@ const xpTitle = (h) => {
 };
 
 export function HeroCard({ hero, active, hovered, side, onOpen }) {
-  const pvPct = Math.max(0, (hero.pv / hero.stats.PV) * 100);
   // Éveil possible tout de suite, avec un point d'éveil du héros.
   const awakenXp = awakenOptions(hero).length > 0;
   const cls = [
@@ -83,17 +84,11 @@ export function HeroCard({ hero, active, hovered, side, onOpen }) {
       style={bgStyle(hero)}>
       <span className="hc-portrait">
         <HeroPortrait hero={hero} />
-        {hero.isCaptain && <span className="hc-star" title="Capitaine"><GameIcon name="ui/capitaine" size={18} fallback="★" /></span>}
         {!hero.alive && <span className="hc-ko">K.O.</span>}
       </span>
       <span className="hc-body">
         <span className="hc-name">{hero.nom}</span>
-        <span className="hc-bar pv" title={`Points de vie : ${hero.pv} / ${hero.stats.PV}`}><i style={{ width: `${pvPct}%` }} /><b>{hero.pv}/{hero.stats.PV} PV</b></span>
-        {hero.stats.ARM > 0 && (
-          <span className="hc-bar arm" title={`Armure : ${hero.arm} / ${hero.stats.ARM} (absorbe les dégâts avant les PV)`}>
-            <i style={{ width: `${(hero.arm / hero.stats.ARM) * 100}%` }} /><b>{hero.arm}/{hero.stats.ARM} Armure</b>
-          </span>
-        )}
+        <VitalBars hero={hero} />
         <span className="hc-res">
           {hero.stats.ARM > 0 && <span className="hc-arm" title="Armure"><StatIcon stat="armure" size={16} />{hero.arm}</span>}
           <span className="hc-xp" title={xpTitle(hero)}><StatIcon stat="xp" size={17} />{hero.xp}{nextXpTier(hero.xp) ? <small>/{nextXpTier(hero.xp)}</small> : null}</span>
@@ -203,7 +198,7 @@ const STATS = [
 function Gauge({ stat, kind, value, max, title }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 100;
   return (
-    <div className={`gauge ${kind}`} title={title}>
+    <div className={`gauge ${kind}`} title={title} style={kind === 'pv' ? hpVars(value, max) : undefined}>
       <StatIcon stat={stat} size={30} />
       <div className="gauge-track"><i style={{ width: `${pct}%` }} /><b>{value} / {max}</b></div>
     </div>
@@ -258,11 +253,9 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
             )}
             <div className="sheet-head-main">
               <div className="sheet-banner">
-                {hero.isCaptain && <span className="sheet-seal" title="Capitaine"><GameIcon name="ui/capitaine" size={22} fallback="★" /></span>}
                 <h2>{hero.nom}</h2>
               </div>
               <div className="sheet-sub">
-                {hero.isCaptain && <b className="sheet-captain">Capitaine · </b>}
                 {hero.role} · {hero.faction} · <span className="sheet-team">{TEAM_LABEL[hero.team]}</span>
               </div>
             </div>

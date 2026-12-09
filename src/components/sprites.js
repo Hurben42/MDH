@@ -711,19 +711,6 @@ export const factionSocle = (hero) => {
   return url && { url, feet: SOCLE_FEET[slug(hero.faction)] ?? 0.2 };
 };
 
-// Animation de sélection d'un héros (docs/prompts-personnages.md, « Animation signature ») : une planche horizontale
-// src/assets/heroes/<faction>/anim/<nom>-selection-<images>[-<ms>ms].webp (170 ms par image par défaut), la première
-// image étant la pose de repos.
-const SELECTION_ANIMS = Object.fromEntries(
-  Object.entries(import.meta.glob('../assets/heroes/*/anim/*-selection-*.webp', { eager: true, query: '?url', import: 'default' }))
-    .map(([path, url]) => {
-      const [, faction, nom, frames, ms] = path.match(/heroes\/([^/]+)\/anim\/(.+)-selection-(\d+)(?:-(\d+)ms)?\.webp$/);
-      return [`${faction}/${nom}`, { url, frames: Number(frames), ms: Number(ms ?? 170) }];
-    }),
-);
-/** Planche animée de sélection du héros ({ url, frames, ms }), ou undefined. */
-export const heroSelectionAnim = (hero) => SELECTION_ANIMS[`${slug(hero.faction)}/${slug(hero.nom)}`];
-
 // Cadres de l'arbre des talents et anneau des caractéristiques, propres à chaque faction (docs/prompts-cadres.md,
 // « Cadres de talents ») : src/assets/ui/talents/<faction>-losange.webp, -rond.webp, -roue.webp. Sans fichier, les
 // cadres dorés communs (src/assets/ui/selection) servent.

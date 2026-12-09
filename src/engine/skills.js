@@ -25,7 +25,8 @@ export function skillDef(h, index, variant) {
 }
 
 // Portée d'une compétence : diagonales comprises (comme le tir), sauf au CàC et pour les charges à portée de MOUV.
-const rangeDistance = (range) => (range === 'CAC' || range === 'MOUV' ? distance : diagDistance);
+// Le corps à corps (allonge) compte les diagonales, comme les portées ; seule une portée de MOUV suit la marche.
+const rangeDistance = (range) => (range === 'MOUV' ? distance : diagDistance);
 const resolveRange = (h, r) => (r === 'DIST' ? effStat(h, 'DIST') : r === 'CAC' ? effStat(h, 'CAC') : r === 'MOUV' ? effStat(h, 'MOUV') : r ?? 0);
 /**
  * Zone visée au sol (on vise des cases, pas un héros : Poussière dorée, pièges, souffles en ligne…) : la zone de portée
@@ -196,7 +197,9 @@ export function areaCells(s, h, area, c, { dunes = false } = {}) {
     const r = area.r === 'CAC' ? effStat(h, 'CAC') : area.r;
     const o = c ?? h;
     for (let x = o.x - r; x <= o.x + r; x++) {
-      for (let y = o.y - r; y <= o.y + r; y++) if (distance(o, { x, y }) <= r) add(x, y);
+      // Zone à l'allonge (« autour de vous au CàC ») : toutes les cases voisines, diagonales comprises.
+      const d = area.r === 'CAC' ? diagDistance : distance;
+      for (let y = o.y - r; y <= o.y + r; y++) if (d(o, { x, y }) <= r) add(x, y);
     }
   } else if (area.shape === 'square') {
     const lo = -Math.floor((area.size - 1) / 2);
