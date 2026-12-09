@@ -112,6 +112,8 @@ export function heroStatuses(h) {
     detail: [CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression'].filter(Boolean).join(' '),
   }));
   if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', ring: POLARITY_COLOR.bonus, color: '#e5e7eb', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
+  // Course : le héros a couru ce tour de jeu (h.ran, remis à zéro au suivant).
+  if (h.ran && h.alive) out.push({ key: 'ran', icon: '🏃', iconKey: 'actions/run', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Course', short: 'A couru', detail: 'A couru ce tour-ci : plus d\'attaque ni de tir, ni de compétence qui blesse, attaque ou met un état. Seules les compétences de soutien restent possibles.' });
   if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
   h.mods.forEach((m, i) => {
     const label = `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;

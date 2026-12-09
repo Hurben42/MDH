@@ -209,6 +209,25 @@ test('« sur un dé réussi » une fois, « sur chaque dé réussi » par dé', 
   assert.equal(getHero(s, 'B:E').pv, 13);
 });
 
+test('Brume (Baldur) : portée de la moitié de DIST, arrondie au-dessus', () => {
+  const baldur = byName('Baldur');
+  const at = (x) => battle([baldur, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Baldur': [2, 5], 'B:E': [x, 5] });
+  const brume = { type: 'USE_SKILL', index: skillIndex(baldur, 'Brume'), targetId: 'B:E' };
+  // DIST 6 : 3 cases au plus.
+  assert.throws(() => applyAction(act(at(6), 'A:Baldur'), brume));
+  const s = applyAction(act(at(5), 'A:Baldur'), brume);
+  assert.ok(getHero(s, 'B:E').conditions.some((c) => c.nom === 'Aveuglement'));
+});
+
+test('Aveuglé : les compétences à la portée (Pétarade) sont bloquées, avec la raison', () => {
+  const baldur = byName('Baldur');
+  let s = battle([baldur, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Baldur': [2, 5], 'B:E': [4, 5] });
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  s = act(s, 'A:Baldur');
+  getHero(s, 'A:Baldur').conditions.push({ nom: 'Aveuglement', turns: 1 });
+  assert.match(skillBlocker(s, getHero(s, 'A:Baldur'), skillIndex(baldur, 'Pétarade')), /^Aveuglé/);
+});
+
 test('invisible : impossible à cibler jusqu\'à sa prochaine activation', () => {
   const marama = byName('Marama');
   let s = battle([marama, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Marama': [5, 5], 'B:E': [8, 5] });
@@ -1511,20 +1530,22 @@ test('Brise-garde : le guerrier ignore 1 point d\'armure au corps à corps sur 4
   }
 });
 
-test('Tempête de sable (Séí) : ses dunes dans la zone explosent, -1 PV par dune aux ennemis voisins', () => {
+test('Tempête de sable (Séí) : carré de 5 × 5, -1 PV par dune du plateau à chaque ennemi dedans, toutes les dunes disparaissent', () => {
   const sei = byName('Séí');
-  let s = battle([sei, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Séí': [5, 5], 'B:E1': [6, 7], 'B:E2': [9, 9] });
+  // E1 dans un coin du carré (diagonale à 2 cases), E2 juste en dehors.
+  let s = battle([sei, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Séí': [5, 5], 'B:E1': [7, 7], 'B:E2': [8, 5] });
   s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
   s.map = { ...s.map, obstacles: [
     { x: 5, y: 7, low: true, kind: 'dune', dune: true, owner: 'A:Séí', team: 'A' },
-    { x: 6, y: 6, low: true, kind: 'dune', dune: true, owner: 'A:Séí', team: 'A' },
-    { x: 9, y: 8, low: true, kind: 'dune', dune: true, owner: 'A:Séí', team: 'A' },
+    { x: 1, y: 1, low: true, kind: 'dune', dune: true, owner: 'A:Séí', team: 'A' },
+    { x: 9, y: 9, low: true, kind: 'dune', dune: true, owner: 'A:Séí', team: 'A' },
   ] };
   const pv = (id) => getHero(s, id).pv;
   const [e1, e2] = [pv('B:E1'), pv('B:E2')];
   s = act(s, 'A:Séí');
   s = applyAction(s, { type: 'USE_SKILL', index: sei.competences.findIndex((c) => c.nom === 'Tempête de sable') }, dice(1));
-  assert.equal(e1 - pv('B:E1'), 2, 'deux dunes voisines : -2 PV');
-  assert.equal(pv('B:E2'), e2, 'la dune hors de la zone n\'explose pas');
-  assert.deepEqual(s.map.obstacles.map((o) => `${o.x},${o.y}`), ['9,8']);
+  assert.equal(e1 - pv('B:E1'), 3, 'trois dunes sur le plateau : -3 PV');
+  assert.ok(getHero(s, 'B:E1').conditions.some((c) => c.nom === 'Aveuglement'));
+  assert.equal(pv('B:E2'), e2, 'hors de la tempête : rien');
+  assert.deepEqual(s.map.obstacles.filter((o) => o.dune), [], 'toutes les dunes ont disparu');
 });

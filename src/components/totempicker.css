@@ -1,0 +1,55 @@
+/* Planté totémique (Kaliana) : fenêtre de choix du totem (TotemPicker.jsx). Quatre cartes aux couleurs de l'élément. */
+.tk-back { z-index: 70; background: rgba(5, 3, 2, .62); }
+.tk-box {
+  width: min(860px, calc(100vw - 32px)); padding: 20px 22px 18px; border-radius: 14px; text-align: center; color: #f3e6c8;
+  background: radial-gradient(90% 60% at 50% 0%, rgba(255, 196, 110, .12), transparent 70%), linear-gradient(180deg, #24180f, #120c07);
+  box-shadow: 0 0 0 1px rgba(214, 170, 82, .65), 0 0 0 5px #0d0805, 0 0 0 6px rgba(214, 170, 82, .3), 0 24px 60px rgba(0, 0, 0, .75);
+  animation: tk-in .25s cubic-bezier(.2, .9, .3, 1.15);
+}
+@keyframes tk-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+.tk-box h2 { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; color: var(--gold, #f2c46b); letter-spacing: .04em; }
+.tk-sub { margin: 4px 0 16px; font-size: 13px; color: #cdb995; }
+.tk-sub b { color: #fff; }
+.tk-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.tk-card {
+  --c: 255, 140, 40; --dark: #3a1608;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 8px 12px; overflow: hidden;
+  font: inherit; color: inherit; cursor: pointer; border-radius: 10px; border: 1px solid rgba(var(--c), .55);
+  background: radial-gradient(80% 55% at 50% 35%, rgba(var(--c), .32), transparent 70%), linear-gradient(180deg, var(--dark), #100a06 75%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 6px 14px rgba(0, 0, 0, .5);
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.tk-card.t-eau { --c: 80, 170, 255; --dark: #0b2238; }
+.tk-card.t-foudre { --c: 255, 222, 80; --dark: #2e2608; }
+.tk-card.t-terre { --c: 140, 200, 90; --dark: #16260c; }
+.tk-card:hover:not(:disabled), .tk-card:focus-visible {
+  transform: translateY(-4px); border-color: rgba(var(--c), 1); outline: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 22px rgba(var(--c), .45), 0 10px 22px rgba(0, 0, 0, .55);
+}
+.tk-card:disabled { cursor: not-allowed; filter: grayscale(.85) brightness(.6); }
+.tk-key {
+  position: absolute; top: 7px; left: 7px; z-index: 2; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%;
+  font-size: 11px; font-weight: 800; color: #1a1008; background: rgba(var(--c), .9);
+}
+.tk-art { display: flex; align-items: flex-end; justify-content: center; width: calc(100% + 16px); height: 170px; margin-bottom: 4px; }
+.tk-sprite { max-height: 150px; max-width: 80%; object-fit: contain; filter: drop-shadow(0 0 10px rgba(var(--c), .45)) drop-shadow(0 5px 6px rgba(0, 0, 0, .6)); }
+.tk-illu { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.tk-card.has-card .tk-art { height: 190px; margin-bottom: -8px; }
+.tk-name { font-family: var(--font-title); font-size: 16px; color: #fff3d6; letter-spacing: .02em; }
+.tk-bonus { display: inline-flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 800; color: rgb(var(--c)); text-shadow: 0 1px 2px #000; }
+.tk-text { font-size: 11.5px; color: #cdb995; line-height: 1.3; }
+.tk-why {
+  position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-8deg); padding: 3px 10px; border-radius: 4px;
+  font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: rgba(120, 20, 15, .9);
+}
+.tk-cancel {
+  margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 13px; color: #e8d9b8; background: rgba(0, 0, 0, .4); border: 1px solid rgba(205, 160, 90, .45);
+}
+.tk-cancel:hover { color: #fff; background: rgba(120, 30, 20, .55); border-color: rgba(214, 170, 82, .9); }
+.tk-cancel kbd {
+  font: 700 10px/1 ui-monospace, Menlo, monospace; padding: 2px 5px; border-radius: 3px; background: rgba(0, 0, 0, .45);
+  box-shadow: inset 0 0 0 1px rgba(205, 160, 90, .45);
+}
+@media (max-width: 700px) { .tk-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .tk-box { animation: none; } .tk-card { transition: none; } }

@@ -425,7 +425,9 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   emit(s, { type: 'cond', heroId: h.id, nom });
   if (def.instant) {
     // Épuisement : -1 PE immédiat sur la réserve de l'équipe.
-    s.pe[h.team] = Math.max(0, s.pe[h.team] - 1);
+    const lost = Math.min(1, s.pe[h.team]);
+    s.pe[h.team] -= lost;
+    if (lost) emit(s, { type: 'pe', heroId: h.id, amount: -lost });
     log(s, `${h.nom} subit Épuisement (-1 PE pour son équipe).`, 'condition');
     return;
   }

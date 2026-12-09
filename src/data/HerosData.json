@@ -491,7 +491,7 @@
         {
           "nom": "Brume",
           "pe": "1 PE",
-          "description": "Cible un ennemi à distance : condition **aveuglement**."
+          "description": "Cible un ennemi à **la moitié de votre portée** (arrondie au-dessus) : condition **aveuglement**."
         },
         {
           "nom": "Combustion",
@@ -652,7 +652,7 @@
         },
         {
           "nom": "Illumination",
-          "pe": "1 PE",
+          "pe": "2 PE",
           "description": "Cible à max 5 pouces : condition **aveuglement**."
         },
         {
@@ -803,12 +803,12 @@
         {
           "nom": "Dune",
           "pe": "1 PE",
-          "description": "Vous dressez une dune sur une case libre à **3 cases** au plus. La case devient **bloquante** mais ne coupe pas la vue. La dune a **1 PV** : une attaque qui la touche la détruit, sinon elle reste toute la partie. Une **Tempête de sable** la fait **exploser** : **-1 PV** aux ennemis des cases voisines."
+          "description": "Vous dressez une dune sur une case libre à **3 cases** au plus. La case devient **bloquante** mais ne coupe pas la vue. La dune a **1 PV** : une attaque qui la touche la détruit, sinon elle reste toute la partie. Une **Tempête de sable** la fait **exploser** : **-1 PV par dune** à chaque ennemi pris dans la tempête."
         },
         {
           "nom": "Tempête de sable",
           "pe": "3 PE",
-          "description": "Tempête à **2 cases** autour de vous : condition **aveuglement** à chaque ennemi. Vos **dunes** dans la zone **explosent** : **-1 PV par dune** à chaque ennemi d'une case voisine."
+          "description": "Tempête sur **2 cases pleines** autour de vous (carré de 5 × 5) : condition **aveuglement** à chaque ennemi pris dedans. Toutes vos **dunes** du plateau **explosent** et disparaissent : chaque ennemi de la tempête perd **1 PV par dune**, où qu'elle soit."
         },
         {
           "nom": "Ensevelissement",

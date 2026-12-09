@@ -771,8 +771,11 @@ function takePortal(s, h, body, portal, rng) {
   emit(s, { type: 'move', heroId: body.id, path: [from, exit], kind: 'teleport', portal: portal.id });
   log(s, `${h.nom} prend le portail et ressort en (${exit.x}, ${exit.y}).`, 'info', { heroId: h.id, action: 'move' });
   // Désorientation.
-  s.pe[h.team] = Math.max(0, s.pe[h.team] - 1);
+  const peLost = Math.min(1, s.pe[h.team]);
+  s.pe[h.team] -= peLost;
   emit(s, { type: 'text', heroId: body.id, text: 'Désorienté' });
+  if (peLost) emit(s, { type: 'pe', heroId: body.id, amount: -peLost });
+  emit(s, { type: 'text', heroId: body.id, text: '-1 DEF' });
   log(s, `${h.nom} est désorienté : -1 PE pour son équipe, -1 DEF, immobilisé et aveuglé jusqu'à la fin du prochain tour de jeu.`, 'condition');
   body.mods.push({ stat: 'DEF', v: -1, until: 'tdj+1', src: 'Désorientation' });
   addCondition(s, body, 'Immobilisation', 2, rng, { self: true });

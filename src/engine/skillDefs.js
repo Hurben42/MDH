@@ -6,7 +6,7 @@
  * Champs :
  *  target   'self' | 'enemy' | 'ally' (autre allié) | 'allyOrSelf' | 'other' (tout autre héros) | 'cell' | 'freeCell'
  *  oncePerTarget  une seule réussite par partie sur un même héros (Précision chirurgicale)
- *  range    nombre de cases, ou 'DIST' | 'CAC' | 'MOUV' (stat effective du lanceur)
+ *  range    nombre de cases, ou 'DIST' | 'DIST/2' (moitié arrondie au-dessus) | 'CAC' | 'MOUV' (stat effective du lanceur)
  *  los      ligne de vue requise (défaut : oui, sauf portée CàC et 'self')
  *  area     { shape: 'radius', r (nombre | 'CAC'), at: 'self' } — autour du lanceur
  *           { shape: 'square', size } — zone visée (jet de précision)
@@ -171,7 +171,7 @@ export const SKILL_DEFS = {
 
   'Baldur|Tir frénétique': { target: 'self', self: [M('DMG_ONCE', 1, 'ranged')] },
   'Baldur|Visée ajustée': { passive: 'viseeAjustee', note: 'Relance automatique d\'1 dé d\'ATT raté à distance.' },
-  'Baldur|Brume': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Aveuglement' }] },
+  'Baldur|Brume': { target: 'enemy', range: 'DIST/2', effects: [{ cond: 'Aveuglement' }] },
   'Baldur|Combustion': { target: 'self', self: [M('DMG_EACH', 1, 'ranged')] },
   'Baldur|Pétarade': {
     target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'all' },
@@ -246,7 +246,8 @@ export const SKILL_DEFS = {
   'Séí|Corps de sable': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
   'Séí|Dune': { target: 'freeCell', range: 3, los: false, dune: true, note: 'On ne peut ni la traverser à pied ni s\'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche.' },
   'Séí|Tempête de sable': {
-    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies', duneBurst: 1 }, effects: [{ cond: 'Aveuglement' }],
+    target: 'self', area: { shape: 'square', size: 5, at: 'self', affects: 'enemies', duneStorm: true }, effects: [{ cond: 'Aveuglement' }],
+    note: 'Carré de 5 × 5 centré sur Séí. Chaque ennemi dedans perd 1 PV par dune de Séí sur le plateau ; toutes ses dunes disparaissent.',
   },
   'Séí|Ensevelissement': { target: 'enemy', range: 'CAC', effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
 

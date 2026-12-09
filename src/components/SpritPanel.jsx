@@ -79,18 +79,15 @@ export default function SpritPanel({ name, cost, iconUrl, total, placed, kind, o
  * `extra` : touche de plus à rappeler (ex. « Entrée pour creuser »).
  */
 export function TargetPanel({ name, cost, iconUrl, glyph, text, extra = null, onCancel }) {
+  // Une pastille fine sur une ligne (icône, nom, coût, consigne, Annuler) : elle cache le moins possible du plateau.
   return (
-    <div className="sprit-panel target-panel" role="status" aria-label={`${name} : ciblage`}>
-      <header className="sp-head">
-        {iconUrl ? <img className="sp-icon" src={iconUrl} alt="" draggable={false} />
-          : glyph && <span className="sp-icon sp-glyph" aria-hidden="true">{glyph}</span>}
-        <div className="sp-title">
-          <b>{name}</b>
-          {cost && <span>{cost}</span>}
-        </div>
-        <button type="button" className="sp-cancel" onClick={onCancel} title="Annuler (Échap)">✕ <span>Annuler</span><kbd>Échap</kbd></button>
-      </header>
-      <p className="sp-step">{text}{extra && <> <kbd>{extra}</kbd></>}</p>
+    <div className="target-panel" role="status" aria-label={`${name} : ciblage`}>
+      {iconUrl ? <img className="tp-icon" src={iconUrl} alt="" draggable={false} />
+        : glyph && <span className="tp-icon tp-glyph" aria-hidden="true">{glyph}</span>}
+      <b className="tp-name">{name}</b>
+      {cost && <span className="tp-cost">{cost}</span>}
+      <span className="tp-step">{text}{extra && <> <kbd>{extra}</kbd></>}</span>
+      <button type="button" className="tp-cancel" onClick={onCancel} title="Annuler (Échap)" aria-label="Annuler (Échap)">✕<kbd>Échap</kbd></button>
     </div>
   );
 }

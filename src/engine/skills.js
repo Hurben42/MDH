@@ -8,6 +8,7 @@ import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
   triggerPassive, damage, healHero, addCondition, addMod, push, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
+  hasCondition,
 } from './core.js';
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
@@ -27,7 +28,7 @@ export function skillDef(h, index, variant) {
 // Portée d'une compétence : diagonales comprises (comme le tir), sauf au CàC et pour les charges à portée de MOUV.
 // Le corps à corps (allonge) compte les diagonales, comme les portées ; seule une portée de MOUV suit la marche.
 const rangeDistance = (range) => (range === 'MOUV' ? distance : diagDistance);
-const resolveRange = (h, r) => (r === 'DIST' ? effStat(h, 'DIST') : r === 'CAC' ? effStat(h, 'CAC') : r === 'MOUV' ? effStat(h, 'MOUV') : r ?? 0);
+const resolveRange = (h, r) => (r === 'DIST' ? effStat(h, 'DIST') : r === 'DIST/2' ? Math.ceil(effStat(h, 'DIST') / 2) : r === 'CAC' ? effStat(h, 'CAC') : r === 'MOUV' ? effStat(h, 'MOUV') : r ?? 0);
 /**
  * Zone visée au sol (on vise des cases, pas un héros : Poussière dorée, pièges, souffles en ligne…) : la zone de portée
  * est pleine. Toute case à portée se vise, sans ligne de vue, même celle du lanceur (sauf pour une ligne, qui part de
@@ -114,6 +115,10 @@ export function skillBlocker(s, h, index) {
   if (finalBlow != null && isAttackSkill(def)) return `${h.competences[finalBlow].nom} a été sa dernière attaque de l'activation.`;
   const spentBy = skillExhaustedBy(h, index);
   if (spentBy) return `Épuisé : ${spentBy} a déjà servi pendant cette activation.`;
+  // Aveuglé : portée 0, les compétences à la portée (DIST) ne se lancent plus (sinon seule sa propre case resterait visable).
+  if ((def.range === 'DIST' || def.range === 'DIST/2') && resolveRange(h, def.range) === 0) {
+    return hasCondition(h, 'Aveuglement') ? 'Aveuglé : portée 0, rien ne se vise à distance.' : 'Portée 0 : rien ne se vise à distance.';
+  }
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
   if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return def.maxPv ? `Aucun ennemi à ${def.maxPv} PV ou moins à portée.` : 'Aucune cible à portée.';
   return null;
@@ -285,7 +290,7 @@ export function applyEffects(s, h, t, effects, rng) {
       if (e.mod.stat === 'CRIT') emit(s, { type: 'text', heroId: t.id, text: `Critique sur ${critFace(t)}+` });
       else emit(s, { type: 'text', heroId: t.id, text: `${v > 0 ? '+' : ''}${v} ${e.mod.stat.replace('DMG_ONCE', 'DMG').replace('DMG_EACH', 'DMG/dé').replace('ATTACKER_ATT', 'ATT adverse')}` });
     }
-    if (e.pe) { s.pe[t.team] = Math.max(0, s.pe[t.team] + e.pe); emit(s, { type: 'text', heroId: t.id, text: `${e.pe} PE` }); log(s, `L'équipe de ${t.nom} perd ${-e.pe} PE.`, 'condition'); }
+    if (e.pe) { const before = s.pe[t.team]; s.pe[t.team] = Math.max(0, before + e.pe); if (s.pe[t.team] !== before) emit(s, { type: 'pe', heroId: t.id, amount: s.pe[t.team] - before }); log(s, `L'équipe de ${t.nom} perd ${-e.pe} PE.`, 'condition'); }
     if (e.cleanse) {
       const n = e.cleanse === 'all' ? t.conditions.length : e.cleanse;
       if (n > 0 && t.conditions.length) {
@@ -597,19 +602,21 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
     emit(s, { type: 'area', cells, heroId: h.id, name });
     const hit = heroesIn(s, h, cells, def.area.affects);
     if (!hit.length) log(s, 'La zone ne touche personne.');
-    if (def.area.duneBurst) burstDunes(s, h, areaCells(s, h, def.area, origin, { dunes: true }), def.area.duneBurst, rng);
     breakDunes(s, h, clipToRange(h, def, areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : at), { dunes: true })), def.area.affects, def.effects);
     const pvBefore = hit.reduce((n, t) => n + t.pv, 0);
     hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
+    if (def.area.duneStorm) duneStorm(s, h, hit, rng);
     // Porte étendard : le lanceur gagne un bonus de plus si au moins un allié est dans la zone.
     if (def.area.selfIfAllies && hit.some((t) => t.team === h.team && t.id !== h.id)) applyEffects(s, h, h, def.area.selfIfAllies, rng);
     // Tourbillon de colère : -1 PE à chaque équipe qui a un héros dans la zone.
     if (def.area.drainPe) {
+      const lost = {};
       for (const team of new Set(hit.map((t) => t.team))) {
-        s.pe[team] = Math.max(0, s.pe[team] - def.area.drainPe);
+        lost[team] = Math.min(def.area.drainPe, s.pe[team]);
+        s.pe[team] -= lost[team];
         log(s, `L'équipe ${team} perd ${def.area.drainPe} PE.`, 'condition');
       }
-      hit.forEach((t) => emit(s, { type: 'text', heroId: t.id, text: `-${def.area.drainPe} PE` }));
+      hit.forEach((t) => { if (lost[t.team]) emit(s, { type: 'pe', heroId: t.id, amount: -lost[t.team] }); });
     }
     // Donnant donnant : les alliés de la zone récupèrent ce que les ennemis viennent de perdre.
     if (def.area.healAllies) {
@@ -694,22 +701,17 @@ function castDouble(s, h, def, at, index, rng) {
 
 /** Les deux Sprits d'Alfred : le feu blesse les ennemis, l'air soigne les alliés (lanceur compris). */
 /**
- * Tempête de sable (Séí) : ses dunes prises dans la zone explosent. Chacune disparaît et inflige `dmg` PV à chaque
- * ennemi des cases voisines (diagonales comprises) ; un ennemi entre deux dunes prend les deux.
+ * Tempête de sable (Séí) : toutes ses dunes du plateau explosent et disparaissent ; chaque ennemi pris dans la tempête
+ * (`hit`) perd autant de PV qu'il y avait de dunes, où qu'elles soient.
  */
-function burstDunes(s, h, cells, dmg, rng) {
-  const set = new Set(cells.map((c) => key(c.x, c.y)));
-  const mine = s.map.obstacles.filter((o) => o.kind === 'dune' && (o.owner ?? h.id) === h.id && o.team === h.team && set.has(key(o.x, o.y)));
+function duneStorm(s, h, hit, rng) {
+  const mine = s.map.obstacles.filter((o) => o.kind === 'dune' && (o.owner ?? h.id) === h.id && o.team === h.team);
   if (!mine.length) return;
   s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !mine.includes(o)) };
   log(s, mine.length > 1 ? `${mine.length} dunes explosent !` : 'La dune explose !', 'skill', { heroId: h.id });
-  for (const d of mine) {
-    const around = [];
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (inBounds(s.map, d.x + dx, d.y + dy)) around.push({ x: d.x + dx, y: d.y + dy });
-    emit(s, { type: 'area', cells: around, heroId: h.id, name: 'Explosion de dune' });
-    const near = onField(s).filter((t) => t.team !== h.team && diagDistance(t, d) <= 1);
-    near.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, [{ dmg }], rng); });
-  }
+  for (const d of mine) emit(s, { type: 'area', cells: [{ x: d.x, y: d.y }], heroId: h.id, name: 'Explosion de dune' });
+  hit.filter((t) => t.alive && t.team !== h.team)
+    .forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, [{ dmg: mine.length }], rng); });
 }
 
 /**

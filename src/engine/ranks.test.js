@@ -35,7 +35,7 @@ test('rangs : passive et 1-2 PE = I, 3 PE = II, 4-5 PE = III', () => {
 });
 
 test('compétences de départ : rang I, complétées jusqu\'à deux par les moins chères', () => {
-  // Gramdah : 2, 4, 1, 3, 5 PE → Vent violent et Illumination.
+  // Gramdah : 2, 4, 2, 3, 5 PE → Vent violent et Illumination.
   assert.deepEqual(initialUnlocked(byName('Gramdah').competences), [idx('Gramdah', 'Vent violent'), idx('Gramdah', 'Illumination')].sort());
   // Une seule compétence de rang I : la moins chère des autres est offerte.
   assert.deepEqual(initialUnlocked([{ pe: 'Passif' }, { pe: '5 PE' }, { pe: '3 PE' }]), [0, 2]);

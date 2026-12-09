@@ -14,6 +14,8 @@ import { arenaTheme } from '../ui/arenaThemes';
 import { arenaById, pickArena } from '../engine/maps';
 import { awakenOptions, skillRank } from '../engine/ranks';
 import { HeroSheet, TeamPanel } from './TeamPanel';
+import ObstacleCard from './ObstacleCard';
+import TotemPicker from './TotemPicker';
 import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
@@ -35,6 +37,9 @@ import GameIcon from './GameIcon';
 import MusicControl from './MusicControl';
 import { playMusic } from '../ui/music';
 import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
+
+/** Malus annoncé sur la cible (« −1 ATT », « −2 MOUV »…) : en grand, orange vif. */
+const MALUS_COLOR = '#fb923c';
 
 const TURN_SECONDS = 60;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
@@ -173,9 +178,14 @@ function buildSlots(game, hero, options, mode, veiled = []) {
   return slots;
 }
 
+/** Passifs dont la zone se montre au survol : id de la case de la barre → rayon (diagonales comprises). */
+const PASSIVE_AURA = { 'innate-roleSoutien': 1 };
+
 /** Mode d'affichage correspondant à une action de la barre (pour l'aperçu au survol), ou null. */
 function modeFromSlot(slot) {
   if (['melee', 'ranged', 'heal'].includes(slot.id)) return { kind: slot.id };
+  // Passif à zone (Veille des soutiens : alliés adjacents, diagonales comprises) : la zone au sol et les alliés dedans.
+  if (PASSIVE_AURA[slot.id]) return { kind: 'aura', r: PASSIVE_AURA[slot.id] };
   if (slot.index !== undefined && !slot.passive && !slot.manual) {
     return { kind: 'skill', index: slot.index, variant: slot.def.variants ? 0 : undefined };
   }
@@ -311,6 +321,8 @@ function visualsFrom(next, t0) {
         if (at != null && COND_SFX[ev.nom]) sounds.push({ name: COND_SFX[ev.nom], at });
         break;
       }
+      // PE retirés à l'équipe du héros visé (Épuisement), annoncés sur lui comme les PV perdus.
+      case 'pe': float(ev.heroId, ev.amount < 0 ? `−${-ev.amount} PE` : `+${ev.amount} PE`, '#fbbf24', true); break;
       case 'crit': float(ev.heroId, 'Critique !', '#c4a1ff', true); break;
       case 'ko':
         float(ev.heroId, 'K.O.', '#ffffff', true);
@@ -320,7 +332,9 @@ function visualsFrom(next, t0) {
         if (impactAt > t0) holds.push({ heroId: ev.heroId, alive: true, until: impactAt + 140 });
         break;
       case 'text': {
-        const at = float(ev.heroId, ev.text, '#e5e7eb');
+        // Malus (« -1 ATT », « -2 MOUV »…) : annoncé en grand sur la cible, comme les PV perdus.
+        const malus = /^[-−]\d/.test(ev.text);
+        const at = malus ? float(ev.heroId, ev.text.replace('-', '−'), MALUS_COLOR, true) : float(ev.heroId, ev.text, '#e5e7eb');
         // Disparition (Tapi dans l'ombre) : son seul, sans celui des bonus qui l'accompagnent.
         if (at != null && TEXT_SFX[ev.text]) { sounds.push({ name: TEXT_SFX[ev.text], at }); buffSound = false; }
         break;
@@ -525,6 +539,8 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [placingId, setPlacingId] = useState(null);
   const [inspectId, setInspectId] = useState(null);
   const [sheetId, setSheetId] = useState(null);
+  // Fiche d'une dune ou d'un totem ({ x, y }), ouverte d'un clic sur sa case.
+  const [obstacleAt, setObstacleAt] = useState(null);
   // Aperçu d'un héros qu'on ne peut pas activer (déjà joué, ou du camp adverse) : sa barre d'action, grisée.
   const [peekId, setPeekId] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -688,6 +704,17 @@ export default function Arena({ teamA, teamB, onExit }) {
       };
     }
     const hoveredTarget = hovered && hovered.team !== active.team ? hovered : null;
+    if (mode?.kind === 'aura') {
+      const cells = [];
+      for (let dx = -mode.r; dx <= mode.r; dx++) {
+        for (let dy = -mode.r; dy <= mode.r; dy++) {
+          const x = active.x + dx, y = active.y + dy;
+          if ((dx || dy) && x >= 0 && y >= 0 && x < game.map.width && y < game.map.height && !isObstacle(game.map, x, y)) cells.push({ x, y, los: true });
+        }
+      }
+      const allies = game.heroes.filter((h) => h.alive && h.team === active.team && h.id !== active.id && cells.some((c) => sameCell(c, h)));
+      return { traps, tone: rgbOf(GROUND_COLOR.support), range: cells, heal: new Set(allies.map((h) => h.id)) };
+    }
     if (mode?.kind === 'heal') {
       return { traps, tone: rgbOf(GROUND_COLOR.support), range: actionRangeCells(game, 'heal'), heal: new Set(healTargets(game).map((h) => h.id)) };
     }
@@ -904,6 +931,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       return;
     }
     if (mode) { setMode(null); return; }
+    // Dune de Séí ou totem de Kaliana (hors de portée d'attaque) : sa fiche, avec ses PV.
+    if (game.map.obstacles.some((o) => o.dune && o.x === x && o.y === y)) { setObstacleAt({ x, y }); return; }
     if (active && highlights.move?.has(`${x},${y}`)) dispatch({ type: 'MOVE', x, y, path: movePath(game, x, y, trailCells) });
   };
 
@@ -1196,7 +1225,7 @@ export default function Arena({ teamA, teamB, onExit }) {
             ))}
           </div>
         )}
-        {variantPick !== null && active && (
+        {variantPick !== null && active && !skillDef(active, variantPick)?.totems && (
           <VariantPicker def={skillDef(active, variantPick)}
             disabled={(v) => (v.totem && totemStanding(game, active, v.totem) ? 'Déjà en jeu' : null)}
             onPick={(v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); }}
@@ -1221,6 +1250,17 @@ export default function Arena({ teamA, teamB, onExit }) {
           onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase)
             // Éveil confirmé dans l'arbre : la fiche se ferme et la fenêtre d'éveil prend le relais.
             ? (index) => { setSheetId(null); dispatch({ type: 'AWAKEN', heroId: sheetId, index }); } : null} />
+      )}
+      {(() => {
+        const o = obstacleAt && game.map.obstacles.find((d) => d.dune && d.x === obstacleAt.x && d.y === obstacleAt.y);
+        return o ? <ObstacleCard game={game} obstacle={o} onClose={() => setObstacleAt(null)} /> : null;
+      })()}
+      {/* Planté totémique : le choix du totem dans une fenêtre, qu'on ne quitte qu'en choisissant ou en annulant. */}
+      {variantPick !== null && active && skillDef(active, variantPick)?.totems && (
+        <TotemPicker def={skillDef(active, variantPick)}
+          disabled={(v) => (totemStanding(game, active, v.totem) ? 'Déjà en jeu' : null)}
+          onPick={(v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); }}
+          onCancel={() => setVariantPick(null)} />
       )}
       {orbShop && game.phase === 'BATTLE' && game.currentPlayer === orbShop && (
         <OrbShop game={game} team={orbShop} dispatch={dispatch} onClose={() => setOrbShop(null)} />
