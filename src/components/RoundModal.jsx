@@ -150,6 +150,50 @@ export function StatsTable({ game, summary: shown }) {
   );
 }
 
+/** Un champion par camp, tiré au sort une fois (héros vivant, pas un leurre). */
+function pickChampions(game) {
+  return Object.fromEntries(['A', 'B'].map((team) => {
+    const list = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy);
+    return [team, list[Math.floor(Math.random() * list.length)] ?? null];
+  }));
+}
+
+/** Un camp de l'ouverture : décor de la faction et champion en pied qui entre par son côté (aucun texte). */
+function EpicSide({ team, hero }) {
+  if (!hero) return <div className={`rm-epic-side team-${team}`} />;
+  const bg = factionBgUrl(hero);
+  const url = heroImageUrl(hero);
+  return (
+    <div className={`rm-epic-side team-${team}`} style={bg ? { '--faction-bg': `url("${bg}")` } : undefined}>
+      <div className="rm-epic-bg" />
+      {url && <img className="rm-epic-hero" src={url} alt="" draggable={false} />}
+    </div>
+  );
+}
+
+/** Ouverture du combat (tour de jeu 1) : les deux camps face à face, un champion de chaque côté. */
+function EpicOpening({ game, tdj, onClose }) {
+  const [champions] = useState(() => pickChampions(game));
+  return (
+    <div className="rm-back rm-epic-back" onClick={onClose}>
+      <div className="rm-epic" role="dialog" aria-modal="true" aria-labelledby="rm-title" onClick={(e) => e.stopPropagation()}>
+        <div className="rm-epic-flash" />
+        <EpicSide team="A" hero={champions.A} />
+        <EpicSide team="B" hero={champions.B} />
+        <div className="rm-epic-center">
+          <div className="rm-epic-rays" />
+          <span className="rm-epic-vs">VS</span>
+          <small className="rm-epic-kicker">Que le combat commence !</small>
+          <h2 id="rm-title" className="rm-epic-title">Tour de jeu {tdj}</h2>
+          <button type="button" className="btn primary rm-ok rm-epic-ok" onClick={onClose} autoFocus>Au combat !</button>
+        </div>
+        <button type="button" className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <div className="rm-progress" style={{ '--ms': `${AUTO_CLOSE_MS}ms` }}><i /></div>
+      </div>
+    </div>
+  );
+}
+
 export default function RoundModal({ game, tdj, onClose, onOpenHero }) {
   const [details, setDetails] = useState(false);
   const [scope, setScope] = useState('round'); // 'round' (tour précédent) | 'game' (toute la partie)
@@ -170,7 +214,8 @@ export default function RoundModal({ game, tdj, onClose, onOpenHero }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
-  const recap = prev ? roundSummary(game, prev) : null;
+  if (!prev) return <EpicOpening game={game} tdj={tdj} onClose={onClose} />;
+  const recap = roundSummary(game, prev);
   const shown = details ? roundSummary(game, scope === 'round' ? prev : null) : null;
   const factionOf = (team) => game.heroes.find((h) => h.team === team)?.faction;
   // Meilleur héros du tour : le plus de dégâts, puis de K.O., puis de soins.

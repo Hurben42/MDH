@@ -2002,16 +2002,24 @@ Plain flat solid bright magenta (#FF00FF) everywhere outside the island and the 
 No characters, no creatures, no text, no letters, no signature, no watermark, no frame.
 ```
 
-## Désert aride (Kawap) : plateau en croix, vasque centrale et plaine du fond
+## Désert aride (Kawap) : plateau à deux bras, vasque centrale et plaine du fond
 
-Plan dessiné dans l'éditeur (9 décembre, `KAWAP_PLAN` dans `src/engine/maps.js`) : le carré de 15 × 15 et, au milieu de
-chaque côté, un bras de 5 × 5, comme des rabats dépliés (croix de 25 × 25, 300 cases jouables). Au centre, un **trou de
-5 × 5** : on n'y va pas, mais on voit et on tire par-dessus. Le trou est peint sur le plateau, à plat : une vasque de
-grès gravée. Derrière le plateau, la plaine du fond (l'extension).
+Plan dessiné dans l'éditeur (9 décembre, `KAWAP_PLAN` dans `src/engine/maps.js`, grille de 25 × 25) : le carré de
+15 × 15 et deux bras de 5 × 5 sur deux côtés opposés (en haut à gauche et en bas à droite à l'écran), où les joueurs
+se déploient, bannière au bout (250 cases jouables). Au centre, un **trou de 5 × 5** : on n'y va pas, mais on voit et
+on tire par-dessus ; il est peint à plat, c'est une vasque de grès gravée. Derrière le plateau, la plaine du fond.
+
+**Les rochers ne sont pas peints sur le plateau.** Les deux rochers bloquants sont des images du jeu
+(`src/assets/tiles/kawap/rocher.png`, voir « Le rocher » plus bas), posées sur leurs cases comme les tipis et les
+totems : on peut les déplacer dans le plan sans repeindre le plateau. Sur la peinture, leurs cases restent du sable nu.
 
 Parti pris pour l'imagerie amérindienne : des motifs **génériques** (pétroglyphes de soleil, spirales, mains, bandes
 géométriques, peaux peintes, travois, tipis de toile), jamais un objet sacré précis (pas de coiffe à plumes, pas de
 masque, pas de mât totémique copié d'un peuple réel) : le désert reste un décor de fantasy des Kawaps.
+
+Historique : un premier plateau en croix (quatre bras) a été peint et installé le 9 décembre ; la carte a ensuite
+perdu les deux bras à orbe (trop grande) et ses rochers ont bougé. Ce plateau-là est à repeindre avec le gabarit
+ci-dessous.
 
 1. Le gabarit (déjà généré) :
 
@@ -2019,16 +2027,14 @@ masque, pas de mât totémique copié d'un peuple réel) : le désert reste un d
    node scripts/plateau-gabarit.mjs --extension kawap
    ```
 
-   → `docs/gabarits/plateau-kawap-extension.png`. Couleurs : damier = sable jouable, bleu = tipis, blanc = totems,
-   vert = rochers de grès, violet = squelettes de bison (2 × 2), rose = cactus, marron = crânes de bison,
-   orange = sable qui s'écoule (animé), **brun foncé = la vasque centrale** (5 × 5, non jouable), bleu ardoise = la
-   plaine du fond. Les deux angles du bas de la croix restent en magenta (découpés) ; les deux angles du haut
-   laissent voir la plaine du fond.
-2. Joindre le gabarit en premier et l'ancien plateau (`git show HEAD:src/assets/tiles/kawap/plateau.webp >
-   ancien-plateau-kawap.webp`) en second, comme référence de style.
-3. Installer en ×2 au plus (`plateau-sheet.py --extension`, puis WebP), puis me le renvoyer : je repère les
-   animations de sable sur la peinture et je passe rochers et bisons en « peints sur le plateau » (le jeu ne les
-   dessine plus par-dessus). Les tipis et les totems restent des images du jeu, posées sur leurs cases.
+   → `docs/gabarits/plateau-kawap-extension.png`. Couleurs : damier = sable jouable, **bleu = rochers (sable nu sur la
+   peinture)**, vert = cercles de pierres des tipis, blanc = socles des totems, rose = cactus, marron = crânes de
+   bison, orange = sable qui s'écoule (animé), brun foncé = la vasque centrale (5 × 5, non jouable), bleu ardoise = la
+   plaine du fond. Les deux côtés sans bras sont des bords droits.
+2. Joindre le gabarit en premier et le plateau actuel (`src/assets/tiles/kawap/plateau.webp`) en second, comme
+   référence de style.
+3. Me renvoyer l'image : je l'installe en ×2 au plus (redressée sur la grille si besoin, puis WebP) et je cale les
+   animations de sable sur la peinture. Les tipis, les totems et les rochers restent des images du jeu.
 
 ### Prompt
 
@@ -2036,27 +2042,29 @@ masque, pas de mât totémique copié d'un peuple réel) : le désert reste un d
 STRICT LAYOUT RULES (most important, check them before anything else):
 1. Do NOT move, enlarge, shrink or re-frame the board. The output must have exactly the same size as the template,
    and the outline of the board's flat top must land on exactly the same pixels as in the template.
-2. The board is a CROSS: a square with one square arm in the middle of each side. Keep that exact cross outline. The
-   four notches between the arms are NOT part of the board: there is no ground there.
+2. The board is a SQUARE with one square arm sticking out of the middle of two opposite sides: one arm towards the
+   upper left, one arm towards the lower right. The two other sides (upper right and lower left) are plain straight
+   edges with NO arm. Keep that exact outline: where the template shows no cells, there is no board.
 3. The checkered cells are the playable sand: flat, evenly lit, clearly walkable from edge to edge. Do NOT paint any
    grid lines (the game draws its own grid on top).
-4. The dark brown square in the center is a hole in the playing field (see THE BASIN below), not walkable ground.
-5. The slate-blue area marks where the background landscape goes; it stays BEHIND the board and never covers it.
-6. The colored cells keep their exact positions and count (see below).
+4. NO BOULDERS, NO ROCKS, NO STONE BLOCKS anywhere on the playable top. The game places its own boulders: the blue
+   cells must stay plain, empty sand.
+5. The dark brown square in the center is a hole in the playing field (see THE BASIN below), not walkable ground.
+6. The slate-blue area marks where the background landscape goes; it stays BEHIND the board and never covers it.
+7. The colored cells keep their exact positions and count (see below).
 
-Use the first attached image as an exact layout guide and the second attached image as the style reference.
+Use the first attached image as an exact layout guide and the second attached image as the style reference (same
+island, same palette, same basin, same background, but a different board outline and no boulders on the board).
 Repaint the template as a finished game board for a fantasy tactics game: a floating island of red-orange sandstone
 in a sunlit desert, same hand-painted style and warm palette as the second image, same isometric angle, same
 thickness edge, same rock mass below.
 
-The playable top: hard-packed ochre sand and sun-baked cracked clay, gentle wind ripples, scattered pebbles, a few
-flat dry grass tufts. No tiles, no flagstones, no grid. Calm and readable.
+The playable top: hard-packed ochre sand and sun-baked cracked clay, gentle wind ripples, scattered small pebbles
+(no bigger than a fist), a few flat dry grass tufts. No tiles, no flagstones, no grid. Calm and readable.
 Colored cells are instructions, not colors to keep:
-- blue cells: plain sand with a ring of small stones (a painted hide tent will be added on top by the game);
+- blue cells: plain empty sand, exactly like the checkered cells (the game adds a boulder there later);
+- green cells: plain sand with a flat ring of small stones (a painted hide tent will be added on top by the game);
 - white cells: plain sand with a small flat wooden base (a carved totem will be added on top by the game);
-- green cells: a rounded boulder of layered red sandstone, about knee to waist high, worn smooth by the wind;
-- violet cells (two 2 x 2 blocks, on the top arm and on the bottom arm): the bleached skeleton of a giant bison lying
-  on the sand, curved ribs, long spine, the horned skull at one end, low enough to see over;
 - pink cells: a small round cactus with a pink flower, ankle-high;
 - brown cells: a small bleached bison skull half buried in the sand;
 - orange cells: a patch of finer, paler sand slowly pouring into a small crack (the game animates it).
@@ -2068,22 +2076,21 @@ heart, a ring of small handprints and zigzag lines around it, the engravings fil
 pigment. Fine sand drifted into the corners. It stays FLAT and low, with nothing standing in it, so the game can see
 and shoot across it; it reads clearly as "not walkable" but never hides anything.
 
-THE BACKGROUND (slate-blue area, behind the two top edges of the board and in the two notches between the top arms):
-a vast Native-American-inspired desert plain seen in the distance, painted as one piece with the island and with the
-same quality: golden prairie grass and red earth stretching to the horizon, flat-topped red mesas and buttes, a few
-tall rock spires, the huge bleached skeleton of a bison in the foreground of the plain (ribs and horned skull), a
-small camp of three or four painted hide tents with thin smoke rising, a wooden travois leaning nearby, a dry
-riverbed, a few cacti and sagebrush, rock walls with faded red petroglyphs (spirals, suns, animals), a hawk circling
-in a warm sky streaked with long clouds. Its silhouette follows the slate-blue area. Everything of the background
-stands BEHIND the board: nothing covers, overlaps or casts a shadow on the board, and the board's top edges stay
-clearly visible as a clean border.
+THE BACKGROUND (slate-blue area, behind the top edges of the board): a vast Native-American-inspired desert plain seen
+in the distance, painted as one piece with the island and with the same quality: golden prairie grass and red earth
+stretching to the horizon, flat-topped red mesas and buttes, a few tall rock spires, a small camp of three or four
+painted hide tents with thin smoke rising, a wooden travois leaning nearby, a dry riverbed, a few cacti and
+sagebrush, a sandstone cliff with faded red petroglyphs (spirals, suns, handprints, bison), a hawk circling in a warm
+sky streaked with long clouds. Its silhouette follows the slate-blue area. Everything of the background stands BEHIND
+the board: nothing covers, overlaps or casts a shadow on the board, and the board's top edges stay clearly visible as
+a clean border.
 
-The board edge is a thick band of layered sandstone. Below it, the rock mass is a jagged inverted mountain of
-sandstone in bands of ochre, orange and cream, thin streams of sand pouring from cracks, dry roots dangling, a few
-small cacti clinging to the rock. The two bottom notches of the cross show the side walls of the arms, then magenta.
+The board edge is a thick band of layered sandstone that follows the outline exactly, including along the two
+straight sides. Below it, the rock mass is a jagged inverted mountain of sandstone in bands of ochre, orange and
+cream, thin streams of sand pouring from cracks, dry roots dangling, a few small cacti clinging to the rock.
 
-Count check before finishing (exactly as in the template, no more, no less): 2 tent rings, 4 totem bases,
-2 boulders, 2 bison skeletons on the board, 4 cacti, 2 small skulls, 4 pouring-sand patches, 1 engraved basin.
+Count check before finishing (exactly as in the template, no more, no less): 2 tent rings, 2 totem bases,
+0 boulders on the board, 4 cacti, 2 small skulls, 4 pouring-sand patches, 1 engraved basin.
 
 SHARPNESS: render at the highest resolution available, crisp and sharp everywhere, no blur, no haze, no depth of
 field on the board. Lighting: bright warm sunlight from the upper left, soft warm shadows.
@@ -2101,3 +2108,177 @@ board: make it a shallow, flat sunken slab of pale sandstone, barely below the s
 it a large petroglyph sun disc with rays, a spiral at its heart and a ring of small handprints, filled with faded red
 ochre and turquoise. Nothing stands in it: no fire, no pole, no statue, no water. It must not hide the cells around it.
 ```
+
+### Retouche : un rocher peint malgré tout
+
+```text
+Keep the whole image exactly as it is, same size and framing, and change ONLY this: remove every boulder, rock or
+stone block standing on the flat top of the board and paint plain cracked ochre sand in its place, matching the sand
+around it. Do not change anything else.
+```
+
+### Le rocher (image du jeu)
+
+Un seul rocher, posé par le jeu sur chaque case `R` du plan (thème : `img('rocher', 1, 1.5, 0.86)` dans
+`src/ui/arenaThemes.js`, une case de large, une case et demie de haut au plus). Tant que l'image manque, le jeu
+dessine un monticule de grès au trait. Joindre le plateau actuel comme référence de style, puis découper :
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/tiles/kawap rocher
+```
+
+```text
+A single isometric game asset for a fantasy tactics board game, in exactly the same hand-painted style, palette and
+light as the attached reference image (a floating desert island of red-orange sandstone): hand-painted stylized
+illustration with soft painterly brushwork, chunky readable shapes, gentle highlights, soft warm light from the upper
+left.
+
+The asset: one large boulder of layered red sandstone, worn smooth and rounded by the wind, in horizontal bands of
+ochre, orange and cream, with a few cracks, a small dry grass tuft and two or three pebbles at its foot. It stands on
+an area the size of one isometric floor tile (a diamond twice as wide as it is tall, seen from the same 3/4 view from
+above as the board) and is about one and a half tiles tall: clearly an obstacle you cannot walk through or see over.
+Its base is flat and sits on the ground; it is fully visible, centered, nothing cut off.
+
+Only the boulder: no floor tile under it, no ground plane around it, no cast shadow on the background. On a plain
+flat solid magenta (#FF00FF) background, no text, no labels, no numbers, no signature, no watermark, no frame.
+```
+
+### Deuxième essai (9 décembre) : un bras de trop
+
+Plateau réussi, sans rochers, et le bras bas-gauche a bien disparu ; mais le bras **haut-droit** est resté (avec une
+tache violette), et il y a quatre socles de totem au lieu de deux (les deux en trop ne gênent pas : simples planches).
+Renvoyer l'image avec :
+
+```text
+Keep the whole image exactly as it is — same size, same framing, same camera angle, same style, same background, same
+board — and change ONLY this: remove completely the square arm of the board that sticks out towards the upper right
+(the one with the purple patch on it). Where it was, the square central board simply ends with one long straight
+edge, running from the top corner of the board (just above the upper stone ring) down to the right corner of the
+board, exactly like the straight lower-left edge. Behind that new straight edge, paint the same desert ground with dry
+grass and small stones as elsewhere behind the board, and continue the background landscape there. No purple, no pink,
+no magenta may remain on the board. The upper-left arm, the lower-right arm, the central carved basin, the stone
+rings, the cacti, the skulls and the cliff with the petroglyphs stay exactly the same.
+```
+
+### Troisième essai (9 décembre) : installé
+
+Le bras haut-droit est retiré : plateau conforme à la carte (deux bras, aucun rocher peint). Installé comme le
+premier : 14 points du contour relevés à la main (12 sommets et le milieu des deux longs bords), redressement en
+plaque mince sur la grille, `plateau-sheet.py --coins=…`, puis WebP de 2200 px. Coulées de sable recalées dans
+`src/data/plateaux.json`.
+
+## Plateau peint : le sol seul, le jeu pose tout le reste (principe, appliqué d'abord au Désert aride)
+
+Décision du 9 décembre : le générateur d'images ne peint plus **que le sol** (sable, roche, fissures, la vasque
+centrale qui est un creux du sol) **et les effets de sol** (sable qui s'écoule, aux cases animées). Tout ce qui
+dépasse du sol — rochers, cactus, plantes, touffes d'herbe, crânes, cailloux, cercles de pierres, socles — est une
+image du jeu, posée case par case d'après le plan : c'est mieux placé, on peut le déplacer sans repeindre, et rien ne
+déborde sur une case voisine.
+
+1. Gabarit « sol seul » (aucune case de décor marquée : seulement le sable, la vasque, les coulées et le fond) :
+
+   ```bash
+   node scripts/plateau-gabarit.mjs --extension --sol kawap
+   ```
+
+   → `docs/gabarits/plateau-kawap-extension-sol.png`. Couleurs : damier = sable, orange = sable qui s'écoule (animé),
+   brun foncé = la vasque, bleu ardoise = la plaine du fond.
+2. Joindre le gabarit en premier et le plateau actuel (`src/assets/tiles/kawap/plateau.webp`) en second, comme
+   référence de style (même île, même vasque, même fond — mais le dessus vidé).
+3. Les objets viennent de la planche « Petits décors » ci-dessous, et le jeu les pose sur le plateau peint.
+
+### Prompt du plateau (sol seul)
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. Do NOT move, enlarge, shrink or re-frame the board. The output must have exactly the same size as the template,
+   and the outline of the board's flat top must land on exactly the same pixels as in the template.
+2. Keep the exact outline of the board: a square with one square arm sticking out towards the upper left and one
+   towards the lower right; the two other sides are plain straight edges. Where the template shows no cells, there is
+   no board.
+3. THE TOP OF THE BOARD IS BARE GROUND ONLY. Paint NOTHING that stands on it or sticks out of it: no rocks, no
+   boulders, no pebbles bigger than a fingernail, no cactus, no plant, no grass tuft, no bush, no flower, no skull, no
+   bone, no stone ring, no wooden plank, no base, no prop of any kind. The game places all of those itself.
+4. The checkered cells are walkable ground: flat, evenly lit, readable from edge to edge. Do NOT paint any grid lines.
+5. The dark brown square in the center is a hole in the playing field (THE BASIN below), not walkable ground.
+6. The slate-blue area marks where the background landscape goes; it stays BEHIND the board and never covers it.
+
+Use the first attached image as an exact layout guide and the second attached image as the style reference: same
+floating island of red-orange sandstone, same hand-painted style, warm palette, isometric angle, thickness edge, rock
+mass and background — but with the top of the board emptied of every object.
+
+THE GROUND (the whole playable top): hard-packed ochre sand and sun-baked cracked clay, flat and continuous. Variety
+comes only from the ground itself: soft wind ripples, a few darker and paler patches of sand, fine cracks in the dry
+clay, faint sand drifts against the basin's lip, a sprinkle of tiny grains. Everything stays flat on the ground, with
+no height and no shadow of its own. Calm, readable, evenly lit.
+
+GROUND EFFECTS (orange cells, exactly 4): on each, a patch of finer, paler sand slowly pouring into a small crack in
+the ground, flat on the ground (the game animates it). Nothing else is drawn on those cells.
+
+THE BASIN (dark brown square in the center, 5 x 5 cells): a shallow square basin cut into the sandstone, sunk a
+little below the sand, with a low worn stone lip and two or three steps on its edges. Its flat floor is one large
+slab of pale sandstone engraved with an ancient petroglyph: a big sun disc with radiating rays, a spiral at its
+heart, a ring of small handprints and zigzag lines, the engravings filled with faded red ochre and turquoise pigment.
+Nothing stands in it.
+
+THE BACKGROUND (slate-blue area, behind the top edges of the board): the same distant desert plain as in the second
+image — golden prairie grass, red mesas and buttes, rock spires, a small camp of painted hide tents with thin smoke,
+a travois, a dry riverbed, the sandstone cliff with faded red petroglyphs, a warm sky. Plants, cacti and tents are
+welcome THERE, in the background, never on the board. Nothing of the background covers or overlaps the board.
+
+The board edge is a thick band of layered sandstone that follows the outline exactly. Below it, the rock mass is a
+jagged inverted mountain of sandstone in bands of ochre, orange and cream, thin streams of sand pouring from cracks,
+dry roots dangling (small cacti clinging to the cliff BELOW the board edge are fine).
+
+Final check before finishing: the top of the board shows only ground, 4 pouring-sand patches and the engraved basin
+— zero objects.
+
+SHARPNESS: render at the highest resolution available, crisp and sharp everywhere, no blur, no haze, no depth of
+field on the board. Lighting: bright warm sunlight from the upper left, soft warm shadows.
+Keep the pure magenta (#FF00FF) background everywhere outside the island, its rock mass and the background landscape,
+flat and untouched. No characters, no creatures, no text, no letters, no frame, no watermark.
+```
+
+### Petits décors du Désert aride (images du jeu)
+
+Une planche de petits objets, posés par le jeu sur les cases du plan (`c` cactus, `k` crâne) et semés au hasard sur
+le sable (touffes d'herbe, cailloux). Joindre le plateau actuel comme référence de style, puis découper :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/kawap decor-cactus decor-squelette decor-herbe-1 decor-herbe-2 decor-cailloux
+```
+
+Le rocher (`rocher`), les tipis (`tipi`) et les totems (`totem`) ont déjà leur image.
+
+```text
+Isometric game asset sheet for a fantasy tactics board game, in exactly the same hand-painted style, palette and
+light as the attached reference image (a floating desert island of red-orange sandstone): hand-painted stylized
+illustration with soft painterly brushwork, chunky readable shapes, gentle highlights, soft warm light from the upper
+left; same 3/4 view from above as the board, consistent scale.
+Image format: landscape with a 3:2 aspect ratio. Five separate assets in one row, evenly spaced, with generous empty
+space between them, nothing overlapping, each fully visible and centered in its slot.
+
+Scale: one floor tile of the board is a diamond twice as wide as it is tall. Each asset stands on flat ground and fits
+inside half a tile, unless stated otherwise:
+1) a small round barrel cactus with a bright pink flower on top and a few spines, ankle-high, its base slightly
+   sunk in a little ring of sand;
+2) a bleached bison skull with curved horns, half buried in the sand, lying low on the ground;
+3) a tuft of dry yellow desert grass, thin pointed blades, ankle-high;
+4) a second, smaller and flatter tuft of dry grass with a few green blades;
+5) a small cluster of three or four pale pebbles and one flat reddish stone, lying flat on the ground.
+
+Only the objects: no floor tile under them, no ground plane around them, no cast shadow on the background. On a plain
+flat solid magenta (#FF00FF) background, no text, no labels, no numbers, no signature, no watermark, no frame.
+```
+
+À faire côté jeu quand les images seront là : sur un plateau peint, le jeu ne dessine aujourd'hui que les
+obstacles et les animations ; il faudra qu'il pose aussi les petits décors du plan (`c`, `k`) et sème les touffes
+d'herbe et les cailloux sur le sable, sans jamais en mettre sur une case d'obstacle, de départ ou d'orbe.
+
+### Sol seul : installé (9 décembre)
+
+Plateau « sol seul » installé (même redressement que les précédents), coulées de sable recalées. Planche des petits
+décors découpée (`decor-cactus`, `decor-squelette`, `decor-herbe-1`, `decor-herbe-2`, `decor-cailloux`). Le jeu pose
+maintenant les petits décors sur un plateau peint : ceux du plan (`c`, `k`) au milieu de leur case, taille réglée par
+`decor` dans le thème ; les touffes d'herbe et les cailloux semés au hasard (`scatter` dans le thème), seulement sur
+le sable libre.

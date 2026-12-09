@@ -144,18 +144,19 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
   assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'kawap', 'scribs', 'necro', 'hexapoda']);
 });
 
-test('désert aride : croix de 25 × 25 (carré de 15 et quatre bras de 5), trou de 5 × 5 au centre', () => {
+test('désert aride : carré de 15 et deux bras de 5 (25 × 25), trou de 5 × 5 au centre', () => {
   const a = arenaById('kawap');
   assert.deepEqual([a.width, a.height], [25, 25]);
   const voids = new Set(a.obstacles.filter((o) => o.void).map(key));
-  // 4 angles de 10 × 10 moins les bras (4 × 75) et le trou (25) : 300 cases jouables.
-  assert.equal(25 * 25 - voids.size, 300);
+  // Carré de 15 × 15 moins le trou (200) et deux bras de 5 × 5 : 250 cases jouables.
+  assert.equal(25 * 25 - voids.size, 250);
   for (let x = 10; x <= 14; x++) for (let y = 10; y <= 14; y++) assert.ok(voids.has(`${x},${y}`), 'trou');
-  assert.ok(!voids.has('12,0') && !voids.has('0,12') && voids.has('0,0') && voids.has('9,4'));
-  // Le trou ne coupe pas la vue ; le squelette de bison (2 × 2) non plus.
-  assert.ok(a.obstacles.filter((o) => o.void || o.kind === 'bison').every((o) => o.low));
-  assert.equal(a.props.filter((p) => p.kind === 'bison').length, 2);
-  assert.equal(a.startZones.A.length, 14);
+  assert.ok(voids.has('12,0') && voids.has('12,24') && !voids.has('0,12') && !voids.has('24,12') && voids.has('0,0'));
+  // Le trou ne coupe pas la vue.
+  assert.ok(a.obstacles.filter((o) => o.void).every((o) => o.low));
+  // Camps : 3 × 5 au bout de chaque bras, la bannière tout au bout.
+  assert.equal(a.startZones.A.length, 15);
+  assert.equal(a.startZones.B.length, 15);
 });
 
 test('ossuaire des âmes : 18 × 18, décors symétriques gauche-droite, camps en face', () => {

@@ -123,9 +123,28 @@ function buildTerrain(map, theme, plan = null) {
       const look = (theme.animated ?? []).find((a) => a.name === name) ?? { name, width: 0.6 };
       return list.map(([x, y]) => ({ x, y, anim: look, seed: hash(Math.round(x * 10), Math.round(y * 10), 13) }));
     });
+    // Petits décors : ceux du plan (`map.decor`, cactus, crânes…) au milieu de leur case, à l'allure du thème (`decor`) ;
+    // puis, semés au hasard (`scatter` : touffes d'herbe, cailloux), seulement sur le sable libre — ni obstacle, ni case
+    // de départ, d'orbe, de bannière ou de portail, ni animation.
+    const key = (c) => `${c.x},${c.y}`;
+    const planDecor = new Map((map.decor ?? []).map((d) => [key(d), d.tile]));
+    const looks = Object.fromEntries((theme.decor ?? []).map((d) => [d.tile, d]));
+    const busy = new Set([
+      ...map.obstacles, ...(map.orbCells ?? []), ...(map.bases ?? []), ...(map.portals ?? []),
+      ...Object.values(map.startZones ?? {}).flat(), ...spots.map((s) => ({ x: Math.round(s.x), y: Math.round(s.y) })),
+    ].map(key));
+    const scatter = (r) => {
+      let acc = 0;
+      for (const item of theme.scatter ?? []) { acc += item.chance; if (r < acc) return item; }
+      return null;
+    };
     const cells = [];
     for (let x = 0; x < map.width; x++) {
-      for (let y = 0; y < map.height; y++) cells.push({ x, y, alt: false, r: hash(x, y, 3), floor: null, decor: null, anim: null, seed: hash(x, y, 13) });
+      for (let y = 0; y < map.height; y++) {
+        const k = `${x},${y}`, tile = planDecor.get(k);
+        const decor = tile ? { width: 0.45, ...looks[tile], tile } : busy.has(k) ? null : scatter(hash(x, y, 5));
+        cells.push({ x, y, alt: false, r: tile ? 0.5 : hash(x, y, 3), floor: null, decor, anim: null, seed: hash(x, y, 13) });
+      }
     }
     return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots, obstacles: buildTerrain(map, theme).obstacles };
   }

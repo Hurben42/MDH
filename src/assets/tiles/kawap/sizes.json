@@ -1,11 +1,23 @@
 {
   "decor-cactus": {
-    "h": 184,
-    "sheet": "tiles.png"
+    "h": 159,
+    "sheet": "planche.png"
+  },
+  "decor-cailloux": {
+    "h": 80,
+    "sheet": "planche.png"
+  },
+  "decor-herbe-1": {
+    "h": 175,
+    "sheet": "planche.png"
+  },
+  "decor-herbe-2": {
+    "h": 100,
+    "sheet": "planche.png"
   },
   "decor-squelette": {
-    "h": 154,
-    "sheet": "tiles.png"
+    "h": 160,
+    "sheet": "planche.png"
   },
   "floor-1": {
     "h": 210,
@@ -18,6 +30,10 @@
   "floor-3": {
     "h": 212,
     "sheet": "tiles.png"
+  },
+  "rocher": {
+    "h": 635,
+    "sheet": "rocher.webp"
   },
   "tipi": {
     "h": 463,

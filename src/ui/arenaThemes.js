@@ -69,11 +69,17 @@ export const ARENA_THEMES = {
       tipi: { ...img('tipi', 1.3, 2, 1.12), ...tall(['#f0dcb4', '#c9a36c', '#a57f4c'], 3) },
       // Le totem est mesuré ailes comprises : sa largeur dépasse la case, son socle n'en occupe que les deux tiers.
       totem: { ...img('totem', 1.15, 2.2, 0.72), ...tall(['#c0462e', '#8a5a2b', '#6e4520'], 3.2) },
-      // Rocher de grès et squelette de bison (2 × 2, bas) : dessinés au trait en attendant le plateau peint en croix.
-      rocher: { ...img('rocher', 1, 1.5, 0.86), ...mound(['#d08a52', '#b0683a', '#8a4f2a'], 1.6) },
-      bison: { ...img('bison', 1, 1.2, 0.92), ...mound(['#f4ecdc', '#d9ccb0', '#b8a88a'], 0.6) },
+      // Rocher de grès : image du jeu (rocher.png, jamais peint sur le plateau, docs/prompts-arenes.md) ; monticule
+      // au trait tant qu'elle manque.
+      rocher: { ...img('rocher', 0.8, 1.2, 0.86), ...mound(['#d08a52', '#b0683a', '#8a4f2a'], 1.6) },
     },
-    decor: [{ tile: 'decor-squelette', chance: 0.04, width: 0.8 }, { tile: 'decor-cactus', chance: 0.06, width: 0.5 }],
+    decor: [{ tile: 'decor-squelette', chance: 0.04, width: 0.6 }, { tile: 'decor-cactus', chance: 0.06, width: 0.45 }],
+    // Plateau peint (sol seul) : touffes d'herbe sèche et cailloux semés sur le sable libre.
+    scatter: [
+      { tile: 'decor-herbe-1', chance: 0.05, width: 0.45 },
+      { tile: 'decor-herbe-2', chance: 0.06, width: 0.4 },
+      { tile: 'decor-cailloux', chance: 0.04, width: 0.34 },
+    ],
     animated: [{ name: 'anim-sable', on: 'alt', chance: 0.14, fallback: 'ripple', every: 7, width: 0.6, idle: false }],
     ambient: { move: 'drift', count: 34, colors: ['#f6dfae', '#e9c98c'], size: 1.4, speed: 1.6, shape: 'streak' },
     mist: { color: '226, 190, 130', every: 13, lasts: 5, radius: 2.4 },

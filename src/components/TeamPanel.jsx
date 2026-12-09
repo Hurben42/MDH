@@ -278,8 +278,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
           {fold('stats', 'Caractéristiques')}
           {shows('stats') && <section className="sheet-left">
             <div className="sheet-vitals">
-              <Gauge stat="pv" kind="pv" value={hero.pv} max={hero.stats.PV} title="Points de vie" />
-              {hero.stats.ARM > 0 && <Gauge stat="armure" kind="arm" value={hero.arm} max={hero.stats.ARM} title="Armure : absorbe les dégâts avant les PV" />}
+              <VitalBars hero={hero} className="sheet-vbars" />
             </div>
             <ul className="sheet-stats">
               {STATS.filter(([k]) => (k !== 'SORT' || hero.stats.SORT > 0) && (k !== 'TIR' || hero.stats.TIR > 0)).map(([k, label, hint, dice, color]) => {

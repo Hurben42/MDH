@@ -133,3 +133,95 @@
 .rm-awaken li img { height: 28px; width: 28px; object-fit: contain; object-position: top; }
 .rm-awaken li b { color: var(--team); }
 .rm-awaken li span { flex: 1; color: #cdbb98; }
+
+/* Ouverture du combat (tour de jeu 1) : les deux camps face à face, coupés en biais par un trait d'or ; un champion
+   de chaque côté entre par son bord et dépasse du cadre, sans aucun texte ; au centre, « VS » qui s'abat, rayons, « Tour de jeu 1 ». */
+.rm-epic-back { background: rgba(6, 4, 2, .72); backdrop-filter: blur(3px); }
+.rm-epic {
+  --seam-top: 58%; --seam-bot: 42%;
+  position: relative; width: min(980px, 96vw); height: min(430px, 72vh); margin-top: 40px; border-radius: 16px;
+  box-shadow: 0 0 0 2px #c9a24a, 0 0 0 4px #150d08, 0 0 40px rgba(242, 196, 107, .35), 0 30px 80px rgba(0, 0, 0, .8);
+  color: #efe4cf; animation: rm-epic-in .45s cubic-bezier(.2, 1.2, .3, 1);
+}
+@keyframes rm-epic-in { from { opacity: 0; transform: scale(.85); } }
+.rm-epic .team-A { --team: #3b82f6; --from: -120px; }
+.rm-epic .team-B { --team: #ef4444; --from: 120px; }
+.rm-epic-side { position: absolute; inset: 0; pointer-events: none; }
+.rm-epic-bg {
+  position: absolute; inset: 0; border-radius: 16px; overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(10, 6, 3, .1) 0%, rgba(10, 6, 3, .55) 75%, rgba(10, 6, 3, .9) 100%),
+    linear-gradient(var(--dir), color-mix(in srgb, var(--team) 45%, transparent) 0%, transparent 60%),
+    var(--faction-bg, linear-gradient(#3a2a1a, #1a120a)) center 40% / cover, #1a120a;
+  animation: rm-epic-side-in .5s .05s cubic-bezier(.2, .9, .3, 1) backwards;
+}
+.team-A .rm-epic-bg { --dir: 90deg; clip-path: polygon(0 0, var(--seam-top) 0, var(--seam-bot) 100%, 0 100%); }
+.team-B .rm-epic-bg { --dir: 270deg; clip-path: polygon(var(--seam-top) 0, 100% 0, 100% 100%, var(--seam-bot) 100%); }
+@keyframes rm-epic-side-in { from { opacity: 0; translate: var(--from) 0; } }
+/* Trait d'or le long de la coupe, qui s'allume. */
+.rm-epic::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  clip-path: polygon(calc(var(--seam-top) - .35%) 0, calc(var(--seam-top) + .35%) 0, calc(var(--seam-bot) + .35%) 100%, calc(var(--seam-bot) - .35%) 100%);
+  background: linear-gradient(180deg, #fff6d8, #f2c46b 40%, #a8782a);
+  filter: drop-shadow(0 0 8px #f2c46b); animation: rm-epic-seam .5s .35s ease-out backwards;
+}
+@keyframes rm-epic-seam { from { opacity: 0; clip-path: polygon(var(--seam-top) 0, var(--seam-top) 0, var(--seam-top) 0, var(--seam-top) 0); } }
+/* Champion : en pied, plus haut que le cadre, entre par son bord. Le joueur 1 est retourné pour faire face. */
+.rm-epic-hero {
+  position: absolute; bottom: 0; z-index: 3; height: 114%; max-width: 37%; object-fit: contain; object-position: bottom;
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 10px 18px rgba(0, 0, 0, .85)) drop-shadow(0 0 22px color-mix(in srgb, var(--team) 55%, transparent));
+  animation: rm-epic-hero-in .7s .25s cubic-bezier(.15, 1.1, .3, 1) backwards;
+}
+.team-A .rm-epic-hero { left: 1%; scale: -1 1; }
+.team-B .rm-epic-hero { right: 1%; }
+@keyframes rm-epic-hero-in { from { opacity: 0; translate: calc(var(--from) * 1.6) 0; } }
+/* Centre : rayons, VS qui s'abat, titre, bouton. */
+.rm-epic-center {
+  position: absolute; left: 50%; top: 50%; z-index: 5; translate: -50% -50%; width: 340px;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.rm-epic-center::before {
+  content: ''; position: absolute; inset: -40px -70px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(8, 5, 2, .78), rgba(8, 5, 2, .45) 60%, transparent);
+  animation: rm-epic-fade .5s .4s backwards;
+}
+.rm-epic-rays {
+  position: absolute; left: 50%; top: 58px; width: 420px; height: 420px; margin: -210px 0 0 -210px; z-index: -1; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 220, 140, .2) 0 6deg, transparent 6deg 18deg);
+  mask: radial-gradient(circle, #000 15%, transparent 65%);
+  animation: rm-epic-rays 24s linear infinite, rm-epic-fade .6s .4s backwards;
+}
+@keyframes rm-epic-rays { to { rotate: 1turn; } }
+@keyframes rm-epic-fade { from { opacity: 0; } }
+.rm-epic-vs {
+  font-family: var(--font-title); font-size: 112px; font-weight: 900; line-height: .9; letter-spacing: -.02em;
+  background: linear-gradient(180deg, #fff8dc 0%, #f6d98a 35%, #c9a24a 65%, #7a5418 100%); -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-stroke: 2px #2a1708;
+  filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 24px rgba(242, 196, 107, .6));
+  animation: rm-epic-slam .55s .45s cubic-bezier(.3, 1.6, .5, 1) backwards;
+}
+@keyframes rm-epic-slam { from { opacity: 0; transform: scale(3.2) rotate(-8deg); } 60% { opacity: 1; } }
+.rm-epic-kicker {
+  margin-top: 6px; padding: 2px 14px; border-radius: 12px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  color: #2a1a0a; background: linear-gradient(#f6d98a, #c9a24a); box-shadow: 0 2px 6px rgba(0, 0, 0, .7);
+  animation: rm-epic-fade .4s .8s backwards;
+}
+.rm-epic-title {
+  margin: 6px 0 12px; font-family: var(--font-title); font-variant: small-caps; font-size: 40px; font-weight: 700; white-space: nowrap;
+  color: var(--gold); text-shadow: 0 3px 0 #000, 0 0 14px #000, 0 0 26px rgba(242, 196, 107, .45);
+  animation: rm-epic-fade .4s .9s backwards;
+}
+.rm-epic-ok { min-width: 170px; font-size: 16px; animation: rm-epic-fade .4s 1.05s backwards; }
+/* Éclair au moment où le VS tombe. */
+.rm-epic-flash {
+  position: absolute; inset: 0; z-index: 6; border-radius: 16px; pointer-events: none; background: #fff6d8; opacity: 0;
+  animation: rm-epic-flash .5s .72s ease-out;
+}
+@keyframes rm-epic-flash { from { opacity: .55; } to { opacity: 0; } }
+.rm-epic > .sheet-close { z-index: 7; }
+.rm-epic > .rm-progress { z-index: 7; border-radius: 0 0 16px 16px; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .rm-epic, .rm-epic *, .rm-epic::before { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  .rm-epic .rm-progress i { animation-duration: var(--ms) !important; }
+  .rm-epic-rays { animation: none !important; }
+}

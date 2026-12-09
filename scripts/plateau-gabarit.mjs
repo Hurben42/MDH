@@ -2,7 +2,7 @@
 /**
  * Gabarit d'un plateau peint (docs/prompts-arenes.md, « Plateau peint d'un seul tenant »).
  *
- *     node scripts/plateau-gabarit.mjs [--180] [--sans-socle] <arène>
+ *     node scripts/plateau-gabarit.mjs [--180] [--sans-socle] [--extension] [--sol] <arène>
  *     ex. node scripts/plateau-gabarit.mjs drakko
  *
  * --180 : gabarit de la VUE OPPOSÉE (plateau vu depuis le coin d'en face) : les cases marquées sont tournées d'un
@@ -46,6 +46,9 @@ const NO_BASE = process.argv.includes('--sans-socle');
 // d'un seul tenant avec le plateau (sanctuaire, ruines…), sans quadrillage et non jouable. Découper avec
 // plateau-sheet.py --extension. Écrit plateau-<arène>-extension.png.
 const EXT = process.argv.includes('--extension');
+// --sol : sol seul. Aucune case de décor marquée (obstacles, petits décors) : la peinture ne montre que le sol, ses
+// effets (animations, trou) et le fond ; le jeu pose lui-même tous les objets. Écrit plateau-<arène>[-extension]-sol.png.
+const SOL = process.argv.includes('--sol');
 // Arène à trous (cases `void` de la carte : les nuages de l'aire des augures) : le dessus du plateau suit les cases
 // jouables, les trous sont laissés en magenta, comme le fond. Les ponts (`bridges`) sont en cyan, sans roche dessous ;
 // chaque piton (groupe de cases reliées, hors ponts) a son propre éperon de roche.
@@ -94,7 +97,7 @@ const BRIDGES = new Set((map.bridges ?? []).map((c) => `${c.x},${c.y}`));
 const BRIDGE_COLOR = [0, 200, 220];
 if (BRIDGES.size) legend.push('cyan = ponts de planches');
 for (const o of map.obstacles) {
-  if (o.void) continue;
+  if (o.void || SOL) continue;
   if (!kindColor.has(o.kind)) {
     const [nom, c] = KIND_PALETTE[kindColor.size % KIND_PALETTE.length];
     kindColor.set(o.kind, c);
@@ -104,12 +107,12 @@ for (const o of map.obstacles) {
 const special = new Map();
 // Vue opposée : chaque case du jeu est dessinée à la place de la case symétrique par rapport au centre.
 const at = (x, y) => (turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
-for (const o of map.obstacles) if (!o.void) special.set(at(o.x, o.y), kindColor.get(o.kind));
+for (const o of SOL ? [] : map.obstacles) if (!o.void) special.set(at(o.x, o.y), kindColor.get(o.kind));
 for (const k of BRIDGES) { const [x, y] = k.split(',').map(Number); special.set(at(x, y), BRIDGE_COLOR); }
 // Petits décors du plan (glaçons, tas de neige…) : rose, puis marron, une couleur par tuile.
 const DECOR_PALETTE = [['rose', [255, 150, 200]], ['marron', [140, 90, 40]]];
 const decorColor = new Map();
-for (const d of map.decor ?? []) {
+for (const d of SOL ? [] : map.decor ?? []) {
   if (!decorColor.has(d.tile)) {
     const [nom, c] = DECOR_PALETTE[decorColor.size % DECOR_PALETTE.length];
     decorColor.set(d.tile, c);
@@ -263,7 +266,7 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}${EXT ? '-extension' : ''}.png`);
+const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}${EXT ? '-extension' : ''}${SOL ? '-sol' : ''}.png`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, png(SIZE, SIZE, px));
 if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);

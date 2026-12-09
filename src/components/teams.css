@@ -95,11 +95,34 @@
 }
 .vbar b small { font-size: .8em; font-weight: 700; opacity: .85; }
 .vbar b em { margin-left: 3px; font-style: normal; font-size: .72em; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
-/* Sans armure : la ligne reste, en rainure gravée vide (même silhouette pour tous les héros). */
-.vbar.none { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .04) 0 4px, transparent 4px 8px), #0c0907; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .9), 0 0 0 1px rgba(214, 170, 82, .2); }
-.vbar.none::after { display: none; }
-.vbar.none b em { margin: 0; color: #8a7a62; opacity: 1; text-shadow: 0 1px 0 #000; }
 @media (prefers-reduced-motion: reduce) { .vbar i { transition: none; } }
+
+/* Cadres peints (src/assets/ui/barres) : or et rubis pour la vie, acier et bouclier pour l'armure. Posés par-dessus la
+   barre en border-image : les embouts gardent leur forme, les rails s'étirent ; l'ouverture du cadre (mesurée sur
+   l'image, en pixels source) tombe pile sur la barre. --s : échelle du cadre (hauteur de la barre / hauteur de
+   l'ouverture). Les embouts débordent à gauche et à droite : la barre se décale d'autant (marges), si bien que les
+   deux cadres ont le même bord extérieur, comme sur la planche. */
+.vbars { gap: calc(var(--vh) * .78); padding: calc(var(--vh) * .3) 0 calc(var(--vh) * .22); }
+.vbar.pv, .vbar.arm { overflow: visible; }
+.vbar.pv { --s: calc(var(--vh) / 62); margin: 0 calc(var(--s) * 67) 0 calc(var(--s) * 74); }
+.vbar.arm { --s: calc(var(--vh) / 37 * .8); margin: 0 calc(var(--s) * 56 - var(--vh) * .1) 0 calc(var(--s) * 83 - var(--vh) * .1); }
+.vbar.pv::before, .vbar.arm::before {
+  content: ''; position: absolute; z-index: 1; pointer-events: none; border-style: solid;
+}
+.vbar.pv::before {
+  inset: calc(var(--s) * -19) calc(var(--s) * -67) calc(var(--s) * -16) calc(var(--s) * -74);
+  border-width: calc(var(--s) * 19) calc(var(--s) * 98) calc(var(--s) * 16) calc(var(--s) * 105);
+  border-image: url('../assets/ui/barres/vie.webp') 19 98 16 105;
+}
+/* Armure : l'ouverture de la planche est plus fine que la barre ; le cadre est un peu réduit (0,8) et son ouverture,
+   un peu plus petite que la barre, la serre de 10 % de chaque côté (le remplissage passe sous les rails). */
+.vbar.arm::before {
+  inset: calc(var(--s) * -18 + var(--vh) * .1) calc(var(--s) * -56 + var(--vh) * .1) calc(var(--s) * -16 + var(--vh) * .1) calc(var(--s) * -83 + var(--vh) * .1);
+  border-width: calc(var(--s) * 18) calc(var(--s) * 75) calc(var(--s) * 16) calc(var(--s) * 102);
+  border-image: url('../assets/ui/barres/armure.webp') 18 75 16 102;
+}
+.vbar b { z-index: 2; }
+.vbar.pv, .vbar.arm { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .9), inset 0 2px 4px rgba(0, 0, 0, .8); }
 .hc-states { display: flex; flex-wrap: wrap; gap: 3px; }
 .hero-card.right .hc-states { justify-content: flex-end; }
 .st {
@@ -179,6 +202,8 @@
 
 /* Jauges (PV, armure, XP) : icône + barre, valeur lisible au centre. */
 .sheet-vitals { display: flex; flex-direction: column; gap: 6px; }
+/* Fiche du héros : les barres encadrées des cartes d'équipe, en grand. */
+.sheet-vbars { --vh: 22px; gap: 9px; }
 .gauge { display: flex; align-items: center; gap: 8px; }
 .gauge-track {
   position: relative; flex: 1; height: 22px; border-radius: 11px; overflow: hidden;
@@ -189,8 +214,6 @@
   position: relative; display: flex; align-items: center; justify-content: center; height: 100%;
   font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; font-variant-numeric: tabular-nums;
 }
-.gauge.pv .gauge-track i { background: linear-gradient(var(--hp1, #e05a4a), var(--hp3, #8e1f1a)); }
-.gauge.arm .gauge-track i { background: linear-gradient(#c9d2dc, #6b7785); }
 .gauge.xp { margin-top: 10px; }
 .gauge.xp .gauge-track { height: 16px; }
 .gauge.xp .gauge-track b { font-size: 11px; }
