@@ -1,7 +1,7 @@
 /**
  * Panneaux d'équipe (cartes des héros sur les côtés du plateau) et fiche détaillée d'un héros (fenêtre).
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import TalentTree from './TalentTree';
 import { useHeroStage } from './heroStage';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
@@ -13,6 +13,8 @@ import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprit
 import { TeamGauge } from './Hud';
 import StatIcon from './StatIcon';
 import './teams.css';
+import './mobile.css';
+import { useIsMobile } from '../ui/useMobile';
 import StateIcon from './StateIcon';
 import GameIcon, { CaseIcon } from './GameIcon';
 import { awakenOptions, nextTier as nextXpTier, unlockHint } from '../engine/ranks';
@@ -211,6 +213,18 @@ function Gauge({ stat, kind, value, max, title }) {
  * et touches ← → du clavier).
  */
 export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav = null }) {
+  const mobile = useIsMobile();
+  // Vue mobile : caractéristiques et arbre des talents en blocs repliables, fermés à l'ouverture (la fiche tient sans
+  // défiler). L'arbre s'ouvre d'office quand un éveil attend le joueur.
+  const canAwaken = !preview && hero?.awaken?.length > 0 && awakenOptions(hero).length > 0;
+  const [open, setOpen] = useState({ stats: false, tree: canAwaken });
+  const fold = (key, label) => mobile && (
+    <button type="button" className={`m-fold m-fold-${key} ${open[key] ? 'open' : ''}`} aria-expanded={open[key]}
+      onClick={() => setOpen((o) => ({ ...o, [key]: !o[key] }))}>
+      <span>{label}</span><i aria-hidden="true">›</i>
+    </button>
+  );
+  const shows = (key) => !mobile || open[key];
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
@@ -224,7 +238,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
   const nextTier = nextXpTier(hero.xp);
   const isPassive = ({ def }) => !def || def.manual || (def.passive && !def.activePassive);
   return (
-    <div className="sheet-back" onClick={onClose}>
+    <div className={`sheet-back ${mobile ? 'mobile' : ''}`} onClick={onClose}>
       {/* Flèches posées à cheval sur les bords gauche et droit de la fiche, à mi-hauteur (hors de la fiche,
           qui rogne son contenu). */}
       {nav && ['prev', 'next'].map((dir) => {
@@ -261,7 +275,8 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
             </div>
           </header>
 
-          <section className="sheet-left">
+          {fold('stats', 'Caractéristiques')}
+          {shows('stats') && <section className="sheet-left">
             <div className="sheet-vitals">
               <Gauge stat="pv" kind="pv" value={hero.pv} max={hero.stats.PV} title="Points de vie" />
               {hero.stats.ARM > 0 && <Gauge stat="armure" kind="arm" value={hero.arm} max={hero.stats.ARM} title="Armure : absorbe les dégâts avant les PV" />}
@@ -292,20 +307,21 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                   title={nextTier ? `Expérience : prochain palier à ${nextTier} XP` : 'Expérience : palier maximum atteint'} />
               </>
             )}
-          </section>
+          </section>}
         </div>
 
         <SheetStage hero={hero} />
 
-        <section className="sheet-right">
+        {fold('tree', 'Arbre des talents')}
+        {shows('tree') && <section className="sheet-right">
           {/* Seulement si un point peut vraiment éveiller une compétence verrouillée. */}
-          {!preview && hero.awaken?.length > 0 && awakenOptions(hero).length > 0 && (
+          {canAwaken && (
             <div className="awaken-banner">
               <b>Éveil disponible</b>
               <span>{hero.awaken.length} point{hero.awaken.length > 1 ? 's' : ''} : rang {Math.max(...hero.awaken) === 3 ? 'II ou III' : 'II'} — choisissez une compétence verrouillée.</span>
             </div>
           )}
-          <h3 className="sheet-tree-title">Arbre des talents</h3>
+          {!mobile && <h3 className="sheet-tree-title">Arbre des talents</h3>}
           <TalentTree hero={hero} key={hero.id ?? hero.nom} className="sheet-tree"
             isPassive={(c, i) => isPassive({ def: skillDef(hero, i) })}
             isOpen={(i) => !hero.unlocked || hero.unlocked.includes(i)}
@@ -328,7 +344,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                 </>
               );
             }} />
-        </section>
+        </section>}
       </div>
     </div>
   );

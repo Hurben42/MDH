@@ -1,0 +1,226 @@
+/*
+ * Vue mobile (largeur ≤ 820 px, src/ui/useMobile.js) : les écrans de sélection et la fiche du héros se présentent
+ * comme une application. Barre de titre en haut, une seule colonne qui défile, l'action principale dans une barre
+ * fixée en bas. Chaque règle passe par la classe `mobile` posée sur l'écran : elle l'emporte sur les styles de bureau.
+ */
+
+/* --- Pièces communes : barre de titre, barre d'action ------------------------------------------------ */
+.mobile.team-A, .m-team.team-A { --team: #3b82f6; }
+.mobile.team-B, .m-team.team-B { --team: #ef4444; }
+.m-top {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; min-height: 58px;
+  padding: 8px 84px 8px 10px; /* à droite : la place du bouton « Son » */
+  background: linear-gradient(180deg, rgba(14, 9, 6, .97), rgba(26, 17, 11, .94));
+  border-bottom: 2px solid var(--team, var(--gold)); box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
+}
+.m-back {
+  flex: none; width: 40px; height: 40px; padding: 0 0 4px; border-radius: 50%; cursor: pointer;
+  font-size: 30px; font-weight: 700; line-height: 1; color: #2a1a0a;
+  background: linear-gradient(180deg, #f6d98a, #c9a24a); border: 1px solid #5a3d1c; box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
+}
+.m-title { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.m-title b {
+  font-family: var(--font-title); font-variant: small-caps; font-size: 21px; letter-spacing: .06em;
+  color: color-mix(in srgb, var(--team, var(--gold)) 60%, #fff);
+}
+.m-title span { font-size: 12.5px; color: #d6c4a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 10px; align-items: center;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(14, 9, 6, .75), rgba(14, 9, 6, .97) 35%);
+  border-top: 1px solid rgba(242, 196, 107, .35); backdrop-filter: blur(4px);
+}
+.m-go { flex: 1; min-width: 0; height: 50px; padding: 0 16px; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-go:disabled { filter: grayscale(.7) brightness(.75); }
+.m-undo {
+  flex: none; width: 50px; height: 50px; border-radius: 10px; cursor: pointer; font-size: 22px; color: #f3e5c4;
+  border: 1px solid var(--line); background: rgba(30, 20, 13, .9);
+}
+
+/* --- Choix de la faction : un joueur par écran ------------------------------------------------------- */
+.selection.mobile { display: block; height: auto; min-height: 100dvh; overflow: visible; overflow-x: clip; padding-bottom: 84px; }
+.selection.mobile .sel-side {
+  --medal: 46px;
+  display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 12px; clip-path: none; border-top: 0;
+  min-height: calc(100dvh - 58px - 74px);
+}
+/* Les factions en bande, deux flèches de part et d'autre pour la faire défiler, le nom sous chaque emblème (pas de
+   survol sur un téléphone). La bande passe au-dessus de la formation : un grand héros ne la recouvre plus. */
+.m-rail {
+  position: relative; z-index: 8; display: flex; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(14, 9, 6, .94), rgba(30, 20, 13, .9));
+  box-shadow: inset 0 0 0 1px rgba(196, 150, 84, .35), 0 6px 18px rgba(0, 0, 0, .5);
+}
+.m-rail-arrow {
+  flex: none; width: 34px; height: 34px; padding: 0 0 3px; border-radius: 50%; cursor: pointer;
+  font-size: 26px; font-weight: 700; line-height: 1; color: #2a1a0a;
+  background: linear-gradient(180deg, #f6d98a, #c9a24a); border: 1px solid #5a3d1c; box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
+}
+.m-rail-arrow:disabled { cursor: default; opacity: .3; filter: grayscale(1); }
+.selection.mobile .faction-rail {
+  flex: 1; min-width: 0; align-self: stretch; order: 0; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; gap: 4px;
+  overflow: hidden; padding: 4px 2px 2px; border-radius: 0; background: none; box-shadow: none;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 2px; /* les flèches s'arrêtent toujours sur un emblème entier */
+}
+.selection.mobile .faction-btn { flex: none; width: 60px; display: flex; flex-direction: column; align-items: center; gap: 5px; scroll-snap-align: start; }
+.selection.mobile .faction-btn.on .fb-medal { transform: scale(1.06); }
+.selection.mobile .fb-name, .selection.mobile .side-B .fb-name {
+  position: static; opacity: 1; transform: none; padding: 0; background: none; box-shadow: none;
+  font-size: 12px; color: #cdbb98; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.selection.mobile .faction-btn.on .fb-name { color: var(--gold); }
+.selection.mobile .side-main { display: flex; flex-direction: column; gap: 12px; }
+.selection.mobile .side-head, .selection.mobile .side-B .side-head { min-height: 0; align-items: flex-start; text-align: left; }
+.selection.mobile .side-player { display: none; }
+.selection.mobile .side-head { position: relative; z-index: 7; }
+.selection.mobile .side-B .faction-title { flex-direction: row; }
+.selection.mobile .faction-title h3 { font-size: 27px; }
+.selection.mobile .faction-title p { font-size: 13.5px; }
+/* La formation garde ses deux rangs, à la hauteur de l'écran. */
+.selection.mobile .lineup { --plate: 40px; flex: none; height: clamp(240px, 46vh, 420px); margin: 0; }
+.selection.mobile .hs-plate { padding: 0 4px; }
+.selection.mobile .hs-plate b { font-size: 13.5px; }
+.selection.mobile .hs-role { font-size: 10px; }
+.selection.mobile .hs-profile { display: none; }
+.selection.mobile .faction-details { grid-template-columns: 1fr; gap: 10px; }
+.selection.mobile .fd-sigs { grid-column: auto; grid-row: auto; }
+.selection.mobile .fd-col { padding: 10px 12px 12px; }
+.selection.mobile .fd-list { font-size: 14px; }
+.selection.mobile .side-empty { flex: 1; padding: 40px 10px; }
+.selection.mobile .side-empty p { font-size: 24px; }
+
+/* --- Fiche du héros : plein écran, une colonne ------------------------------------------------------- */
+.sheet-back.mobile { place-items: stretch; background: #0e0905; backdrop-filter: none; }
+/* Bandeau sombre derrière les boutons du haut, pour que le contenu y passe dessous proprement. */
+.sheet-back.mobile::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: 62px; z-index: 61; pointer-events: none;
+  background: linear-gradient(180deg, #0e0905 65%, rgba(14, 9, 6, 0));
+}
+.sheet-back.mobile .hero-sheet {
+  width: 100%; height: 100dvh; display: flex; flex-direction: column; gap: 12px; padding: 64px 12px 28px;
+  border: 0; border-radius: 0; outline: 0; overflow-x: hidden; overflow-y: auto;
+}
+.sheet-back.mobile .sheet-side { display: contents; }
+.sheet-back.mobile .sheet-head { order: 1; }
+.sheet-back.mobile .sheet-center { order: 2; flex: 1 0 clamp(230px, 40vh, 380px); min-height: 0; margin: 0; }
+.sheet-back.mobile .m-fold-stats { order: 3; }
+.sheet-back.mobile .sheet-left { order: 4; }
+.sheet-back.mobile .m-fold-tree { order: 5; }
+.sheet-back.mobile .sheet-right { order: 6; }
+.sheet-back.mobile .sheet-left, .sheet-back.mobile .sheet-right { flex: none; min-height: auto; margin: 0; overflow: visible; }
+.sheet-back.mobile .sheet-tree { flex: none; }
+.sheet-back.mobile .sheet-banner h2 { font-size: 24px; }
+/* Précédent, suivant et fermer : en haut, comme la barre d'une application. */
+.sheet-back.mobile > .sheet-close, .sheet-back.mobile > .sheet-nav {
+  position: fixed; top: 10px; z-index: 62; width: 42px; height: 42px; transform: none;
+}
+.sheet-back.mobile > .sheet-close { left: auto; right: 10px; font-size: 18px; }
+.sheet-back.mobile > .sheet-nav { font-size: 32px; padding-bottom: 4px; }
+.sheet-back.mobile > .sheet-nav.prev { left: 10px; }
+.sheet-back.mobile > .sheet-nav.next { left: 60px; }
+.sheet-back.mobile > .sheet-nav:hover:not(:disabled) { transform: none; }
+
+/* --- Choix des héros : bande de héros, fiche du héros regardé, « Choisir » en bas ---------------------- */
+.draft.mobile { display: block; height: auto; min-height: 100dvh; overflow: visible; overflow-x: clip; padding: 0 0 88px; }
+.draft.mobile::before { position: fixed; }
+.draft.mobile::after { position: fixed; }
+
+/* Les deux équipes en miniature. */
+.m-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 0; }
+.m-team {
+  min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; opacity: .7;
+  border: 1px solid var(--line); border-top: 3px solid var(--team); background: rgba(14, 9, 6, .75); transition: opacity .2s;
+}
+.m-team.current { opacity: 1; box-shadow: 0 0 0 1px var(--team), 0 0 16px color-mix(in srgb, var(--team) 40%, transparent); }
+.m-emblem { flex: none; width: 30px; height: 30px; object-fit: contain; }
+.m-player { display: none; font-family: var(--font-title); font-variant: small-caps; font-size: 15px; color: color-mix(in srgb, var(--team) 60%, #fff); white-space: nowrap; }
+.m-slots { display: flex; gap: 4px; margin-left: auto; }
+.m-slot {
+  width: 34px; height: 40px; display: grid; place-items: center; overflow: hidden; border-radius: 6px;
+  border: 1px dashed var(--line); background: rgba(0, 0, 0, .35); color: #9c8a6c; font-family: var(--font-title); font-size: 17px;
+}
+.m-slot.filled { border-style: solid; border-color: color-mix(in srgb, var(--team) 60%, #5a4126); }
+.m-slot img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.m-slot.next { border-color: var(--team); color: #fff; animation: dr-pulse 1.2s ease-in-out infinite; }
+@media (min-width: 520px) { .m-player { display: inline; } }
+
+/* Les héros de la faction : une bande qui défile. */
+.m-picker { display: flex; gap: 8px; overflow-x: auto; padding: 12px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
+.m-picker::-webkit-scrollbar { display: none; }
+.m-pick {
+  position: relative; flex: none; width: 80px; display: grid; grid-template-rows: 78px auto; padding: 0 0 5px; overflow: hidden;
+  border-radius: 10px; border: 2px solid var(--line); background: linear-gradient(180deg, #241810, #1b120c);
+  color: #f3e5c4; font: inherit; cursor: pointer; scroll-snap-align: start;
+}
+.m-pick-art {
+  min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding: 4px 4px 0;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--fc) 45%, #2a1c12), #17100a);
+}
+.m-pick-art img { max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom; }
+.m-pick-name {
+  padding: 4px 4px 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 14px;
+}
+.m-pick.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(242, 196, 107, .4), 0 0 14px rgba(242, 196, 107, .35); }
+.m-pick.taken { border-color: #4f6f42; }
+.m-pick.taken .m-pick-art img { filter: grayscale(.35) brightness(.85); }
+.m-pick-rank {
+  position: absolute; top: 0; right: 0; padding: 1px 6px 2px; border-radius: 0 7px 0 8px;
+  font-size: 11px; font-weight: 800; color: #fff; background: #7fae6a; text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+}
+
+/* Le héros regardé : nom, figure, description, caractéristiques, arbre des talents. */
+.m-show {
+  margin: 0 12px; padding: 14px 12px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  border-radius: 14px; animation: dr-in .22s ease-out;
+  border: 1px solid color-mix(in srgb, var(--fc) 30%, rgba(217, 168, 92, .4));
+  background:
+    radial-gradient(ellipse 60% 30% at 50% 22%, color-mix(in srgb, var(--fc) 30%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(20, 24, 30, .8), rgba(10, 12, 16, .92));
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, .55), 0 10px 24px rgba(0, 0, 0, .45);
+}
+.m-id { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.m-id h2 {
+  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 32px; line-height: 1; letter-spacing: .04em; color: #f3e5c4;
+  text-shadow: 0 2px 0 #2a1a0a, 0 0 18px color-mix(in srgb, var(--fc) 55%, transparent);
+}
+.m-stage { width: 100%; height: clamp(190px, calc(100dvh - 585px), 380px); } /* le reste de l'écran : tout tient sans défiler */
+.m-stage .dr-figure { height: 100%; }
+.m-lore { margin: 0; max-width: 46ch; text-align: center; font-size: 13.5px; font-style: italic; line-height: 1.45; color: #d9c7a0; }
+.draft.mobile .dr-col { width: 100%; overflow: visible; animation: none; padding: 0; }
+.draft.mobile .dr-col.left { align-items: center; }
+.draft.mobile .dr-col.left .dr-col-title { margin-top: 4px; }
+.draft.mobile .dr-wheel { width: min(100% - 16px, 330px); max-width: none; }
+.draft.mobile .dr-col.right { justify-content: flex-start; margin-top: 6px; }
+.draft.mobile .dr-tree { --gem: 48px; }
+.draft.mobile .dr-tree .tt-gem .skill-icon { --size: 38px !important; }
+.draft.mobile .dr-tree .tt-node { width: 76px; }
+.draft.mobile .dr-tree .tt-nodes { gap: 6px; min-width: 0; }
+.draft.mobile .dr-tree .tt-rows { gap: 26px; }
+
+/* --- Équipes prêtes : l'une sous l'autre --------------------------------------------------------------- */
+.draft-ready.mobile { height: auto; min-height: 100dvh; overflow: visible; align-content: start; gap: 14px; padding: 60px 12px 28px; }
+.draft-ready.mobile .dr-header h1 { font-size: 25px; }
+.draft-ready.mobile .drr-versus { grid-template-columns: 1fr; height: auto; gap: 26px; }
+.draft-ready.mobile .drr-side { height: clamp(210px, 32vh, 300px); padding: 10px 12px 12px; }
+.draft-ready.mobile .drr-name { font-size: 16px; }
+.draft-ready.mobile .drr-vs { width: 50px; height: 50px; font-size: 19px; }
+.draft-ready.mobile .drr-footer .drr-glow { width: 100%; }
+.draft-ready.mobile .drr-start { width: 100%; min-width: 0; padding: 13px 20px; font-size: 19px; }
+
+/* Détail de la compétence touchée : à sa hauteur naturelle (la page défile déjà). */
+.sheet-back.mobile .tt-detail, .draft.mobile .tt-detail { height: auto; min-height: 120px; overflow: visible; }
+
+/* Blocs repliables (fiche du héros, choix des héros) : une barre qu'on touche pour ouvrir ou fermer le bloc. */
+.m-fold {
+  flex: none; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 50px; padding: 0 16px; border-radius: 10px; cursor: pointer; text-align: left;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 18px; letter-spacing: .06em; color: var(--gold);
+  border: 1px solid rgba(242, 196, 107, .55);
+  background: linear-gradient(180deg, rgba(51, 35, 26, .92), rgba(26, 17, 11, .95));
+  box-shadow: inset 0 0 0 3px rgba(12, 8, 4, .7), 0 4px 12px rgba(0, 0, 0, .45);
+}
+.m-fold i { font-style: normal; font-size: 26px; line-height: 1; transition: transform .2s; }
+.m-fold.open { border-color: var(--gold); }
+.m-fold.open i { transform: rotate(90deg); }
+.m-show .m-fold { margin-top: 2px; }

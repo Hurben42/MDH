@@ -18,7 +18,9 @@ import GameIcon, { RoleIcon } from './GameIcon';
 import { HeroSheet } from './TeamPanel';
 import roueUrl from '../assets/ui/selection/roue.webp';
 import TalentTree from './TalentTree';
+import { useIsMobile } from '../ui/useMobile';
 import './draft.css';
+import './mobile.css';
 
 const HEROES = herosData.HerosData;
 const TEAM_SIZE = 3;
@@ -120,6 +122,7 @@ function HeroStage({ hero }) {
 
 /** Les deux équipes choisies, face à face, sur le décor de leur faction ; « Lancer le combat » en dessous. */
 function TeamsReady({ factions, teams, canUndo, onUndo, onBack, onStart }) {
+  const mobile = useIsMobile();
   const [sheet, setSheet] = useState(null); // { team, hero }
   const sheetHero = useMemo(() => (sheet ? makeHero(sheet.hero, sheet.team) : null), [sheet]);
   // Capitaine au centre de son équipe.
@@ -130,7 +133,7 @@ function TeamsReady({ factions, teams, canUndo, onUndo, onBack, onStart }) {
     return [others[0], cap, ...others.slice(1)].filter(Boolean);
   };
   return (
-    <div className="draft-ready">
+    <div className={`draft-ready ${mobile ? 'mobile' : ''}`}>
       <button type="button" className="sel-back" onClick={onBack}>‹ Factions</button>
       <header className="dr-header">
         <h1>Les équipes sont prêtes</h1>
@@ -178,6 +181,7 @@ function TeamsReady({ factions, teams, canUndo, onUndo, onBack, onStart }) {
 }
 
 export default function HeroDraft({ factions, onBack, onStart }) {
+  const mobile = useIsMobile();
   const pools = useMemo(() => ({ A: teamOf(factions.A), B: teamOf(factions.B) }), [factions.A, factions.B]);
   // Choix faits, dans l'ordre : { team, nom }. Le capitaine se choisit comme les autres : il n'est pas imposé.
   const [picks, setPicks] = useState([]);
@@ -214,6 +218,14 @@ export default function HeroDraft({ factions, onBack, onStart }) {
   // et le bouton pour lancer le combat en dessous.
   if (done) return <TeamsReady factions={factions} teams={{ A: roster('A'), B: roster('B') }} canUndo={picks.length > 0}
     onUndo={undo} onBack={onBack} onStart={() => onStart(roster('A'), roster('B'))} />;
+
+  if (mobile) {
+    return (
+      <MobileDraft factions={factions} pools={pools} roster={roster} turn={turn} nth={nth} viewTeam={viewTeam}
+        shown={shown} shownTaken={shownTaken} canUndo={picks.length > 0}
+        onLook={(nom) => setLooked({ team: viewTeam, nom })} onConfirm={confirm} onUndo={undo} onBack={onBack} />
+    );
+  }
 
   return (
     <div className={`draft team-${viewTeam}`} style={{ '--fc': info?.color ?? '#a77a3e', '--draft-bg': bg ? `url("${bg}")` : 'none' }}>
@@ -343,6 +355,100 @@ export default function HeroDraft({ factions, onBack, onStart }) {
         })()}
       </main>
 
+    </div>
+  );
+}
+
+/**
+ * Sélection des héros en vue mobile, comme une application : en haut le joueur dont c'est le tour et les deux
+ * équipes en miniature, puis les héros de sa faction en bande qui défile ; dessous, le héros regardé (nom, figure,
+ * caractéristiques, arbre des talents) ; en bas, la barre fixe « Choisir ».
+ */
+function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, shownTaken, canUndo, onLook, onConfirm, onUndo, onBack }) {
+  const info = FACTIONS_INFO[factions[viewTeam]];
+  const bg = factionBgUrl({ faction: factions[viewTeam] });
+  const mine = roster(viewTeam);
+  // Caractéristiques (avec la description) et arbre des talents : blocs repliables, fermés d'office (le héros tient
+  // sans défiler).
+  const [open, setOpen] = useState({ stats: false, tree: false });
+  const fold = (key, label) => (
+    <button type="button" className={`m-fold ${open[key] ? 'open' : ''}`} aria-expanded={open[key]}
+      onClick={() => setOpen((o) => ({ ...o, [key]: !o[key] }))}>
+      <span>{label}</span><i aria-hidden="true">›</i>
+    </button>
+  );
+  return (
+    <div className={`draft mobile team-${viewTeam}`} style={{ '--fc': info?.color ?? '#a77a3e', '--draft-bg': bg ? `url("${bg}")` : 'none' }}>
+      <header className="m-top">
+        <button type="button" className="m-back" onClick={onBack} aria-label="Retour aux factions">‹</button>
+        <div className="m-title">
+          <b>{PLAYER[turn]}</b>
+          <span>choisit son {rankShort(nth)} héros · {info?.nom ?? factions[viewTeam]}</span>
+        </div>
+      </header>
+
+      {/* Les deux équipes en miniature : emblème et trois places. */}
+      <div className="m-teams">
+        {TEAMS.map((team) => {
+          const r = roster(team);
+          return (
+            <div key={team} className={`m-team team-${team} ${turn === team ? 'current' : ''}`} aria-label={`${PLAYER[team]} : ${r.map((h) => h.nom).join(', ') || 'aucun héros'}`}>
+              {factionEmblemUrl(factions[team]) && <img className="m-emblem" src={factionEmblemUrl(factions[team])} alt="" draggable={false} />}
+              <span className="m-player">{PLAYER[team]}</span>
+              <span className="m-slots">
+                {Array.from({ length: TEAM_SIZE }, (_, i) => (
+                  r[i]
+                    ? <span key={i} className="m-slot filled" title={r[i].nom}><Portrait hero={r[i]} /></span>
+                    : <span key={i} className={`m-slot ${turn === team && i === r.length ? 'next' : ''}`}>?</span>
+                ))}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Les héros de la faction, en bande qui défile horizontalement. */}
+      <div className="m-picker" aria-label={`Héros de ${info?.nom ?? factions[viewTeam]}`}>
+        {pools[viewTeam].map((h) => {
+          const taken = mine.includes(h);
+          return (
+            <button key={h.nom} type="button" aria-pressed={h === shown}
+              className={`m-pick ${h === shown ? 'on' : ''} ${taken ? 'taken' : ''}`} onClick={() => onLook(h.nom)}>
+              <span className="m-pick-art"><Portrait hero={h} /></span>
+              <span className="m-pick-name">{h.nom}</span>
+              {taken && <span className="m-pick-rank">✓ {rankShort(mine.indexOf(h) + 1)}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <section className="m-show" key={shown.nom} aria-label={`${shown.nom}, ${shown.role}`}>
+        <div className="m-id">
+          <h2>{shown.nom}</h2>
+          <span className="dr-role"><RoleIcon role={shown.role} size={18} />{shown.role}</span>
+        </div>
+        <div className="m-stage"><HeroStage hero={shown} /></div>
+        {fold('stats', 'Caractéristiques')}
+        {open.stats && (
+          <div className="dr-col left">
+            {HEROS_LORE[shown.nom] && <p className="m-lore">{HEROS_LORE[shown.nom]}</p>}
+            <StatWheel hero={shown} />
+          </div>
+        )}
+        {fold('tree', 'Arbre des talents')}
+        {open.tree && (
+          <div className="dr-col right">
+            <div className="dr-tree"><TalentTree hero={shown} key={shown.nom} /></div>
+          </div>
+        )}
+      </section>
+
+      <footer className="m-bar">
+        {canUndo && <button type="button" className="m-undo" onClick={onUndo} aria-label="Annuler le dernier choix">↶</button>}
+        <button type="button" className="btn primary m-go" disabled={shownTaken} onClick={onConfirm}>
+          {shownTaken ? 'Déjà dans l\'équipe' : `Choisir ${shown.nom}`}
+        </button>
+      </footer>
     </div>
   );
 }

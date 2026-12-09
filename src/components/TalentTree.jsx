@@ -12,6 +12,7 @@
  * Le cadre losange peut être propre à la faction (talentFrames dans sprites.js) ; les passifs gardent le rond doré.
  */
 import { useState } from 'react';
+import { useIsMobile } from '../ui/useMobile';
 import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
 import { initialUnlocked, skillRank, RANK_LABEL, XP_TIERS } from '../engine/ranks';
 import { skillDef } from '../engine/game';
@@ -56,8 +57,14 @@ export default function TalentTree({
     })),
     ...hero.competences.map((c, i) => skill(c, i)),
   ];
-  const [focus, setFocus] = useState(nodes.find((n) => n.rank === 1)?.key ?? nodes[0]?.key);
-  const cur = nodes.find((n) => n.key === focus) ?? nodes[0];
+  // Sur mobile, pas de survol : la fiche d'une compétence s'ouvre d'un toucher (et se referme d'un second), rien
+  // n'est ouvert d'office.
+  const mobile = useIsMobile();
+  const [focus, setFocus] = useState(mobile ? null : nodes.find((n) => n.rank === 1)?.key ?? nodes[0]?.key);
+  const cur = mobile ? nodes.find((n) => n.key === focus) : nodes.find((n) => n.key === focus) ?? nodes[0];
+  const handlers = (key) => (mobile
+    ? { onClick: () => setFocus((f) => (f === key ? null : key)) }
+    : { onMouseEnter: () => setFocus(key), onFocus: () => setFocus(key), onClick: () => setFocus(key) });
   const rows = [0, 1, 2, 3].map((rank) => ({ rank, list: nodes.filter((n) => n.rank === rank) })).filter((r) => r.list.length);
   const frames = talentFrames(hero);
   const frameVars = {
@@ -75,7 +82,7 @@ export default function TalentTree({
               {list.map((n) => (
                 <button key={n.key} type="button" className={`tt-node ${n.passive ? 'passive' : ''} ${n.open ? 'open' : 'locked'} ${cur?.key === n.key ? 'on' : ''}`}
                   style={{ '--tag': n.color }} aria-label={n.nom} aria-pressed={cur?.key === n.key}
-                  onMouseEnter={() => setFocus(n.key)} onFocus={() => setFocus(n.key)} onClick={() => setFocus(n.key)}>
+                  {...handlers(n.key)}>
                   <span className="tt-gem"><SkillIcon url={n.url} category={n.category} glyph={n.glyph} size={34} title="" /></span>
                   {!n.open && XP_FOR_RANK[n.rank] && (
                     <em className="tt-xp" title={`S'éveille au palier de ${XP_FOR_RANK[n.rank]} XP du héros`}>
@@ -83,7 +90,6 @@ export default function TalentTree({
                     </em>
                   )}
                   {!n.open && <span className="tt-lock"><LockIcon size={12} /></span>}
-                  <span className="tt-name">{n.nom}</span>
                 </button>
               ))}
             </div>

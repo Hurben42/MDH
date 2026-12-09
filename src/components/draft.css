@@ -103,7 +103,7 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
   box-shadow: inset 4px 0 0 var(--taken);
 }
 .dr-card.taken:hover { border-color: var(--taken); }
-.dr-card.taken .dc-art img { filter: grayscale(.85) brightness(.55); }
+.dr-card.taken .dc-art img { filter: grayscale(.35) brightness(.85); }
 .dr-card.taken .dc-name { color: #cdbd9c; padding-right: 48px; } /* place de l'onglet : un nom long s'arrête avant */
 /* Onglet dans l'angle haut droit : coche + rang du choix (« 1er », « 2e »), collé au cadre. Il épouse son arrondi
    (8 px de rayon - 2 px de bordure) et s'arrondit largement vers l'intérieur de la carte. */
@@ -399,8 +399,6 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dr-tree .tt.faction-frames .tt-node:not(.passive) .tt-gem::after { inset: -40px; }
 .dr-tree .tt-xp { top: 0; right: 4px; height: 22px; font-size: 12.5px; }
 .dr-tree .tt-lock { top: 42px; left: 12px; }
-/* Pas de nom sous les icônes : il s'affiche dans la fiche au survol (et reste lu par les lecteurs d'écran). */
-.dr-tree .tt-name { display: none; }
 .dr-tree .tt-rank b { font-size: 22px; }
 
 /* Écrans plus petits : l'arbre garde ses grosses icônes mais se resserre pour ne pas couper la fiche. */
@@ -411,4 +409,19 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 @media (max-height: 820px) {
   .dr-tree .tt-rows { --pt: 24px; --pb: 22px; gap: 22px; }
   .dr-tree .tt-row.passives { padding-bottom: 10px; }
+}
+
+/* --- Héros déjà choisis (bandeau des équipes) : bien visibles, même chez l'équipe qui attend son tour ---------- */
+/* Le portrait se détache sur un médaillon sombre teinté de l'équipe, cerclé d'or, le nom sur une plaque pleine. */
+.dr-team:not(.current) > .dr-slots { opacity: 1; }
+.dr-slot.filled {
+  border: 2px solid color-mix(in srgb, var(--team) 45%, var(--gold));
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 40%, color-mix(in srgb, var(--team) 38%, #2a1c12), #120b06 85%);
+  box-shadow: 0 0 0 1px #120b06, 0 0 14px color-mix(in srgb, var(--team) 45%, transparent), 0 4px 10px rgba(0, 0, 0, .6);
+}
+.dr-slot.filled img { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7)) brightness(1.08) saturate(1.1); }
+.dr-slot.filled small {
+  align-self: stretch; margin: 0 -3px; padding: 0 3px; text-align: center; color: #fff4d6;
+  background: rgba(10, 7, 4, .85); text-shadow: 0 1px 1px #000;
 }
