@@ -108,13 +108,34 @@ export const ARENA_THEMES = {
     ground: ['#86b35a', '#7daa52'], alt: ['#a9c46a', '#a0bc62'], grid: 'rgba(30, 45, 15, 0.28)',
     obstacles: {
       arbre: { ...img('arbre', 1.3, 2.4, 0.9), ...tree(['#5b3a1e', '#6fbf4e', '#2f6b26']) },
-      colonne: { ...img('colonne', 0.8, 2.2, 0.88), ...tall(['#f2efe6', '#cfcabb', '#aaa594'], 3) },
+      colonne: { ...img('colonne', 0.8, 2.4, 0.9), ...tall(['#f2efe6', '#cfcabb', '#aaa594'], 3) },
       statue: { ...img('statue', 0.98, 2.3, 0.9), ...tall(['#b9c7a6', '#8f9a86', '#6f7a68'], 2.8) },
+      // Buisson (bas : on voit et on tire par-dessus), dessiné par le jeu tant qu'il n'a pas d'image.
+      buisson: { ...img('buisson', 0.9, 1, 0.9), ...mound(['#5f9a44', '#447a30', '#2f5a22'], 0.75) },
     },
     decor: [{ tile: 'decor-fleurs', chance: 0.1, width: 0.5 }, { tile: 'decor-champignons', chance: 0.05, width: 0.45 }],
     animated: [{ name: 'anim-fleurs', on: 'any', chance: 0.06, fallback: 'glint', every: 7, width: 0.6 }],
     ambient: { move: 'fall', count: 30, colors: ['#ffd3e2', '#fff3b0', '#d8f0a8'], size: 2.6, speed: 0.35, shape: 'petal' },
     mist: { color: '255, 246, 190', every: 15, lasts: 6, radius: 2.2 },
+    // Clairière des saisons : ce qui change d'une saison à l'autre (le printemps est le thème ci-dessus).
+    // Les plateaux peints de chaque saison viendront remplacer le sol (docs/prompts-arenes.md).
+    seasons: {
+      ete: {
+        backdrop: 'radial-gradient(ellipse at 50% 35%, #d8c46a, #3a3a1c 80%)',
+        ambient: { move: 'rise', count: 26, colors: ['#fff3b0', '#ffe08a'], size: 1.6, speed: 0.3 },
+        mist: { color: '255, 236, 160', every: 12, lasts: 6, radius: 2.6 },
+      },
+      automne: {
+        backdrop: 'radial-gradient(ellipse at 50% 35%, #c8843a, #3a2414 80%)',
+        ambient: { move: 'fall', count: 40, colors: ['#f59e0b', '#d8742a', '#b8401e', '#e8b84a'], size: 3, speed: 0.4, shape: 'petal' },
+        mist: { color: '255, 200, 140', every: 15, lasts: 6, radius: 2.2 },
+      },
+      hiver: {
+        backdrop: 'radial-gradient(ellipse at 50% 35%, #b8cfe0, #1e2a34 80%)',
+        ambient: { move: 'fall', count: 70, colors: ['#ffffff', '#e6f3ff'], size: 2.2, speed: 0.6 },
+        mist: { color: '230, 244, 255', every: 10, lasts: 6, radius: 2.4 },
+      },
+    },
   },
   gnome: {
     backdrop: 'radial-gradient(ellipse at 50% 40%, #6b5a48, #1c1713 78%)',
@@ -126,9 +147,12 @@ export const ARENA_THEMES = {
       poteau: { ...img('poteau', 0.5, 2.3, 0.85), ...tall(['#f3c969', '#5b5148', '#463e37'], 3.2) },
       caisse: { ...img('caisse', 0.92, 1.4, 0.88), ...block(['#a8713a', '#8a5a2b', '#6e4520'], 1.6) },
       machine: { ...img('machine', 1, 2, 0.92), ...block(['#b98a4e', '#6f6a66', '#55504c'], 2.4), anim: { name: 'anim-vapeur', fallback: 'bubble', loop: true, width: 0.26, at: [0.02, -0.89] } },
+      // Tuyaux au sol : bas, on voit et on tire par-dessus (image à venir).
+      tuyaux: { ...img('tuyaux', 0.9, 0.8, 0.85), ...mound(['#b98a4e', '#8a6232', '#5e4020'], 0.5) },
     },
     decor: [{ tile: 'decor-rouages', chance: 0.03, width: 0.5 }, { tile: 'decor-boulons', chance: 0.025, width: 0.45 }],
-    animated: [{ name: 'anim-grille', on: 'alt', chance: 0.15, fallback: 'bubble', every: 6, width: 0.45 }],
+    // Grilles à vapeur : seulement sur les cases du plan (`map.vents`), pas semées au hasard.
+    animated: [{ name: 'anim-grille', on: 'vent', chance: 1, fallback: 'bubble', every: 6, width: 0.63 }],
     ambient: { move: 'rise', count: 22, colors: ['#e8e2d6', '#cfc6b6'], size: 3.4, speed: 0.35 },
     mist: { color: '230, 224, 212', every: 10, lasts: 4, radius: 1.8 },
   },
@@ -136,11 +160,17 @@ export const ARENA_THEMES = {
     backdrop: 'radial-gradient(ellipse at 50% 40%, #5a2a1c, #170c09 78%)',
     ground: ['#6a5a52', '#62534b'], alt: ['#8a3a22', '#7e3520'], grid: 'rgba(20, 10, 8, 0.3)',
     obstacles: {
-      // L'arbre calciné brûle à son pied : la branche en feu de la bande `anim-flammes`, en boucle.
-      arbre: { ...img('arbre', 1.15, 2.2, 0.88), ...tree(['#3a2a22', '#e2622a', '#7a2a16']), anim: { name: 'anim-flammes', fallback: 'flame', loop: true, width: 0.5, at: [0.12, -0.02] } },
-      poteau: { ...img('poteau', 0.78, 2, 0.88), ...tall(['#6e4a2e', '#4e3420', '#3a2618'], 2.6) },
-      caisse: { ...img('caisse', 0.98, 1.5, 0.9), ...block(['#a8713a', '#8a5a2b', '#6e4520'], 1.8) },
+      poteau: { ...img('poteau', 0.434, 1.4, 0.4), ...tall(['#6e4a2e', '#4e3420', '#3a2618'], 2.6) },
+      // Terres de lave à plateformes : pics de fer (bas : on voit et on tire par-dessus), tas de ferraille rouillée,
+      // poteau calciné enchaîné. Des images du jeu (docs/prompts-arenes.md), jamais peintes sur le plateau.
+      // Pics : une dalle 2:1 posée comme le socle d'orbe, son centre (`plate`, en parts de l'image) sur celui de la
+      // case et sa largeur (`plate.w` de l'image) sur celle de la case (docs/gabarits/pics-drakko.png).
+      pics: { ...img('pics', 1, 1, 1), plate: { cx: 0.4992, cy: 0.6273, w: 0.978 }, ...mound(['#3a3330', '#24201e', '#7a2a16'], 0.9) },
+      ferraille: { ...img('ferraille', 0.49, 0.7, 0.44), ...block(['#7a4a2a', '#4e3020', '#2e2018'], 1.3) },
+      chaines: { ...img('chaines', 0.85, 2.4, 0.9), ...tall(['#2e2a28', '#1c1918', '#7a2a16'], 2.6) },
     },
+    // Pics du centre abaissés (le centre est ouvert) : leur image au ras du sol, si elle existe.
+    gateDecor: { tile: 'pics-bas', width: 1, plate: { cx: 0.4992, cy: 0.4946, w: 0.978 } }, // même dalle, pics rentrés
     decor: [{ tile: 'decor-os', chance: 0.05, width: 0.55 }],
     animated: [
       { name: 'anim-lave', on: 'alt', chance: 0.2, fallback: 'bubble', every: 5, width: 0.6 },
@@ -231,7 +261,16 @@ export const ARENA_THEMES = {
 };
 
 /** Thème d'une carte (celui des Terres de lave pour une carte inconnue). */
-export const arenaTheme = (map) => ARENA_THEMES[map?.id] ?? ARENA_THEMES.drakko;
+const SEASON_THEMES = new Map();
+/** Thème d'une arène ; `season` (Clairière des saisons) : avec ce qui change à cette saison. */
+export function arenaTheme(map, season = null) {
+  const base = ARENA_THEMES[map?.id] ?? ARENA_THEMES.drakko;
+  const over = season && base.seasons?.[season];
+  if (!over) return base;
+  const k = `${map.id}/${season}`;
+  if (!SEASON_THEMES.has(k)) SEASON_THEMES.set(k, { ...base, ...over });
+  return SEASON_THEMES.get(k);
+}
 
 /** Durée d'une animation de tuile jouée une fois (ms), et durée d'un tour de boucle pour les animations continues. */
 export const TILE_ANIM_MS = 1300, TILE_LOOP_MS = 900;

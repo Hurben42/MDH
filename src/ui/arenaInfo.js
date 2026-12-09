@@ -1,0 +1,71 @@
+/**
+ * Fiche d'une arène (bouton de la carte, en haut à gauche) : le lieu, en quelques mots, et ce qui la distingue,
+ * lu sur la carte elle-même (portails, bannières, pics, saisons…) pour rester juste si la carte change.
+ * Chaque particularité : { kind: 'bonus' | 'malus' | 'regle', glyph, title, text } ; les saisons à part (`seasons`).
+ */
+import { SEASONS } from '../engine/core.js';
+import { BANNER_MAX_MOVE, BANNER_REWARD_ORBS } from '../engine/game.js';
+
+/** Le lieu de chaque arène, en une ou deux phrases. */
+const PLACES = {
+  nain: 'Au cœur de la montagne, une galerie de mithril gardée par un colosse de pierre et ses statues.',
+  kawap: 'Une croix de grès au milieu des dunes, autour d\'une vasque gravée où les Kawap lisent le vent.',
+  devian: 'Un lac pris par les glaces, où l\'épave d\'un drakkar dort au milieu des pierres runiques.',
+  elfe: 'Une clairière sacrée bordée de forêt et de colonnes anciennes, où les saisons passent au rythme des combats.',
+  gnome: 'Le monte-charge d\'une tour de fer riveté : quatre étages, et l\'arène grandit en montant.',
+  drakko: 'Cinq plateformes de fer au-dessus d\'un océan de lave, reliées par des passerelles et des portes forgées.',
+  nalga: 'Un marécage à deux niveaux : la surface, et les profondeurs où le combat plonge un tour sur deux.',
+  scribs: 'Le sommet d\'une montagne sacrée au-dessus des nuages : cinq pitons reliés par des ponts de cordes.',
+  necro: 'Un ossuaire autour d\'un mausolée, où des fosses à crâne et des chaînes scellées attendent les âmes.',
+  hexapoda: 'Une ruche d\'ambre, ses cocons et ses obélisques brisés.',
+};
+
+export function arenaInfo(map, tdj = 0) {
+  const rules = [];
+  // Saisons (Clairière) : à part, affichées en ligne dans la fiche, la saison du tour en évidence.
+  const current = map.seasons && tdj > 0 ? SEASONS[(tdj - 1) % SEASONS.length] : null;
+  const seasons = map.seasons ? SEASONS.map((se) => ({ ...se, current: current?.id === se.id })) : null;
+  if (map.gate) {
+    rules.push({
+      key: 'gate', kind: 'malus', glyph: '⚠', title: 'Pics qui remontent',
+      text: 'Les pics du centre et des îles s\'abaissent un tour sur deux. Un héros qui se tient dessus quand ils remontent perd 2 PV et est repoussé (sur une île depuis le centre).',
+    });
+  }
+  if (map.lift) {
+    rules.push({
+      key: 'lift', kind: 'regle', glyph: '⇕', title: 'Monte-charge',
+      text: 'Un étage par tour : 0, 1, 2, 3, puis on redescend. L\'arène grandit en montant (ailes, puis coins) et rétrécit en descendant : qui reste sur un palier qui s\'en va saute sur la plate-forme et perd 1 PV.',
+    });
+    rules.push({
+      key: 'vents', kind: 'malus', glyph: '♨', title: 'Grilles à vapeur',
+      text: 'À l\'étage 0, elles soufflent en fin de tour : −1 PV à qui s\'y tient.',
+    });
+  }
+  if (map.portals?.length) {
+    rules.push(map.portalCost
+      ? {
+        key: 'portals', kind: 'regle', glyph: '⟳', title: 'Portes',
+        text: `Passer une porte coûte ${map.portalCost} PE. Une seule porte par héros et par tour, et chaque porte se ferme pour le reste du tour une fois franchie.`,
+      }
+      : {
+        key: 'portals', kind: 'regle', glyph: '⟳', title: 'Portails',
+        text: 'Un portail mène à son jumeau. Le héros qui le franchit arrive désorienté : −1 DEF jusqu\'à la fin du tour suivant.',
+      });
+  }
+  if (map.bases?.length) {
+    rules.push({
+      key: 'bases', kind: 'regle', glyph: '⚑', title: 'Capture de bannière',
+      text: `Ramassez la bannière adverse et plantez-la sur votre base : ${BANNER_REWARD_ORBS} orbes pour votre équipe. Son porteur ne fait que marcher, ${BANNER_MAX_MOVE} cases au plus.`,
+    });
+  }
+  if (map.orbCells?.length) {
+    rules.push({
+      key: 'orbs', kind: 'regle', glyph: '◆', title: 'Orbes',
+      text: `${map.orbCells.length} case${map.orbCells.length > 1 ? 's' : ''} à orbes : des orbes peuvent y apparaître au début de chaque tour.`,
+    });
+  }
+  if (map.obstacles.some((o) => o.low && !o.void)) {
+    rules.push({ key: 'low', lowKinds: [...new Set(map.obstacles.filter((o) => o.low && !o.void).map((o) => o.kind))], kind: 'regle', glyph: '◌', title: 'Décors bas', text: 'Certains décors (buissons, tas d\'os, souches…) bloquent le passage, mais on voit et on tire par-dessus.' });
+  }
+  return { nom: map.nom, faction: map.faction, size: `${map.width} × ${map.height}`, place: PLACES[map.id] ?? '', rules, seasons };
+}

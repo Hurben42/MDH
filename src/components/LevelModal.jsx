@@ -15,7 +15,16 @@ const TEXTS = {
   0: { kicker: 'La surface se déchire', title: 'Retour à la surface', line: 'L\'air, la lumière du marais… et le fracas des armes.' },
 };
 
-export default function LevelModal({ level, tdj, onClose }) {
+/** Atelier à vapeur : le monte-charge change d'étage (l'arène grandit en montant, rétrécit en descendant). */
+const LIFT_TEXTS = {
+  0: { title: 'Étage 0 · Les Chaudières', line: 'La plate-forme seule au-dessus des foyers : on se bat de près, les grilles soufflent.' },
+  1: { title: 'Étage 1 · L\'Atelier', line: 'Deux paliers s\'ouvrent de part et d\'autre, entre les établis et les engrenages.' },
+  2: { title: 'Étage 2 · L\'Entrepôt', line: 'Quatre passerelles se déploient sous les arcs de fer.' },
+  3: { title: 'Étage 3 · Le Toit', line: 'Tout le sommet de la tour, sous le ciel : les coins sont ouverts.' },
+};
+
+/** `lift` (Atelier) : { floor, from } ; sinon `level` (Nalga) : 0 surface, 1 profondeurs. */
+export default function LevelModal({ level, lift = null, tdj, onClose }) {
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -32,21 +41,24 @@ export default function LevelModal({ level, tdj, onClose }) {
     return () => { clearTimeout(t); window.removeEventListener('keydown', onKey, true); };
   }, [leaving, leave, onClose]);
 
-  const text = TEXTS[level ? 1 : 0];
+  const down = lift ? lift.floor < lift.from : !!level;
+  const text = lift
+    ? { ...LIFT_TEXTS[lift.floor], kicker: down ? 'Le monte-charge descend' : 'Le monte-charge monte' }
+    : TEXTS[level ? 1 : 0];
   return (
-    <div className={`lv-modal ${level ? 'deep' : 'surface'} ${leaving ? 'out' : ''}`} role="status" aria-labelledby="lv-title"
+    <div className={`lv-modal ${lift ? 'lift' : level ? 'deep' : 'surface'} ${leaving ? 'out' : ''}`} role="status" aria-labelledby="lv-title"
       style={{ '--fade': `${FADE_MS}ms` }} onClick={leave}>
       {/* Halo de rayons qui tourne, sans visuel par-dessus. */}
       <div className="lv-stage">
         <span className="lv-rays" />
         <span className="lv-halo" />
-        {level ? <span className="lv-bubbles" /> : <span className="lv-motes" />}
+        {level && !lift ? <span className="lv-bubbles" /> : <span className="lv-motes" />}
       </div>
       <div className="lv-text">
         <small>Tour de jeu {tdj} · {text.kicker}</small>
         <div className="lv-title-row">
           {/* Flèche animée : elle plonge vers le bas (profondeurs) ou remonte (surface). */}
-          <div className={`lv-arrow ${level ? 'down' : 'up'}`} aria-hidden="true">
+          <div className={`lv-arrow ${down ? 'down' : 'up'}`} aria-hidden="true">
             {[0, 1, 2].map((i) => (
               <svg key={i} viewBox="0 0 64 28" style={{ '--i': i }}><path d="M4 4 L32 24 L60 4" /></svg>
             ))}

@@ -22,7 +22,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { arenaById } from '../src/engine/maps.js';
+import { arenaById, liftObstacles } from '../src/engine/maps.js';
 import PLATEAUX from '../src/data/plateaux.json' with { type: 'json' };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -56,7 +56,11 @@ const SOL = process.argv.includes('--sol');
 const HEX_A = 740, HEX_H = 350; // demi-largeur et demi-hauteur de l'hexagone à l'écran, autour du centre du plateau
 const arena = process.argv.slice(2).find((a) => !a.startsWith('--'));
 if (!arena) { console.error('usage : node scripts/plateau-gabarit.mjs [--180] <arène>'); process.exit(1); }
-const map = arenaById(arena);
+// --etage=N : Atelier à vapeur, le plateau à l'étage N du monte-charge (0 : la plate-forme seule … 3 : la tour
+// entière) ; les paliers absents sont des trous. Écrit plateau-<arène>-etage-N[…].png.
+const FLOOR = process.argv.find((a) => a.startsWith('--etage='))?.split('=')[1];
+const base = arenaById(arena);
+const map = FLOOR != null && base.lift ? { ...base, obstacles: liftObstacles(base, Number(FLOOR)) } : base;
 const plan = PLATEAUX[arena] ?? { anims: {} };
 
 // Géométrie : losange de 1280 × 640 px, coin du haut en (768, 140). Mêmes formules que IsoBoard (toScreen).
@@ -82,7 +86,9 @@ const ISLANDS = VOID.size > 0;
 const HOLE = new Set();
 {
   const open = new Set(), todo = [];
-  for (const k of VOID) { const [x, y] = k.split(',').map(Number); if (x === 0 || y === 0 || x === W - 1 || y === H - 1) { open.add(k); todo.push([x, y]); } }
+  // Le vide qui touche un pont (cases de lave encerclées par les passerelles des Terres de lave) reste ouvert lui aussi.
+  const nearBridge = (x, y) => (map.bridges ?? []).some((c) => Math.abs(c.x - x) + Math.abs(c.y - y) === 1);
+  for (const k of VOID) { const [x, y] = k.split(',').map(Number); if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || nearBridge(x, y)) { open.add(k); todo.push([x, y]); } }
   while (todo.length) {
     const [x, y] = todo.pop();
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -95,7 +101,7 @@ const HOLE = new Set();
 const HOLE_COLOR = [90, 50, 30];
 const BRIDGES = new Set((map.bridges ?? []).map((c) => `${c.x},${c.y}`));
 const BRIDGE_COLOR = [0, 200, 220];
-if (BRIDGES.size) legend.push('cyan = ponts de planches');
+if (BRIDGES.size) legend.push(map.gate ? 'cyan = passerelles' : 'cyan = ponts de planches');
 for (const o of map.obstacles) {
   if (o.void || SOL) continue;
   if (!kindColor.has(o.kind)) {
@@ -266,7 +272,7 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}${EXT ? '-extension' : ''}${SOL ? '-sol' : ''}.png`);
+const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${FLOOR != null ? `-etage-${FLOOR}` : ''}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}${EXT ? '-extension' : ''}${SOL ? '-sol' : ''}.png`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, png(SIZE, SIZE, px));
 if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);

@@ -9,7 +9,7 @@
  * - targets : Map<heroId, color> des ennemis réellement atteignables (portée et ligne de vue) depuis la case.
  */
 import { diagDistance, hasLineOfSight, isObstacle } from '../engine/grid.js';
-import { sightBlockers, castsMagic, effStat, enemiesOf, getHero, isEngaged, rangedStat } from '../engine/core.js';
+import { sightBlockers, castsMagic, effStat, enemiesOf, getHero, isEngaged, rangedStat, attackDist } from '../engine/core.js';
 import { skillDef, skillRangeCells, skillTargets } from '../engine/skills.js';
 import { rangedCost } from '../engine/game.js';
 
@@ -38,7 +38,7 @@ export function rangesFrom(s, h, cell) {
   const entries = []; // { radius, label, cells, targets: [id] }
 
   // Tir ou attaque magique : DIST pour la portée, TIR ou SORT pour les dés ; pas si engagé au CàC.
-  const dist = effStat(h, 'DIST');
+  const dist = attackDist(s, h);
   if (!h.attacked && !isEngaged(h) && dist > 0 && effStat(h, rangedStat(h)) > 0 && s.pe[h.team] >= rangedCost(h)) {
     const cells = [];
     for (let x = Math.max(0, at.x - dist); x <= Math.min(s.map.width - 1, at.x + dist); x++) {

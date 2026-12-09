@@ -174,6 +174,7 @@ test('Croc de chaîne : bloquants ignorés, la cible est tirée au contact (diag
   const e = getHero(s, 'B:E');
   assert.deepEqual([e.x, e.y], [4, 5]);
   assert.ok(getHero(s, 'A:Herni').engagedWith.includes('B:E'));
+  assert.ok(hasCondition(e, 'Saignement'), 'la chaîne fait saigner');
 
   // Les éléments bloquants sont ignorés : un décor et un héros entre Herni et sa cible n'arrêtent pas la chaîne.
   let b = battle([herni, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Herni': [3, 5], 'A:X': [4, 5], 'B:E': [7, 5] });
@@ -336,4 +337,22 @@ test('Sprit de feu : la dune (ou le totem) ennemie prise dans l\'explosion s\'ef
   s = act(s, 'A:Alfred');
   s = applyAction(s, { type: 'USE_SKILL', index: skill('Alfred', 'Sprit errant'), sprits: [{ x: 4, y: 5, kind: 'feu' }] });
   assert.deepEqual(s.map.obstacles.map((o) => `${o.team}@${o.x},${o.y}`), ['A@5,4']);
+});
+
+test('Croc de chaîne aveuglé : 1D6, lancé sur 4+ ; sinon perdu pour l\'activation, sans PE dépensé', () => {
+  const herni = byName('Herni');
+  const setup = () => {
+    let s = battle([herni, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Herni': [3, 5], 'B:E': [7, 5] });
+    getHero(s, 'A:Herni').conditions.push({ nom: 'Aveuglement', turns: 1 });
+    return act(s, 'A:Herni');
+  };
+  const croc = skill('Herni', 'Croc de chaîne');
+  let s = setup();
+  const pe = s.pe.A;
+  s = applyAction(s, { type: 'USE_SKILL', index: croc, targetId: 'B:E' }, dice(3));
+  assert.deepEqual([getHero(s, 'B:E').x, s.pe.A, s.lastEvent.type, s.lastEvent.success], [7, pe, 'blind', false]);
+  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: croc, targetId: 'B:E' }), /Déjà utilisée/);
+  s = setup();
+  s = applyAction(s, { type: 'USE_SKILL', index: croc, targetId: 'B:E' }, dice(4));
+  assert.deepEqual([getHero(s, 'B:E').x, s.pe.A < pe, s.lastEvent.type, s.lastEvent.success], [4, true, 'blind', true]);
 });

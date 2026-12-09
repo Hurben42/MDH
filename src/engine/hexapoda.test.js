@@ -56,18 +56,45 @@ test('Essaim : +1D ATT au corps à corps quand un autre Hexapoda touche aussi la
   assert.equal(run([7, 6]), 7);
 });
 
-test('Rempart : la prochaine attaque contre l\'allié protégé frappe Akito', () => {
-  let s = battle([byName('Akito'), plain('X'), plain('Y')], [plain('E', { ATT: 3 }), plain('F'), plain('G')],
-    { 'A:Akito': [1, 9], 'A:X': [5, 5], 'B:E': [6, 5] });
+test('Rempart : jusqu\'à la fin du tour, chaque attaque contre l\'allié frappe Akito sur 3+', () => {
+  let s = battle([byName('Akito'), plain('X'), plain('Y')], [plain('E', { ATT: 3 }), plain('F', { ATT: 3 }), plain('G')],
+    { 'A:Akito': [1, 9], 'A:X': [5, 5], 'B:E': [6, 5], 'B:F': [4, 5] });
   s = act(s, 'A:Akito');
   s = applyAction(s, { type: 'USE_SKILL', index: skill('Akito', 'Rempart'), targetId: 'A:X' });
   assert.equal(getHero(s, 'A:X').rempartBy, 'A:Akito');
   s = applyAction(s, { type: 'END_ACTIVATION' });
+  // Première attaque : Rempart sur 3, réussi : Akito prend le coup.
   s = act(s, 'B:E');
-  s = applyAction(s, { type: 'MELEE', targetId: 'A:X' }, dice(6, 6, 6));
+  s = applyAction(s, { type: 'MELEE', targetId: 'A:X' }, dice(3, 6, 6, 6));
   assert.equal(s.lastEvent.targetId, 'A:Akito');
+  assert.equal(s.lastEvent.chances[0].passive, 'Rempart');
   assert.equal(getHero(s, 'A:X').pv, 20);
   assert.ok(getHero(s, 'A:Akito').arm < 10);
+  assert.equal(getHero(s, 'A:X').rempartBy, 'A:Akito');
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  // Deuxième attaque, même tour : Rempart sur 2, raté : l'allié est touché.
+  s = act(s, 'A:Y');
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = act(s, 'B:F');
+  s = applyAction(s, { type: 'MELEE', targetId: 'A:X' }, dice(2, 6, 6, 6, 1, 1, 1));
+  assert.equal(s.lastEvent.targetId, 'A:X');
+  assert.equal(s.lastEvent.chances[0].success, false);
+  assert.ok(getHero(s, 'A:X').pv < 20 || getHero(s, 'A:X').arm < getHero(s, 'A:X').stats.ARM);
+});
+
+test('Rempart prend fin avec le tour de jeu', () => {
+  let s = battle([byName('Akito'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')],
+    { 'A:Akito': [1, 9], 'A:X': [5, 5] });
+  s = act(s, 'A:Akito');
+  s = applyAction(s, { type: 'USE_SKILL', index: skill('Akito', 'Rempart'), targetId: 'A:X' });
+  const tdj = s.tdj;
+  for (let i = 0; i < 12 && s.tdj === tdj; i++) {
+    const h = s.heroes.find((x) => x.alive && !x.activated && x.team === s.currentPlayer);
+    if (s.activeHeroId) s = applyAction(s, { type: 'END_ACTIVATION' });
+    else if (h) { s = act(s, h.id); s = applyAction(s, { type: 'END_ACTIVATION' }); }
+    else break;
+  }
+  assert.equal(s.tdj, tdj + 1);
   assert.equal(getHero(s, 'A:X').rempartBy, undefined);
 });
 
@@ -96,8 +123,8 @@ test('Rempart déclenché : Akito gagne 1 XP et reprend 1 armure, sans dépasser
     s = applyAction(s, { type: 'END_ACTIVATION' });
     const xp = getHero(s, 'A:Akito').xp;
     s = act(s, 'B:E');
-    // Attaque ratée (1 dé, un 1) : seul l'effet du Rempart compte.
-    s = applyAction(s, { type: 'MELEE', targetId: 'A:X' }, dice(1));
+    // Rempart réussi (4), puis attaque ratée (1 dé, un 1) : seul l'effet du Rempart compte.
+    s = applyAction(s, { type: 'MELEE', targetId: 'A:X' }, dice(4, 1));
     const a = getHero(s, 'A:Akito');
     return [a.xp - xp, a.arm];
   };

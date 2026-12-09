@@ -2,7 +2,7 @@
  * Éléments d'interface de l'arène (frise des tours, barre de sorts, infobulles, fenêtres).
  * Purement présentatifs : ils lisent l'état du moteur et remontent des intentions.
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CONDITION_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
@@ -11,7 +11,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP } from '../engine/game';
+import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -219,6 +219,9 @@ const framing = (h) => (h && hasFactionFrame(h)
   }
   : { cls: '', style: undefined, layer: null });
 
+/** Repli des icônes de saison (src/assets/icons/saisons/). */
+const SEASON_GLYPH = { printemps: '🌸', ete: '☀️', automne: '🍂', hiver: '❄️' };
+
 export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview, stance, escape, peek }) {
   const [tip, setTip] = useState(null);
   // Infobulle rangée à gauche de la barre (largeur en px) quand l'écran laisse la place, sinon au-dessus (null).
@@ -229,6 +232,14 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   const [wasPending, setWasPending] = useState(false);
   if (pending !== wasPending) { setWasPending(pending); if (pending) setTip(null); }
   const barRef = useRef(null);
+  // Précisions de règle (⚙) d'une compétence : repliées, affichées tant qu'on tient Maj (l'infobulle reste courte).
+  const [details, setDetails] = useState(false);
+  useEffect(() => {
+    const on = (e) => { if (e.key === 'Shift') setDetails(e.type === 'keydown'); };
+    const off = () => setDetails(false);
+    window.addEventListener('keydown', on); window.addEventListener('keyup', on); window.addEventListener('blur', off);
+    return () => { window.removeEventListener('keydown', on); window.removeEventListener('keyup', on); window.removeEventListener('blur', off); };
+  }, []);
   const showTip = (s) => {
     const room = (barRef.current?.getBoundingClientRect().left ?? 0) - 2 * TIP_MARGIN;
     setTipDock(room >= TIP_MIN_WIDTH ? Math.min(TIP_WIDTH, Math.floor(room)) : null);
@@ -332,7 +343,16 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   const frame = factionFrameUrl(hero);
   const fr = framing(hero), plate = !!fr.layer;
   // États actifs du héros (bonus, malus, conditions), rappelés à côté des passifs : cercle vert (bonus) ou rouge (malus).
-  const states = heroStatuses(hero);
+  // Clairière des saisons : la saison du tour s'affiche en tête, bonus (vert) ou malus (rouge) ; le +2 MOUV du
+  // printemps n'est pas répété à part.
+  const season = seasonOf(game);
+  const states = [
+    ...(season ? [{
+      key: 'season', iconKey: `saisons/${season.id}`, icon: SEASON_GLYPH[season.id], ring: POLARITY_COLOR[season.bonus ? 'bonus' : 'malus'],
+      label: season.nom, detail: `${season.effet} · Jusqu'à la fin du tour de jeu`, kind: `Saison · ${season.bonus ? 'bonus' : 'malus'}`,
+    }] : []),
+    ...heroStatuses(hero).filter((st) => !season || st.src !== season.nom),
+  ];
   const perched = passives.length > 0 || states.length > 0;
   return (
     <div ref={barRef} className={`action-bar ${fr.cls} ${perched && !pending ? 'has-passives' : ''} ${peek ? 'peek' : ''}`} style={fr.style}>
@@ -427,10 +447,10 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                     style={{ '--ring': st.ring }}>
                     <StateIcon name={st.iconKey} ring={st.ring} size={44}
                       fallback={st.stat && MOD_STAT[st.stat] ? <><StatIcon stat={MOD_STAT[st.stat]} size={22} />{st.icon}</> : st.icon} />
-                    {st.turns ? <em className="abs-turns">{st.turns}</em> : null}
+                    {st.turns > 1 ? <em className="abs-turns">{st.turns}</em> : null}
                     {/* Info-bulle aux couleurs de l'état, au-dessus de son icône. */}
                     <span className="abs-tip" role="tooltip">
-                      <span className="abs-tip-kind">{POLARITY_NAME[st.ring] ?? 'État'}</span>
+                      <span className="abs-tip-kind">{st.kind ?? POLARITY_NAME[st.ring] ?? 'État'}</span>
                       <b>{st.label}</b>
                       {st.detail && <small>{st.detail.split(' · ').map((d) => <span key={d}>{d}</span>)}</small>}
                     </span>
@@ -470,7 +490,9 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             )}
           </div>
           <p className="tip-desc"><RichText text={tip.desc} /></p>
-          {tip.note && <p className="tip-note"><GameIcon name="ui/regle" size={14} fallback="⚙" /> {tip.note}</p>}
+          {tip.note && (details
+            ? <p className="tip-note"><GameIcon name="ui/regle" size={14} fallback="⚙" /> {tip.note}</p>
+            : <p className="tip-more"><GameIcon name="ui/regle" size={12} fallback="⚙" /> <kbd>Maj</kbd> précisions de règle</p>)}
           {tip.passive && <p className="tip-foot">{tip.foot ?? (tip.used ? 'Déjà déclenchée ce tour.' : 'Se déclenche automatiquement.')}</p>}
           {tip.awaken
             ? (

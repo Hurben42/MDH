@@ -1002,7 +1002,7 @@
         {
           "nom": "Drain mécanique",
           "pe": "2 PE",
-          "description": "Ligne de 4 cases : restaure **+1 PV** à chaque allié."
+          "description": "Un ennemi à 4 cases au plus perd **2 PV** ; un allié à 4 cases au plus, Groum compris, les récupère."
         },
         {
           "nom": "Immunisé",
@@ -1715,7 +1715,7 @@
         {
           "nom": "Croc de chaîne",
           "pe": "2 PE",
-          "description": "Herni lance sa chaîne sur un ennemi à **4 cases** ou moins, **en ignorant les éléments bloquants** (décors, héros), et le **tire au contact**, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps."
+          "description": "Herni lance sa chaîne sur un ennemi à **4 cases** ou moins, **en ignorant les éléments bloquants** (décors, héros), et le **tire au contact**, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps. La chaîne lui ouvre la chair : la cible subit **saignement**."
         },
         {
           "nom": "Ventre spectral",
@@ -1873,7 +1873,7 @@
         {
           "nom": "Rempart",
           "pe": "2 PE",
-          "description": "Akito désigne un **allié**, n'importe où sur le plateau : la **prochaine attaque** qui vise cet allié est **redirigée sur Akito**. Quand elle l'est, Akito gagne **1 XP** et **+1 armure** (sans dépasser son maximum)."
+          "description": "Akito protège un **allié** jusqu'à la fin du tour. À **chaque attaque** qui le vise : sur **3+**, c'est **Akito qui la prend**, et il gagne **1 XP** et **+1 armure** (sans dépasser son maximum)."
         },
         {
           "nom": "Étau",

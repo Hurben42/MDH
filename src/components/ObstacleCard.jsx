@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { getHero } from '../engine/game';
 import { TEAM_LABEL } from '../ui/constants';
 import duneSheet from '../assets/fx/dune.png';
+import pitSheet from '../assets/fx/fosse.png';
 import './obstaclecard.css';
 
 const TOTEM_URLS = import.meta.glob('../assets/tiles/totems/totem-*.png', { eager: true, query: '?url', import: 'default' });
@@ -15,8 +16,9 @@ const TOTEM_EFFECT = {
 };
 
 /**
- * Fiche d'un obstacle destructible posé par un héros (dune de Séí, totem de Kaliana) : son image, ses PV (1 / 1), qui
- * l'a posé et ce qu'il fait. S'ouvre d'un clic sur sa case, pour que l'adversaire sache ce qu'il a devant lui.
+ * Fiche d'un obstacle posé par un héros (dune de Séí, totem de Kaliana, fosse d'Oktav) : son image, ses PV (1 / 1 ; la
+ * fosse n'en a pas, elle est indestructible), qui l'a posé et ce qu'il fait. S'ouvre d'un clic sur sa case, pour que
+ * l'adversaire sache ce qu'il a devant lui.
  */
 export default function ObstacleCard({ game, obstacle: o, onClose }) {
   useEffect(() => {
@@ -26,9 +28,9 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
   }, [onClose]);
 
   const owner = o.owner ? getHero(game, o.owner) : null;
-  const totem = o.totem;
-  const name = totem ? `Totem de ${totem}` : 'Dune';
-  const by = owner ? `${totem ? 'Planté' : 'Dressée'} par ${owner.nom}` : null;
+  const totem = o.totem, pit = !!o.pit;
+  const name = totem ? `Totem de ${totem}` : pit ? 'Fosse' : 'Dune';
+  const by = owner ? `${totem ? 'Planté' : pit ? 'Creusée' : 'Dressée'} par ${owner.nom}` : null;
   const img = totem ? TOTEM_URLS[`../assets/tiles/totems/totem-${totem}.png`] : null;
   return (
     <div className="modal-back oc-back" onClick={onClose}>
@@ -37,22 +39,33 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
         <div className="oc-art">
           {totem
             ? img && <img src={img} alt="" draggable={false} />
-            : <div className="oc-dune" style={{ backgroundImage: `url("${duneSheet}")` }} />}
+            : <div className={pit ? 'oc-pit' : 'oc-dune'} style={{ backgroundImage: `url("${pit ? pitSheet : duneSheet}")` }} />}
         </div>
         <h3>{name}</h3>
         <p className="oc-by">{by}{by && ' · '}<span className={`oc-team team-${o.team}`}>{TEAM_LABEL[o.team]}</span></p>
-        <span className="vbars oc-bars">
-          <span className="vbar pv" role="meter" aria-label="Points de vie" aria-valuenow={1} aria-valuemin={0} aria-valuemax={1}>
-            <i style={{ width: '100%' }} />
-            <b>1<small>/1</small> <em>PV</em></b>
+        {pit ? <span className="oc-solid">Indestructible</span> : (
+          <span className="vbars oc-bars">
+            <span className="vbar pv" role="meter" aria-label="Points de vie" aria-valuenow={1} aria-valuemin={0} aria-valuemax={1}>
+              <i style={{ width: '100%' }} />
+              <b>1<small>/1</small> <em>PV</em></b>
+            </span>
           </span>
-        </span>
-        <ul className="oc-desc">
-          {totem && <li>Ses alliés à <b>2 cases</b> ou moins gagnent <b>{TOTEM_EFFECT[totem]}</b>.</li>}
-          <li>Bloque le passage, mais <b>pas la vue</b>.</li>
-          <li>Une attaque adverse réussie (<b>un dé à 4+</b>) {totem ? 'l\'abat' : 'la détruit'}.</li>
-          {!totem && <li>Une <b>Tempête de sable</b> de Séí la fait exploser : <b>−1 PV par dune</b> à chaque ennemi pris dans la tempête.</li>}
-        </ul>
+        )}
+        {pit ? (
+          <ul className="oc-desc">
+            <li>Bloque le passage, mais <b>pas la vue</b> ; on peut la <b>survoler</b>.</li>
+            <li><b>Oktav et ses alliés</b> la traversent à pied, sans s'y arrêter ; les ennemis non.</li>
+            <li><b>Mise en terre</b> : un ennemi voisin d'une fosse peut y être précipité (<b>−4 PV</b> et <b>immobilisation</b>) ; la fosse est alors comblée.</li>
+            <li><b>5 fosses</b> en jeu au plus : au-delà, les plus anciennes se comblent.</li>
+          </ul>
+        ) : (
+          <ul className="oc-desc">
+            {totem && <li>Ses alliés à <b>2 cases</b> ou moins gagnent <b>{TOTEM_EFFECT[totem]}</b>.</li>}
+            <li>Bloque le passage, mais <b>pas la vue</b>.</li>
+            <li>Une attaque adverse réussie (<b>un dé à 4+</b>) {totem ? 'l\'abat' : 'la détruit'}.</li>
+            {!totem && <li>Une <b>Tempête de sable</b> de Séí la fait exploser : <b>−1 PV par dune</b> à chaque ennemi pris dans la tempête.</li>}
+          </ul>
+        )}
       </div>
     </div>
   );

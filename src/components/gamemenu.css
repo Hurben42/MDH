@@ -1,0 +1,47 @@
+/* --- Barre d'outils du haut : icônes seules (le détail est dans le menu de jeu) ------------------------------ */
+.hud-tools .tool.ico { width: 32px; height: 30px; padding: 0; justify-content: center; }
+.hud-tools .tool.ico img { opacity: .9; }
+.hud-tools .tool.ico:not(.on) img { filter: grayscale(.6); opacity: .7; }
+.hud-tools .tool-sep { width: 1px; height: 20px; background: rgba(201, 162, 74, .35); margin: 0 2px; }
+.hud-tools .music-control .tool { width: 32px; height: 30px; padding: 0; justify-content: center; }
+
+/* --- Menu de jeu (roue dentée) : au centre, tous les réglages expliqués ------------------------------------- */
+.game-menu {
+  position: relative; width: min(560px, 94vw); max-height: 90vh; overflow-y: auto;
+  border-radius: 14px; padding: 18px 22px 16px; color: #efe4cf;
+  background:
+    repeating-linear-gradient(93deg, rgba(255, 235, 200, .022) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 45%, var(--wood-lo) 100%);
+  border: 2px solid #8a6a3a; outline: 1px solid rgba(242, 196, 107, .25); outline-offset: -8px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .7); animation: fade .2s ease-out;
+}
+.game-menu > .sheet-close { position: absolute; top: 12px; right: 12px; }
+.game-menu h2 { margin: 0 0 8px; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; color: var(--gold); text-shadow: 0 2px 0 #000; }
+.game-menu section { padding: 8px 0 6px; border-top: 1px solid rgba(201, 162, 74, .25); }
+.game-menu h3 { margin: 2px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #c9a25a; }
+.gm-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 5px 0; }
+.gm-ico { display: grid; place-items: center; color: #e2b45a; }
+.gm-label b { display: block; font-size: 14px; color: #f3e5c4; }
+.gm-label small { display: block; font-size: 12px; color: #b9a582; }
+.gm-ctl { display: flex; align-items: center; gap: 8px; }
+.gm-ctl input[type='range'] { width: 130px; accent-color: #e2b45a; }
+.gm-num { min-width: 48px; text-align: right; color: #e2b45a; font-variant-numeric: tabular-nums; font-size: 13px; }
+.gm-sliders { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 4px 38px; }
+.gm-sliders .mv-row { grid-template-columns: 70px 1fr 30px; font-size: 13px; }
+
+.gm-switch {
+  position: relative; width: 42px; height: 22px; border-radius: 11px; cursor: pointer; padding: 0;
+  background: rgba(0, 0, 0, .45); border: 1px solid #5a4126; transition: background .15s, border-color .15s;
+}
+.gm-switch i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #8a7a62; transition: transform .15s, background .15s; }
+.gm-switch.on { background: rgba(226, 180, 90, .3); border-color: var(--gold); }
+.gm-switch.on i { transform: translateX(20px); background: var(--gold); }
+
+.gm-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+  font: inherit; font-size: 13px; color: #f3e5c4; background: rgba(0, 0, 0, .3); border: 1px solid #8a6a3a;
+}
+.gm-btn:hover { border-color: var(--gold); color: var(--gold); }
+.game-menu footer { display: flex; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(201, 162, 74, .25); }
+.gm-quit { color: #f0a090; border-color: #7a3a2a; }
+.gm-quit:hover { color: #ffb8a8; border-color: #c05a44; }

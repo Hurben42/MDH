@@ -39,8 +39,13 @@ test('le tirage au sort couvre toutes les arènes', () => {
 test('chaque disposition de déploiement sert à deux ou trois arènes, et le joueur 2 a le reflet de la zone du joueur 1', () => {
   // Les dispositions « ruche » et « mines » sont propres à leur arène (camp dessiné à la main) ; l'aire des augures
   // (16 × 16) a la sienne hors de DEPLOYMENTS.
-  const solo = new Set(['ruche', 'mines', 'postes', 'coins', 'bord']);
-  for (const d of Object.keys(DEPLOYMENTS)) assert.ok((solo.has(d) ? [1] : [2, 3]).includes(ARENAS.filter((a) => a.deploy === d).length), d);
+  // Le bord et les coins ne sont plus utilisés (Terres de lave et Clairière ont leur camp dessiné), mais restent
+  // disponibles pour l'éditeur.
+  const solo = new Set(['ruche', 'mines', 'postes']);
+  for (const d of Object.keys(DEPLOYMENTS)) {
+    const n = ARENAS.filter((a) => a.deploy === d).length;
+    assert.ok((['bord', 'coins', 'postes'].includes(d) ? [0] : solo.has(d) ? [1] : [2, 3]).includes(n), d);
+  }
   for (const { A, B } of Object.values(DEPLOYMENTS)) {
     assert.ok(A.length >= 3);
     assert.deepEqual(B.map(key).sort(), A.map((c) => `${11 - c.x},${11 - c.y}`).sort());
@@ -75,19 +80,27 @@ for (const a of ARENAS) {
     for (const p of a.props) {
       for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) assert.ok(blocked.has(`${p.x + dx},${p.y + dy}`));
     }
-    // Toutes les cases libres se rejoignent.
+    // Toutes les cases libres se rejoignent : à pied, centre ouvert (Terres de lave), et par les portails (on les
+    // prend depuis une case voisine, on ressort à côté de leur jumeau).
+    const open = a.gate ? new Set(a.obstacles.filter((o) => !o.gate).map(key)) : blocked;
+    const walk = (c) => !(c.x < 0 || c.y < 0 || c.x >= a.width || c.y >= a.height || open.has(key(c)));
     const start = a.startZones.A[0];
     const seen = new Set([key(start)]);
     const todo = [start];
     while (todo.length) {
       const c = todo.pop();
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const n = { x: c.x + dx, y: c.y + dy };
-        if (n.x < 0 || n.y < 0 || n.x >= a.width || n.y >= a.height || blocked.has(key(n)) || seen.has(key(n))) continue;
+      const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }));
+      for (const p of a.portals ?? []) {
+        if (Math.max(Math.abs(p.x - c.x), Math.abs(p.y - c.y)) !== 1) continue;
+        const twin = a.portals.find((q) => q.id === p.to);
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) next.push({ x: twin.x + dx, y: twin.y + dy });
+      }
+      for (const n of next) {
+        if (!walk(n) || seen.has(key(n))) continue;
         seen.add(key(n)); todo.push(n);
       }
     }
-    assert.equal(seen.size, a.width * a.height - blocked.size);
+    assert.equal(seen.size, a.width * a.height - open.size);
   });
 }
 
@@ -96,7 +109,8 @@ test('plateaux peints : animations sur le plateau et hors décors ; cases du gab
   for (const [id, plan] of Object.entries(PLATEAUX)) {
     const m = arenaById(id);
     const k = (x, y) => `${x},${y}`;
-    const decor = new Set(m.obstacles.map((c) => k(c.x, c.y)));
+    // Un trou de lave dans le sol (case `void` d'une plateforme, Terres de lave) peut porter une animation.
+    const decor = new Set(m.obstacles.filter((c) => !c.void).map((c) => k(c.x, c.y)));
     // Positions entières : celles du gabarit, choisies symétriques. Positions fractionnaires : mesurées sur l'image
     // peinte, là où le générateur a mis le motif (pas forcément symétrique). Une animation peut tomber dans une zone
     // de départ (les zones ont été redessinées après la peinture des plateaux) : elle ne gêne pas le placement.
@@ -118,16 +132,35 @@ test('plateaux peints : animations sur le plateau et hors décors ; cases du gab
 test('orbes sur toutes les arènes ; portails et bases de bannière seulement là où la carte les prévoit', () => {
   for (const a of ARENAS) {
     // Des cases à orbes partout, libres, et jamais deux fois la même.
-    assert.ok(a.orbCells.length >= 2, `${a.id} : pas assez de cases à orbes`);
+    // Les Terres de lave n'ont qu'une case à orbes, au centre, derrière les pics (plan du 9 décembre).
+    if (a.id !== 'drakko') assert.ok(a.orbCells.length >= 2, `${a.id} : pas assez de cases à orbes`);
     assert.equal(new Set(a.orbCells.map(key)).size, a.orbCells.length, a.id);
-    const blocked = new Set(a.obstacles.map(key));
+    // Atelier : les paliers absents à l'étage 0 (`lift`) reviennent en montant, leurs cases à orbes avec eux.
+    const blocked = new Set(a.obstacles.filter((o) => !o.lift).map(key));
     const free = (c) => c.x >= 0 && c.y >= 0 && c.x < a.width && c.y < a.height && !blocked.has(key(c));
     for (const c of a.orbCells) assert.ok(free(c), `${a.id} : case à orbes bouchée ${key(c)}`);
-    // Portails : par paires, chacun en face de l'autre (reflet par le centre), sur des cases libres.
-    for (const p of a.portals ?? []) {
+    // Portails : par paires, chacun en face de l'autre (reflet par le centre), sur des cases libres. Portes à sens
+    // unique (Terres de lave) : un anneau, chacune menant à la suivante, et la porte d'en face menant à celle d'en face.
+    if (a.portalsOneWay) {
+      const byId = Object.fromEntries(a.portals.map((p) => [p.id, p]));
+      let p = a.portals[0];
+      for (let i = 0; i < a.portals.length; i++) p = byId[p.to];
+      assert.equal(p, a.portals[0], `${a.id} : les portes ne forment pas un anneau`);
+      for (const q of a.portals) {
+        const face = a.portals.find((r) => r.x === a.width - 1 - q.x && r.y === a.height - 1 - q.y);
+        assert.ok(face && free(q), `${a.id} : porte ${q.id} sans reflet`);
+        const next = byId[q.to];
+        assert.deepEqual([byId[face.to].x, byId[face.to].y], [a.width - 1 - next.x, a.height - 1 - next.y], `${a.id} : anneau pas symétrique`);
+      }
+    }
+    // Paires qui ne se font pas face (Terres de lave) : le reflet d'une paire est une autre paire.
+    const mirror = (c) => [a.width - 1 - c.x, a.height - 1 - c.y];
+    for (const p of a.portalsOneWay ? [] : a.portals ?? []) {
       const twin = a.portals.find((q) => q.id === p.to);
       assert.ok(twin && twin.to === p.id, `${a.id} : portail ${p.id} sans jumeau`);
-      assert.deepEqual([twin.x, twin.y], [a.width - 1 - p.x, a.height - 1 - p.y], `${a.id} : portails ${p.id} et ${p.to} pas en face`);
+      const face = a.portals.find((q) => q.x === mirror(p)[0] && q.y === mirror(p)[1]);
+      const faceTwin = face && a.portals.find((q) => q.id === face.to);
+      assert.ok(face === twin || (faceTwin && faceTwin.x === mirror(twin)[0] && faceTwin.y === mirror(twin)[1]), `${a.id} : portails ${p.id} et ${p.to} pas symétriques`);
       assert.ok(free(p), `${a.id} : portail ${p.id} sur un décor`);
     }
     // Bases : une par équipe, en face l'une de l'autre, sur des cases libres hors des zones de départ.
@@ -139,9 +172,10 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
       for (const b of a.bases) assert.ok(free(b) && !zones.has(key(b)), `${a.id} : base mal placée ${key(b)}`);
     }
   }
-  // Aujourd'hui seules les Mines ont un portail (la Ruche d'ambre n'en a pas) ; Mines, Aire des augures et Ruche ont des bases.
-  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain']);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'kawap', 'scribs', 'necro', 'hexapoda']);
+  // Les Mines et la Clairière (une paire) et les Terres de lave (portes par paires) ont des portails (la Ruche d'ambre
+  // n'en a pas) ; Mines, Désert, Clairière, Aire des augures, Ossuaire et Ruche ont des bases.
+  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain', 'elfe', 'drakko']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'kawap', 'elfe', 'scribs', 'necro', 'hexapoda']);
 });
 
 test('désert aride : carré de 15 et deux bras de 5 (25 × 25), trou de 5 × 5 au centre', () => {

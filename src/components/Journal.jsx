@@ -229,7 +229,7 @@ function EntryDice({ game, entry }) {
       <div className="roll-detail inline">
         <DieNumber v={d.die} cls={d.action === 'dodge' ? (d.die >= 4 ? 'f-def' : 'f-miss') : d.action === 'blind' && d.die < BLIND_NEED ? 'f-miss' : 'f-hit'} />
         <em>{d.action === 'run' ? `MOUV + ${d.die}` : d.action === 'dodge' ? `${who?.nom ?? ''} : 5+ pour esquiver`
-          : d.action === 'blind' ? `${who?.nom ?? ''}, aveuglé : ${BLIND_NEED}+ pour attaquer` : ''}</em>
+          : d.action === 'blind' ? `${who?.nom ?? ''}, aveuglé : ${BLIND_NEED}+ pour trouver sa cible` : ''}</em>
       </div>
     );
   }

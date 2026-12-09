@@ -107,6 +107,8 @@ percussions à main légères, cordes douces. Lumineux et noble, avec une tensio
 
 ## Atelier à vapeur (Gnomes) — `gnome.mp3`
 
+Installée le 9 décembre : « Steampunk Adventure Scherzo » de luis_humanoide (Pixabay), à la place du morceau généré.
+
 **Titre** : Rouages et soupapes
 
 **Style**

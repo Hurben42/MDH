@@ -1,0 +1,144 @@
+/* --- Bouton de la carte (en haut à gauche) ------------------------------------------------------------------- */
+.map-badge {
+  justify-self: start; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 10px 4px 6px;
+  border-radius: 8px; cursor: pointer; font: inherit; color: #f3e5c4; text-align: left;
+  background: linear-gradient(#3a2814, #22170b); border: 1px solid #8a6a3a;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 170, .18), 0 2px 6px rgba(0, 0, 0, .5);
+}
+.map-badge:hover { border-color: var(--gold); }
+.mb-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; font-size: 17px; background: rgba(0, 0, 0, .35); flex: none; }
+.mb-text { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.mb-text small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #c9a25a; }
+.mb-text b { font-family: var(--font-title, serif); font-variant: small-caps; font-size: 15px; color: var(--gold); white-space: nowrap; }
+.mb-season {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding: 2px 8px 2px 4px; border-radius: 6px; line-height: 1.1;
+}
+.mb-season > span { display: flex; flex-direction: column; }
+.mb-season b { font-size: 12px; }
+.mb-season small { font-size: 11px; opacity: .9; }
+.mb-season.bonus { background: rgba(30, 107, 60, .55); border: 1px solid #3ccf6e; }
+.mb-season.bonus b { color: #8ff0b0; }
+.mb-season.malus { background: rgba(142, 28, 28, .5); border: 1px solid #ef4444; }
+.mb-season.malus b { color: #ffb0a8; }
+.mb-season .season-ico { border-radius: 4px; }
+@media (max-width: 1280px) { .mb-season small { display: none; } }
+
+/* --- Fiche de l'arène : sans défilement horizontal (les cadres des losanges débordent un peu, ils sont rognés) */
+.map-info {
+  position: relative; width: min(680px, 94vw); max-height: 94vh; overflow: hidden auto;
+  border-radius: 14px; padding: 18px 22px 16px; color: #efe4cf;
+  background:
+    repeating-linear-gradient(93deg, rgba(255, 235, 200, .022) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 45%, var(--wood-lo) 100%);
+  border: 2px solid #8a6a3a; outline: 1px solid rgba(242, 196, 107, .25); outline-offset: -8px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .7); animation: fade .2s ease-out;
+}
+.map-info > .sheet-close { position: absolute; top: 12px; right: 12px; z-index: 3; }
+.mi-head, .mib-title { display: flex; align-items: center; gap: 12px; margin-right: 40px; }
+.mi-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px; font-size: 28px; background: rgba(0, 0, 0, .45); border: 1px solid #8a6a3a; flex: none; }
+.map-info h2 { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 12px rgba(0, 0, 0, .8); }
+.map-info header small { color: #d8c7a4; font-size: 12.5px; text-shadow: 0 1px 2px #000; }
+
+/* Bandeau illustré : le plateau peint, cadré sur la forêt et la clairière ; titre en bas sur un dégradé sombre. */
+.mi-banner {
+  position: relative; height: clamp(130px, 22vh, 190px); margin: -18px -22px 0; overflow: hidden; border-radius: 12px 12px 0 0;
+  background: radial-gradient(ellipse at 50% 35%, #2d3b2a, #10140d 75%); border-bottom: 2px solid #8a6a3a;
+}
+.mib-layer { position: absolute; inset: 0; background: center 24% / 118% auto no-repeat; }
+.mib-label {
+  position: absolute; top: 10px; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; white-space: nowrap;
+  font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #fff4d6; background: rgba(10, 7, 4, .6); text-shadow: 0 1px 1px #000;
+}
+.mib-cuts { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mib-cuts line { stroke: #f2c46b; stroke-width: .5; vector-effect: non-scaling-stroke; stroke-width: 2; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .9)); }
+.mib-title {
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 40px 22px 12px;
+  background: linear-gradient(180deg, transparent, rgba(12, 8, 4, .88) 70%);
+}
+.mi-place { margin: 10px 0 2px; font-style: italic; font-size: 14px; line-height: 1.5; color: #e8dcc4; }
+.map-info h3 { margin: 10px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #c9a25a; }
+.map-info h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: #a8957a; }
+
+/* Les saisons, en ligne comme une rangée de l'arbre des talents : losanges dans le cadre de la faction, reliés. */
+.mi-cycle { position: relative; list-style: none; margin: 0; padding: 4px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mi-cycle::before {
+  content: ''; position: absolute; top: 42px; left: 12.5%; right: 12.5%; height: 2px;
+  background: linear-gradient(90deg, #3ccf6e, #ef4444 33%, #3ccf6e 66%, #ef4444); opacity: .55;
+}
+.mi-cycle li { position: relative; display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; justify-items: center; text-align: center; gap: 4px; padding-bottom: 4px; }
+.mi-cycle li:not(:last-child)::after {
+  content: '›'; position: absolute; top: 28px; right: -10px; font-size: 22px; line-height: 1; color: #f2c46b; text-shadow: 0 1px 2px #000;
+}
+.mi-cycle li:last-child::after { content: '↻'; position: absolute; top: 30px; right: -6px; font-size: 16px; color: #f2c46b; }
+.ms-gem {
+  position: relative; width: 56px; height: 56px; margin: 10px 0 8px; display: grid; place-items: center; transform: rotate(45deg); border-radius: 9px;
+  background: #0e0905; box-shadow: 0 0 0 2px #140c06, 0 5px 12px rgba(0, 0, 0, .6); overflow: visible;
+}
+.ms-gem .season-ico { transform: rotate(-45deg) scale(1.12); border-radius: 6px; }
+.ms-gem::after {
+  content: ''; position: absolute; inset: -34px; transform: rotate(-45deg); pointer-events: none;
+  background: var(--frame-losange, url('../assets/ui/selection/cadre-losange.webp')) center / contain no-repeat;
+}
+.mi-cycle b { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; color: #f3e5c4; }
+.mi-cycle em { font-style: normal; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; padding: 1px 7px; border-radius: 4px; }
+.mi-cycle .bonus em { background: #1e6b3c; color: #c8f7d8; }
+.mi-cycle .malus em { background: #8e1c1c; color: #ffd8d2; }
+/* L'effet : sobre, en lettres de titre dorées entre deux filets, à la même hauteur dans les quatre colonnes. */
+.ms-effect {
+  position: relative; align-self: start; display: grid; place-items: center; min-height: 38px; padding: 6px 4px 0; margin-top: 2px;
+  font-family: var(--font-title); font-size: 15px; line-height: 1.15; letter-spacing: .02em; color: #f6e7c1;
+  text-shadow: 0 1px 0 #000, 0 0 10px rgba(242, 196, 107, .25);
+}
+.ms-effect::before {
+  content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(242, 196, 107, .8), transparent);
+}
+.mi-cycle li.current .ms-effect { color: var(--gold); }
+.mi-cycle li.current em { background: var(--gold); color: #3a2410; }
+.mi-cycle li.current .ms-gem { box-shadow: 0 0 0 2px #140c06, 0 0 22px 4px rgba(255, 210, 110, .75); }
+.mi-cycle li:not(.current) .ms-gem { filter: saturate(.8) brightness(.85); }
+.mi-cycle li.current b { color: var(--gold); }
+
+/* Les autres particularités : des cartes sur deux colonnes. */
+.mi-rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mi-rules li {
+  display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: center; padding: 6px 10px 6px 6px; border-radius: 8px;
+  background: rgba(0, 0, 0, .25); border: 1px solid rgba(201, 162, 74, .25);
+}
+.mi-rules li.k-bonus { border-color: rgba(60, 207, 110, .5); background: rgba(30, 107, 60, .22); }
+.mi-rules li.k-malus { border-color: rgba(239, 68, 68, .5); background: rgba(142, 28, 28, .22); }
+/* Vignette illustrée : l'image du jeu sur le décor de la faction, dans un cadre doré. */
+.mi-art {
+  position: relative; width: 74px; height: 74px; display: grid; place-items: center; overflow: hidden; border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 70%, rgba(255, 220, 150, .18), transparent 65%), linear-gradient(rgba(10, 6, 3, .45), rgba(10, 6, 3, .7)), var(--mi-bg, none) center / cover, #1a120a;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 14px rgba(0, 0, 0, .7);
+}
+.mia-glyph { font-size: 26px; color: #e2b45a; }
+.mia-img { max-width: 86%; max-height: 90%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7)); }
+.mia-img.low { max-height: 70%; margin-top: 12%; }
+.mia-portal {
+  height: 92%; background-repeat: no-repeat; background-position: 0 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7));
+  animation: mia-frames .7s steps(var(--steps, 5)) infinite;
+}
+@keyframes mia-frames { to { background-position-x: var(--end, 125%); } }
+.mia-orb { position: relative; width: 100%; height: 100%; }
+.mia-orb-cell { position: absolute; left: 6%; right: 6%; bottom: 4%; height: 76%; background: 0 50% / 200% auto no-repeat; }
+.mia-orb-ball {
+  position: absolute; left: 50%; top: 10%; width: 40%; transform: translateX(-50%);
+  filter: drop-shadow(0 0 8px rgba(120, 220, 255, .7)); animation: mia-float 2.4s ease-in-out infinite;
+}
+@keyframes mia-float { 50% { transform: translate(-50%, -5px); } }
+.mi-rules b { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #f3e5c4; }
+.mi-rules em { font-style: normal; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; }
+.mi-rules .k-bonus em { background: #1e6b3c; color: #c8f7d8; }
+.mi-rules .k-malus em { background: #8e1c1c; color: #ffd8d2; }
+.mi-rules small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: #cdbb98; }
+@media (max-width: 640px) { .mi-rules { grid-template-columns: 1fr; } .mi-cycle { grid-template-columns: 1fr 1fr; row-gap: 14px; } .mi-cycle::before, .mi-cycle li::after { display: none; } }
+/* Écrans bas : tout tient sans défiler. */
+@media (max-height: 760px) {
+  .map-info { padding-bottom: 12px; }
+  .mi-place { font-size: 13px; line-height: 1.4; }
+  .mi-rules { gap: 6px; }
+  .mi-rules li { padding: 6px 9px; }
+  .mi-rules small { font-size: 12px; line-height: 1.35; }
+}

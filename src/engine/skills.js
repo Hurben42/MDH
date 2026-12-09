@@ -3,6 +3,9 @@
  * et passives déclenchées par les déplacements ou la fin d'activation.
  */
 import { roll } from './dice.js';
+
+/** Aveuglé, une compétence à jet (`blindCheck`, Croc de chaîne) ne part que sur ce résultat ou plus (1D6). */
+export const BLIND_SKILL_NEED = 4;
 import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reachableCells, DIRS } from './grid.js';
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
@@ -351,7 +354,8 @@ export function applyEffects(s, h, t, effects, rng) {
     if (e.bonusMove) { t.bonusMove = e.bonusMove; log(s, `${t.nom} peut se déplacer de ${e.bonusMove} case(s) gratuitement.`); }
     // Vol stationnaire : il vole (par-dessus héros et obstacles) jusqu'à la fin de son activation.
     if (e.fly) { t.flying = true; emit(s, { type: 'text', heroId: t.id, text: 'En vol' }); }
-    // Rempart (Akito) : la prochaine attaque qui vise l'allié est détournée sur le lanceur (combat.js, strike).
+    // Rempart (Akito) : jusqu'à la fin du tour de jeu, chaque attaque qui vise l'allié est détournée sur le lanceur sur 3+
+    // (combat.js, strike).
     if (e.rempart) {
       t.rempartBy = h.id;
       emit(s, { type: 'text', heroId: t.id, text: 'Rempart' });
@@ -444,7 +448,7 @@ export function escapeTo(s, h, x, y, rng) {
  * action : { index, variant?, targetId?, cell?, cell2? }
  */
 /** Une compétence peut-elle partir du double de Wyrn ? Pas celles qui déplacent le lanceur ni celles du double. */
-const fromEitherBody = (def) => !def.leap && !def.teleport && !def.escape && !def.double && !def.sprits && !def.moveTarget;
+const fromEitherBody = (def) => !def.leap && !def.teleport && !def.escape && !def.double && !def.sprits && !def.moveTarget && !def.drainTo;
 
 /**
  * Lance une compétence. Double de Wyrn : si la cible n'est à portée que de son double, la compétence part de la
@@ -461,7 +465,7 @@ export function castSkill(s, args, rng) {
   return actFrom(h, mine ? null : bodies[1], () => castSkillFrom(s, args, rng));
 }
 
-function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells }, rng) {
+function castSkillFrom(s, { index, variant, targetId, cell, cell2, allyId, sprits, cells }, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
   const def = skillDef(h, index, variant);
@@ -502,7 +506,23 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
     const allowed = moveTargetCells(s, h, index, targetId);
     if (!cell2 || !allowed.some((c) => c.x === cell2.x && c.y === cell2.y)) fail('Choisissez une case d\'arrivée valide.');
   }
+  if (def.drainTo && !drainAllyTargets(s, h, index).includes(allyId)) fail(`Choisissez un allié à ${def.drainTo} cases ou moins.`);
 
+  // Aveuglé (Croc de chaîne, `blindCheck`) : 1D6 avant de lancer. Sur 4+ il trouve sa cible ; sinon la compétence
+  // est perdue pour cette activation, sans dépenser de PE.
+  let blind = null;
+  if (def.blindCheck && hasCondition(h, 'Aveuglement')) {
+    const die = roll(6, rng);
+    blind = { type: 'blind', kind: 'skill', skill: index, heroId: h.id, targetId: target?.id, die, need: BLIND_SKILL_NEED, success: die >= BLIND_SKILL_NEED };
+    if (!blind.success) {
+      h.skillsUsed.push(index);
+      s.lastEvent = blind;
+      emit(s, { type: 'chance', heroId: h.id, index: 0 });
+      emit(s, { type: 'text', heroId: h.id, text: 'Raté !' });
+      log(s, `${h.nom}, aveuglé, lance ${name} dans le vide (${die}) : raté, la compétence est perdue.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'blind', die });
+      return;
+    }
+  }
   // Coût.
   s.pe[h.team] -= def.cost;
   h.peSpent += def.cost;
@@ -514,6 +534,12 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
   log(s, `${h.nom} lance ${name}${def.cost ? ` (${def.cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'skill', skill: index });
   emit(s, { type: 'skill', heroId: h.id, name, targetId: target?.id });
   s.lastEvent = { type: 'skill', heroId: h.id, name, targetId: target?.id };
+  // Aveuglé mais réussi : le jet s'affiche, et la suite (traction…) attend son verdict.
+  if (blind) {
+    s.lastEvent = blind;
+    emit(s, { type: 'chance', heroId: h.id, index: 0 });
+    log(s, `${h.nom}, aveuglé, trouve ${target?.nom ?? 'sa cible'} (${blind.die}).`, 'info', { heroId: h.id, targetId: target?.id, action: 'blind', die: blind.die });
+  }
 
   // Wyrn et son double.
   if (def.double) {
@@ -635,7 +661,16 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, sprits, cells
       s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => o !== pit) };
       emit(s, { type: 'area', cells: [{ x: pit.x, y: pit.y }], heroId: h.id, name });
     }
+    const pvBefore = target.pv;
     applyEffects(s, h, target, afterGuard(s, h, target, def.effects, rng), rng);
+    // Drain (Drain mécanique) : l'allié choisi récupère les PV que la cible vient de perdre.
+    if (def.drainTo) {
+      const ally = getHero(s, allyId), lost = pvBefore - Math.max(0, target.pv);
+      if (lost > 0 && ally?.alive) {
+        log(s, `${name} : ${lost} PV drainés vers ${ally.nom}.`, 'heal');
+        if (healHero(s, ally, lost, h) > 0) bonusXp(s, h, 'heal');
+      }
+    }
     if (def.moveTarget && target.alive && unmovable(target, h)) {
       emit(s, { type: 'text', heroId: target.id, text: 'Inébranlable' });
       log(s, `${target.nom} est inébranlable : il ne bouge pas.`);
@@ -745,6 +780,13 @@ function summonSprits(s, h, sprits, rng) {
     hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, kind.effects, rng); });
     breakDunes(s, h, areaCells(s, h, { shape: 'square', size: 3 }, sp, { dunes: true }), kind.affects, kind.effects);
   }
+}
+
+/** Alliés qui peuvent recevoir les PV drainés (`drainTo`) : à n cases du lanceur au plus, lui compris. */
+export function drainAllyTargets(s, h, index) {
+  const def = skillDef(h, index);
+  if (!def?.drainTo) return [];
+  return onField(s).filter((t) => t.team === h.team && !t.decoy && diagDistance(h, t) <= def.drainTo).map((t) => t.id);
 }
 
 /** Cases d'arrivée possibles pour un déplacement imposé (Mauvais présage, Purgatoire…). */

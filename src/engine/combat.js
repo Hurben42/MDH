@@ -7,11 +7,14 @@ import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
   log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
-  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll,
+  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
 } from './core.js';
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 
 export { chanceRoll };
+
+/** Rempart (Akito) : le dé qu'il faut pour prendre le coup à la place de son protégé. */
+export const RAMPART_NEED = 3;
 
 /**
  * Bouclier vivant (Krimah) : quand `h` attaque `t`, un allié de `t` qui a ce passif et se tient à 1 case de lui
@@ -130,17 +133,25 @@ export function strike(s, h, t, opts, rng) {
     if (consumeNext) h.nextAttack = null;
     return null;
   }
-  // Rempart (Akito) : la prochaine attaque ennemie contre son protégé le frappe à sa place, où qu'il soit.
+  // Rempart (Akito) : jusqu'à la fin du tour de jeu, chaque attaque ennemie contre son protégé, où qu'il soit, lance
+  // 1D6 : sur 3+, elle frappe Akito à sa place. Le dé est montré avec l'attaque.
+  let rempart = null;
   if (t.rempartBy && t.team !== h.team) {
     const wall = onField(s).find((g) => g.id === t.rempartBy && g.team !== h.team);
-    delete t.rempartBy;
-    if (wall && wall.id !== h.id) {
-      log(s, `${wall.nom} : Rempart, l'attaque de ${h.nom} contre ${t.nom} est pour lui.`, 'skill', { heroId: wall.id, targetId: h.id });
-      emit(s, { type: 'text', heroId: wall.id, text: 'Rempart !' });
-      // Il y gagne 1 XP, et reprend 1 point d'armure s'il n'est pas déjà au maximum (avant d'encaisser le coup).
-      grantXp(s, wall, 1);
-      if (wall.arm < wall.stats.ARM) { wall.arm += 1; emit(s, { type: 'text', heroId: wall.id, text: '+1 🛡' }); }
-      t = wall;
+    if (wall && wall.id !== h.id && wall.id !== t.id) {
+      s.lastEvent = null;
+      const { die, success } = chanceRoll(s, wall, {
+        passive: 'Rempart', need: RAMPART_NEED, targetId: h.id,
+        ok: { text: 'Rempart !', detail: `${wall.nom} prend le coup à la place de ${t.nom}` }, ko: { text: 'Raté', detail: `il fallait ${RAMPART_NEED}+` },
+      }, rng);
+      rempart = s.lastEvent.chances.at(-1);
+      if (success) {
+        log(s, `${wall.nom} : Rempart (${die}), l'attaque de ${h.nom} contre ${t.nom} est pour lui.`, 'skill', { heroId: wall.id, targetId: h.id, die });
+        // Il y gagne 1 XP, et reprend 1 point d'armure s'il n'est pas déjà au maximum (avant d'encaisser le coup).
+        grantXp(s, wall, 1);
+        if (wall.arm < wall.stats.ARM) { wall.arm += 1; emit(s, { type: 'text', heroId: wall.id, text: '+1 🛡' }); }
+        t = wall;
+      } else log(s, `${wall.nom} : Rempart (${die}), raté : ${t.nom} reste la cible.`, 'info', { heroId: wall.id, targetId: h.id, die });
     }
   }
   // Œil du chasseur (Elowen) : critique sur 5+ (bonus CRIT).
@@ -184,8 +195,11 @@ export function strike(s, h, t, opts, rng) {
       if (consumeNext) h.nextAttack = null;
       return null;
     }
-    if (s.lastEvent !== before) { veil = s.lastEvent.chances.at(-1); s.lastEvent = before; }
+    if (s.lastEvent !== before && s.lastEvent?.chances?.length) veil = s.lastEvent.chances.at(-1);
+    s.lastEvent = before;
   }
+  // Jets de chance montrés avec l'attaque, dans l'ordre : Rempart, puis Voile.
+  const pre = [rempart, veil].filter(Boolean);
 
   // Essaim (passif d'armée des Hexapoda) : +1D ATT au corps à corps si un autre Hexapoda est aussi au contact de la cible.
   const swarm = kind === 'melee' && swarms(s, h, t) ? 1 : 0;
@@ -285,10 +299,10 @@ export function strike(s, h, t, opts, rng) {
   s.lastEvent = {
     type: 'attack', kind, magic, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, dodge, critMin, ...result,
     ...(opts.blind ? { blind: opts.blind } : {}),
-    ...(veil || roleChances.length ? { chances: [...(veil ? [veil] : []), ...roleChances] } : {}),
+    ...(pre.length || roleChances.length ? { chances: [...pre, ...roleChances] } : {}),
   };
   // Repères des jets de rôle : la suite (dégâts) attend leur verdict.
-  roleChances.forEach((c, i) => emit(s, { type: 'chance', heroId: c.heroId, index: (veil ? 1 : 0) + i }));
+  roleChances.forEach((c, i) => emit(s, { type: 'chance', heroId: c.heroId, index: pre.length + i }));
   // Pour l'animation du plateau : qui frappe qui, et si le coup porte.
   emit(s, { type: 'attack', kind, magic, passive, heroId: h.id, targetId: t.id, hit: dmg > 0 });
   if (crits > 0) emit(s, { type: 'crit', heroId: t.id });
@@ -309,8 +323,8 @@ export function strike(s, h, t, opts, rng) {
   const next = consumeNext ? h.nextAttack : null;
   if (consumeNext) h.nextAttack = null;
 
-  grantXp(s, h, crits * XP_CRIT);
-  grantXp(s, t, defCrits * XP_CRIT);
+  grantXp(s, h, critXp(s, h, crits));
+  grantXp(s, t, critXp(s, t, defCrits));
   damage(s, t, pvLoss, absorbed, h);
   if (through > 0 && next?.conds?.length) {
     next.conds.forEach((c) => addCondition(s, t, c, undefined, rng));

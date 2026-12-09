@@ -1,11 +1,23 @@
 {
   "arbre": {
-    "h": 473,
-    "sheet": "tuiles.png"
+    "h": 549,
+    "sheet": "planche-arbre.png"
   },
   "colonne": {
-    "h": 449,
-    "sheet": "tuiles.png"
+    "h": 726,
+    "sheet": "planche-colonne.png"
+  },
+  "colonne-automne": {
+    "h": 726,
+    "sheet": "planche-colonne.png"
+  },
+  "colonne-ete": {
+    "h": 726,
+    "sheet": "planche-colonne.png"
+  },
+  "colonne-hiver": {
+    "h": 727,
+    "sheet": "planche-colonne.png"
   },
   "decor-champignons": {
     "h": 126,
@@ -28,7 +40,47 @@
     "sheet": "tuiles.png"
   },
   "statue": {
-    "h": 477,
-    "sheet": "tuiles.png"
+    "h": 802,
+    "sheet": "planche-statue.png"
+  },
+  "arbre-ete": {
+    "h": 551,
+    "sheet": "planche-arbre.png"
+  },
+  "arbre-automne": {
+    "h": 548,
+    "sheet": "planche-arbre.png"
+  },
+  "arbre-hiver": {
+    "h": 543,
+    "sheet": "planche-arbre.png"
+  },
+  "statue-ete": {
+    "h": 802,
+    "sheet": "planche-statue.png"
+  },
+  "statue-automne": {
+    "h": 802,
+    "sheet": "planche-statue.png"
+  },
+  "statue-hiver": {
+    "h": 804,
+    "sheet": "planche-statue.png"
+  },
+  "buisson": {
+    "h": 272,
+    "sheet": "planche-buisson.png"
+  },
+  "buisson-ete": {
+    "h": 284,
+    "sheet": "planche-buisson.png"
+  },
+  "buisson-automne": {
+    "h": 287,
+    "sheet": "planche-buisson.png"
+  },
+  "buisson-hiver": {
+    "h": 274,
+    "sheet": "planche-buisson.png"
   }
 }

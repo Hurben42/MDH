@@ -3,7 +3,7 @@ import IsoBoard from './IsoBoard';
 import {
   ActionBar, AttackPreview, PhaseOverlay, Timeline, VariantPicker,
 } from './Hud';
-import { CombatLog, JournalModal } from './Journal';
+import { JournalModal } from './Journal';
 import { DicePanel } from './DicePanel';
 import { DODGE_TIMING, chanceVerdictMs, diceRevealMs } from '../ui/dice';
 import { FX, SKILL_PEAK_MS, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
@@ -20,21 +20,26 @@ import RoundModal from './RoundModal';
 import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
+import SeasonModal from './SeasonModal';
+import { MapBadge, MapInfoModal } from './MapInfo';
 import SpritPanel, { TargetPanel } from './SpritPanel';
-import { actionIconUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl } from './sprites';
+import { actionIconUrl, backdropUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl } from './sprites';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
-  moveTargetCells, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
+  moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
+  seasonOf,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
 import './rpg.css';
 import GameIcon from './GameIcon';
 import MusicControl from './MusicControl';
+import ToolIcon from './ToolIcons';
+import GameMenu from './GameMenu';
 import { playMusic } from '../ui/music';
 import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
 
@@ -481,8 +486,13 @@ function drawArena() {
   const wanted = new URLSearchParams(window.location.search).get('arene');
   return arenaById(wanted) ?? pickArena();
 }
-/** Fond de l'écran : un dégradé sobre aux couleurs de l'arène, pour que le plateau ressorte. */
-const arenaBackdrop = (map) => arenaTheme(map).backdrop;
+/** Fond de l'écran : un dégradé sobre aux couleurs de l'arène, pour que le plateau ressorte. Un fond peint (Atelier :
+ * l'intérieur de la tour, le ciel au toit) se pose par-dessus quand il existe. */
+const arenaBackdrop = (map, tdj) => {
+  const gradient = arenaTheme(map, seasonOf({ map, tdj })?.id).backdrop;
+  const painted = backdropUrl(map.id, map.lift ? `etage-${map.lift.floor}` : null);
+  return painted ? `center / cover no-repeat url("${painted}"), ${gradient}` : gradient;
+};
 
 /** Bas du bandeau de dés quand il est rangé en haut de l'écran (px) : sous la frise, environ 170 px de haut. */
 const DICE_TOP_BAND = 270;
@@ -555,7 +565,8 @@ export default function Arena({ teamA, teamB, onExit }) {
     return () => clearTimeout(id);
   }, [holds]);
   const shown = useMemo(() => heldView(game, holds), [game, holds]);
-  const [logOpen, setLogOpen] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mapInfoOpen, setMapInfoOpen] = useState(false);
   const [timerOn, setTimerOn] = useState(false);
   const [deadline, setDeadline] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -576,6 +587,10 @@ export default function Arena({ teamA, teamB, onExit }) {
   // Arène à deux niveaux : niveau affiché par le plateau, et annonce du nouveau niveau (après la fenêtre du tour).
   const [boardLevel, setBoardLevel] = useState(() => levelOf(game.map, game.tdj));
   const [levelModal, setLevelModal] = useState(null);
+  // Atelier à vapeur : étage annoncé ({ floor, from }) et dernier étage annoncé.
+  const [liftModal, setLiftModal] = useState(null);
+  const shownFloor = useRef(game.map.lift?.floor ?? null);
+  const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
   const [veiled, setVeiled] = useState([]);
@@ -586,6 +601,26 @@ export default function Arena({ teamA, teamB, onExit }) {
   useEffect(() => { playMusic(arenaId); }, [arenaId]);
   useEffect(() => { preloadSfx(); }, []);
 
+  /** Lance des animations (textes flottants, déplacements, éclats, poses des héros, jauges retenues, sons). */
+  const playVisuals = useCallback((all, t0) => {
+    scheduleSfx(all.sounds);
+    setHolds((hs) => [...hs.filter((x) => x.until > t0), ...all.holds]);
+    setFx((f) => ({
+      floaters: [...f.floaters.filter((x) => t0 - x.start < 3000), ...all.floaters],
+      anims: all.anims.length ? all.anims : f.anims,
+      flashes: [...f.flashes.filter((x) => t0 - (x.fxStart ?? x.start) < 1500), ...all.flashes],
+      heroFx: [...f.heroFx.filter((x) => t0 < fxEnd(x)), ...all.heroFx],
+    }));
+  }, []);
+  // Ce qui arrive entre deux tours de jeu (malus de fin de tour, pics, héros projetés…) : joué à la fermeture de la
+  // fenêtre du tour, sinon on ne le voit pas derrière elle.
+  const deferred = useRef(null);
+  const playDeferred = useCallback(() => {
+    const later = deferred.current;
+    deferred.current = null;
+    if (later?.events.length) { const t0 = performance.now(); playVisuals(visualsFrom(later, t0), t0); }
+  }, [playVisuals]);
+
   /** Applique une ou plusieurs actions ; affiche les refus de règle. */
   const dispatch = useCallback((...actions) => {
     try {
@@ -594,9 +629,12 @@ export default function Arena({ teamA, teamB, onExit }) {
       const all = { floaters: [], anims: [], flashes: [], heroFx: [], holds: [], sounds: [] };
       const unlocked = [];
       let wait = AWAKEN_SHOW_MS;
+      let later = null; // fin de tour : ses animations attendent la fermeture de la fenêtre du tour
       for (const a of actions) {
         next = applyAction(next, a);
-        const v = visualsFrom(next, t0);
+        const cut = next.events.findIndex((e) => e.type === 'tdjEnd');
+        if (cut >= 0 && next.phase !== 'END') later = { ...next, events: next.events.slice(cut + 1), lastEvent: null };
+        const v = visualsFrom(cut >= 0 && next.phase !== 'END' ? { ...next, events: next.events.slice(0, cut) } : next, t0);
         for (const ev of next.events) {
           if (ev.type !== 'awaken' || ev.skill == null) continue;
           unlocked.push({ key: `${t0}-${unlocked.length}`, heroId: ev.heroId, index: ev.skill, auto: !!ev.auto });
@@ -606,14 +644,8 @@ export default function Arena({ teamA, teamB, onExit }) {
         all.floaters.push(...v.floaters); all.anims.push(...v.anims); all.flashes.push(...v.flashes);
         all.heroFx.push(...v.heroFx); all.holds.push(...v.holds); all.sounds.push(...v.sounds);
       }
-      scheduleSfx(all.sounds);
-      setHolds((hs) => [...hs.filter((x) => x.until > t0), ...all.holds]);
-      setFx((f) => ({
-        floaters: [...f.floaters.filter((x) => t0 - x.start < 3000), ...all.floaters],
-        anims: all.anims.length ? all.anims : f.anims,
-        flashes: [...f.flashes.filter((x) => t0 - (x.fxStart ?? x.start) < 1500), ...all.flashes],
-        heroFx: [...f.heroFx.filter((x) => t0 < fxEnd(x)), ...all.heroFx],
-      }));
+      playVisuals(all, t0);
+      deferred.current = later;
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
       if (next.tdj > game.tdj && next.phase !== 'END') setRoundModal(next.tdj);
       if (unlocked.length) {
@@ -632,7 +664,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (!(e instanceof RuleError)) throw e;
       setError(e.message);
     }
-  }, [game]);
+  }, [game, playVisuals]);
 
   useEffect(() => {
     if (!error) return undefined;
@@ -673,7 +705,9 @@ export default function Arena({ teamA, teamB, onExit }) {
   // Avant le tour 1 (placement), le moteur n'a pas encore planté les bannières : on les montre déjà sur leurs bases.
   const banners = useMemo(() => {
     const live = Object.values(game.banners ?? {});
-    const shown = live.length ? live : (game.map.bases ?? []).map((b) => ({ team: b.team, x: b.x, y: b.y, state: 'base' }));
+    // Terres de lave : elles partent du centre (`map.banners`), pas des bases.
+    const start = (b) => (game.map.banners ?? []).find((c) => c.team === b.team) ?? b;
+    const shown = live.length ? live : (game.map.bases ?? []).map((b) => ({ team: b.team, x: start(b).x, y: start(b).y, state: 'base' }));
     return shown.map((b) => ({ ...b, faction: teamHeroes(game, b.team)[0]?.faction }));
   }, [game]);
   const ranged = useMemo(() => rangedTargets(game), [game]);
@@ -683,6 +717,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
   const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
   const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, active, mode.index, mode.targetId) : [];
+  const drainAllies = skill?.drainTo && mode.targetId ? drainAllyTargets(game, active, mode.index) : [];
 
   // Ce qui est surligné sur la carte pour un mode donné : le mode en cours, ou à défaut l'action survolée
   // dans la barre (aperçu de la portée et de la zone sans cliquer).
@@ -733,6 +768,13 @@ export default function Arena({ teamA, teamB, onExit }) {
     }
     if (skill) {
       // 2e étape : choisir la case d'arrivée de la cible.
+      if (mode.targetId && skill.drainTo) {
+        // Étape 2 (Drain mécanique) : l'ennemi drainé porte l'anneau doré, les alliés qui peuvent recevoir les PV sont en vert.
+        return {
+          traps, picked: mode.targetId, heal: new Set(drainAllyTargets(game, active, mode.index)), tone: rgbOf(GROUND_COLOR.support),
+          range: skillRangeCells(game, active, mode.index, mode.variant).map((c) => ({ ...c, los: true })),
+        };
+      }
       if (mode.targetId) {
         // Étape 2 (Purgatoire, Chant envoûtant…) : l'allié ou l'ennemi choisi porte l'anneau doré de l'action choisie,
         // et ses cases d'arrivée sont dorées et cernées (même or que le bouton « Ciblez » de la barre).
@@ -840,6 +882,11 @@ export default function Arena({ teamA, teamB, onExit }) {
       return;
     }
     if (skill) {
+      if (mode.targetId && skill.drainTo) {
+        if (h && drainAllies.includes(h.id)) castSkill({ targetId: mode.targetId, allyId: h.id });
+        else setError(`Choisissez l'allié qui reçoit les PV, à ${skill.drainTo} cases ou moins (Échap pour annuler).`);
+        return;
+      }
       if (mode.targetId) {
         if (moveTargetOptions.some((c) => sameCell(c, cell))) castSkill({ targetId: mode.targetId, cell2: cell });
         else setError('Choisissez une case dorée, autour du héros choisi (Échap pour annuler).');
@@ -873,7 +920,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         return;
       }
       if (h && skillHeroTargets.includes(h.id)) {
-        if (skill.moveTarget) setMode({ ...mode, targetId: h.id });
+        if (skill.moveTarget || skill.drainTo) setMode({ ...mode, targetId: h.id });
         else castSkill({ targetId: h.id });
       } else setError('Cible invalide (Échap pour annuler).');
       return;
@@ -931,8 +978,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       return;
     }
     if (mode) { setMode(null); return; }
-    // Dune de Séí ou totem de Kaliana (hors de portée d'attaque) : sa fiche, avec ses PV.
-    if (game.map.obstacles.some((o) => o.dune && o.x === x && o.y === y)) { setObstacleAt({ x, y }); return; }
+    // Dune de Séí, totem de Kaliana (hors de portée d'attaque) ou fosse d'Oktav : sa fiche.
+    if (game.map.obstacles.some((o) => (o.dune || o.pit) && o.x === x && o.y === y)) { setObstacleAt({ x, y }); return; }
     if (active && highlights.move?.has(`${x},${y}`)) dispatch({ type: 'MOVE', x, y, path: movePath(game, x, y, trailCells) });
   };
 
@@ -1003,10 +1050,24 @@ export default function Arena({ teamA, teamB, onExit }) {
   // Arène à deux niveaux : si le tour change de niveau, l'annonce suit, et le plateau bascule quand elle se ferme.
   const closeRoundModal = useCallback(() => {
     setRoundModal(null);
+    playDeferred();
     const next = levelOf(game.map, game.tdj);
     if (next !== boardLevel) setLevelModal(next);
+    const floor = game.map.lift?.floor;
+    if (floor != null && floor !== shownFloor.current) { setLiftModal({ floor, from: shownFloor.current }); shownFloor.current = floor; }
+    // Clairière des saisons : la saison du tour et son effet sont annoncés.
+    const season = seasonOf(game);
+    if (season) setSeasonModal(season.id);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
-  }, [game.map, game.tdj, boardLevel]);
+  }, [game, boardLevel, playDeferred]);
+  const closeSeasonModal = useCallback(() => {
+    setSeasonModal(null);
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, []);
+  const closeLiftModal = useCallback(() => {
+    setLiftModal(null);
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, []);
   const closeLevelModal = useCallback(() => {
     if (levelModal != null) setBoardLevel(levelModal);
     setLevelModal(null);
@@ -1014,6 +1075,8 @@ export default function Arena({ teamA, teamB, onExit }) {
   }, [levelModal]);
 
   const closeJournal = useCallback(() => setJournalOpen(false), []);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const closeMapInfo = useCallback(() => setMapInfoOpen(false), []);
   const closeAwakened = useCallback(() => setAwakened((q) => q.slice(1)), []);
 
   // Maj maintenue : vue dégagée temporaire (relâchée, ou fenêtre quittée → vue normale).
@@ -1071,7 +1134,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || journalOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || journalOpen || awakened.length) return;
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
       // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
@@ -1108,56 +1171,60 @@ export default function Arena({ teamA, teamB, onExit }) {
     // Ciblage en cours : panneau avec l'icône, le nom, le coût et le bouton « Annuler · Échap » (TargetPanel).
     if (skill) {
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
-      const at = (text, extra = null) => ({ name: skill.comp.nom, cost: skill.comp.pe, iconUrl: skillIconUrl(active, mode.index), text, extra });
-      if (mode.targetId) return at(<>Choisissez <b>la case d'arrivée de {getHero(game, mode.targetId).nom}</b>.</>);
-      if (skill.pits) {
-        return at(<>Choisissez <b>jusqu'à {skill.pits} cases</b> à portée ({mode.pits?.length ?? 0}/{skill.pits}).</>,
-          mode.pits?.length ? <>Entrée pour creuser</> : null);
-      }
-      if (skill.target === 'cell') return at(<>Visez <b>une case</b> en surbrillance.</>);
-      if (skill.target === 'freeCell') return at(<>Choisissez <b>{skill.dune || skill.totems ? 'la case où le poser' : 'la case d\'arrivée'}</b>.</>);
-      return at(<>Choisissez <b>{skill.target === 'enemy' ? 'un ennemi' : 'un allié'}</b> en surbrillance.</>);
+      const at = (count = null, extra = null) => ({ name: skill.comp.nom, cost: skill.comp.pe, iconUrl: skillIconUrl(active, mode.index), count, extra });
+      if (skill.pits) return at(`${mode.pits?.length ?? 0}/${skill.pits}`, mode.pits?.length ? 'Entrée' : null);
+      return at();
     }
     if (mode?.kind === 'melee' || mode?.kind === 'ranged' || mode?.kind === 'heal') {
       const sl = slots.find((x) => x.id === mode.kind);
-      const text = {
-        melee: <>Cliquez <b>un ennemi en rouge</b>.</>,
-        ranged: <>Cliquez <b>un ennemi en rouge</b> (cases pâles : hors de vue).</>,
-        heal: <>Cliquez <b>un allié</b>.</>,
-      }[mode.kind];
-      return { name: sl?.name ?? 'Action', cost: sl?.cost, iconUrl: sl?.iconUrl, glyph: sl?.icon, text };
+      return { name: sl?.name ?? 'Action', cost: sl?.cost, iconUrl: sl?.iconUrl, glyph: sl?.icon };
     }
     if (active.moved && active.bonusMove > 0) return `Repli gratuit : ${active.bonusMove} case(s) disponibles`;
     return null;
   })();
 
-  // Outils (chrono, vue dégagée, zoom, quitter) : en haut à droite, dans la barre du haut.
+  // Outils, en icônes, en haut à droite : chrono, vue dégagée, portées, vue opposée, zoom, son, journal, et la roue
+  // dentée du menu de jeu (tous ces réglages expliqués, les volumes, quitter la partie).
+  const toggleTimer = () => {
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+    setNow(Date.now());
+    setTimerOn((t) => !t);
+  };
+  // Tant que les héros ne sont pas tous placés, seule la roue dentée (menu de jeu, pour quitter la partie) est là.
+  const preparing = PREPARATION_PHASES.includes(game.phase);
   const hudTools = (
     <div className="hud-tools">
-      <button type="button" className={`tool ${timerOn ? 'on' : ''}`} onClick={() => {
-        setDeadline(Date.now() + TURN_SECONDS * 1000);
-        setNow(Date.now());
-        setTimerOn((t) => !t);
-      }}
-        title={`Chrono de ${TURN_SECONDS} s par activation`}><GameIcon name="ui/chrono" size={16} fallback="⏱" /> {timerOn ? `${TURN_SECONDS} s` : 'off'}</button>
-      <button type="button" className={`tool ${xrayOn ? 'on' : ''}`} onClick={() => setXrayOn((v) => !v)} aria-pressed={xrayOn}
-        title="Vue dégagée : décors et héros en silhouettes transparentes (ou maintenir Maj)">◎ Vue dégagée</button>
-      <button type="button" className={`tool ${rangesOn ? 'on' : ''}`} onClick={() => setRangesOn((v) => !v)} aria-pressed={rangesOn}
-        title="Portées : contours du tir, du sort et des compétences depuis la case survolée">◌ Portées</button>
-      <button type="button" className={`tool ${boardTurn ? 'on' : ''}`} onClick={turnBoard} aria-pressed={!!boardTurn}
-        title="Tourner le plateau : vue depuis le coin opposé (touche R)">⟲ {boardTurn ? 'Vue opposée' : 'Tourner'}</button>
-      <button type="button" className="tool" onClick={() => setZoom(1)} title="Molette : zoom · glisser : déplacer la vue">
-        <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
-      <MusicControl />
-      <button type="button" className="tool" onClick={() => { if (window.confirm('Abandonner la partie ?')) onExit(); }}>✕ Quitter</button>
+      {!preparing && <>
+        <button type="button" className={`tool ico ${timerOn ? 'on' : ''}`} onClick={toggleTimer} aria-pressed={timerOn}
+          aria-label="Chrono" title={`Chrono : ${TURN_SECONDS} s par activation (${timerOn ? 'activé' : 'désactivé'})`}>
+          <GameIcon name="ui/chrono" size={18} fallback="⏱" /></button>
+        <button type="button" className={`tool ico ${xrayOn ? 'on' : ''}`} onClick={() => setXrayOn((v) => !v)} aria-pressed={xrayOn}
+          aria-label="Vue dégagée" title="Vue dégagée : décors et héros en silhouettes transparentes (ou maintenir Maj)">
+          <ToolIcon name="xray" /></button>
+        <button type="button" className={`tool ico ${rangesOn ? 'on' : ''}`} onClick={() => setRangesOn((v) => !v)} aria-pressed={rangesOn}
+          aria-label="Portées" title="Portées : contours du tir, du sort et des compétences depuis la case survolée">
+          <ToolIcon name="ranges" /></button>
+        <button type="button" className={`tool ico ${boardTurn ? 'on' : ''}`} onClick={turnBoard} aria-pressed={!!boardTurn}
+          aria-label="Vue opposée" title={`${boardTurn ? 'Vue opposée' : 'Vue normale'} : cliquer pour tourner le plateau (touche R)`}>
+          <ToolIcon name="turn" /></button>
+        <button type="button" className="tool" onClick={() => setZoom(1)} title="Zoom : cliquer pour revenir à 100 % · molette : zoom · glisser : déplacer la vue">
+          <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
+        <MusicControl icon={(off) => <ToolIcon name={off ? 'mute' : 'sound'} />} />
+        <button type="button" className={`tool ico ${journalOpen ? 'on' : ''}`} onClick={() => setJournalOpen(true)}
+          aria-label="Journal" title="Journal de la partie, avec le détail des jets de dés"><ToolIcon name="journal" /></button>
+        <span className="tool-sep" aria-hidden="true" />
+      </>}
+      <button type="button" className={`tool ico ${menuOpen ? 'on' : ''}`} onClick={() => setMenuOpen(true)}
+        aria-label="Menu du jeu" title="Menu du jeu : tous les réglages, le son, quitter la partie">
+        <ToolIcon name="settings" /></button>
     </div>
   );
 
   return (
-    <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'}`} style={{ '--arena-bg': arenaBackdrop(game.map) }}>
+    <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'}`} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <IsoBoard
-          map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals}
+          map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}
           revealTeam={game.phase === 'BATTLE' ? game.currentPlayer : null}
           highlights={highlights} hover={hover} zoom={zoom}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
@@ -1182,7 +1249,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       ))}
 
       <div className="hud-top">
-        <span aria-hidden="true" />
+        {/* Le lieu, et sur la Clairière la saison du tour : un clic ouvre la fiche de l'arène. */}
+        <MapBadge map={game.map} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)} />
         <Timeline game={shown} onInspect={setInspectId}
           onPick={(h) => {
             if (game.phase === 'BATTLE' && activatable(game).some((x) => x.id === h.id)) { setPeekId(null); dispatch({ type: 'ACTIVATE', heroId: h.id }); }
@@ -1196,10 +1264,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}
       {!PREPARATION_PHASES.includes(game.phase) && <>
         <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('A')} />
-        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('B')}>
-          {/* Le journal partage la colonne de droite : sous les cartes, il prend la place qui reste. */}
-          <CombatLog game={game} open={logOpen} onToggle={() => setLogOpen((o) => !o)} onExpand={() => setJournalOpen(true)} />
-        </TeamPanel>
+        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('B')} />
       </>}
       <AttackPreview preview={preview} target={hovered} />
 
@@ -1214,7 +1279,7 @@ export default function Arena({ teamA, teamB, onExit }) {
         {/* Alerte (action refusée) : au-dessus de l'indication ou de la légende des portées, jamais par-dessus. */}
         {error && <div className="hud-toast">{error}</div>}
         {/* Indication du moment (ou légende des portées) : posée juste au-dessus de la barre, quelle que soit sa hauteur. */}
-        {spritsOpen ? null : hint?.text ? <TargetPanel {...hint} onCancel={() => setMode(null)} />
+        {spritsOpen ? null : hint?.name ? <TargetPanel {...hint} onCancel={() => setMode(null)} />
           : hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
           <div className="hud-hint range-legend">
             <span>{highlights.ringFrom ? 'Portées depuis cette case' : 'Portées'} :</span>
@@ -1252,7 +1317,7 @@ export default function Arena({ teamA, teamB, onExit }) {
             ? (index) => { setSheetId(null); dispatch({ type: 'AWAKEN', heroId: sheetId, index }); } : null} />
       )}
       {(() => {
-        const o = obstacleAt && game.map.obstacles.find((d) => d.dune && d.x === obstacleAt.x && d.y === obstacleAt.y);
+        const o = obstacleAt && game.map.obstacles.find((d) => (d.dune || d.pit) && d.x === obstacleAt.x && d.y === obstacleAt.y);
         return o ? <ObstacleCard game={game} obstacle={o} onClose={() => setObstacleAt(null)} /> : null;
       })()}
       {/* Planté totémique : le choix du totem dans une fenêtre, qu'on ne quitte qu'en choisissant ou en annulant. */}
@@ -1267,7 +1332,15 @@ export default function Arena({ teamA, teamB, onExit }) {
       )}
       {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} onOpenHero={(id) => { closeRoundModal(); setSheetId(id); }} />}
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
+      {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} onClose={closeMapInfo} />}
+      {menuOpen && (
+        <GameMenu onClose={closeMenu} timer={timerOn} onTimer={toggleTimer} timerSeconds={TURN_SECONDS}
+          xray={xrayOn} onXray={setXrayOn} ranges={rangesOn} onRanges={setRangesOn} turned={!!boardTurn} onTurn={turnBoard}
+          zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }} onExit={onExit} />
+      )}
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
+      {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
+      {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}
       {awakened[0] && getHero(game, awakened[0].heroId) && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}
           auto={awakened[0].auto} more={awakened.length - 1} onClose={closeAwakened} />

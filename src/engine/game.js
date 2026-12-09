@@ -18,11 +18,12 @@
 
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
 import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle, inBounds } from './grid.js';
-import { DEFAULT_MAP, arenaById, pickOtherArena } from './maps.js';
+import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone } from './maps.js';
 import {
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
-  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC,
+  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
+  seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
@@ -31,11 +32,12 @@ import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef
 
 export {
   TEAM_PE, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
-  effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat,
+  effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat, seasonOf, attackDist,
 };
+export { SEASONS } from './core.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, escapeCells, escapeArea, totemStanding,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -390,7 +392,7 @@ export function rangedTargets(s) {
   if (!isActive(s, h) || h.attacked || h.ran || isEngaged(h) || h.escape) return [];
   // Pas d'attaque à distance sans DIST (portée) ni dés : TIR pour les tireurs, SORT pour l'attaque magique des
   // mages. La DIST seule ne sert qu'aux compétences et aux soins.
-  const dist = effStat(h, 'DIST');
+  const dist = attackDist(s, h);
   if (dist <= 0 || effStat(h, rangedStat(h)) <= 0) return [];
   const blockers = sightBlockers(s);
   return enemiesOf(s, h).filter((e) => canTarget(h, e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
@@ -403,7 +405,7 @@ export function rangedTargets(s) {
 export function duneTargets(s) {
   const h = activeHero(s);
   if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape) return [];
-  const dist = effStat(h, 'DIST'), shoots = !isEngaged(h) && dist > 0 && effStat(h, rangedStat(h)) > 0;
+  const dist = attackDist(s, h), shoots = !isEngaged(h) && dist > 0 && effStat(h, rangedStat(h)) > 0;
   const blockers = sightBlockers(s);
   // Une dune (Séí) ou un totem (Kaliana) ne s'attaque que par l'adversaire : son camp ne l'abat pas par mégarde.
   return s.map.obstacles.filter((o) => o.dune && o.team !== h.team).map((o) => {
@@ -429,7 +431,7 @@ export function healTargets(s) {
 export function actionRangeCells(s, kind) {
   const h = activeHero(s);
   if (!isActive(s, h)) return [];
-  const r = kind === 'melee' ? effStat(h, 'CAC') : effStat(h, 'DIST');
+  const r = kind === 'melee' ? effStat(h, 'CAC') : kind === 'ranged' ? attackDist(s, h) : effStat(h, 'DIST');
   const blockers = sightBlockers(s, { heroes: kind !== 'heal' });
   const cells = [];
   const at = new Map();
@@ -618,7 +620,8 @@ function spawnGroundOrbs(s) {
   // pas le tirage des autres.
   for (const c of s.map.orbCells ?? []) {
     const lucky = rng() < (s.orbChance ?? ORB_SPAWN.chance);
-    if (lucky && !taken.has(key(c.x, c.y))) s.groundOrbs.push({ x: c.x, y: c.y, n: ORB_SPAWN.amount });
+    // Atelier : une case à orbes d'un palier absent à cet étage n'en reçoit pas.
+    if (lucky && !taken.has(key(c.x, c.y)) && !isObstacle(s.map, c.x, c.y)) s.groundOrbs.push({ x: c.x, y: c.y, n: ORB_SPAWN.amount });
   }
   if (!s.groundOrbs.length) return;
   emit(s, { type: 'orbSpawn', cells: s.groundOrbs.map((o) => ({ ...o })) });
@@ -648,7 +651,11 @@ export const baseOf = (s, team) => (s.map.bases ?? []).find((b) => b.team === te
 
 function initBanners(s) {
   s.banners = {};
-  for (const b of s.map.bases ?? []) s.banners[b.team] = { team: b.team, x: b.x, y: b.y, state: 'base', carrier: null, heldBy: null };
+  // Les bannières partent de leur base, ou d'ailleurs si la carte le dit (`banners` : au centre des Terres de lave).
+  for (const b of s.map.bases ?? []) {
+    const at = (s.map.banners ?? []).find((c) => c.team === b.team) ?? b;
+    s.banners[b.team] = { team: b.team, x: at.x, y: at.y, state: 'base', carrier: null, heldBy: null, ...(at !== b ? { home: { x: at.x, y: at.y } } : {}) };
+  }
   for (const h of s.heroes) h.banner = null;
 }
 
@@ -746,6 +753,11 @@ function portalBlocker(s, h, body, portal) {
   if (isEngaged(body) && !teleports(body)) return `${h.nom} est engagé au CàC : désengagez-vous d'abord.`;
   if (effStat(body, 'MOUV') <= 0) return `${h.nom} ne peut pas bouger.`;
   if (!portalExit(s, body, portal)) return 'Portail bloqué : aucune case libre à la sortie.';
+  // Terres de lave : une porte ne sert qu'à un seul héros par tour de jeu, puis elle se ferme jusqu'au tour suivant.
+  if (s.map.portalOncePerTurn && (s.portalsUsed ?? []).includes(portal.id)) return 'Cette porte a déjà servi ce tour-ci : elle est fermée jusqu\'au prochain tour.';
+  // Et un héros ne prend qu'une porte par tour de jeu, pour `portalCost` PE.
+  if (s.map.portalsPerTurn && h.portals >= s.map.portalsPerTurn) return `${h.nom} a déjà pris une porte ce tour-ci.`;
+  if (s.map.portalCost && s.pe[h.team] < s.map.portalCost) return `Plus assez de PE pour l'équipe (${s.map.portalCost} PE).`;
   return null;
 }
 
@@ -770,6 +782,18 @@ function takePortal(s, h, body, portal, rng) {
   if (body === h) h.bonusMove = 0;
   emit(s, { type: 'move', heroId: body.id, path: [from, exit], kind: 'teleport', portal: portal.id });
   log(s, `${h.nom} prend le portail et ressort en (${exit.x}, ${exit.y}).`, 'info', { heroId: h.id, action: 'move' });
+  h.portals = (h.portals ?? 0) + 1;
+  if (s.map.portalOncePerTurn) s.portalsUsed = [...(s.portalsUsed ?? []), portal.id];
+  // Terres de lave : la porte se paie.
+  const cost = s.map.portalCost ?? 0;
+  if (cost) {
+    s.pe[h.team] -= cost;
+    h.peSpent += cost;
+    track(s, h, 'pe', cost);
+    emit(s, { type: 'pe', heroId: body.id, amount: -cost });
+  }
+  // Portes ordinaires (Terres de lave) : pas de désorientation.
+  if (s.map.portalsCalm) return;
   // Désorientation.
   const peLost = Math.min(1, s.pe[h.team]);
   s.pe[h.team] -= peLost;
@@ -782,22 +806,156 @@ function takePortal(s, h, body, portal, rng) {
   addCondition(s, body, 'Aveuglement', 2, rng, { self: true });
 }
 
+/**
+ * Centre des Terres de lave (carte avec `gate`) : ouvert les tours de jeu pairs. Ouvert, ses pics s'abaissent et
+ * les passerelles (toujours là) y mènent ; fermé, les pics remontent et ferment le centre.
+ *  - Un héros resté au centre y est enfermé jusqu'à l'ouverture suivante.
+ *  - Un héros qui se tenait sur un pic quand ils remontent perd 2 PV. Sur l'anneau du centre, il est projeté sur
+ *    l'île que la carte associe à ce pic (`gate.throws`) ; sur un pic isolé (`lone`, sur une île), il est repoussé
+ *    sur la case libre la plus proche. Si la case visée est prise, sur la libre la plus proche. Une bannière posée
+ *    sur un pic va à l'intérieur du centre.
+ */
+const SPIKE_DAMAGE = 2;
+export function lavaGate(s, open) {
+  const gate = s.map.gate;
+  if (!gate || gate.open === open) return;
+  const k = (c) => key(c.x, c.y);
+  const spikes = new Set(gate.spikes.map(k));
+  const rest = s.map.obstacles.filter((o) => !o.gate);
+  const raised = gate.spikes.map((c) => ({ x: c.x, y: c.y, kind: 'pics', gate: true })); // hauts : ils coupent la vue
+  s.map = { ...s.map, obstacles: open ? rest : [...rest, ...raised], gate: { ...gate, open } };
+  emit(s, { type: 'gate', open });
+  log(s, open ? 'Les pics s\'abaissent : le centre est ouvert.' : 'Les pics remontent : le centre est fermé.', 'turn');
+  if (open) return;
+  // Fermeture : ce qui se tenait sur un pic recule sur la case libre la plus proche, à l'intérieur du centre.
+  const taken = new Set(onField(s).map(k));
+  const box = gate.spikes.filter((c) => !c.lone).reduce((m, c) => ({ x0: Math.min(m.x0, c.x), x1: Math.max(m.x1, c.x), y0: Math.min(m.y0, c.y), y1: Math.max(m.y1, c.y) }),
+    { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
+  const nearest = (c) => {
+    let best = null;
+    for (let x = box.x0 + 1; x < box.x1; x++) {
+      for (let y = box.y0 + 1; y < box.y1; y++) {
+        if (taken.has(key(x, y)) || isObstacle(s.map, x, y)) continue;
+        const d = distance(c, { x, y });
+        if (!best || d < best.d) best = { x, y, d };
+      }
+    }
+    return best;
+  };
+  // Case d'arrivée d'un héros projeté : celle de son groupe de pics, sinon la libre la plus proche (de face d'abord).
+  const landing = (h) => {
+    // Pic isolé : sur la case libre la plus proche de lui.
+    const t = gate.throws?.find((g) => g.from.some((c) => c.x === h.x && c.y === h.y)) ?? { to: { x: h.x, y: h.y } };
+    const free = (c) => inBounds(s.map, c.x, c.y) && !isObstacle(s.map, c.x, c.y) && !taken.has(k(c))
+      && !(s.map.portals ?? []).some((p) => p.x === c.x && p.y === c.y);
+    if (free(t.to)) return t.to;
+    for (let r = 1; r <= 3; r++) {
+      const ring = [];
+      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) ring.push({ x: t.to.x + dx, y: t.to.y + dy });
+      const best = ring.filter(free).sort((p, q) => (Math.abs(p.x - t.to.x) + Math.abs(p.y - t.to.y)) - (Math.abs(q.x - t.to.x) + Math.abs(q.y - t.to.y)))[0];
+      if (best) return best;
+    }
+    return null;
+  };
+  for (const h of onField(s)) {
+    if (!spikes.has(k(h))) continue;
+    log(s, `Les pics remontent sous ${h.nom} : -${SPIKE_DAMAGE} PV.`, 'info');
+    damage(s, h, SPIKE_DAMAGE, 0, null);
+    if (!h.alive) continue;
+    const land = landing(h);
+    if (land) {
+      taken.delete(k(h)); taken.add(k(land));
+      relocate(s, h, land.x, land.y, 'push');
+      log(s, `${h.nom} est projeté par les pics en (${land.x}, ${land.y}).`, 'info');
+      continue;
+    }
+    const to = nearest(h);
+    if (!to) continue;
+    const from = { x: h.x, y: h.y };
+    taken.delete(k(h)); taken.add(key(to.x, to.y));
+    breakEngagements(s, h);
+    Object.assign(h, { x: to.x, y: to.y });
+    emit(s, { type: 'move', heroId: h.id, path: [from, { x: to.x, y: to.y }], kind: 'leap' });
+    log(s, `${h.nom} recule devant les pics en (${to.x}, ${to.y}).`, 'info');
+  }
+  for (const b of Object.values(s.banners ?? {})) {
+    if (b.state === 'carried' || b.state === 'captured' || !spikes.has(k(b))) continue;
+    const to = nearest(b);
+    if (to) Object.assign(b, { x: to.x, y: to.y });
+  }
+}
+
+/**
+ * Monte-charge de l'Atelier à vapeur (carte avec `lift`) : à chaque tour de jeu il passe à l'étage `floor`, et les
+ * paliers de cet étage apparaissent autour de la plate-forme (ceux de l'étage quitté s'en vont). Un héros resté sur
+ * une case qui s'en va saute sur la case libre la plus proche qui reste, et perd LIFT_JUMP_DAMAGE PV.
+ */
+export const LIFT_JUMP_DAMAGE = 1;
+/** Souffle des grilles à vapeur, à l'étage 0, en fin de tour de jeu. */
+export const VENT_DAMAGE = 1;
+export function liftTo(s, floor) {
+  const lift = s.map.lift;
+  if (!lift || lift.floor === floor) return;
+  const from = lift.floor, n = s.map.width;
+  const map = { ...s.map, lift: { ...lift, floor } };
+  s.map = { ...map, obstacles: liftObstacles(map, floor) };
+  emit(s, { type: 'lift', floor, from });
+  log(s, `Le monte-charge ${floor > from ? 'monte' : 'descend'} : étage ${floor}.`, 'turn');
+  if (floor > from) return;
+  const k = (c) => key(c.x, c.y);
+  const taken = new Set(onField(s).map(k));
+  const free = (x, y) => inBounds(s.map, x, y) && liftZone(x, y, n) <= floor && !isObstacle(s.map, x, y) && !taken.has(key(x, y));
+  const nearest = (h) => {
+    for (let r = 1; r < n; r++) {
+      const ring = [];
+      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && free(h.x + dx, h.y + dy)) ring.push({ x: h.x + dx, y: h.y + dy });
+      // À distance égale, la case la plus proche en ligne droite (vers la plate-forme).
+      const best = ring.sort((p, q) => (Math.abs(p.x - h.x) + Math.abs(p.y - h.y)) - (Math.abs(q.x - h.x) + Math.abs(q.y - h.y)))[0];
+      if (best) return best;
+    }
+    return null;
+  };
+  for (const h of onField(s)) {
+    if (liftZone(h.x, h.y, n) <= floor) continue;
+    const to = nearest(h);
+    if (!to) continue;
+    taken.delete(k(h)); taken.add(k(to));
+    relocate(s, h, to.x, to.y, 'push');
+    log(s, `${h.nom} saute du palier sur le monte-charge : -${LIFT_JUMP_DAMAGE} PV.`, 'info');
+    if (!h.decoy) damage(s, h, LIFT_JUMP_DAMAGE, 0, null);
+  }
+}
+
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
-  s.pe = { A: TEAM_PE, B: TEAM_PE };
+  // Clairière des saisons : l'été, chaque faction n'a que 5 PE.
+  const season = seasonOf(s);
+  const pe = season?.id === 'ete' ? SUMMER_PE : TEAM_PE;
+  s.pe = { A: pe, B: pe };
   s.healUsed = { A: false, B: false };
   s.currentPlayer = s.firstPlayer;
   s.activeHeroId = null;
   s.orbHeroes = [];
   s.bonusXp = [];
   s.activations = [];
+  s.portalsUsed = [];
   s.heroes.forEach((h) => Object.assign(h, {
     activated: !h.alive, moved: false, ran: false, attacked: false, peSpent: 0, runRange: null,
-    passiveUsed: [], skillsUsed: [], bonusMove: 0, stance: null, escape: null,
+    passiveUsed: [], skillsUsed: [], bonusMove: 0, stance: null, escape: null, portals: 0,
   }));
+  // Rempart (Akito) : il protège jusqu'à la fin du tour de jeu où il a été lancé. Automne : premier critique à refaire.
+  s.heroes.forEach((h) => { delete h.rempartBy; delete h.autumnCrit; });
   log(s, `— Tour de jeu ${s.tdj} —`, 'turn');
+  if (season) {
+    log(s, `${season.nom} : ${season.effet}.`, 'info');
+    emit(s, { type: 'season', season: season.id });
+    // Printemps : +2 MOUV jusqu'à la fin du tour de jeu.
+    if (season.id === 'printemps') s.heroes.forEach((h) => { if (h.alive) h.mods.push({ stat: 'MOUV', v: SPRING_MOUV, until: 'tdj', src: 'Printemps' }); });
+  }
   if (s.tdj === 1) initBanners(s);
+  if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
+  if (s.map.lift) liftTo(s, liftFloor(s.tdj));
   spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
 }
@@ -807,6 +965,17 @@ const needsCleanup = (s) => s.heroes.some((h) => h.alive && !h.decoy && s.pe[h.t
 
 /** Fin de TDJ : malus des conditions, durées, puis TDJ suivant. */
 function finishTdj(s) {
+  // Repère pour l'interface : ce qui suit (malus de fin de tour, nouveau tour) s'anime après la fenêtre du tour.
+  emit(s, { type: 'tdjEnd', tdj: s.tdj });
+  // Atelier, étage 0 (les chaudières) : les grilles à vapeur soufflent sur qui s'y tient.
+  if (s.map.lift?.floor === 0) {
+    for (const h of onField(s)) {
+      if (h.decoy || !(s.map.vents ?? []).some((v) => v.x === h.x && v.y === h.y)) continue;
+      log(s, `La grille à vapeur souffle sous ${h.nom} : -${VENT_DAMAGE} PV.`, 'condition');
+      emit(s, { type: 'text', heroId: h.id, text: 'Vapeur !' });
+      damage(s, h, VENT_DAMAGE, 0, null);
+    }
+  }
   for (const h of s.heroes) {
     if (!h.alive || h.decoy) continue;
     for (const c of h.conditions) {
@@ -1152,7 +1321,7 @@ const handlers = {
     t.pv = Math.min(t.stats.PV, t.pv + r.amount);
     s.healUsed[h.team] = true;
     track(s, h, 'healed', t.pv - before);
-    grantXp(s, h, r.crits * XP_CRIT);
+    grantXp(s, h, critXp(s, h, r.crits));
     if (t.pv > before) bonusXp(s, h, 'heal');
     s.lastEvent = { type: 'heal', heroId: h.id, targetId: t.id, ...r, healed: t.pv - before };
     if (t.pv > before) emit(s, { type: 'heal', heroId: t.id, amount: t.pv - before });
@@ -1222,8 +1391,8 @@ const handlers = {
       if (diagDistance(h, banner) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
       spend(s, h, PICKUP_COST, { afterRun: true });
       if (banner.team === h.team) {
-        // Sa propre bannière, tombée au sol : elle retourne sur sa base.
-        const home = baseOf(s, h.team);
+        // Sa propre bannière, tombée au sol : elle retourne à son point de départ (sa base, ou le centre).
+        const home = banner.home ?? baseOf(s, h.team);
         Object.assign(banner, { state: 'base', x: home.x, y: home.y });
         emit(s, { type: 'bannerReturn', heroId: h.id, team: banner.team });
         log(s, `${h.nom} renvoie la bannière de son camp sur sa base (${PICKUP_COST} PE).`, 'info', { heroId: h.id, action: 'banner' });

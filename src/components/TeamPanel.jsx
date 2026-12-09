@@ -6,7 +6,6 @@ import TalentTree from './TalentTree';
 import { useHeroStage } from './heroStage';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import { heroStatuses, MOD_STAT, UNTIL_SHORT } from '../ui/heroUi';
-import { hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
@@ -17,7 +16,7 @@ import './mobile.css';
 import { useIsMobile } from '../ui/useMobile';
 import StateIcon from './StateIcon';
 import GameIcon, { CaseIcon } from './GameIcon';
-import { awakenOptions, nextTier as nextXpTier, unlockHint } from '../engine/ranks';
+import { awakenOptions, nextTier as nextXpTier, unlockHint, XP_TIERS, MASTERY_TIER } from '../engine/ranks';
 
 
 /** Décor de la faction en variable CSS (utilisé par rpg.css). */
@@ -46,17 +45,55 @@ function SheetStage({ hero }) {
   );
 }
 
+/** Au-delà de ce nombre d'états, les cartes d'équipe en montrent un de moins et regroupent le reste dans un médaillon « +N ». */
+const RAIL_MAX = 3;
+
+/** Une ligne de l'infobulle des états : l'hexagone, le nom, puis l'effet et la durée. */
+function StatusLine({ st }) {
+  return (
+    <li className={`hs-line hs-${st.tone}`} style={st.ring ? { '--ring': st.ring } : undefined}>
+      <StateIcon name={st.iconKey} ring={st.ring} size={24} fallback={st.icon} />
+      <span><b>{st.label}</b>{st.detail && <em>{st.detail}</em>}</span>
+    </li>
+  );
+}
+
 function StatusChips({ hero, detailed = false }) {
   const list = heroStatuses(hero);
   if (!list.length) return detailed ? <div className="muted small">Aucun état actif.</div> : null;
+  if (detailed) {
+    return (
+      <div className="sheet-states">
+        {list.map((s) => (
+          <span key={s.key} className={`st st-${s.tone}`} style={s.ring ? { '--ring': s.ring } : undefined} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
+            <i>{s.iconKey ? <StateIcon name={s.iconKey} ring={s.ring} size={20} fallback={s.icon} /> : s.icon}</i><b>{s.label}</b>{s.detail && <em>{s.detail}</em>}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  // Carte d'équipe : les états en colonne, à cheval sur le bord de la carte côté plateau. Trop nombreux, les derniers
+  // passent dans un médaillon « +N » dont l'infobulle (qui défile) les liste tous.
+  const over = list.length > RAIL_MAX;
+  const shown = over ? list.slice(0, RAIL_MAX - 1) : list;
   return (
-    <div className={detailed ? 'sheet-states' : 'hc-states'}>
-      {list.map((s) => (
-        <span key={s.key} className={`st st-${s.tone}`} style={s.ring ? { '--ring': s.ring } : undefined} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
-          <i>{s.iconKey ? <StateIcon name={s.iconKey} ring={s.ring} size={detailed ? 20 : 17} fallback={s.icon} /> : s.icon}</i>{detailed && <><b>{s.label}</b>{s.detail && <em>{s.detail}</em>}</>}
+    <span className="hc-states" aria-label={`États : ${list.map((s) => s.label).join(', ')}`}>
+      {shown.map((s) => (
+        <span key={s.key} className={`st st-${s.tone}`} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
+          <StateIcon name={s.iconKey} ring={s.ring} size={26} fallback={s.icon} />
+          {s.turns > 1 ? <small className="st-turns">{s.turns}</small> : null}
         </span>
       ))}
-    </div>
+      {over && (
+        <span className="hs-more" onClick={(e) => e.stopPropagation()}>
+          <span className="hs-more-medal"><b>+{list.length - shown.length}</b></span>
+          <span className="hs-pop" role="tooltip">
+            <span className="hs-pop-title">États actifs · {list.length}</span>
+            <ul>{list.map((st) => <StatusLine key={st.key} st={st} />)}</ul>
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -167,7 +204,7 @@ function StateBadges({ hero }) {
               fallback={st.stat && MOD_STAT[st.stat] ? <><StatIcon stat={MOD_STAT[st.stat]} size={16} />{st.icon}</> : st.icon} />
           </span>
           <b className="sr-name">{title}</b>
-          {st.turns ? <em className="sr-turns">{st.turns}</em> : null}
+          {st.turns > 1 ? <em className="sr-turns">{st.turns}</em> : null}
           {/* Détail au survol (ou au focus clavier) : effet, durée, source, règle complète. */}
           <span className="sr-tip" role="tooltip">
             <b>{st.label}</b>
@@ -196,13 +233,26 @@ const STATS = [
   ['DIST', 'Portée', 'des tirs et sorts', false, '#a36ee0'],
 ];
 
-/** Jauge avec icône : PV, armure, expérience. */
-function Gauge({ stat, kind, value, max, title }) {
-  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 100;
+/**
+ * Chemin d'expérience, en tête de l'arbre des talents : la jauge violette avance de 0 à 10 XP et passe par les
+ * paliers qui donnent un point d'éveil (3 : rang II, 6 : rang III, 10 : Maîtrise), en losanges comme les talents.
+ */
+function XpPath({ xp, next }) {
+  const pct = (v) => `${Math.min(100, (v / MASTERY_TIER) * 100)}%`;
+  const label = { 3: 'II', 6: 'III', 10: '★' };
+  const hint = { 3: 'Rang II', 6: 'Rang III', 10: 'Maîtrise' };
   return (
-    <div className={`gauge ${kind}`} title={title} style={kind === 'pv' ? hpVars(value, max) : undefined}>
-      <StatIcon stat={stat} size={30} />
-      <div className="gauge-track"><i style={{ width: `${pct}%` }} /><b>{value} / {max}</b></div>
+    <div className="xp-path" title={next ? `Expérience : ${xp} XP, prochain palier (point d'éveil) à ${next} XP` : `Expérience : ${xp} XP, Maîtrise atteinte`}>
+      <span className="xp-gem"><StatIcon stat="xp" size={22} /></span>
+      <div className="xp-rail">
+        <span className="xp-track"><i style={{ width: pct(xp) }} /></span>
+        {XP_TIERS.map((t) => (
+          <span key={t} className={`xp-tier ${xp >= t ? 'got' : ''} ${t === next ? 'next' : ''}`} style={{ left: pct(t) }}>
+            <i><b>{label[t]}</b></i><small>{t} XP · {hint[t]}</small>
+          </span>
+        ))}
+      </div>
+      <span className="xp-count"><b>{xp}</b>{next ? <small>/{next} XP</small> : <small>XP</small>}</span>
     </div>
   );
 }
@@ -281,7 +331,9 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
               <VitalBars hero={hero} className="sheet-vbars" />
             </div>
             <ul className="sheet-stats">
-              {STATS.filter(([k]) => (k !== 'SORT' || hero.stats.SORT > 0) && (k !== 'TIR' || hero.stats.TIR > 0)).map(([k, label, hint, dice, color]) => {
+              {/* Une caractéristique à 0 de base n'est pas affichée, sauf si un bonus la relève. Tombée à 0 par un état
+                (immobilisation…), elle reste affichée. */}
+              {STATS.filter(([k]) => baseStat(hero, k) > 0 || effStat(hero, k) > 0).map(([k, label, hint, dice, color]) => {
                 const v = effStat(hero, k), base = baseStat(hero, k);
                 const unit = dice ? `dé${v > 1 ? 's' : ''}` : `case${v > 1 ? 's' : ''}`;
                 return (
@@ -300,12 +352,6 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
               <span><GameIcon name="ui/des" size={14} fallback="🎲" /> dés lancés</span>
               <span><CaseIcon size={14} /> distance en cases</span>
             </p>
-            {!preview && (
-              <>
-                <Gauge stat="xp" kind="xp" value={hero.xp} max={nextTier ?? hero.xp}
-                  title={nextTier ? `Expérience : prochain palier à ${nextTier} XP` : 'Expérience : palier maximum atteint'} />
-              </>
-            )}
           </section>}
         </div>
 
@@ -321,6 +367,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
             </div>
           )}
           {!mobile && <h3 className="sheet-tree-title">Arbre des talents</h3>}
+          {!preview && <XpPath xp={hero.xp} next={nextTier} />}
           <TalentTree hero={hero} key={hero.id ?? hero.nom} className="sheet-tree"
             isPassive={(c, i) => isPassive({ def: skillDef(hero, i) })}
             isOpen={(i) => !hero.unlocked || hero.unlocked.includes(i)}

@@ -88,3 +88,6 @@
 @media (prefers-reduced-motion: reduce) {
   .lv-modal, .lv-modal * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Monte-charge de l'Atelier à vapeur : cuivre et vapeur. */
+.lv-modal.lift { --glow: #f0a948; --ink: #fff0d8; --deep: rgba(34, 22, 12, .93); }

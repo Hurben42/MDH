@@ -3,7 +3,7 @@ import { roleIcon, CONDITION_STYLE, POLARITY_COLOR } from '../ui/constants';
 import { modIconKey } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
 import {
-  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroSize, tileSprite, animTileSprite, socleSprite, hasSocle, plateauSprite, hasPlateau, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
+  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroSize, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -14,6 +14,7 @@ import { FX_STYLE, fxFrame } from '../ui/skillFx';
 import { loopFrame, zoneBox, zoneLoop } from '../ui/zoneLoops';
 import { arenaTheme, tileAnimProgress, mistAt } from '../ui/arenaThemes';
 import { awakenOptions } from '../engine/ranks';
+import { seasonOf } from '../engine/core';
 
 /**
  * Plateau isométrique (canvas).
@@ -128,7 +129,9 @@ function buildTerrain(map, theme, plan = null) {
     // de départ, d'orbe, de bannière ou de portail, ni animation.
     const key = (c) => `${c.x},${c.y}`;
     const planDecor = new Map((map.decor ?? []).map((d) => [key(d), d.tile]));
-    const looks = Object.fromEntries((theme.decor ?? []).map((d) => [d.tile, d]));
+    // Terres de lave, centre ouvert : les pics abaissés, au ras du sol.
+    if (map.gate?.open && theme.gateDecor) map.gate.spikes.forEach((c) => planDecor.set(key(c), theme.gateDecor.tile));
+    const looks = Object.fromEntries([...(theme.decor ?? []), ...(theme.gateDecor ? [theme.gateDecor] : [])].map((d) => [d.tile, d]));
     const busy = new Set([
       ...map.obstacles, ...(map.orbCells ?? []), ...(map.bases ?? []), ...(map.portals ?? []),
       ...Object.values(map.startZones ?? {}).flat(), ...spots.map((s) => ({ x: Math.round(s.x), y: Math.round(s.y) })),
@@ -146,7 +149,8 @@ function buildTerrain(map, theme, plan = null) {
         cells.push({ x, y, alt: false, r: tile ? 0.5 : hash(x, y, 3), floor: null, decor, anim: null, seed: hash(x, y, 13) });
       }
     }
-    return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots, obstacles: buildTerrain(map, theme).obstacles };
+    // Une animation posée sur une case vide (palier absent de l'Atelier) ne se dessine pas.
+    return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots: spots.filter((p) => !voids.has(`${Math.round(p.x)},${Math.round(p.y)}`)), obstacles: buildTerrain(map, theme).obstacles };
   }
   const blocked = new Set(map.obstacles.map((o) => `${o.x},${o.y}`));
   // Cases de pont (aire des augures) : planches, sans petit décor ni tuile animée.
@@ -157,6 +161,8 @@ function buildTerrain(map, theme, plan = null) {
     while (bridges.has(`${x},${y}`)) { x += dx; y += dy; }
     return land(x, y);
   };
+  const vents = new Set((map.vents ?? []).map((c) => `${c.x},${c.y}`));
+  const ventLook = (theme.animated ?? []).find((a) => a.on === 'vent') ?? null;
   const bridgeAxis = (x, y) => (reaches(x, y, 1, 0) && reaches(x, y, -1, 0) ? 'x' : 'y');
   const pick = (list, r) => {
     let acc = 0;
@@ -178,8 +184,11 @@ function buildTerrain(map, theme, plan = null) {
         continue;
       }
       const free = !blocked.has(`${x},${y}`);
-      const anim = free ? pick((theme.animated ?? []).filter((a) => a.on === 'any' || (a.on === 'alt') === alt), hash(x, y, 11)) : null;
-      const decor = free && !anim ? pick(theme.decor, hash(x, y, 5)) : null;
+      // Grille à vapeur du plan (Atelier) : toujours l'animation de grille du thème.
+      if (vents.has(`${x},${y}`)) { cells.push({ x, y, alt, r, floor, decor: null, anim: ventLook, seed: hash(x, y, 13) }); continue; }
+      const anim = free ? pick((theme.animated ?? []).filter((a) => a.on === 'any' || (a.on !== 'vent' && (a.on === 'alt') === alt)), hash(x, y, 11)) : null;
+      const lowered = map.gate?.open && theme.gateDecor && map.gate.spikes.some((c) => c.x === x && c.y === y);
+      const decor = lowered ? theme.gateDecor : free && !anim ? pick(theme.decor, hash(x, y, 5)) : null;
       cells.push({ x, y, alt, r, floor, decor, anim, seed: hash(x, y, 13) });
     }
   }
@@ -388,6 +397,44 @@ function drawBanner(ctx, x, footY, tw, team, art, { tilt = 0, scale = 1 } = {}) 
 /** Couleur des portails (« r, g, b ») : une par paire, A et B en turquoise, C et D en rose. */
 const PORTAL_COLORS = { A: '45, 212, 191', B: '45, 212, 191', C: '244, 114, 182', D: '244, 114, 182' };
 
+/** Médaillon au-dessus d'une porte payante (Terres de lave) : « 1 → 2 », moitié de sa couleur, moitié de celle de sa destination. */
+function drawDoorBadge(ctx, cx, cy, tw, text, rgb, to, lit) {
+  const h = Math.max(12, tw * 0.3), w = h * (text.length > 6 ? 4.2 : 2.5);
+  ctx.save();
+  const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+  g.addColorStop(0, `rgba(${rgb}, ${lit ? 0.95 : 0.75})`); g.addColorStop(1, `rgba(${to}, ${lit ? 0.95 : 0.75})`);
+  ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2);
+  ctx.fillStyle = 'rgba(16, 10, 8, 0.85)'; ctx.fill();
+  ctx.lineWidth = lit ? 2.2 : 1.4; ctx.strokeStyle = g; ctx.stroke();
+  if (lit) { ctx.shadowColor = `rgba(${to}, 0.9)`; ctx.shadowBlur = h * 0.8; }
+  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(h * 0.62)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 0.5);
+  ctx.restore();
+}
+
+/** Arc lumineux d'une porte vers sa destination : pointillés qui filent vers l'arrivée, flèche au bout. */
+function drawDoorArc(ctx, a, b, tw, now, rgb, to, alpha) {
+  const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - Math.hypot(b.x - a.x, b.y - a.y) * 0.28;
+  const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+  g.addColorStop(0, `rgba(${rgb}, ${alpha})`); g.addColorStop(1, `rgba(${to}, ${alpha})`);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.shadowColor = `rgba(${to}, ${alpha})`; ctx.shadowBlur = tw * 0.25;
+  ctx.strokeStyle = g; ctx.lineWidth = Math.max(2, tw * 0.07);
+  ctx.setLineDash([tw * 0.22, tw * 0.14]); ctx.lineDashOffset = -now / 25;
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); ctx.stroke();
+  // Flèche : dans l'axe de la courbe à son arrivée.
+  const ang = Math.atan2(b.y - my, b.x - mx), L = tw * 0.32;
+  ctx.setLineDash([]);
+  ctx.fillStyle = `rgba(${to}, ${Math.min(1, alpha + 0.2)})`;
+  ctx.beginPath(); ctx.moveTo(b.x, b.y);
+  ctx.lineTo(b.x - L * Math.cos(ang - 0.45), b.y - L * Math.sin(ang - 0.45));
+  ctx.lineTo(b.x - L * Math.cos(ang + 0.45), b.y - L * Math.sin(ang + 0.45));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 /** Largeur d'une porte de portail, en largeurs de case, et durée d'une image de son tourbillon. */
 const PORTAL_WIDTH = 0.92, PORTAL_FRAME_MS = 130;
 
@@ -536,7 +583,7 @@ function drawPickupHint(ctx, cx, cy, tw, now, over, icon, { door = false, lift =
 const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 
 export default function IsoBoard({
-  map, heroes, activeHeroId, moverId = null, portalPicks = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
+  map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
   level = 0,
 }) {
@@ -546,12 +593,21 @@ export default function IsoBoard({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
   const activeSince = useRef({ id: null, at: 0 }); // début de l'activation en cours (petit sursaut du héros)
-  const levelFade = useRef({ level, from: level, at: -Infinity }); // niveau affiché (0 surface, 1 niveau -1) et fondu en cours
+  const levelFade = useRef({ level: null, from: null, at: -Infinity }); // niveau affiché (0 surface, 1 niveau -1) et fondu en cours
   const orbSeen = useRef({ tdj: null, at: new Map() }); // quand chaque orbe posée sur le plateau est apparue
   const [, setSpritesLoaded] = useState(0);
   const onSpriteReady = () => setSpritesLoaded((n) => n + 1);
-  const theme = arenaTheme(map);
-  const plan = hasPlateau(map.id) ? PLATEAUX[map.id] ?? NO_PLAN : null;
+  // Clairière des saisons : le ciel, les particules et la brume suivent la saison du tour.
+  const seasonId = seasonOf({ map, tdj: orbField.tdj })?.id;
+  const theme = arenaTheme(map, seasonId);
+  // Plateau peint affiché : le niveau (Nalga) ou la saison (Clairière) ; on passe de l'un à l'autre en fondu.
+  // Variante d'images : la saison (Clairière), ou l'étage du monte-charge (Atelier : plateau-etage-2, caisse-etage-2…).
+  const skin = seasonId ?? (map.lift ? `etage-${map.lift.floor}` : null);
+  const layer = skin ?? level;
+  // Atelier : un étage sans sa peinture (l'étage 0 est le plateau ordinaire) se joue en dalles, sans quoi ses paliers
+  // n'auraient pas de sol.
+  const painted = hasPlateau(map.id) && (!map.lift || map.lift.floor === 0 || hasPlateauVariant(map.id, skin));
+  const plan = painted ? PLATEAUX[map.id] ?? NO_PLAN : null;
   const terrain = useMemo(() => buildTerrain(map, theme, plan), [map, theme, plan]);
   useEffect(() => { preloadFx(); }, []);
 
@@ -572,7 +628,8 @@ export default function IsoBoard({
   // en croix (Désert aride) ou à trous n'occupe qu'une partie de son carré : la caméra cadre ce qui se joue, pas les
   // angles vides. Pour un plateau plein, c'est le carré entier (u de -H à W, v de 0 à W + H).
   const extent = useMemo(() => {
-    const voids = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
+    // Atelier : la caméra cadre toujours la tour entière (17 × 17) ; on voit la plate-forme grandir et rétrécir.
+    const voids = new Set(map.obstacles.filter((o) => o.void && !o.lift).map((o) => `${o.x},${o.y}`));
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
     for (let x = 0; x < W; x++) {
       for (let y = 0; y < H; y++) {
@@ -724,13 +781,15 @@ export default function IsoBoard({
     // Arène à deux niveaux (Nalga) : la surface ou le niveau -1 selon le tour ; au changement, le nouveau niveau
     // apparaît en fondu par-dessus l'ancien.
     const lv = levelFade.current;
-    if (lv.level !== level) { lv.from = lv.level; lv.level = level; lv.at = now; }
+    if (lv.level === null) { lv.level = lv.from = layer; }
+    if (lv.level !== layer) { lv.from = lv.level; lv.level = layer; lv.at = now; }
     const fadeT = Math.min(1, (now - lv.at) / LEVEL_FADE_MS);
     if (fadeT < 1) busy = true;
-    const plateau = plan && plateauSprite(map.id, onSpriteReady, view, level);
-    const plateauFrom = plan && fadeT < 1 && lv.from !== level ? plateauSprite(map.id, onSpriteReady, view, lv.from) : null;
+    const plateau = plan && plateauSprite(map.id, onSpriteReady, view, layer);
+    const plateauFrom = plan && fadeT < 1 && lv.from !== layer ? plateauSprite(map.id, onSpriteReady, view, lv.from) : null;
     let frontRim = null;
-    const socle = !plan && socleSprite(map.id, onSpriteReady);
+    // Pas de socle sous un monte-charge (sa taille change à chaque étage).
+    const socle = !plan && !map.lift && socleSprite(map.id, onSpriteReady);
     if (plateau) {
       const T = project(0, 0), Rc = project(W, 0), Lc = project(0, H);
       const ax = plateau.right[0] - plateau.top[0], ay = plateau.right[1] - plateau.top[1];
@@ -779,7 +838,7 @@ export default function IsoBoard({
       };
       if (plateauFrom) drawPlateau(plateauFrom, 1);
       drawPlateau(plateau, plateauFrom ? fadeT * fadeT * (3 - 2 * fadeT) : 1);
-    } else if (socle) {
+    } else if (socle && !map.gate) {
       const lip = th * 0.1; // le haut du socle passe sous l'épaisseur des dalles
       const L = project(0, H - 1), B = project(W - 1, H - 1), R = project(W - 1, 0);
       const left = { x: L.px - tw / 2, y: L.py + th / 2 + lip }, mid = { x: B.px, y: B.py + th + lip }, right = { x: R.px + tw / 2, y: R.py + th / 2 + lip };
@@ -794,7 +853,7 @@ export default function IsoBoard({
         ctx.drawImage(socle.img, 0, 0, socle.w, socle.h);
         ctx.restore();
       }
-    } else if (!plan && !terrain.cells.some((c) => tileSprite(map.id, c.floor, onSpriteReady)) && map.obstacles.some((o) => o.void)) {
+    } else if (!plan && (map.gate || !terrain.cells.some((c) => tileSprite(map.id, c.floor, onSpriteReady))) && map.obstacles.some((o) => o.void)) {
       // Plateau à trous (pitons au-dessus des nuages) : l'épaisseur sous chaque case dont le voisin de devant (à
       // l'écran) manque ; plus mince sous un pont.
       const thick = th * 0.75;
@@ -828,6 +887,14 @@ export default function IsoBoard({
       ctx.drawImage(img, cx - (box.x + box.w / 2) * iw * s, dy, iw * s, ih * s);
     };
 
+    /** Dalle posée à plat (pics) : le centre de son dessus (`plate.cx`, `plate.cy`) sur (cx, cy), sa largeur sur `width`. */
+    const drawPlate = (sprite, cx, cy, width, plate, tint) => {
+      const { w: iw, h: ih } = sprite;
+      const s = width / (plate.w * iw);
+      const base = spriteAtHeight(sprite, ih * s * dpr);
+      ctx.drawImage(tint ? tinted(base, tint) : base, cx - plate.cx * iw * s, cy - plate.cy * ih * s, iw * s, ih * s);
+    };
+
     // --- 2. Sol (de l'arrière vers l'avant : l'épaisseur d'une tile passe sous ses voisines) ---
     const cellsBackToFront = flip ? [...terrain.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : terrain.cells;
     for (const cell of cellsBackToFront) {
@@ -852,15 +919,16 @@ export default function IsoBoard({
         }
       }
       // Petit décor au sol (image seulement : rien n'est dessiné à sa place tant qu'elle manque).
-      const decor = cell.decor && tileSprite(map.id, cell.decor.tile, onSpriteReady);
+      const decor = cell.decor && tileSprite(map.id, seasonalTile(map.id, cell.decor.tile, skin), onSpriteReady);
       if (decor) {
         const w = cell.decor.width ?? 0.45;
-        drawFit(decor, px + (cell.r - 0.5) * tw * 0.3, { width: tw * w, baseY: py + th * (0.55 + (cell.r - 0.5) * 0.2) });
+        if (cell.decor.plate) drawPlate(decor, px, py + th / 2, tw * w, cell.decor.plate);
+        else drawFit(decor, px + (cell.r - 0.5) * tw * 0.3, { width: tw * w, baseY: py + th * (0.55 + (cell.r - 0.5) * 0.2) });
       }
       // Tuile animée : sa bande d'images, ou l'animation dessinée à la main tant qu'elle manque.
       if (cell.anim) {
         const u = calm ? null : tileAnimProgress(cell.anim, now, cell.seed);
-        drawTileAnim(ctx, cell.anim, u, animTileSprite(map.id, cell.anim.name, onSpriteReady), px, py + th / 2, tw, cell.seed);
+        drawTileAnim(ctx, cell.anim, u, animTileSprite(map.id, seasonalTile(map.id, cell.anim.name, skin), onSpriteReady), px, py + th / 2, tw, cell.seed);
       }
     }
 
@@ -868,7 +936,7 @@ export default function IsoBoard({
     for (const spot of terrain.spots) {
       const { px, py } = toScreen(spot.x, spot.y);
       const u = calm ? null : tileAnimProgress(spot.anim, now, spot.seed);
-      drawTileAnim(ctx, spot.anim, u, animTileSprite(map.id, spot.anim.name, onSpriteReady), px, py + th / 2, tw, spot.seed);
+      drawTileAnim(ctx, spot.anim, u, animTileSprite(map.id, seasonalTile(map.id, spot.anim.name, skin), onSpriteReady), px, py + th / 2, tw, spot.seed);
     }
 
     // --- 3. Surbrillances et grille, par-dessus tout le sol -------------------
@@ -933,10 +1001,12 @@ export default function IsoBoard({
     // Portails : un tourbillon à plat sur la case, de la couleur de sa paire. Survolé, un portail s'avive, et son
     // jumeau avec lui : on voit où l'on ressort.
     // Avec l'image de l'arène, le portail est une porte debout, dessinée plus loin avec les décors (profondeur).
-    const portalArt = portalSprite(map.id, onSpriteReady);
+    const portalArt = portalSprite(map.id, onSpriteReady, seasonId);
     const portalLit = (p) => !!hover && (map.portals ?? []).some((q) => q.x === hover.x && q.y === hover.y && (q.id === p.id || q.to === p.id));
     for (const p of map.portals ?? []) {
       const { px, py } = toScreen(p.x, p.y);
+      // Porte fermée pour ce tour (Terres de lave : elle a déjà servi) : pas de lueur au sol.
+      if (closedPortals.includes(p.id)) continue;
       if (portalArt) { drawPortalGlow(ctx, px, py + th / 2, tw, calm ? 0 : now, PORTAL_COLORS[p.id] ?? PORTAL_COLORS.A, portalLit(p), hash(p.x, p.y, 13)); continue; }
       drawPortal(ctx, px, py + th / 2, tw, calm ? 0 : now, PORTAL_COLORS[p.id] ?? PORTAL_COLORS.A, portalLit(p), hash(p.x, p.y, 13));
     }
@@ -952,6 +1022,8 @@ export default function IsoBoard({
       for (const k of live) if (!seen.at.has(k)) seen.at.set(k, now);
       const orbIcon = iconImage('ui/orbe', onSpriteReady);
       for (const c of orbField.cells) {
+        // Socle d'un palier absent à cet étage (Atelier) : rien à dessiner.
+        if (map.lift && map.obstacles.some((o) => o.lift && o.x === c.x && o.y === c.y)) continue;
         const { px, py } = toScreen(c.x, c.y);
         const charged = orbField.orbs.some((o) => o.x === c.x && o.y === c.y);
         drawOrbCell(ctx, px, py + th / 2, tw, calm ? 0 : now, hash(c.x, c.y, 5), orbCellSheet(map.id, onSpriteReady), charged);
@@ -1174,12 +1246,17 @@ export default function IsoBoard({
       if (o.layer === 'portal') {
         // Porte debout : son socle couvre la case, le tourbillon tourne dans l'ouverture. Un héros sur la case passe
         // devant ; devant une case à garder visible, elle s'efface comme un décor.
-        const a = portalArt, k = (tw * PORTAL_WIDTH) / a.w, row = ['C', 'D'].includes(o.id) ? 1 : 0;
+        // Porte à dalle (`plate`, Terres de lave) : le centre de sa dalle sur celui de la case, sa largeur sur la case.
+        const a = portalArt, row = ['C', 'D'].includes(o.id) ? 1 : 0;
+        const k = a.plate ? tw / (a.plate.w * a.w) : (tw * PORTAL_WIDTH) / a.w;
         const frame = calm ? 0 : Math.floor(now / PORTAL_FRAME_MS + hash(o.x, o.y, 13) * 5) % a.frames;
-        const left = px - a.ax * k, top = py + th / 2 - a.ay * k;
+        const left = px - (a.plate ? a.plate.cx * a.w : a.ax) * k, top = py + th / 2 - (a.plate ? a.plate.cy * a.h : a.ay) * k;
+        const shut = closedPortals.includes(o.id);
         ctx.save();
         if (xray || coversFocus(depth(o.x, o.y), left, left + a.w * k, top, top + a.h * k, o)) ctx.globalAlpha = GHOST.alpha;
-        ctx.drawImage(a.img, frame * a.w, row * a.h, a.w, a.h, left, top, a.w * k, a.h * k);
+        // Fermée pour ce tour : éteinte, en gris, le tourbillon figé.
+        if (shut) ctx.filter = 'grayscale(1) brightness(0.45)';
+        ctx.drawImage(a.img, (shut ? 0 : frame) * a.w, row * a.h, a.w, a.h, left, top, a.w * k, a.h * k);
         ctx.restore();
         // Sur un bord avant, son socle déborde sur le muret : le muret repasse devant.
         if (frontRim && (vx(o.x) === W - 1 || vy(o.y) === H - 1)) frontRim();
@@ -1231,14 +1308,15 @@ export default function IsoBoard({
       if (o.layer === 'obstacle') {
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
-        const sprite = look && tileSprite(map.id, look.tile, onSpriteReady);
+        const sprite = look && tileSprite(map.id, seasonalTile(map.id, look.tile, skin), onSpriteReady);
         const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size;
         const half = (tw * (look?.width ?? 1) * size) / 2;
         // Décor devant la zone visée (ou vue dégagée) : silhouette grise translucide.
         const ghost = xray || coversFocus(depth(o.x, o.y), px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2) * size, baseY);
         if (ghost) ctx.globalAlpha = GHOST.alpha;
         else if (hidesHero(o)) ctx.globalAlpha = 0.4;
-        if (sprite) {
+        if (sprite && look.plate) drawPlate(sprite, px, py + th / 2, tw * look.width * size, look.plate, ghost ? GHOST.obstacle : undefined);
+        else if (sprite) {
           // Base posée sur la case : pointe avant de l'emprise au coin bas du losange (réduit à `width`).
           drawFit(sprite, px, {
             width: tw * look.width * size, maxHeight: tw * (look.maxHeight ?? Infinity) * size, baseY, tint: ghost ? GHOST.obstacle : undefined,
@@ -1252,7 +1330,7 @@ export default function IsoBoard({
         if (look?.anim && !ghost) {
           const u = calm ? null : tileAnimProgress(look.anim, now, hash(o.x, o.y, 17));
           const [ax, ay] = look.anim.at ?? [0, -0.6];
-          drawTileAnim(ctx, look.anim, u, animTileSprite(map.id, look.anim.name, onSpriteReady), px + ax * tw * size, py + th / 2 + ay * tw * size, tw * size, hash(o.x, o.y, 17));
+          drawTileAnim(ctx, look.anim, u, animTileSprite(map.id, seasonalTile(map.id, look.anim.name, skin), onSpriteReady), px + ax * tw * size, py + th / 2 + ay * tw * size, tw * size, hash(o.x, o.y, 17));
         }
         ctx.restore();
       } else {
@@ -1307,6 +1385,36 @@ export default function IsoBoard({
         drawPickupHint(ctx, e.px, e.py + th / 2, tw, calm ? 0 : now, false, null);
       }
       if (!calm) busy = true;
+    }
+
+    // Portes payantes (Terres de lave) : au survol seulement, la porte montre son numéro et celui de sa destination
+    // (« 1 → 2 · 2 PE »). Survolée, ou prenable par le héros actif, un arc lumineux file vers sa destination.
+    if (map.portalCost) {
+      const num = (id) => 'ABCD'.indexOf(id) + 1;
+      // Haut de la porte : celui de son image si elle est posée par sa dalle, sinon une hauteur type.
+      const doorH = portalArt?.plate ? (portalArt.plate.cy * portalArt.h * tw) / (portalArt.plate.w * portalArt.w) * 0.97 : tw * 0.95;
+      const doorTop = (p) => { const { px, py } = toScreen(p.x, p.y); return { x: px, y: py + th / 2 - doorH }; };
+      for (const p of map.portals ?? []) {
+        const twin = map.portals.find((q) => q.id === p.to);
+        if (!twin) continue;
+        const over = hover && hover.x === p.x && hover.y === p.y;
+        const pick = portalPicks.some((q) => q.x === p.x && q.y === p.y);
+        const rgb = PORTAL_COLORS[p.id] ?? PORTAL_COLORS.A, to = PORTAL_COLORS[twin.id] ?? rgb;
+        const a = doorTop(p);
+        if (closedPortals.includes(p.id)) {
+          if (over) drawDoorBadge(ctx, a.x, a.y - tw * 0.22, tw, `🔒 ${num(p.id)} → ${num(twin.id)} · fermée`, '120, 120, 120', '120, 120, 120', false);
+          continue;
+        }
+        if (over) drawDoorBadge(ctx, a.x, a.y - tw * 0.22, tw, `${num(p.id)} → ${num(twin.id)} · ${map.portalCost} PE`, rgb, to, true);
+        if (!over && !pick) continue;
+        const b = doorTop(twin);
+        drawDoorArc(ctx, a, b, tw, calm ? 0 : now, rgb, to, over ? 1 : 0.55);
+        if (over) {
+          const t = toScreen(twin.x, twin.y);
+          drawPickupHint(ctx, t.px, t.py + th / 2, tw, calm ? 0 : now, true, null, { door: true, lift: 1.75 });
+        }
+        if (!calm) busy = true;
+      }
     }
 
     // --- Ambiance de l'arène : nappe qui passe sur une zone, puis particules sur tout l'écran -----------

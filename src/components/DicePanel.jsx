@@ -48,9 +48,22 @@ function FaceSymbol({ face, kind, size = 26 }) {
   const name = face === 'hit' ? (kind === 'ranged' ? 'hit-ranged' : 'hit-melee') : face;
   if (name === 'miss') return null;
   const url = diceIconUrl(name);
-  return url
-    ? <img className="df-sym" src={url} alt="" draggable={false} style={{ width: size, height: size }} />
-    : <span className={`df-sym glyph ${name}`} style={{ fontSize: size * 0.8 }}>{FALLBACK[name]}</span>;
+  if (url) return <img className="df-sym" src={url} alt="" draggable={false} style={{ width: size, height: size }} />;
+  if (name === 'hit-ranged') return <TargetHit size={size} />;
+  return <span className={`df-sym glyph ${name}`} style={{ fontSize: size * 0.8 }}>{FALLBACK[name]}</span>;
+}
+
+/** Tir réussi : une cible (anneaux rouge et ivoire) touchée en plein centre. */
+function TargetHit({ size }) {
+  return (
+    <svg className="df-sym target-hit" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="#b42318" />
+      <circle cx="12" cy="12" r="8.2" fill="#fff4e0" />
+      <circle cx="12" cy="12" r="5.6" fill="#b42318" />
+      <circle cx="12" cy="12" r="3" fill="#fff4e0" />
+      <circle cx="12" cy="12" r="1.5" fill="#7a1010" />
+    </svg>
+  );
 }
 
 /** Un dé : roule (faces qui défilent) jusqu'à `landAt`, puis montre sa face. */
@@ -274,15 +287,21 @@ function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success,
 }
 
 /** Aveuglement : le 1D6 d'un héros aveuglé avant son attaque au corps à corps (`blind` : { heroId, die, need, success }). */
+const skillName = (hero, i) => hero.competences?.[i]?.nom ?? 'sa compétence';
+
 function BlindBlock({ game, blind, targetId, t, compact = false }) {
   const hero = getHero(game, blind.heroId), target = getHero(game, targetId);
   if (!hero) return null;
   const st = CONDITION_STYLE.Aveuglement;
   return (
     <ChanceBlock hero={hero} compact={compact} origin="État" name="Aveuglement" icon={iconUrl(st.iconKey)} glyph={st.icon}
-      die={blind.die} success={blind.success} done={t >= DODGE_TIMING.verdict} rule={`1D6, il attaque sur ${blind.need}+`}
-      description={`Aveuglé, ${hero.nom} ne frappe qu'au contact, et seulement s'il trouve sa cible : **${blind.need}+** sur 1D6.`}
-      ok={{ text: 'Trouvé !', detail: `${hero.nom} attaque ${target?.nom ?? ''}` }} ko={{ text: 'Raté', detail: `il fallait ${blind.need}+ : attaque perdue` }} />
+      die={blind.die} success={blind.success} done={t >= DODGE_TIMING.verdict}
+      rule={blind.kind === 'skill' ? `1D6, il la lance sur ${blind.need}+` : `1D6, il attaque sur ${blind.need}+`}
+      description={blind.kind === 'skill'
+        ? `Aveuglé, ${hero.nom} ne lance ${skillName(hero, blind.skill)} que s'il trouve sa cible : **${blind.need}+** sur 1D6.`
+        : `Aveuglé, ${hero.nom} ne frappe qu'au contact, et seulement s'il trouve sa cible : **${blind.need}+** sur 1D6.`}
+      ok={{ text: 'Trouvé !', detail: blind.kind === 'skill' ? `${skillName(hero, blind.skill)} sur ${target?.nom ?? ''}` : `${hero.nom} attaque ${target?.nom ?? ''}` }}
+      ko={{ text: 'Raté', detail: `il fallait ${blind.need}+ : ${blind.kind === 'skill' ? 'compétence perdue' : 'attaque perdue'}` }} />
   );
 }
 
@@ -346,7 +365,7 @@ function BlindRoll({ game, ev, dock }) {
   return (
     <div className={`dice-panel dice-roll dodge-roll dock-${side}`} style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
       <Duel game={game} ev={ev} />
-      <BlindBlock game={game} blind={{ ...ev, success: false }} targetId={ev.targetId} t={t} />
+      <BlindBlock game={game} blind={{ ...ev, success: ev.kind === 'skill' ? ev.success : false }} targetId={ev.targetId} t={t} />
     </div>
   );
 }

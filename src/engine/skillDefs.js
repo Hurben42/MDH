@@ -18,6 +18,7 @@
  *  self     appliqués au lanceur
  *  leap     'toTarget' : le lanceur bondit à côté de la cible ; 'cell' : sur la case visée
  *  moveTarget  la cible est déplacée sur une case choisie (≤ n, ou 'MOUV' du lanceur)
+ *  drainTo     les PV retirés à la cible vont à un allié choisi, à n cases du lanceur au plus (lui compris)
  *  teleport le bond est une téléportation (affichage)
  *  sprits   nombre de Sprits à poser (Alfred) : l'action porte `sprits: [{ x, y, kind: 'feu' | 'air' }]`
  *  pit      les cases choisies reçoivent une fosse (Oktav) : obstacle bas indestructible ; la valeur est le nombre maximal de
@@ -48,7 +49,7 @@
  *          engage ('contact' : même en diagonale),
  *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
  *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
- *          fly (vol jusqu'à la fin de l'activation), rempart (la prochaine attaque contre la cible frappe le lanceur), surgical (Précision chirurgicale).
+ *          fly (vol jusqu'à la fin de l'activation), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), surgical (Précision chirurgicale).
  */
 
 const M = (stat, v, scope) => ({ mod: { stat, v, scope } });
@@ -280,9 +281,10 @@ export const SKILL_DEFS = {
     effects: [{ cond: 'Immobilisation' }, { cond: 'Poison', chance: 4 }],
     note: 'Empoisonnement : 1D6 par ennemi touché, réussi sur 4+.',
   },
+  // `drainTo` : les PV retirés à l'ennemi vont ensuite à un allié choisi, à n cases du lanceur au plus (lui compris).
   'Groum|Drain mécanique': {
-    target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'allies' },
-    effects: [{ heal: 1 }], note: 'Ligne de 4 cases dans la direction visée ; Groum ne se soigne pas lui-même.',
+    target: 'enemy', range: 4, drainTo: 4, effects: [{ dmg: 2 }],
+    note: 'Les PV drainés vont à un allié à 4 cases de Groum au plus, Groum compris.',
   },
   'Groum|Immunisé': { passive: 'immunisePoison', note: 'Ne peut pas être empoisonné.' },
   'Groum|Bottes à ressort': { target: 'self', self: [MOUV(2), { disengage: true }] },
@@ -430,8 +432,8 @@ export const SKILL_DEFS = {
 
   'Herni|Grognement': { passive: 'grognement', note: 'Après sa première attaque au CàC du tour : +1D DEF jusqu\'à la fin du tour de jeu.' },
   'Herni|Croc de chaîne': {
-    target: 'enemy', range: 4, los: false, effects: [{ pull: 'around' }, { engage: 'contact' }],
-    note: 'À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d\'Herni la plus proche d\'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale.',
+    target: 'enemy', range: 4, los: false, blindCheck: true, effects: [{ pull: 'around' }, { engage: 'contact' }, { cond: 'Saignement' }],
+    note: 'À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d\'Herni la plus proche d\'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale. Elle subit Saignement.',
   },
   'Herni|Ventre spectral': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
@@ -473,7 +475,7 @@ export const SKILL_DEFS = {
   'Akito|Mandibules': { passive: 'mandibules', note: 'Chaque critique de ses attaques fait saigner la cible, sans jet.' },
   'Akito|Rempart': {
     target: 'ally', range: 99, los: false, effects: [{ rempart: true }],
-    note: 'Un allié, où qu\'il soit : la prochaine attaque ennemie qui le vise frappe Akito à sa place (les compétences ne sont pas détournées).',
+    note: 'Jet de 1D6 à chaque attaque ennemie (pas les compétences), jusqu\'à la fin du tour de jeu ; l\'allié peut être n\'importe où.',
   },
   'Akito|Étau': { target: 'self', self: [M('ATT', 'BASE')], note: 'ATT doublée (6D) jusqu\'à la fin du tour.' },
   'Akito|Yorikiri': { target: 'enemy', range: 'CAC', effects: [{ push: 3 }, { dmg: 2 }, { cond: 'Immobilisation' }] },

@@ -74,6 +74,36 @@ export const castsMagic = (h) => !!h.isMage && !h.heal && !(baseStat(h, 'TIR') >
 export const rangedStat = (h) => (castsMagic(h) ? 'SORT' : 'TIR');
 
 /**
+ * Saisons de la Clairière (arène elfe, `map.seasons`) : une par tour de jeu, du printemps à l'hiver, puis de nouveau
+ * le printemps. Printemps : +2 MOUV pour tous. Été : 5 PE par faction au lieu de 10. Automne : le premier critique
+ * de chaque héros rapporte 2 XP au lieu d'1. Hiver : portée des attaques magiques divisée par deux.
+ */
+export const SEASONS = [
+  { id: 'printemps', nom: 'Printemps', effet: '+2 MOUV', bonus: true },
+  { id: 'ete', nom: 'Été', effet: '5 PE au lieu de 10', bonus: false },
+  { id: 'automne', nom: 'Automne', effet: '1er critique : 2 XP', bonus: true },
+  { id: 'hiver', nom: 'Hiver', effet: 'Portée magique ÷ 2', bonus: false },
+];
+/** Saison du tour de jeu `tdj` (par défaut celui en cours), ou null hors de la Clairière. */
+export const seasonOf = (s, tdj = s.tdj) => (s.map?.seasons && tdj > 0 ? SEASONS[(tdj - 1) % SEASONS.length] : null);
+export const SUMMER_PE = 5;
+export const SPRING_MOUV = 2;
+
+/** Portée de l'attaque à distance (tir, ou attaque magique d'un mage) : en hiver, la magie porte moitié moins loin. */
+export function attackDist(s, h) {
+  const d = effStat(h, 'DIST');
+  return seasonOf(s)?.id === 'hiver' && castsMagic(h) ? Math.ceil(d / 2) : d;
+}
+
+/** XP de `n` critiques : en automne, le premier critique d'un héros dans le tour vaut 2 XP. */
+export function critXp(s, h, n) {
+  if (n <= 0) return 0;
+  if (seasonOf(s)?.id !== 'automne' || h.autumnCrit) return n * XP_CRIT;
+  h.autumnCrit = true;
+  return n * XP_CRIT + 1;
+}
+
+/**
  * Stats effectives : base de la carte + bonus/malus en cours, puis conditions (Immobilisation : MOUV 0 ;
  * Aveuglement : DIST 0 et allonge 1).
  * TIR : dés lancés à distance. Un héros sans TIR ne tire pas (il n'attaque qu'au corps à corps) ; pour ceux qui

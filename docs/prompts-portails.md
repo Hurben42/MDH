@@ -92,3 +92,58 @@ cell.
 On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borders, no text, no labels, no numbers, no
 frame, no watermark.
 ```
+
+## 3. Porte des Terres de lave (Drakko), calée sur la case
+
+**Pourquoi refaire cette porte**
+- L'ancienne porte venait de la planche commune : son socle ne suit pas le losange de la case.
+- Son style (basalte et cornes) ne ressemble pas aux pics du centre.
+- La nouvelle porte reprend la dalle des pics : une plaque de fer plate exactement de la forme de la case. Elle est
+  posée par son centre, comme le socle d'orbe et les pics.
+- **Le tourbillon ne change pas** : à l'installation, je réincruste l'animation actuelle dans la nouvelle ouverture.
+
+**Comment la générer**
+- Joindre `docs/gabarits/portail-drakko.png` comme **image à modifier** (mode retouche).
+  - Le losange cyan en bas est exactement une case du jeu.
+  - La silhouette grise donne la taille et la place de la porte. Première version (9 décembre) : la porte était deux
+    fois trop basse (0,6 largeur de case), d'où cette silhouette, haute d'environ 1,3 largeur de case.
+- Joindre en second la planche des gros pics (`Dalles métalliques enflammées, pointe déployée et rétractée.png`), pour
+  la dalle, la matière et la lumière.
+- Avant d'envoyer, vérifier :
+  - la dalle couvre tout le losange ;
+  - l'ouverture de l'arche est vide (magenta) ;
+  - rien ne dépasse de la case sur les côtés.
+
+```text
+Edit the FIRST image (the template): repaint it as one game asset, keeping the cyan diamond exactly where it is,
+same size, same angle, same outline. Use the SECOND image for the plate, the materials, the colors and the light:
+the portal must look like it belongs to the same set as those spikes.
+
+The cyan diamond is one square floor cell of an isometric board seen from above (exactly twice as wide as it is
+tall). Paint on it the SAME flat plate as in the second image: scorched black iron covering the whole diamond, edge
+to edge and corner to corner, lying flat, no visible thickness, no raised border, a thin glowing orange seam just
+inside its outline, flush rivets near the corners. Its four edges are the four edges of the diamond, perfectly
+straight.
+
+Standing on the plate, centred on it: a PORTAL GATE of black forged iron that exactly replaces the GREY SILHOUETTE
+of the template: same place, same width, same height (it is TALL: its top is near the top of the image, much taller
+than the diamond is wide). Facing the viewer squarely (its front parallel to the picture), its foot on the middle
+line of the plate. Two tall pillars shaped like the big spike of the second image (square iron obelisks with straight faces,
+glowing red-hot seams along their edges and a glowing pointed tip), joined at the top by a pointed arch of the same
+forged iron with a small spike as keystone. Do not make it shorter than the grey silhouette.
+Rusty, riveted, heavy, crisp shapes, the same warm orange light from below as the spikes.
+
+The opening between the pillars, under the arch, is the magenta opening of the silhouette: a tall narrow pointed
+arch, its bottom on the plate. It is completely EMPTY: flat pure magenta (#FF00FF) inside,
+no energy, no light, no wall, no plate visible through it.
+
+Nothing else: no stairs, no extra plinth, no chains, no dragon heads, no banners, no characters, no smoke, no sparks,
+no glow on the magenta, no shadow on the background. Nothing goes beyond the left and right corners of the diamond.
+Everything else stays pure flat magenta (#FF00FF). No text, no labels, no frame, no watermark.
+Final check: one flat plate exactly on the diamond, one tall spike-styled iron gate exactly over the grey
+silhouette, an empty magenta arch opening, no grey left.
+```
+
+Installation : je découpe la porte et je recale la dalle sur ses quatre coins (comme les pics). Ensuite, je
+réincruste le tourbillon actuel (turquoise et rose, 5 images) dans l'ouverture, et le jeu pose la porte par le centre
+de sa dalle.

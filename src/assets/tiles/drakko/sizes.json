@@ -1,15 +1,15 @@
 {
-  "arbre": {
-    "h": 476,
-    "sheet": "tuiles.png"
-  },
-  "caisse": {
-    "h": 356,
-    "sheet": "tuiles.png"
+  "chaines": {
+    "h": 450,
+    "sheet": "objets.png"
   },
   "decor-os": {
     "h": 153,
     "sheet": "tuiles.png"
+  },
+  "ferraille": {
+    "h": 241,
+    "sheet": "objets.png"
   },
   "floor-1": {
     "h": 227,
@@ -23,8 +23,16 @@
     "h": 226,
     "sheet": "tuiles.png"
   },
+  "pics": {
+    "h": 413,
+    "sheet": "pics.png"
+  },
+  "pics-bas": {
+    "h": 300,
+    "sheet": "pics.png"
+  },
   "poteau": {
-    "h": 441,
-    "sheet": "tuiles.png"
+    "h": 362,
+    "sheet": "objets.png"
   }
 }

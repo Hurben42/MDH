@@ -19,6 +19,15 @@ const TILE_URLS = Object.fromEntries(
 );
 
 /** Image de décor d'une arène (`floor-1`, `statue`, `decor-fleurs`…) prête à dessiner, ou null (→ rendu dessiné à la main). */
+/**
+ * Variante saisonnière d'une image d'arène (Clairière des saisons) : `<nom>-<saison>` si elle est installée, sinon
+ * `<nom>`. Le printemps est l'image de base (arbre.png…) ; l'été, l'automne et l'hiver ont leurs variantes.
+ */
+export const seasonalTile = (arena, name, season) => (season && name && TILE_URLS[`${arena}/${name}-${season}`] ? `${name}-${season}` : name);
+
+/** URL d'une image d'arène (tiles/<arène>/<nom>), ou undefined. */
+export const tileUrl = (arena, name) => TILE_URLS[`${arena}/${name}`];
+
 export function tileSprite(arena, name, onReady) {
   const url = TILE_URLS[`${arena}/${name}`];
   return url ? load(url, onReady) : null;
@@ -59,14 +68,21 @@ const PLATEAU_IMAGES = new Map();
 /** L'arène a-t-elle un plateau peint (connu sans attendre le chargement de l'image) ? */
 export const hasPlateau = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau.json`];
 
+/** L'arène a-t-elle la variante peinte `plateau-<variant>` (étage du monte-charge…) ? */
+export const hasPlateauVariant = (arena, variant) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau-${variant}.json`];
+
 /** L'arène a-t-elle un plateau peint pour la vue opposée (plateau-180.png et plateau-180.json) ? */
 export const hasPlateau180 = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau-180.json`] && !!TILE_URLS[`${arena}/plateau-180`];
 
-/** Image du plateau peint de l'arène (illustration de l'écran d'initiative), ou undefined. */
-export const plateauUrl = (arena) => TILE_URLS[`${arena}/plateau`];
+/** Image du plateau peint de l'arène (illustration de l'écran d'initiative, fiche de l'arène), ou undefined. Avec une
+ * saison : sa variante (plateau-ete…) si elle existe. */
+export const plateauUrl = (arena, season) => (season && TILE_URLS[`${arena}/plateau-${season}`]) || TILE_URLS[`${arena}/plateau`];
 
 /** Plafond des profondeurs (plafond.png, détouré par scripts/detoure.py) : affiché en haut de l'écran au niveau -1. */
 export const ceilingUrl = (arena) => TILE_URLS[`${arena}/plafond`];
+
+/** Fond peint de l'écran (fond-<variante>.webp, sinon fond.webp), ou undefined : le dégradé du thème le remplace. */
+export const backdropUrl = (arena, variant) => (variant && TILE_URLS[`${arena}/fond-${variant}`]) || TILE_URLS[`${arena}/fond`];
 
 /** L'arène a-t-elle un niveau -1 peint (plateau-bas.png et plateau-bas.json : arène à deux niveaux, Nalga) ? */
 export const hasPlateauBas = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau-bas.json`] && !!TILE_URLS[`${arena}/plateau-bas`];
@@ -75,10 +91,13 @@ export const hasPlateauBas = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}
  * Plateau peint : { img, w, h, top, left, right, turned } (coins du dessus du plateau en pixels de l'image), ou null.
  * Vue opposée (`view` 180) : plateau-180.png s'il existe ; sinon le plateau de face, avec `turned` (le dessin tourne
  * alors le dessus d'un demi-tour).
- * `depth` 1 : le niveau -1 (plateau-bas.png, et plateau-bas-180.png pour la vue opposée s'il existe).
+ * `depth` 1 : le niveau -1 (plateau-bas.png, et plateau-bas-180.png pour la vue opposée s'il existe) ; `depth` texte :
+ * la saison (plateau-<saison>.webp), sinon le plateau ordinaire.
  */
 export function plateauSprite(arena, onReady, view = 0, depth = 0) {
-  const base = depth === 1 && hasPlateauBas(arena) ? 'plateau-bas' : 'plateau';
+  // `depth` texte : variante saisonnière (plateau-ete.webp…, Clairière des saisons), si elle est installée.
+  const variant = typeof depth === 'string' && PLATEAU_META[`../assets/tiles/${arena}/plateau-${depth}.json`] && TILE_URLS[`${arena}/plateau-${depth}`];
+  const base = variant ? `plateau-${depth}` : depth === 1 && hasPlateauBas(arena) ? 'plateau-bas' : 'plateau';
   const has180 = !!PLATEAU_META[`../assets/tiles/${arena}/${base}-180.json`] && !!TILE_URLS[`${arena}/${base}-180`];
   const name = view === 180 && has180 ? `${base}-180` : base;
   const url = TILE_URLS[`${arena}/${name}`], meta = PLATEAU_META[`../assets/tiles/${arena}/${name}.json`];
@@ -331,6 +350,8 @@ const bannerUrl = (arena, faction, team, suffix = '') => {
   const name = `${slug(faction ?? '')}-${team === 'A' ? 'bleu' : 'rouge'}${suffix}`;
   return BANNER_URLS[`${arena}/${name}`] ?? BANNER_URLS[name];
 };
+/** URL de la bannière (bleue) d'une faction sur une arène : vignette de la fiche de l'arène. */
+export const bannerArtUrl = (arena, faction) => bannerUrl(arena, faction, 'A');
 /** Image de la bannière plantée d'une équipe (A : bleu, B : rouge) sur l'arène `arena`, ou null : le jeu la dessine. */
 export const bannerImage = (faction, team, onReady, arena) => looseImage(bannerUrl(arena, faction, team), onReady);
 /** Image de la même bannière portée dans le dos (-portee), ou null. */
@@ -672,6 +693,8 @@ export function heroSprite(hero, dir, onReady) {
  */
 const ORB_CELL_URLS = import.meta.glob('../assets/tiles/*/orbe.png', { eager: true, import: 'default' });
 const ORB_CELL_IMAGES = new Map();
+/** URL de la planche du socle d'orbe d'une arène, ou undefined. */
+export const orbCellUrl = (arena) => ORB_CELL_URLS[`../assets/tiles/${arena}/orbe.png`];
 export function orbCellSheet(arena, onReady) {
   const url = ORB_CELL_URLS[`../assets/tiles/${arena}/orbe.png`];
   if (!url) return null;
@@ -685,11 +708,19 @@ export function orbCellSheet(arena, onReady) {
  * turquoise A-B, puis paire rose C-D), et ses mesures dans tiles/portails.json ({ frames, w, h, ax, ay, hole }) :
  * (ax, ay) est le centre du dessus du socle, `hole` le cadre de l'ouverture. Ou null.
  */
-const PORTAL_URLS = import.meta.glob('../assets/tiles/*/portail.png', { eager: true, import: 'default' });
+const PORTAL_URLS = import.meta.glob('../assets/tiles/*/portail*.png', { eager: true, import: 'default' });
 const PORTAL_META = Object.values(import.meta.glob('../assets/tiles/portails.json', { eager: true, import: 'default' }))[0] ?? {};
 const PORTAL_IMAGES = new Map();
-export function portalSprite(arena, onReady) {
-  const url = PORTAL_URLS[`../assets/tiles/${arena}/portail.png`], meta = PORTAL_META[arena];
+/** Portail d'une arène pour la fiche : { url, frames, w, h } (sa variante de saison si elle existe), ou null. */
+export function portalArt(arena, season) {
+  const sea = season && PORTAL_URLS[`../assets/tiles/${arena}/portail-${season}.png`] && PORTAL_META[`${arena}-${season}`];
+  const url = PORTAL_URLS[`../assets/tiles/${arena}/portail${sea ? `-${season}` : ''}.png`], meta = PORTAL_META[sea ? `${arena}-${season}` : arena];
+  return url && meta ? { url, ...meta } : null;
+}
+export function portalSprite(arena, onReady, season) {
+  // Saison (Clairière) : portail-<saison>.png et son entrée `<arène>-<saison>` dans portails.json, s'ils existent.
+  const sea = season && PORTAL_URLS[`../assets/tiles/${arena}/portail-${season}.png`] && PORTAL_META[`${arena}-${season}`];
+  const url = PORTAL_URLS[`../assets/tiles/${arena}/portail${sea ? `-${season}` : ''}.png`], meta = PORTAL_META[sea ? `${arena}-${season}` : arena];
   if (!url || !meta) return null;
   let img = PORTAL_IMAGES.get(url);
   if (!img) { img = new Image(); img.onload = () => onReady?.(); img.src = url; PORTAL_IMAGES.set(url, img); }

@@ -38,7 +38,7 @@ prompts des autres selon ce que le générateur aura respecté.
 | Lac givré | Dévians | 9 | épave au centre (4 cases), deux congères en L autour d'une pierre runique, deux blocs de glace | coins |
 | Clairière des anciens | Elfes | 10 | deux ruines en U (arbre, colonne, statue, colonne, arbre) | coins |
 | Atelier à vapeur | Gnomes | 10 | deux piles de caisses en L, deux machines au centre, deux lampadaires | postes |
-| Terres de lave | Drakko | 7 | tracé de la bêta : caisses en L au centre, deux arbres calcinés, deux poteaux | bord |
+| Terres de lave | Drakko | 7 | cinq plateformes de 5 × 5 (le 5 d'un dé), passerelles fixes, pics du centre levés un tour sur deux, portes vers le coin d'en face | lave |
 | Marécage des profondeurs | Nalga | 6 | deux algues, deux coraux, deux souches au centre | postes |
 | Aire des augures | Scribs | 12 | cinq pitons au-dessus des nuages, reliés par quatre passerelles de 3 cases de large et deux ponts courts ; Grand nid au centre (4 cases), quatre pierres levées autour, deux perchoirs à l'entrée des camps, deux tas d'os (bas : infranchissables, mais ils ne coupent pas la ligne de vue) | aire (tout son camp) |
 
@@ -414,6 +414,8 @@ no watermark.
 ---
 
 ## Atelier à vapeur (Gnomes) : `gnome`
+
+> **Obsolète** (ancien plateau 15 × 15) : l'Atelier est maintenant la tour à monte-charge, voir [prompts-atelier.md](prompts-atelier.md).
 
 **Intégrée.** Trois retouches à la main après le découpage, à refaire si les planches sont régénérées :
 la fumée dessinée sur `machine.png` a été effacée (elle était figée) ; `anim-vapeur.png` a été rognée au-dessus du
@@ -2282,3 +2284,488 @@ décors découpée (`decor-cactus`, `decor-squelette`, `decor-herbe-1`, `decor-h
 maintenant les petits décors sur un plateau peint : ceux du plan (`c`, `k`) au milieu de leur case, taille réglée par
 `decor` dans le thème ; les touffes d'herbe et les cailloux semés au hasard (`scatter` dans le thème), seulement sur
 le sable libre.
+
+## Terres de lave (Drakko) : cinq plateformes au-dessus de la lave
+
+Tracé : `DRAKKO_PLAN` dans `src/engine/maps.js`, 17 × 17. Cinq plateformes de 5 × 5 disposées comme le 5 d'un dé,
+au-dessus du vide, reliées par des **passerelles fixes** :
+- chaque coin est relié au centre ;
+- le camp du joueur 1 (en haut) est relié à la plateforme à orbes de droite ;
+- le camp du joueur 2 (en bas) est relié à celle de gauche.
+
+Les deux camps sont dans deux coins opposés : héros placés sur la diagonale, base de bannière dans l'angle. Deux
+plateformes à orbes occupent les deux autres coins, et les deux bannières sont au centre, derrière une couronne de pics.
+Les **portes** vont par paires et mènent chaque camp au coin que ses passerelles n'atteignent pas :
+- porte 1 ↔ 2 : camp du joueur 1 ↔ orbes de gauche ;
+- porte 3 ↔ 4 : camp du joueur 2 ↔ orbes de droite.
+
+Une porte coûte 2 PE. Un héros n'en prend qu'une par tour, et une porte ne sert qu'une fois par tour : ensuite elle
+est fermée. Un tour de jeu sur deux (les pairs), les pics du centre s'abaissent.
+
+**Une seule peinture**, sol seul, avec toutes les passerelles : pics, ferraille, poteaux, chaînes, portes et
+bannières sont des images du jeu (planche plus bas), posées case par case. Les pics abaissés aussi.
+
+1. Gabarit :
+
+   ```bash
+   node scripts/plateau-gabarit.mjs --sol drakko
+   ```
+
+   → `docs/gabarits/plateau-drakko-sol.png`. Damier = sol jouable, cyan = passerelles, brun foncé = trou de lave dans
+   la plateforme (animé par le jeu), magenta = le vide (fond, ne pas peindre), gris = roche sous chaque île.
+2. Joindre le gabarit en premier et la peinture actuelle (`src/assets/tiles/drakko/plateau.webp`) en second, comme
+   référence de style.
+3. Installer (×2 max, ~2200 px) : `python3 scripts/plateau-sheet.py <image> drakko`. Si les îles ne tombent pas pile
+   sur le gabarit, les recaler d'abord île par île (spline en plaque mince sur leurs coins, comme pour la version du
+   9 décembre).
+
+### Prompt : plateau (sol seul, plateformes plates, toutes les passerelles)
+
+**Ce qui n'allait pas dans les versions du 9 décembre**
+- **Première version** : îles trop écartées, environ cinq cases de vide entre chaque île et le centre.
+- **Deuxième version** : le placement est bon, mais il reste trois défauts.
+  - L'île du centre est plus petite que les autres (environ 4,3 cases au lieu de 5).
+  - Les croix du haut et du bas sont presque deux fois trop longues : recalées, elles paraissent écrasées et tordues.
+  - La passerelle longue du bas part du coin de l'île de gauche au lieu du milieu de son côté.
+
+**Comment la générer**
+- Joindre `docs/gabarits/plateau-drakko-cadre.png` comme **image à modifier** (mode retouche), pas comme simple
+  référence.
+- Joindre en second la peinture du 9 décembre (`Carte isométrique d’îles forge-volcanique.png`), pour le style.
+- Avant d'envoyer, vérifier trois choses :
+  - les cinq îles ont la même taille ;
+  - les quatre croix sont aussi courtes l'une que l'autre ;
+  - entre le coin d'une île et le coin du centre, il n'y a qu'une case.
+
+```text
+Repaint the FIRST image (the template) as finished game art. This is an EDIT of the template, not a new picture:
+keep its framing, its size and every shape exactly where it is. Use the SECOND image only for the materials,
+colors and mood (its islands are too far apart and its connectors too long: do NOT copy its layout).
+
+GEOMETRY (most important, the template is the law):
+- Five floating islands, ALL FIVE EXACTLY THE SAME SIZE: each a flat square of 5 x 5 cells (the checkered squares).
+  The center island is as big as the four others, not smaller.
+- Each corner island points at the center island corner to corner. Between the corner of a corner island and the
+  corner of the center island there is only ONE cell of gap.
+- That gap is filled by a SHORT CROSS: a small plus-shaped deck of exactly 5 cyan cells (one cell in the middle and
+  one cell on each of its four sides), flat and level with the islands. The four crosses are IDENTICAL in size and
+  shape: the top and bottom crosses are exactly as short as the left and right ones. No long ramps, no stairs, no
+  stacked blocks, no extra steps between an island and the center.
+- Two long straight walkways, one cell wide and seven cells long, exactly along the cyan cells: from the MIDDLE of
+  the lower-right side of the top island to the right island, and from the MIDDLE of the lower-right side of the
+  left island to the bottom island. They leave the middle of the island side, not its corner.
+- Each painted shape covers exactly the same pixels as in the template: count the cells, five per island side.
+- Everywhere that is magenta in the template stays pure flat magenta (#FF00FF).
+
+THE TOPS (islands, crosses and walkways): one perfectly flat plane, like a tabletop. Scorched black basalt with
+large rusty iron plates set flush into it, riveted, never raised; fine glowing red cracks, ash, rust stains, soot,
+tiny embers. No raised blocks, no cubes sticking up, no crenellated or stepped border, no bevel, no rim. The center
+island has a faint engraved circle in its middle and a slightly darker worn band along its border, both flat. Do
+not paint the checker, the grid lines or the cyan color: they only show where the ground is.
+Crosses and walkways: flat decks of black iron plates, riveted, level with the islands, with a thin glowing seam
+where they meet an island; under them, rusty chains and iron girders hang down.
+
+LAVA HOLES: the 4 dark brown cells, one per corner island, each a square hole of exactly ONE cell (not two), with
+bright molten lava a little below the floor and a glowing crusted rim flush with the ground.
+
+BELOW: under each island, where the template is grey, a thick edge of layered black rock and iron bands with
+glowing orange seams, then a jagged spike of black volcanic rock hanging down to a point, with thin lava drips and
+hanging chains. The rock of a back island passes BEHIND the island or cross in front of it; it never covers a top.
+
+Paint NOTHING standing on the tops: no spikes, posts, chains, scrap, crates, bones, banners, portals or railings.
+The game places them.
+
+Style: high quality stylized hand-painted game art, crisp and sharp, deep blacks, rust reds and burning orange,
+warm rim light from below. No smoke or glow on the magenta, no characters, no text, no frame, no watermark.
+Final check: five islands of the same size, four identical short crosses of five cells, one cell between each
+corner island and the center, two long walkways leaving the middle of an island side, four one-cell lava holes,
+all tops flat.
+```
+
+Installation : je recale la peinture île par île sur la grille du jeu (les quatre coins du dessus de chaque île),
+puis `python3 scripts/plateau-sheet.py --coins=... <image> drakko` et WebP à 2200 px.
+
+### Animation : lave des trous (`anim-lave`, sans cailloux)
+
+Joue dans les quatre trous de lave des plateformes. L'ancienne version avait une couronne de cailloux noirs autour
+de la mare : elle n'a plus de sens au fond d'un trou. Joindre la peinture du plateau comme référence de style.
+
+```bash
+python3 scripts/fx-sheet.py --tuiles drakko <planche> 5 anim-lave
+```
+
+```text
+Animation sprite sheet for a fantasy tactics board game: 1 small animated detail, five animation frames, in exactly
+the same hand-painted style and palette as the reference image: stylized hand-painted game art, crisp edges, burning
+orange and bright yellow lava, deep red shadows.
+
+Layout: a strict grid of 1 row and 5 columns of equal cells. Image format: wide landscape. The five columns are the
+five steps of the same animation, from left to right.
+
+Camera: the same 3/4 view from above as an isometric game board. The detail is a flat surface of molten lava seen
+from above, about as wide as a floor tile, drawn as a flat ellipse twice as wide as it is tall. It is drawn at
+exactly the same place, the same size and the same angle in the five cells: only what is described changes.
+
+ONLY THE LAVA ITSELF: no stones, no pebbles, no rocks, no rim, no ring, no crust border, no ground, no floor tile
+around or under it. The edge of the lava simply fades into darker red molten lava at its border.
+
+1) Calm molten lava, bright orange with slowly swirling yellow veins and a few dark cooling crusts floating on it.
+2) The same lava, a bubble swelling at its centre, the veins drifting a little.
+3) The same lava, a big bright yellow bubble, glowing.
+4) The same lava, the bubble bursting into a few drops of lava thrown just above the surface.
+5) The same lava settling, one ring-shaped ripple and a tiny spark.
+
+Opaque shapes with clean edges: no soft glow, no halo, no blur, no transparency, no smoke. No character, no
+scenery, no cast shadow. Wide empty gaps between the cells; nothing touches or crosses into another cell.
+
+On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borders, no text, no labels, no numbers,
+no frame, no watermark.
+```
+
+### Pics du centre, levés et abaissés (`pics`, `pics-bas`), calés sur la case
+
+**Version installée le 9 décembre**
+- Deux dalles plates exactement de la forme de la case, comme le socle d'orbe, avec neuf pics en grille 3 × 3.
+- Le calage est bon et reste le même pour la version suivante.
+
+**Version installée le 9 décembre au soir : un seul gros pic par case**
+- La même dalle plate bord à bord, avec un seul gros pic au centre.
+- Abaissé, il ne reste que sa pointe au ras de la dalle.
+
+**Comment la générer**
+- Joindre `docs/gabarits/pics-drakko.png` comme **image à modifier** (mode retouche).
+  - Le gabarit a deux losanges cyan : ce sont exactement deux cases du jeu.
+- Joindre en second la planche des neuf pics du 9 décembre (`Pièges et débris enflammés fantastiques.png`), pour la
+  dalle et le style.
+
+```text
+Edit the FIRST image (the template): repaint the two cyan diamonds as two game tiles, keeping each diamond exactly
+where it is, same size, same angle, same outline. Use the SECOND image for the plate, the materials, the colors and
+the light: paint the same flat riveted iron plate as in it, but with ONE single big spike instead of nine.
+
+Each cyan diamond is one square floor cell of an isometric board seen from above (the diamond is exactly twice as
+wide as it is tall). Paint on each diamond a FLAT square plate of scorched black iron that covers the whole diamond,
+edge to edge and corner to corner, lying flat on the ground: as thin as a floor tile, no visible thickness, no
+raised border, no bevel. Its four edges are the four edges of the diamond, perfectly straight. Fine rust, soot, a
+thin glowing orange seam just inside its outline, a few flush rivets along the edges.
+
+In the exact CENTER of the plate there is ONE square hole, about half as wide as the plate, its sides parallel to
+the diamond edges.
+
+LEFT tile, SPIKE RAISED: from the hole rises ONE single huge spike of black forged iron: a square pyramid with four
+straight faces, its base filling the hole (about half the width of the plate), perfectly vertical, rusty, with a
+glowing red-hot orange tip and thin glowing seams along its edges. It is tall: about one and a half times as tall
+as the diamond is wide. The faces of the pyramid follow the diamond edges (seen from the same angle as the plate).
+Only one spike: no small spikes around it.
+
+RIGHT tile, SPIKE LOWERED: exactly the same plate, pixel for pixel, with the spike retracted into it: in the hole
+only the very tip of the pyramid shows, barely above the plate, with an orange glow in the gap around it. Nothing
+stands up.
+
+Both tiles are seen from the same 3/4 view from above as the board, lit the same way: warm orange light from below
+and from the lava, soft dark shadows. Nothing outside the two diamonds except the raised spike: no floor around,
+no shadow on the background, no smoke, no sparks, no glow on the magenta.
+Everything else stays pure flat magenta (#FF00FF). No text, no labels, no frame, no watermark.
+Final check: two flat plates exactly on the two diamonds, straight edges matching the outlines, one huge centered
+spike on the left, the same plate with only its tip showing on the right.
+```
+
+Installé le 9 décembre : `node pics-decoupe.cjs <planche> <dossier>` (scratchpad) redresse chaque dalle en 2:1 et donne
+le centre de son dessus (`plate` dans src/ui/arenaThemes.js) ; le jeu pose la dalle par son
+centre sur le centre de la case.
+
+### Objets des Terres de lave (images du jeu)
+
+Installés le 9 décembre (remplacent les caisses et les arbres). Pour les refaire, joindre la peinture comme référence de style, puis découper :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/drakko pics pics-bas ferraille poteau chaines
+```
+
+`pics` : pics du centre levés (et les quelques pics fixes des coins) · `pics-bas` : les mêmes, abaissés dans le sol
+(centre ouvert) · `ferraille` : tas de ferraille · `poteau` : poteau calciné · `chaines` : poteau à chaînes.
+
+```text
+Isometric game asset sheet for a fantasy tactics board game, in exactly the same hand-painted style, palette and
+light as the attached reference image (black volcanic islands above lava): crisp stylized painting, chunky readable
+shapes, deep blacks, rust and burning orange, warm rim light from below; same 3/4 view from above as the board,
+consistent scale (each asset stands on one square cell of the board).
+Image format: landscape with a 3:2 aspect ratio. Five separate assets in one row, evenly spaced, with generous empty
+space between them, nothing overlapping, each fully visible and centered in its slot, on a flat pure magenta
+(#FF00FF) background, no shadow on the background.
+1. A cluster of five or six sharp black iron spikes, rusty, rising from a small square iron plate, glowing hot tips,
+   about knee to waist high.
+2. The same plate with the same spikes retracted into it: only the sharp tips show, flush with the ground.
+3. A heap of rusty black scrap metal: twisted plates, a broken cog, bent blades and chains, waist high.
+4. A charred wooden post, burnt black and cracked with glowing embers inside, an iron band around it, man high.
+5. A tall charred post with heavy rusty chains and a hanging shackle wrapped around it, a few chain links lying at
+   its foot, taller than a man.
+No characters, no text, no letters, no frame, no watermark.
+```
+
+## Clairière des saisons (Elfes) : quatre plateaux, un par saison
+
+Plan du 9 décembre (éditeur, `ELFE_PLAN` dans src/engine/maps.js) : une clairière carrée de 18 × 18 cases, bordée de
+forêt et de colonnes anciennes. Une saison par tour de jeu (printemps, été, automne, hiver, puis de nouveau le
+printemps), chacune avec son effet (src/engine/core.js, `SEASONS`). Il faut donc **quatre peintures du même plateau**,
+une par saison, exactement superposables : seul l'habillage change (herbe, feuillage, lumière, neige), jamais la forme.
+
+Comme pour les Terres de lave, le générateur ne peint **que le sol** et le décor **autour** : arbres, colonnes,
+statues, buissons, portails, bases et bannières du plateau sont des images du jeu, posées case par case.
+
+1. Gabarit (déjà généré) : `docs/gabarits/plateau-elfe-extension-sol.png`
+
+   ```bash
+   node scripts/plateau-gabarit.mjs --sol --extension --bordure=0.6 elfe
+   ```
+
+   Damier gris-beige = l'herbe jouable (18 × 18 cases) ; bande brun-rouge = la bordure de la clairière (racines,
+   pierres moussues, pieds de colonnes) ; zone bleu ardoise = la forêt et les colonnes, DERRIÈRE le plateau ; gris = la
+   masse rocheuse sous l'île.
+2. Peindre d'abord le **printemps** avec le gabarit. Puis, pour l'été, l'automne et l'hiver : joindre en premier le
+   printemps réussi (et non le gabarit), et demander seulement le changement de saison (prompts « Retouche » plus bas) :
+   c'est ce qui garantit les quatre images superposables.
+3. Installation : `src/assets/tiles/elfe/plateau.webp` (printemps) puis `plateau-ete.webp`, `plateau-automne.webp`,
+   `plateau-hiver.webp`, toutes découpées avec les mêmes coins (`plateau-sheet.py --bordure=0.6`), en ×2 au plus.
+
+### Prompt : printemps (avec le gabarit)
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. Do NOT move, enlarge, shrink or re-frame the board. The output must have exactly the same size as the template,
+   and the outline of the board's flat top must land on exactly the same pixels as in the template.
+2. The board is one big flat square seen in isometric view (a diamond), 18 x 18 cells. Keep its exact outline.
+3. THE TOP OF THE BOARD IS BARE GROUND ONLY. Paint NOTHING that stands on it or sticks out of it: no tree, no
+   column, no statue, no bush, no rock, no stump, no mushroom taller than a blade of grass, no prop of any kind.
+   The game places all of those itself.
+4. The checkered cells are walkable ground: flat, evenly lit, readable from edge to edge. Do NOT paint grid lines.
+5. The brown-red band around the checkered area is the rim of the clearing (see THE RIM).
+6. The slate-blue area marks where the forest and the columns go; it stays BEHIND the board and never covers it.
+
+Use the attached image as an exact layout guide.
+
+Style: hand-painted fantasy strategy game board, soft painterly brushwork, isometric angle, a floating island.
+SEASON: SPRING. Peaceful, blooming, fresh morning light.
+
+THE GROUND (the whole playable top): a soft lawn of fresh young grass, short and even, with very small flat details
+only: scattered tiny wildflowers (pink, white, pale yellow) lying in the grass, clover patches, a few fallen pink
+petals, a faint winding path of pale flat flagstones half hidden in the grass, slightly lighter and darker patches
+of green. Everything stays flat on the ground, with no height and no shadow of its own. Calm, readable, evenly lit.
+
+THE RIM (brown-red band): the edge of the clearing, low and flat: mossy stones, roots running along the edge,
+ferns and flower clusters spilling over the border, the carved bases of broken white marble columns set into the rim
+at regular intervals. Nothing on the rim rises higher than a knee, so it never hides a cell.
+
+THE FOREST AND THE COLUMNS (slate-blue area, behind the two top edges of the board): a majestic elven forest of
+tall ancient trees with silver bark and blossoming canopies (pink and white blossoms), and between them a colonnade
+of tall slender white marble columns with gilded leaf capitals, some linked by elegant arches overgrown with
+flowering vines; soft god rays through the leaves, floating petals. All of it stands BEHIND the board, never on it,
+and nothing of it overlaps the board.
+
+The board edge is a thick band of earth and pale stone that follows the outline exactly. Below it, the rock mass is
+an inverted mountain of pale mossy stone wrapped in great tree roots, small waterfalls, hanging ivy and flowers.
+
+Final check before finishing: the top of the board shows only grass and flat flowers — zero objects.
+
+SHARPNESS: render at the highest resolution available, crisp and sharp everywhere, no blur, no depth of field on the
+board. Lighting: soft spring sunlight from the upper left, gentle shadows.
+Keep the pure magenta (#FF00FF) background everywhere outside the island, its rock mass and the forest, flat and
+untouched. No characters, no creatures, no text, no letters, no frame, no watermark.
+```
+
+### Retouche : été (joindre le printemps installé)
+
+```text
+Edit the attached image: change ONLY the season, from spring to SUMMER. Keep exactly the same composition, the same
+board outline, the same pixels for every edge, the same rim, the same forest and columns at the same places, the
+same rock mass and the same magenta background. Do not add, move or remove anything; the top of the board stays
+bare ground only, with zero objects.
+
+Summer: a hot, dry, sunny day at noon. The grass turns golden and dry, shorter, with sun-bleached straw-colored
+patches and a few small cracks of dry earth showing through; the wildflowers are gone, replaced by a few flat dry
+seed heads. The forest canopies are deep dark green and dense, the columns glow warm under a strong high sun, heat
+haze in the far background only (never on the board). Strong bright light, short crisp shadows, warm golden palette.
+Crisp and sharp everywhere.
+```
+
+### Retouche : automne (joindre le printemps installé)
+
+```text
+Edit the attached image: change ONLY the season, from spring to AUTUMN (Indian summer). Keep exactly the same
+composition, the same board outline, the same pixels for every edge, the same rim, the same forest and columns at
+the same places, the same rock mass and the same magenta background. Do not add, move or remove anything; the top of
+the board stays bare ground only, with zero objects.
+
+Autumn: a glowing Indian-summer afternoon. The grass turns russet and olive, covered here and there by a flat carpet
+of fallen leaves in orange, amber, crimson and gold lying on the ground (flat, no piles). The forest canopies blaze
+in orange, red and gold, leaves drifting in the air in the background, the marble columns catch warm low sunlight,
+vines on the arches turn crimson. Warm low golden light from the left, long soft shadows. Crisp and sharp everywhere.
+```
+
+### Retouche : hiver (joindre le printemps installé)
+
+```text
+Edit the attached image: change ONLY the season, from spring to WINTER. Keep exactly the same composition, the same
+board outline, the same pixels for every edge, the same rim, the same forest and columns at the same places, the
+same rock mass and the same magenta background. Do not add, move or remove anything; the top of the board stays
+bare ground only, with zero objects (no snowdrifts high enough to hide anything).
+
+Winter, but still an elven sanctuary: the ground is covered by a thin, even layer of fresh snow, flat and readable,
+with frosted grass showing through in a few places and delicate frost patterns; the flagstone path stays faintly
+visible. The trees are bare or frosted with silver-white branches and a few pale blue elven lanterns glowing among
+them, the columns are rimed with frost and icicles hang from the arches, the waterfalls under the island are half
+frozen. Cold clear light, pale blue and silver palette with soft warm highlights. Crisp and sharp everywhere.
+```
+
+### Plateaux installés (9 décembre)
+
+Les quatre plateaux sont installés : `plateau.webp` (printemps), `plateau-ete.webp`, `plateau-automne.webp`,
+`plateau-hiver.webp`, découpés avec les mêmes coins (`--coins=627,355,148,598,1108,588`). Le jeu passe de l'un à
+l'autre en fondu au changement de saison.
+
+## Clairière des saisons : les décors et l'animation, une version par saison
+
+Tout ce que le jeu pose sur la clairière change avec la saison : arbres (`T`), colonnes (`C`), statues (`S`),
+buissons (`h`), portails, et l'animation semée sur l'herbe. Le jeu prend `<nom>-<saison>` s'il existe (ex.
+`arbre-hiver.png`), sinon l'image de base : **l'image de base est le printemps**.
+
+Une planche par objet, avec **les quatre saisons côte à côte** (printemps, été, automne, hiver, de gauche à droite) :
+le même objet, à la même taille et au même endroit, seul l'habillage change. C'est ce qui garantit qu'un arbre
+garde la même silhouette (et la même place sur sa case) d'une saison à l'autre. Joindre à chaque fois, en
+références : l'image actuelle de l'objet s'il en a une (`src/assets/tiles/elfe/arbre.png`…), puis les quatre plateaux
+peints (pour les couleurs de chaque saison).
+
+Découpe (une planche par objet) :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/elfe arbre arbre-ete arbre-automne arbre-hiver
+```
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/elfe colonne colonne-ete colonne-automne colonne-hiver
+```
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/elfe statue statue-ete statue-automne statue-hiver
+```
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/elfe buisson buisson-ete buisson-automne buisson-hiver
+```
+
+### Début commun des quatre prompts d'objets
+
+Coller ce bloc, puis le bloc de l'objet juste en dessous.
+
+```text
+Isometric game asset sheet for a fantasy tactics board game, in exactly the same hand-painted style, palette and
+light as the attached reference images (an elven clearing on a floating island, bordered by ancient trees and white
+marble columns with gilded leaf capitals): hand-painted stylized illustration with soft painterly brushwork, chunky
+readable shapes, gentle highlights, soft light from the upper left; same 3/4 view from above as the board.
+
+Image format: landscape with a 2:1 aspect ratio. FOUR versions of the SAME object in one row, evenly spaced, with
+generous empty space between them, nothing overlapping, each fully visible and centered in its slot, all standing on
+the same baseline. The four versions have exactly the same silhouette, size, pose and proportions: only the season
+changes, from left to right:
+1) SPRING: fresh green, pink and white blossoms, a few flowers, soft morning light;
+2) SUMMER: deep dark green, sun-warmed, a little dry and golden at the base, strong bright light;
+3) AUTUMN: blazing orange, red and gold, a few leaves falling or lying at the base, warm low light;
+4) WINTER: bare or frosted, a thin layer of snow on every upward surface, small icicles, pale blue and silver light,
+   still elegant and elven (a small glowing pale-blue elven lantern is welcome).
+
+Scale: one floor tile of the board is a diamond twice as wide as it is tall. The object stands on flat ground; its
+footprint fits inside one tile.
+Only the objects: no floor tile under them, no ground plane around them, no cast shadow on the background. On a plain
+flat solid magenta (#FF00FF) background, no text, no labels, no numbers, no signature, no watermark, no frame.
+```
+
+### Arbre (`T`)
+
+```text
+THE OBJECT: an ancient elven tree, tall and majestic (about two and a half tiles tall), a thick twisted trunk of
+pale silver bark with braided roots spreading on the ground around its foot, a broad rounded canopy. Same tree as
+the first attached image. Winter: the canopy is bare, fine frosted silver branches with snow along them.
+```
+
+### Colonne (`C`)
+
+```text
+THE OBJECT: a tall slender white marble column (about two tiles tall) on a square stepped base, a gilded capital
+of carved leaves on top, a flowering vine climbing around the shaft. Same column as the first attached image.
+Spring: pink and white flowers on the vine. Summer: green vine, a few dry leaves. Autumn: the vine turns crimson
+and orange. Winter: the vine is bare and frosted, snow on the capital and the base, small icicles under the capital.
+```
+
+### Statue (`S`)
+
+```text
+THE OBJECT: an elven guardian statue of pale weathered stone (about two tiles tall) on a square plinth: a slender
+cloaked elf holding a long bow upright, serene face, carved leaf patterns on the plinth. Same statue as the first
+attached image. Spring: moss and small flowers at its feet. Summer: sun-bleached stone, dry grass at its feet.
+Autumn: fallen leaves on the plinth and in the folds of the cloak. Winter: snow on the shoulders, the hood and the
+plinth, frost on the bow.
+```
+
+### Buisson (`h`, décor bas : on voit et on tire par-dessus)
+
+```text
+THE OBJECT: a low round elven shrub, knee-high only (about half a tile tall, never taller), dense small leaves,
+wider than tall, sitting on the ground. Spring: fresh green with small pink and white flowers. Summer: dark green,
+a few yellowed leaves. Autumn: red and orange leaves, a few fallen around it. Winter: bare twigs covered with snow,
+a small snow cap on top. It must stay low and readable: a hero behind it remains visible.
+```
+
+### Animation au sol : une planche par saison (5 images chacune)
+
+Le jeu joue cette animation sur quelques cases d'herbe libres (`src/data/plateaux.json`, `elfe`). Le printemps a
+déjà la sienne (`anim-fleurs`, fleurs qui ondulent) ; il manque l'été, l'automne et l'hiver. Joindre le plateau peint
+de la saison en référence, puis découper chaque planche :
+
+```bash
+python3 scripts/fx-sheet.py --tuiles elfe <planche> 5 anim-fleurs-ete
+```
+
+(puis `anim-fleurs-automne` et `anim-fleurs-hiver`.)
+
+```text
+Animation sprite sheet for a fantasy tactics board game, in exactly the same hand-painted style and palette as the
+attached board: hand-painted stylized illustration, soft painterly brushwork, crisp readable shapes, soft light from
+the upper left, same 3/4 view from above. FIVE frames of the same small animation in one row, evenly spaced, with
+wide empty gaps, each frame centered in its slot; the animation loops, frame 5 leads back into frame 1. The effect
+sits on one floor tile (a flat diamond twice as wide as it is tall) and stays small and low, about as tall as half a
+tile: it decorates the grass, it never hides a hero. No floor tile, no ground under it, only the effect.
+
+SEASON EFFECT (pick one per sheet):
+- SUMMER: a small clump of dry golden grass and two dandelion seed heads swaying in a warm breeze, a few white seeds
+  drifting away and fading, a faint shimmer of heat.
+- AUTUMN: three or four orange, red and golden leaves spiralling down and settling on the ground, then lifted again
+  by a small gust.
+- WINTER: a few snowflakes drifting down onto a tiny frosted tuft of grass, a soft sparkle of frost on it.
+
+Opaque shapes with clean edges, no blur, no soft glow, no transparency. On a plain flat solid magenta (#FF00FF)
+background, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Portails : la porte elfique aux quatre saisons
+
+Joindre le portail actuel (`src/assets/tiles/elfe/portail.png`, la première image de la bande) en référence. Je
+découpe ensuite les quatre portes et j'y recompose le tourbillon actuel (turquoise et rose), comme pour la porte des
+Drakko : `portail-ete.png`, `portail-automne.png`, `portail-hiver.png`, avec leurs entrées `elfe-ete`… dans
+`src/assets/tiles/portails.json` (le printemps garde `portail.png`).
+
+```text
+Sprite sheet for a fantasy tactics board game: the SAME elven portal gate as the attached reference, four times, in
+one row, evenly spaced with wide empty gaps, each fully visible and centered in its slot, all standing on the same
+baseline. Same hand-painted style, same shape, same size, same plinth, same arch, same opening as the reference:
+only the season changes, from left to right:
+1) SPRING: flowering vines with pink and white blossoms around the arch;
+2) SUMMER: deep green leaves, sun-warmed stone, a few dry golden leaves;
+3) AUTUMN: crimson, orange and gold leaves on the vines, a few lying on the plinth;
+4) WINTER: bare frosted vines, snow on the top of the arch and on the plinth, small icicles under the arch.
+The opening of the arch is filled with plain flat solid magenta (#FF00FF), exactly like the background: nothing is
+drawn inside it (the game puts the magic swirl there).
+Camera: the same 3/4 view from above as the board, the gate facing the viewer squarely on its plinth.
+On a plain flat solid magenta (#FF00FF) background, no ground, no cast shadow, no text, no labels, no numbers, no
+frame, no watermark.
+```
+
+## Atelier à vapeur (Gnomes) : la tour de fer et son monte-charge
+
+Tout est dans [prompts-atelier.md](prompts-atelier.md) (état, maquettes, prompts).

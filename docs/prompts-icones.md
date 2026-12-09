@@ -941,3 +941,39 @@ python3 scripts/slice-sheet.py --opaque <planche> <dossier-temporaire> flink-ail
 
 Destinations : `drakko/flink-…`, `scribs/blac-…`, `nain/frym-…` et `nain/merlo-…`, `kawap/krimah-…`, `kawap/sei-…` et
 `kawap/kaliana-4`, `nalga/vanatu-…`, `elfe/malfuri-…`, `hexapoda/sono-…`, `ui/banniere`.
+
+## Saisons de la Clairière (4 icônes — effet du tour sur l'arène elfe)
+
+Une icône par saison, pour l'annonce de la saison, le bouton de la carte (en haut à gauche), la fiche de l'arène et
+les états de la barre d'action. Le fond dit **bonus ou malus**, comme les icônes d'états v2 : vert émeraude profond
+pour le printemps et l'automne (bonus), rouge sang profond pour l'été et l'hiver (malus). Le symbole dit la saison
+**et** son effet. Elles s'affichent aussi rondes ou dans un hexagone : le symbole tient dans le cercle central (70 %).
+
+Fichiers : `src/assets/icons/saisons/printemps.png`, `ete.png`, `automne.png`, `hiver.png`.
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/saisons printemps ete automne hiver
+```
+
+```text
+Game status icon sheet: exactly 4 square icons in a single row, read left to right, all the same size, separated by
+wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon in a refined elven fantasy style, a square with
+a solid rich colored background (the color given for each icon) with a subtle radial lighter glow behind the symbol,
+a slight darker vignette at the edges and a faint tone-on-tone pattern in the background (given for each icon);
+one single bold, simple, centered symbol with a strong readable silhouette, kept inside the central circle (70 % of
+the width), nothing important in the corners; flat shapes with 2 or 3 tones and crisp edges, a soft glow on the
+magical parts; light, bright symbol on a darker background; readable when shrunk to 32 pixels; no text, no letters,
+no numbers, no border.
+
+1. SPRING (bonus, deep emerald green background #1E6B3C fading to #0F3D22 at the edges, tiny rising chevrons and
+   laurel leaves tone on tone): a blooming pink-and-white flower with a small elven winged boot or swift wind swirl
+   rising from it — spring makes every hero move further.
+2. SUMMER (malus, deep blood-red background #8E1C1C fading to #4A0D0D at the edges, fine cracks and downward chevrons
+   tone on tone): a blazing golden sun over a drained, cracked energy crystal — summer halves the action points.
+3. AUTUMN (bonus, deep emerald green background, same pattern as spring): a glowing amber-and-crimson maple leaf
+   with a bright golden star-burst spark on its tip — autumn's first critical strike gives double experience.
+4. WINTER (malus, deep blood-red background, same pattern as summer): an ice-blue snowflake freezing a short magic
+   bolt in mid-air, the bolt cut in half by frost — winter halves the range of magic attacks.
+```

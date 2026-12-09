@@ -123,7 +123,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Tir frénétique | 2 PE | Balles explosives : +1 DMG sur un dé réussi à distance. | sur soi · lanceur : +1 DMG_ONCE (distance) |  |
 | Visée ajustée | Passif | Permet de relancer 1D ATT manqué à distance. | ✦ Passive automatique | Relance automatique d'1 dé d'ATT raté à distance. |
-| Brume | 1 PE | Cible un ennemi à distance : condition aveuglement. | un ennemi · portée DIST → Aveuglement |  |
+| Brume | 1 PE | Cible un ennemi à la moitié de votre portée (arrondie au-dessus) : condition aveuglement. | un ennemi · DIST/2 case(s) → Aveuglement |  |
 | Combustion | 3 PE | Augmente vos dégâts à distance de +1DMG sur chaque dé réussi. | sur soi · lanceur : +1 DMG_EACH (distance) |  |
 | Pétarade | 3 PE | Rayon de 2 pouces : inflige -2 PV et la condition brûlure. | une case · portée DIST · zone 2×2, tous (alliés compris) → -2 PV, Brûlure | Zone 2×2 visée ; touche tout le monde (règle des AOE). |
 
@@ -163,7 +163,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Vent violent | 2 PE | Vent tournoyant : vous gagner +2 MOUV. | sur soi · lanceur : +2 MOUV |  |
 | À bout de souffle | 4 PE | Cible perd -3 MOUV et -1 PE. | un ennemi · portée DIST → -3 MOUV, -1 PE |  |
-| Illumination | 1 PE | Cible à max 5 pouces : condition aveuglement. | un ennemi · 5 case(s) → Aveuglement |  |
+| Illumination | 2 PE | Cible à max 5 pouces : condition aveuglement. | un ennemi · 5 case(s) → Aveuglement |  |
 | Purificateur | 3 PE | Enlève toutes les conditions actives d'un allié. Régénère +1 PV. | un allié · portée DIST → retire toutes les conditions · lanceur : +1 PV | Le +1 PV va au lanceur (cf. factions.json). |
 | Colère des dieux | 5 PE | Explosion rayon 3 pouces : inflige -3 PV et la condition brûlure. | une case · portée DIST · zone 3×3, tous (alliés compris) → -3 PV, Brûlure |  |
 
@@ -198,8 +198,8 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Corps de sable | Passif | Vous vous déplacez en vous téléportant : ni les obstacles ni les héros ne vous gênent. | ✦ Passive automatique | Se téléporte (jusqu'à MOUV cases) au lieu de marcher : ignore obstacles, héros, engagement et pièges. |
-| Dune | 1 PE | Vous dressez une dune sur une case libre à 3 cases au plus. La case devient bloquante mais ne coupe pas la vue. La dune a 1 PV : une attaque qui la touche la détruit, sinon elle reste toute la partie. | une case libre · 3 case(s) · sans ligne de vue | On ne peut ni la traverser à pied ni s'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche. |
-| Tempête de sable | 3 PE | Tempête à 2 cases autour de vous : condition aveuglement à chaque ennemi. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
+| Dune | 1 PE | Vous dressez une dune sur une case libre à 3 cases au plus. La case devient bloquante mais ne coupe pas la vue. La dune a 1 PV : une attaque qui la touche la détruit, sinon elle reste toute la partie. Une Tempête de sable la fait exploser : -1 PV par dune à chaque ennemi pris dans la tempête. | une case libre · 3 case(s) · sans ligne de vue | On ne peut ni la traverser à pied ni s'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche. |
+| Tempête de sable | 3 PE | Tempête sur 2 cases pleines autour de vous (carré de 5 × 5) : condition aveuglement à chaque ennemi pris dedans. Toutes vos dunes du plateau explosent et disparaissent : chaque ennemi de la tempête perd 1 PV par dune, où qu'elle soit. | sur soi · zone 5×5, ennemis → Aveuglement | Carré de 5 × 5 centré sur Séí. Chaque ennemi dedans perd 1 PV par dune de Séí sur le plateau ; toutes ses dunes disparaissent. |
 | Ensevelissement | 4 PE | Vous abattez vos deux poings sur un ennemi à votre allonge : -3 PV et la condition immobilisation. | un ennemi · allonge CàC → -3 PV, Immobilisation |  |
 
 ## Gnome
@@ -246,7 +246,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Flaque gluante | 2 PE | Zone de 2 × 2 cases à 4 cases au plus : condition immobilisation, et empoisonnement sur 4+ (1D6). | une case · 4 case(s) · zone 2×2, ennemis → Immobilisation, Poison | Empoisonnement : 1D6 par ennemi touché, réussi sur 4+. |
-| Drain mécanique | 2 PE | Ligne de 4 cases : restaure +1 PV à chaque allié. | une case · 4 case(s) · ligne de 4 case(s), alliés → +1 PV | Ligne de 4 cases dans la direction visée ; Groum ne se soigne pas lui-même. |
+| Drain mécanique | 2 PE | Un ennemi à 4 cases au plus perd 2 PV ; un allié à 4 cases au plus, Groum compris, les récupère. | un ennemi · 4 case(s) → -2 PV | Les PV drainés vont à un allié à 4 cases de Groum au plus, Groum compris. |
 | Immunisé | Passif | Ignore la condition empoisonnement. | ✦ Passive automatique | Ne peut pas être empoisonné. |
 | Bottes à ressort | 1 PE | Augmente la capacité de mouvement de +2 MOUV et quitte le corps à corps sans se désengager. | sur soi · lanceur : +2 MOUV, {"disengage":true} |  |
 | Surpression | 3 PE | Ligne de 4 cases : inflige -1 PV et la condition empoisonnement à chaque ennemi. | une case · 4 case(s) · ligne de 4 case(s), ennemis → -1 PV, Poison |  |
@@ -270,7 +270,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Eau de source | 3 PE | Enlève toutes les conditions actives à un allié à max 3 pouces. | un allié ou soi · 3 case(s) → retire toutes les conditions |  |
 | Rapidité féline | 1 PE | Vous et votre cible augmentez votre capacité de déplacement de +2 MOUV. | un allié · portée DIST → +2 MOUV · lanceur : +2 MOUV |  |
 | Aura naturelle | Passif | Alliés à distance augmentent leurs dégâts de +1 DMG sur un dé réussi. | ✦ Passive automatique | Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque. |
-| Reflet lunaire | 3 PE | Augmente votre capacité de sortilège de +1D SORT. | sur soi · lanceur : +1 SORT | +1 dé pour le soin de ce tour. |
+| Reflet lunaire | 3 PE | Augmente votre capacité de sortilège de +1D SORT. | sur soi · lanceur : +1 SORT | +1 dé pour le soin de ce tour (le soin reste permis après une course). |
 | Sommeil réparateur | 3 PE | Restaure +1 PV à un allié mais lui impose la condition immobilisation. | un allié · portée DIST → +1 PV, Immobilisation |  |
 
 ### Galmir (Chasseur)
@@ -419,7 +419,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Grognement | Passif | Après avoir attaqué au corps à corps, Herni gagne +1D DEF jusqu'à la fin du tour de jeu. | ✦ Passive automatique | Après sa première attaque au CàC du tour : +1D DEF jusqu'à la fin du tour de jeu. |
-| Croc de chaîne | 2 PE | Herni lance sa chaîne sur un ennemi à 4 cases ou moins, en ignorant les éléments bloquants (décors, héros), et le tire au contact, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps. | un ennemi · 4 case(s) · sans ligne de vue → attire au contact (diagonales comprises), engagés au CàC (même en diagonale) | À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d'Herni la plus proche d'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale. |
+| Croc de chaîne | 2 PE | Herni lance sa chaîne sur un ennemi à 4 cases ou moins, en ignorant les éléments bloquants (décors, héros), et le tire au contact, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps. Aveuglé, il lance 1D6 : sur 4+ il trouve sa cible ; sinon la compétence est perdue pour cette activation (sans dépenser de PE). | un ennemi · 4 case(s) · sans ligne de vue → attire au contact (diagonales comprises), engagés au CàC (même en diagonale) | À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d'Herni la plus proche d'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale. Aveuglé : 1D6, il la lance sur 4+ ; sinon elle est perdue pour cette activation, sans dépenser de PE. |
 | Ventre spectral | 3 PE | Les tentacules de son ventre spectral attirent tous les ennemis à 2 cases ou moins d'1 case vers Herni et leur infligent -4 MOUV. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → {"pullBy":1}, -4 MOUV | Ennemis à 2 cases (distance de déplacement) : attirés d'1 case vers Herni, -4 MOUV. |
 | Hachoir | 3 PE | La prochaine attaque au corps à corps d'Herni se lance avec +2D ATT et inflige +1 DMG par critique. | sur soi · lanceur : prochaine attaque : +2D ATT, +1 DMG par critique | Bonus préparé pour sa prochaine attaque au CàC : +2D ATT et +1 DMG par critique. Ce n'est pas une attaque en plus. |
 | Festin d'âmes | 4 PE | Herni attaque au corps à corps en ignorant l'armure. Si la cible est mise hors de combat, il récupère 4 PV. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
@@ -458,7 +458,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Mandibules | Passif | Sur un coup critique lors de son attaque, la cible reçoit automatiquement saignement. | ✦ Passive automatique | Chaque critique de ses attaques fait saigner la cible, sans jet. |
-| Rempart | 2 PE | Akito désigne un allié, n'importe où sur le plateau : la prochaine attaque qui vise cet allié est redirigée sur Akito. Quand elle l'est, Akito gagne 1 XP et +1 armure (sans dépasser son maximum). | un allié · 99 case(s) · sans ligne de vue → {"rempart":true} | Un allié, où qu'il soit : la prochaine attaque ennemie qui le vise frappe Akito à sa place (les compétences ne sont pas détournées). |
+| Rempart | 2 PE | Akito protège un allié jusqu'à la fin du tour. À chaque attaque qui le vise : sur 3+, c'est Akito qui la prend, et il gagne 1 XP et +1 armure (sans dépasser son maximum). | un allié · 99 case(s) · sans ligne de vue → {"rempart":true} | Jet de 1D6 à chaque attaque ennemie (pas les compétences), jusqu'à la fin du tour de jeu ; l'allié peut être n'importe où. |
 | Étau | 3 PE | Akito attaque avec le double de ses dés d'attaque (6D ATT) durant ce tour. | sur soi · lanceur : x2 ATT | ATT doublée (6D) jusqu'à la fin du tour. |
 | Yorikiri | 4 PE | Poussée de sumo : Akito repousse de 3 cases un ennemi au contact, qui perd 2 PV et subit immobilisation. | un ennemi · allonge CàC → repousse de 3, -2 PV, Immobilisation |  |
 

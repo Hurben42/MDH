@@ -354,6 +354,8 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dr-col.right { overflow: hidden; justify-content: center; }
 .dr-tree { min-height: 0; display: flex; flex-direction: column; }
 .dr-col.right .tt { flex: none; min-height: 0; gap: 10px; }
+/* Rangées resserrées : la fiche de la compétence prend la place gagnée (plus haute, sans défiler). */
+.dr-col.right .tt-detail { height: auto; min-height: 138px; max-height: 240px; }
 /* Le titre en cartouche, posé sur la bordure haute du cadre. */
 .dr-col.right .dr-col-title {
   position: relative; z-index: 2; align-self: center; margin: 0 0 -13px; padding: 3px 16px;
@@ -386,8 +388,8 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
    La hauteur du cadre ne change pas : nœuds plus larges (noms sur moins de lignes) et espacements resserrés. */
 .dr-tree { --gem: 58px; }
 /* Les cadres ornés dépassent d'environ 12 px autour des losanges : de l'air entre les rangées et au bas du cadre. */
-.dr-tree .tt-rows { --pt: 30px; --pb: 30px; gap: 34px; }
-.dr-tree .tt-row.passives { padding-bottom: 14px; }
+.dr-tree .tt-rows { --pt: 30px; --pb: 28px; gap: 16px; }
+.dr-tree .tt-row.passives { padding-bottom: 8px; }
 .dr-tree .tt-rows::before { top: calc(var(--pt) + var(--gem) / 2 + 6px); bottom: calc(var(--pb) + var(--gem) / 2); }
 .dr-tree .tt-nodes { gap: 10px; }
 .dr-tree .tt-nodes::before { top: calc(var(--gem) / 2 + 6px); }
@@ -408,7 +410,7 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 }
 @media (max-height: 820px) {
   .dr-tree .tt-rows { --pt: 24px; --pb: 22px; gap: 22px; }
-  .dr-tree .tt-row.passives { padding-bottom: 10px; }
+  .dr-tree .tt-row.passives { padding-bottom: 8px; }
 }
 
 /* --- Bandeau des équipes sur le fond de cadre de la faction (celui de sa barre d'action en jeu) -------------- */

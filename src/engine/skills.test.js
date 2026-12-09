@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   createGame, applyAction, getHero, skillDef, skillTargets, areaCells, clipToRange, skillBlocker, moveTargetCells, effStat,
   rangedTargets, meleeTargets, healTargets, duneTargets, heroOptions, attackPreview, stancePending, escapeCells, moveOptions, movePath, RuleError, TEAM_PE,
-  pickupOptions, portalOptions,
+  pickupOptions, portalOptions, drainAllyTargets, activeHero,
 } from './game.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { addCondition } from './core.js';
@@ -84,6 +84,7 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.target === 'cell' || def.target === 'freeCell') action.cell = targets.find((t) => t.x === 6 && t.y === 5) ?? targets[0];
       else if (def.target !== 'self') action.targetId = targets.includes('B:E1') ? 'B:E1' : targets[0];
       if (def.moveTarget) action.cell2 = moveTargetCells(s, h, index, action.targetId)[0];
+      if (def.drainTo) action.allyId = drainAllyTargets(s, h, index)[0];
       if (def.sprits) action.sprits = targets.slice(0, def.sprits).map((c, i) => ({ x: c.x, y: c.y, kind: i % 2 ? 'air' : 'feu' }));
       try {
         const next = applyAction(s, action, dice(3, 5, 6, 2, 4, 1));
@@ -561,15 +562,21 @@ test('renforts Gnomes : Brumin inébranlable, Groum immunisé, flaque et drain',
   assert.deepEqual(flaque(3), ['Immobilisation']);
   assert.deepEqual(flaque(4).sort(), ['Immobilisation', 'Poison']);
 
-  // Drain mécanique : +1 PV aux alliés de la ligne, même derrière un autre héros.
+  // Drain mécanique : l'ennemi visé perd 2 PV, l'allié choisi (à 4 cases de Groum au plus, lui compris) les récupère.
+  const drain = idx(groum, 'Drain mécanique');
   s = battle([groum, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], {
-    'A:Groum': [5, 5], 'A:A2': [6, 5], 'A:A3': [8, 5],
+    'A:Groum': [5, 5], 'A:A2': [5, 6], 'A:A3': [10, 5], 'B:E1': [8, 5],
   });
-  getHero(s, 'A:A2').pv -= 3; getHero(s, 'A:A3').pv -= 3;
+  getHero(s, 'A:A2').pv -= 3; getHero(s, 'A:Groum').pv -= 3;
   s = act(s, 'A:Groum');
-  s = applyAction(s, { type: 'USE_SKILL', index: idx(groum, 'Drain mécanique'), cell: { x: 7, y: 5 } });
-  assert.equal(getHero(s, 'A:A2').pv, 18);
-  assert.equal(getHero(s, 'A:A3').pv, 18);
+  const e1 = getHero(s, 'B:E1').pv;
+  assert.deepEqual(drainAllyTargets(s, activeHero(s), drain).sort(), ['A:A2', 'A:Groum']); // A3 est à 5 cases
+  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: drain, targetId: 'B:E1', allyId: 'A:A3' }), /allié/);
+  const g2 = applyAction(s, { type: 'USE_SKILL', index: drain, targetId: 'B:E1', allyId: 'A:A2' });
+  assert.equal(getHero(g2, 'B:E1').pv, e1 - 2);
+  assert.equal(getHero(g2, 'A:A2').pv, getHero(s, 'A:A2').pv + 2);
+  const g3 = applyAction(s, { type: 'USE_SKILL', index: drain, targetId: 'B:E1', allyId: 'A:Groum' });
+  assert.equal(getHero(g3, 'A:Groum').pv, getHero(s, 'A:Groum').pv + 2);
 });
 
 test('renforts Nalga : Kraama (danse, pas de l\'ombre) et Vanatü (carapace, marées, frappe du sol, donnant donnant)', () => {

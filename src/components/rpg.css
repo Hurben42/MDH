@@ -433,7 +433,7 @@ img.face-focus.face-focus {
 /* --- Infobulle des actions et compétences --------------------------------------- */
 .slot-tip {
   --cat: #946a0c;
-  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 30; width: 340px;
+  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 30; width: 480px;
   pointer-events: none; text-align: left; border-radius: 10px; overflow: hidden;
   background: linear-gradient(180deg, #2a1c13, #1b120c); color: #efe4cf;
   border: 2px solid color-mix(in srgb, var(--cat) 60%, #8a6a3a);
@@ -456,9 +456,15 @@ img.face-focus.face-focus {
 }
 .tip-cost { font-size: 13px; font-weight: 900; color: var(--gold); text-shadow: 0 1px 2px #000; }
 .slot-tip p { margin: 0; padding: 0 14px; }
-.tip-desc { padding-top: 10px !important; font-size: 14px; line-height: 1.45; color: #f3ead6; }
+.tip-desc { padding-top: 8px !important; font-size: 13.5px; line-height: 1.4; color: #f3ead6; }
 .tip-desc b { color: #fff; }
 .tip-note { padding-top: 8px !important; font-size: 12px; line-height: 1.35; color: #b9b4ff; }
+/* Précisions repliées : un rappel discret qu'elles existent (Maj pour les voir). */
+.tip-more { padding-top: 6px !important; font-size: 11px; color: #9d97d8; opacity: .85; }
+.tip-more kbd {
+  font: 700 10px system-ui, sans-serif; padding: 0 4px; border-radius: 3px; color: #e9e6ff;
+  background: rgba(150, 140, 255, .18); border: 1px solid rgba(150, 140, 255, .4);
+}
 .tip-foot { padding-top: 8px !important; font-size: 12px; font-style: italic; color: #cdbb98; }
 .tip-reason { margin-top: 8px !important; padding: 6px 14px !important; font-size: 12.5px; font-weight: 700; color: #ffd0c8; background: rgba(155, 28, 28, .35); }
 .slot-tip > :last-child { padding-bottom: 12px !important; }

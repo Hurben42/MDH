@@ -121,7 +121,7 @@ export const DEPLOYMENTS = {
  * Décors bas : on ne les traverse pas, mais on voit et on tire par-dessus (ils ne coupent pas la ligne de vue des
  * tirs, des sorts, des soins ni des compétences). Les tas d'os de l'aire des augures, les souches noyées du marécage.
  */
-export const LOW_KINDS = new Set(['ossements', 'souche']);
+export const LOW_KINDS = new Set(['ossements', 'souche', 'buisson', 'tuyaux']);
 
 /** Cases à orbes par défaut : les quatre coins du plateau, sauf ceux qu'un décor occupe. */
 const cornerOrbCells = (obstacles) => [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]]
@@ -385,6 +385,136 @@ export const KAWAP_PLAN = [
   '                         ',
   '                         ',
 ];
+/**
+ * Terres de lave (Drakko), 17 × 17 : cinq plateformes de 5 × 5 au-dessus de la lave, disposées comme le 5 d'un dé,
+ * reliées par des passerelles fixes. Les camps dans deux coins opposés (les héros se placent sur la diagonale, la base
+ * de bannière dans l'angle), deux plateformes à orbes dans les deux autres coins, et le centre, où les deux bannières
+ * attendent derrière une couronne de pics.
+ *  - Passerelles (toujours là) : chaque coin est relié au centre, le camp du joueur 1 à la plateforme à orbes de droite
+ *    (à l'écran), le camp du joueur 2 à celle de gauche.
+ *  - Portes (en paires) : le camp du joueur 1 ↔ la plateforme à orbes du bas (à gauche à l'écran), le camp du joueur 2
+ *    ↔ celle du haut : chacun rejoint par la porte le coin que ses passerelles n'atteignent pas.
+ *  - Le centre s'ouvre un tour de jeu sur deux (les pairs) : ses pics s'abaissent ; le reste du temps ils sont levés
+ *    et ferment le centre (voir `gate` et lavaGate dans game.js).
+ * Vue de dessus, une chaîne par rangée (y = 0 en premier), le joueur 1 en haut à gauche :
+ *   ` ` lave (vide) · `.` sol · `=` passerelle · `a` / `b` case de départ · `A` / `B` base de bannière · `X` / `Y`
+ *   bannière du joueur 1 / 2 au départ · `O` orbe · `1` ↔ `2` et `3` ↔ `4` portes · `^` pic du centre (s'abaisse) ·
+ *   `v` pic isolé qui monte et descend avec ceux du centre · `i` pics fixes · `f` ferraille · `p` poteau calciné ·
+ *   `c` poteau à chaînes.
+ * Le joueur 2 a le reflet de tout ce qu'a le joueur 1 (x, y) → (16 - x, 16 - y).
+ */
+export const DRAKKO_PLAN = [
+  '....1       ....v',
+  '.a.a.       .....',
+  '.va..=======... .',
+  '.a a.       .....',
+  'a....=     =....4',
+  '    ===   ===    ',
+  '     =^^^^^=     ',
+  '      ^...^      ',
+  '      ^.O.^      ',
+  '      ^...^      ',
+  '     =^^^^^=     ',
+  '    ===   ===    ',
+  '2....=     =....b',
+  '.....       .b b.',
+  '. ...=======..bv.',
+  '.....       .b.b.',
+  'v....       3....',
+];
+/**
+ * Où les pics du centre projettent un héros qui se tient dessus quand ils remontent (voir lavaGate) : seize pics en
+ * quatre groupes, chacun vers une case d'une île. À l'écran (vue normale) : les pics du haut → l'île du haut, ceux de
+ * droite → l'île de droite, ceux du bas → l'île du bas, ceux de gauche → l'île de gauche.
+ */
+const DRAKKO_THROWS = [
+  { to: { x: 3, y: 3 }, from: [[6, 6], [6, 7], [6, 8], [7, 6], [8, 6]] },
+  { to: { x: 13, y: 3 }, from: [[9, 6], [10, 6], [10, 7]] },
+  { to: { x: 13, y: 13 }, from: [[8, 10], [9, 10], [10, 10], [10, 9], [10, 8]] },
+  { to: { x: 3, y: 13 }, from: [[6, 9], [6, 10], [7, 10]] },
+].map((t) => ({ to: t.to, from: t.from.map(([x, y]) => ({ x, y })) }));
+
+const DRAKKO_KINDS = { i: 'pics', f: 'ferraille', p: 'poteau', c: 'chaines' };
+// Portes : 1 ↔ 2 (camp du joueur 1 ↔ orbes du bas), 3 ↔ 4 (camp du joueur 2 ↔ orbes du haut).
+const DRAKKO_DOORS = { 1: ['A', 'B'], 2: ['B', 'A'], 3: ['C', 'D'], 4: ['D', 'C'] };
+function terresDeLave() {
+  const obstacles = [], orbCells = [], bases = [], banners = [], portals = [], spikes = [], bridges = [], startZones = { A: [], B: [] };
+  DRAKKO_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = DRAKKO_KINDS[ch];
+    if (ch === ' ') obstacles.push({ x, y, kind: 'vide', low: true, void: true });
+    else if (ch === '=') bridges.push({ x, y });
+    // Pics du centre levés : hauts, ils coupent la vue (on ne vise pas un héros à l'intérieur).
+    else if (ch === '^') { spikes.push({ x, y }); obstacles.push({ x, y, kind: 'pics', gate: true }); }
+    // Pic isolé (sur une île) : il suit ceux du centre ; levé, il bloque comme eux.
+    else if (ch === 'v') { spikes.push({ x, y, lone: true }); obstacles.push({ x, y, kind: 'pics', gate: true }); }
+    else if (kind) obstacles.push({ x, y, kind, ...(kind === 'pics' ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (ch === 'A' || ch === 'B') bases.push({ x, y, team: ch });
+    else if (ch === 'X' || ch === 'Y') banners.push({ x, y, team: ch === 'X' ? 'A' : 'B' });
+    else if (DRAKKO_DOORS[ch]) portals.push({ id: DRAKKO_DOORS[ch][0], x, y, to: DRAKKO_DOORS[ch][1] });
+  }));
+  return {
+    id: 'drakko', nom: 'Terres de lave', faction: 'Drakko', width: DRAKKO_PLAN.length, height: DRAKKO_PLAN.length,
+    obstacles, props: [], deploy: 'lave', startZones, orbCells, ...(bases.length ? { bases, banners } : {}), portals, bridges,
+    // Portes sans désorientation (c'est le passage ordinaire vers le coin d'en face), mais une seule par héros et par
+    // tour de jeu, pour 2 PE ; et chaque porte ne sert qu'une fois par tour de jeu, puis se ferme.
+    portalsCalm: true, portalsPerTurn: 1, portalCost: 2, portalOncePerTurn: true,
+    // Pics qui remontent sous un héros : chaque groupe le projette sur une île (repère à l'écran, vue normale).
+    gate: { open: false, spikes, throws: DRAKKO_THROWS },
+  };
+}
+
+/**
+ * Clairière des saisons (Elfes), 18 × 18, tracée dans l'éditeur : une clairière carrée bordée de forêt et de
+ * colonnes (peintes autour du plateau). Elle suit les saisons, une par tour de jeu (voir SEASONS, game.js).
+ * Vue de dessus, une chaîne par rangée (y = 0 en premier) :
+ *   `.` herbe · `a` / `b` case de départ du joueur 1 / 2 · `A` / `B` base de dépôt · `X` / `Y` bannière au départ ·
+ *   `O` orbe · `1` / `2` portails (l'un mène à l'autre) · `T` arbre · `C` colonne · `S` statue ·
+ *   `h` buisson (bas : on voit et on tire par-dessus).
+ * Le joueur 2 a le reflet de tout ce qu'a le joueur 1 (x, y) → (17 - x, 17 - y).
+ */
+export const ELFE_PLAN = [
+  '1..............bbB',
+  '...............bbY',
+  '.......h....T..bbb',
+  '........O.........',
+  '..........T.......',
+  '.............O..bb',
+  '......C....C....bb',
+  '............h...bb',
+  '...T....S.........',
+  '.........S....T...',
+  'aa...h............',
+  'aa....C....C......',
+  'aa..O.............',
+  '.......T..........',
+  '.........O........',
+  'aaa..T....h.......',
+  'Xaa...............',
+  'Aaa..............2',
+];
+const ELFE_KINDS = { T: 'arbre', C: 'colonne', S: 'statue', h: 'buisson' };
+const ELFE_DOORS = { 1: ['A', 'B'], 2: ['B', 'A'] };
+function clairiere() {
+  const obstacles = [], orbCells = [], bases = [], banners = [], portals = [], startZones = { A: [], B: [] };
+  ELFE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = ELFE_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, ...(kind === 'buisson' ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (ch === 'A' || ch === 'B') bases.push({ x, y, team: ch });
+    else if (ch === 'X' || ch === 'Y') banners.push({ x, y, team: ch === 'X' ? 'A' : 'B' });
+    else if (ELFE_DOORS[ch]) portals.push({ id: ELFE_DOORS[ch][0], x, y, to: ELFE_DOORS[ch][1] });
+  }));
+  return {
+    id: 'elfe', nom: 'Clairière des saisons', faction: 'Elfe', width: ELFE_PLAN.length, height: ELFE_PLAN.length,
+    obstacles, props: [], deploy: 'clairiere', startZones, orbCells, bases, banners, portals,
+    // Une saison par tour de jeu, du printemps à l'hiver, puis de nouveau le printemps (voir SEASONS).
+    seasons: true,
+  };
+}
+
 const KAWAP_KINDS = { T: 'tipi', M: 'totem', R: 'rocher' };
 const KAWAP_DECOR = { c: 'decor-cactus', k: 'decor-squelette' };
 function desertAride() {
@@ -404,10 +534,76 @@ function desertAride() {
 }
 
 /**
+ * Atelier à vapeur (Gnomes), 17 × 17, tracé dans l'éditeur : la plate-forme d'un monte-charge dans une tour de fer
+ * riveté (steampunk, poutrelles façon tour Eiffel). Un étage par tour de jeu, 0 → 1 → 2 → 3 → 2 → 1 → 0… (LIFT_CYCLE),
+ * et l'arène grandit en montant :
+ *  - la plate-forme (x et y de 3 à 13) est toujours là : camps, machine du centre ;
+ *  - étage 1 : les ailes x < 3 et x > 13 ; étage 2 : en plus les ailes y < 3 et y > 13 ; étage 3 : les coins aussi.
+ * Une case absente à cet étage est du vide (la cage du monte-charge) : infranchissable, on voit par-dessus. Un héros
+ * resté sur un palier qui s'en va saute sur la plate-forme (voir liftTo dans game.js). À l'étage 0, les grilles à vapeur
+ * soufflent en fin de tour de jeu.
+ * Vu de dessus, une chaîne par rangée (y = 0 en premier), le joueur 1 en bas à gauche :
+ *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `c` caisses · `M` machine à vapeur · `p` lampadaire ·
+ *   `u` tuyaux au sol (bas : on voit par-dessus) · `g` grille à vapeur (au sol, on peut s'y tenir).
+ */
+export const GNOME_PLAN = [
+  '.................',
+  '.O.........M...g.',
+  '..p..............',
+  '...p.......bbb...',
+  '............bb...',
+  '.c....g..u...b...',
+  '.c.......O.......',
+  '.................',
+  '.O......M......O.',
+  '.................',
+  '.......O.......c.',
+  '...a...u..g....c.',
+  '...aa............',
+  '...aaa.......p...',
+  '..............p..',
+  '.g...M.........O.',
+  '.................',
+];
+const GNOME_KINDS = { c: 'caisse', M: 'machine', p: 'poteau', u: 'tuyaux' };
+/** Étage du monte-charge au tour de jeu n (1, 2, 3…). */
+export const LIFT_CYCLE = [0, 1, 2, 3, 2, 1];
+export const liftFloor = (tdj) => LIFT_CYCLE[(Math.max(1, tdj) - 1) % LIFT_CYCLE.length];
+/** À partir de quel étage la case existe : 0 plate-forme, 1 ailes x, 2 ailes y, 3 coins. */
+export function liftZone(x, y, n = GNOME_PLAN.length) {
+  const inX = x >= 3 && x <= n - 4, inY = y >= 3 && y <= n - 4;
+  return inX && inY ? 0 : inY ? 1 : inX ? 2 : 3;
+}
+/** Obstacles de l'Atelier à l'étage `floor` : ceux du plan sur les cases présentes, du vide ailleurs. */
+export function liftObstacles(map, floor) {
+  const n = map.width, out = map.lift.base.filter((o) => liftZone(o.x, o.y, n) <= floor);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) if (liftZone(x, y, n) > floor) out.push({ x, y, kind: 'vide', low: true, void: true, lift: true });
+  }
+  return out;
+}
+function atelier() {
+  const base = [], orbCells = [], vents = [], startZones = { A: [], B: [] };
+  GNOME_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = GNOME_KINDS[ch];
+    if (kind) base.push({ x, y, kind, ...(kind === 'tuyaux' ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'g') vents.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+  }));
+  const map = {
+    id: 'gnome', nom: 'Atelier à vapeur', faction: 'Gnome', width: GNOME_PLAN.length, height: GNOME_PLAN.length,
+    props: [], deploy: 'atelier', startZones, orbCells, vents,
+    lift: { floor: 0, base },
+  };
+  return { ...map, obstacles: liftObstacles(map, 0) };
+}
+
+/**
  * Taille des arènes agrandies (côté en cases). Elles sont décrites en 12 × 12 plus haut (gabarits, plans), puis
  * agrandies par `enlarge`. L'aire des augures (16 × 16) garde son plan.
  */
-export const ARENA_SIZES = { nain: 15, kawap: 25, elfe: 15, gnome: 15, drakko: 15, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
+export const ARENA_SIZES = { nain: 15, kawap: 25, elfe: 18, gnome: 17, drakko: 17, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
 
 /**
  * Agrandit une arène décrite en 12 × 12 à `n` × `n` en insérant des rangées et des colonnes vides entre celles du
@@ -517,22 +713,12 @@ const BASE_ARENAS = [
   desertAride(),
   // Lac givré : dessiné à la main dans l'éditeur (voir DEVIAN_PLAN).
   lacGivre(),
-  // Clairière (10) : deux ruines en U (colonnes autour d'une statue, flanquées d'arbres), ouvertes vers le bord.
-  arena('elfe', 'Clairière des anciens', 'Elfe', 'coins',
-    [[4, 2, 'arbre'], [4, 3, 'colonne'], [5, 3, 'statue'], [6, 3, 'colonne'], [6, 2, 'arbre']]),
-  // Atelier (10) : deux piles de caisses en L, deux machines au centre, deux lampadaires.
-  arena('gnome', 'Atelier à vapeur', 'Gnome', 'postes',
-    [[3, 4, 'caisse'], [3, 5, 'caisse'], [4, 5, 'caisse'], [5, 6, 'machine'], [5, 2, 'poteau']]),
-  // Terres de lave (7) : le tracé de la bêta, des caisses en L au centre (ce L n'est pas symétrique), deux arbres
-  // calcinés et deux poteaux.
-  {
-    ...arena('drakko', 'Terres de lave', 'Drakko', 'bord', []),
-    obstacles: [
-      { x: 5, y: 5, kind: 'caisse' }, { x: 5, y: 6, kind: 'caisse' }, { x: 6, y: 5, kind: 'caisse' },
-      { x: 3, y: 8, kind: 'arbre' }, { x: 8, y: 3, kind: 'arbre' }, { x: 2, y: 2, kind: 'poteau' }, { x: 9, y: 9, kind: 'poteau' },
-    ],
-    orbCells: cornerOrbCells([]),
-  },
+  // Clairière des saisons : tracée dans l'éditeur (voir ELFE_PLAN), une saison par tour de jeu.
+  clairiere(),
+  // Atelier à vapeur : un monte-charge à quatre étages, l'arène grandit en montant (voir GNOME_PLAN).
+  atelier(),
+  // Terres de lave : cinq plateformes au-dessus de la lave (voir DRAKKO_PLAN).
+  terresDeLave(),
   // Marécage des profondeurs (12 bloquants) : dessiné à la main (voir NALGA_PLAN).
   marecage(),
   // Aire des augures (12) : cinq pitons reliés par des ponts au-dessus des nuages (voir aireDesAugures()).

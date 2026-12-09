@@ -8,6 +8,7 @@ import {
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
 import { hasLineOfSight, key } from './grid.js';
+import { sightBlockers } from './core.js';
 
 /** rng qui renvoie les faces de dés données (1-6), dans l'ordre. */
 const dice = (...faces) => { let i = 0; return () => (faces[i++ % faces.length] - 1) / 6 + 0.0001; };
@@ -849,4 +850,122 @@ test('bannière : sa base est un élément bloquant, on ne s\'y arrête ni ne la
   assert.throws(() => applyAction(s, { type: 'MOVE', x: 9, y: 6 }), RuleError);
   // On la prend toujours depuis une case voisine.
   assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 9, y: 6, team: 'B' }]);
+});
+
+test('Terres de lave : passerelles fixes, centre fermé au tour 1 et ouvert les tours pairs ; pics qui blessent et projettent ; orbe au centre ; portes à 2 PE, une par héros et une fois par tour', () => {
+  const lave = arenaById('drakko');
+  let s = battle({}, lave, (id, i) => lave.startZones[id[0]][Math.floor(i / 2)]);
+  const spikeAt = (x, y) => s.map.obstacles.some((o) => o.kind === 'pics' && o.gate && o.x === x && o.y === y);
+  // Tour 1 : pics levés ; les passerelles sont là.
+  assert.equal(s.tdj, 1);
+  assert.ok(spikeAt(6, 6));
+  assert.ok(s.map.bridges.some((c) => c.x === 8 && c.y === 2) && !s.map.obstacles.some((o) => o.x === 8 && o.y === 2));
+  // Pas de bannières : une seule case à orbes, au centre, derrière les pics.
+  assert.deepEqual([Object.keys(s.banners).length, s.map.orbCells], [0, [{ x: 8, y: 8 }]]);
+  // Porte 1 (camp du joueur 1) → porte 2 (coin de gauche), sans désorientation, pour 2 PE.
+  Object.assign(getHero(s, 'A:Cap'), { x: 3, y: 0 });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  s = applyAction(s, { type: 'ENTER_PORTAL', x: 4, y: 0 });
+  const cap = getHero(s, 'A:Cap');
+  assert.ok(Math.max(Math.abs(cap.x - 0), Math.abs(cap.y - 12)) === 1, `ressort à côté de la porte 2 : (${cap.x}, ${cap.y})`);
+  assert.deepEqual([cap.conditions, s.pe.A], [[], TEAM_PE - 2]);
+  assert.ok(s.events.some((e) => e.type === 'pe' && e.amount === -2));
+  // Une seule porte par héros et par tour.
+  Object.assign(cap, { x: 1, y: 12 });
+  assert.throws(() => applyAction(s, { type: 'ENTER_PORTAL', x: 0, y: 12 }), /déjà pris une porte/);
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  // La porte 1 a servi : fermée pour tout le monde jusqu'au tour suivant.
+  assert.deepEqual(s.portalsUsed, ['A']);
+  const other = s.heroes.find((x) => x.team === s.currentPlayer && !x.activated);
+  Object.assign(other, { x: 4, y: 1 });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: other.id });
+  assert.throws(() => applyAction(s, { type: 'ENTER_PORTAL', x: 4, y: 0 }), /déjà servi/);
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  const nextTdj = (g) => {
+    const t = g.tdj;
+    while (g.tdj === t) {
+      const h = g.heroes.find((x) => x.alive && !x.activated && x.team === g.currentPlayer);
+      g = h ? pass(g, h.id) : applyAction(g, { type: 'END_CLEANUP' });
+    }
+    return g;
+  };
+  // Pics levés : ils coupent la vue ; un héros à l'intérieur du centre ne se vise pas de l'extérieur.
+  const inside = { x: 8, y: 7 }, outside = { x: 5, y: 4 };
+  assert.ok(!hasLineOfSight(outside, inside, sightBlockers(s)));
+  // Tour 2 : les pics s'abaissent, les portes se rouvrent ; le centre est de nouveau en vue.
+  s = nextTdj(s);
+  assert.equal(s.tdj, 2);
+  assert.deepEqual(s.portalsUsed, []);
+  assert.ok(!spikeAt(6, 6));
+  assert.ok(hasLineOfSight(outside, inside, sightBlockers(s)));
+  // Deux héros restés sur des pics abaissés, l'un en haut de l'anneau, l'autre à gauche ; un troisième occupe
+  // déjà la case d'arrivée du premier.
+  const pvOf = (id) => getHero(s, id).pv;
+  Object.assign(getHero(s, 'B:Brute'), { x: 8, y: 6 });
+  Object.assign(getHero(s, 'A:Cap'), { x: 7, y: 10 });
+  const third = s.heroes.find((x) => x.alive && x.id !== 'B:Brute' && x.id !== 'A:Cap');
+  Object.assign(third, { x: 3, y: 3 });
+  // Un quatrième sur le pic isolé de l'île du haut (1, 2), abaissé lui aussi.
+  const fourth = s.heroes.find((x) => x.alive && !['B:Brute', 'A:Cap', third.id].includes(x.id));
+  assert.ok(!spikeAt(1, 2));
+  Object.assign(fourth, { x: 1, y: 2 });
+  const pv0 = { brute: pvOf('B:Brute'), cap: pvOf('A:Cap'), fourth: pvOf(fourth.id) };
+  // Tour 3 : les pics remontent ; chacun perd 2 PV et est projeté sur l'île de son groupe de pics.
+  s = nextTdj(s);
+  assert.equal(s.tdj, 3);
+  assert.ok(spikeAt(6, 6));
+  assert.deepEqual([pvOf('B:Brute'), pvOf('A:Cap')], [pv0.brute - 2, pv0.cap - 2]);
+  const c = getHero(s, 'A:Cap');
+  assert.deepEqual([c.x, c.y], [3, 13]); // pics de gauche → île de gauche
+  const b = getHero(s, 'B:Brute'); // pics du haut → île du haut, à côté du héros qui occupe déjà (3, 3)
+  assert.ok(Math.max(Math.abs(b.x - 3), Math.abs(b.y - 3)) === 1 && b.x <= 4 && b.y <= 4, `projeté en (${b.x}, ${b.y})`);
+  // Le pic isolé remonte aussi : -2 PV, repoussé sur une case libre voisine.
+  const f4 = getHero(s, fourth.id);
+  assert.ok(spikeAt(1, 2));
+  assert.equal(f4.pv, pv0.fourth - 2);
+  assert.ok(Math.max(Math.abs(f4.x - 1), Math.abs(f4.y - 2)) === 1, `pic isolé : (${f4.x}, ${f4.y})`);
+});
+
+test('Atelier à vapeur : un étage par tour (0, 1, 2, 3, 2, 1, 0), l\'arène grandit en montant ; saut du palier qui s\'en va ; grilles qui soufflent à l\'étage 0', () => {
+  const atelier = arenaById('gnome');
+  let s = battle({}, atelier, (id, i) => atelier.startZones[id[0]][Math.floor(i / 2)]);
+  const nextTdj = (g) => {
+    const t = g.tdj;
+    while (g.tdj === t) {
+      const h = g.heroes.find((x) => x.alive && !x.activated && x.team === g.currentPlayer);
+      g = h ? pass(g, h.id) : applyAction(g, { type: 'END_CLEANUP' });
+    }
+    return g;
+  };
+  const voidAt = (x, y) => s.map.obstacles.some((o) => o.lift && o.x === x && o.y === y);
+  // Étage 0 : la plate-forme seule (11 × 11).
+  assert.deepEqual([s.tdj, s.map.lift.floor], [1, 0]);
+  assert.ok(voidAt(1, 8) && voidAt(8, 1) && voidAt(1, 1) && !voidAt(3, 3));
+  assert.ok(!s.map.obstacles.some((o) => o.kind === 'caisse' && o.x === 1 && o.y === 5), 'les caisses des ailes ne sont pas là');
+  // Grille à vapeur (6, 5) à l'étage 0 : -1 PV en fin de tour de jeu.
+  const cap = getHero(s, 'A:Cap');
+  Object.assign(cap, { x: 6, y: 5 });
+  const pv = cap.pv;
+  s = nextTdj(s);
+  assert.equal(getHero(s, 'A:Cap').pv, pv - 1);
+  // Étage 1 : les ailes x < 3 et x > 13, avec leurs caisses.
+  assert.deepEqual([s.tdj, s.map.lift.floor], [2, 1]);
+  assert.ok(!voidAt(1, 8) && voidAt(8, 1) && s.map.obstacles.some((o) => o.kind === 'caisse' && o.x === 1 && o.y === 5));
+  s = nextTdj(s);
+  assert.equal(s.map.lift.floor, 2);
+  assert.ok(!voidAt(8, 1) && voidAt(1, 1));
+  s = nextTdj(s);
+  assert.equal(s.map.lift.floor, 3);
+  assert.ok(!s.map.obstacles.some((o) => o.lift));
+  // Un héros dans le coin (1, 1) quand on redescend à l'étage 2 : il saute sur la case libre la plus proche, -1 PV.
+  Object.assign(getHero(s, 'A:Cap'), { x: 1, y: 1 });
+  const before = getHero(s, 'A:Cap').pv;
+  s = nextTdj(s);
+  const h = getHero(s, 'A:Cap');
+  assert.equal(s.map.lift.floor, 2);
+  assert.ok(!voidAt(h.x, h.y) && Math.max(Math.abs(h.x - 1), Math.abs(h.y - 1)) <= 2, `atterrit en (${h.x}, ${h.y})`);
+  assert.equal(h.pv, before - 1);
+  s = nextTdj(s);
+  s = nextTdj(s);
+  assert.deepEqual([s.tdj, s.map.lift.floor], [7, 0]);
 });

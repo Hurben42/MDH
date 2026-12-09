@@ -7,5 +7,31 @@
   "ay": 298,
   "rx": 145,
   "manual": true
+ },
+ "anim-fleurs-automne": {
+  "frames": 5,
+  "w": 280,
+  "h": 331,
+  "ax": 139,
+  "ay": 259,
+  "rx": 135
+ },
+ "anim-fleurs-ete": {
+  "frames": 5,
+  "w": 323,
+  "h": 312,
+  "ax": 181,
+  "ay": 297,
+  "rx": 133,
+  "manual": true
+ },
+ "anim-fleurs-hiver": {
+  "frames": 5,
+  "w": 315,
+  "h": 317,
+  "ax": 174,
+  "ay": 305,
+  "rx": 135,
+  "manual": true
  }
 }
