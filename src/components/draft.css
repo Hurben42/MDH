@@ -411,17 +411,22 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
   .dr-tree .tt-row.passives { padding-bottom: 10px; }
 }
 
-/* --- Héros déjà choisis (bandeau des équipes) : bien visibles, même chez l'équipe qui attend son tour ---------- */
-/* Le portrait se détache sur un médaillon sombre teinté de l'équipe, cerclé d'or, le nom sur une plaque pleine. */
+/* --- Bandeau des équipes sur le fond de cadre de la faction (celui de sa barre d'action en jeu) -------------- */
+.dr-team.framed { border-color: color-mix(in srgb, var(--fc, #6f5030) 38%, #6f5030); border-top: 3px solid var(--team); }
+.dr-team.framed::before, .dr-team.framed::after { display: none; }
+.dr-team.framed > :not(.ab-frame) { position: relative; z-index: 1; }
+.dr-team.framed .ab-frame::before, .dr-team.framed .ab-frame::after { aspect-ratio: 2 / 1; }
+/* L'équipe qui attend : cadre plus sombre, son nom en retrait ; ses héros choisis restent bien visibles. */
+.dr-team.framed:not(.current) .ab-frame { filter: brightness(.6) saturate(.85); }
 .dr-team:not(.current) > .dr-slots { opacity: 1; }
+
+/* Héros déjà choisis : debout sur le cadre, sans boîte, le nom sur une plaque pleine. */
 .dr-slot.filled {
-  border: 2px solid color-mix(in srgb, var(--team) 45%, var(--gold));
-  background:
-    radial-gradient(ellipse 80% 70% at 50% 40%, color-mix(in srgb, var(--team) 38%, #2a1c12), #120b06 85%);
-  box-shadow: 0 0 0 1px #120b06, 0 0 14px color-mix(in srgb, var(--team) 45%, transparent), 0 4px 10px rgba(0, 0, 0, .6);
+  border: 0; background: radial-gradient(ellipse 60% 45% at 50% 78%, color-mix(in srgb, var(--team) 40%, transparent), transparent 75%);
 }
-.dr-slot.filled img { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7)) brightness(1.08) saturate(1.1); }
+.dr-slot.filled img { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .8)) drop-shadow(0 0 6px rgba(0, 0, 0, .5)); }
 .dr-slot.filled small {
-  align-self: stretch; margin: 0 -3px; padding: 0 3px; text-align: center; color: #fff4d6;
-  background: rgba(10, 7, 4, .85); text-shadow: 0 1px 1px #000;
+  align-self: stretch; margin: 0 -2px; padding: 0 4px; border-radius: 4px; text-align: center; color: #fff4d6;
+  background: rgba(10, 7, 4, .86); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--team) 70%, transparent); text-shadow: 0 1px 1px #000;
 }
+.dr-team.framed .dr-slot.empty { background: rgba(8, 5, 3, .55); }

@@ -146,6 +146,24 @@ held by rusted iron bands, with dead moss in the cracks.
 A faint spectral teal mist seeps out between the bones and drifts toward the center. Accent glow: ghostly teal (#2dd4bf).
 ```
 
+### Hexapoda : `hexapoda` (accent `#f59e0b`)
+
+Faction arrivée après la première série : son fond manquait (le jeu prenait son décor à la place). Même règle stricte
+que les Scribs : la matière remplit toute l'image, sans plaque détourée.
+
+```text
+STRICT RULES (most important): the material fills the ENTIRE image, every pixel, right up to all four edges and
+corners. It is NOT an object, NOT a plaque, NOT a cut-out shape: no outline, no silhouette, no background around it,
+nothing black or empty anywhere. The ornaments are part of the surface and cut by the image edges; nothing sticks out.
+Exactly 1536 x 640 pixels (12:5).
+
+Material: lacquered red-black samurai wood panels, deep and calm in the center, with a faint hexagonal honeycomb
+pattern barely visible in the lacquer. At both ends, large overlapping plates of dark insect chitin with a polished
+amber sheen, edged with thin gold trim, and a band of honeycomb cells filled with glowing amber resin in the corners.
+One large drop of amber with a tiny trapped insect set into each end. Accent glow: warm amber (#f59e0b), used sparingly
+in the resin and the amber drops.
+```
+
 ## Décor de faction des Scribs (à refaire aussi)
 
 Le décor de faction (`src/assets/factions/scribs.webp` : écran de sélection, initiative, fond des cartes d'équipe et

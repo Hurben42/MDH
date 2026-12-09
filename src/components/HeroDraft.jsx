@@ -12,7 +12,7 @@ import { HEROS_LORE } from '../data/herosLore';
 import { roleIcon } from '../ui/constants';
 import { makeHero } from '../engine/game';
 import { useHeroStage } from './heroStage';
-import { factionBgUrl, factionEmblemUrl, heroImageUrl, talentFrames } from './sprites';
+import { factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl, talentFrames } from './sprites';
 import SkillIcon from './SkillIcon';
 import GameIcon, { RoleIcon } from './GameIcon';
 import { HeroSheet } from './TeamPanel';
@@ -243,9 +243,12 @@ export default function HeroDraft({ factions, onBack, onStart }) {
         {TEAMS.map((team) => {
           const r = roster(team);
           const teamBg = factionBgUrl({ faction: factions[team] });
+          const framed = hasFactionFrame({ faction: factions[team] });
           return (
-            <section key={team} className={`dr-team team-${team} ${turn === team ? 'current' : ''}`}
-              style={{ '--team-bg': teamBg ? `url("${teamBg}")` : 'none' }}>
+            // Fond de cadre de la faction, le même que sa barre d'action en jeu ; à défaut, son décor.
+            <section key={team} className={`dr-team team-${team} ${turn === team ? 'current' : ''} ${framed ? 'framed' : ''}`}
+              style={{ '--team-bg': teamBg ? `url("${teamBg}")` : 'none', '--frame-bg': framed ? `url("${factionFrameUrl({ faction: factions[team] })}")` : undefined, '--fc': FACTIONS_INFO[factions[team]]?.color }}>
+              {framed && <div className="ab-frame" aria-hidden="true" />}
               <div className="dr-team-head">
                 {factionEmblemUrl(factions[team]) && <img className="dr-emblem" src={factionEmblemUrl(factions[team])} alt="" draggable={false} />}
                 <div><b>{PLAYER[team]}</b><span>{FACTIONS_INFO[factions[team]]?.nom ?? factions[team]}</span></div>
