@@ -3,7 +3,7 @@ import { roleIcon, CONDITION_STYLE, POLARITY_COLOR } from '../ui/constants';
 import { modIconKey } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
 import {
-  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroSize, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
+  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -664,8 +664,12 @@ export default function IsoBoard({
     const anim = anims.find((a) => a.heroId === h.id);
     const m = anim && movePose(anim, now);
     // Poussé ou attiré, un héros glisse sans se retourner ; sinon il regarde où il va.
-    if (m) return { x: m.x, y: m.y, moving: true, lift: m.lift, dir: m.slide ? null : dirFrom(m.dx, m.dy), fade: m.fade };
-    return { x: h.x, y: h.y, moving: false, lift: 0 };
+    if (!m) return { x: h.x, y: h.y, moving: false, lift: 0 };
+    // Cycle de marche ou de course dessiné : l'image suit la distance parcourue (une foulée complète = GAIT_CELLS
+    // cases), et le dessin fait lui-même le rebond, sans le petit saut par case.
+    const name = m.gait && heroGait(h, m.gait);
+    const gait = name ? { name, step: (Math.floor((m.cells * 5) / GAIT_CELLS) % 5) + 1 } : null;
+    return { x: m.x, y: m.y, moving: true, lift: gait ? 0 : m.lift, dir: m.slide ? null : dirFrom(m.dx, m.dy), fade: m.fade, gait };
   };
 
   const draw = (now) => {
@@ -736,7 +740,7 @@ export default function IsoBoard({
 
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
-      area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone,
+      area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone, pitMarks = [],
       pickedMove = false,
     } = highlights;
     // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
@@ -989,6 +993,28 @@ export default function IsoBoard({
     for (const c of landingMarks) {
       const { px, py } = toScreen(c.x, c.y);
       drawLandingMark(ctx, px, py + th / 2, tw, th, calm ? null : now + (c.x * 7 + c.y * 13) * 40);
+    }
+
+    // Fosses d'Oktav en cours de choix : sol grisé et hachuré (on creuse ici), numéro d'ordre au centre (1, 2, 3).
+    // La fosse survolée (preview) est plus pâle.
+    for (const c of pitMarks) {
+      const { px, py } = toScreen(c.x, c.y);
+      ctx.save();
+      ctx.globalAlpha = c.preview ? 0.55 : 1;
+      diamond(px, py, 0, 1); ctx.fillStyle = 'rgba(30, 28, 26, 0.68)'; ctx.fill();
+      diamond(px, py, 0, 2); ctx.clip();
+      ctx.strokeStyle = 'rgba(160, 155, 150, 0.75)'; ctx.lineWidth = 2;
+      for (let i = -tw; i < tw; i += 7) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = c.preview ? 0.6 : 1;
+      diamond(px, py, 0, 1); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(220, 214, 205, 0.9)'; ctx.stroke();
+      const cx = px, cy = py + th / 2, rr = Math.max(8, th * 0.26);
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.fillStyle = '#1b1714'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#e8e2d6'; ctx.stroke();
+      ctx.font = `800 ${Math.round(rr * 1.25)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff'; ctx.fillText(String(c.n), cx, cy + 1);
+      ctx.restore();
     }
 
     // Bases de bannière : un socle rond aux couleurs de l'équipe. Les bannières elles-mêmes se dessinent plus bas,
@@ -1341,6 +1367,7 @@ export default function IsoBoard({
         // Compétence dessinée en cours de lecture : son image du moment, à la place de la pose.
         if (sprite) preloadSkillAnims(o.h, onSpriteReady);
         const poseSprite = sprite && ((o.pose.skill && heroSkillSprite(o.h, o.pose.skill.name, o.pose.skill.step, dir, onSpriteReady))
+          || (o.gait && !o.pose.busy && heroGaitSprite(o.h, o.gait.name, o.gait.step, dir, onSpriteReady))
           || heroPoseSprite(o.h, o.pose.frame ?? 'idle', dir, onSpriteReady));
         const size = heroSize(o.h);
         // Héros devant la zone visée (ou vue dégagée) : silhouette à la couleur de son équipe.
@@ -1816,6 +1843,8 @@ const breathPhase = (id) => [...String(id)].reduce((n, c) => n + c.charCodeAt(0)
 
 /** Sursaut du héros qui vient d'être activé, puis onde dorée qui s'élargit autour de son socle. */
 const ACTIVATE_HOP_MS = 260, ACTIVATE_RING_MS = 480;
+/** Cases parcourues pendant un cycle complet de marche ou de course (les cinq images). */
+const GAIT_CELLS = 2;
 
 /**
  * Gain d'XP annoncé sur le héros : un anneau doré part de ses pieds, des éclats montent, et un médaillon

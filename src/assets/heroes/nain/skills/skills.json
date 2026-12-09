@@ -134,6 +134,32 @@
       "ref": 189,
       "sheet": "nain-competences-B.png"
     },
+    "Hache embrasée": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 190
+        },
+        {
+          "ax": 97,
+          "ay": 251
+        },
+        {
+          "ax": 113,
+          "ay": 191
+        },
+        {
+          "ax": 88,
+          "ay": 191
+        },
+        {
+          "ax": 76,
+          "ay": 193
+        }
+      ],
+      "ref": 190,
+      "sheet": "nain-frym-hache.webp"
+    },
     "Souffle du balrog": {
       "frames": [
         {

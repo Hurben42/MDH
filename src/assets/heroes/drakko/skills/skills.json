@@ -242,6 +242,32 @@
       "ref": 211,
       "sheet": "drakko-competences-B.png"
     },
+    "Piège de feu": {
+      "frames": [
+        {
+          "ax": 56,
+          "ay": 212
+        },
+        {
+          "ax": 66,
+          "ay": 184
+        },
+        {
+          "ax": 79,
+          "ay": 162
+        },
+        {
+          "ax": 50,
+          "ay": 195
+        },
+        {
+          "ax": 47,
+          "ay": 212
+        }
+      ],
+      "ref": 212,
+      "sheet": "drakko-trakna-piege.webp"
+    },
     "Souffle aveuglant": {
       "frames": [
         {

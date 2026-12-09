@@ -45,3 +45,10 @@
 .game-menu footer { display: flex; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(201, 162, 74, .25); }
 .gm-quit { color: #f0a090; border-color: #7a3a2a; }
 .gm-quit:hover { color: #ffb8a8; border-color: #c05a44; }
+
+/* --- Retour arrière du navigateur pendant une partie : « Quitter la partie ? » (LeaveGuard.jsx) ------------- */
+.leave-back { position: fixed; z-index: 90; }
+.leave-guard { width: min(420px, 92vw); text-align: center; }
+.leave-guard p { margin: 4px 0 14px; font-size: 14px; color: #e6d6b4; }
+.leave-guard footer { justify-content: center; }
+.leave-stay { color: var(--gold); border-color: var(--gold); background: rgba(226, 180, 90, .14); }

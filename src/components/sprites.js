@@ -249,6 +249,40 @@ export function preloadSkillAnims(hero, onReady) {
   }
 }
 
+// Cycles de marche et de course (docs/prompts-animations-course.md, découpés et calés par scripts/skill-sheet.py) :
+// src/assets/heroes/<faction>/run/<nom>-<allure>-1…5.png et run.json ({ <nom>: { <allure>: { ref, scale?, frames } } }),
+// allure = 'marche' | 'course'. Un héros qui n'a que la course la joue aussi en marchant.
+const GAIT_FILES = import.meta.glob('../assets/heroes/*/run/*.png', { eager: true, query: '?url', import: 'default' });
+const GAIT_URLS = Object.fromEntries(
+  Object.entries(GAIT_FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace('/run/', '/').replace(/\.\w+$/, ''), url]),
+);
+const GAIT_META = import.meta.glob('../assets/heroes/*/run/run.json', { eager: true, import: 'default' });
+/** Allure dessinée à jouer ('marche' | 'course'), ou null si le héros n'a pas de cycle. */
+export function heroGait(hero, gait) {
+  const all = hero && GAIT_META[`../assets/heroes/${slug(hero.faction)}/run/run.json`]?.[slug(hero.nom)];
+  if (!all) return null;
+  return all[gait] ? gait : all.course ? 'course' : all.marche ? 'marche' : null;
+}
+
+/**
+ * Image `step` (1 à 5) du cycle de marche ou de course du héros, au format de heroPoseSprite (frame : « gait »),
+ * ou null (pas de cycle, ou images pas encore chargées). Les cinq images sont chargées ensemble.
+ */
+export function heroGaitSprite(hero, gait, step, dir, onReady) {
+  const f = slug(hero.faction), n = slug(hero.nom);
+  const meta = GAIT_META[`../assets/heroes/${f}/run/run.json`]?.[n]?.[gait];
+  const se = SIZE_FILES[`../assets/heroes/${f}/sizes.json`]?.[`${n}-se`];
+  if (!meta || !se) return null;
+  const rel = (se.h / meta.ref) * (meta.scale ?? 1);
+  let found = null;
+  meta.frames.forEach((at, i) => {
+    const url = GAIT_URLS[`${f}/${n}-${gait}-${i + 1}`];
+    const s = url && load(url, onReady);
+    if (s && i + 1 === step) found = { ...s, flip: dir === 'sw' || dir === 'nw', frame: 'gait', ax: at.ax, ay: at.ay, rel };
+  });
+  return found;
+}
+
 // Effets au sol des compétences (docs/prompts-personnages.md § 7, découpés par scripts/fx-sheet.py) :
 // src/assets/fx/<effet>.png (les images de l'animation côte à côte) et fx.json ({ <effet>: { frames, w, h, ax, ay, rx } }).
 const FX_FILES = import.meta.glob('../assets/fx/*.png', { eager: true, query: '?url', import: 'default' });

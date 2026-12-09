@@ -34,7 +34,8 @@ export function rangesFrom(s, h, cell) {
   // Le héros posé sur la case visée (les autres héros restent où ils sont pour la ligne de vue).
   const at = { ...h, x: cell.x, y: cell.y };
   const s2 = { ...s, heroes: s.heroes.map((o) => (o.id === h.id ? at : o)) };
-  const blockers = sightBlockers(s2);
+  // Les héros gênent le tir, pas l'attaque magique ni les compétences.
+  const blockers = sightBlockers(s2, { heroes: !castsMagic(h) });
   const entries = []; // { radius, label, cells, targets: [id] }
 
   // Tir ou attaque magique : DIST pour la portée, TIR ou SORT pour les dés ; pas si engagé au CàC.

@@ -773,6 +773,30 @@ python3 scripts/slice-sheet.py --opaque <planche-1> src/assets/icons/states att-
 
 `prepare` (prochaine attaque renforcée) manque à cette planche : elle se génère avec la planche 3.
 
+### Voile (bonus VEIL, 1 icône) — fond vert
+
+État « +1 VEIL » : la magie ennemie est ignorée sur 5+ (Posture guerrière de Krimah). Même gabarit que la planche 1.
+Fichier : `src/assets/icons/states/veil-bonus.png` (le jeu le prend dès qu'il existe ; d'ici là, le ▲ reste affiché).
+
+```bash
+python3 scripts/slice-sheet.py --opaque <image> src/assets/icons/states veil-bonus
+```
+
+```text
+Single game status icon, square, matching the attached reference status icons exactly (same rendering, same symbol
+thickness, same background): modern flat vector fantasy game UI status icon, a full square tile (no rounded corners,
+no frame, no border) filled with deep emerald green, #1E6B3C at the center fading to #0F3D22 at the edges, with a
+faint tone-on-tone pattern of small rising chevrons and tiny laurel leaves.
+One single bold, simple, centered symbol, kept inside the central circle (70 % of the tile width): a shimmering
+translucent pale-gold veil of light, curved like a half dome, standing in front of the center; a small jagged purple
+magic bolt strikes it from the upper right and shatters into tiny purple shards against its surface. The veil looks
+strengthened: bright, with a soft golden-green glow rising from it. Clearly a ward against magic, NOT a shield, NOT
+armor, NOT a cloak.
+Flat shapes with 2 or 3 tones, crisp edges, thin dark outline around the symbol, small white highlight, soft glow only
+on the veil and the bolt; light bright symbol on the darker background; readable even when shrunk to 24 pixels;
+no text, no letters, no numbers, no arrows, no plus or minus signs. Pure black (#000000) outside the square.
+```
+
 ### Planche 2 : malus — fond rouge (15 icônes)
 
 ```text

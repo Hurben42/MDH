@@ -1,0 +1,142 @@
+{
+  "blac": {
+    "course": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 203
+        },
+        {
+          "ax": 90,
+          "ay": 186
+        },
+        {
+          "ax": 82,
+          "ay": 223
+        },
+        {
+          "ax": 94,
+          "ay": 195
+        },
+        {
+          "ax": 81,
+          "ay": 220
+        }
+      ],
+      "ref": 197,
+      "sheet": "scribs-course.webp"
+    }
+  },
+  "koav": {
+    "course": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 185
+        },
+        {
+          "ax": 85,
+          "ay": 165
+        },
+        {
+          "ax": 75,
+          "ay": 211
+        },
+        {
+          "ax": 85,
+          "ay": 177
+        },
+        {
+          "ax": 73,
+          "ay": 208
+        }
+      ],
+      "ref": 191,
+      "sheet": "scribs-course.webp"
+    }
+  },
+  "kujom": {
+    "course": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 180
+        },
+        {
+          "ax": 86,
+          "ay": 167
+        },
+        {
+          "ax": 91,
+          "ay": 205
+        },
+        {
+          "ax": 90,
+          "ay": 177
+        },
+        {
+          "ax": 86,
+          "ay": 203
+        }
+      ],
+      "ref": 209,
+      "sheet": "scribs-course.webp"
+    }
+  },
+  "oka": {
+    "course": {
+      "frames": [
+        {
+          "ax": 174,
+          "ay": 214
+        },
+        {
+          "ax": 171,
+          "ay": 194
+        },
+        {
+          "ax": 178,
+          "ay": 240
+        },
+        {
+          "ax": 181,
+          "ay": 200
+        },
+        {
+          "ax": 174,
+          "ay": 240
+        }
+      ],
+      "ref": 224,
+      "sheet": "scribs-course.webp"
+    }
+  },
+  "sukel": {
+    "course": {
+      "frames": [
+        {
+          "ax": 102,
+          "ay": 245
+        },
+        {
+          "ax": 99,
+          "ay": 223
+        },
+        {
+          "ax": 101,
+          "ay": 248
+        },
+        {
+          "ax": 109,
+          "ay": 230
+        },
+        {
+          "ax": 100,
+          "ay": 249
+        }
+      ],
+      "ref": 250,
+      "sheet": "scribs-course.webp"
+    }
+  }
+}

@@ -503,7 +503,7 @@ test('Métamorphose (Malfuri, 3 PE) : +2 PV, +2 dés d\'ATT et +1 DEG sur chaque
   assert.ok(before - getHero(s, 'B:E').pv >= hits * 2 || !getHero(s, 'B:E').alive, '+1 DEG par dé réussi');
 });
 
-test('soins : les héros ne coupent pas la vue, le décor si', () => {
+test('soins et compétences : les héros ne coupent pas la vue, le décor si', () => {
   const nerdael = byName('Nerdaël');
   const sleep = skillIndex(nerdael, 'Sommeil réparateur'), speed = skillIndex(nerdael, 'Rapidité féline');
   // Nerdaël, un ennemi juste devant elle, puis l'allié à soigner derrière lui, sur la même ligne.
@@ -514,7 +514,7 @@ test('soins : les héros ne coupent pas la vue, le décor si', () => {
   const me = getHero(s, 'A:Nerdaël');
   assert.ok(healTargets(s).some((h) => h.id === 'A:Allie'), 'le Soin passe par-dessus le héros');
   assert.ok(skillTargets(s, me, sleep).includes('A:Allie'), 'la compétence de soin aussi');
-  assert.ok(!skillTargets(s, me, speed).includes('A:Allie'), 'une compétence qui ne soigne pas reste gênée');
+  assert.ok(skillTargets(s, me, speed).includes('A:Allie'), 'toute compétence passe par-dessus les héros');
   assert.ok(!rangedTargets(s).some((h) => h.id === 'B:E2'), 'une attaque à distance reste gênée');
   s = applyAction(s, { type: 'HEAL', targetId: 'A:Allie' }, dice(6, 6, 6, 6));
 
@@ -1555,4 +1555,19 @@ test('Tempête de sable (Séí) : carré de 5 × 5, -1 PV par dune du plateau à
   assert.ok(getHero(s, 'B:E1').conditions.some((c) => c.nom === 'Aveuglement'));
   assert.equal(pv('B:E2'), e2, 'hors de la tempête : rien');
   assert.deepEqual(s.map.obstacles.filter((o) => o.dune), [], 'toutes les dunes ont disparu');
+});
+
+test('sorts : les héros ne coupent pas la vue de l\'attaque magique ni des compétences, seulement du tir', () => {
+  const philipp = byName('Philipp');
+  const dart = skillIndex(philipp, 'Dard spectral');
+  // Philipp, son allié juste devant lui, puis l'ennemi derrière, sur la même ligne.
+  const s = act(battle([philipp, plain('Allie'), plain('Allie2')], [plain('E1'), plain('E2'), plain('E3')], {
+    'A:Philipp': [5, 5], 'A:Allie': [6, 5], 'B:E1': [7, 5], 'A:Allie2': [0, 11], 'B:E2': [11, 0], 'B:E3': [11, 11],
+  }), 'A:Philipp');
+  assert.ok(rangedTargets(s).some((h) => h.id === 'B:E1'), 'l\'attaque magique passe par-dessus l\'allié');
+  assert.ok(skillTargets(s, getHero(s, 'A:Philipp'), dart).includes('B:E1'), 'Dard spectral aussi');
+  // Un décor sur la ligne coupe toujours la vue.
+  const walled = { ...s, map: { ...s.map, obstacles: [...s.map.obstacles, { x: 6, y: 5 }] } };
+  Object.assign(getHero(walled, 'A:Allie'), { x: 6, y: 7 });
+  assert.ok(!rangedTargets(walled).some((h) => h.id === 'B:E1'), 'le décor coupe la vue');
 });

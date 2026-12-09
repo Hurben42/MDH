@@ -40,6 +40,7 @@ import GameIcon from './GameIcon';
 import MusicControl from './MusicControl';
 import ToolIcon from './ToolIcons';
 import GameMenu from './GameMenu';
+import LeaveGuard from './LeaveGuard';
 import { playMusic } from '../ui/music';
 import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
 
@@ -245,7 +246,7 @@ function visualsFrom(next, t0) {
       case 'move': {
         // Un déplacement provoqué par une attaque (poussée, repli) attend que le coup ait porté.
         // Un second déplacement du même héros dans la même action attend la fin du premier.
-        const anim = { heroId: ev.heroId, path: ev.path, kind: ev.kind, start: Math.max(attacks ? impactAt + 120 : t0, moveEnds[ev.heroId] ?? 0) };
+        const anim = { heroId: ev.heroId, path: ev.path, kind: ev.kind, run: ev.run, start: Math.max(attacks ? impactAt + 120 : t0, moveEnds[ev.heroId] ?? 0) };
         anims.push(anim);
         moveEnds[ev.heroId] = anim.start + moveDuration(anim);
         // Téléportation (Pas spectral d'Alfred, Téléportation majeure) : son de magie noire au départ.
@@ -802,7 +803,10 @@ export default function Arena({ teamA, teamB, onExit }) {
         const placed = mode.pits ?? [];
         const free = skillCellTargets.filter((c) => !placed.some((p) => sameCell(p, c)));
         const hoverOk = hover && free.some((c) => sameCell(c, hover));
-        return { traps, range, cellTargets: free, area: [...placed, ...(hoverOk ? [hover] : [])], tone: rgbOf(skillGroundColor(skill)) };
+        // Cases déjà creusées : sol grisé et hachuré, numérotées dans l'ordre (1, 2, 3) ; la case survolée montre la
+        // fosse suivante, plus pâle.
+        const pitMarks = [...placed.map((c, i) => ({ ...c, n: i + 1 })), ...(hoverOk && placed.length < skill.pits ? [{ ...hover, n: placed.length + 1, preview: true }] : [])];
+        return { traps, range, cellTargets: free, pitMarks, tone: rgbOf(skillGroundColor(skill)) };
       }
       let area = [];
       if (skill.area) {
@@ -1310,6 +1314,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       </div>
 
       <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} />
+      <LeaveGuard onLeave={onExit} />
       {sheetId && (
         <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}
           onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase)

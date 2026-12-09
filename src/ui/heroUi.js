@@ -96,7 +96,7 @@ const CONDITION_EFFECT = {
  */
 const MOD_ICON = {
   ATT: 'att', TIR: 'att', REROLL: 'relance', DEF: 'def', ATTACKER_ATT: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist',
-  SORT: 'sort', SORT_ONCE: 'sort', DMG_ONCE: 'dmg', DMG_EACH: 'dmg', CRIT: 'crit', ARM: 'armure', ARMURE: 'armure',
+  SORT: 'sort', SORT_ONCE: 'sort', DMG_ONCE: 'dmg', DMG_EACH: 'dmg', CRIT: 'crit', ARM: 'armure', ARMURE: 'armure', VEIL: 'veil',
 };
 export const modIconKey = (stat, v) => {
   const name = MOD_ICON[stat];
