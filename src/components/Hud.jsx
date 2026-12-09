@@ -307,7 +307,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
     return (
       <button key={s.id} type="button"
         className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${spent(s) ? 'exhausted' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
-        aria-disabled={!s.enabled && !s.awaken} aria-label={s.awaken ? `Éveiller ${s.name}` : s.name}
+        aria-disabled={!s.enabled && !s.awaken} aria-pressed={!!s.selected} aria-label={s.awaken ? `Éveiller ${s.name}` : s.name}
         onClick={() => {
           if (!s.awaken) { onSlot(s); return; }
           if (isArmed) { setArmed(null); setTip(null); onSlot(s, { confirmed: true }); } else setArmed(`${hero.id}/${s.id}`);
@@ -318,11 +318,12 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={s.passive ? 38 : 46} title="" />
         {s.locked && !s.awaken && <LockIcon size={s.passive ? 16 : 20} className="slot-lock" />}
         {s.awaken && <span className="slot-awaken" aria-hidden="true">✦</span>}
+        {s.selected && <span className="slot-armed" aria-hidden="true" />}
         {s.count > 0 && <span className="slot-count" title={`${s.count} en jeu`}>{s.count}</span>}
         {(!s.passive || s.awaken || s.locked) && (
           <span className="slot-cost">
             {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')
-              : s.locked ? 'Verrouillée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.cost}
+              : s.locked ? 'Verrouillée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.selected ? 'Ciblez' : s.cost}
           </span>
         )}
       </button>

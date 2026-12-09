@@ -632,6 +632,10 @@ export default function Arena({ teamA, teamB, onExit }) {
   const trailCells = trail.owner === trailOwner ? trail.cells : [];
   const onHover = (cell) => {
     setHover(cell);
+    // La souris est sur le plateau : l'aperçu de portée d'un bouton survolé n'a plus lieu d'être. Sans cela, un aperçu
+    // resté affiché (bouton déplacé sous la souris, compétence désélectionnée d'un second clic) faisait croire la
+    // compétence armée, et le clic sur un allié l'activait au lieu de le viser.
+    if (cell) setPreviewSlot(null);
     // Le tracé ne suit la souris que quand un clic sur la carte déplacerait le héros.
     if (!trailOwner || mode || !cell) return;
     const next = extendMoveTrail(game, trailCells, cell);
@@ -703,7 +707,12 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (skill) {
       // 2e étape : choisir la case d'arrivée de la cible.
       if (mode.targetId) {
-        return { traps, move: new Set(moveTargetOptions.map((c) => `${c.x},${c.y}`)), path: hover && moveTargetOptions.some((c) => sameCell(c, hover)) ? [hover] : [] };
+        // Étape 2 (Purgatoire, Chant envoûtant…) : l'allié ou l'ennemi choisi porte l'anneau doré de l'action choisie,
+        // et ses cases d'arrivée sont dorées et cernées (même or que le bouton « Ciblez » de la barre).
+        return {
+          traps, picked: mode.targetId, pickedMove: true,
+          move: new Set(moveTargetOptions.map((c) => `${c.x},${c.y}`)), path: hover && moveTargetOptions.some((c) => sameCell(c, hover)) ? [hover] : [],
+        };
       }
       const range = skillRangeCells(game, active, mode.index, mode.variant);
       // Sprits d'Alfred : chaque case visée en reçoit un, qui explosera sur les 3 × 3 cases autour.
@@ -806,7 +815,7 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (skill) {
       if (mode.targetId) {
         if (moveTargetOptions.some((c) => sameCell(c, cell))) castSkill({ targetId: mode.targetId, cell2: cell });
-        else setError('Choisissez une case verte.');
+        else setError('Choisissez une case dorée, autour du héros choisi (Échap pour annuler).');
         return;
       }
       if (skill.sprits) {
@@ -867,6 +876,9 @@ export default function Arena({ teamA, teamB, onExit }) {
       return;
     }
     if (h) {
+      // Un clic sur un héros allié ne change de héros que si aucune action n'est en cours : avec une action choisie
+      // (attaque, soin…), il l'annule d'abord, sans activer personne.
+      if (mode && h.team === game.currentPlayer && h.id !== active?.id) { setMode(null); return; }
       if (h.team === game.currentPlayer) {
         // Wyrn dédoublé : un clic sur l'un ou l'autre corps choisit celui qui se déplace.
         if (active && options?.moveBody && (h.id === active.id || h.ownerId === active.id)) {

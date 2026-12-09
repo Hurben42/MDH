@@ -79,8 +79,32 @@
 }
 .slot .skill-icon.framed { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px #c9a24a, 0 0 0 5px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .6); }
 .slot:hover:not(.off) .skill-icon { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px var(--bronze-hi), 0 0 14px rgba(242, 196, 107, .5); }
-.slot.selected .skill-icon { box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 4px var(--gold), 0 0 18px rgba(242, 196, 107, .8); }
-.slot.selected { box-shadow: none; }
+/* Action choisie (en attente de sa cible) : l'icône se soulève, sertie d'un anneau d'or vif qui respire, un halo doré
+   tourne autour, et le coût devient « Ciblez » sur un cartouche doré. Distinct de l'éveil (violet, étoile ✦). */
+.slot.selected { box-shadow: none; z-index: 2; }
+.slot.selected .skill-icon, .slot.selected .skill-icon.framed {
+  transform: translateY(-3px) scale(1.06); filter: brightness(1.12) saturate(1.1);
+  box-shadow: 0 0 0 2px #2a1a06, 0 0 0 5px #ffd76a, 0 0 0 6px rgba(0, 0, 0, .7), 0 0 22px 4px rgba(255, 200, 80, .85);
+  animation: slot-armed 1.2s ease-in-out infinite; transition: transform .15s;
+}
+@keyframes slot-armed {
+  50% { box-shadow: 0 0 0 2px #2a1a06, 0 0 0 6px #fff0b0, 0 0 0 7px rgba(0, 0, 0, .7), 0 0 34px 8px rgba(255, 214, 100, 1); }
+}
+/* Halo : un arc de lumière dorée qui tourne autour de l'icône. */
+.slot .slot-armed {
+  position: absolute; left: 50%; top: 26px; width: 66px; height: 66px; margin: -33px 0 0 -33px; border-radius: 50%; z-index: -1;
+  pointer-events: none; transform: translateY(-3px);
+  background: conic-gradient(from 0deg, transparent 0 55%, rgba(255, 224, 130, .0) 60%, rgba(255, 230, 150, .95) 85%, transparent 100%);
+  -webkit-mask: radial-gradient(circle, transparent 29px, #000 30px, #000 33px, transparent 34px);
+  mask: radial-gradient(circle, transparent 29px, #000 30px, #000 33px, transparent 34px);
+  animation: slot-halo 1.4s linear infinite;
+}
+@keyframes slot-halo { to { rotate: 1turn; } }
+.slot.selected .slot-cost {
+  padding: 1px 8px; border-radius: 8px; color: #2a1a06; font-weight: 800;
+  background: linear-gradient(#fff1b8, #f0b93a); box-shadow: 0 0 0 1px #150d08, 0 0 10px rgba(255, 200, 80, .8);
+}
+@media (prefers-reduced-motion: reduce) { .slot.selected .skill-icon, .slot .slot-armed { animation: none; } }
 .slot.off .skill-icon { filter: grayscale(.85) brightness(.7); }
 .slot.off { opacity: .55; }
 .slot.passive { background: none; border: 0; }

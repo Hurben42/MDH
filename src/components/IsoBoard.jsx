@@ -644,6 +644,7 @@ export default function IsoBoard({
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
       area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone,
+      pickedMove = false,
     } = highlights;
     // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
     const tone = theme.tones?.[rawTone] ?? rawTone;
@@ -846,7 +847,8 @@ export default function IsoBoard({
       if (rc) overlay = tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
       if (cellTargetSet.has(k)) overlay = tone ? `rgba(${tone}, 0.5)` : C.range;
       if (areaSet.has(k)) overlay = tone ? `rgba(${tone}, 0.72)` : areaTrap ? C.trapPreview : C.area;
-      if (move.has(k)) overlay = pathSet.has(k) ? theme.path ?? C.path : theme.move ?? C.move;
+      if (move.has(k)) overlay = pickedMove ? (pathSet.has(k) ? 'rgba(255, 236, 150, 0.85)' : 'rgba(255, 196, 64, 0.5)')
+        : pathSet.has(k) ? theme.path ?? C.path : theme.move ?? C.move;
       const h = heroCell.get(k);
       if (h && heal.has(h.id)) overlay = C.heal;
       if (h && targets.has(h.id)) overlay = C.target;
@@ -981,12 +983,12 @@ export default function IsoBoard({
       }
     };
     // Arène au sol proche du jaune : la zone de déplacement est aussi cernée d'un trait.
-    if (theme.moveEdge && move.size) {
+    if ((theme.moveEdge || pickedMove) && move.size) {
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       outline([...move].map((k) => { const [x, y] = k.split(',').map(Number); return { x, y }; }), 0.03);
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)'; ctx.stroke();
-      ctx.lineWidth = 2.5; ctx.strokeStyle = theme.moveEdge; ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = pickedMove ? '#ffd76a' : theme.moveEdge; ctx.stroke();
       ctx.restore();
     }
     if (rings.length) {
@@ -1247,7 +1249,7 @@ export default function IsoBoard({
           drawBanner(ctx, px + o.pose.sx * tw + back * tw * 0.2 * k, feet - tw * SPRITE_HEIGHT * k * 0.5, tw, carried.team, art, { scale: 0.72 * k, tilt: back * 0.14 });
         }
         drawHero(ctx, o.h, px + o.pose.sx * tw, feet, tw, {
-          active, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite, poseSprite,
+          active, picked: highlights.picked === o.h.id, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite, poseSprite,
           size, ghost: ghost ? GHOST[o.h.team] : null, icon: (path) => iconImage(path, onSpriteReady),
           lift: o.lift, pose: o.pose, activeFor: active ? now - activeSince.current.at : Infinity,
           // Double de Wyrn : vert sur le vrai, rouge sur le leurre, seulement pendant le tour de son camp.
@@ -1856,7 +1858,7 @@ function drawTwinMark(ctx, x, y, r, real) {
 }
 
 function drawHero(ctx, h, cx, cy, tw, {
-  active, target, hovered, moving, now, sprite, poseSprite = null, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null,
+  active, picked = false, target, hovered, moving, now, sprite, poseSprite = null, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null,
   lift = 0, pose = null, activeFor = Infinity, twin = null,
 }) {
   const r = tw * 0.25;
@@ -1879,6 +1881,22 @@ function drawHero(ctx, h, cx, cy, tw, {
   ctx.lineWidth = Math.max(3, r * 0.22);
   ctx.strokeStyle = color;
   ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.05, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+  // Héros choisi par l'action en cours (étape 2 : où le déplacer) : anneau d'or épais qui respire, halo, et une
+  // couronne de tirets qui tourne, du même or que le bouton « Ciblez » de la barre d'action.
+  if (picked) {
+    const p = 0.5 + 0.5 * Math.sin(now / 260);
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 200, 80, 0.95)'; ctx.shadowBlur = 10 + 8 * p;
+    ctx.fillStyle = `rgba(255, 210, 90, ${0.18 + 0.12 * p})`;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.45, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = Math.max(3, r * 0.2); ctx.strokeStyle = `rgba(255, 215, 106, ${0.75 + 0.25 * p})`;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.45, r * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.setLineDash([r * 0.35, r * 0.25]); ctx.lineDashOffset = -now / 40;
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255, 240, 176, 0.95)';
+    ctx.beginPath(); ctx.ellipse(cx, cy - 1, r * 1.8, r * 0.87, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
   if (active) {
     const p = 0.5 + 0.5 * Math.sin(now / 300);
     ctx.strokeStyle = `rgba(255, 213, 74, ${0.5 + 0.5 * p})`;
