@@ -4,7 +4,7 @@
  * Chaque particularité : { kind: 'bonus' | 'malus' | 'regle', glyph, title, text } ; les saisons à part (`seasons`).
  */
 import { SEASONS } from '../engine/core.js';
-import { BANNER_MAX_MOVE, BANNER_BONUS, PICKUP_COST, PLANT_COST, PORTAL_COST } from '../engine/game.js';
+import { BANNER_MAX_MOVE, BANNER_BONUS, PICKUP_COST, PLANT_COST, PORTAL_COST, RETURN_COST } from '../engine/game.js';
 
 /** Le lieu de chaque arène, en une ou deux phrases. */
 const PLACES = {
@@ -55,7 +55,7 @@ export function arenaInfo(map, tdj = 0) {
   if (map.bases?.length) {
     rules.push({
       key: 'bases', kind: 'regle', glyph: '⚑', title: 'Capture de bannière',
-      text: `Ramassez la bannière adverse (gratuit sur sa base, ${PICKUP_COST} PE au sol) et plantez-la d'un clic sur votre base (${PLANT_COST} PE) : toute votre équipe gagne +1 dé d'ATT, +1 DEF, +1 SORT, +1 TIR et +${BANNER_BONUS.PV} PV jusqu'à la fin de la partie. Le porteur ne court pas, ne fait que ${BANNER_MAX_MOVE} cases au plus, ne peut pas être immobilisé, et lâche la bannière sous la moitié de ses PV.`,
+      text: `Ramassez la bannière adverse (gratuit sur sa base, ${PICKUP_COST} PE au sol ; renvoyer la vôtre tombée au sol coûte de 1 à ${RETURN_COST} PE, selon son éloignement de votre base) et plantez-la d'un clic sur votre base (${PLANT_COST} PE) : toute votre équipe gagne +1 dé d'ATT, +1 DEF, +1 SORT, +1 TIR et +${BANNER_BONUS.PV} PV jusqu'à la fin de la partie. Le porteur ne court pas, ne fait que ${BANNER_MAX_MOVE} cases au plus, ne peut pas être immobilisé, et lâche la bannière sous la moitié de ses PV.`,
     });
   }
   if (map.orbCells?.length) {

@@ -439,6 +439,44 @@ function drawDoorArc(ctx, a, b, tw, now, rgb, to, alpha) {
 const PORTAL_WIDTH = 0.92, PORTAL_FRAME_MS = 130;
 
 /** Lueur au sol sous une porte de portail, de la couleur de sa paire ; plus vive si le portail (ou son jumeau) est survolé. */
+/**
+ * Gloire de la victoire sous une bannière capturée : rayons dorés qui tournent lentement, anneau qui pulse au sol,
+ * étincelles qui montent. (cx, cy) : centre de la case.
+ */
+export function drawVictoryGlow(ctx, cx, cy, tw, now, seed) {
+  const t = now / 1000, pulse = now ? 0.5 + 0.5 * Math.sin(t * 2.2) : 0.6;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  // Rayons, en éventail derrière la bannière.
+  const R = tw * 1.15, base = cy - tw * 0.55;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + t * 0.35, w = 0.09;
+    const g = ctx.createLinearGradient(cx, base, cx + Math.cos(a) * R, base + Math.sin(a) * R * 0.8);
+    g.addColorStop(0, `rgba(255, 214, 90, ${0.32 + 0.18 * pulse})`); g.addColorStop(1, 'rgba(255, 214, 90, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(cx, base);
+    ctx.lineTo(cx + Math.cos(a - w) * R, base + Math.sin(a - w) * R * 0.8);
+    ctx.lineTo(cx + Math.cos(a + w) * R, base + Math.sin(a + w) * R * 0.8);
+    ctx.closePath(); ctx.fill();
+  }
+  // Halo et anneau au sol.
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.5);
+  const halo = ctx.createRadialGradient(0, 0, tw * 0.05, 0, 0, tw * 0.75);
+  halo.addColorStop(0, `rgba(255, 230, 140, ${0.55 + 0.25 * pulse})`); halo.addColorStop(1, 'rgba(255, 200, 60, 0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, tw * 0.75, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = `rgba(255, 220, 110, ${0.5 + 0.4 * pulse})`; ctx.lineWidth = Math.max(2, tw * 0.035);
+  ctx.beginPath(); ctx.arc(0, 0, tw * (0.42 + 0.06 * pulse), 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  // Étincelles qui montent.
+  for (let i = 0; i < 9; i++) {
+    const p = ((t * 0.45 + i / 9 + seed) % 1), ang = (i * 2.399 + seed * 6.28);
+    const x = cx + Math.cos(ang) * tw * 0.32 * (1 - p * 0.4), y = cy - p * tw * 1.4 + Math.sin(ang) * tw * 0.08;
+    ctx.fillStyle = `rgba(255, 240, 170, ${0.9 * (1 - p)})`;
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, tw * 0.022 * (1 - p * 0.5)), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** Direction à l'écran d'un héros qui regarde vers `d`, pour chaque quart de tour de la vue (1, 2, 3). */
 const SCREEN_DIRS = [null,
   { se: 'sw', sw: 'nw', nw: 'ne', ne: 'se' },
@@ -1481,13 +1519,18 @@ export default function IsoBoard({
     }
 
     // Bannières : debout sur sa base, couchée au sol là où son porteur est tombé, ou plantée chez l'adversaire qui
-    // l'a capturée (à côté de la sienne). Portée, elle se dessine avec son porteur, dans son dos (plus haut).
+    // l'a capturée (seule : celle des vainqueurs a disparu). Portée, elle se dessine avec son porteur, dans son dos (plus haut).
     for (const b of banners) {
       if (b.state === 'carried') continue;
       const { px, py } = toScreen(b.x, b.y);
       const art = { img: bannerImage(b.faction, b.team, onSpriteReady, map.id), emblem: emblemImage(b.faction, onSpriteReady) };
       if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
-      else drawBanner(ctx, px + (b.state === 'captured' ? tw * 0.3 : 0), py + th / 2 - (b.state === 'captured' ? th * 0.1 : 0), tw, b.team, art);
+      else if (b.state === 'captured') {
+        // Trophée : la bannière volée trône seule sur la base des vainqueurs, dans une gloire dorée.
+        drawVictoryGlow(ctx, px, py + th / 2, tw, calm ? 0 : now, hash(b.x, b.y, 17));
+        drawBanner(ctx, px, py + th / 2, tw, b.team, art, { scale: 1.1 });
+        if (!calm) busy = true;
+      } else drawBanner(ctx, px, py + th / 2, tw, b.team, art);
     }
 
     // --- 5. Textes flottants (dégâts, soins) -------------------------------

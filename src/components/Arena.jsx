@@ -21,6 +21,7 @@ import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
+import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
 import SpritPanel, { TargetPanel } from './SpritPanel';
 import { actionIconUrl, backdropUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl } from './sprites';
@@ -534,6 +535,9 @@ function diceDock(game, view) {
   return tops.length && Math.min(...tops) < DICE_TOP_BAND ? 'bottom' : 'top';
 }
 
+/** Délai entre le geste (la bannière plantée, ses textes flottants) et l'annonce de la capture. */
+const BANNER_MODAL_DELAY_MS = 900;
+
 export default function Arena({ teamA, teamB, onExit }) {
   // `?orbes` dans l'adresse (essais) : des orbes apparaissent sur toutes les cases à orbes, à chaque tour de jeu.
   const [game, setGame] = useState(() => createGame({
@@ -594,6 +598,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   // Atelier à vapeur : étage annoncé ({ floor, from }) et dernier étage annoncé.
   const [liftModal, setLiftModal] = useState(null);
   const shownFloor = useRef(game.map.lift?.floor ?? null);
+  const [bannerModal, setBannerModal] = useState(null); // capture de bannière annoncée
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
@@ -652,6 +657,13 @@ export default function Arena({ teamA, teamB, onExit }) {
       deferred.current = later;
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
       if (next.tdj > game.tdj && next.phase !== 'END') setRoundModal(next.tdj);
+      // Capture de bannière : l'annonce, une fois la bannière plantée (le temps de voir le geste sur le plateau).
+      const cap = next.events.find((e) => e.type === 'bannerCapture');
+      if (cap) {
+        const capture = { team: cap.team, banner: cap.banner, hero: getHero(next, cap.heroId)?.nom ?? '', arena: next.map.id,
+          faction: teamHeroes(next, cap.banner)[0]?.faction };
+        awakenTimers.current.push(setTimeout(() => setBannerModal(capture), BANNER_MODAL_DELAY_MS));
+      }
       if (unlocked.length) {
         const keys = unlocked.map((u) => `${u.heroId}/${u.index}`);
         setVeiled((v) => [...v, ...keys]);
@@ -1344,6 +1356,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       )}
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
+      {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
       {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}
       {awakened[0] && getHero(game, awakened[0].heroId) && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}

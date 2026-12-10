@@ -119,7 +119,8 @@ export function effStat(h, stat) {
   // En boule (Wagu) : les malus de MOUV ne le touchent pas (l'Immobilisation, une condition, si).
   const rolled = stat === 'MOUV' && hasPassive(h, 'enBoule');
   const own = rolled ? h.mods.reduce((n, m) => (m.stat === 'MOUV' && m.v > 0 ? n + m.v : n), 0) : modSum(h, stat);
-  const mods = own + (stat === 'TIR' ? modSum(h, 'ATT') : 0);
+  // (Un bonus d'ATT réservé au corps à corps, `scope: 'melee'`, ne passe pas au TIR.)
+  const mods = own + (stat === 'TIR' ? modSum(h, 'ATT', 'ranged') : 0);
   const v = Math.max(0, baseStat(h, stat) + mods);
   // Aveuglé : il ne frappe plus qu'au contact (allonge 1).
   return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC, v) : v;

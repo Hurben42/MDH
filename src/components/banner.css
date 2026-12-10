@@ -1,0 +1,38 @@
+/* Capture de bannière (BannerModal) : la fenêtre des annonces (level.css), en or, plus grande. */
+.bn-modal { --glow: #ffd54a; --ink: #fff6d8; --deep: rgba(46, 30, 6, .94); padding-right: 30px; animation-duration: .7s; }
+.bn-modal.t-A { --deep: rgba(14, 26, 52, .94); }
+.bn-modal.t-B { --deep: rgba(52, 14, 14, .94); }
+.bn-modal .lv-stage { flex-basis: 150px; height: 150px; }
+.bn-flag {
+  position: relative; z-index: 3; height: 128px; width: auto;
+  filter: drop-shadow(0 0 14px var(--glow)) drop-shadow(0 4px 6px rgba(0, 0, 0, .7));
+  animation: bn-plant .9s cubic-bezier(.2, 1.5, .35, 1) .15s both;
+}
+.bn-glyph { font-size: 90px; line-height: 1; color: var(--glow); }
+@keyframes bn-plant { 0% { transform: translateY(-90px) rotate(-12deg); opacity: 0; } 60% { transform: translateY(6px) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+.bn-modal h2 {
+  margin: 2px 0 4px; font-family: var(--font-title, serif); font-variant: small-caps; font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.05; letter-spacing: .04em; color: var(--ink); white-space: nowrap;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--glow) 85%, transparent), 0 3px 0 rgba(0, 0, 0, .6);
+  animation: lv-title-in .8s cubic-bezier(.2, 1.4, .35, 1) .35s both;
+}
+.bn-modal p { margin: 0; font-size: 15px; animation: lv-text-in .6s ease-out .6s both; }
+.bn-effect {
+  display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding: 6px 12px; border-radius: 8px;
+  background: rgba(30, 107, 60, .75); border: 1px solid #3ccf6e; color: #fff; font-size: 14px;
+  animation: lv-text-in .6s ease-out .9s both;
+}
+.bn-effect b { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #8ff0b0; }
+/* Étincelles dorées qui jaillissent autour de la bannière. */
+.bn-sparks { position: absolute; inset: -20px; z-index: 4; pointer-events: none; }
+.bn-sparks i {
+  position: absolute; left: 50%; bottom: 20%; width: 5px; height: 5px; border-radius: 50%; background: #fff3b0;
+  box-shadow: 0 0 6px #ffd54a; opacity: 0;
+  animation: bn-spark 1.6s ease-out calc(.5s + var(--i) * .11s) infinite;
+  --a: calc(var(--i) * 30deg);
+}
+@keyframes bn-spark {
+  0% { transform: rotate(var(--a)) translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-80px); opacity: 0; }
+}

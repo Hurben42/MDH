@@ -502,8 +502,8 @@ export const ORB_SHOP = {
 };
 /**
  * Capture de la bannière adverse (une fois par partie) : chaque héros de l'équipe gagne, jusqu'à la fin de la
- * partie, +1 dé d'ATT (s'il attaque au corps à corps ; sinon +1 TIR s'il tire), +1 DEF, +1 SORT (s'il lance des
- * sorts) et +2 PV. (Les bonus d'ATT valent aussi pour le TIR : un héros qui fait les deux n'en reçoit qu'un.)
+ * partie, +1 dé sur la plus forte de ses deux attaques (ATT au corps à corps ou TIR ; l'ATT à égalité, et ce bonus
+ * d'ATT ne passe pas au TIR), +1 DEF, +1 SORT (s'il lance des sorts) et +2 PV.
  */
 export const BANNER_BONUS = { ATT: 1, DEF: 1, SORT: 1, TIR: 1, PV: 2 };
 /** Sous cette part de ses PV (strictement), le porteur lâche la bannière ; il ne peut plus la porter jusqu'à la fin
@@ -658,7 +658,9 @@ export const PICKUP_COST = 1;
  *    la fin du tour de jeu suivant. L'adversaire peut la reprendre ; un héros de son camp qui la ramasse la renvoie
  *    sur sa base.
  *  - Le porteur sur sa base, ou sur une case voisine, la plante d'un clic sur la base (PLANT_COST) : capture
- *    ('captured'), unique et définitive. Toute son équipe gagne BANNER_BONUS jusqu'à la fin de la partie.
+ *    ('captured'), unique et définitive. Toute son équipe gagne BANNER_BONUS jusqu'à la fin de la partie. La
+ *    bannière de son camp disparaît alors : la capture est finie pour les deux équipes, et la bannière volée trône
+ *    seule sur la base des vainqueurs.
  */
 export const BANNER_MAX_MOVE = 5;
 export const baseOf = (s, team) => (s.map.bases ?? []).find((b) => b.team === team);
@@ -685,8 +687,17 @@ function bannerToPick(s, h, x, y) {
 
 /** Le héros peut-il porter la bannière : ni ébranlé (il vient de la lâcher), ni sous la moitié de ses PV. */
 export const canCarry = (s, h) => !(h.shaken >= s.tdj) && h.pv >= h.stats.PV * BANNER_DROP_RATIO;
-/** Prix pour ramasser une bannière : rien sur son point de départ, PICKUP_COST au sol. */
-const bannerCost = (b) => (b.state === 'base' ? 0 : PICKUP_COST);
+/** Prix pour ramasser une bannière : rien sur son point de départ, PICKUP_COST au sol ; renvoyer la sienne, tombée
+ * au sol, sur sa base : returnCost. */
+const bannerCost = (s, b, h) => (b.team === h.team ? returnCost(s, b) : b.state === 'base' ? 0 : PICKUP_COST);
+/** Renvoyer sa bannière tombée : de 1 à RETURN_COST PE selon son éloignement de sa base, rapporté à la distance entre
+ * les deux bases (à côté de chez soi : 1 PE ; près de la base adverse : 5 PE). */
+export const RETURN_COST = 5;
+export function returnCost(s, b) {
+  const home = b.home ?? baseOf(s, b.team), other = baseOf(s, OTHER[b.team]);
+  const span = home && other ? Math.max(1, diagDistance(home, other)) : 1;
+  return Math.min(RETURN_COST, Math.max(1, Math.ceil((RETURN_COST * diagDistance(b, home ?? b)) / span)));
+}
 
 /**
  * La bannière portée tombe : sur la case libre voisine du porteur (diagonales comprises) la plus loin de la base où
@@ -716,14 +727,21 @@ function plantBanner(s, h) {
   const has = (x, st) => typeof x.stats[st] === 'number' && x.stats[st] > 0;
   for (const x of teamHeroes(s, h.team)) {
     const add = (stat, v) => x.mods.push({ stat, v, until: 'partie', src: 'Grande Bannière' });
-    if (has(x, 'ATT')) add('ATT', BANNER_BONUS.ATT);
-    else if (has(x, 'TIR')) add('TIR', BANNER_BONUS.TIR);
+    // ATT ou TIR : la plus forte des deux (l'ATT à égalité), une seule.
+    const att = has(x, 'ATT') ? x.stats.ATT : 0, tir = has(x, 'TIR') ? x.stats.TIR : 0;
+    if (tir > att) add('TIR', BANNER_BONUS.TIR);
+    else if (att > 0) x.mods.push({ stat: 'ATT', v: BANNER_BONUS.ATT, until: 'partie', src: 'Grande Bannière', scope: 'melee' });
     add('DEF', BANNER_BONUS.DEF);
     if (has(x, 'SORT')) add('SORT', BANNER_BONUS.SORT);
     x.stats.PV += BANNER_BONUS.PV;
     if (x.alive) x.pv += BANNER_BONUS.PV;
     if (x.alive) emit(s, { type: 'text', heroId: x.id, text: 'Grande Bannière' });
   }
+  // Fin de la capture de bannière pour les deux camps : la bannière de l'équipe qui marque disparaît (même portée
+  // par un adversaire) ; seule reste la bannière volée, qui trône sur la base des vainqueurs.
+  const own = s.banners[h.team];
+  if (own?.state === 'carried') { const c = getHero(s, own.carrier); if (c) c.banner = null; }
+  delete s.banners[h.team];
   emit(s, { type: 'bannerCapture', heroId: h.id, team: h.team, banner: b.team });
   log(s, `${h.nom} plante la bannière adverse sur sa base : capture ! Toute son équipe gagne, jusqu'à la fin de la partie, +1 dé d'ATT, +1 DEF, +1 SORT, +1 TIR et +${BANNER_BONUS.PV} PV (selon ce que chaque héros sait faire).`, 'turn', { heroId: h.id, action: 'banner' });
 }
@@ -765,7 +783,7 @@ export function pickupOptions(s, { ignorePe = false } = {}) {
   // Les orbes se ramassent depuis l'un ou l'autre corps de Wyrn dédoublé (le vrai comme le faux).
   const nearBody = (c) => bodiesOf(s, h).some((b) => diagDistance(b, c) <= PICKUP_RANGE);
   const orbs = pays(PICKUP_COST) ? (s.groundOrbs ?? []).filter(nearBody).map((o) => ({ kind: 'orbs', ...o })) : [];
-  const banners = Object.values(s.banners ?? {}).filter((b) => near(b) && bannerToPick(s, h, b.x, b.y) === b && pays(bannerCost(b)))
+  const banners = Object.values(s.banners ?? {}).filter((b) => near(b) && bannerToPick(s, h, b.x, b.y) === b && pays(bannerCost(s, b, h)))
     .map((b) => ({ kind: 'banner', x: b.x, y: b.y, team: b.team }));
   // Planter : le porteur sur sa base ou juste à côté, un clic sur la base.
   const home = h.banner && baseOf(s, h.team);
@@ -1470,7 +1488,7 @@ const handlers = {
     }
     if (banner) {
       if (diagDistance(h, banner) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
-      const cost = bannerCost(banner);
+      const cost = bannerCost(s, banner, h);
       if (cost) spend(s, h, cost, { afterRun: true });
       if (banner.team === h.team) {
         // Sa propre bannière, tombée au sol : elle retourne à son point de départ (sa base, ou le centre).

@@ -350,6 +350,8 @@ const bannerUrl = (arena, faction, team, suffix = '') => {
   const name = `${slug(faction ?? '')}-${team === 'A' ? 'bleu' : 'rouge'}${suffix}`;
   return BANNER_URLS[`${arena}/${name}`] ?? BANNER_URLS[name];
 };
+/** URL de la bannière plantée d'une équipe (A : bleu, B : rouge), ou undefined : annonce de capture. */
+export const bannerTeamUrl = (arena, faction, team) => bannerUrl(arena, faction, team);
 /** URL de la bannière (bleue) d'une faction sur une arène : vignette de la fiche de l'arène. */
 export const bannerArtUrl = (arena, faction) => bannerUrl(arena, faction, 'A');
 /** Image de la bannière plantée d'une équipe (A : bleu, B : rouge) sur l'arène `arena`, ou null : le jeu la dessine. */

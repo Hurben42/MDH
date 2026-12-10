@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
-  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_BONUS, SHAKEN, PLANT_COST,
+  movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_BONUS, SHAKEN, PLANT_COST, RETURN_COST, returnCost,
 } from './game.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
@@ -796,18 +796,19 @@ test('bannière : plantée (1 PE) depuis sa base ou une case voisine, elle est c
     const m = (st) => x.mods.filter((k) => k.stat === st && k.until === 'partie').reduce((n, k) => n + k.v, 0);
     assert.equal(x.stats.PV, before[x.id] + BANNER_BONUS.PV, x.id);
     assert.equal(m('DEF'), 1, x.id);
-    assert.equal(m('ATT') + m('TIR'), x.stats.ATT > 0 || x.stats.TIR > 0 ? 1 : 0, x.id);
+    // La plus forte de ATT et TIR (l'ATT à égalité), une seule ; le bonus d'ATT ne passe pas au TIR.
+    const att = x.stats.ATT ?? 0, tir = x.stats.TIR ?? 0;
+    assert.deepEqual([m('ATT'), m('TIR')], tir > att ? [0, 1] : att > 0 ? [1, 0] : [0, 0], x.id);
+    if (tir > 0 && att >= tir) assert.equal(effStat(x, 'TIR'), tir + x.mods.filter((k) => k.stat === 'TIR' || (k.stat === 'ATT' && !k.scope)).reduce((n, k) => n + k.v, 0), x.id);
     assert.equal(m('SORT'), typeof x.stats.SORT === 'number' && x.stats.SORT > 0 ? 1 : 0, x.id);
   }
   assert.ok(s.heroes.filter((y) => y.team === 'B').every((x) => !x.mods.some((k) => k.until === 'partie')));
-  // Définitif : plantée chez A, plus personne ne peut la reprendre, même Chef qui est juste à côté.
+  // Fin de la capture : la bannière de A disparaît, seule celle de B trône chez A. Plus rien à prendre pour Chef.
+  assert.deepEqual(Object.keys(s.banners), ['B']);
   s = applyAction(s, { type: 'END_ACTIVATION' });
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Chef' });
-  assert.ok(!pickupOptions(s).some((p) => p.team === 'B'));
-  // Sur cette même base, c'est la bannière de A qu'il peut prendre : celle de B reste capturée.
-  assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 2, y: 6, team: 'A' }]);
-  s = applyAction(s, { type: 'PICKUP', x: 2, y: 6 });
-  assert.deepEqual([s.banners.A.state, s.banners.A.carrier, s.banners.B.state, s.banners.B.heldBy], ['carried', 'B:Chef', 'captured', 'A']);
+  assert.deepEqual(pickupOptions(s), []);
+  assert.throws(() => applyAction(s, { type: 'PICKUP', x: 2, y: 6 }), RuleError);
 });
 
 test('bannière : porteur hors de combat, elle tombe ; son camp la renvoie sur sa base, l\'adversaire peut la reprendre', () => {
@@ -837,7 +838,8 @@ test('bannière : porteur hors de combat, elle tombe ; son camp la renvoie sur s
   const pe = s.pe.B;
   s = applyAction(s, { type: 'PICKUP', x: 7, y: 4 });
   assert.deepEqual(s.banners.B, { team: 'B', x: 9, y: 6, state: 'base', carrier: null, heldBy: null });
-  assert.deepEqual([getHero(s, 'B:Chef').banner ?? null, s.pe.B], [null, pe - PICKUP_COST]);
+  // Renvoyer la sienne : selon l'éloignement de sa base. (7,4) est à 2 cases de la base B (9,6), les bases à 7 : 2 PE.
+  assert.deepEqual([getHero(s, 'B:Chef').banner ?? null, s.pe.B], [null, pe - 2]);
 });
 
 test('bannière : sous la moitié de ses PV, le porteur la lâche et reste ébranlé jusqu\'à la fin du tour suivant', () => {
@@ -874,6 +876,23 @@ test('bannière : sous la moitié de ses PV, le porteur la lâche et reste ébra
   getHero(t, 'A:Cap').pv = 1;
   assert.deepEqual(pickupOptions(t), []);
   assert.throws(() => applyAction(t, { type: 'PICKUP', x: 9, y: 6 }), /trop blessé/);
+});
+
+test('bannière : si l\'adversaire porte déjà notre bannière quand on marque, elle disparaît de son dos', () => {
+  let s = battle({ 'A:Cap': [3, 7], 'B:Chef': [8, 7] }, bannerMap);
+  Object.assign(s.banners.B, { state: 'carried', carrier: 'A:Cap', x: 3, y: 7 });
+  getHero(s, 'A:Cap').banner = 'B';
+  Object.assign(s.banners.A, { state: 'carried', carrier: 'B:Chef', x: 8, y: 7 });
+  getHero(s, 'B:Chef').banner = 'A';
+  s = applyAction(applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' }), { type: 'PICKUP', x: 2, y: 6 });
+  assert.deepEqual([Object.keys(s.banners), getHero(s, 'B:Chef').banner], [['B'], null]);
+});
+
+test('bannière : renvoyer la sienne coûte de 1 à 5 PE selon son éloignement de sa base', () => {
+  const s = battle({}, bannerMap);
+  const at = (x, y) => returnCost(s, { team: 'A', x, y });
+  // Base A (2,6), base B (9,6) : 7 cases entre les deux.
+  assert.deepEqual([at(3, 6), at(4, 6), at(6, 6), at(8, 6), at(9, 6), at(11, 6)], [1, 2, 3, 5, 5, RETURN_COST]);
 });
 
 test('bannière : le porteur ne la pose nulle part ailleurs que sur sa base (pas de relais en chemin)', () => {
