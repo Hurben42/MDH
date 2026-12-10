@@ -1192,6 +1192,516 @@ ROW 5, Sono (character 5), skill "Golden dust": she scatters golden dust.
 5) Idle pose.
 ```
 
+## Troisième compétence (un héros par faction)
+
+Une planche **d'une seule ligne** par héros : cinq images de la même compétence, pour un héros encore peu animé.
+Chaque prompt est complet (une seule copie à coller) ; joindre la planche de la faction indiquée. Le découpage est le
+même que pour les planches A et B, avec une seule ligne :
+
+```bash
+python3 scripts/skill-sheet.py [--sans-rose] <planche> <faction> "<héros>:<compétence>"
+```
+
+| Faction | Héros | Compétence | Référence à joindre |
+| --- | --- | --- | --- |
+| Scribs | Blac | Papyrus volants | `docs/references-animations/scribs.png` (personnage 4) |
+| Nalga | Kraama | Lacération | `docs/references-animations/nalga.png` (personnage 4) |
+| Nain | Frym | Hache embrasée | `docs/references-animations/nain.png` (personnage 4) |
+| Kawap | Bawal | Chef de meute | `docs/references-animations/kawap.png` (personnage 3) |
+| Gnome | Groum | Surpression | `docs/references-animations/gnome.png` (personnage 5) |
+| Elfe | Malfuri | Rugissement | `docs/references-animations/elfe.png` (personnage 1) |
+| Drakko | Trakna | Piège de feu | `docs/references-animations/drakko.png` (personnage 1) |
+| Dévian | Frigg | Dormez! | `docs/references-animations/devian.png` (personnage 3) |
+| Nécro | Herni | Festin d'âmes | `docs/references-animations/necro.png` (personnage 2) |
+| Hexapoda | Sono | Pluie d'écailles | `docs/references-animations/hexapoda.png` (personnage 5) |
+
+### Scribs — Blac, « Papyrus volants »
+
+<img src="../src/assets/heroes/scribs/blac-se.png" alt="Blac" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py --sans-rose <planche> scribs "blac:Papyrus volants"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of his faction, numbered from left to right; use character 4,
+Blac, as the exact reference, and ignore the four others.
+
+Blac is a small, bony creature with grey-green skin, black ink markings, black feathers and a carved bone bird-skull
+mask, a huge bundle of rolled papyrus scrolls tied on his back, an open book in one claw and a long black quill in the
+other. He stays scrawny in every frame, never muscular.
+
+Skill "Flying papyrus": he unleashes a swarm of razor-sharp papyrus sheets that will rain down on his enemies.
+1) Idle pose of the reference, reading the open book, the quill raised.
+2) Wind-up: he snaps the book shut against his chest and flicks the quill over his shoulder; three scrolls pop out of
+   the bundle on his back and start to unroll in the air above his head, cream papyrus with black ink letters.
+3) Peak: he thrusts the quill toward the upper-right like a conductor's baton, beak open; a swirling column of a dozen
+   unrolled papyrus sheets spins around him from his feet to high above his head, each sheet sharp-edged like a
+   blade, cream and pale ochre with black ink letters, all of them streaming toward the upper-right.
+4) Release: the swarm has left; only four sheets still flutter above him, flying off toward the upper-right corner of
+   the frame, the quill still pointing after them.
+5) Back to calm: idle pose again, the book open, one small torn scrap of papyrus drifting down at his feet.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same outfit, same
+colors, same book, quill and scroll bundle as character 4 on the attached board, nothing added, nothing removed.
+Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat
+tones per material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every papyrus sheet is a solid opaque faceted shape with sharp
+edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no gradient. The effect
+stays close to the character (around his body and just above his head) and never reaches into the next frame.
+Never use pink, magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not a sheet of papyrus, not the quill. Image
+format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly the same
+scale, as large as possible, resting on the same invisible horizontal ground line, his feet at the same height in all
+five. Every figure and every papyrus sheet entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Nalga — Kraama, « Lacération »
+
+<img src="../src/assets/heroes/nalga/kraama-se.png" alt="Kraama" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> nalga "kraama:Lacération"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of his faction, numbered from left to right; use character 4,
+Kraama, as the exact reference, and ignore the four others.
+
+Kraama is a red lizard-eel sea creature with a crest fin, a shell pauldron, spiked bombs on his belt and two big curved
+bone blades. He moves on his eel tail, never on legs, in every frame.
+
+Skill "Laceration": a vicious double slash at close range that leaves the enemy bleeding.
+1) Idle pose of the reference, both bone blades held low.
+2) Wind-up: he coils his tail and twists his whole body back, both blades crossed high behind his head, crest fin
+   raised, mouth open on sharp teeth.
+3) Peak: he lunges forward toward the bottom-right on his uncoiling tail and rips both blades outward in a wide X; two
+   long jagged slash trails in pale bone white cut the air in front of him, with a spray of deep crimson blood drops
+   flying from the tips of the blades.
+4) Release: the blades swept wide apart at the end of the motion, a few crimson drops dripping from their edges, the
+   slash trails breaking into small white shards.
+5) Back to calm: idle pose again, blades lowered, two small crimson drops on the ground under the blades.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same outfit, same
+colors, same blades, pauldron and bombs as character 4 on the attached board, nothing added, nothing removed. Same art
+style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per
+material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every slash trail and blood drop is a solid opaque faceted shape
+with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no gradient. The
+effect stays close to the character (blades and the space right in front of him) and never reaches into the next
+frame. The blood is deep crimson red, never pink; never use pink, magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not a blade, not the tail, not a drop. Image
+format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly the same
+scale, as large as possible, resting on the same invisible horizontal ground line, the bottom of his tail at the same
+height in all five. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Nain — Frym, « Hache embrasée »
+
+<img src="../src/assets/heroes/nain/frym-se.png" alt="Frym" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> nain "frym:Hache embrasée"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of his faction, numbered from left to right; use character 4,
+Frym, as the exact reference, and ignore the four others.
+
+Frym is a stout, broad grey-skinned dwarf with two huge flaming bull horns, a double axe with orange runes and a red
+eye medallion. He keeps his short, heavy proportions in every frame.
+
+Skill "Blazing axe": he sets his double axe on fire before his next blow.
+1) Idle pose of the reference, the double axe held across his body.
+2) Wind-up: he raises the axe high in both hands and presses its double blade between his flaming horns; the orange
+   runes of the blade light up one by one and the first tongues of fire catch on the edges.
+3) Peak: he swings the axe down and to the side toward the bottom-right, roaring; both blades are wrapped in big
+   jagged flames of orange, yellow and deep red, a trail of fire following the arc of the swing, a few embers flying.
+4) Release: the axe held ready at his side, still burning but with smaller flames licking the blades, two embers
+   falling.
+5) Back to calm: idle pose again, the axe across his body, its runes glowing orange and small flames still dancing on
+   the edges of the blades.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same outfit, same
+colors, same horns, axe and medallion as character 4 on the attached board, nothing added, nothing removed. Same art
+style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per
+material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every flame and ember is a solid opaque faceted shape with sharp
+edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no gradient. The effect stays
+close to the character (on the axe and along its swing) and never reaches into the next frame. Never use pink,
+magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not the axe, not a horn, not a flame. Image
+format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly the same
+scale, as large as possible, resting on the same invisible horizontal ground line, his feet at the same height in all
+five. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Kawap — Bawal, « Chef de meute »
+
+<img src="../src/assets/heroes/kawap/bawal-se.png" alt="Bawal" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> kawap "bawal:Chef de meute"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of his faction, numbered from left to right; use character 3,
+Bawal, as the exact reference, and ignore the four others.
+
+Bawal is a wiry sandy yellow lizard with turquoise markings and turquoise fins, crouched, holding two round steel
+chakram blades. His tail stays coiled close to his body in every frame.
+
+Skill "Pack leader": a terrifying war cry that blasts every enemy around him backward.
+1) Idle crouch of the reference, the chakrams held low.
+2) Wind-up: he rears up on his legs, chest puffed, head thrown back, fins flared wide, both chakrams spread out to the
+   sides, jaws starting to open.
+3) Peak: he roars straight toward the bottom-right with his jaws wide open, fins fully spread, every turquoise marking
+   on his body standing out; three concentric jagged shockwave rings of turquoise and pale sand burst out around him
+   at ground level, flat and tilted like the floor, with a ring of sand and small pebbles kicked up just around his
+   feet.
+4) Release: he drops back to a half crouch, jaws closing; the outer ring breaking into sand shards, only a small
+   turquoise ring left around his feet.
+5) Back to calm: idle crouch again, a few grains of sand falling around his feet.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same colors, same
+fins and chakrams as character 3 on the attached board, nothing added, nothing removed. Same art style as the
+reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every shockwave ring, sand burst and pebble is a solid opaque
+faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no
+gradient. The effect stays close to the character (around his body and on the ground right under him) and never
+reaches into the next frame. Never use pink, magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not a chakram, not the tail, not a shockwave
+ring. Image format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly
+the same scale, as large as possible, resting on the same invisible horizontal ground line, his feet at the same
+height in all five. Every figure and every ring entirely visible with a margin, nothing cropped by the edges of the
+image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Gnome — Groum, « Surpression »
+
+<img src="../src/assets/heroes/gnome/groum-se.png" alt="Groum" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> gnome "groum:Surpression"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of his faction, numbered from left to right; use character 5,
+Groum, as the exact reference, and ignore the four others.
+
+Groum is a small gnome engineer with a long nose, wild white hair, goggles, brass and gunmetal gear, a big tank of
+green slime on his back and a slime sprayer gun. He keeps his small size in every frame.
+
+Skill "Overpressure": he cranks his tank past its limit and blasts a jet of toxic gas in a straight line.
+1) Idle pose of the reference, the sprayer held at his hip.
+2) Wind-up: he turns a brass valve on the side of his tank with his free hand; the tank bulges, its gauge needle in
+   the red, little white jets of steam whistling out of the rivets and the goggles pushed down over his eyes.
+3) Peak: braced on both feet and leaning back against the recoil, he fires the sprayer straight toward the
+   bottom-right; a thick, straight jet of sickly yellow-green toxic gas shoots out of the nozzle in faceted puffs, with
+   small dark green poison droplets and two white steam jets bursting from the tank.
+4) Release: the jet cut off, a last yellow-green puff curling just in front of the nozzle, the tank back to its normal
+   shape, a small white steam cloud above it.
+5) Back to calm: idle pose again, the goggles back on his forehead, one thin wisp of yellow-green gas rising from the
+   nozzle.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same outfit, same
+colors, same tank, goggles and sprayer as character 5 on the attached board, nothing added, nothing removed. Same art
+style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per
+material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every gas puff, steam jet and droplet is a solid opaque faceted
+shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no
+gradient. The jet stays short and close to the character (no longer than his own height in front of the nozzle) and
+never reaches into the next frame. Never use pink, magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not the sprayer, not a gas puff, not a steam
+jet. Image format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly
+the same scale, as large as possible, resting on the same invisible horizontal ground line, his feet at the same
+height in all five. Every figure and every puff entirely visible with a margin, nothing cropped by the edges of the
+image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Elfe — Malfuri, « Rugissement »
+
+<img src="../src/assets/heroes/elfe/malfuri-se.png" alt="Malfuri" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> elfe "malfuri:Rugissement"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of his faction, numbered from left to right; use character 1,
+Malfuri, as the exact reference, and ignore the four others.
+
+Malfuri is a huge bear druid made of cream fur, moss and leaves, with a bear skull face and green crystal claws. He
+stays standing upright on his hind legs in every frame: this is not his bear transformation.
+
+Skill "Roar": a deafening roar that wounds and slows every enemy standing next to him.
+1) Idle pose of the reference.
+2) Wind-up: he fills his chest, shoulders hunched and arms pulled back, crystal claws spread, head lowered, the moss and
+   leaves on his back bristling.
+3) Peak: standing tall, arms flung wide, he roars straight toward the bottom-right with his jaws wide open; a burst of
+   torn green leaves, broken twigs and moss flies out all around him, and a jagged ring of green leaves and earth
+   splinters bursts flat on the ground around his feet.
+4) Release: his jaws closing, arms coming down; the leaves falling around him, the ground ring breaking into small
+   clods of earth.
+5) Back to calm: idle pose again, three green leaves drifting down at his feet.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same fur, moss,
+leaves and crystal claws as character 1 on the attached board, nothing added, nothing removed. Same art style as the
+reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every leaf, twig, moss clump and earth splinter is a solid opaque
+faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no
+gradient. The effect stays close to the character (around his body and on the ground right under him) and never
+reaches into the next frame. Never use pink, magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not a claw, not a leaf, not the ground ring.
+Image format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly the
+same scale, as large as possible, resting on the same invisible horizontal ground line, his feet at the same height in
+all five. Every figure and every leaf entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Drakko — Trakna, « Piège de feu »
+
+<img src="../src/assets/heroes/drakko/trakna-se.png" alt="Trakna" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> drakko "trakna:Piège de feu"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of her faction, numbered from left to right; use character 1,
+Trakna, as the exact reference, and ignore the four others.
+
+Trakna is a winged dragonkin woman with flaming yellow hair, ram horns, burning wings and a red dress. Her wings stay
+close to her body in every frame, so that they never touch the next frame.
+
+Skill "Fire trap": she seals a burning rune into the ground, a trap that will set the first enemy on fire.
+1) Idle pose of the reference.
+2) Wind-up: she crouches on one knee, one clawed hand raised high, a small ball of orange fire swelling in her palm,
+   her flaming hair flaring up.
+3) Peak: she slams the burning palm flat onto the ground in front of her toward the bottom-right; a flat circle of
+   jagged fire runes in orange, yellow and deep red flares on the ground around her hand, lying flat like the floor,
+   with short flames shooting up from its edge.
+4) Release: she rises back up; the rune circle sinking into the ground, only a ring of glowing orange embers and small
+   flames left where her hand was.
+5) Back to calm: idle pose again, two small embers smouldering on the ground in front of her.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same dress, same
+colors, same horns, hair and wings as character 1 on the attached board, nothing added, nothing removed. Same art
+style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per
+material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every flame, rune and ember is a solid opaque faceted shape with
+sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no gradient. The
+effect stays close to the character (her hand and the ground right in front of her) and never reaches into the next
+frame. Never use pink, magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not a wing, not a horn, not a flame. Image
+format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly the same
+scale, as large as possible, resting on the same invisible horizontal ground line, her feet at the same height in all
+five (in frame 2 and 3 her knee rests on that line). Every figure and every flame entirely visible with a margin,
+nothing cropped by the edges of the image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Dévian — Frigg, « Dormez! »
+
+<img src="../src/assets/heroes/devian/frigg-se.png" alt="Frigg" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> devian "frigg:Dormez!"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of her faction, numbered from left to right; use character 3,
+Frigg, as the exact reference, and ignore the four others.
+
+Frigg is a warrior seeress of the frozen North, blond, with a blue war-paint band across her eyes, fur and iron, a
+staff topped with a bird skull and cyan runes.
+
+Skill "Sleep!": a frozen lullaby that puts a distant enemy to sleep, numb and exhausted.
+1) Idle pose of the reference.
+2) Wind-up: she brings the bird skull of her staff close to her lips and closes her eyes, humming; a few pale cyan
+   snowflakes and a small crescent-moon rune start to swirl around the skull.
+3) Peak: eyes wide open, she stretches her free hand toward the bottom-right, palm up, and blows across it; a stream
+   of pale silver-blue frost dust, small faceted snowflakes and three cyan crescent-moon runes pours out of her palm,
+   spiraling gently forward.
+4) Release: her hand lowering; the last snowflakes drifting down in front of her, one crescent rune fading into
+   shards.
+5) Back to calm: idle pose again, two snowflakes falling at her feet, the runes on her staff glowing softly cyan.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same outfit, same
+colors, same war paint and staff as character 3 on the attached board, nothing added, nothing removed. Same art style
+as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every snowflake, frost-dust grain and rune is a solid opaque
+faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no
+gradient. The effect stays close to the character (around her staff and her outstretched hand) and never reaches into
+the next frame. Never use pink, magenta, violet or purple anywhere: the sleep magic is pale cyan, ice blue and silver.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not the staff, not a snowflake. Image format:
+wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly the same scale, as
+large as possible, resting on the same invisible horizontal ground line, her feet at the same height in all five.
+Every figure and every snowflake entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Nécro — Herni, « Festin d'âmes »
+
+<img src="../src/assets/heroes/necro/herni-se.png" alt="Herni" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> necro "herni:Festin d'âmes"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of his faction, numbered from left to right; use character 2,
+Herni, as the exact reference, and ignore the four others.
+
+Herni is an undead bloated zombie with a gaping belly full of spectral teal arms, a cleaver and a chain with a hook.
+His magic is cyan-teal ectoplasm, never purple.
+
+Skill "Feast of souls": a cleaver blow that bites straight through armor, and he devours the soul of his victim.
+1) Idle pose of the reference, the cleaver held low.
+2) Wind-up: he raises the cleaver high above his head with both hands; the blade is wrapped in teal ectoplasm, and his
+   belly opens wide, the spectral arms reaching out hungrily.
+3) Peak: he brings the cleaver down hard toward the bottom-right; a jagged teal ectoplasm slash trail follows the
+   blade, a burst of iron armor shards flies from its edge, and a pale cyan wisp-soul shaped like a small screaming
+   face is torn out of the slash.
+4) Release: the spectral arms of his belly grab the cyan soul and pull it in; the belly closes on it, a few teal
+   ectoplasm drops splashing around.
+5) Back to calm: idle pose again, patting his full belly with his free hand, a faint teal glow inside the belly and one
+   teal drop on the ground.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same outfit, same
+colors, same cleaver, chain and hook as character 2 on the attached board, nothing added, nothing removed. Same art
+style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per
+material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every ectoplasm trail, armor shard, soul wisp and drop is a solid
+opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no
+transparency, no gradient. The effect stays close to the character (his cleaver, his belly and the space right in
+front of him) and never reaches into the next frame. Never use pink, magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not the cleaver, not the chain, not a spectral
+arm. Image format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly
+the same scale, as large as possible, resting on the same invisible horizontal ground line, his feet at the same
+height in all five. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### Hexapoda — Sono, « Pluie d'écailles »
+
+<img src="../src/assets/heroes/hexapoda/sono-se.png" alt="Sono" height="220">
+
+Découpe : `python3 scripts/skill-sheet.py <planche> hexapoda "sono:Pluie d'écailles"`
+
+```text
+Skill animation strip for a fantasy tactics video game: one character casting one skill, five frames, five figures in
+total. The attached board shows the five characters of her faction, numbered from left to right; use character 5,
+Sono, as the exact reference, and ignore the four others.
+
+Sono is an insect samurai moth mage in brown, rust and amber colors, with feathered antennae, an amber wing cloak with
+eye patterns and a staff with a paper lantern.
+
+Skill "Scale rain": she shakes her wings and sends up a cloud of sharp wing scales that will rain down on an area.
+1) Idle pose of the reference, the lantern staff held upright.
+2) Wind-up: she raises the lantern staff high and opens her wing cloak wide behind her, her antennae trembling; the
+   first amber scales start to lift off the edges of the wings.
+3) Peak: she beats her wings in one strong stroke, bending forward toward the bottom-right; a big fan of small sharp
+   faceted scales in amber, rust and dark brown bursts up from her wings into the air above her head, the eye
+   patterns of the wings standing out.
+4) Release: the wing cloak folding back; the scales above her starting to fall in slanted lines, a few already
+   scattered around her.
+5) Back to calm: idle pose again, the cloak closed, three amber scales lying on the ground at her feet.
+
+Rules. It must be exactly the same character in all five frames: same face, same body proportions, same outfit, same
+colors, same antennae, wing cloak and lantern staff as character 5 on the attached board, nothing added, nothing
+removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3
+flat tones per material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effect IS drawn, in the same faceted style: every scale is a solid opaque faceted shape with sharp edges, 2
+or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no transparency, no gradient. The effect stays close
+to the character (around her wings and just above her head) and never reaches into the next frame. Never use pink,
+magenta, violet or purple anywhere.
+
+Layout: the five frames in a single horizontal row, in the order above from left to right, evenly spaced, with wide
+empty magenta gaps between them so that nothing touches or overlaps, not a wing, not the staff, not a scale. Image
+format: wide landscape, 3:1 aspect ratio, highest resolution available. All five frames drawn at exactly the same
+scale, as large as possible, resting on the same invisible horizontal ground line, her feet at the same height in all
+five. Every figure and every scale entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all five frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no text, no labels, no numbers, no frame, no watermark.
+```
+
 ## Intégration
 
 Chaque planche se découpe avec `scripts/skill-sheet.py`, une ligne par héros dans l'ordre de la planche :

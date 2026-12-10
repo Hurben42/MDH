@@ -159,6 +159,32 @@
       ],
       "ref": 188,
       "sheet": "nalga-competences-A.png"
+    },
+    "Lacération": {
+      "frames": [
+        {
+          "ax": 81,
+          "ay": 190
+        },
+        {
+          "ax": 100,
+          "ay": 211
+        },
+        {
+          "ax": 133,
+          "ay": 189
+        },
+        {
+          "ax": 105,
+          "ay": 190
+        },
+        {
+          "ax": 68,
+          "ay": 189
+        }
+      ],
+      "ref": 189,
+      "sheet": "nalga-kraama-laceration.webp"
     }
   },
   "marama": {

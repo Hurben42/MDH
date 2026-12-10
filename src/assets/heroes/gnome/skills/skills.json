@@ -213,6 +213,32 @@
       ],
       "ref": 223,
       "sheet": "gnome-competences-A.png"
+    },
+    "Surpression": {
+      "frames": [
+        {
+          "ax": 71,
+          "ay": 221
+        },
+        {
+          "ax": 115,
+          "ay": 213
+        },
+        {
+          "ax": 133,
+          "ay": 247
+        },
+        {
+          "ax": 62,
+          "ay": 239
+        },
+        {
+          "ax": 68,
+          "ay": 221
+        }
+      ],
+      "ref": 220,
+      "sheet": "gnome-groum-surpression.webp"
     }
   },
   "muryn": {

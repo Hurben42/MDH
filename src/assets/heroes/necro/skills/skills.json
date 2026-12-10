@@ -80,6 +80,32 @@
       "ref": 173,
       "sheet": "necro-competences-B.png"
     },
+    "Festin d'âmes": {
+      "frames": [
+        {
+          "ax": 101,
+          "ay": 172
+        },
+        {
+          "ax": 112,
+          "ay": 237
+        },
+        {
+          "ax": 118,
+          "ay": 166
+        },
+        {
+          "ax": 96,
+          "ay": 173
+        },
+        {
+          "ax": 97,
+          "ay": 172
+        }
+      ],
+      "ref": 172,
+      "sheet": "necro-herni-festin.webp"
+    },
     "Ventre spectral": {
       "frames": [
         {

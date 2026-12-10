@@ -159,6 +159,32 @@
       ],
       "ref": 219,
       "sheet": "elfe-competences-A.png"
+    },
+    "Rugissement": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 221
+        },
+        {
+          "ax": 114,
+          "ay": 194
+        },
+        {
+          "ax": 130,
+          "ay": 233
+        },
+        {
+          "ax": 75,
+          "ay": 215
+        },
+        {
+          "ax": 68,
+          "ay": 221
+        }
+      ],
+      "ref": 220,
+      "sheet": "elfe-malfuri-rugissement.webp"
     }
   },
   "nerdael": {

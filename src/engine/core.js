@@ -141,6 +141,10 @@ export function blockedCells(s, exceptId = null) {
  * bas (`low` : tas d'os de l'aire des augures…), infranchissable mais par-dessus lequel on voit et on tire.
  * `heroes: false` pour les soins : on soigne par-dessus les héros, alliés ou ennemis ; seul le décor gêne.
  */
+/**
+ * Cases qui coupent la vue : le décor (sauf obstacles bas), et les héros si `heroes`. Les héros ne gênent que le
+ * tir (flèches, carreaux) : un sort (attaque magique, compétence) ou un soin passe par-dessus eux.
+ */
 export function sightBlockers(s, { heroes = true } = {}) {
   const set = new Set(s.map.obstacles.filter((o) => !o.low).map((o) => key(o.x, o.y)));
   if (heroes) s.heroes.forEach((h) => { if (h.alive && h.placed) set.add(key(h.x, h.y)); });

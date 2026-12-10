@@ -26,6 +26,32 @@
       "ref": 159,
       "sheet": "kawap-competences-B.png"
     },
+    "Chef de meute": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 160
+        },
+        {
+          "ax": 102,
+          "ay": 178
+        },
+        {
+          "ax": 133,
+          "ay": 171
+        },
+        {
+          "ax": 72,
+          "ay": 163
+        },
+        {
+          "ax": 62,
+          "ay": 162
+        }
+      ],
+      "ref": 160,
+      "sheet": "kawap-bawal-chef.webp"
+    },
     "Court-jus": {
       "frames": [
         {

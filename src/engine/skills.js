@@ -41,8 +41,6 @@ export const groundArea = (def) => def?.target === 'cell' && !!def.area;
 const needsLos = (def) => def.los ?? (def.range !== 'CAC' && !groundArea(def));
 /** La case du lanceur se vise-t-elle ? Zone au sol (pas une ligne, qui a besoin d'une direction). */
 const ownCellOk = (def) => groundArea(def) && def.area.shape !== 'line';
-/** Compétence de soin (rend des PV ou retire des états à sa cible) : les héros ne lui coupent pas la vue. */
-const heals = (def) => (def.effects ?? []).some((e) => e.heal || e.cleanse);
 
 /**
  * Compétence épuisée : une autre compétence de son groupe d'exclusion (`def.exclusive`) a déjà été lancée pendant
@@ -137,8 +135,10 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   const def = skillDef(h, index, variant);
   if (!def || def.target === 'self') return [];
   const r = resolveRange(h, def.range), rawDist = rangeDistance(def.range);
+  // `blockers` : cases occupées (pour poser quelque chose) ; `sight` : ce qui coupe la vue d'une compétence, le
+  // décor seul (les héros ne gênent pas les sorts).
   const blockers = sightBlockers(s);
-  const sight = heals(def) ? sightBlockers(s, { heroes: false }) : blockers;
+  const sight = sightBlockers(s, { heroes: false });
   // Double de Wyrn : la portée et la vue se mesurent depuis l'un ou l'autre corps (sauf `alone` ou un bond).
   const bodies = alone || !fromEitherBody(def) ? [h] : bodiesOf(s, h);
   const dist = (_, c) => Math.min(...bodies.map((b) => rawDist(b, c)));
@@ -176,7 +176,7 @@ export function skillRangeCells(s, h, index, variant) {
   const def = skillDef(h, index, variant);
   if (!def || def.target === 'self') return [];
   const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
-  const blockers = sightBlockers(s, { heroes: !heals(def) });
+  const blockers = sightBlockers(s, { heroes: false });
   const cells = [];
   for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
     for (let y = Math.max(0, h.y - r); y <= Math.min(s.map.height - 1, h.y + r); y++) {

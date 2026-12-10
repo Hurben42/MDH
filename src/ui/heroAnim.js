@@ -101,8 +101,8 @@ export function moveDuration(a) {
 /**
  * Position d'un héros en cours de déplacement, ou null s'il est arrivé.
  * Avant `start` (déplacement qui attend la fin d'un jet de dés), le héros patiente sur sa case de départ.
- * Renvoie { x, y, lift, dx, dy, slide, fade? } : (dx, dy) = sens de la marche, `slide` = glissade subie,
- * `fade` = opacité pendant une téléportation.
+ * Renvoie { x, y, lift, dx, dy, slide, fade?, gait?, cells? } : (dx, dy) = sens de la marche, `slide` = glissade subie,
+ * `fade` = opacité pendant une téléportation, `gait` = 'marche' | 'course' à pied, `cells` = cases déjà parcourues.
  */
 export function movePose(a, now) {
   const n = a.path.length - 1, ms = moveDuration(a);
@@ -123,6 +123,8 @@ export function movePose(a, now) {
   return {
     x: lerp(from.x, to.x, f), y: lerp(from.y, to.y, f), lift,
     dx: to.x - from.x, dy: to.y - from.y, slide,
+    // Marche ou course à pied : allure à dessiner et cases déjà parcourues (pour caler le cycle d'images).
+    ...(!a.kind || a.kind === 'walk' ? { gait: a.run ? 'course' : 'marche', cells: t } : {}),
   };
 }
 

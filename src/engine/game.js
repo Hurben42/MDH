@@ -397,7 +397,8 @@ export function rangedTargets(s) {
   // mages. La DIST seule ne sert qu'aux compétences et aux soins.
   const dist = attackDist(s, h);
   if (dist <= 0 || effStat(h, rangedStat(h)) <= 0) return [];
-  const blockers = sightBlockers(s);
+  // Les héros gênent le tir, pas l'attaque magique.
+  const blockers = sightBlockers(s, { heroes: !castsMagic(h) });
   return enemiesOf(s, h).filter((e) => canTarget(h, e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
 }
 
@@ -409,7 +410,7 @@ export function duneTargets(s) {
   const h = activeHero(s);
   if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape) return [];
   const dist = attackDist(s, h), shoots = !isEngaged(h) && dist > 0 && effStat(h, rangedStat(h)) > 0;
-  const blockers = sightBlockers(s);
+  const blockers = sightBlockers(s, { heroes: !castsMagic(h) });
   // Une dune (Séí) ou un totem (Kaliana) ne s'attaque que par l'adversaire : son camp ne l'abat pas par mégarde.
   return s.map.obstacles.filter((o) => o.dune && o.team !== h.team).map((o) => {
     if (diagDistance(h, o) <= effStat(h, 'CAC') && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
@@ -435,7 +436,8 @@ export function actionRangeCells(s, kind) {
   const h = activeHero(s);
   if (!isActive(s, h)) return [];
   const r = kind === 'melee' ? effStat(h, 'CAC') : kind === 'ranged' ? attackDist(s, h) : effStat(h, 'DIST');
-  const blockers = sightBlockers(s, { heroes: kind !== 'heal' });
+  // Seul le tir est gêné par les héros (ni le soin, ni l'attaque magique).
+  const blockers = sightBlockers(s, { heroes: kind === 'melee' || (kind === 'ranged' && !castsMagic(h)) });
   const cells = [];
   const at = new Map();
   // Double de Wyrn : la portée s'étend aussi autour de son double (une case vue d'un des deux corps est en vue).
@@ -1342,7 +1344,7 @@ const handlers = {
     if (bonus || tele) breakEngagements(s, h);
     Object.assign(h, { x, y, moved: true });
     s.lastEvent = { type: 'move', heroId: h.id, path };
-    s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: tele ? 'teleport' : flies(h) ? 'leap' : 'walk' });
+    s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: tele ? 'teleport' : flies(h) ? 'leap' : 'walk', ...(h.ran && !bonus ? { run: true } : {}) });
     const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : flies(h) ? `vole sur ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
     log(s, `${h.nom} ${how}.`, 'info', { heroId: h.id, action: 'move' });
     afterMove(s, h, path, rng);

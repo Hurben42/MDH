@@ -138,3 +138,13 @@ test('compétence dessinée : les cinq images défilent, l\'attaque portée ne m
   // Coup reçu pendant le geste : l'encaisse passe devant.
   assert.equal(heroPose([skill, { kind: 'hit', start: 100, dx: 1, dy: 0 }], 200).skill, null);
 });
+
+test('movePose : la marche et la course à pied donnent leur allure et les cases parcourues', () => {
+  const path = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
+  const walk = movePose({ path, kind: 'walk', start: 0 }, STEP_MS * 1.5);
+  assert.equal(walk.gait, 'marche');
+  assert.ok(Math.abs(walk.cells - 1.5) < 1e-9);
+  assert.equal(movePose({ path, kind: 'walk', run: true, start: 0 }, STEP_MS).gait, 'course');
+  assert.equal(movePose({ path, kind: 'leap', start: 0 }, 50).gait, undefined);
+  assert.equal(movePose({ path, kind: 'push', start: 0 }, 50).gait, undefined);
+});

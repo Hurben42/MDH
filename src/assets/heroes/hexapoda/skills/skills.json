@@ -188,6 +188,32 @@
       "ref": 206,
       "sheet": "hexapoda-competences-A.webp"
     },
+    "Pluie d'écailles": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 207
+        },
+        {
+          "ax": 120,
+          "ay": 256
+        },
+        {
+          "ax": 122,
+          "ay": 244
+        },
+        {
+          "ax": 77,
+          "ay": 230
+        },
+        {
+          "ax": 68,
+          "ay": 205
+        }
+      ],
+      "ref": 206,
+      "sheet": "hexapoda-sono-pluie.webp"
+    },
     "Poussière dorée": {
       "frames": [
         {

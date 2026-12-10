@@ -2241,6 +2241,83 @@ Keep the pure magenta (#FF00FF) background everywhere outside the island, its ro
 flat and untouched. No characters, no creatures, no text, no letters, no frame, no watermark.
 ```
 
+### Vue opposée du Désert aride (sol seul)
+
+Sans image dédiée, la vue opposée tourne seulement le dessus du plateau : le fond (falaise aux pétroglyphes, tipis) et
+le socle restent ceux de la vue de face, la lumière vient de la droite et le décor ne correspond plus. Ce plateau-ci
+montre l'île depuis le coin d'en face, avec ce qu'on voyait derrière la caméra.
+
+1. Gabarit (déjà généré) : `docs/gabarits/plateau-kawap-180-extension-sol.png`. La croix est symétrique : son contour
+   ne bouge pas, seules les 4 cases orange (sable qui s'écoule) changent de place.
+
+   ```bash
+   node scripts/plateau-gabarit.mjs --180 --extension --sol kawap
+   ```
+
+2. Joindre **le gabarit en premier** et **le plateau de face** (`src/assets/tiles/kawap/plateau.webp`) **en second**,
+   format carré, résolution maximale.
+3. Installer : le jeu prend `plateau-180` dès que les deux fichiers sont là.
+
+   ```bash
+   python3 scripts/plateau-sheet.py --180 --extension <image> kawap
+   ```
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. Do NOT move, enlarge, shrink or re-frame the board. The output must have exactly the same size as the template,
+   and the outline of the board's flat top must land on exactly the same pixels as in the template.
+2. Keep the exact outline of the board: a square with one square arm sticking out towards the upper left and one
+   towards the lower right; the two other sides are plain straight edges. Where the template shows no cells, there is
+   no board.
+3. THE TOP OF THE BOARD IS BARE GROUND ONLY. Paint NOTHING that stands on it or sticks out of it: no rocks, no
+   boulders, no pebbles bigger than a fingernail, no cactus, no plant, no grass tuft, no bush, no flower, no skull, no
+   bone, no stone ring, no wooden plank, no base, no prop of any kind. The game places all of those itself.
+4. The checkered cells are walkable ground: flat, evenly lit, readable from edge to edge. Do NOT paint any grid lines.
+5. The dark brown square in the center is a hole in the playing field (THE BASIN below), not walkable ground.
+6. The slate-blue area marks where the background landscape goes; it stays BEHIND the board and never covers it.
+
+This is the SAME floating island as the second attached image, now seen from the OPPOSITE corner: the camera walked
+around the island to the other side. Use the first attached image as an exact layout guide for this new point of view,
+and the second one as the reference for materials, colors, palette and style, so that both views clearly show the
+same place. Light still comes from the upper left of the image.
+
+THE GROUND (the whole playable top): the same hard-packed ochre sand and sun-baked cracked clay as the reference,
+flat and continuous. Variety comes only from the ground itself: soft wind ripples, a few darker and paler patches of
+sand, fine cracks in the dry clay, faint sand drifts against the basin's lip, a sprinkle of tiny grains. Everything
+stays flat on the ground, with no height and no shadow of its own. Calm, readable, evenly lit.
+
+GROUND EFFECTS (orange cells, exactly 4): on each, a patch of finer, paler sand slowly pouring into a small crack in
+the ground, flat on the ground (the game animates it). Nothing else is drawn on those cells.
+
+THE BASIN (dark brown square in the center, 5 x 5 cells): the same shallow square basin as in the reference, seen
+from the other side: sunk a little below the sand, low worn stone lip, two or three steps on its edges, its flat
+floor one large slab of pale sandstone engraved with the same petroglyph (a big sun disc with radiating rays, a
+spiral at its heart, a ring of small handprints and zigzag lines, faded red ochre and turquoise pigment), now seen
+rotated by half a turn. Nothing stands in it.
+
+THE BACKGROUND (slate-blue area, behind the top edges of the board): the OTHER half of the same desert, the part that
+was behind the camera in the reference. NOT the petroglyph cliff and NOT the tent camp, which are now behind the
+viewer. Instead: a tall natural sandstone arch on the left, layered red mesas and a deep winding canyon going away
+into the distance, a dry riverbed with pale sand, two weathered carved wooden totem poles standing on a rocky ledge,
+golden prairie grass, a few saguaro cacti and dry bushes, a hawk circling in a warm hazy sky. Same palette, same
+painted style and same level of detail as the reference background. Plants and cacti are welcome THERE, never on the
+board. Nothing of the background covers or overlaps the board.
+
+The board edge is a thick band of layered sandstone that follows the outline exactly. Below it, the rock mass is the
+two OTHER sides of the same jagged inverted mountain, not visible in the reference: sandstone in the same bands of
+ochre, orange and cream, with new but matching details: thin streams of sand pouring from cracks, dry roots dangling,
+a small sandstone ledge with a nest of twigs, a few small cacti clinging to the cliff BELOW the board edge.
+
+Final check before finishing: the top of the board shows only ground, 4 pouring-sand patches and the engraved basin
+— zero objects; the background shows the arch, the canyon and the totem poles, not the cliff and not the tents.
+
+SHARPNESS: render at the highest resolution available, crisp and sharp everywhere, no blur, no haze, no depth of
+field on the board. Lighting: bright warm sunlight from the upper left, soft warm shadows.
+Keep the pure magenta (#FF00FF) background everywhere outside the island, its rock mass and the background landscape,
+flat and untouched. No characters, no creatures except the small hawk in the sky, no text, no letters, no frame, no
+watermark.
+```
+
 ### Petits décors du Désert aride (images du jeu)
 
 Une planche de petits objets, posés par le jeu sur les cases du plan (`c` cactus, `k` crâne) et semés au hasard sur
