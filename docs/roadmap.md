@@ -36,7 +36,7 @@ Une planche = le décor redessiné dans le style et le rendu des héros et des p
 | 1.9 | Atelier à vapeur | [machine](prompts-vues.md#19--atelier-à-vapeur--machine-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.10 | Atelier à vapeur | [tuyaux](prompts-vues.md#110--atelier-à-vapeur--tuyaux-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.11 | Aire des augures | [menhir](prompts-vues.md#111--aire-des-augures--menhir-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
-| 1.12 | Ossuaire des âmes | [mausolee](prompts-vues.md#112--ossuaire-des-âmes--mausolee-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.12 | Ossuaire des âmes | [mausolee](prompts-vues.md#112--ossuaire-des-âmes--mausolee-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.13 | Ruche d'ambre | [obelisque](prompts-vues.md#113--ruche-dambre--obelisque-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
 | 1.14 | Ruche d'ambre | [ruche](prompts-vues.md#114--ruche-dambre--ruche-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
 | 1.15 | Atelier à vapeur | [poteau](prompts-vues.md#115--atelier-à-vapeur--poteau-4-vues-priorité-moyenne) | 4 vues | moyenne | ⏳ |
