@@ -126,10 +126,13 @@ export function effStat(h, stat) {
   return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC, v) : v;
 }
 
-/** Cases infranchissables : décor, portails (on ne s'y arrête pas) + héros vivants (sauf `exceptId`). Les bases de
- * bannière se traversent et on peut s'y arrêter. */
+/**
+ * Cases infranchissables : décor, portails (on ne s'y arrête pas), bannières debout (sur leur point de départ ou
+ * plantées en trophée) + héros vivants (sauf `exceptId`). Une base sans sa bannière (volée) se traverse.
+ */
 export function blockedCells(s, exceptId = null) {
-  const set = new Set([...s.map.obstacles, ...(s.map.portals ?? [])].map((o) => key(o.x, o.y)));
+  const standing = Object.values(s.banners ?? {}).filter((b) => b.state === 'base' || b.state === 'captured');
+  const set = new Set([...s.map.obstacles, ...(s.map.portals ?? []), ...standing].map((o) => key(o.x, o.y)));
   s.heroes.forEach((h) => { if (h.alive && h.placed && h.id !== exceptId) set.add(key(h.x, h.y)); });
   return set;
 }

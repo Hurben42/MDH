@@ -936,15 +936,17 @@ test('Ramassage sans PE : la case reste repérée pour dire « Plus assez de PE 
   assert.equal(pickupNeedsPe(s, h.x + 3, h.y), false);
 });
 
-test('bannière : sa base se traverse et on peut s\'y arrêter ; on la prend de la base ou d\'une case voisine', () => {
+test('bannière : debout sur sa base, elle bloque la case ; volée, la base se traverse', () => {
   let s = battle({ 'A:Cap': [8, 6] }, bannerMap);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
-  assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 9, y: 6, team: 'B' }]);
-  assert.ok(moveOptions(s).has('9,6'), 'la base adverse est une case comme une autre');
-  s = applyAction(s, { type: 'MOVE', x: 9, y: 6 });
+  assert.ok(!moveOptions(s).has('9,6'), 'la base adverse, avec sa bannière, est infranchissable');
+  assert.throws(() => applyAction(s, { type: 'MOVE', x: 9, y: 6 }), RuleError);
+  // On la prend depuis une case voisine ; la base, vide, se traverse alors.
   assert.deepEqual(pickupOptions(s), [{ kind: 'banner', x: 9, y: 6, team: 'B' }]);
   s = applyAction(s, { type: 'PICKUP', x: 9, y: 6 });
-  assert.equal(getHero(s, 'A:Cap').banner, 'B');
+  assert.ok(moveOptions(s).has('9,6'));
+  s = applyAction(s, { type: 'MOVE', x: 9, y: 6 });
+  assert.deepEqual([getHero(s, 'A:Cap').x, getHero(s, 'A:Cap').y, s.banners.B.x], [9, 6, 9]);
 });
 
 test('Terres de lave : passerelles fixes, centre fermé au tour 1 et ouvert les tours pairs ; pics qui blessent et projettent ; orbe au centre ; portes à 2 PE, une par héros et une fois par tour', () => {

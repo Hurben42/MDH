@@ -977,3 +977,71 @@ no numbers, no border.
 4. WINTER (malus, deep blood-red background, same pattern as summer): an ice-blue snowflake freezing a short magic
    bolt in mid-air, the bolt cut in half by frost — winter halves the range of magic attacks.
 ```
+
+## Bannière : 4 icônes (2 états + 2 symboles d'interface)
+
+Deux planches, chacune à coller telle quelle, **sans image à joindre**.
+
+### Planche 1 : états « Porteur de Grande Bannière » et « Ébranlé » (fond neutre / fond malus)
+
+Fichiers : `src/assets/icons/states/banniere.png` (porteur, neutre comme « engagé »), `src/assets/icons/states/ebranle.png`
+(il vient de lâcher la bannière, malus). Tant qu'elles manquent, le jeu affiche 🚩 et 💫.
+
+```text
+Game status icon sheet: exactly 2 square icons side by side in one row, both the same size, separated by a wide pure
+black (#000000) gutter, nothing touching or overlapping. Image format: landscape 2:1.
+
+Icon style, identical for both icons: modern flat vector fantasy game UI status icon, a full square tile (no rounded
+corners, no frame, no border) filled with a rich colored background that carries a subtle tone-on-tone ornamental
+pattern, slightly lighter at the center and darker at the edges; one single bold, simple, centered symbol with a strong
+readable silhouette that clearly shows the status, kept inside the central circle (70 % of the tile width) because the
+icon is often cropped to a circle; flat shapes with 2 or 3 tones, crisp edges, thin dark outline around the symbol,
+small white highlight, a soft glow only on empowered parts; light bright symbol on the darker background; readable
+even when shrunk to 24 pixels; no text, no letters, no numbers, no arrows, no plus or minus signs.
+
+Icon 1, left (NEUTRAL background: warm amber gold, #B7791F at the center fading to #6B430E at the edges, with a faint
+tone-on-tone pattern of tiny crossed blades): a tall war banner held upright on a short wooden pole with a golden
+spearhead on top, a wide rectangular cloth with a swallowtail bottom edge, the cloth half crimson red and half royal
+blue split vertically, a small golden star in its middle, the cloth rippling proudly as if in the wind (the bearer of
+the great banner).
+
+Icon 2, right (MALUS background: deep blood red, #8E1C1C at the center fading to #4A0D0D at the edges, with a faint
+tone-on-tone pattern of thin thorns, cracks and descending chevrons): the same war banner falling, tilted at 45 degrees
+and slipping out of an open gloved hand, the pole cracked, the cloth torn and drooping, three small dizzy stars
+circling above it (shaken: he dropped the banner and cannot carry it).
+```
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/states banniere ebranle
+```
+
+### Planche 2 : symboles « ramasser » et « planter » (fond vert)
+
+Fichiers : `src/assets/icons/ui/ramasser.png` (médaillon au survol d'un objet à ramasser : orbes, bannière) et
+`src/assets/icons/ui/planter.png` (médaillon au survol de sa base par le porteur de la bannière adverse). Même style que
+la planche B ; aucune trace de vert dans les icônes. Remplace le prompt « ramasser » plus haut.
+
+```text
+Game interface symbol sheet for a fantasy tactics video game: exactly 2 symbols side by side in one row, centered in
+their half of the image, with a very wide empty margin around each one, nothing touching. Image format: landscape 2:1.
+Each symbol is one single bold symbol, with no background shape, no frame, no circle, no badge, no text, no letters,
+no numbers.
+Style: hand-painted game UI icon, chunky simplified shapes with large clean facets, 2 or 3 flat tones per material,
+a light upper-left facet and a darker lower-right facet, a thin dark brown outline around the whole symbol to stay
+readable on dark wood, small white highlight; vivid saturated colors; extremely simple silhouette, readable when shrunk
+to 20 pixels. No green anywhere in the symbols.
+
+Symbol 1, left (pick up): an open hand in a brown leather glove with a short golden cuff, seen from the side, palm up
+and fingers curled upward as if scooping something from the ground; just above the palm, a short thick golden arrow
+pointing straight up, with two tiny golden sparkles beside it. Nothing in the hand: no orb, no coin, no object.
+
+Symbol 2, right (plant the banner): a gloved fist in the same brown leather glove gripping a short wooden banner pole
+and driving it down; the pole ends in a golden spike pushed into a small mound of earth, a small golden pennant at the
+top of the pole, and a short thick golden arrow pointing straight down beside the pole, with two tiny golden sparkles.
+
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/icons/ui ramasser planter
+```
