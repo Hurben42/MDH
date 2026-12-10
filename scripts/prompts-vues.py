@@ -84,10 +84,14 @@ TURN = {90: 'a quarter turn to the RIGHT around the island: the side that was on
         180: 'half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back',
         270: 'a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right'}
 
+WHERE = {90: 'on the RIGHT corner of the island, kept low so it never hides the playing grid',
+         180: 'behind the viewer, out of the picture: leave it out entirely',
+         270: 'on the LEFT corner of the island, kept low so it never hides the playing grid'}
+
 PLATEAUX = [  # (arène, nom du plateau, gabarit sans la vue, description)
     ('nain', 'plateau', 'plateau-nain-{v}', 'the great hexagonal hall of a dwarven mithril mine: a floor of packed brown mine rock with gold flecks and a flat gold octagonal dais in the middle, a low wall of cut stone banded with gold and lanterns all around, mine-cart rails, crates, picks and blue mithril crystals between the floor and the wall; below, a wedge of rock veined with glowing mithril, wooden beams and a hanging mine cart'),
     ('kawap', 'plateau', 'plateau-kawap-{v}-extension-sol', 'a sun-baked desert mesa: a flat floor of orange sandstone slabs with a red sun emblem in the middle, red rock cliffs and arches with painted hands around it, small cacti, tipis and a distant desert; below, layered orange sandstone cliffs'),
-    ('devian', 'plateau', 'plateau-devian-{v}-extension', 'a frozen lake of the northern giants: a floor of pale blue ice with faint runes, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles'),
+    ('devian', 'plateau', 'plateau-devian-{v}-extension', 'a frozen lake of the northern giants: a floor of clear blue ice, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles'),
     ('elfe', 'plateau', 'plateau-elfe-{v}-extension-sol', 'the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls'),
     ('elfe', 'plateau-ete', 'plateau-elfe-{v}-extension-sol', 'the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls'),
     ('elfe', 'plateau-automne', 'plateau-elfe-{v}-extension-sol', 'the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls'),
@@ -104,8 +108,22 @@ PLATEAUX = [  # (arène, nom du plateau, gabarit sans la vue, description)
     ('hexapoda', 'plateau', 'plateau-hexapoda-{v}', 'the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping'),
 ]
 
-def plateau_prompt(desc, v):
-    return f"""This is the SAME floating island arena as the second attached image ({desc}), seen after the camera
+def plateau_prompt(desc, v, empty=False):
+    t = f"""STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now {WHERE[v]}. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
+This is the SAME floating island arena as the second attached image ({desc}), seen after the camera
 walked {TURN[v]}. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -128,6 +146,21 @@ dust, sparks or clouds on it.
 
 Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame."""
+    if empty:  # Plateau voulu vide : un seul miroir de glace, rien dessus, pas même les détails plats.
+        t = t.replace(t[t.index('3. NOTHING'):t.index('4. Do NOT')], EMPTY_RULE)
+        t = t.replace(t[t.index('The flat top surface'):t.index('Everything outside the grid')], EMPTY_TOP)
+    return t
+
+EMPTY = {'devian'}
+EMPTY_RULE = """3. The playing grid is completely EMPTY: one single continuous sheet of clear blue ice with soft cracks and light
+   reflections, and absolutely nothing on it: no rune stones, no boat, no ice blocks, no snow mounds, no rocks, no
+   bubble holes, no orange or coloured patches, no runes, no dais, no props of any kind, even if the second image
+   shows some. Ignore the coloured cells of the guide: paint them as the same plain ice.
+"""
+EMPTY_TOP = """The flat top surface of the playing grid is one continuous, perfectly plain ice sheet from edge to edge: no tiles,
+no square pattern, no grid lines (the game draws its own grid on top), no flat details, evenly lit, no characters.
+No colour of the guide must remain visible. """
+
 
 def ext(path):
     for e in ('.webp', '.png'):
@@ -187,7 +220,7 @@ for a, name, gab, desc in PLATEAUX:
         g = gab.format(v=v) + '.png'
         w(f"#### 2.{n} · {ARENA[a]} · {name}, vue {v}\n")
         w(f"Joindre : 1) [{g}](gabarits/{g}) · 2) [{name}](../{ref})\n")
-        w("```text\n" + plateau_prompt(desc, v) + "\n```\n")
+        w("```text\n" + plateau_prompt(desc, v, a in EMPTY) + "\n```\n")
 w("""## 3. Pour moi : installation
 
 - Décor : `python3 scripts/vues-sheet.py --face <planche> <arène> <image>` (écrit `<image>-90/-180/-270.png` et

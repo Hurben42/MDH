@@ -1049,6 +1049,20 @@ tournée d'un quart de tour à gauche (270). Joindre le **gabarit de la vue**, p
 Joindre : 1) [plateau-nain-90.png](gabarits/plateau-nain-90.png) · 2) [plateau](../src/assets/tiles/nain/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the great hexagonal hall of a dwarven mithril mine: a floor of packed brown mine rock with gold flecks and a flat gold octagonal dais in the middle, a low wall of cut stone banded with gold and lanterns all around, mine-cart rails, crates, picks and blue mithril crystals between the floor and the wall; below, a wedge of rock veined with glowing mithril, wooden beams and a hanging mine cart), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1079,6 +1093,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-nain-180.png](gabarits/plateau-nain-180.png) · 2) [plateau](../src/assets/tiles/nain/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the great hexagonal hall of a dwarven mithril mine: a floor of packed brown mine rock with gold flecks and a flat gold octagonal dais in the middle, a low wall of cut stone banded with gold and lanterns all around, mine-cart rails, crates, picks and blue mithril crystals between the floor and the wall; below, a wedge of rock veined with glowing mithril, wooden beams and a hanging mine cart), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1109,6 +1137,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-nain-270.png](gabarits/plateau-nain-270.png) · 2) [plateau](../src/assets/tiles/nain/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the great hexagonal hall of a dwarven mithril mine: a floor of packed brown mine rock with gold flecks and a flat gold octagonal dais in the middle, a low wall of cut stone banded with gold and lanterns all around, mine-cart rails, crates, picks and blue mithril crystals between the floor and the wall; below, a wedge of rock veined with glowing mithril, wooden beams and a hanging mine cart), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1141,6 +1183,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-kawap-90-extension-sol.png](gabarits/plateau-kawap-90-extension-sol.png) · 2) [plateau](../src/assets/tiles/kawap/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (a sun-baked desert mesa: a flat floor of orange sandstone slabs with a red sun emblem in the middle, red rock cliffs and arches with painted hands around it, small cacti, tipis and a distant desert; below, layered orange sandstone cliffs), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1171,6 +1227,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-kawap-180-extension-sol.png](gabarits/plateau-kawap-180-extension-sol.png) · 2) [plateau](../src/assets/tiles/kawap/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (a sun-baked desert mesa: a flat floor of orange sandstone slabs with a red sun emblem in the middle, red rock cliffs and arches with painted hands around it, small cacti, tipis and a distant desert; below, layered orange sandstone cliffs), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1201,6 +1271,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-kawap-270-extension-sol.png](gabarits/plateau-kawap-270-extension-sol.png) · 2) [plateau](../src/assets/tiles/kawap/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (a sun-baked desert mesa: a flat floor of orange sandstone slabs with a red sun emblem in the middle, red rock cliffs and arches with painted hands around it, small cacti, tipis and a distant desert; below, layered orange sandstone cliffs), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1233,7 +1317,22 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-devian-90-extension.png](gabarits/plateau-devian-90-extension.png) · 2) [plateau](../src/assets/tiles/devian/plateau.webp)
 
 ```text
-This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of pale blue ice with faint runes, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. The playing grid is completely EMPTY: one single continuous sheet of clear blue ice with soft cracks and light
+   reflections, and absolutely nothing on it: no rune stones, no boat, no ice blocks, no snow mounds, no rocks, no
+   bubble holes, no orange or coloured patches, no runes, no dais, no props of any kind, even if the second image
+   shows some. Ignore the coloured cells of the guide: paint them as the same plain ice.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
+This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of clear blue ice, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -1241,12 +1340,9 @@ top, same thickness edge, same overall shape of the mass below. Do not copy the 
 the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
 images clearly show the same place from two different sides.
 
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+The flat top surface of the playing grid is one continuous, perfectly plain ice sheet from edge to edge: no tiles,
+no square pattern, no grid lines (the game draws its own grid on top), no flat details, evenly lit, no characters.
+No colour of the guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
 scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
 The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
 them in the same style with new but matching details, never a copy of the reference's sides.
@@ -1263,7 +1359,22 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-devian-180-extension.png](gabarits/plateau-devian-180-extension.png) · 2) [plateau](../src/assets/tiles/devian/plateau.webp)
 
 ```text
-This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of pale blue ice with faint runes, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. The playing grid is completely EMPTY: one single continuous sheet of clear blue ice with soft cracks and light
+   reflections, and absolutely nothing on it: no rune stones, no boat, no ice blocks, no snow mounds, no rocks, no
+   bubble holes, no orange or coloured patches, no runes, no dais, no props of any kind, even if the second image
+   shows some. Ignore the coloured cells of the guide: paint them as the same plain ice.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
+This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of clear blue ice, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -1271,12 +1382,9 @@ top, same thickness edge, same overall shape of the mass below. Do not copy the 
 the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
 images clearly show the same place from two different sides.
 
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+The flat top surface of the playing grid is one continuous, perfectly plain ice sheet from edge to edge: no tiles,
+no square pattern, no grid lines (the game draws its own grid on top), no flat details, evenly lit, no characters.
+No colour of the guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
 scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
 The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
 them in the same style with new but matching details, never a copy of the reference's sides.
@@ -1293,7 +1401,22 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-devian-270-extension.png](gabarits/plateau-devian-270-extension.png) · 2) [plateau](../src/assets/tiles/devian/plateau.webp)
 
 ```text
-This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of pale blue ice with faint runes, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. The playing grid is completely EMPTY: one single continuous sheet of clear blue ice with soft cracks and light
+   reflections, and absolutely nothing on it: no rune stones, no boat, no ice blocks, no snow mounds, no rocks, no
+   bubble holes, no orange or coloured patches, no runes, no dais, no props of any kind, even if the second image
+   shows some. Ignore the coloured cells of the guide: paint them as the same plain ice.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
+This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of clear blue ice, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -1301,12 +1424,9 @@ top, same thickness edge, same overall shape of the mass below. Do not copy the 
 the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
 images clearly show the same place from two different sides.
 
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+The flat top surface of the playing grid is one continuous, perfectly plain ice sheet from edge to edge: no tiles,
+no square pattern, no grid lines (the game draws its own grid on top), no flat details, evenly lit, no characters.
+No colour of the guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
 scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
 The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
 them in the same style with new but matching details, never a copy of the reference's sides.
@@ -1325,6 +1445,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1355,6 +1489,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1385,6 +1533,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1417,6 +1579,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1447,6 +1623,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1477,6 +1667,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1509,6 +1713,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1539,6 +1757,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1569,6 +1801,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1601,6 +1847,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1631,6 +1891,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1661,6 +1935,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1693,6 +1981,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-0-90.png](gabarits/atelier-etage-0-90.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1723,6 +2025,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-0-180.png](gabarits/atelier-etage-0-180.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1753,6 +2069,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-0-270.png](gabarits/atelier-etage-0-270.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1785,6 +2115,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-1-90.png](gabarits/atelier-etage-1-90.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1815,6 +2159,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-1-180.png](gabarits/atelier-etage-1-180.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1845,6 +2203,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-1-270.png](gabarits/atelier-etage-1-270.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1877,6 +2249,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-2-90.png](gabarits/atelier-etage-2-90.png) · 2) [plateau-etage-2](../src/assets/tiles/gnome/plateau-etage-2.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1907,6 +2293,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-2-180.png](gabarits/atelier-etage-2-180.png) · 2) [plateau-etage-2](../src/assets/tiles/gnome/plateau-etage-2.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1937,6 +2337,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-2-270.png](gabarits/atelier-etage-2-270.png) · 2) [plateau-etage-2](../src/assets/tiles/gnome/plateau-etage-2.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1969,6 +2383,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-3-90.png](gabarits/atelier-etage-3-90.png) · 2) [plateau-etage-3](../src/assets/tiles/gnome/plateau-etage-3.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -1999,6 +2427,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-3-180.png](gabarits/atelier-etage-3-180.png) · 2) [plateau-etage-3](../src/assets/tiles/gnome/plateau-etage-3.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2029,6 +2471,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [atelier-etage-3-270.png](gabarits/atelier-etage-3-270.png) · 2) [plateau-etage-3](../src/assets/tiles/gnome/plateau-etage-3.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2061,6 +2517,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-drakko-90-sol.png](gabarits/plateau-drakko-90-sol.png) · 2) [plateau](../src/assets/tiles/drakko/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the lava lands of the dragon folk: floating platforms of dark red riveted metal and basalt joined by narrow bridges, glowing orange lava cracks and small molten pits; below, short blocks of dark rock dripping lava), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2091,6 +2561,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-drakko-180-sol.png](gabarits/plateau-drakko-180-sol.png) · 2) [plateau](../src/assets/tiles/drakko/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the lava lands of the dragon folk: floating platforms of dark red riveted metal and basalt joined by narrow bridges, glowing orange lava cracks and small molten pits; below, short blocks of dark rock dripping lava), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2121,6 +2605,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-drakko-270-sol.png](gabarits/plateau-drakko-270-sol.png) · 2) [plateau](../src/assets/tiles/drakko/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the lava lands of the dragon folk: floating platforms of dark red riveted metal and basalt joined by narrow bridges, glowing orange lava cracks and small molten pits; below, short blocks of dark rock dripping lava), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2153,6 +2651,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-nalga-90-sans-socle.png](gabarits/plateau-nalga-90-sans-socle.png) · 2) [plateau](../src/assets/tiles/nalga/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2183,6 +2695,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-nalga-180-sans-socle.png](gabarits/plateau-nalga-180-sans-socle.png) · 2) [plateau](../src/assets/tiles/nalga/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2213,6 +2739,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-nalga-270-sans-socle.png](gabarits/plateau-nalga-270-sans-socle.png) · 2) [plateau](../src/assets/tiles/nalga/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2245,6 +2785,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-nalga-90-sans-socle.png](gabarits/plateau-nalga-90-sans-socle.png) · 2) [plateau-bas](../src/assets/tiles/nalga/plateau-bas.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the underwater lower level of a deep swamp: a flat floor of teal water with soft light ripples, rings of dark stones and purple sea anemones; no mass below, only the flat layer), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2275,6 +2829,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-nalga-180-sans-socle.png](gabarits/plateau-nalga-180-sans-socle.png) · 2) [plateau-bas](../src/assets/tiles/nalga/plateau-bas.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the underwater lower level of a deep swamp: a flat floor of teal water with soft light ripples, rings of dark stones and purple sea anemones; no mass below, only the flat layer), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2305,6 +2873,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-nalga-270-sans-socle.png](gabarits/plateau-nalga-270-sans-socle.png) · 2) [plateau-bas](../src/assets/tiles/nalga/plateau-bas.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the underwater lower level of a deep swamp: a flat floor of teal water with soft light ripples, rings of dark stones and purple sea anemones; no mass below, only the flat layer), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2337,6 +2919,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-scribs-90-ebauche.png](gabarits/plateau-scribs-90-ebauche.png) · 2) [plateau](../src/assets/tiles/scribs/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the eyrie of the augurs high in the sky: flat platforms of sand-coloured stone with carved rune circles, joined by wooden rope bridges hung with red cloth, feathers here and there; below each platform a short floating rock with little clouds), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2367,6 +2963,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-scribs-180-ebauche.png](gabarits/plateau-scribs-180-ebauche.png) · 2) [plateau](../src/assets/tiles/scribs/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the eyrie of the augurs high in the sky: flat platforms of sand-coloured stone with carved rune circles, joined by wooden rope bridges hung with red cloth, feathers here and there; below each platform a short floating rock with little clouds), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2397,6 +3007,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-scribs-270-ebauche.png](gabarits/plateau-scribs-270-ebauche.png) · 2) [plateau](../src/assets/tiles/scribs/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the eyrie of the augurs high in the sky: flat platforms of sand-coloured stone with carved rune circles, joined by wooden rope bridges hung with red cloth, feathers here and there; below each platform a short floating rock with little clouds), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2429,6 +3053,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-necro-90-extension.png](gabarits/plateau-necro-90-extension.png) · 2) [plateau](../src/assets/tiles/necro/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2459,6 +3097,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-necro-180-extension.png](gabarits/plateau-necro-180-extension.png) · 2) [plateau](../src/assets/tiles/necro/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2489,6 +3141,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-necro-270-extension.png](gabarits/plateau-necro-270-extension.png) · 2) [plateau](../src/assets/tiles/necro/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2521,6 +3187,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-hexapoda-90.png](gabarits/plateau-hexapoda-90.png) · 2) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2551,6 +3231,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-hexapoda-180.png](gabarits/plateau-hexapoda-180.png) · 2) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
@@ -2581,6 +3275,20 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 Joindre : 1) [plateau-hexapoda-270.png](gabarits/plateau-hexapoda-270.png) · 2) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
 
 ```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
+   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
+   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
+   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
+3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
+   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
+   Only flat ground details are allowed, on the coloured cells of the guide.
+4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
+   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
+   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
+   again. If the landmark is still at the top of the picture, the image is wrong.
+
 This is the SAME floating island arena as the second attached image (the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 

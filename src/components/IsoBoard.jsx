@@ -863,6 +863,8 @@ export default function IsoBoard({
     const fadeT = Math.min(1, (now - lv.at) / LEVEL_FADE_MS);
     if (fadeT < 1) busy = true;
     const plateau = plan && plateauSprite(map.id, onSpriteReady, turn * 90, layer);
+    // Vue tournée peinte pour elle (lac vide) : les décors peints sur l'image de face (`painted`) n'y sont pas, le jeu les pose.
+    const bareView = !!(plan && turn && plateau && !plateau.turn);
     const plateauFrom = plan && fadeT < 1 && lv.from !== layer ? plateauSprite(map.id, onSpriteReady, turn * 90, lv.from) : null;
     let frontRim = null;
     // Pas de socle sous un monte-charge (sa taille change à chaque étage).
@@ -1444,6 +1446,7 @@ export default function IsoBoard({
       if (o.layer === 'obstacle') {
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
+        if (look?.painted && !bareView) { ctx.restore(); continue; }
         const ov = look ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : null, sprite = ov?.sprite;
         const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size;
         const half = (tw * (look?.width ?? 1) * size) / 2;

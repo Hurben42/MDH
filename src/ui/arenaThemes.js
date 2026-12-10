@@ -87,13 +87,13 @@ export const ARENA_THEMES = {
   devian: {
     backdrop: 'linear-gradient(180deg, #9db8d0 0%, #6f8fae 50%, #33475e 100%)',
     ground: ['#e8f1f7', '#dde9f1'], alt: ['#a9d3ea', '#9dcbe4'], grid: 'rgba(40, 70, 100, 0.25)',
-    // Tous les décors sont peints sur le plateau (src/assets/tiles/devian/plateau.webp, relevé de DEVIAN_PLAN) :
-    // le jeu n'y dessine rien. Les sprites (rune.png, glace.png…) restent pour la maquette du gabarit.
+    // Décors peints sur le plateau de face (src/assets/tiles/devian/plateau.webp, relevé de DEVIAN_PLAN) : le jeu ne
+    // les dessine que sur une vue tournée peinte vide (plateau-90/180/270), avec leurs images (rune.png, glace.png…).
     obstacles: {
-      monticule: { shape: 'none' },
-      glace: { shape: 'none' },
-      rune: { shape: 'none' },
-      epave: { shape: 'none' },
+      monticule: { ...img('monticule', 0.98, 1.2, 0.8), painted: true },
+      glace: { ...img('glace', 0.92, 1.5, 0.82), painted: true },
+      rune: { ...img('rune', 0.9, 1.8, 0.8), painted: true },
+      epave: { ...img('epave', 1, 1.6, 0.9), painted: true },
     },
     decor: [{ tile: 'decor-neige', chance: 0.08, width: 0.45 }, { tile: 'decor-glacons', chance: 0.06, width: 0.4 }],
     animated: [
