@@ -642,7 +642,7 @@ test('cases à orbes : les orbes non ramassées disparaissent au tour suivant, e
 /** La carte de test, avec une paire de portails : A près du joueur 1, B dans le coin d'en face. */
 const portalMap = { ...map, portals: [{ id: 'A', x: 3, y: 0, to: 'B' }, { id: 'B', x: 11, y: 11, to: 'A' }] };
 
-test('portails : on ne s\'y arrête pas ; à côté, on le prend et on ressort à côté de l\'autre, désorienté', () => {
+test('portails : on ne s\'y arrête pas ; à côté, on le prend (1 PE) et on ressort à côté de l\'autre, immobilisé ; 1D6 sur 1-2, aussi aveuglé', () => {
   let s = battle({}, portalMap);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
   // La case du portail ne se traverse pas et ne s'atteint pas.
@@ -654,15 +654,21 @@ test('portails : on ne s\'y arrête pas ; à côté, on le prend et on ressort �
   // Juste à côté (ici en diagonale) : il le prend, même après avoir marché.
   s = applyAction(s, { type: 'MOVE', x: 2, y: 1 });
   assert.deepEqual(portalOptions(s), [{ id: 'A', x: 3, y: 0, exit: { x: 10, y: 10 } }]);
-  s = applyAction(s, { type: 'ENTER_PORTAL', x: 3, y: 0 });
+  const before = s;
+  // Dé 3 : stable, seulement immobilisé jusqu'à la fin du tour.
+  s = applyAction(before, { type: 'ENTER_PORTAL', x: 3, y: 0 }, dice(3));
   const cap = getHero(s, 'A:Cap');
   assert.deepEqual([cap.x, cap.y], [10, 10], 'à côté du portail B, vers le centre');
   assert.equal(s.pe.A, TEAM_PE - 1, '-1 PE pour son équipe');
-  assert.deepEqual(cap.conditions.map((c) => [c.nom, c.turns]).sort(), [['Aveuglement', 2], ['Immobilisation', 2]]);
-  assert.deepEqual(cap.mods.filter((m) => m.src === 'Désorientation').map(({ stat, v, until }) => ({ stat, v, until })), [{ stat: 'DEF', v: -1, until: 'tdj+1' }]);
+  assert.deepEqual(cap.conditions.map((c) => [c.nom, c.turns]), [['Immobilisation', 1]]);
+  assert.deepEqual(cap.mods, [], 'plus de malus de DEF');
+  assert.deepEqual(s.lastEvent.chances.map(({ passive, die, need, success }) => ({ passive, die, need, success })), [{ passive: 'portail', die: 3, need: 3, success: true }]);
   const moves = s.events.filter((e) => e.type === 'move');
   assert.deepEqual(moves.at(-1), { type: 'move', heroId: 'A:Cap', path: [{ x: 2, y: 1 }, { x: 10, y: 10 }], kind: 'teleport', portal: 'A' });
-  // La désorientation dure jusqu'à la fin du tour de jeu suivant.
+  // Dé 2 : désorienté, immobilisé et aveuglé jusqu'à la fin du tour.
+  const lost = applyAction(before, { type: 'ENTER_PORTAL', x: 3, y: 0 }, dice(2));
+  assert.deepEqual(getHero(lost, 'A:Cap').conditions.map((c) => [c.nom, c.turns]).sort(), [['Aveuglement', 1], ['Immobilisation', 1]]);
+  // Au tour suivant, tout est parti.
   const endTurn = (g) => {
     for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) {
       if (g.activeHeroId !== id) g = applyAction(g, { type: 'ACTIVATE', heroId: id });
@@ -670,16 +676,9 @@ test('portails : on ne s\'y arrête pas ; à côté, on le prend et on ressort �
     }
     return g.phase === 'CLEANUP' ? applyAction(g, { type: 'END_TDJ' }) : g;
   };
-  s = endTurn(s);
-  assert.equal(s.tdj, 2);
-  let c2 = getHero(s, 'A:Cap');
-  assert.deepEqual(c2.conditions.map((c) => [c.nom, c.turns]).sort(), [['Aveuglement', 1], ['Immobilisation', 1]]);
-  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
-  assert.equal(moveOptions(s).size, 0, 'immobilisé au tour suivant');
-  s = endTurn(s);
-  assert.equal(s.tdj, 3);
-  c2 = getHero(s, 'A:Cap');
-  assert.deepEqual([c2.conditions, c2.mods.filter((m) => m.src === 'Désorientation')], [[], []]);
+  const next = endTurn(lost);
+  assert.equal(next.tdj, 2);
+  assert.deepEqual(getHero(next, 'A:Cap').conditions, []);
 });
 
 test('portails : sortie vers la case libre la plus proche du centre ; sans case libre ou engagé, on ne le prend pas', () => {

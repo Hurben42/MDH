@@ -4,7 +4,7 @@
  * Chaque particularité : { kind: 'bonus' | 'malus' | 'regle', glyph, title, text } ; les saisons à part (`seasons`).
  */
 import { SEASONS } from '../engine/core.js';
-import { BANNER_MAX_MOVE, BANNER_REWARD_ORBS } from '../engine/game.js';
+import { BANNER_MAX_MOVE, BANNER_BONUS, PICKUP_COST, PLANT_COST, PORTAL_COST } from '../engine/game.js';
 
 /** Le lieu de chaque arène, en une ou deux phrases. */
 const PLACES = {
@@ -49,13 +49,13 @@ export function arenaInfo(map, tdj = 0) {
       }
       : {
         key: 'portals', kind: 'regle', glyph: '⟳', title: 'Portails',
-        text: 'Un portail mène à son jumeau. Le héros qui le franchit arrive désorienté : −1 DEF jusqu\'à la fin du tour suivant.',
+        text: `Un portail mène à son jumeau, pour ${PORTAL_COST} PE. À la sortie, le héros est immobilisé jusqu'à la fin du tour ; 1D6 : sur 1 ou 2, il est aussi désorienté (aveuglé jusqu'à la fin du tour).`,
       });
   }
   if (map.bases?.length) {
     rules.push({
       key: 'bases', kind: 'regle', glyph: '⚑', title: 'Capture de bannière',
-      text: `Ramassez la bannière adverse et plantez-la sur votre base : ${BANNER_REWARD_ORBS} orbes pour votre équipe. Son porteur ne fait que marcher, ${BANNER_MAX_MOVE} cases au plus.`,
+      text: `Ramassez la bannière adverse (gratuit sur sa base, ${PICKUP_COST} PE au sol) et plantez-la d'un clic sur votre base (${PLANT_COST} PE) : toute votre équipe gagne +1 dé d'ATT, +1 DEF, +1 SORT, +1 TIR et +${BANNER_BONUS.PV} PV jusqu'à la fin de la partie. Le porteur ne court pas, ne fait que ${BANNER_MAX_MOVE} cases au plus, ne peut pas être immobilisé, et lâche la bannière sous la moitié de ses PV.`,
     });
   }
   if (map.orbCells?.length) {

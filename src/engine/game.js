@@ -24,6 +24,7 @@ import {
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
   damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV,
+  chanceRoll,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
@@ -779,8 +780,9 @@ export function pickupOptions(s, { ignorePe = false } = {}) {
  *  - Il ressort sur la case libre voisine du portail jumeau la plus proche du centre du plateau. S'il n'y en a
  *    aucune, le portail est bloqué : on ne peut pas le prendre.
  *  - Il faut pouvoir bouger : ni engagé au corps à corps, ni immobilisé, ni porteur de la bannière.
- *  - À la sortie il est désorienté : -1 PE pour son équipe, et jusqu'à la fin du tour de jeu suivant -1 DEF,
- *    Immobilisation et Aveuglement. Prendre un portail termine son déplacement.
+ *  - Le passage coûte PORTAL_COST PE à son équipe. À la sortie il est immobilisé jusqu'à la fin du tour, et lance
+ *    1D6 : en dessous de PORTAL_STEADY, il est aussi désorienté (aveuglé jusqu'à la fin du tour). Prendre un
+ *    portail termine son déplacement.
  */
 export const portalAt = (map, x, y) => (map.portals ?? []).find((p) => p.x === x && p.y === y);
 /** Le portail jumeau de `portal`. */
@@ -851,17 +853,24 @@ function takePortal(s, h, body, portal, rng) {
   }
   // Portes ordinaires (Terres de lave) : pas de désorientation.
   if (s.map.portalsCalm) return;
-  // Désorientation.
-  const peLost = Math.min(1, s.pe[h.team]);
+  // Prix du passage : 1 PE pour l'équipe.
+  const peLost = Math.min(PORTAL_COST, s.pe[h.team]);
   s.pe[h.team] -= peLost;
-  emit(s, { type: 'text', heroId: body.id, text: 'Désorienté' });
   if (peLost) emit(s, { type: 'pe', heroId: body.id, amount: -peLost });
-  emit(s, { type: 'text', heroId: body.id, text: '-1 DEF' });
-  log(s, `${h.nom} est désorienté : -1 PE pour son équipe, -1 DEF, immobilisé et aveuglé jusqu'à la fin du prochain tour de jeu.`, 'condition');
-  body.mods.push({ stat: 'DEF', v: -1, until: 'tdj+1', src: 'Désorientation' });
-  addCondition(s, body, 'Immobilisation', 2, rng, { self: true });
-  addCondition(s, body, 'Aveuglement', 2, rng, { self: true });
+  // À la sortie : toujours immobilisé jusqu'à la fin du tour ; 1D6, sur 1-2 il est aussi désorienté (aveuglé).
+  const { die, success } = chanceRoll(s, body, {
+    passive: 'portail', need: PORTAL_STEADY,
+    ok: { text: 'Stable', detail: 'seulement immobilisé jusqu\'à la fin du tour' },
+    ko: { text: 'Désorienté !', detail: 'immobilisé et aveuglé jusqu\'à la fin du tour' },
+  }, rng);
+  addCondition(s, body, 'Immobilisation', 1, rng, { self: true });
+  if (!success) addCondition(s, body, 'Aveuglement', 1, rng, { self: true });
+  log(s, success
+    ? `${h.nom} sort du portail (${die}) : immobilisé jusqu'à la fin du tour, -${peLost} PE pour son équipe.`
+    : `${h.nom} sort du portail désorienté (${die}) : immobilisé et aveuglé jusqu'à la fin du tour, -${peLost} PE pour son équipe.`, 'condition');
 }
+/** Portail : prix du passage (PE de l'équipe) et dé à atteindre pour sortir sans être désorienté (1D6). */
+export const PORTAL_COST = 1, PORTAL_STEADY = 3;
 
 /**
  * Centre des Terres de lave (carte avec `gate`) : ouvert les tours de jeu pairs. Ouvert, ses pics s'abaissent et

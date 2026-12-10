@@ -246,6 +246,11 @@ function DodgeBlock({ game, dodge, attackerId, t, from = 0, compact = false }) {
 
 /** Nom, icône et description d'une passive du héros : carte de compétence, ou trait inné (Venin…). */
 function passiveInfo(hero, id) {
+  // Sortie de portail (pas un passif : une règle de la carte).
+  if (id === 'portail') {
+    return { name: 'Sortie de portail', origin: 'Carte', glyph: '🌀',
+      description: `${hero.nom} sort du portail : immobilisé jusqu'à la fin du tour. **1D6** : sur 1 ou 2, il est aussi **désorienté** (aveuglé jusqu'à la fin du tour).` };
+  }
   const i = passiveIndex(hero, id);
   if (i >= 0) return { name: hero.competences[i].nom, icon: skillIconUrl(hero, i), description: hero.competences[i].description };
   // Jet porté par une compétence active (Posture guerrière) : `id` est son nom.
