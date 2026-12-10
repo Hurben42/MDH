@@ -41,8 +41,8 @@ Une planche = le décor redessiné dans le style et le rendu des héros et des p
 | 1.14 | Ruche d'ambre | [ruche](prompts-vues.md#114--ruche-dambre--ruche-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.15 | Atelier à vapeur | [poteau](prompts-vues.md#115--atelier-à-vapeur--poteau-4-vues-priorité-moyenne) | 4 vues | moyenne | ✅ |
 | 1.16 | Marécage des profondeurs | [souche](prompts-vues.md#116--marécage-des-profondeurs--souche-4-vues-priorité-moyenne) | 4 vues | moyenne | ✅ |
-| 1.17 | Mines de mithril | [gisement](prompts-vues.md#117--mines-de-mithril--gisement-style-seulement-priorité-style) | style seulement | style | ⏳ |
-| 1.18 | Aire des augures | [nid](prompts-vues.md#118--aire-des-augures--nid-style-seulement-priorité-style) | style seulement | style | ⏳ |
+| 1.17 | Mines de mithril | [gisement](prompts-vues.md#117--mines-de-mithril--gisement-style-seulement-priorité-style) | style seulement | style | ✅ |
+| 1.18 | Aire des augures | [nid](prompts-vues.md#118--aire-des-augures--nid-style-seulement-priorité-style) | style seulement | style | ✅ |
 | 1.19 | Mines de mithril | [decor-chariot](prompts-vues.md#119--mines-de-mithril--decor-chariot-4-vues-priorité-basse) | 4 vues | basse | ⏳ |
 | 1.20 | Mines de mithril | [decor-outils](prompts-vues.md#120--mines-de-mithril--decor-outils-4-vues-priorité-basse) | 4 vues | basse | ⏳ |
 | 1.21 | Désert aride | [decor-squelette](prompts-vues.md#121--désert-aride--decor-squelette-4-vues-priorité-basse) | 4 vues | basse | ⏳ |
