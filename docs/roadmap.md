@@ -48,7 +48,7 @@ Une planche = le décor redessiné dans le style et le rendu des héros et des p
 | 1.21 | Désert aride | [decor-squelette](prompts-vues.md#121--désert-aride--decor-squelette-4-vues-priorité-basse) | 4 vues | basse | ✅ |
 | 1.22 | Terres de lave | [decor-os](prompts-vues.md#122--terres-de-lave--decor-os-4-vues-priorité-basse) | 4 vues | basse | ✅ |
 | 1.23 | Aire des augures | [ossements](prompts-vues.md#123--aire-des-augures--ossements-4-vues-priorité-basse) | 4 vues | basse | ✅ |
-| 1.24 | Aire des augures | [decor-crane](prompts-vues.md#124--aire-des-augures--decor-crane-4-vues-priorité-basse) | 4 vues | basse | ⏳ |
+| 1.24 | Aire des augures | [decor-crane](prompts-vues.md#124--aire-des-augures--decor-crane-4-vues-priorité-basse) | 4 vues | basse | ✅ |
 | 1.25 | Ruche d'ambre | [decor-mue](prompts-vues.md#125--ruche-dambre--decor-mue-4-vues-priorité-basse) | 4 vues | basse | ⏳ |
 
 Ordre conseillé : priorité haute, puis moyenne, style, basse.
