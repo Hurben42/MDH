@@ -29,10 +29,10 @@ Une planche = le décor redessiné dans le style et le rendu des héros et des p
 | 1.2 | Mines de mithril | [colosse](prompts-vues.md#12--mines-de-mithril--colosse-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.3 | Désert aride | [tipi](prompts-vues.md#13--désert-aride--tipi-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.4 | Désert aride | [totem](prompts-vues.md#14--désert-aride--totem-4-vues-priorité-haute) | 4 vues | haute | ✅ |
-| 1.5 | Clairière des saisons | [statue](prompts-vues.md#15--clairière-des-saisons--statue-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
-| 1.6 | Clairière des saisons | [statue-ete](prompts-vues.md#16--clairière-des-saisons--statue-ete-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
-| 1.7 | Clairière des saisons | [statue-automne](prompts-vues.md#17--clairière-des-saisons--statue-automne-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
-| 1.8 | Clairière des saisons | [statue-hiver](prompts-vues.md#18--clairière-des-saisons--statue-hiver-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.5 | Clairière des saisons | [statue](prompts-vues.md#15--clairière-des-saisons--statue-4-vues-priorité-haute) | 4 vues | haute | ✅ |
+| 1.6 | Clairière des saisons | [statue-ete](prompts-vues.md#16--clairière-des-saisons--statue-ete-4-vues-priorité-haute) | 4 vues | haute | ✅ |
+| 1.7 | Clairière des saisons | [statue-automne](prompts-vues.md#17--clairière-des-saisons--statue-automne-4-vues-priorité-haute) | 4 vues | haute | ✅ |
+| 1.8 | Clairière des saisons | [statue-hiver](prompts-vues.md#18--clairière-des-saisons--statue-hiver-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.9 | Atelier à vapeur | [machine](prompts-vues.md#19--atelier-à-vapeur--machine-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
 | 1.10 | Atelier à vapeur | [tuyaux](prompts-vues.md#110--atelier-à-vapeur--tuyaux-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
 | 1.11 | Aire des augures | [menhir](prompts-vues.md#111--aire-des-augures--menhir-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
