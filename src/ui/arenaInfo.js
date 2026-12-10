@@ -55,7 +55,7 @@ export function arenaInfo(map, tdj = 0) {
   if (map.bases?.length) {
     rules.push({
       key: 'bases', kind: 'regle', glyph: '⚑', title: 'Capture de bannière',
-      text: `Ramassez la bannière adverse (gratuit sur sa base, ${PICKUP_COST} PE au sol ; renvoyer la vôtre tombée au sol coûte de 1 à ${RETURN_COST} PE selon son éloignement de votre base : 2 cases ou moins 1 PE, 3-4 cases 2 PE, 5-8 cases 3 PE, au-delà ${RETURN_COST} PE) et plantez-la d'un clic sur votre base (${PLANT_COST} PE) : toute votre équipe gagne +1 dé d'ATT, +1 DEF, +1 SORT, +1 TIR et +${BANNER_BONUS.PV} PV jusqu'à la fin de la partie. Le porteur ne court pas, ne fait que ${BANNER_MAX_MOVE} cases au plus, ne peut pas être immobilisé, et lâche la bannière sous la moitié de ses PV.`,
+      text: `Ramassez la bannière adverse (gratuit sur sa base, ${PICKUP_COST} PE au sol ; renvoyer la vôtre tombée au sol coûte de 1 à ${RETURN_COST} PE selon son éloignement de votre base : 2 cases ou moins 1 PE, 3-4 cases 2 PE, 5-8 cases 3 PE, au-delà ${RETURN_COST} PE) et plantez-la d'un clic sur votre base (${PLANT_COST} PE) : toute votre équipe gagne +1 dé sur sa meilleure stat d'attaque (ATT ou TIR, ATT en cas d'égalité), +1 DEF, +1 SORT et +${BANNER_BONUS.PV} PV jusqu'à la fin de la partie. Le porteur ne court pas, ne fait que ${BANNER_MAX_MOVE} cases au plus, ne peut pas être immobilisé, et lâche la bannière sous la moitié de ses PV. Une bannière dressée sur sa base bloque la case.`,
     });
   }
   if (map.orbCells?.length) {

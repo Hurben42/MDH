@@ -652,7 +652,7 @@ export const PICKUP_COST = 1;
  *    à côté) : gratuit sur son point de départ, PICKUP_COST au sol. Il la porte ('carried') : « Porteur de Grande
  *    Bannière ». Il ne fait que marcher (ni course, ni vol, ni téléportation, ni compétence qui le déplace, ni portail),
  *    jamais plus de BANNER_MAX_MOVE cases (un plafond : un héros plus lent garde sa MOUV), et ne peut pas être
- *    immobilisé. Les bases se traversent : on peut s'y arrêter.
+ *    immobilisé. Une base est bloquante tant que sa bannière s'y dresse ; volée, la base se traverse.
  *  - Porteur sous la moitié de ses PV (BANNER_DROP_RATIO) ou hors de combat : la bannière tombe ('ground') sur la case
  *    libre voisine la plus loin de sa base ; blessé, il est « Ébranlé » (SHAKEN) : il ne peut plus la porter jusqu'à
  *    la fin du tour de jeu suivant. L'adversaire peut la reprendre ; un héros de son camp qui la ramasse la renvoie
