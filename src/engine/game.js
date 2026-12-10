@@ -1066,7 +1066,7 @@ export const SCORE = { plant: 6, ko: 3, returned: 2, picked: 1, reserve: 1, dama
 const SCORE_LINES = [
   ['plant', 'Bannière adverse plantée'],
   ['ko', 'Héros adverses mis K.O.'],
-  ['returned', 'Bannière rapportée'],
+  ['returned', 'Bannière sauvée'],
   ['picked', 'Orbes ramassées'],
   ['reserve', 'Orbes en réserve'],
   ['damage', 'Plus de dégâts infligés'],
