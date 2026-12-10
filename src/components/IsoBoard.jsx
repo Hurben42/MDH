@@ -9,7 +9,7 @@ import PLATEAUX from '../data/plateaux.json';
 
 /** Plateau peint sans animation prévue. */
 const NO_PLAN = { anims: {} };
-import { heroPose, koShowing, movePose } from '../ui/heroAnim';
+import { heroPose, koShowing, movePose, walkFrame } from '../ui/heroAnim';
 import { FX_STYLE, fxFrame } from '../ui/skillFx';
 import { loopFrame, zoneBox, zoneLoop } from '../ui/zoneLoops';
 import { arenaTheme, tileAnimProgress, mistAt } from '../ui/arenaThemes';
@@ -723,7 +723,11 @@ export default function IsoBoard({
     const anim = anims.find((a) => a.heroId === h.id);
     const m = anim && movePose(anim, now);
     // Poussé ou attiré, un héros glisse sans se retourner ; sinon il regarde où il va.
-    if (m) return { x: m.x, y: m.y, moving: true, lift: m.lift, dir: m.slide ? null : dirFrom(m.dx, m.dy), fade: m.fade };
+    if (m) {
+      // Marche à pied : les pas dessinés défilent (s'il y en a) ; bond, glissade et téléportation gardent la pose.
+      const walking = (!anim.kind || anim.kind === 'walk') && now >= anim.start;
+      return { x: m.x, y: m.y, moving: true, lift: m.lift, dir: m.slide ? null : dirFrom(m.dx, m.dy), fade: m.fade, step: walking ? walkFrame(now - anim.start) : null };
+    }
     return { x: h.x, y: h.y, moving: false, lift: 0 };
   };
 
@@ -1297,6 +1301,7 @@ export default function IsoBoard({
       let pose = heroPose(fxOf(h), now);
       // Téléportation : le héros s'efface puis réapparaît.
       if (pos.fade != null) pose = { ...pose, alpha: (pose.alpha ?? 1) * Math.max(0.04, pos.fade) };
+      if (pos.step && !pose.frame && !pose.skill) pose = { ...pose, frame: pos.step };
       return {
         layer: 'hero', h, ...pos, pose, x: pos.x + pose.ox, y: pos.y + pose.oy,
         dir: pos.dir ?? (pose.face ? dirFrom(pose.face.dx, pose.face.dy) : null),

@@ -7,6 +7,8 @@ Découpe la planche de poses d'animation d'un héros (docs/prompts-personnages.m
         python3 scripts/pose-sheet.py kawap-poses.webp kawap gramdah kaliana bawal   (une ligne par héros)
         python3 scripts/pose-sheet.py --sans-rose scribs-poses.png scribs sukel kujom koav
     --sans-rose : la faction n'a ni rose ni violet ; toute teinte rosée laissée par le fond magenta est neutralisée.
+    --marche : planche de marche (5 images de pas par héros, docs/prompts-personnages.md § 6 bis), écrite en
+               <héros>-walk1…5.png et ajoutée aux poses du héros dans poses.json, sans toucher aux autres poses.
 
 La planche montre le même héros cinq fois sur une ligne, de gauche à droite :
 repos, préparation d'attaque, frappe, coup reçu, K.O. Avec plusieurs héros, une ligne par héros, de haut en bas
@@ -30,6 +32,7 @@ import sys
 import tempfile
 
 FRAMES = ['idle', 'prep', 'strike', 'hurt', 'ko']
+WALK = [f'walk{i}' for i in range(1, 6)]
 HERE = os.path.dirname(os.path.abspath(__file__))
 SLICER = os.path.join(HERE, 'slice-sheet.py')
 
@@ -179,8 +182,10 @@ def despill(slicer, path, strong=False):
 def main():
     if len(sys.argv) < 4:
         sys.exit(__doc__)
-    args = [a for a in sys.argv[1:] if a != '--sans-rose']
+    args = [a for a in sys.argv[1:] if a not in ('--sans-rose', '--marche')]
     strong = '--sans-rose' in sys.argv
+    if '--marche' in sys.argv:
+        return walk_main(args, strong)
     if len(args) < 3:
         sys.exit(__doc__)
     sheet, faction, *heroes = args
@@ -224,6 +229,49 @@ def main():
             frames[f] = old[f] if old.get(f, {}).get('manual') else {'ax': round(ax), 'ay': round(ay)}
             print(f'  {f:<7} appui ({frames[f]["ax"]}, {frames[f]["ay"]}){"  (manuel)" if frames[f].get("manual") else ""}')
         data[hero] = {**entry, 'sheet': os.path.basename(sheet), 'ref': ref, 'frames': frames}
+    with open(path, 'w') as fh:
+        json.dump(data, fh, indent=2, ensure_ascii=False, sort_keys=True)
+        fh.write('\n')
+
+
+def walk_main(args, strong):
+    """
+    Planche de marche : une ligne de 5 pas par héros. Chaque pas est calé sur le sol commun de sa ligne (le corps
+    monte et descend naturellement) et sur le centre de son bas du corps (pas de glissade d'une image à l'autre).
+    `k` ramène la taille de la marche à celle de la pose de repos (ref) : la planche n'a pas la même échelle.
+    """
+    sheet, faction, *heroes = args
+    out_dir = os.path.join(HERE, '..', 'src', 'assets', 'heroes', faction, 'poses')
+    path = os.path.join(out_dir, 'poses.json')
+    data = json.load(open(path)) if os.path.exists(path) else {}
+    missing = [h for h in heroes if not data.get(h, {}).get('ref')]
+    if missing:
+        sys.exit(f'Pas de pose de repos pour {", ".join(missing)} : découper d\'abord sa planche de poses.')
+    slicer = load_slicer()
+    origin = slice_grid(slicer, sheet, out_dir, heroes, WALK)
+    for hero in heroes:
+        entry = data[hero]
+        print(hero)
+        got = {}
+        for f in WALK:
+            despill(slicer, os.path.join(out_dir, f'{hero}-{f}.png'), strong)
+            w, h, px = slicer.read_rgba(os.path.join(out_dir, f'{hero}-{f}.png'))
+            solid = lambda x, y: px[(y * w + x) * 4 + 3] > 60
+            rows = [y for y in range(h) if any(solid(x, y) for x in range(w))]
+            top, bottom = rows[0], rows[-1]
+            low = [x for y in range(round(top + (bottom - top) * 0.5), bottom + 1) for x in range(w) if solid(x, y)]
+            got[f] = (w, top, bottom, sum(low) / len(low))
+        ground = max(origin[f'{hero}-{f}'][1] + got[f][2] for f in WALK)
+        heights = sorted(got[f][2] - got[f][1] + 1 for f in WALK)
+        k = entry['ref'] / heights[len(heights) // 2]
+        frames = entry.get('frames', {})
+        for f in WALK:
+            if frames.get(f, {}).get('manual'):
+                continue
+            frames[f] = {'ax': round(got[f][3]), 'ay': ground - origin[f'{hero}-{f}'][1], 'k': round(k, 3)}
+            print(f'  {f:<6} appui ({frames[f]["ax"]}, {frames[f]["ay"]})  ×{frames[f]["k"]}')
+        entry['frames'] = frames
+        entry['walkSheet'] = os.path.basename(sheet)
     with open(path, 'w') as fh:
         json.dump(data, fh, indent=2, ensure_ascii=False, sort_keys=True)
         fh.write('\n')

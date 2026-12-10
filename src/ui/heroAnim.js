@@ -13,6 +13,12 @@
 /** Durée d'une case de marche. */
 export const STEP_MS = 130;
 
+/** Marche dessinée (planche de 5 pas) : durée de chaque image, en boucle tant que le héros marche. */
+export const WALK_FRAME_MS = 95;
+export const WALK_FRAMES = 5;
+/** Pas de marche à afficher `t` ms après le départ : « walk1 » à « walk5 ». */
+export const walkFrame = (t) => `walk${1 + (Math.floor(Math.max(0, t) / WALK_FRAME_MS) % WALK_FRAMES)}`;
+
 /**
  * Animation de compétence dessinée (docs/prompts-animations-competences.md) : durée de chacune des cinq images
  * (départ, élan, apogée, relâchement, retour au calme). L'apogée commence SKILL_PEAK_MS après le début : c'est là

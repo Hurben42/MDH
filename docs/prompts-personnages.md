@@ -1194,6 +1194,41 @@ On a plain flat solid magenta (#FF00FF) background: no floor, no ground line dra
 no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
 ```
 
+## 6 bis. Planches de marche (5 pas par héros, une ligne par héros)
+
+Pendant un déplacement à pied, le héros fait défiler ses 5 pas en boucle (95 ms par image) au lieu de glisser dans
+sa pose de repos. Un bond, une poussée ou une téléportation gardent la pose. Fait : **Dévian** (2026-12-10).
+
+Une planche par faction : **une ligne par héros, dans l'ordre des images jointes**, 5 pas par ligne, fond magenta,
+format carré, la plus haute résolution proposée. Joindre les cinq images `-se` de la faction, dans l'ordre.
+
+```text
+Walk cycle animation sheet for a fantasy tactics video game. The attached images are the exact character references,
+in order. Draw a grid of 5 rows and 5 columns: one row per attached character, top to bottom in the same order as the
+attached images, and in each row the same character five times, as the five keyframes of a looping walk cycle, left
+to right: 1) contact, left foot forward; 2) down, weight on the left leg; 3) passing, right leg swinging forward;
+4) contact, right foot forward; 5) passing, left leg swinging forward (the loop goes back to 1 without a jump).
+Every character walks toward the right of the image, three-quarter view, the same angle and facing as its reference,
+same size, same proportions, same outfit, same weapon held the same way, every detail identical to its reference:
+only the legs, arms and body sway change. A determined, steady march, not a run: one foot always on the ground.
+All poses of a row stand on the same invisible ground line; every character is as large as possible in its cell,
+complete from head (and weapon tip) to feet, never cropped, never touching or overlapping another pose, with a clear
+gap between rows and columns. No motion lines, no dust, no effects, no shadow, no ground, no text.
+Style: identical to the references (low-poly vector game art, large clean facets, crisp edges, bright readable
+colors). Background: plain flat solid magenta (#FF00FF), no gradient.
+```
+
+Intégration (la pose de repos du héros doit déjà exister ; ajouter `--sans-rose` pour une faction sans rose ni violet) :
+
+```bash
+python3 scripts/pose-sheet.py --marche <planche> <faction> <héros 1> <héros 2> <héros 3> <héros 4> <héros 5>
+# ex. python3 scripts/pose-sheet.py --marche devian-marche.png devian honur virgil frigg ulf stig
+```
+
+Le script écrit `<héros>-walk1…5.png` dans `poses/` et les ajoute à `poses.json` : chaque pas est calé sur le sol
+commun de sa ligne et ramené à la taille du repos (`k`). Un pas mal calé : corriger `ax` / `ay` à la main et
+ajouter `"manual": true`.
+
 ## 7. Planches d'effets de compétences (animations au sol)
 
 Les poses de la section 6 animent le héros ; cette section fournit **ce qui se passe sur le plateau** quand une

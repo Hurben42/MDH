@@ -21,10 +21,36 @@
       "strike": {
         "ax": 200,
         "ay": 424
+      },
+      "walk1": {
+        "ax": 92,
+        "ay": 228,
+        "k": 1.944
+      },
+      "walk2": {
+        "ax": 94,
+        "ay": 207,
+        "k": 1.944
+      },
+      "walk3": {
+        "ax": 81,
+        "ay": 242,
+        "k": 1.944
+      },
+      "walk4": {
+        "ax": 98,
+        "ay": 220,
+        "k": 1.944
+      },
+      "walk5": {
+        "ax": 91,
+        "ay": 234,
+        "k": 1.944
       }
     },
     "ref": 420,
-    "sheet": "frigg-poses.webp"
+    "sheet": "frigg-poses.webp",
+    "walkSheet": "devian-marche.png"
   },
   "honur": {
     "frames": {
@@ -48,11 +74,37 @@
       "strike": {
         "ax": 158,
         "ay": 421
+      },
+      "walk1": {
+        "ax": 111,
+        "ay": 233,
+        "k": 2.014
+      },
+      "walk2": {
+        "ax": 106,
+        "ay": 218,
+        "k": 2.014
+      },
+      "walk3": {
+        "ax": 104,
+        "ay": 237,
+        "k": 2.014
+      },
+      "walk4": {
+        "ax": 108,
+        "ay": 229,
+        "k": 2.014
+      },
+      "walk5": {
+        "ax": 98,
+        "ay": 237,
+        "k": 2.014
       }
     },
     "ref": 439,
     "scale": 1.08,
-    "sheet": "honur-poses.webp"
+    "sheet": "honur-poses.webp",
+    "walkSheet": "devian-marche.png"
   },
   "stig": {
     "frames": {
@@ -75,10 +127,36 @@
       "strike": {
         "ax": 192,
         "ay": 279
+      },
+      "walk1": {
+        "ax": 97,
+        "ay": 225,
+        "k": 1.815
+      },
+      "walk2": {
+        "ax": 98,
+        "ay": 209,
+        "k": 1.815
+      },
+      "walk3": {
+        "ax": 92,
+        "ay": 241,
+        "k": 1.815
+      },
+      "walk4": {
+        "ax": 105,
+        "ay": 220,
+        "k": 1.815
+      },
+      "walk5": {
+        "ax": 97,
+        "ay": 239,
+        "k": 1.815
       }
     },
     "ref": 383,
-    "sheet": "83.webp"
+    "sheet": "83.webp",
+    "walkSheet": "devian-marche.png"
   },
   "ulf": {
     "frames": {
@@ -101,10 +179,36 @@
       "strike": {
         "ax": 136,
         "ay": 258
+      },
+      "walk1": {
+        "ax": 91,
+        "ay": 197,
+        "k": 1.672
+      },
+      "walk2": {
+        "ax": 93,
+        "ay": 177,
+        "k": 1.672
+      },
+      "walk3": {
+        "ax": 86,
+        "ay": 207,
+        "k": 1.672
+      },
+      "walk4": {
+        "ax": 102,
+        "ay": 193,
+        "k": 1.672
+      },
+      "walk5": {
+        "ax": 81,
+        "ay": 212,
+        "k": 1.672
       }
     },
     "ref": 311,
-    "sheet": "83.webp"
+    "sheet": "83.webp",
+    "walkSheet": "devian-marche.png"
   },
   "virgil": {
     "frames": {
@@ -128,9 +232,35 @@
         "ax": 135,
         "ay": 335,
         "manual": true
+      },
+      "walk1": {
+        "ax": 114,
+        "ay": 206,
+        "k": 2.094
+      },
+      "walk2": {
+        "ax": 107,
+        "ay": 189,
+        "k": 2.094
+      },
+      "walk3": {
+        "ax": 83,
+        "ay": 221,
+        "k": 2.094
+      },
+      "walk4": {
+        "ax": 117,
+        "ay": 192,
+        "k": 2.094
+      },
+      "walk5": {
+        "ax": 80,
+        "ay": 219,
+        "k": 2.094
       }
     },
     "ref": 400,
-    "sheet": "virgil-poses.webp"
+    "sheet": "virgil-poses.webp",
+    "walkSheet": "devian-marche.png"
   }
 }

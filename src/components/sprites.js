@@ -179,7 +179,8 @@ const POSE_URLS = Object.fromEntries(
 const POSE_META = import.meta.glob('../assets/heroes/*/poses/poses.json', { eager: true, import: 'default' });
 
 /**
- * Pose dessinée du héros pour le plateau : « idle » (repos), « prep », « strike », « hurt » ou « ko ».
+ * Pose dessinée du héros pour le plateau : « idle » (repos), « prep », « strike », « hurt », « ko » ou un pas de
+ * marche « walk1 » à « walk5 » (planche de marche, scripts/pose-sheet.py --marche).
  * Renvoie { img…, flip, frame, ax, ay, rel } ou null si le héros n'a pas de poses, ou s'il garde son image `-se` au repos
  * (`rest: "se"` dans poses.json) : l'image `-se` est alors dessinée, animée à la main.
  * - frame : la pose renvoyée (celle de repos tant que la pose demandée manque ou n'est pas chargée) ;
@@ -198,7 +199,8 @@ export function heroPoseSprite(hero, frame, dir, onReady) {
   for (const [name, at] of Object.entries(meta.frames)) {
     const url = POSE_URLS[`${f}/${n}-${name}`];
     const s = url && load(url, onReady);
-    if (s && (name === frame || (name === 'idle' && !found))) found = { ...s, flip, frame: name, ax: at.ax, ay: at.ay, rel };
+    // `k` : pose tirée d'une autre planche (marche), ramenée à la taille du repos.
+    if (s && (name === frame || (name === 'idle' && !found))) found = { ...s, flip, frame: name, ax: at.ax, ay: at.ay, rel: rel * (at.k ?? 1) };
   }
   // « rest: "se" » : au repos, le héros garde son illustration `-se` (poses trop petites pour servir d'image fixe).
   if (found?.frame === 'idle' && meta.rest === 'se') return null;
