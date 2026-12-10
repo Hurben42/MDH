@@ -88,9 +88,9 @@ export const backdropUrl = (arena, variant) => (variant && TILE_URLS[`${arena}/f
 export const hasPlateauBas = (arena) => !!PLATEAU_META[`../assets/tiles/${arena}/plateau-bas.json`] && !!TILE_URLS[`${arena}/plateau-bas`];
 
 /**
- * Plateau peint : { img, w, h, top, left, right, turned } (coins du dessus du plateau en pixels de l'image), ou null.
- * Vue opposée (`view` 180) : plateau-180.png s'il existe ; sinon le plateau de face, avec `turned` (le dessin tourne
- * alors le dessus d'un demi-tour).
+ * Plateau peint : { img, w, h, top, left, right, turn } (coins du dessus du plateau en pixels de l'image), ou null.
+ * Vue tournée (`view` 90, 180 ou 270) : plateau-<angle>.png s'il existe ; sinon le plateau de face, avec `turn` (nombre
+ * de quarts de tour dont le dessin tourne alors le sol des cases).
  * `depth` 1 : le niveau -1 (plateau-bas.png, et plateau-bas-180.png pour la vue opposée s'il existe) ; `depth` texte :
  * la saison (plateau-<saison>.webp), sinon le plateau ordinaire.
  */
@@ -98,8 +98,8 @@ export function plateauSprite(arena, onReady, view = 0, depth = 0) {
   // `depth` texte : variante saisonnière (plateau-ete.webp…, Clairière des saisons), si elle est installée.
   const variant = typeof depth === 'string' && PLATEAU_META[`../assets/tiles/${arena}/plateau-${depth}.json`] && TILE_URLS[`${arena}/plateau-${depth}`];
   const base = variant ? `plateau-${depth}` : depth === 1 && hasPlateauBas(arena) ? 'plateau-bas' : 'plateau';
-  const has180 = !!PLATEAU_META[`../assets/tiles/${arena}/${base}-180.json`] && !!TILE_URLS[`${arena}/${base}-180`];
-  const name = view === 180 && has180 ? `${base}-180` : base;
+  const hasView = view && !!PLATEAU_META[`../assets/tiles/${arena}/${base}-${view}.json`] && !!TILE_URLS[`${arena}/${base}-${view}`];
+  const name = hasView ? `${base}-${view}` : base;
   const url = TILE_URLS[`${arena}/${name}`], meta = PLATEAU_META[`../assets/tiles/${arena}/${name}.json`];
   if (!url || !meta) return null;
   // En développement, l'URL d'une image remplacée ne change pas : le navigateur garderait l'ancienne en mémoire
@@ -112,7 +112,7 @@ export function plateauSprite(arena, onReady, view = 0, depth = 0) {
     img.src = src;
     PLATEAU_IMAGES.set(src, img);
   }
-  return img.complete && img.naturalWidth ? { img, ...meta, turned: view === 180 && name === base } : null;
+  return img.complete && img.naturalWidth ? { img, ...meta, turn: name === base ? Math.round(view / 90) % 4 : 0 } : null;
 }
 
 /** Bande d'une tuile animée : { img, frames, w, h, ax, ay, rx }, ou null (→ animation dessinée à la main). */

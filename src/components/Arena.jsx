@@ -523,6 +523,9 @@ const XP_AFTER_HIT_MS = 650;
  * Bord où ranger le jet d'attaque : en haut, sauf si l'attaquant ou sa cible s'y trouvent (le duel doit rester
  * visible sur le plateau) ; il passe alors en bas, au-dessus de la barre d'actions.
  */
+/** Nom de chaque vue du plateau (quarts de tour). */
+const VIEW_NAMES = ['Vue de face', 'Vue de droite', 'Vue opposée', 'Vue de gauche'];
+
 function diceDock(game, view) {
   const ev = game.lastEvent;
   if (!['attack', 'blind'].includes(ev?.type) || !view) return 'top';
@@ -574,11 +577,12 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [previewSlot, setPreviewSlot] = useState(null);
   const [xrayOn, setXrayOn] = useState(false); // vue dégagée permanente (bouton)
   const [rangesOn, setRangesOn] = useState(true); // aperçu des portées depuis la case survolée (bouton)
-  const [boardTurn, setBoardTurn] = useState(0); // angle de vue du plateau : 0 (de face) ou 180 (vue opposée)
+  const [boardTurn, setBoardTurn] = useState(0); // angle de vue du plateau : 0 (de face), 90, 180 ou 270
   const [turning, setTurning] = useState(false); // courte transition du plateau quand on le tourne
-  const turnBoard = () => {
+  /** Tourne le plateau d'un quart de tour (sens horaire ; `back` : l'autre sens). */
+  const turnBoard = (back = false) => {
     setTurning(true);
-    setTimeout(() => setBoardTurn((v) => (v ? 0 : 180)), 160); // on change de vue au plus fort de la transition
+    setTimeout(() => setBoardTurn((v) => (v + (back === true ? 270 : 90)) % 360), 160); // au plus fort de la transition
     setTimeout(() => setTurning(false), 340);
   };
   const [orbShop, setOrbShop] = useState(null); // équipe qui échange ses orbes
@@ -1140,7 +1144,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
       // Fosse : Entrée creuse les cases déjà choisies (moins de 3).
       if (e.key === 'Enter' && skill?.pits && mode.pits?.length) { castSkill({ cells: mode.pits }); return; }
-      if (e.key === 'r' || e.key === 'R') turnBoard();
+      if (e.key === 'r' || e.key === 'R') turnBoard(e.shiftKey);
       if (e.code === 'Space' && game.phase === 'BATTLE' && active) {
         e.preventDefault();
         endActivation();
@@ -1204,8 +1208,8 @@ export default function Arena({ teamA, teamB, onExit }) {
         <button type="button" className={`tool ico ${rangesOn ? 'on' : ''}`} onClick={() => setRangesOn((v) => !v)} aria-pressed={rangesOn}
           aria-label="Portées" title="Portées : contours du tir, du sort et des compétences depuis la case survolée">
           <ToolIcon name="ranges" /></button>
-        <button type="button" className={`tool ico ${boardTurn ? 'on' : ''}`} onClick={turnBoard} aria-pressed={!!boardTurn}
-          aria-label="Vue opposée" title={`${boardTurn ? 'Vue opposée' : 'Vue normale'} : cliquer pour tourner le plateau (touche R)`}>
+        <button type="button" className={`tool ico ${boardTurn ? 'on' : ''}`} onClick={() => turnBoard()} aria-pressed={!!boardTurn}
+          aria-label="Tourner le plateau" title={`${VIEW_NAMES[boardTurn / 90]} : cliquer pour tourner le plateau d'un quart de tour (touche R, Maj+R dans l'autre sens)`}>
           <ToolIcon name="turn" /></button>
         <button type="button" className="tool" onClick={() => setZoom(1)} title="Zoom : cliquer pour revenir à 100 % · molette : zoom · glisser : déplacer la vue">
           <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
@@ -1335,7 +1339,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} onClose={closeMapInfo} />}
       {menuOpen && (
         <GameMenu onClose={closeMenu} timer={timerOn} onTimer={toggleTimer} timerSeconds={TURN_SECONDS}
-          xray={xrayOn} onXray={setXrayOn} ranges={rangesOn} onRanges={setRangesOn} turned={!!boardTurn} onTurn={turnBoard}
+          xray={xrayOn} onXray={setXrayOn} ranges={rangesOn} onRanges={setRangesOn} turned={!!boardTurn} onTurn={() => turnBoard()}
           zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }} onExit={onExit} />
       )}
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}

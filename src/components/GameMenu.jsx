@@ -46,8 +46,8 @@ export default function GameMenu({
 
         <section>
           <h3>Plateau</h3>
-          <Row icon={<ToolIcon name="turn" />} name="Vue opposée" hint="Le plateau vu depuis le coin d'en face (touche R)">
-            <Switch on={turned} onChange={onTurn} label="Vue opposée" />
+          <Row icon={<ToolIcon name="turn" />} name="Tourner le plateau" hint="Un quart de tour à chaque fois (touche R, Maj+R dans l'autre sens)">
+            <Switch on={turned} onChange={onTurn} label="Tourner le plateau" />
           </Row>
           <Row icon={<ToolIcon name="xray" />} name="Vue dégagée" hint="Décors et héros en silhouettes transparentes (ou maintenir Maj)">
             <Switch on={xray} onChange={onXray} label="Vue dégagée" />

@@ -439,6 +439,12 @@ function drawDoorArc(ctx, a, b, tw, now, rgb, to, alpha) {
 const PORTAL_WIDTH = 0.92, PORTAL_FRAME_MS = 130;
 
 /** Lueur au sol sous une porte de portail, de la couleur de sa paire ; plus vive si le portail (ou son jumeau) est survolé. */
+/** Direction à l'écran d'un héros qui regarde vers `d`, pour chaque quart de tour de la vue (1, 2, 3). */
+const SCREEN_DIRS = [null,
+  { se: 'sw', sw: 'nw', nw: 'ne', ne: 'se' },
+  { se: 'nw', nw: 'se', sw: 'ne', ne: 'sw' },
+  { se: 'ne', ne: 'nw', nw: 'sw', sw: 'se' }];
+
 function drawPortalGlow(ctx, cx, cy, tw, now, rgb, lit, seed) {
   const pulse = now ? 0.5 + 0.5 * Math.sin(now / 500 + seed * 6.28) : 0.5;
   ctx.save();
@@ -623,7 +629,11 @@ export default function IsoBoard({
   const W = map.width, H = map.height;
   // Vue opposée (view = 180) : le plateau est vu depuis le coin d'en face. La case (x, y) s'affiche à la place de
   // (W-1-x, H-1-y) ; `project` place une position de la vue, `toScreen` une case du jeu, `depth` donne l'ordre de dessin.
-  const flip = view === 180;
+  // Quatre vues (view = 0, 90, 180, 270) : le plateau tourne d'un quart de tour à chaque fois. La case (x, y) s'affiche
+  // à la position de vue `toView(x, y)` ; un plateau qui n'est pas carré ne connaît que la vue de face et l'opposée.
+  const turn = W === H ? Math.round(view / 90) % 4 : view === 180 ? 2 : 0;
+  const toView = (x, y) => (turn === 1 ? { x: H - 1 - y, y: x } : turn === 2 ? { x: W - 1 - x, y: H - 1 - y } : turn === 3 ? { x: y, y: W - 1 - x } : { x, y });
+  const fromView = (a, b) => (turn === 1 ? { x: b, y: H - 1 - a } : turn === 2 ? { x: W - 1 - a, y: H - 1 - b } : turn === 3 ? { x: W - 1 - b, y: a } : { x: a, y: b });
   // Étendue à l'écran des cases jouables, en demi-cases : u = x - y (horizontale), v = x + y (verticale). Une arène
   // en croix (Désert aride) ou à trous n'occupe qu'une partie de son carré : la caméra cadre ce qui se joue, pas les
   // angles vides. Pour un plateau plein, c'est le carré entier (u de -H à W, v de 0 à W + H).
@@ -634,13 +644,14 @@ export default function IsoBoard({
     for (let x = 0; x < W; x++) {
       for (let y = 0; y < H; y++) {
         if (voids.has(`${x},${y}`)) continue;
-        const ax = flip ? W - 1 - x : x, ay = flip ? H - 1 - y : y;
+        const { x: ax, y: ay } = toView(x, y);
         u0 = Math.min(u0, ax - ay - 1); u1 = Math.max(u1, ax - ay + 1);
         v0 = Math.min(v0, ax + ay); v1 = Math.max(v1, ax + ay + 2);
       }
     }
     return { u0, u1, v0, v1 };
-  }, [map, W, H, flip]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- toView ne dépend que de turn, W et H
+  }, [map, W, H, turn]);
   // Avec les panneaux d'équipe sur les côtés, le plateau tient dans l'espace entre eux (cf. teams.css).
   const side = sidePanels ? (size.w > 1000 ? 236 : 94) : 0;
   const spanU = extent.u1 - extent.u0, spanV = extent.v1 - extent.v0;
@@ -650,12 +661,11 @@ export default function IsoBoard({
   // Une arène qui a son socle rocheux remonte un peu : on voit davantage l'île sous le plateau.
   const lift = hasSocle(map.id) || plan ? size.h * 0.07 : 0;
   const originY = size.h / 2 - ((extent.v0 + extent.v1) * th) / 4 + th * 0.5 - lift + pan.y;
-  const vx = (x) => (flip ? W - 1 - x : x), vy = (y) => (flip ? H - 1 - y : y);
   const project = (x, y) => ({ px: originX + ((x - y) * tw) / 2, py: originY + ((x + y) * th) / 2 });
-  const toScreen = (x, y) => project(vx(x), vy(y));
-  const depth = (x, y) => vx(x) + vy(y);
-  /** Direction du héros à l'écran : en vue opposée, regarder vers +x (se) se voit comme regarder vers nw. */
-  const screenDir = (d) => (flip && d ? { se: 'nw', nw: 'se', sw: 'ne', ne: 'sw' }[d] : d);
+  const toScreen = (x, y) => { const v = toView(x, y); return project(v.x, v.y); };
+  const depth = (x, y) => { const v = toView(x, y); return v.x + v.y; };
+  /** Direction du héros à l'écran (se = vers +x, sw = vers +y) : un quart de tour fait voir +x comme +y, etc. */
+  const screenDir = (d) => (turn && d ? SCREEN_DIRS[turn][d] : d);
   // L'interface autour du plateau suit la vue (zoom, caméra) : elle range le panneau de dés à l'écart du duel.
   useEffect(() => { onView?.({ oy: originY, tw, h: size.h }); }, [onView, originY, tw, size.h]);
 
@@ -785,8 +795,8 @@ export default function IsoBoard({
     if (lv.level !== layer) { lv.from = lv.level; lv.level = layer; lv.at = now; }
     const fadeT = Math.min(1, (now - lv.at) / LEVEL_FADE_MS);
     if (fadeT < 1) busy = true;
-    const plateau = plan && plateauSprite(map.id, onSpriteReady, view, layer);
-    const plateauFrom = plan && fadeT < 1 && lv.from !== layer ? plateauSprite(map.id, onSpriteReady, view, lv.from) : null;
+    const plateau = plan && plateauSprite(map.id, onSpriteReady, turn * 90, layer);
+    const plateauFrom = plan && fadeT < 1 && lv.from !== layer ? plateauSprite(map.id, onSpriteReady, turn * 90, lv.from) : null;
     let frontRim = null;
     // Pas de socle sous un monte-charge (sa taille change à chaque étage).
     const socle = !plan && !map.lift && socleSprite(map.id, onSpriteReady);
@@ -824,14 +834,26 @@ export default function IsoBoard({
         ctx.transform(n11, n12, n21, n22, T.px - n11 * pl.top[0] - n21 * pl.top[1], T.py - n12 * pl.top[0] - n22 * pl.top[1]);
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(pl.img, 0, 0, pl.w, pl.h);
-        // Vue opposée sans plateau peint pour elle : le dessus de l'image de face, tourné d'un demi-tour sur son centre
-        // (le sol vu depuis l'autre coin) ; l'épaisseur et le socle restent ceux de l'image.
-        if (pl.turned) {
-          const [tx, ty] = pl.top, [lx, ly] = pl.left, [rx, ry] = pl.right;
-          const bx2 = lx + rx - tx, by2 = ly + ry - ty;
-          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(rx, ry); ctx.lineTo(bx2, by2); ctx.lineTo(lx, ly); ctx.closePath();
+        // Vue tournée sans plateau peint pour elle : le sol des cases jouables, pris dans l'image de face et tourné
+        // d'un ou plusieurs quarts de tour (le sol vu depuis un autre coin) ; bordure, épaisseur et socle restent ceux
+        // de l'image. En coordonnées de l'image, la case (x, y) est en top + G·(x, y), G = [ (droite-haut)/W  (gauche-haut)/H ].
+        if (pl.turn) {
+          const [tx, ty] = pl.top;
+          const g11 = (pl.right[0] - tx) / W, g21 = (pl.right[1] - ty) / W, g12 = (pl.left[0] - tx) / H, g22 = (pl.left[1] - ty) / H;
+          const at = (x, y) => [tx + g11 * x + g12 * y, ty + g21 * x + g22 * y];
+          ctx.beginPath();
+          for (const c of terrain.cells) {
+            const v = toView(c.x, c.y), q = [at(v.x, v.y), at(v.x + 1, v.y), at(v.x + 1, v.y + 1), at(v.x, v.y + 1)];
+            ctx.moveTo(...q[0]); ctx.lineTo(...q[1]); ctx.lineTo(...q[2]); ctx.lineTo(...q[3]); ctx.closePath();
+          }
           ctx.clip();
-          ctx.transform(-1, 0, 0, -1, tx + bx2, ty + by2);
+          // Rotation de la grille (coins de cases) : (x, y) → vue ; dans l'image : L = G·R·G⁻¹, décalage top + G·t − L·top.
+          const [r11, r12, r21, r22, t1, t2] = pl.turn === 1 ? [0, -1, 1, 0, H, 0] : pl.turn === 2 ? [-1, 0, 0, -1, W, H] : [0, 1, -1, 0, 0, W];
+          const det = g11 * g22 - g12 * g21, i11 = g22 / det, i12 = -g12 / det, i21 = -g21 / det, i22 = g11 / det;
+          const a11 = g11 * r11 + g12 * r21, a12 = g11 * r12 + g12 * r22, a21 = g21 * r11 + g22 * r21, a22 = g21 * r12 + g22 * r22;
+          const l11 = a11 * i11 + a12 * i21, l12 = a11 * i12 + a12 * i22, l21 = a21 * i11 + a22 * i21, l22 = a21 * i12 + a22 * i22;
+          const ox = tx + g11 * t1 + g12 * t2 - (l11 * tx + l12 * ty), oy = ty + g21 * t1 + g22 * t2 - (l21 * tx + l22 * ty);
+          ctx.transform(l11, l21, l12, l22, ox, oy);
           ctx.drawImage(pl.img, 0, 0, pl.w, pl.h);
         }
         ctx.restore();
@@ -857,13 +879,14 @@ export default function IsoBoard({
       // Plateau à trous (pitons au-dessus des nuages) : l'épaisseur sous chaque case dont le voisin de devant (à
       // l'écran) manque ; plus mince sous un pont.
       const thick = th * 0.75;
-      const at = (c) => `${vx(c.x)},${vy(c.y)}`;
+      const at = (c) => { const v = toView(c.x, c.y); return `${v.x},${v.y}`; };
       const here = new Set(terrain.cells.map(at));
       for (const c of [...terrain.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y))) {
         const { px, py } = toScreen(c.x, c.y);
         const t = c.bridge ? thick * 0.3 : thick;
-        if (!here.has(`${vx(c.x)},${vy(c.y) + 1}`)) faces(px, py, 0, t, C.soilL, 'transparent');
-        if (!here.has(`${vx(c.x) + 1},${vy(c.y)}`)) faces(px, py, 0, t, 'transparent', C.soilR);
+        const v = toView(c.x, c.y);
+        if (!here.has(`${v.x},${v.y + 1}`)) faces(px, py, 0, t, C.soilL, 'transparent');
+        if (!here.has(`${v.x + 1},${v.y}`)) faces(px, py, 0, t, 'transparent', C.soilR);
       }
     } else if (!plan && !terrain.cells.some((c) => tileSprite(map.id, c.floor, onSpriteReady))) {
       const thick = th * 0.75;
@@ -896,7 +919,7 @@ export default function IsoBoard({
     };
 
     // --- 2. Sol (de l'arrière vers l'avant : l'épaisseur d'une tile passe sous ses voisines) ---
-    const cellsBackToFront = flip ? [...terrain.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : terrain.cells;
+    const cellsBackToFront = turn ? [...terrain.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : terrain.cells;
     for (const cell of cellsBackToFront) {
       const { x, y } = cell;
       const { px, py } = toScreen(x, y);
@@ -1259,7 +1282,7 @@ export default function IsoBoard({
         ctx.drawImage(a.img, (shut ? 0 : frame) * a.w, row * a.h, a.w, a.h, left, top, a.w * k, a.h * k);
         ctx.restore();
         // Sur un bord avant, son socle déborde sur le muret : le muret repasse devant.
-        if (frontRim && (vx(o.x) === W - 1 || vy(o.y) === H - 1)) frontRim();
+        if (frontRim) { const v = toView(o.x, o.y); if (v.x === W - 1 || v.y === H - 1) frontRim(); }
         if (!calm) busy = true;
         continue;
       }
@@ -1477,7 +1500,7 @@ export default function IsoBoard({
   const groundAt = (mx, my) => {
     const u = (mx - originX) / (tw / 2), v = (my - originY) / (th / 2);
     const x = Math.floor((v + u) / 2), y = Math.floor((v - u) / 2);
-    return x >= 0 && y >= 0 && x < W && y < H ? { x: vx(x), y: vy(y) } : null;
+    return x >= 0 && y >= 0 && x < W && y < H ? fromView(x, y) : null;
   };
 
   /** Le héros dont l'image est sous le point, du premier plan vers l'arrière (les pions dépassent de leur case). */
