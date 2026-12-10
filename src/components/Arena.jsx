@@ -365,14 +365,14 @@ function visualsFrom(next, t0) {
       // Bannière : prise, perdue (porteur hors de combat), renvoyée sur sa base par son camp, ou capturée (plantée
       // sur la base du porteur : un médaillon d'orbes pour la récompense).
       case 'bannerPickup': float(ev.heroId, 'Bannière !', '#ffd54a', true); sounds.push({ name: 'amelioration-eclat', at: t0 }); break;
-      case 'bannerDrop': if (ev.heroId) float(ev.heroId, 'Bannière perdue', '#ff6b6b'); break;
+      case 'bannerDrop': if (ev.heroId) float(ev.heroId, ev.shaken ? 'Ébranlé : bannière lâchée' : 'Bannière perdue', '#ff6b6b'); break;
       case 'bannerReturn': float(ev.heroId, 'Bannière sauvée', '#7dd3fc'); sounds.push({ name: 'amelioration', at: t0 }); break;
       case 'bannerCapture': {
         const h = getHero(next, ev.heroId);
         const start = Math.max(t0, moveEnds[ev.heroId] ?? t0);
         float(ev.heroId, 'Bannière capturée !', '#ffd54a', true);
-        if (h) floaters.push({ id: `${t0}-capture-${ev.heroId}`, x: h.x, y: h.y, text: `+${ev.orbs}`, color: '#c4a1ff', orb: true, gain: true, start: start + 350 });
-        sounds.push({ name: 'achat-orbes', at: start + 350 });
+        if (h) floaters.push({ id: `${t0}-capture-${ev.heroId}`, x: h.x, y: h.y, text: 'Grande Bannière : bonus pour toute la partie', color: '#ffd54a', gain: true, start: start + 350 });
+        sounds.push({ name: 'amelioration-eclat', at: start + 350 });
         break;
       }
       // Orbe perdue (Fardeau maudit) : un médaillon « −1 » rouge à l'icône d'orbe, une fois le coup porté.

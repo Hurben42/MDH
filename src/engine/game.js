@@ -499,8 +499,18 @@ export const ORB_SHOP = {
   bonus: { cost: 6, label: 'Bonus d\'équipe', detail: 'au choix, jusqu\'à la fin du tour', choices: { ATT: 1, DIST: 1, TIR: 1, MOUV: 2 } },
   elite: { cost: 10, label: 'Bonus d\'élite', detail: '+1 DMG sur 1 dé d\'ATT et de TIR, +1 aux sorts, jusqu\'à la fin du tour' },
 };
-/** Orbes gagnées par l'équipe qui capture la bannière adverse : de quoi s'offrir un bonus d'équipe. */
-export const BANNER_REWARD_ORBS = ORB_SHOP.bonus.cost;
+/**
+ * Capture de la bannière adverse (une fois par partie) : chaque héros de l'équipe gagne, jusqu'à la fin de la
+ * partie, +1 dé d'ATT (s'il attaque au corps à corps ; sinon +1 TIR s'il tire), +1 DEF, +1 SORT (s'il lance des
+ * sorts) et +2 PV. (Les bonus d'ATT valent aussi pour le TIR : un héros qui fait les deux n'en reçoit qu'un.)
+ */
+export const BANNER_BONUS = { ATT: 1, DEF: 1, SORT: 1, TIR: 1, PV: 2 };
+/** Sous cette part de ses PV (strictement), le porteur lâche la bannière ; il ne peut plus la porter jusqu'à la fin
+ * du tour de jeu suivant (« Ébranlé »). */
+export const BANNER_DROP_RATIO = 0.5;
+export const SHAKEN = 'Ébranlé';
+/** Planter la bannière adverse sur sa base : 1 PE, comme ramasser. */
+export const PLANT_COST = 1;
 
 /** Ce que l'équipe `team` peut acheter maintenant avec ses orbes : { offre: true | false }. */
 export function orbOffers(s, team = s.currentPlayer) {
@@ -637,14 +647,17 @@ export const PICKUP_COST = 1;
 /**
  * Capture de bannière, sur les arènes qui ont des bases (`map.bases`). Chaque équipe a une bannière, plantée sur sa
  * base au début du combat (`state` : 'base').
- *  - Un héros ramasse la bannière adverse comme une orbe (action PICKUP, PICKUP_COST, à portée PICKUP_RANGE) : il la
- *    porte ('carried'). Tout héros peut la porter, mais le porteur ne fait que marcher : ni vol, ni téléportation,
- *    ni compétence qui le déplace, ni portail, et BANNER_MAX_MOVE cases au plus par déplacement.
- *  - Porteur mis hors de combat : la bannière tombe sur sa case ('ground'). L'adversaire peut la reprendre ; un héros
- *    de son camp qui la ramasse la renvoie sur sa base.
- *  - Le porteur qui arrive sur sa propre base, ou sur une case voisine, y plante la bannière adverse : capture
- *    ('captured'). Elle est unique et définitive : la bannière ne revient jamais en jeu, et l'équipe reçoit
- *    BANNER_REWARD_ORBS orbes (le prix d'un bonus d'équipe).
+ *  - Un héros ramasse la bannière adverse comme une orbe (action PICKUP, à portée PICKUP_RANGE, sur la case ou juste
+ *    à côté) : gratuit sur son point de départ, PICKUP_COST au sol. Il la porte ('carried') : « Porteur de Grande
+ *    Bannière ». Il ne fait que marcher (ni course, ni vol, ni téléportation, ni compétence qui le déplace, ni portail),
+ *    jamais plus de BANNER_MAX_MOVE cases (un plafond : un héros plus lent garde sa MOUV), et ne peut pas être
+ *    immobilisé. Les bases se traversent : on peut s'y arrêter.
+ *  - Porteur sous la moitié de ses PV (BANNER_DROP_RATIO) ou hors de combat : la bannière tombe ('ground') sur la case
+ *    libre voisine la plus loin de sa base ; blessé, il est « Ébranlé » (SHAKEN) : il ne peut plus la porter jusqu'à
+ *    la fin du tour de jeu suivant. L'adversaire peut la reprendre ; un héros de son camp qui la ramasse la renvoie
+ *    sur sa base.
+ *  - Le porteur sur sa base, ou sur une case voisine, la plante d'un clic sur la base (PLANT_COST) : capture
+ *    ('captured'), unique et définitive. Toute son équipe gagne BANNER_BONUS jusqu'à la fin de la partie.
  */
 export const BANNER_MAX_MOVE = 5;
 export const baseOf = (s, team) => (s.map.bases ?? []).find((b) => b.team === team);
@@ -666,30 +679,70 @@ function bannerToPick(s, h, x, y) {
   return Object.values(s.banners ?? {}).find((b) => b.x === x && b.y === y
     // La bannière adverse, sur sa base ou au sol, si on n'en porte pas déjà une ; la sienne seulement si elle est
     // tombée au sol (la renvoyer chez soi reste permis au porteur : il ne la prend pas en main).
-    && (b.team !== h.team ? !h.banner && ['base', 'ground'].includes(b.state) : b.state === 'ground'));
+    && (b.team !== h.team ? !h.banner && canCarry(s, h) && ['base', 'ground'].includes(b.state) : b.state === 'ground'));
 }
 
-/** Après chaque action : la bannière suit son porteur, tombe s'il est hors de combat, et se plante s'il est rentré. */
+/** Le héros peut-il porter la bannière : ni ébranlé (il vient de la lâcher), ni sous la moitié de ses PV. */
+export const canCarry = (s, h) => !(h.shaken >= s.tdj) && h.pv >= h.stats.PV * BANNER_DROP_RATIO;
+/** Prix pour ramasser une bannière : rien sur son point de départ, PICKUP_COST au sol. */
+const bannerCost = (b) => (b.state === 'base' ? 0 : PICKUP_COST);
+
+/**
+ * La bannière portée tombe : sur la case libre voisine du porteur (diagonales comprises) la plus loin de la base où
+ * il l'aurait plantée ; sur sa propre case s'il n'y en a aucune.
+ */
+function dropBanner(s, b, h) {
+  const home = baseOf(s, h.team), blocked = blockedCells(s, h.id);
+  const taken = new Set([...Object.values(s.banners).filter((o) => o !== b && o.state !== 'carried'), ...(s.groundOrbs ?? [])].map((o) => key(o.x, o.y)));
+  let best = { x: h.x, y: h.y }, far = -1;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const x = h.x + dx, y = h.y + dy;
+      if ((!dx && !dy) || !inBounds(s.map, x, y) || blocked.has(key(x, y)) || taken.has(key(x, y))) continue;
+      const d = home ? Math.hypot(x - home.x, y - home.y) : 0;
+      if (d > far) { far = d; best = { x, y }; }
+    }
+  }
+  Object.assign(b, { state: 'ground', carrier: null, x: best.x, y: best.y });
+  h.banner = null;
+}
+
+/** Plante la bannière portée par `h` sur sa base : capture définitive, bonus pour toute son équipe. */
+function plantBanner(s, h) {
+  const b = s.banners[h.banner], home = baseOf(s, h.team);
+  Object.assign(b, { state: 'captured', carrier: null, heldBy: h.team, x: home.x, y: home.y });
+  h.banner = null;
+  const has = (x, st) => typeof x.stats[st] === 'number' && x.stats[st] > 0;
+  for (const x of teamHeroes(s, h.team)) {
+    const add = (stat, v) => x.mods.push({ stat, v, until: 'partie', src: 'Grande Bannière' });
+    if (has(x, 'ATT')) add('ATT', BANNER_BONUS.ATT);
+    else if (has(x, 'TIR')) add('TIR', BANNER_BONUS.TIR);
+    add('DEF', BANNER_BONUS.DEF);
+    if (has(x, 'SORT')) add('SORT', BANNER_BONUS.SORT);
+    x.stats.PV += BANNER_BONUS.PV;
+    if (x.alive) x.pv += BANNER_BONUS.PV;
+    if (x.alive) emit(s, { type: 'text', heroId: x.id, text: 'Grande Bannière' });
+  }
+  emit(s, { type: 'bannerCapture', heroId: h.id, team: h.team, banner: b.team });
+  log(s, `${h.nom} plante la bannière adverse sur sa base : capture ! Toute son équipe gagne, jusqu'à la fin de la partie, +1 dé d'ATT, +1 DEF, +1 SORT, +1 TIR et +${BANNER_BONUS.PV} PV (selon ce que chaque héros sait faire).`, 'turn', { heroId: h.id, action: 'banner' });
+}
+
+/**
+ * Après chaque action : la bannière suit son porteur. Elle tombe s'il est mis hors de combat, ou s'il passe sous la
+ * moitié de ses PV (il est alors « Ébranlé » : il ne peut plus la porter jusqu'à la fin du tour de jeu suivant).
+ */
 function syncBanners(s) {
   for (const b of Object.values(s.banners ?? {})) {
     if (b.state !== 'carried') continue;
     const h = getHero(s, b.carrier);
-    if (!h || !h.alive) {
-      if (h) { b.x = h.x; b.y = h.y; h.banner = null; }
-      b.state = 'ground'; b.carrier = null;
-      emit(s, { type: 'bannerDrop', team: b.team, x: b.x, y: b.y, heroId: h?.id });
-      log(s, `La bannière du joueur ${b.team} tombe au sol.`, 'info', { action: 'banner' });
-      continue;
-    }
-    b.x = h.x; b.y = h.y;
-    const home = baseOf(s, h.team);
-    if (home && diagDistance(h, home) <= PICKUP_RANGE) {
-      b.state = 'captured'; b.carrier = null; b.heldBy = h.team; b.x = home.x; b.y = home.y;
-      h.banner = null;
-      s.orbs[h.team] += BANNER_REWARD_ORBS;
-      emit(s, { type: 'bannerCapture', heroId: h.id, team: h.team, banner: b.team, orbs: BANNER_REWARD_ORBS });
-      log(s, `${h.nom} plante la bannière adverse sur sa base : capture ! +${BANNER_REWARD_ORBS} orbes pour le joueur ${h.team}.`, 'turn', { heroId: h.id, action: 'banner' });
-    }
+    if (!h) { Object.assign(b, { state: 'ground', carrier: null }); continue; }
+    if (h.alive && h.pv >= h.stats.PV * BANNER_DROP_RATIO) { b.x = h.x; b.y = h.y; continue; }
+    const ko = !h.alive;
+    dropBanner(s, b, h);
+    if (!ko) h.shaken = s.tdj + 1;
+    emit(s, { type: 'bannerDrop', team: b.team, x: b.x, y: b.y, heroId: h.id, shaken: !ko });
+    log(s, ko ? `La bannière du joueur ${b.team} tombe au sol.`
+      : `${h.nom}, trop blessé, lâche la bannière : il est ${SHAKEN.toLowerCase()} et ne pourra plus la porter avant la fin du prochain tour.`, 'info', { heroId: h.id, action: 'banner' });
   }
 }
 
@@ -705,14 +758,18 @@ export const pickupNeedsPe = (s, x, y) => s.pe[activeHero(s)?.team] < PICKUP_COS
 export function pickupOptions(s, { ignorePe = false } = {}) {
   const h = activeHero(s);
   // Une course n'empêche pas de ramasser : on court jusqu'à l'orbe et on la prend (1 PE quand même).
-  if (!isActive(s, h) || stancePending(s, h) || h.escape || (!ignorePe && s.pe[h.team] < PICKUP_COST)) return [];
+  if (!isActive(s, h) || stancePending(s, h) || h.escape) return [];
+  const pe = s.pe[h.team], pays = (n) => ignorePe || pe >= n;
   const near = (c) => diagDistance(h, c) <= PICKUP_RANGE;
   // Les orbes se ramassent depuis l'un ou l'autre corps de Wyrn dédoublé (le vrai comme le faux).
   const nearBody = (c) => bodiesOf(s, h).some((b) => diagDistance(b, c) <= PICKUP_RANGE);
-  const orbs = (s.groundOrbs ?? []).filter(nearBody).map((o) => ({ kind: 'orbs', ...o }));
-  const banners = Object.values(s.banners ?? {}).filter((b) => near(b) && bannerToPick(s, h, b.x, b.y) === b)
+  const orbs = pays(PICKUP_COST) ? (s.groundOrbs ?? []).filter(nearBody).map((o) => ({ kind: 'orbs', ...o })) : [];
+  const banners = Object.values(s.banners ?? {}).filter((b) => near(b) && bannerToPick(s, h, b.x, b.y) === b && pays(bannerCost(b)))
     .map((b) => ({ kind: 'banner', x: b.x, y: b.y, team: b.team }));
-  return [...orbs, ...banners];
+  // Planter : le porteur sur sa base ou juste à côté, un clic sur la base.
+  const home = h.banner && baseOf(s, h.team);
+  const plant = home && near(home) && pays(PLANT_COST) ? [{ kind: 'plant', x: home.x, y: home.y, team: h.banner }] : [];
+  return [...orbs, ...banners, ...plant];
 }
 
 /**
@@ -929,6 +986,8 @@ export function liftTo(s, floor) {
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
+  // Ébranlé (il a lâché la bannière) : jusqu'à la fin du tour de jeu suivant.
+  for (const h of s.heroes) if (h.shaken < s.tdj) delete h.shaken;
   // Clairière des saisons : l'été, chaque faction n'a que 5 PE.
   const season = seasonOf(s);
   const pe = season?.id === 'ete' ? SUMMER_PE : TEAM_PE;
@@ -1170,6 +1229,7 @@ const handlers = {
     const h = requireActive(s);
     // Pas spectral : Alfred ne marche ni ne court, il se téléporte seulement.
     if (teleports(h)) fail(`${h.nom} ne court pas : il se téléporte.`);
+    if (h.banner) fail(`${h.nom} porte la Grande Bannière : il ne court pas.`);
     if (h.moved) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     if (isEngaged(h)) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
     if (effStat(h, 'MOUV') <= 0) fail(`${h.nom} ne peut pas bouger.`);
@@ -1385,23 +1445,36 @@ const handlers = {
   /** Le héros actif ramasse ce qui est posé sur la case (x, y) : les orbes du tour pour son équipe, ou une bannière. */
   PICKUP(s, { x, y }) {
     const h = requireActive(s);
+    // Planter : clic sur sa base, en portant la bannière adverse, depuis la base ou une case voisine.
+    const home = h.banner && baseOf(s, h.team);
+    if (home && home.x === x && home.y === y) {
+      if (diagDistance(h, home) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur sa base ou juste à côté.`);
+      spend(s, h, PLANT_COST, { afterRun: true });
+      plantBanner(s, h);
+      return;
+    }
     const orb = (s.groundOrbs ?? []).find((o) => o.x === x && o.y === y);
     const banner = orb ? null : bannerToPick(s, h, x, y);
+    if (!orb && !banner && Object.values(s.banners ?? {}).some((b) => b.x === x && b.y === y && b.team !== h.team && ['base', 'ground'].includes(b.state)) && !h.banner) {
+      if (h.shaken >= s.tdj) fail(`${h.nom} est ${SHAKEN.toLowerCase()} : il ne peut plus porter la bannière avant la fin du prochain tour.`);
+      if (h.pv < h.stats.PV * BANNER_DROP_RATIO) fail(`${h.nom} est trop blessé pour porter la bannière (moins de la moitié de ses PV).`);
+    }
     if (banner) {
       if (diagDistance(h, banner) > PICKUP_RANGE) fail(`${h.nom} est trop loin : il faut être sur la case ou juste à côté.`);
-      spend(s, h, PICKUP_COST, { afterRun: true });
+      const cost = bannerCost(banner);
+      if (cost) spend(s, h, cost, { afterRun: true });
       if (banner.team === h.team) {
         // Sa propre bannière, tombée au sol : elle retourne à son point de départ (sa base, ou le centre).
         const home = banner.home ?? baseOf(s, h.team);
         Object.assign(banner, { state: 'base', x: home.x, y: home.y });
         emit(s, { type: 'bannerReturn', heroId: h.id, team: banner.team });
-        log(s, `${h.nom} renvoie la bannière de son camp sur sa base (${PICKUP_COST} PE).`, 'info', { heroId: h.id, action: 'banner' });
+        log(s, `${h.nom} renvoie la bannière de son camp sur sa base (${cost} PE).`, 'info', { heroId: h.id, action: 'banner' });
         return;
       }
       Object.assign(banner, { state: 'carried', carrier: h.id });
       h.banner = banner.team;
       emit(s, { type: 'bannerPickup', heroId: h.id, team: banner.team });
-      log(s, `${h.nom} s'empare de la bannière adverse (${PICKUP_COST} PE) : il ne peut plus que marcher, ${BANNER_MAX_MOVE} cases au plus.`, 'info', { heroId: h.id, action: 'banner' });
+      log(s, `${h.nom} s'empare de la bannière adverse${cost ? ` (${cost} PE)` : ''} : Porteur de Grande Bannière, il ne court plus, ne bouge que de ${BANNER_MAX_MOVE} cases au plus et ne peut pas être immobilisé.`, 'info', { heroId: h.id, action: 'banner' });
       return;
     }
     if (!orb) fail('Rien à ramasser sur cette case.');

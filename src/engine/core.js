@@ -125,9 +125,10 @@ export function effStat(h, stat) {
   return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC, v) : v;
 }
 
-/** Cases infranchissables : décor, portails et bases de bannière (on ne s'y arrête pas) + héros vivants (sauf `exceptId`). */
+/** Cases infranchissables : décor, portails (on ne s'y arrête pas) + héros vivants (sauf `exceptId`). Les bases de
+ * bannière se traversent et on peut s'y arrêter. */
 export function blockedCells(s, exceptId = null) {
-  const set = new Set([...s.map.obstacles, ...(s.map.portals ?? []), ...(s.map.bases ?? [])].map((o) => key(o.x, o.y)));
+  const set = new Set([...s.map.obstacles, ...(s.map.portals ?? [])].map((o) => key(o.x, o.y)));
   s.heroes.forEach((h) => { if (h.alive && h.placed && h.id !== exceptId) set.add(key(h.x, h.y)); });
   return set;
 }
@@ -414,6 +415,12 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   if (immune) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
     log(s, `${h.nom} ignore ${nom} (${immune}).`, 'condition');
+    return;
+  }
+  // Porteur de Grande Bannière : jamais immobilisé tant qu'il la porte.
+  if (nom === 'Immobilisation' && h.banner) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} ignore ${nom} (Porteur de Grande Bannière).`, 'condition');
     return;
   }
   // Cœur de braise (Frym) : jamais immobilisé.

@@ -486,16 +486,27 @@ function drawPortal(ctx, cx, cy, tw, now, rgb, lit, seed) {
 }
 
 /**
- * Curseur « ramasser » : une bourse dorée nouée, une orbe violette en dessous, au survol d'un objet ramassable.
+ * Curseur « ramasser » : une main ouverte, doigts tendus, au survol d'orbes à ramasser.
  * Point actif au centre (16, 16).
  */
 const PICK_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>
-<path d='M11 9 Q16 12 21 9 L19 13 Q27 17 26 24 Q25 30 16 30 Q7 30 6 24 Q5 17 13 13 Z' fill='#e2b33a' stroke='#3a2208' stroke-width='1.8' stroke-linejoin='round'/>
-<path d='M12.5 13.2 Q16 15 19.5 13.2' fill='none' stroke='#3a2208' stroke-width='1.6' stroke-linecap='round'/>
-<path d='M10 22 Q12 26 16 26.5' fill='none' stroke='#fff3c4' stroke-width='1.4' stroke-linecap='round' opacity='.8'/>
-<circle cx='16' cy='5.5' r='4' fill='#9a5cff' stroke='#efe5ff' stroke-width='1.4'/>
-<circle cx='14.7' cy='4.3' r='1.1' fill='#fff' opacity='.85'/>
+<path d='M10 17 V8 a1.9 1.9 0 0 1 3.8 0 V14.5 V5.6 a1.9 1.9 0 0 1 3.8 0 V14.5 V6.6 a1.9 1.9 0 0 1 3.8 0 V15 V9.6 a1.9 1.9 0 0 1 3.8 0 V19.5 Q25.2 27.4 18 29 Q11.3 29.6 8.6 24.6 L5.4 18.8 a2 2 0 0 1 3.3 -2.2 Z' fill='#f4c890' stroke='#3a2208' stroke-width='1.7' stroke-linejoin='round'/>
+<path d='M13.8 14.5 V17 M17.6 14.5 V17 M21.4 15 V17.5' stroke='#3a2208' stroke-width='1.3' stroke-linecap='round'/>
+<path d='M11.5 24 Q13.5 26.8 17 27' fill='none' stroke='#fff3dc' stroke-width='1.3' stroke-linecap='round' opacity='.8'/>
 </svg>`)}") 16 16, pointer`;
+
+/**
+ * Curseurs de la bannière : une petite bannière dorée sur sa hampe, avec un « + » vert pour la prendre ou un « − »
+ * rouge pour la planter sur sa base. Point actif au pied de la hampe (10, 30).
+ */
+const bannerCursor = (sign) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>
+<path d='M10 3 V30' stroke='#3a2208' stroke-width='3.4' stroke-linecap='round'/>
+<path d='M10 3 V29.5' stroke='#c9a15a' stroke-width='1.6' stroke-linecap='round'/>
+<path d='M11 4 H23 V16 L17 13.5 L11 16 Z' fill='#ffd54a' stroke='#3a2208' stroke-width='1.5' stroke-linejoin='round'/>
+<circle cx='23.5' cy='23.5' r='7' fill='${sign === '+' ? '#22c55e' : '#ef4444'}' stroke='#14210f' stroke-width='1.6'/>
+<path d='M19.8 23.5 H27.2${sign === '+' ? ' M23.5 19.8 V27.2' : ''}' stroke='#fff' stroke-width='2.6' stroke-linecap='round'/>
+</svg>`)}") 10 30, pointer`;
+const BANNER_TAKE_CURSOR = bannerCursor('+'), PLANT_CURSOR = bannerCursor('-');
 
 /**
  * Curseur « portail » : une porte en arche entrouverte, un tourbillon turquoise dans l'ouverture, au survol d'un
@@ -1078,11 +1089,13 @@ export default function IsoBoard({
         if (age < ORB_POP_MS) busy = true;
         drawGroundOrbs(ctx, px, py + th / 2, tw, o.n, orbIcon, calm ? 0 : now, age, hash(o.x, o.y, 9));
       }
-      // À portée du héros actif : la case s'entoure d'or ; survolée, elle montre l'icône « ramasser ».
+      // À portée du héros actif : la case s'entoure d'or ; survolée, elle montre l'icône « ramasser » (« planter » sur
+      // sa base pour le porteur de la bannière adverse, l'icône « ramasser » tant qu'elle n'existe pas).
       for (const o of orbField.pickable ?? []) {
         const { px, py } = toScreen(o.x, o.y);
         const over = hover && hover.x === o.x && hover.y === o.y;
-        drawPickupHint(ctx, px, py + th / 2, tw, calm ? 0 : now, over, iconImage('ui/ramasser', onSpriteReady));
+        const icon = (o.kind === 'plant' && iconImage('ui/planter', onSpriteReady)) || iconImage('ui/ramasser', onSpriteReady);
+        drawPickupHint(ctx, px, py + th / 2, tw, calm ? 0 : now, over, icon);
       }
     }
 
@@ -1592,7 +1605,8 @@ export default function IsoBoard({
       <canvas
         ref={canvasRef}
         style={!hover ? undefined
-          : orbField?.pickable?.some((o) => o.x === hover.x && o.y === hover.y) ? { cursor: PICK_CURSOR }
+          : orbField?.pickable?.some((o) => o.x === hover.x && o.y === hover.y)
+            ? { cursor: ((k) => (k === 'plant' ? PLANT_CURSOR : k === 'banner' ? BANNER_TAKE_CURSOR : PICK_CURSOR))(orbField.pickable.find((o) => o.x === hover.x && o.y === hover.y)?.kind) }
             : portalPicks.some((p) => p.x === hover.x && p.y === hover.y) ? { cursor: PORTAL_CURSOR } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -2257,6 +2271,9 @@ function statusBadges(h) {
   const out = h.conditions.map((c) => ({ ...(CONDITION_STYLE[c.nom] ?? { icon: '●' }), color: POLARITY_COLOR.malus }));
   if (h.invisible) out.push({ icon: '👻', color: POLARITY_COLOR.bonus, iconKey: 'states/invisible' });
   if (h.engagedWith.length) out.push({ icon: '⚔️', color: POLARITY_COLOR.neutral, iconKey: 'states/engage' });
+  // Porteur de Grande Bannière (bonus de position, à la couleur neutre) ; Ébranlé (il vient de la lâcher : malus).
+  if (h.banner) out.push({ icon: '🚩', color: POLARITY_COLOR.neutral, iconKey: 'states/banniere' });
+  if (h.shaken) out.push({ icon: '💫', color: POLARITY_COLOR.malus, iconKey: 'states/ebranle' });
   // Bonus et malus de statistique : une pastille chacun, à l'icône du premier (la fiche les détaille tous).
   const up = h.mods.find((m) => m.v > 0), down = h.mods.find((m) => m.v < 0);
   if (up || h.nextAttack) out.push({ glyph: '▲', color: POLARITY_COLOR.bonus, iconKey: up ? modIconKey(up.stat, up.v) : 'states/prepare' });

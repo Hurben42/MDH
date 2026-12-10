@@ -63,9 +63,9 @@ export function skillGroundColor(def) {
 export const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
 
 export const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC', SORT_ONCE: 'aux sorts' };
-export const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin de sa prochaine activation', activation: 'pendant cette activation' };
+export const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin de sa prochaine activation', activation: 'pendant cette activation', partie: 'jusqu\'à la fin de la partie' };
 /** Durées courtes (lignes d'état de la fiche). */
-export const UNTIL_SHORT = { tdj: 'fin du tour', next: 'prochaine activation', activation: 'cette activation' };
+export const UNTIL_SHORT = { tdj: 'fin du tour', next: 'prochaine activation', activation: 'cette activation', partie: 'toute la partie' };
 
 const nextLabel = (n) => [n.att && `+${n.att}D ATT`, n.dmgOnce && `+${n.dmgOnce} DMG`, n.dmgEach && `+${n.dmgEach} DMG/dé`, n.critBonus && `+${n.critBonus} DMG/critique`, n.conds?.length && n.conds.join(', ')]
   .filter(Boolean).join(' · ');
@@ -114,6 +114,9 @@ export function heroStatuses(h) {
   if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', ring: POLARITY_COLOR.bonus, color: '#e5e7eb', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
   // Course : le héros a couru ce tour de jeu (h.ran, remis à zéro au suivant).
   if (h.ran && h.alive) out.push({ key: 'ran', icon: '🏃', iconKey: 'actions/run', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Course', short: 'A couru', detail: 'A couru ce tour-ci : plus d\'attaque ni de tir, ni de compétence qui blesse, attaque ou met un état. Seules les compétences de soutien restent possibles.' });
+  // Bannière : le porteur (« Porteur de Grande Bannière ») et celui qui vient de la lâcher (« Ébranlé »).
+  if (h.banner) out.push({ key: 'banner', icon: '🚩', iconKey: 'states/banniere', tone: 'info', ring: POLARITY_COLOR.neutral, color: '#ffd54a', label: 'Porteur de Grande Bannière', short: 'Bannière', detail: 'Porte la bannière adverse : ne court pas, se déplace de 5 cases au plus (moins si sa MOUV est plus basse), insensible à l\'immobilisation. La lâche s\'il passe sous la moitié de ses PV. La planter sur sa base (1 PE) donne un bonus à toute l\'équipe jusqu\'à la fin de la partie.' });
+  if (h.shaken) out.push({ key: 'shaken', icon: '💫', iconKey: 'states/ebranle', tone: 'cond', ring: POLARITY_COLOR.malus, color: '#ff6b6b', label: 'Ébranlé', short: 'Ébranlé', detail: 'A lâché la bannière, trop blessé : ne peut plus la porter jusqu\'à la fin du tour suivant.' });
   if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
   h.mods.forEach((m, i) => {
     const label = `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
