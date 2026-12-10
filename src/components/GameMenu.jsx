@@ -30,7 +30,7 @@ function Switch({ on, onChange, label }) {
  */
 export default function GameMenu({
   onClose, timer, onTimer, timerSeconds, xray, onXray, ranges, onRanges, turned, onTurn, zoom, onZoom,
-  onJournal, onExit,
+  onJournal, onRules, onExit,
 }) {
   const soundOff = useSoundOff();
   useEffect(() => {
@@ -70,6 +70,9 @@ export default function GameMenu({
           </Row>
           <Row icon={<ToolIcon name="journal" />} name="Journal" hint="Toute la partie, avec le détail des jets de dés">
             <button type="button" className="gm-btn" onClick={onJournal}>Ouvrir</button>
+          </Row>
+          <Row icon={<GameIcon name="ui/regle" size={18} fallback="📖" />} name="Livre des règles" hint="Toutes les règles, avec recherche (touche L)">
+            <button type="button" className="gm-btn" onClick={onRules}>Ouvrir</button>
           </Row>
         </section>
 

@@ -1,0 +1,140 @@
+/* Livre des règles : la mise en page du journal (journal.css), plus la recherche, les sections et les schémas. */
+.rules-book { width: min(980px, 95vw); height: min(860px, 92vh); }
+.rules-book .rb-head { margin-bottom: 8px; }
+.rules-book .rb-head h2 { display: flex; align-items: center; gap: 8px; }
+.rb-search {
+  flex: 1; min-width: 220px; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+  background: rgba(0, 0, 0, .35); border: 1px solid #8a6a3a;
+}
+.rb-search:focus-within { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(242, 196, 107, .25); }
+.rb-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #efe4cf; font: inherit; font-size: 15px; }
+.rb-search input::placeholder { color: #8f7d5d; }
+.rb-search button { border: 0; background: none; color: #cdbb98; cursor: pointer; font-size: 14px; }
+.rb-chapters { margin: 0 0 10px; }
+.rb-chapters button b { color: var(--gold); margin-right: 2px; }
+
+.rb-body { font-size: 14.5px; line-height: 1.5; }
+.rb-body .jl-round h3 { display: flex; align-items: center; gap: 8px; }
+.rb-section { padding: 10px 4px 14px; border-bottom: 1px dashed rgba(138, 106, 58, .45); scroll-margin-top: 34px; }
+.rb-section:last-of-type { border-bottom: 0; }
+.rb-section h4 {
+  display: flex; align-items: center; gap: 8px; margin: 2px 0 8px;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 21px; color: #5a3410;
+}
+.rb-ref {
+  display: inline-grid; place-items: center; min-width: 34px; padding: 1px 6px; border-radius: 6px;
+  font-family: system-ui, sans-serif; font-variant: normal; font-size: 12px; font-weight: 800; color: #fff; background: #8a4b00;
+}
+.rb-emblem { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+.rb-section p { margin: 6px 0; }
+.rb-sub {
+  display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; font-family: var(--font-title); font-variant: small-caps;
+  font-size: 17px; color: #8a4b00;
+}
+.rb-sub img { width: 24px; height: 24px; object-fit: contain; }
+.rb-list, .rb-steps { margin: 6px 0; padding-left: 22px; }
+.rb-list li, .rb-steps li { margin: 3px 0; }
+.rb-steps { counter-reset: step; list-style: none; padding-left: 0; }
+.rb-steps li { counter-increment: step; position: relative; padding-left: 32px; }
+.rb-steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: #8a4b00;
+}
+.rb-note { padding: 8px 12px; border-radius: 8px; border-left: 4px solid #3f8f4f; background: rgba(63, 143, 79, .12); }
+.rb-note.warn { border-left-color: #b45309; background: rgba(180, 83, 9, .12); }
+.rb-note::before { content: '💡 '; }
+.rb-note.warn::before { content: '⚠ '; }
+
+.rb-defs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; margin: 6px 0; }
+.rb-defs > div { padding: 6px 10px; border-radius: 8px; background: rgba(255, 250, 235, .45); box-shadow: inset 0 0 0 1px rgba(138, 106, 58, .35); }
+.rb-defs dt { display: flex; align-items: center; gap: 6px; font-weight: 800; color: #5a3410; }
+.rb-defs dt img { width: 22px; height: 22px; object-fit: contain; }
+.rb-defs dd { margin: 2px 0 0; font-size: 13.5px; }
+
+.rb-table-wrap { overflow-x: auto; margin: 8px 0; }
+.rb-table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: rgba(255, 250, 235, .4); border-radius: 8px; overflow: hidden; }
+.rb-table th { padding: 6px 10px; text-align: left; color: #fff; background: #6b4f2e; font-weight: 700; }
+.rb-table td { padding: 6px 10px; border-top: 1px solid rgba(138, 106, 58, .3); vertical-align: top; }
+.rb-table td:first-child { font-weight: 700; color: #5a3410; white-space: nowrap; }
+.rb-table td .state-hex { vertical-align: middle; margin-right: 6px; }
+.rb-table tbody tr:nth-child(even) { background: rgba(255, 250, 235, .35); }
+
+.rb-shot, .rb-fig { margin: 10px 0; text-align: center; }
+.rb-shot button { padding: 0; border: 0; background: none; cursor: zoom-in; max-width: 100%; }
+.rb-shot img {
+  display: block; max-width: 100%; max-height: 380px; margin: 0 auto; border-radius: 8px;
+  border: 2px solid #8a6a3a; box-shadow: 0 4px 12px rgba(60, 35, 10, .35);
+}
+.rb-shot figcaption, .rb-fig figcaption { margin-top: 4px; font-size: 12.5px; font-style: italic; color: #6b4f2e; }
+.rb-fig { padding: 10px; border-radius: 10px; background: rgba(255, 250, 235, .45); box-shadow: inset 0 0 0 1px rgba(138, 106, 58, .35); }
+
+.rb-keys { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px !important; }
+.rb-keys button, .rb-suggest button {
+  padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(138, 106, 58, .5); background: rgba(255, 250, 235, .5);
+  color: #6b4f2e; font: inherit; font-size: 12px; cursor: pointer;
+}
+.rb-keys button:hover, .rb-suggest button:hover { background: #8a4b00; color: #fff; }
+.rb-suggest { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rb-body mark { padding: 0 2px; border-radius: 3px; background: #ffd66b; color: inherit; }
+
+.rb-toc, .rb-hits { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.rb-hits { flex-direction: column; gap: 3px; margin-bottom: 14px; }
+.rb-toc button, .rb-hits button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(138, 106, 58, .45); background: rgba(255, 250, 235, .45); color: #3b2a16; font: inherit; font-size: 13.5px;
+}
+.rb-hits button { width: 100%; text-align: left; }
+.rb-toc button:hover, .rb-hits button:hover { background: rgba(255, 250, 235, .85); }
+
+.rb-nav { display: flex; justify-content: space-between; margin-top: 14px; }
+.rb-nav button {
+  padding: 6px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 700; color: #fff;
+  background: #6b4f2e; border: 1px solid #3b2a16;
+}
+.rb-nav .next { margin-left: auto; }
+
+.rb-zoom {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; border-radius: 14px;
+  background: rgba(8, 5, 3, .88); cursor: zoom-out;
+}
+.rb-zoom figure { margin: 0; text-align: center; }
+.rb-zoom img { max-width: 100%; max-height: calc(min(860px, 92vh) - 90px); border-radius: 8px; border: 2px solid #8a6a3a; }
+.rb-zoom figcaption { margin-top: 6px; color: #efe4cf; font-style: italic; }
+
+/* Schémas */
+.rf-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; }
+.rf-row figure { margin: 0; }
+.rf-row figure figcaption { font-style: normal !important; font-weight: 700; }
+.rf-grid { max-width: 100%; height: auto; }
+.rf-wide { width: 100%; max-width: 680px; height: auto; }
+.rf-legend { list-style: none; margin: 0; padding: 0; text-align: left; font-size: 13px; }
+.rf-legend li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.rf-legend i { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .25); }
+.rf-actions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.rf-actions li {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; width: 96px; padding: 8px 4px; border-radius: 10px;
+  background: rgba(255, 250, 235, .6); box-shadow: inset 0 0 0 1px rgba(138, 106, 58, .4);
+}
+.rf-actions img { width: 38px; height: 38px; border-radius: 8px; object-fit: contain; }
+.rf-actions .rf-dot { width: 38px; height: 38px; border-radius: 8px; background: #c9a24a; }
+.rf-actions b { font-size: 12.5px; color: #5a3410; }
+.rf-actions small { font-size: 11.5px; color: #8a4b00; font-weight: 700; }
+.rf-end { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+.rf-end > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 250, 235, .6); box-shadow: inset 0 0 0 1px rgba(138, 106, 58, .4); }
+.rf-end b { font-family: var(--font-title); font-variant: small-caps; font-size: 18px; color: #8a4b00; }
+
+/* Page de l'accueil : le livre en grand, sur le décor. */
+.rules-page {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 2vh 2vw;
+  background: radial-gradient(ellipse at center, rgba(40, 26, 14, .75), rgba(8, 5, 3, .95)), var(--wood-lo);
+}
+.rules-book.page { width: min(1100px, 96vw); height: 96vh; }
+
+@media (max-width: 700px) {
+  .rules-book { width: 100vw; height: 100dvh; border-radius: 0; padding: 10px; }
+  .rules-book.page { height: 100dvh; }
+  .rules-page { padding: 0; }
+  .rf-end { grid-template-columns: 1fr; }
+  .rb-chapters { flex-wrap: nowrap; overflow-x: auto; }
+  .rb-chapters button { white-space: nowrap; }
+}

@@ -4,6 +4,7 @@ import {
   ActionBar, AttackPreview, PhaseOverlay, Timeline, VariantPicker,
 } from './Hud';
 import { JournalModal } from './Journal';
+import { RulesModal } from './RulesBook';
 import { DicePanel } from './DicePanel';
 import { DODGE_TIMING, chanceVerdictMs, diceRevealMs } from '../ui/dice';
 import { FX, SKILL_PEAK_MS, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
@@ -578,6 +579,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [deadline, setDeadline] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [journalOpen, setJournalOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [previewSlot, setPreviewSlot] = useState(null);
   const [xrayOn, setXrayOn] = useState(false); // vue dégagée permanente (bouton)
   const [rangesOn, setRangesOn] = useState(true); // aperçu des portées depuis la case survolée (bouton)
@@ -1150,7 +1152,9 @@ export default function Arena({ teamA, teamB, onExit }) {
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || journalOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || journalOpen || rulesOpen || awakened.length) return;
+      // L : le Livre des règles.
+      if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
       // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
@@ -1348,11 +1352,13 @@ export default function Arena({ teamA, teamB, onExit }) {
       )}
       {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} onOpenHero={(id) => { closeRoundModal(); setSheetId(id); }} />}
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
+      {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
       {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} onClose={closeMapInfo} />}
       {menuOpen && (
         <GameMenu onClose={closeMenu} timer={timerOn} onTimer={toggleTimer} timerSeconds={TURN_SECONDS}
           xray={xrayOn} onXray={setXrayOn} ranges={rangesOn} onRanges={setRangesOn} turned={!!boardTurn} onTurn={() => turnBoard()}
-          zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }} onExit={onExit} />
+          zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }}
+          onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onExit={onExit} />
       )}
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}

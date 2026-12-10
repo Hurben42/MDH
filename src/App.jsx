@@ -3,12 +3,14 @@ import HomeScreen from './components/HomeScreen';
 import SelectionScreen from './components/SelectionScreen';
 import Arena from './components/Arena';
 import MusicControl from './components/MusicControl';
+import { RulesPage } from './components/RulesBook';
 import { hasMusic, playMusic } from './ui/music';
 
 function App() {
   // Accueil, puis choix des factions (`picking`), puis l'arène (`players`).
   const [picking, setPicking] = useState(false);
   const [players, setPlayers] = useState(null);
+  const [rules, setRules] = useState(false);
   // Accueil et choix des factions : musique du menu (l'arène lance la sienne).
   useEffect(() => { if (!players) playMusic('menu'); }, [players]);
 
@@ -20,7 +22,8 @@ function App() {
         <>
           {picking
             ? <SelectionScreen onStartGame={(a, b) => setPlayers({ a, b })} onBack={() => setPicking(false)} />
-            : <HomeScreen onPlay={() => setPicking(true)} />}
+            : <HomeScreen onPlay={() => setPicking(true)} onRules={() => setRules(true)} />}
+          {rules && <RulesPage onBack={() => setRules(false)} />}
           {hasMusic('menu') && <div className="music-corner"><MusicControl /></div>}
         </>
       )}

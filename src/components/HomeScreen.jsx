@@ -36,9 +36,9 @@ const ENTRIES = [
     planned: ['Se déplacer, s\'engager et se désengager', 'Attaquer : dés d\'attaque, dés de défense, critiques', 'Dépenser ses PE : compétences et course', 'États, orbes et éveil des compétences'],
   },
   {
-    id: 'rules', icon: '📖', title: 'Livre des règles', sub: 'Tout le jeu, page par page',
-    text: 'Les règles complètes, consultables à tout moment, y compris en pleine partie.',
-    planned: ['Tour de jeu et activations', 'Déplacement, allonge et ligne de vue', 'Attaques, dés et états', 'Les factions et leurs compétences', 'Les arènes et leurs décors'],
+    id: 'rules', icon: '📖', title: 'Livre des règles', sub: 'Tout le jeu, page par page', ready: true, cta: 'Ouvrir le livre',
+    text: 'Les règles complètes, illustrées et avec recherche par mots-clés. Aussi en pleine partie : menu ⚙, ou la touche L.',
+    facts: ['11 chapitres', 'Schémas et captures', 'Recherche par mots-clés'],
   },
   {
     id: 'account', icon: '⚙', title: 'Compte', full: 'Compte et paramètres', sub: 'Profil, paramètres, son',
@@ -63,7 +63,7 @@ function Logo() {
   );
 }
 
-export default function HomeScreen({ onPlay }) {
+export default function HomeScreen({ onPlay, onRules }) {
   const [selected, setSelected] = useState('combat');
   // Décor de fond : une faction après l'autre. On garde la précédente dessous le temps du fondu.
   const [bg, setBg] = useState(() => Math.floor(Math.random() * FACTIONS.length));
@@ -72,7 +72,8 @@ export default function HomeScreen({ onPlay }) {
     return () => clearInterval(id);
   }, []);
   const entry = ENTRIES.find((e) => e.id === selected);
-  const open = (e) => { setSelected(e.id); if (e.ready) onPlay(); };
+  const go = (e) => (e.id === 'rules' ? onRules?.() : onPlay());
+  const open = (e) => { setSelected(e.id); if (e.ready) go(e); };
   const faction = FACTIONS[bg % FACTIONS.length];
 
   return (
@@ -117,7 +118,7 @@ export default function HomeScreen({ onPlay }) {
             </>
           )}
           {entry.ready
-            ? <button type="button" className="btn primary hd-cta" onClick={onPlay}>⚔ {entry.cta}</button>
+            ? <button type="button" className="btn primary hd-cta" onClick={() => go(entry)}>{entry.id === 'rules' ? '📖' : '⚔'} {entry.cta}</button>
             : <span className="hd-soon">Bientôt disponible</span>}
         </section>
       </main>
