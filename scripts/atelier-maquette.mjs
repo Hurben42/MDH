@@ -36,7 +36,10 @@ const TURN = Math.round(Number(process.argv[3] ?? 0) / 90) % 4;
 // Vue tournée : une case (x, y) du jeu est dessinée là où le jeu l'affiche (IsoBoard, toView).
 const toView = (x, y) => (TURN === 1 ? [N - 1 - y, x] : TURN === 2 ? [N - 1 - x, N - 1 - y] : TURN === 3 ? [y, N - 1 - x] : [x, y]);
 const VENTS = [[6, 5], [10, 11]].map(([x, y]) => toView(x, y));
-const present = (x, y) => x >= 0 && y >= 0 && x < N && y < N && liftZone(x, y, N) <= floor;
+// Case de la vue (x, y) → case du jeu (IsoBoard, fromView) : l'étage 1, en long, se couche d'un quart de tour à l'autre.
+const fromView = (a, b) => (TURN === 1 ? [b, N - 1 - a] : TURN === 2 ? [N - 1 - a, N - 1 - b] : TURN === 3 ? [N - 1 - b, a] : [a, b]);
+const zone = (x, y) => liftZone(...fromView(x, y), N);
+const present = (x, y) => x >= 0 && y >= 0 && x < N && y < N && zone(x, y) <= floor;
 const cellAt = (X, Y) => { const u = (X - TOP[0]) / (tw / 2), v = (Y - TOP[1]) / (th / 2); return { x: (u + v) / 2, y: (v - u) / 2 }; };
 const scr = (x, y) => [TOP[0] + ((x - y) * tw) / 2, TOP[1] + ((x + y) * th) / 2];
 /** Le point (gx, gy) de la grille est-il sur le pont : une case présente, ou la bordure de tôle à moins de RIM d'elle ? */
@@ -66,8 +69,8 @@ for (let Y = 0; Y < SIZE; Y++) {
       // Dalle de bois, une par case, joints sombres.
       c = Math.min(fx, 1 - fx, fy, 1 - fy) < 0.05 ? [70, 40, 22] : (cx + cy) % 2 ? [186, 124, 66] : [146, 92, 48];
       // Liseré doré autour de la plate-forme.
-      const ring = (cx === 3 && fx < 0.1 && liftZone(cx - 1, cy, N) !== 0) || (cx === 13 && fx > 0.9) || (cy === 3 && fy < 0.1) || (cy === 13 && fy > 0.9);
-      if (liftZone(cx, cy, N) === 0 && ring) c = [220, 176, 60];
+      const ring = (cx === 3 && fx < 0.1 && zone(cx - 1, cy) !== 0) || (cx === 13 && fx > 0.9) || (cy === 3 && fy < 0.1) || (cy === 13 && fy > 0.9);
+      if (zone(cx, cy) === 0 && ring) c = [220, 176, 60];
       const v = VENTS.find(([vx, vy]) => Math.hypot(p.x - vx - 0.5, p.y - vy - 0.5) < 0.42);
       if (v) c = Math.hypot(p.x - v[0] - 0.5, p.y - v[1] - 0.5) < 0.34 ? [255, 130, 0] : [190, 150, 70];
     } else if (onDeck(p.x, p.y)) {
