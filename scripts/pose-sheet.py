@@ -249,6 +249,9 @@ def walk_main(args, strong):
         sys.exit(f'Pas de pose de repos pour {", ".join(missing)} : découper d\'abord sa planche de poses.')
     slicer = load_slicer()
     origin = slice_grid(slicer, sheet, out_dir, heroes, WALK)
+    sizes = os.path.join(out_dir, 'sizes.json')
+    if os.path.exists(sizes):
+        os.remove(sizes)
     for hero in heroes:
         entry = data[hero]
         print(hero)
