@@ -1,0 +1,39 @@
+/* Score des deux camps (ScoreBoard) : fenêtres de fin de tour et de fin de partie. */
+.score-board { margin: 14px auto 0; max-width: 470px; text-align: left; }
+.score-board h3 {
+  margin: 0 0 6px; font-family: var(--font-title); font-variant: small-caps; font-size: 20px; color: var(--gold);
+  text-align: center; text-shadow: 0 1px 0 #000;
+}
+.score-board h3 small { display: block; font-family: inherit; font-variant: normal; font-size: 11px; color: #a89670; }
+.score-board table {
+  width: 100%; border-collapse: collapse; font-size: 13px; background: rgba(0, 0, 0, .3); border-radius: 8px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px #5a4126;
+}
+.score-board .team-A { --team: #3b82f6; }
+.score-board .team-B { --team: #ef4444; }
+.score-board th, .score-board td { padding: 4px 10px; }
+.score-board tbody tr:nth-child(odd) { background: rgba(255, 235, 200, .03); }
+.score-board thead th { color: var(--team); font-family: var(--font-title); font-variant: small-caps; font-size: 15px; text-align: right; }
+.score-board tbody th, .score-board tfoot th { font-weight: 500; color: #cdbb98; }
+.score-board td { text-align: right; white-space: nowrap; color: #fff; }
+.score-board td small { margin-right: 6px; color: #a89670; font-size: 11px; }
+.score-board td.none b { color: #6f6250; font-weight: 500; }
+.score-board tfoot tr { background: rgba(0, 0, 0, .3); box-shadow: inset 0 1px 0 #5a4126; }
+.score-board tfoot th { color: var(--gold); font-family: var(--font-title); font-variant: small-caps; font-size: 16px; }
+.score-board tfoot td b { font-size: 20px; color: var(--team); }
+.score-board tfoot td.lead b { text-shadow: 0 0 10px color-mix(in srgb, var(--team) 70%, transparent); }
+.score-board tfoot td.lead b::before { content: '★ '; font-size: 13px; color: var(--gold); }
+
+/* Score en direct sous la réserve de PE (panneau d'équipe). */
+.tg-score { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #cdbb98; }
+.tg-score b { color: var(--gold, #f2c46b); font-size: 14px; }
+/* Compteur de tours : avant-dernier et dernier tour en alerte. */
+.timeline-tdj small { display: block; font-size: 10px; color: #a89670; }
+.timeline-tdj.warn b { color: #ffb347; }
+.timeline-tdj.last b { color: #ff6a4a; animation: tdj-last 1.4s ease-in-out infinite; }
+@keyframes tdj-last { 50% { text-shadow: 0 0 12px rgba(255, 106, 74, .9); } }
+.rm-alert {
+  display: inline-block; margin: -6px 0 12px; padding: 3px 12px; border-radius: 999px; font-weight: 700; font-size: 13px;
+  color: #ffd9a0; background: rgba(120, 40, 10, .55); box-shadow: inset 0 0 0 1px #c9632a;
+}
+.rm-alert.last { color: #fff; background: rgba(150, 25, 15, .7); box-shadow: inset 0 0 0 1px #ff6a4a; }

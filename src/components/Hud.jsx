@@ -11,7 +11,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf } from '../engine/game';
+import { LAST_TDJ, scoreBoard, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -108,8 +108,9 @@ function timeline(game) {
 export function Timeline({ game, onPick, onInspect }) {
   return (
     <div className="timeline">
-      <div className="timeline-tdj">
-        <span>Tour</span><b>{game.tdj || '–'}</b>
+      <div className={`timeline-tdj ${game.tdj === LAST_TDJ ? 'last' : game.tdj === LAST_TDJ - 1 ? 'warn' : ''}`}
+        title={`La partie se joue aux points à la fin du tour ${LAST_TDJ}`}>
+        <span>Tour</span><b>{game.tdj || '–'}</b><small>/ {LAST_TDJ}</small>
       </div>
       {timeline(game).map(({ h, state }) => (
         <div key={h.id} className={`tl-item ${state}`} onMouseEnter={() => onInspect(h.id)} onMouseLeave={() => onInspect(null)}>
@@ -140,6 +141,9 @@ export function TeamGauge({ game, team, onOrbs = null }) {
           <i style={{ width: `${(game.pe[team] / TEAM_PE) * 100}%` }} />
         </div>
         <span className="tg-pe">{game.pe[team]} PE</span>
+      </div>
+      <div className="tg-score" title="Points de la partie (décompte à la fin du dernier tour)">
+        <span>★</span><b>{scoreBoard(game)[team].total}</b><span>pts</span>
       </div>
       {shop
         ? (

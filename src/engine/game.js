@@ -19,7 +19,7 @@
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
 import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle, inBounds } from './grid.js';
 import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone } from './maps.js';
-import {
+import { emptyScore, scoreAdd,
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
   damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
@@ -124,6 +124,8 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(
     activations: [], // ordre des activations terminées pendant le TDJ en cours
     traps: [], // pièges posés { team, owner, name, cells, effects }
     winner: null,
+    endReason: null, // 'ko' (une équipe à terre) ou 'points' (fin du dernier tour)
+    score: { A: emptyScore(), B: emptyScore() }, // compteurs du score (scoreBoard)
     lastEvent: null,
     events: [], // évènements de la dernière action (pour l'affichage)
     log: [],
@@ -723,6 +725,7 @@ function plantBanner(s, h) {
   const b = s.banners[h.banner], home = baseOf(s, h.team);
   Object.assign(b, { state: 'captured', carrier: null, heldBy: h.team, x: home.x, y: home.y });
   h.banner = null;
+  scoreAdd(s, h.team, 'plant');
   const has = (x, st) => typeof x.stats[st] === 'number' && x.stats[st] > 0;
   for (const x of teamHeroes(s, h.team)) {
     const add = (stat, v) => x.mods.push({ stat, v, until: 'partie', src: 'Grande Bannière' });
@@ -1033,6 +1036,8 @@ function startTdj(s) {
   // Rempart (Akito) : il protège jusqu'à la fin du tour de jeu où il a été lancé. Automne : premier critique à refaire.
   s.heroes.forEach((h) => { delete h.rempartBy; delete h.autumnCrit; });
   log(s, `— Tour de jeu ${s.tdj} —`, 'turn');
+  if (s.tdj === LAST_TDJ - 1) log(s, `Avant-dernier tour : la partie se joue aux points à la fin du tour ${LAST_TDJ}.`, 'turn');
+  if (s.tdj === LAST_TDJ) log(s, 'Dernier tour : les points sont comptés à la fin de ce tour.', 'turn');
   if (season) {
     log(s, `${season.nom} : ${season.effet}.`, 'info');
     emit(s, { type: 'season', season: season.id });
@@ -1050,6 +1055,56 @@ const needsCleanup = (s) => s.heroes.some((h) => h.alive && !h.decoy && s.pe[h.t
   && h.conditions.some((c) => CONDITIONS[c.nom]?.removable));
 
 /** Fin de TDJ : malus des conditions, durées, puis TDJ suivant. */
+// ---------------------------------------------------------------------------
+// Fin de partie aux points
+// ---------------------------------------------------------------------------
+
+/** Dernier tour de jeu : à sa fin, si les deux camps ont encore des héros debout, on compte les points. */
+export const LAST_TDJ = 14;
+/** Barème : par bannière plantée, par K.O. adverse, par bannière rapportée, par orbe ramassée, par orbe en réserve. */
+export const SCORE = { plant: 6, ko: 3, returned: 2, picked: 1, reserve: 1, damage: 2 };
+const SCORE_LINES = [
+  ['plant', 'Bannière adverse plantée'],
+  ['ko', 'Héros adverses mis K.O.'],
+  ['returned', 'Bannière rapportée'],
+  ['picked', 'Orbes ramassées'],
+  ['reserve', 'Orbes en réserve'],
+  ['damage', 'Plus de dégâts infligés'],
+];
+
+/**
+ * Score des deux camps : { A: { lines: [{ key, label, n, pts }], total, damage }, B: … }. Le bonus de dégâts va au
+ * camp qui a infligé le plus de dégâts (PV + armure) ; à égalité, personne ne l'a.
+ */
+export function scoreBoard(s) {
+  const sc = (t) => ({ ...emptyScore(), ...(s.score?.[t] ?? {}) });
+  const dmg = { A: sc('A').damage, B: sc('B').damage };
+  const board = {};
+  for (const t of ['A', 'B']) {
+    const c = sc(t);
+    const count = { ...c, reserve: s.orbs?.[t] ?? 0, damage: dmg[t] > dmg[OTHER[t]] ? 1 : 0 };
+    const lines = SCORE_LINES.map(([key, label]) => ({ key, label, n: count[key], pts: count[key] * SCORE[key] }));
+    board[t] = { lines, total: lines.reduce((a, l) => a + l.pts, 0), damage: dmg[t] };
+  }
+  return board;
+}
+
+/** Fin du dernier tour : le plus de points l'emporte ; à égalité, le plus de PV restants (en %), puis de héros debout. */
+function endOnPoints(s) {
+  const board = scoreBoard(s);
+  const side = (t) => {
+    const hs = teamHeroes(s, t).filter((h) => !h.decoy);
+    return { pv: hs.reduce((a, h) => a + (h.alive ? h.pv : 0), 0) / Math.max(1, hs.reduce((a, h) => a + h.stats.PV, 0)), up: hs.filter((h) => h.alive).length };
+  };
+  const a = side('A'), b = side('B');
+  const diff = board.A.total - board.B.total || a.pv - b.pv || a.up - b.up;
+  s.phase = 'END';
+  s.endReason = 'points';
+  s.winner = diff > 0 ? 'A' : diff < 0 ? 'B' : null;
+  s.activeHeroId = null;
+  log(s, `Fin du tour ${s.tdj} : ${board.A.total} points contre ${board.B.total}. ${s.winner ? `Victoire du joueur ${s.winner} !` : 'Match nul.'}`, 'end');
+}
+
 function finishTdj(s) {
   // Repère pour l'interface : ce qui suit (malus de fin de tour, nouveau tour) s'anime après la fenêtre du tour.
   emit(s, { type: 'tdjEnd', tdj: s.tdj });
@@ -1089,6 +1144,7 @@ function finishTdj(s) {
     // `tdj+1` (Désorientation) : le malus tient encore tout le tour de jeu suivant.
     h.mods = h.mods.filter((m) => m.until !== 'tdj').map((m) => (m.until === 'tdj+1' ? { ...m, until: 'tdj' } : m));
   }
+  if (s.phase !== 'END' && s.tdj >= LAST_TDJ) endOnPoints(s);
   if (s.phase !== 'END') startTdj(s);
 }
 
@@ -1494,6 +1550,7 @@ const handlers = {
         // Sa propre bannière, tombée au sol : elle retourne à son point de départ (sa base, ou le centre).
         const home = banner.home ?? baseOf(s, h.team);
         Object.assign(banner, { state: 'base', x: home.x, y: home.y });
+        scoreAdd(s, h.team, 'returned');
         emit(s, { type: 'bannerReturn', heroId: h.id, team: banner.team });
         log(s, `${h.nom} renvoie la bannière de son camp sur sa base (${cost} PE).`, 'info', { heroId: h.id, action: 'banner' });
         return;
@@ -1509,6 +1566,7 @@ const handlers = {
     spend(s, h, PICKUP_COST, { afterRun: true });
     s.groundOrbs = s.groundOrbs.filter((o) => o !== orb);
     s.orbs[h.team] += orb.n;
+    scoreAdd(s, h.team, 'picked', orb.n);
     // L'animation part du corps qui touche l'orbe (le vrai Wyrn ou son double) : elle ne trahit pas le vrai.
     const by = bodiesOf(s, h).find((c) => diagDistance(c, orb) <= PICKUP_RANGE) ?? h;
     emit(s, { type: 'orbPickup', heroId: by.id, x, y, amount: orb.n });

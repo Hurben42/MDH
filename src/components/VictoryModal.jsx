@@ -15,6 +15,7 @@ import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprit
 import { BestHero, StatsTable } from './RoundModal';
 import GameIcon from './GameIcon';
 import StatIcon from './StatIcon';
+import ScoreBoard from './ScoreBoard';
 import './victory.css';
 
 const ARTS = Object.values(import.meta.glob('../assets/ui/victoire-*.{png,webp,jpg}', { eager: true, query: '?url', import: 'default' }));
@@ -96,11 +97,11 @@ export default function VictoryModal({ game, onExit }) {
               <span className="vic-crest-medal">{emblem ? <img src={emblem} alt="" /> : FACTIONS_INFO[champion.faction]?.icon}</span>
               <div>
                 <b className="vic-crest-name">{factionName(champion.faction)}</b>
-                <small>triomphe au tour {game.tdj}</small>
+                <small>{game.endReason === 'points' ? `l'emporte aux points au tour ${game.tdj}` : `triomphe au tour ${game.tdj}`}</small>
               </div>
             </div>
           )}
-          {!champion && <p className="vic-turn">Partie terminée au tour {game.tdj}.</p>}
+          {!champion && <p className="vic-turn">Partie terminée au tour {game.tdj}{game.endReason === 'points' ? ' : égalité parfaite aux points' : ''}.</p>}
         </header>
 
         {/* Corps en deux colonnes : le MVP et ses distinctions | les deux camps. Les statistiques détaillées le
@@ -133,6 +134,7 @@ export default function VictoryModal({ game, onExit }) {
             </div>
             <div className="vic-sides">
               {sides.map((side) => <TeamSide key={side.team} side={side} winner={game.winner} />)}
+              <ScoreBoard game={game} title={game.endReason === 'points' ? 'Décompte des points' : 'Points'} />
             </div>
           </div>
         )}

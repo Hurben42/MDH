@@ -6,13 +6,14 @@
  * le décompte s'arrête et seuls « OK » ou la croix la ferment.
  */
 import { useEffect, useState } from 'react';
-import { roundSummary } from '../engine/game';
+import { LAST_TDJ, roundSummary } from '../engine/game';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { TEAM_LABEL } from '../ui/constants';
 import { factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
 import StatIcon from './StatIcon';
 import './round.css';
 import GameIcon from './GameIcon';
+import ScoreBoard from './ScoreBoard';
 
 const AUTO_CLOSE_MS = 7000;
 
@@ -231,6 +232,8 @@ export default function RoundModal({ game, tdj, onClose, onOpenHero }) {
         <header className="rm-head">
           <small>{prev ? `Fin du tour ${prev}` : 'Que le combat commence !'}</small>
           <h2 id="rm-title">Tour de jeu {tdj}</h2>
+          {tdj === LAST_TDJ - 1 && <p className="rm-alert">Avant-dernier tour : décompte des points à la fin du tour {LAST_TDJ}</p>}
+          {tdj === LAST_TDJ && <p className="rm-alert last">Dernier tour : les points sont comptés à la fin de ce tour</p>}
         </header>
 
         {recap && (
@@ -239,6 +242,7 @@ export default function RoundModal({ game, tdj, onClose, onOpenHero }) {
               <TeamRecap team="A" faction={factionOf('A')} totals={recap.teams.A} />
               <TeamRecap team="B" faction={factionOf('B')} totals={recap.teams.B} />
             </div>
+            <ScoreBoard game={game} />
             {best && <BestHero hero={best.hero} stats={best.stats} />}
             <AwakenList game={game} onOpenHero={onOpenHero} />
           </>

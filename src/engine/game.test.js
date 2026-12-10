@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { scoreBoard, SCORE, LAST_TDJ,
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_BONUS, SHAKEN, PLANT_COST, RETURN_COST, returnCost,
 } from './game.js';
+import { damage as damageHero } from './core.js';
 import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
 import { hasLineOfSight, key } from './grid.js';
@@ -1065,4 +1066,38 @@ test('Atelier à vapeur : un étage par tour (0, 1, 2, 3, 2, 1, 0), l\'arène gr
   s = nextTdj(s);
   s = nextTdj(s);
   assert.deepEqual([s.tdj, s.map.lift.floor], [7, 0]);
+});
+
+test('score : barème, bonus de dégâts au camp qui en a infligé le plus, fin aux points après le dernier tour', () => {
+  let s = battle();
+  Object.assign(s.score, {
+    A: { plant: 1, ko: 2, returned: 0, picked: 3, damage: 20 },
+    B: { plant: 0, ko: 3, returned: 1, picked: 0, damage: 20 },
+  });
+  s.orbs = { A: 1, B: 2 };
+  let b = scoreBoard(s);
+  // A : 6 + 6 + 0 + 3 + 1 = 16 ; B : 0 + 9 + 2 + 0 + 2 = 13 ; dégâts à égalité : personne n'a le bonus.
+  assert.equal(b.A.total, 16);
+  assert.equal(b.B.total, 13);
+  s.score.B.damage = 21;
+  b = scoreBoard(s);
+  assert.equal(b.B.total, 13 + SCORE.damage);
+  assert.equal(b.A.lines.find((l) => l.key === 'damage').pts, 0);
+  // Fin du tour 14 : on compte, A gagne 16 à 15.
+  s.tdj = LAST_TDJ;
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(s.phase, 'END');
+  assert.equal(s.endReason, 'points');
+  assert.equal(s.winner, 'A');
+});
+
+test('score : un K.O. compte pour l\'adversaire (même sans auteur), les dégâts infligés (PV + armure) aussi', () => {
+  let s = battle({ 'A:Cap': [5, 5], 'B:Brute': [6, 5] });
+  const brute = getHero(s, 'B:Brute');
+  brute.arm = 2;
+  damageHero(s, brute, 3, 1, getHero(s, 'A:Cap'));
+  assert.equal(s.score.A.damage, 4);
+  damageHero(s, brute, 99, 0, null);
+  assert.equal(s.score.A.ko, 1);
+  assert.equal(s.score.B.ko, 0);
 });

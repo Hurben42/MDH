@@ -220,10 +220,22 @@ export function checkVictory(s) {
   const aliveB = teamHeroes(s, 'B').some((h) => h.alive);
   if (!aliveA || !aliveB) {
     s.phase = 'END';
+    s.endReason = 'ko';
     s.winner = aliveA ? 'A' : aliveB ? 'B' : null;
     s.activeHeroId = null;
     log(s, s.winner ? `Victoire du joueur ${s.winner} !` : 'Égalité : plus aucun héros debout.', 'end');
   }
+}
+
+/**
+ * Compteurs du score de fin de partie (voir scoreBoard dans game.js) : bannière plantée, K.O. adverses, bannière
+ * rapportée, orbes ramassées, dégâts infligés (PV + armure).
+ */
+export const emptyScore = () => ({ plant: 0, ko: 0, returned: 0, picked: 0, damage: 0 });
+export function scoreAdd(s, team, field, n = 1) {
+  if (!team || !n) return;
+  const sc = ((s.score ??= {})[team] ??= emptyScore());
+  sc[field] += n;
 }
 
 /** Retire `pvLoss` PV et `armorLoss` armure ; gère la mise hors combat (+3 XP au responsable). */
@@ -237,13 +249,15 @@ export function damage(s, target, pvLoss, armorLoss, source) {
   if (pvLoss > 0 || armorLoss > 0) emit(s, { type: 'damage', heroId: target.id, pv: pvLoss, arm: armorLoss, lost: { pv: pvDone, arm: armDone } });
   const byEnemy = source && source.team !== target.team;
   track(s, target, 'taken', pvDone);
-  if (byEnemy) { track(s, source, 'dealt', pvDone); track(s, source, 'armor', armDone); }
+  if (byEnemy) { track(s, source, 'dealt', pvDone); track(s, source, 'armor', armDone); scoreAdd(s, source.team, 'damage', pvDone + armDone); }
   if (target.pv === 0) {
     target.alive = false;
     breakEngagements(s, target);
     emit(s, { type: 'ko', heroId: target.id });
     log(s, `☠ ${target.nom} est mis hors de combat.`, 'death');
     track(s, target, 'ko');
+    // Le K.O. rapporte des points au camp adverse, quelle qu'en soit la cause (coup, piège, poison, vapeur).
+    scoreAdd(s, target.team === 'A' ? 'B' : 'A', 'ko');
     if (byEnemy) track(s, source, 'kills');
     if (byEnemy) grantXp(s, source, XP_KILL);
     checkVictory(s);
