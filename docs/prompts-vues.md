@@ -1,278 +1,2473 @@
-# Quatre vues : plateaux et décors
+# Quatre vues : tous les prompts, prêts à copier
 
-Le bouton **⟲ Tourner** (touche **R**, **Maj+R** dans l'autre sens) fait tourner le plateau d'un quart de tour. Sans
-images en plus, le jeu se débrouille : le sol tourne, mais la bordure, l'épaisseur, le socle et les décors restent vus
-de face. Ce document liste tout ce qu'il faut générer pour que chaque vue soit vraiment peinte, et dans quel ordre.
+**Un bloc = une image à générer.** Pour chaque bloc : toucher les liens « Joindre » pour enregistrer les images,
+les joindre **dans l'ordre**, puis copier le prompt (bouton de copie en haut à droite du bloc) et le coller tel quel :
+il n'y a rien à modifier. M'envoyer ensuite l'image obtenue : je la découpe, je l'installe et je vérifie en jeu.
 
-Le jeu prend chaque image dès qu'elle est installée, sans rien changer au code : on peut avancer arène par arène,
-décor par décor.
+Le jeu prend chaque image dès qu'elle est installée : on peut avancer dans l'ordre qu'on veut, et s'arrêter n'importe
+où. Ordre conseillé : **décors de priorité haute** (§ 1), puis **plateaux** (§ 2), arène par arène.
 
-## Ordre de travail conseillé
+Réglages du générateur, pour tout : **la plus haute définition proposée** (2K ou 4K). Sinon, passer l'image obtenue
+dans une IA d'agrandissement ×2 (bouton « Upscale » du générateur, ou un logiciel comme Upscayl) avant de me
+l'envoyer. Le but : rester net jusqu'au zoom 200 %.
 
-1. **Définition** : refaire en haute définition les plateaux de face trop petits (§ 1). Ils servent ensuite de
-   référence aux autres vues : autant partir d'une bonne image.
-2. **Décors** : une planche par décor, qui donne d'un coup **le nouveau style** (plus simple, comme les héros) et
-   **les 4 vues** (§ 3).
-3. **Plateaux** : les vues 90, 180 et 270 de chaque arène (§ 4).
+Si une image part de travers (mauvaise forme, mauvais angle), la refaire une fois ; si ça recommence, me l'envoyer
+quand même : je sais en redresser beaucoup.
 
-Pour chaque image : me l'envoyer, je la découpe, je l'installe et je vérifie en jeu (commandes en fin de section).
+## 1. Décors : nouveau style + 4 vues
 
----
+Chaque planche redessine le décor dans le style des héros (moins de petits détails, formes plus franches) et le montre
+sous les angles qui manquent. Le gabarit vert pose le décor pile sur sa case, sous l'angle du plateau.
+« Style seulement » : le décor se ressemble sous tous les angles, seule la vue de face est redessinée.
 
-## 1. Définition : viser le zoom 200 %
+### 1.1 · Mines de mithril · statue (3 vues (la 4e en miroir), priorité haute)
 
-À 100 % de zoom sur un écran de 1440 px, la grille fait environ 1 100 px de large ; sur un écran de 1920 px, environ
-1 500 px. Pour rester net à 200 %, **la grille peinte doit faire au moins 3 000 px de large**, soit une image d'environ
-**3 300 à 3 600 px**.
-
-| Plateau | Largeur de la grille peinte aujourd'hui | Net jusqu'à |
-|---|---|---|
-| Aire des augures (`scribs`) | 1 075 px | ~ 90 % |
-| Ruche d'ambre (`hexapoda`) | 1 000 px | ~ 90 % |
-| Mines de mithril (`nain`) | 1 150 px | ~ 100 % |
-| Atelier, étage 0 (`gnome/plateau`) | 2 080 px (image de 1 360 px agrandie) | ~ 100 % |
-| Les autres | 1 780 à 2 900 px, mais agrandis ×2 au découpage | ~ 120 % |
-
-Les images « agrandies ×2 » ont plus de pixels, mais pas plus de détails : `plateau-sheet.py` les agrandit pour lisser
-le contour. Pour gagner vraiment en netteté, il faut des détails nouveaux :
-
-- **Générer plus grand** : choisir la plus haute définition proposée par le générateur (2K ou 4K). Ajouter au prompt
-  la ligne de qualité ci-dessous.
-- **Sinon, agrandir avec une IA d'agrandissement** (bouton « Upscale » du générateur, ou un logiciel comme Upscayl) en
-  ×2 ou ×4, **avant** de m'envoyer l'image : elle invente les détails fins, contrairement à un simple agrandissement.
-  Garder le fond magenta tel quel.
-- Je découpe alors avec `--x1` (pas d'agrandissement en plus).
-
-Ligne de qualité, à ajouter à la fin de **tous** les prompts de plateau :
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue](../src/assets/tiles/nain/statue.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
 
 ```text
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise.
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a dwarf king statue of grey stone with a long braided beard, on a square stone plinth trimmed with gold. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
 ```
 
-À savoir : quatre vues en 4K, c'est quatre grosses images. Le jeu ne charge que celle de la vue affichée.
+### 1.2 · Mines de mithril · colosse (3 vues (la 4e en miroir), priorité haute)
 
----
-
-## 2. Le style commun : décors ≈ héros
-
-Les décors actuels sont souvent **plus détaillés** que les héros et que le sol : beaucoup de petits motifs, de reflets
-dorés et de textures fines (statue et gisement des Mines, machine de l'Atelier, mausolée de l'Ossuaire). Sur le
-plateau, à la taille d'une case, ces détails deviennent du bruit, et les héros, plus simples, paraissent pâles à côté.
-La règle pour tous les nouveaux décors : **la même densité de détails que les héros**.
-
-Bloc de style, à placer dans **tous** les prompts de décors :
+Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [colosse](../src/assets/tiles/nain/colosse.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
 
 ```text
-Style: exactly the rendering of the attached hero image — stylised hand-painted 3D game art with chunky, simple,
-readable shapes; a strong clear silhouette; big flat planes of colour with soft painted shading; only a few large
-details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments; the same saturation,
-the same soft outline and the same warm light from the upper left as the hero. It must read clearly when it is only
-80 px tall on a game board.
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a colossal seated dwarf king statue on a wide square stone throne-plinth trimmed with gold, with a few mithril crystals at its base. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (a square of 2 × 2 floor cells), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
 ```
 
----
+### 1.3 · Désert aride · tipi (3 vues (la 4e en miroir), priorité haute)
 
-## 3. Décors en 4 vues
-
-### Le gabarit d'une case
-
-`docs/gabarits/decor-1x1-vues.png` (et `decor-2x2-vues.png` pour un décor de 2 × 2 cases) : 4 colonnes, et dans chacune
-l'**emprise exacte** du décor au sol (le losange vert, à l'angle exact du plateau) et le **volume** où le dessiner (la
-boîte en pointillés). Le générateur pose le décor pile sur la case, sous le bon angle, à la même taille dans les
-4 vues. Le vert est retiré à la découpe, comme le fond magenta.
-
-Ordre des colonnes, qui est celui des vues du jeu :
-
-1. **de face** (vue 0) ;
-2. **tourné d'un quart de tour**, face vers la **gauche** de l'image (vue 90) ;
-3. **de dos** (vue 180) ;
-4. face vers la **droite** de l'image (vue 270).
-
-### Ce qu'il faut pour chaque décor
-
-- **Rond** : il se ressemble sous tous les angles. Aucune vue à faire ; seulement la refonte de style si besoin.
-- **Symétrique** : sa gauche et sa droite se répondent. Les colonnes 2 et 3 suffisent ; le jeu fait la 4 en miroir de
-  la 2. Laisser la colonne 4 vide est permis.
-- **Asymétrique** : les 4 colonnes.
-
-| Arène | Décor (image) | Taille | Type | Priorité |
-|---|---|---|---|---|
-| Mines | statue | 1×1 | symétrique | haute |
-| Mines | colosse | 2×2 | symétrique | haute |
-| Mines | gisement | 1×1 | rond | style seulement |
-| Mines | decor-chariot, decor-outils | 1×1 | asymétrique | basse |
-| Désert | tipi | 1×1 | symétrique (entrée devant) | haute |
-| Désert | totem | 1×1 | symétrique | haute |
-| Désert | rocher, decor-cactus | 1×1 | rond | — |
-| Désert | decor-squelette | 1×1 | asymétrique | basse |
-| Lac givré | rune, epave | 1×1, 2×2 | asymétrique | voir note |
-| Lac givré | monticule, glace, decor-glacons, decor-neige | 1×1 | rond | — |
-| Clairière (× 4 saisons) | statue | 1×1 | symétrique | haute |
-| Clairière (× 4 saisons) | arbre, buisson, colonne | 1×1 | rond | style seulement |
-| Atelier | machine, tuyaux | 1×1 | asymétrique | haute |
-| Atelier | poteau | 1×1 | symétrique | moyenne |
-| Atelier | decor-rouages, decor-boulons | 1×1 | rond | — |
-| Terres de lave | pics | 1×1 | rond (dalle) | — |
-| Terres de lave | decor-os | 1×1 | asymétrique | basse |
-| Marécage | souche | 1×1 | asymétrique | moyenne |
-| Marécage | algue, corail, decor-nenuphar, decor-coquillage | 1×1 | rond | — |
-| Aire des augures | menhir | 1×1 | symétrique | haute |
-| Aire des augures | nid | 2×2 | rond | style seulement |
-| Aire des augures | ossements, decor-plumes, decor-crane | 1×1 | asymétrique | basse |
-| Ossuaire | mausolee | 2×2 | symétrique | haute |
-| Ossuaire | decor-ossements, decor-bougies | 1×1 | rond | — |
-| Ruche d'ambre | obelisque | 1×1 | symétrique | haute |
-| Ruche d'ambre | ruche | 2×2 | symétrique | haute |
-| Ruche d'ambre | cocon, decor-lanterne | 1×1 | rond | — |
-| Ruche d'ambre | decor-mue | 1×1 | asymétrique | basse |
-
-Note : les décors posés « à plat » sur leur case (rune et épave du Lac givré, pics des Terres de lave) gardent pour
-l'instant leur image de face dans toutes les vues ; je les brancherai quand leurs vues existeront.
-
-Pour la Clairière, chaque saison a son image (`statue-ete`, `statue-automne`…) : une planche par saison.
-
-### Prompt d'une planche de décor
-
-Joindre **trois images, dans cet ordre** :
-
-1. le gabarit (`docs/gabarits/decor-1x1-vues.png` ou `decor-2x2-vues.png`) ;
-2. le décor actuel (`src/assets/tiles/<arène>/<image>.png`), pour ce qu'il représente ;
-3. un héros de la faction de l'arène (`src/assets/heroes/<faction>/<héros>-se.png`), pour le style.
-
-Remplacer `<DÉCOR>` par une courte description du décor, en anglais (par exemple : *a seated dwarf king statue on a
-square stone plinth*).
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [tipi](../src/assets/tiles/kawap/tipi.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png)
 
 ```text
-Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: <DÉCOR>, the object shown in the
-SECOND attached image, drawn 4 times on the FIRST attached image, which is an exact layout guide.
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a painted hide tipi with wooden poles crossing at the top and an entrance flap at the front. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
 
-The guide: 4 columns on a magenta background. In each column, the solid green diamond is the exact footprint of the
-object on the ground, seen from the isometric game camera (2:1 diamond), and the dotted green box is the volume it
-may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays inside the box, and
-it has exactly the same size and the same height in the 4 columns. Paint over the green: no green must remain
-visible, and the background stays plain flat magenta (#FF00FF) everywhere else.
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
 
-The 4 columns show the same object turning on the spot, the camera never moves (same isometric angle from above):
-1) front view: the object faces the viewer, as in the second image;
-2) the object turned a quarter turn, so that it now faces the LEFT of the picture (we see its left side);
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.4 · Désert aride · totem (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [totem](../src/assets/tiles/kawap/totem.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a carved and painted wooden totem pole with spread wings at the top, on a small stone base. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.5 · Clairière des saisons · statue (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue](../src/assets/tiles/elfe/statue.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a white marble statue of an elf archer on a small plinth, wrapped in vines with pink spring blossoms. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.6 · Clairière des saisons · statue-ete (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-ete](../src/assets/tiles/elfe/statue-ete.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a white marble statue of an elf archer on a small plinth, wrapped in vines with lush green summer leaves. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.7 · Clairière des saisons · statue-automne (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-automne](../src/assets/tiles/elfe/statue-automne.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a white marble statue of an elf archer on a small plinth, wrapped in vines with red and orange autumn leaves. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.8 · Clairière des saisons · statue-hiver (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-hiver](../src/assets/tiles/elfe/statue-hiver.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a white marble statue of an elf archer on a small plinth, covered in frost and snow, bare vines. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.9 · Atelier à vapeur · machine (4 vues, priorité haute)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [machine](../src/assets/tiles/gnome/machine.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a brass and copper steam machine with a round boiler, gauges, a glowing firebox and a big cog on one side. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the third attached image (a hero of the same game) — stylised hand-painted 3D game
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
 art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
 shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
 ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board.
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
-available.
+available (ideally 4096 × 2048), crisp at that size.
 ```
 
-Pour un décor **symétrique**, on peut ajouter : *« Column 4 may stay empty. »* ; pour un décor **rond** qui ne change
-que de style, demander seulement la colonne 1 : *« Fill only column 1; leave columns 2, 3 and 4 empty. »*
+### 1.10 · Atelier à vapeur · tuyaux (4 vues, priorité haute)
 
-Installation (je m'en charge) : `--face` remplace aussi l'image de face par celle de la colonne 1 (nouveau style),
-à la même taille en jeu ; l'ancienne est archivée.
-
-```bash
-python3 scripts/vues-sheet.py --face <planche> <arène> <image>
-```
-
----
-
-## 4. Plateaux en 4 vues
-
-Chaque plateau (et chaque variante : saisons de la Clairière, niveau bas du Marécage, étages de l'Atelier) a besoin
-de 3 images de plus : `-90`, `-180` et `-270`. Soit **51 images** en tout :
-
-| Arène | Plateaux | Images |
-|---|---|---|
-| Mines, Désert, Lac givré, Terres de lave, Aire des augures, Ossuaire, Ruche d'ambre | 1 chacune | 7 × 3 = 21 |
-| Clairière des saisons | printemps, été, automne, hiver | 4 × 3 = 12 |
-| Atelier à vapeur | étages 0 à 3 | 4 × 3 = 12 |
-| Marécage des profondeurs | surface, niveau bas | 2 × 3 = 6 |
-
-### Les gabarits (déjà générés)
-
-Dans `docs/gabarits/`, pour chaque vue : les cases tournées comme dans le jeu, et la forme du plateau vue sous ce
-nouvel angle (un hexagone tourné d'un quart de tour a sa pointe en haut et ses flancs verticaux).
-
-| Arène | Gabarits | Commande (pour moi) |
-|---|---|---|
-| Mines | `plateau-nain-{90,180,270}.png` | `--hexagone --vue=… nain` |
-| Désert | `plateau-kawap-{90,180,270}-extension-sol.png` | `--extension --sol --vue=… kawap` |
-| Lac givré | `plateau-devian-{90,180,270}-extension.png` | `--extension --bordure=3 --vue=… devian` |
-| Clairière | `plateau-elfe-{90,180,270}-extension-sol.png` | `--sol --extension --bordure=0.6 --vue=… elfe` |
-| Atelier | `atelier-etage-{0,1,2,3}-{90,180,270}.png` | `node scripts/atelier-maquette.mjs <étage> <vue>` |
-| Terres de lave | `plateau-drakko-{90,180,270}-sol.png` | `--sol --vue=… drakko` |
-| Marécage | `plateau-nalga-{90,180,270}-sans-socle.png` | `--sans-socle --vue=… nalga` |
-| Aire des augures | `plateau-scribs-{90,180,270}-ebauche.png` | `--ebauche --vue=… scribs` |
-| Ossuaire | `plateau-necro-{90,180,270}-extension.png` | `--extension --vue=… necro` |
-| Ruche d'ambre | `plateau-hexapoda-{90,180,270}.png` | `--hexagone --vue=… hexapoda` |
-
-(Commande complète : `node scripts/plateau-gabarit.mjs <options> <arène>`.)
-
-### Prompt d'une vue de plateau
-
-Joindre **deux images, dans cet ordre** :
-
-1. le gabarit de la vue ;
-2. le plateau de face actuel (`src/assets/tiles/<arène>/plateau.webp`, ou la variante : `plateau-ete.webp`,
-   `plateau-bas.webp`, `plateau-etage-2.webp`…).
-
-Remplacer `<SENS>` selon la vue :
-
-- vue **90** : *a quarter turn to the right around the island: the side that was on the RIGHT of the reference
-  image is now in front*
-- vue **180** : *half a turn around the island: the side that was at the BACK of the reference image is now in front*
-- vue **270** : *a quarter turn to the left around the island: the side that was on the LEFT of the reference image
-  is now in front*
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [tuyaux](../src/assets/tiles/gnome/tuyaux.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png)
 
 ```text
-This is the SAME floating island arena as the second attached image, seen after the camera walked <SENS>.
-Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view: keep its geometry
-exactly (same image framing, same position, outline and isometric angle of the top, same thickness edge, same
-overall shape of the mass below). Do not copy the outline, framing or angle of the second image: it is a reference
-for materials, colours, ground texture, details and style only, so both images clearly show the same place.
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a cluster of copper steam pipes lying on the ground with valves, a handwheel, a pressure gauge and a small puff of steam. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
 
-The flat top surface of the playing grid is one continuous ground, exactly like the reference (no tiles, no grid
-lines: the game draws its own grid on top), flat and clearly walkable, evenly lit, with nothing standing on it and
-no characters. Coloured cells of the guide are instructions, not colours to keep: paint each marked detail of the
-reference on its marked cell, flat on the ground; grey checker cells are plain ground; no colour of the guide must
-remain visible. Areas outside the grid (rim, walls, non-walkable ground) keep the same materials as the reference.
-The side faces of the thickness and the rock mass below now show OTHER sides of the island than the reference:
-paint them in the same style, with new but matching details.
-Light still comes from the upper left of the image. Keep the pure magenta (#FF00FF) background flat and untouched
-everywhere outside the island, with no shadow, glow, dust or sparks on it.
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.11 · Aire des augures · menhir (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [menhir](../src/assets/tiles/scribs/menhir.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a standing stone carved with a golden eagle glyph, a red cloth band wrapped around it. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.12 · Ossuaire des âmes · mausolee (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [mausolee](../src/assets/tiles/necro/mausolee.png) · 3) [alfred](../src/assets/heroes/necro/alfred-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a small gothic stone mausoleum with a purple slate roof, little spires and a glowing cyan doorway. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (a square of 2 × 2 floor cells), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.13 · Ruche d'ambre · obelisque (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [obelisque](../src/assets/tiles/hexapoda/obelisque.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a sandstone obelisk carved with an insect emblem, amber resin dripping down its sides. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.14 · Ruche d'ambre · ruche (3 vues (la 4e en miroir), priorité haute)
+
+Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [ruche](../src/assets/tiles/hexapoda/ruche.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a large clay beehive shaped like a small Japanese pagoda, with honeycomb windows glowing amber. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (a square of 2 × 2 floor cells), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.15 · Atelier à vapeur · poteau (3 vues (la 4e en miroir), priorité moyenne)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [poteau](../src/assets/tiles/gnome/poteau.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a brass street lamp post with a glowing lantern on top and a small cog and valve on the pole. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
+Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.16 · Marécage des profondeurs · souche (4 vues, priorité moyenne)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [souche](../src/assets/tiles/nalga/souche.png) · 3) [aata](../src/assets/heroes/nalga/aata-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a mossy rotten tree stump covered in seaweed, shells and small purple corals. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.17 · Mines de mithril · gisement (style seulement, priorité style)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [gisement](../src/assets/tiles/nain/gisement.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a mithril deposit: a heap of brown rocks with a few tall pale blue crystals. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view only: the object faces the viewer, as in the second attached image, redrawn in the style below;
+2), 3) and 4): leave these columns EMPTY, nothing painted.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.18 · Aire des augures · nid (style seulement, priorité style)
+
+Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [nid](../src/assets/tiles/scribs/nid.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a huge round nest of twigs and red cloth strips holding a golden egg. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (a square of 2 × 2 floor cells), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view only: the object faces the viewer, as in the second attached image, redrawn in the style below;
+2), 3) and 4): leave these columns EMPTY, nothing painted.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.19 · Mines de mithril · decor-chariot (4 vues, priorité basse)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-chariot](../src/assets/tiles/nain/decor-chariot.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a small wooden mine cart tipped over, spilling gold ore. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.20 · Mines de mithril · decor-outils (4 vues, priorité basse)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-outils](../src/assets/tiles/nain/decor-outils.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a pickaxe and a shovel leaning against a rock next to a small lantern. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.21 · Désert aride · decor-squelette (4 vues, priorité basse)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-squelette](../src/assets/tiles/kawap/decor-squelette.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a bleached bull skull with long curved horns lying on the sand. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.22 · Terres de lave · decor-os (4 vues, priorité basse)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-os](../src/assets/tiles/drakko/decor-os.png) · 3) [brakkar](../src/assets/heroes/drakko/brakkar-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: the curved ribs of a giant skeleton half buried in the ground. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.23 · Aire des augures · ossements (4 vues, priorité basse)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [ossements](../src/assets/tiles/scribs/ossements.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a pile of bones, a bird skull and a few feathers. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.24 · Aire des augures · decor-crane (4 vues, priorité basse)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-crane](../src/assets/tiles/scribs/decor-crane.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a large bird skull lying on the ground. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+### 1.25 · Ruche d'ambre · decor-mue (4 vues, priorité basse)
+
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-mue](../src/assets/tiles/hexapoda/decor-mue.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png)
+
+```text
+Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a shed insect exoskeleton lying on the sand. It is the object
+shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
+
+The guide: 4 equal columns on a plain magenta background. In each column, the solid green diamond is the exact
+footprint of the object on the ground (one floor cell), seen from the isometric game camera, and the dotted green box is
+the volume it may fill. Stand the object on the footprint: its base covers the green diamond exactly, it stays
+inside the box, and it has exactly the same size and the same height in every column it appears in. Paint over the
+green: no green must remain visible anywhere, and the background stays plain flat magenta (#FF00FF) everywhere else.
+
+The columns show the same object turning on the spot; the camera never moves (same isometric angle from above, the
+same as the guide):
+1) front view: the object faces the viewer, exactly like the second attached image;
+2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
+3) the object turned half a turn: we see its back;
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
+logical place once turned.
+
+Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
+art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
+shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
+ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
+must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
+only simplify its rendering.
+
+Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
+characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
+available (ideally 4096 × 2048), crisp at that size.
+```
+
+Pas de planche pour les décors ronds (rochers, buissons, coraux, glaçons…) : ils se ressemblent sous tous les
+angles. Les décors posés à plat (rune et épave du Lac givré, pics des Terres de lave) attendent leur tour.
+
+## 2. Plateaux : vues 90, 180 et 270
+
+Pour chaque plateau, trois images : la vue tournée d'un quart de tour à droite (90), la vue opposée (180), la vue
+tournée d'un quart de tour à gauche (270). Joindre le **gabarit de la vue**, puis le **plateau actuel**.
+
+### Mines de mithril · plateau
+
+#### 2.1 · Mines de mithril · plateau, vue 90
+
+Joindre : 1) [plateau-nain-90.png](gabarits/plateau-nain-90.png) · 2) [plateau](../src/assets/tiles/nain/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the great hexagonal hall of a dwarven mithril mine: a floor of packed brown mine rock with gold flecks and a flat gold octagonal dais in the middle, a low wall of cut stone banded with gold and lanterns all around, mine-cart rails, crates, picks and blue mithril crystals between the floor and the wall; below, a wedge of rock veined with glowing mithril, wooden beams and a hanging mine cart), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
 
 Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise.
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-Si le générateur reprend la forme de la référence au lieu du gabarit (c'est arrivé pour les Mines), refaire en ne
-joignant **que le gabarit** et en décrivant les matières en mots, avec le prompt de l'arène (`prompts-arenes.md`,
-`prompts-atelier.md`).
+#### 2.2 · Mines de mithril · plateau, vue 180
 
-Installation (je m'en charge) : le nom suit la variante (`--nom=plateau-ete`, `--nom=plateau-bas`,
-`--nom=plateau-etage-2`) et la vue.
+Joindre : 1) [plateau-nain-180.png](gabarits/plateau-nain-180.png) · 2) [plateau](../src/assets/tiles/nain/plateau.webp)
 
-```bash
-python3 scripts/plateau-sheet.py --vue=90 [--nom=plateau-ete] [--x1] <image> <arène>
+```text
+This is the SAME floating island arena as the second attached image (the great hexagonal hall of a dwarven mithril mine: a floor of packed brown mine rock with gold flecks and a flat gold octagonal dais in the middle, a low wall of cut stone banded with gold and lanterns all around, mine-cart rails, crates, picks and blue mithril crystals between the floor and the wall; below, a wedge of rock veined with glowing mithril, wooden beams and a hanging mine cart), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-Si le sol peint ne tombe pas pile sur la grille, je le redresse (`scripts/croix-coins.py`, `scripts/croix-redresse.py`),
-comme pour les Mines et l'ancienne bibliothèque.
+#### 2.3 · Mines de mithril · plateau, vue 270
 
----
+Joindre : 1) [plateau-nain-270.png](gabarits/plateau-nain-270.png) · 2) [plateau](../src/assets/tiles/nain/plateau.webp)
 
-## Récapitulatif des fichiers attendus
+```text
+This is the SAME floating island arena as the second attached image (the great hexagonal hall of a dwarven mithril mine: a floor of packed brown mine rock with gold flecks and a flat gold octagonal dais in the middle, a low wall of cut stone banded with gold and lanterns all around, mine-cart rails, crates, picks and blue mithril crystals between the floor and the wall; below, a wedge of rock veined with glowing mithril, wooden beams and a hanging mine cart), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
-- `src/assets/tiles/<arène>/plateau-{90,180,270}.webp` (et `plateau-ete-90.webp`, `plateau-bas-180.webp`,
-  `plateau-etage-2-270.webp`…) avec leur `.json` : écrits par `plateau-sheet.py`.
-- `src/assets/tiles/<arène>/<décor>-{90,180,270}.png` : écrits par `vues-sheet.py`. Il manque la vue 270 ? Le jeu
-  utilise la 90 en miroir (et inversement).
-- Les héros n'ont besoin de rien : leurs images de face et de dos, et leurs miroirs, couvrent déjà les 4 vues.
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Désert aride · plateau
+
+#### 2.4 · Désert aride · plateau, vue 90
+
+Joindre : 1) [plateau-kawap-90-extension-sol.png](gabarits/plateau-kawap-90-extension-sol.png) · 2) [plateau](../src/assets/tiles/kawap/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (a sun-baked desert mesa: a flat floor of orange sandstone slabs with a red sun emblem in the middle, red rock cliffs and arches with painted hands around it, small cacti, tipis and a distant desert; below, layered orange sandstone cliffs), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.5 · Désert aride · plateau, vue 180
+
+Joindre : 1) [plateau-kawap-180-extension-sol.png](gabarits/plateau-kawap-180-extension-sol.png) · 2) [plateau](../src/assets/tiles/kawap/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (a sun-baked desert mesa: a flat floor of orange sandstone slabs with a red sun emblem in the middle, red rock cliffs and arches with painted hands around it, small cacti, tipis and a distant desert; below, layered orange sandstone cliffs), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.6 · Désert aride · plateau, vue 270
+
+Joindre : 1) [plateau-kawap-270-extension-sol.png](gabarits/plateau-kawap-270-extension-sol.png) · 2) [plateau](../src/assets/tiles/kawap/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (a sun-baked desert mesa: a flat floor of orange sandstone slabs with a red sun emblem in the middle, red rock cliffs and arches with painted hands around it, small cacti, tipis and a distant desert; below, layered orange sandstone cliffs), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Lac givré · plateau
+
+#### 2.7 · Lac givré · plateau, vue 90
+
+Joindre : 1) [plateau-devian-90-extension.png](gabarits/plateau-devian-90-extension.png) · 2) [plateau](../src/assets/tiles/devian/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of pale blue ice with faint runes, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.8 · Lac givré · plateau, vue 180
+
+Joindre : 1) [plateau-devian-180-extension.png](gabarits/plateau-devian-180-extension.png) · 2) [plateau](../src/assets/tiles/devian/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of pale blue ice with faint runes, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.9 · Lac givré · plateau, vue 270
+
+Joindre : 1) [plateau-devian-270-extension.png](gabarits/plateau-devian-270-extension.png) · 2) [plateau](../src/assets/tiles/devian/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (a frozen lake of the northern giants: a floor of pale blue ice with faint runes, a rim of snowy ice blocks, a rune gate carved in an ice mountain, ice crystals; below, a mass of blue ice with long icicles), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Clairière des saisons · plateau
+
+#### 2.10 · Clairière des saisons · plateau, vue 90
+
+Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.11 · Clairière des saisons · plateau, vue 180
+
+Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.12 · Clairière des saisons · plateau, vue 270
+
+Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Clairière des saisons · plateau-ete
+
+#### 2.13 · Clairière des saisons · plateau-ete, vue 90
+
+Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.14 · Clairière des saisons · plateau-ete, vue 180
+
+Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.15 · Clairière des saisons · plateau-ete, vue 270
+
+Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Clairière des saisons · plateau-automne
+
+#### 2.16 · Clairière des saisons · plateau-automne, vue 90
+
+Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.17 · Clairière des saisons · plateau-automne, vue 180
+
+Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.18 · Clairière des saisons · plateau-automne, vue 270
+
+Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Clairière des saisons · plateau-hiver
+
+#### 2.19 · Clairière des saisons · plateau-hiver, vue 90
+
+Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.20 · Clairière des saisons · plateau-hiver, vue 180
+
+Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.21 · Clairière des saisons · plateau-hiver, vue 270
+
+Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Atelier à vapeur · plateau
+
+#### 2.22 · Atelier à vapeur · plateau, vue 90
+
+Joindre : 1) [atelier-etage-0-90.png](gabarits/atelier-etage-0-90.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.23 · Atelier à vapeur · plateau, vue 180
+
+Joindre : 1) [atelier-etage-0-180.png](gabarits/atelier-etage-0-180.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.24 · Atelier à vapeur · plateau, vue 270
+
+Joindre : 1) [atelier-etage-0-270.png](gabarits/atelier-etage-0-270.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Atelier à vapeur · plateau-etage-1
+
+#### 2.25 · Atelier à vapeur · plateau-etage-1, vue 90
+
+Joindre : 1) [atelier-etage-1-90.png](gabarits/atelier-etage-1-90.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.26 · Atelier à vapeur · plateau-etage-1, vue 180
+
+Joindre : 1) [atelier-etage-1-180.png](gabarits/atelier-etage-1-180.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.27 · Atelier à vapeur · plateau-etage-1, vue 270
+
+Joindre : 1) [atelier-etage-1-270.png](gabarits/atelier-etage-1-270.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Atelier à vapeur · plateau-etage-2
+
+#### 2.28 · Atelier à vapeur · plateau-etage-2, vue 90
+
+Joindre : 1) [atelier-etage-2-90.png](gabarits/atelier-etage-2-90.png) · 2) [plateau-etage-2](../src/assets/tiles/gnome/plateau-etage-2.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.29 · Atelier à vapeur · plateau-etage-2, vue 180
+
+Joindre : 1) [atelier-etage-2-180.png](gabarits/atelier-etage-2-180.png) · 2) [plateau-etage-2](../src/assets/tiles/gnome/plateau-etage-2.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.30 · Atelier à vapeur · plateau-etage-2, vue 270
+
+Joindre : 1) [atelier-etage-2-270.png](gabarits/atelier-etage-2-270.png) · 2) [plateau-etage-2](../src/assets/tiles/gnome/plateau-etage-2.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Atelier à vapeur · plateau-etage-3
+
+#### 2.31 · Atelier à vapeur · plateau-etage-3, vue 90
+
+Joindre : 1) [atelier-etage-3-90.png](gabarits/atelier-etage-3-90.png) · 2) [plateau-etage-3](../src/assets/tiles/gnome/plateau-etage-3.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.32 · Atelier à vapeur · plateau-etage-3, vue 180
+
+Joindre : 1) [atelier-etage-3-180.png](gabarits/atelier-etage-3-180.png) · 2) [plateau-etage-3](../src/assets/tiles/gnome/plateau-etage-3.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.33 · Atelier à vapeur · plateau-etage-3, vue 270
+
+Joindre : 1) [atelier-etage-3-270.png](gabarits/atelier-etage-3-270.png) · 2) [plateau-etage-3](../src/assets/tiles/gnome/plateau-etage-3.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Terres de lave · plateau
+
+#### 2.34 · Terres de lave · plateau, vue 90
+
+Joindre : 1) [plateau-drakko-90-sol.png](gabarits/plateau-drakko-90-sol.png) · 2) [plateau](../src/assets/tiles/drakko/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the lava lands of the dragon folk: floating platforms of dark red riveted metal and basalt joined by narrow bridges, glowing orange lava cracks and small molten pits; below, short blocks of dark rock dripping lava), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.35 · Terres de lave · plateau, vue 180
+
+Joindre : 1) [plateau-drakko-180-sol.png](gabarits/plateau-drakko-180-sol.png) · 2) [plateau](../src/assets/tiles/drakko/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the lava lands of the dragon folk: floating platforms of dark red riveted metal and basalt joined by narrow bridges, glowing orange lava cracks and small molten pits; below, short blocks of dark rock dripping lava), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.36 · Terres de lave · plateau, vue 270
+
+Joindre : 1) [plateau-drakko-270-sol.png](gabarits/plateau-drakko-270-sol.png) · 2) [plateau](../src/assets/tiles/drakko/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the lava lands of the dragon folk: floating platforms of dark red riveted metal and basalt joined by narrow bridges, glowing orange lava cracks and small molten pits; below, short blocks of dark rock dripping lava), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Marécage des profondeurs · plateau
+
+#### 2.37 · Marécage des profondeurs · plateau, vue 90
+
+Joindre : 1) [plateau-nalga-90-sans-socle.png](gabarits/plateau-nalga-90-sans-socle.png) · 2) [plateau](../src/assets/tiles/nalga/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.38 · Marécage des profondeurs · plateau, vue 180
+
+Joindre : 1) [plateau-nalga-180-sans-socle.png](gabarits/plateau-nalga-180-sans-socle.png) · 2) [plateau](../src/assets/tiles/nalga/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.39 · Marécage des profondeurs · plateau, vue 270
+
+Joindre : 1) [plateau-nalga-270-sans-socle.png](gabarits/plateau-nalga-270-sans-socle.png) · 2) [plateau](../src/assets/tiles/nalga/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Marécage des profondeurs · plateau-bas
+
+#### 2.40 · Marécage des profondeurs · plateau-bas, vue 90
+
+Joindre : 1) [plateau-nalga-90-sans-socle.png](gabarits/plateau-nalga-90-sans-socle.png) · 2) [plateau-bas](../src/assets/tiles/nalga/plateau-bas.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the underwater lower level of a deep swamp: a flat floor of teal water with soft light ripples, rings of dark stones and purple sea anemones; no mass below, only the flat layer), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.41 · Marécage des profondeurs · plateau-bas, vue 180
+
+Joindre : 1) [plateau-nalga-180-sans-socle.png](gabarits/plateau-nalga-180-sans-socle.png) · 2) [plateau-bas](../src/assets/tiles/nalga/plateau-bas.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the underwater lower level of a deep swamp: a flat floor of teal water with soft light ripples, rings of dark stones and purple sea anemones; no mass below, only the flat layer), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.42 · Marécage des profondeurs · plateau-bas, vue 270
+
+Joindre : 1) [plateau-nalga-270-sans-socle.png](gabarits/plateau-nalga-270-sans-socle.png) · 2) [plateau-bas](../src/assets/tiles/nalga/plateau-bas.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the underwater lower level of a deep swamp: a flat floor of teal water with soft light ripples, rings of dark stones and purple sea anemones; no mass below, only the flat layer), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Aire des augures · plateau
+
+#### 2.43 · Aire des augures · plateau, vue 90
+
+Joindre : 1) [plateau-scribs-90-ebauche.png](gabarits/plateau-scribs-90-ebauche.png) · 2) [plateau](../src/assets/tiles/scribs/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the eyrie of the augurs high in the sky: flat platforms of sand-coloured stone with carved rune circles, joined by wooden rope bridges hung with red cloth, feathers here and there; below each platform a short floating rock with little clouds), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.44 · Aire des augures · plateau, vue 180
+
+Joindre : 1) [plateau-scribs-180-ebauche.png](gabarits/plateau-scribs-180-ebauche.png) · 2) [plateau](../src/assets/tiles/scribs/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the eyrie of the augurs high in the sky: flat platforms of sand-coloured stone with carved rune circles, joined by wooden rope bridges hung with red cloth, feathers here and there; below each platform a short floating rock with little clouds), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.45 · Aire des augures · plateau, vue 270
+
+Joindre : 1) [plateau-scribs-270-ebauche.png](gabarits/plateau-scribs-270-ebauche.png) · 2) [plateau](../src/assets/tiles/scribs/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the eyrie of the augurs high in the sky: flat platforms of sand-coloured stone with carved rune circles, joined by wooden rope bridges hung with red cloth, feathers here and there; below each platform a short floating rock with little clouds), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Ossuaire des âmes · plateau
+
+#### 2.46 · Ossuaire des âmes · plateau, vue 90
+
+Joindre : 1) [plateau-necro-90-extension.png](gabarits/plateau-necro-90-extension.png) · 2) [plateau](../src/assets/tiles/necro/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.47 · Ossuaire des âmes · plateau, vue 180
+
+Joindre : 1) [plateau-necro-180-extension.png](gabarits/plateau-necro-180-extension.png) · 2) [plateau](../src/assets/tiles/necro/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.48 · Ossuaire des âmes · plateau, vue 270
+
+Joindre : 1) [plateau-necro-270-extension.png](gabarits/plateau-necro-270-extension.png) · 2) [plateau](../src/assets/tiles/necro/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+### Ruche d'ambre · plateau
+
+#### 2.49 · Ruche d'ambre · plateau, vue 90
+
+Joindre : 1) [plateau-hexapoda-90.png](gabarits/plateau-hexapoda-90.png) · 2) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping), seen after the camera
+walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.50 · Ruche d'ambre · plateau, vue 180
+
+Joindre : 1) [plateau-hexapoda-180.png](gabarits/plateau-hexapoda-180.png) · 2) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping), seen after the camera
+walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+#### 2.51 · Ruche d'ambre · plateau, vue 270
+
+Joindre : 1) [plateau-hexapoda-270.png](gabarits/plateau-hexapoda-270.png) · 2) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
+
+```text
+This is the SAME floating island arena as the second attached image (the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping), seen after the camera
+walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+
+Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
+top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
+the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
+images clearly show the same place from two different sides.
+
+The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
+flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
+walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
+reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
+guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
+scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
+The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
+them in the same style with new but matching details, never a copy of the reference's sides.
+The light still comes from the upper left of the image, as in the reference.
+Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
+dust, sparks or clouds on it.
+
+Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
+that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
+```
+
+## 3. Pour moi : installation
+
+- Décor : `python3 scripts/vues-sheet.py --face <planche> <arène> <image>` (écrit `<image>-90/-180/-270.png` et
+  remplace la vue de face, l'ancienne archivée dans `docs/archives/decors/`).
+- Plateau : `python3 scripts/plateau-sheet.py --vue=<90|180|270> [--nom=<plateau-ete|plateau-bas|plateau-etage-2…>]
+  [--x1] <image> <arène>` ; si le sol ne tombe pas pile sur la grille : `scripts/croix-coins.py` puis
+  `scripts/croix-redresse.py`.
+- Gabarits : `node scripts/plateau-gabarit.mjs <options> --vue=<angle> <arène>`, `node scripts/atelier-maquette.mjs
+  <étage> <angle>`, `node scripts/decor-gabarit.mjs [--taille=2]`. Régénérer ce document :
+  `python3 scripts/prompts-vues.py`.
+- Le jeu : une image `<nom>-<angle>` est prise dès qu'elle existe ; un côté de décor manquant (90 ou 270) est le
+  côté opposé en miroir ; sinon, l'image de face (et pour un plateau, le sol de face tourné).
