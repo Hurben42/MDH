@@ -97,7 +97,7 @@ function SightFig() {
         <line x1={ax} y1={ay} x2={b2x} y2={b2y} stroke={GREEN} strokeWidth="2.5" />
         <text x={5 * S} y={4.6 * S} textAnchor="middle" fontSize="16" fill={GREEN} fontWeight="900">✓</text>
       </Grid>
-      <Legend items={[['#7c6a55', 'Rocher : coupe la vue'], [GREEN, 'Buisson (décor bas) : on tire par-dessus'], [RED, 'Ennemis']]} />
+      <Legend items={[['#d42a1e', 'Rocher : passage et vue (rouge en vue dégagée)'], ['#f0a000', 'Buisson, décor bas : passage seulement (jaune)'], [RED, 'Ennemis']]} />
     </div>
   );
 }

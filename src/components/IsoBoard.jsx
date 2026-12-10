@@ -9,6 +9,7 @@ import PLATEAUX from '../data/plateaux.json';
 
 /** Plateau peint sans animation prévue. */
 const NO_PLAN = { anims: {} };
+import { BLOCK_CODES } from '../ui/blockCodes';
 import { heroPose, koShowing, movePose, walkFrame } from '../ui/heroAnim';
 import { FX_STYLE, fxFrame } from '../ui/skillFx';
 import { loopFrame, zoneBox, zoneLoop } from '../ui/zoneLoops';
@@ -814,6 +815,13 @@ export default function IsoBoard({
     const living = heroes.filter((h) => h.alive && h.placed);
     const heroCell = new Map(living.map((h) => [`${h.x},${h.y}`, h]));
     const obstacleSet = new Set(map.obstacles.map((o) => `${o.x},${o.y}`));
+    // Vue dégagée : chaque case bloquante selon ce qu'elle bloque (code couleur de BLOCK_CODES, légende en jeu).
+    const blockKind = new Map();
+    if (xray) {
+      for (const o of map.obstacles) blockKind.set(`${o.x},${o.y}`, o.void ? 'void' : o.low ? 'pass' : 'both');
+      for (const p of map.portals ?? []) blockKind.set(`${p.x},${p.y}`, 'pass');
+      for (const b of banners) if (b.state === 'base' || b.state === 'captured') blockKind.set(`${b.x},${b.y}`, 'pass');
+    }
     const calm = reducedMotion();
 
     const diamond = (px, py, lift = 0, inset = 0) => {
@@ -1055,15 +1063,17 @@ export default function IsoBoard({
         diamond(px, py, 0, 1);
         ctx.fillStyle = overlay; ctx.fill();
       }
-      // Vue dégagée : cases bloquantes (décor infranchissable) en gris foncé hachuré, comme les pièges.
-      if (xray && obstacleSet.has(k)) {
+      // Vue dégagée : cases bloquantes, hachurées, colorées selon ce qu'elles bloquent (BLOCK_CODES).
+      const block = xray && BLOCK_CODES[blockKind.get(k)];
+      if (block) {
         ctx.save();
-        diamond(px, py, 0, 1); ctx.fillStyle = 'rgba(28, 28, 32, 0.62)'; ctx.fill();
+        diamond(px, py, 0, 1); ctx.fillStyle = block.fill; ctx.fill();
         diamond(px, py, 0, 2); ctx.clip();
-        ctx.strokeStyle = 'rgba(150, 150, 160, 0.7)';
+        ctx.strokeStyle = block.hatch;
         ctx.lineWidth = 2;
         for (let i = -tw; i < tw; i += 7) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
         ctx.restore();
+        if (block.edge) { diamond(px, py, 0, 1.5); ctx.lineWidth = 2; ctx.strokeStyle = block.edge; ctx.stroke(); }
       }
       // Pièges posés : hachures orange.
       const trapTeam = trapCells.get(k);
@@ -1484,6 +1494,19 @@ export default function IsoBoard({
         drawPickupHint(ctx, e.px, e.py + th / 2, tw, calm ? 0 : now, false, null);
       }
       if (!calm) busy = true;
+    }
+
+    // Vue dégagée, par-dessus le décor fantôme : le code couleur reste lisible (voile + liseré de la couleur).
+    if (xray) {
+      for (const [k, kind] of blockKind) {
+        const code = BLOCK_CODES[kind];
+        if (!code.edge) continue;
+        const [x, y] = k.split(',').map(Number);
+        const { px, py } = toScreen(x, y);
+        diamond(px, py, 0, 1.5);
+        ctx.fillStyle = code.veil; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = code.edge; ctx.stroke();
+      }
     }
 
     // Portes payantes (Terres de lave) : au survol seulement, la porte montre son numéro et celui de sa destination

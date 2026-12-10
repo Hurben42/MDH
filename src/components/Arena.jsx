@@ -5,6 +5,7 @@ import {
 } from './Hud';
 import { JournalModal } from './Journal';
 import { RulesModal } from './RulesBook';
+import BlockLegend from './BlockLegend';
 import { DicePanel } from './DicePanel';
 import { DODGE_TIMING, chanceVerdictMs, diceRevealMs } from '../ui/dice';
 import { FX, SKILL_PEAK_MS, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
@@ -1279,6 +1280,7 @@ export default function Arena({ teamA, teamB, onExit }) {
             else if (game.phase === 'PLACEMENT' && h.team === game.currentPlayer && !h.placed) setPlacingId(h.id);
           }} />
         {hudTools}
+        {(xrayOn || xrayHold) && !preparing && <BlockLegend map={game.map} banners={Object.values(game.banners ?? {})} />}
       </div>
 
       {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}

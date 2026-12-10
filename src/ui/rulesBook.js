@@ -237,6 +237,7 @@ export const CHAPTERS = [
             'Le **décor bas** (buissons, tas d\'os, souches) bloque le passage mais pas la vue.',
             'Un héros **engagé** ne tire pas.',
           ] },
+          { note: 'En jeu, la **vue dégagée** (bouton œil ou touche Maj maintenue) colore chaque case bloquante selon ce qu\'elle bloque : **rouge** passage et vue, **jaune** passage seulement (voir 10.2).', tone: 'tip' },
           { fig: 'sight', caption: 'Le rocher cache la cible du haut ; le buisson (décor bas) laisse tirer sur celle du bas.' },
         ],
       },
@@ -409,6 +410,21 @@ export const CHAPTERS = [
         ],
       },
       {
+        id: 'vue-degagee', title: 'La vue dégagée et le code des cases bloquantes',
+        keywords: ['vue dégagée', 'xray', 'bloquant', 'obstacle', 'couleur', 'code', 'décor bas', 'ligne de vue', 'Maj'],
+        blocks: [
+          { p: 'Le bouton **œil** (ou la touche **Maj** maintenue) rend le décor et les héros transparents et colore chaque case bloquante selon ce qu\'elle bloque. Une légende s\'affiche en bas à gauche, limitée à ce que contient l\'arène.' },
+          { defs: [
+            ['🟥 Rouge : passage et vue', 'Rochers, murs, colonnes, arbres… On ne passe pas et on ne voit pas à travers.'],
+            ['🟨 Jaune : passage seulement', 'Décor bas (buissons, tas d\'os, souches, tuyaux…), portails, bannières dressées : on ne passe pas, mais on voit et on tire par-dessus.'],
+            ['⬛ Gris : le vide', 'Gouffres et trémies : on ne s\'y arrête pas, mais on voit et on tire au-dessus.'],
+            ['Héros', 'Bloquent le passage et la vue (sauf pour les soins, qui passent par-dessus).'],
+          ] },
+          { note: 'Aucun décor ne bloque la vue sans bloquer le passage.', tone: 'tip' },
+          { img: 'vue-degagee', caption: 'Clairière des saisons en vue dégagée : colonnes en rouge, décor bas et portails en jaune.' },
+        ],
+      },
+      {
         id: 'raccourcis', title: 'Raccourcis', keywords: ['raccourci', 'clavier', 'touche', 'espace', 'R', 'tourner', 'zoom'],
         blocks: [
           { table: {
@@ -417,6 +433,8 @@ export const CHAPTERS = [
               ['Espace', 'Fin d\'activation'],
               ['1 à 8', 'Action ou compétence du héros actif'],
               ['R / Maj + R', 'Tourner le plateau d\'un quart de tour'],
+              ['Maj (maintenue)', 'Vue dégagée le temps de l\'appui'],
+              ['L', 'Livre des règles'],
               ['Échap', 'Annuler, fermer une fenêtre'],
             ],
           } },
