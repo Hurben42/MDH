@@ -443,7 +443,7 @@ const PORTAL_WIDTH = 0.92, PORTAL_FRAME_MS = 130;
  * Gloire de la victoire sous une bannière capturée : rayons dorés qui tournent lentement, anneau qui pulse au sol,
  * étincelles qui montent. (cx, cy) : centre de la case.
  */
-export function drawVictoryGlow(ctx, cx, cy, tw, now, seed) {
+function drawVictoryGlow(ctx, cx, cy, tw, now, seed) {
   const t = now / 1000, pulse = now ? 0.5 + 0.5 * Math.sin(t * 2.2) : 0.6;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
