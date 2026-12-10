@@ -33,8 +33,8 @@ Une planche = le décor redessiné dans le style et le rendu des héros et des p
 | 1.6 | Clairière des saisons | [statue-ete](prompts-vues.md#16--clairière-des-saisons--statue-ete-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.7 | Clairière des saisons | [statue-automne](prompts-vues.md#17--clairière-des-saisons--statue-automne-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.8 | Clairière des saisons | [statue-hiver](prompts-vues.md#18--clairière-des-saisons--statue-hiver-4-vues-priorité-haute) | 4 vues | haute | ✅ |
-| 1.9 | Atelier à vapeur | [machine](prompts-vues.md#19--atelier-à-vapeur--machine-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
-| 1.10 | Atelier à vapeur | [tuyaux](prompts-vues.md#110--atelier-à-vapeur--tuyaux-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.9 | Atelier à vapeur | [machine](prompts-vues.md#19--atelier-à-vapeur--machine-4-vues-priorité-haute) | 4 vues | haute | ✅ |
+| 1.10 | Atelier à vapeur | [tuyaux](prompts-vues.md#110--atelier-à-vapeur--tuyaux-4-vues-priorité-haute) | 4 vues | haute | ✅ |
 | 1.11 | Aire des augures | [menhir](prompts-vues.md#111--aire-des-augures--menhir-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
 | 1.12 | Ossuaire des âmes | [mausolee](prompts-vues.md#112--ossuaire-des-âmes--mausolee-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
 | 1.13 | Ruche d'ambre | [obelisque](prompts-vues.md#113--ruche-dambre--obelisque-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
