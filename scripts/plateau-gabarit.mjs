@@ -26,7 +26,11 @@ import { arenaById, liftObstacles } from '../src/engine/maps.js';
 import PLATEAUX from '../src/data/plateaux.json' with { type: 'json' };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const turned = process.argv.includes('--180');
+// --vue=90|180|270 (ou --180) : gabarit du plateau vu sous un autre angle (le plateau a tourné d'autant de quarts de
+// tour que dans le jeu, bouton « Tourner ») ; écrit plateau-<arène>-<angle>.png. 90 et 270 : plateau carré seulement.
+const VIEW = Number(process.argv.find((a) => a.startsWith('--vue='))?.split('=')[1] ?? (process.argv.includes('--180') ? 180 : 0));
+const TURN = Math.round(VIEW / 90) % 4;
+const turned = TURN !== 0;
 // --ebauche : au lieu des couleurs de consigne, une ébauche aux couleurs du rendu attendu (sol de sable, planches des
 // ponts, roche des pitons), sans quadrillage ; les cases spéciales n'en gardent qu'une petite marque au centre. Pour
 // un générateur qui redessine la forme du plateau au lieu de suivre le gabarit : il n'a plus qu'à habiller l'ébauche.
@@ -111,8 +115,12 @@ for (const o of map.obstacles) {
   }
 }
 const special = new Map();
-// Vue opposée : chaque case du jeu est dessinée à la place de la case symétrique par rapport au centre.
-const at = (x, y) => (turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
+// Vue tournée : chaque case du jeu est dessinée là où le jeu l'affiche (mêmes formules que IsoBoard : toView, fromView).
+if (TURN % 2 && W !== H) { console.error('--vue=90 et 270 : plateau carré seulement'); process.exit(1); }
+const toView = (x, y) => (TURN === 1 ? [H - 1 - y, x] : TURN === 2 ? [W - 1 - x, H - 1 - y] : TURN === 3 ? [y, W - 1 - x] : [x, y]);
+const fromView = (a, b) => (TURN === 1 ? [b, H - 1 - a] : TURN === 2 ? [W - 1 - a, H - 1 - b] : TURN === 3 ? [W - 1 - b, a] : [a, b]);
+const at = (x, y) => toView(x, y).join(',');
+const mapKey = (a, b) => fromView(a, b).join(',');
 for (const o of SOL ? [] : map.obstacles) if (!o.void) special.set(at(o.x, o.y), kindColor.get(o.kind));
 for (const k of BRIDGES) { const [x, y] = k.split(',').map(Number); special.set(at(x, y), BRIDGE_COLOR); }
 // Petits décors du plan (glaçons, tas de neige…) : rose, puis marron, une couleur par tuile.
@@ -136,13 +144,22 @@ const px = new Uint8Array(SIZE * SIZE * 4);
 // Coins du dessus, bordure comprise (sans bordure : ceux du quadrillage).
 const scr = (x, y) => [TOP[0] + ((x - y) * tw) / 2, TOP[1] + ((x + y) * th) / 2];
 const C0 = scr(W / 2, H / 2); // centre du plateau
-const L = HEX ? [C0[0] - HEX_A, C0[1]] : scr(-RIM, H + RIM), R = HEX ? [C0[0] + HEX_A, C0[1]] : scr(W + RIM, -RIM);
-const B = HEX ? [C0[0], C0[1] + HEX_H] : scr(W + RIM, H + RIM);
+// Hexagone tourné d'un quart de tour : pointes en haut et en bas, flancs verticaux (le même hexagone posé au sol).
+const HEXQ = HEX && TURN % 2 === 1;
+const L = HEXQ ? [C0[0] - 2 * HEX_H, C0[1] + HEX_A / 4] : HEX ? [C0[0] - HEX_A, C0[1]] : scr(-RIM, H + RIM);
+const R = HEXQ ? [C0[0] + 2 * HEX_H, C0[1] + HEX_A / 4] : HEX ? [C0[0] + HEX_A, C0[1]] : scr(W + RIM, -RIM);
+const B = HEXQ ? [C0[0], C0[1] + HEX_A / 2] : HEX ? [C0[0], C0[1] + HEX_H] : scr(W + RIM, H + RIM);
 const HALF = (R[0] - L[0]) / 2;
-const isHole = (x, y) => HOLE.has(turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
-const isVoid = (x, y) => !isHole(x, y) && (turned ? VOID.has(`${W - 1 - x},${H - 1 - y}`) : VOID.has(`${x},${y}`));
-const isBridge = (x, y) => BRIDGES.has(turned ? `${W - 1 - x},${H - 1 - y}` : `${x},${y}`);
-const inHex = (X, Y) => Math.abs(Y - C0[1]) <= HEX_H && Math.abs(X - C0[0]) <= HEX_A - (HEX_A / 2) * (Math.abs(Y - C0[1]) / HEX_H);
+const isHole = (x, y) => HOLE.has(mapKey(x, y));
+const isVoid = (x, y) => !isHole(x, y) && VOID.has(mapKey(x, y));
+const isBridge = (x, y) => BRIDGES.has(mapKey(x, y));
+const inHex0 = (X, Y) => Math.abs(Y - C0[1]) <= HEX_H && Math.abs(X - C0[0]) <= HEX_A - (HEX_A / 2) * (Math.abs(Y - C0[1]) / HEX_H);
+// Un point de l'écran en vue tournée, ramené à l'écran de la vue de face (rotation du sol autour du centre).
+const inHex = (X, Y) => {
+  const dX = X - C0[0], dY = Y - C0[1];
+  const [bX, bY] = TURN === 1 ? [2 * dY, -dX / 2] : TURN === 2 ? [-dX, -dY] : TURN === 3 ? [-2 * dY, dX / 2] : [dX, dY];
+  return inHex0(C0[0] + bX, C0[1] + bY);
+};
 /** Le pixel (X, Y) est-il sur le dessus du plateau (quadrillage, bordure ou hexagone) ? */
 const onTop = (X, Y) => {
   if (HEX) return inHex(X, Y);
@@ -153,7 +170,7 @@ const onTop = (X, Y) => {
 /** Bord avant du dessus à la colonne X (là où commence l'épaisseur), pour un plateau d'un seul tenant. */
 const frontY = (X) => {
   const d = Math.abs(X - B[0]);
-  if (HEX) return d <= HEX_A / 2 ? B[1] : C0[1] + (HEX_H * (HEX_A - d)) / (HEX_A / 2);
+  if (HEX && !HEXQ) return d <= HEX_A / 2 ? B[1] : C0[1] + (HEX_H * (HEX_A - d)) / (HEX_A / 2);
   return B[1] - ((B[1] - L[1]) * d) / HALF;
 };
 const TIP = [B[0], 1380]; // pointe basse du socle
@@ -272,7 +289,7 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${FLOOR != null ? `-etage-${FLOOR}` : ''}${turned ? '-180' : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}${EXT ? '-extension' : ''}${SOL ? '-sol' : ''}.png`);
+const out = join(HERE, '..', 'docs', 'gabarits', `plateau-${arena}${FLOOR != null ? `-etage-${FLOOR}` : ''}${turned ? `-${TURN * 90}` : ''}${SKETCH ? '-ebauche' : ''}${NO_BASE ? '-sans-socle' : ''}${EXT ? '-extension' : ''}${SOL ? '-sol' : ''}.png`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, png(SIZE, SIZE, px));
 if (RIM && !HEX) legend.push(`brun-rouge = bordure de ${RIM} case autour du quadrillage`);

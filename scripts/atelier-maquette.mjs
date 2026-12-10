@@ -2,7 +2,9 @@
 /**
  * Maquette d'un étage de l'Atelier à vapeur (docs/prompts-atelier.md) : le volume exact à peindre, en 3D isométrique.
  *
- *     node scripts/atelier-maquette.mjs <étage>      (0, 1, 2 ou 3)
+ *     node scripts/atelier-maquette.mjs <étage> [<vue>]      (étage 0, 1, 2 ou 3 ; vue 90, 180 ou 270)
+ *
+ * <vue> : la maquette vue sous un autre angle (bouton « Tourner » du jeu) ; écrit atelier-etage-<n>-<vue>.png.
  *
  * Écrit docs/gabarits/atelier-etage-<n>.png (1536 × 1536, fond magenta) : un bloc, comme une maquette en pâte à
  * modeler, dont le dessus est exactement l'étage (grille 17 × 17, mêmes formules que le jeu). Code couleur :
@@ -30,7 +32,10 @@ const tw = BOARD_W / N, th = tw / 2;
 const DEPTH = floor === 3 ? 70 : 300; // hauteur du bloc sous le dessus (px) ; au toit, l'épaisseur du pont seule
 const RAIL = 22; // hauteur du garde-corps (px)
 const RIM = 0.45; // largeur de la bordure de tôle, en cases
-const VENTS = [[6, 5], [10, 11]];
+const TURN = Math.round(Number(process.argv[3] ?? 0) / 90) % 4;
+// Vue tournée : une case (x, y) du jeu est dessinée là où le jeu l'affiche (IsoBoard, toView).
+const toView = (x, y) => (TURN === 1 ? [N - 1 - y, x] : TURN === 2 ? [N - 1 - x, N - 1 - y] : TURN === 3 ? [y, N - 1 - x] : [x, y]);
+const VENTS = [[6, 5], [10, 11]].map(([x, y]) => toView(x, y));
 const present = (x, y) => x >= 0 && y >= 0 && x < N && y < N && liftZone(x, y, N) <= floor;
 const cellAt = (X, Y) => { const u = (X - TOP[0]) / (tw / 2), v = (Y - TOP[1]) / (th / 2); return { x: (u + v) / 2, y: (v - u) / 2 }; };
 const scr = (x, y) => [TOP[0] + ((x - y) * tw) / 2, TOP[1] + ((x + y) * th) / 2];
@@ -107,6 +112,6 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const out = join(HERE, '..', 'docs', 'gabarits', `atelier-etage-${floor}.png`);
+const out = join(HERE, '..', 'docs', 'gabarits', `atelier-etage-${floor}${TURN ? `-${TURN * 90}` : ''}.png`);
 writeFileSync(out, png(SIZE, SIZE, px));
 console.log(`${out} : coins de la grille 17 × 17 — haut ${scr(0, 0)}, gauche ${scr(0, N)}, droite ${scr(N, 0)}`);

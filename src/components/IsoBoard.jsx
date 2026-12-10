@@ -901,9 +901,25 @@ export default function IsoBoard({
     }
 
     /** Image de décor : largeur visible `width` (bornée par `maxHeight`), centrée sur cx, calée par son haut ou sa base. */
-    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY, tint, tone }) => {
+    // Décor vu sous l'angle de la vue : <image>-90/-180/-270.png s'il existe ; un côté manquant (90 ou 270) se déduit
+    // du côté opposé en miroir ; sinon l'image de face (docs/prompts-vues.md). `ref` : l'image de face, qui donne
+    // l'échelle (les vues sont découpées à la même échelle de pixels qu'elle, scripts/vues-sheet.py).
+    const viewTile = (name, flat = false) => {
+      const front = tileSprite(map.id, name, onSpriteReady);
+      if (!turn || flat || !front) return { sprite: front, mirror: false, ref: null };
+      const own = tileSprite(map.id, `${name}-${turn * 90}`, onSpriteReady);
+      if (own) return { sprite: own, mirror: false, ref: front };
+      const other = turn !== 2 && tileSprite(map.id, `${name}-${turn === 1 ? 270 : 90}`, onSpriteReady);
+      return other ? { sprite: other, mirror: true, ref: front } : { sprite: front, mirror: false, ref: null };
+    };
+    /** Retourne le dessin qui suit en miroir autour de l'axe vertical x = cx (à appeler entre save et restore). */
+    const mirrorAround = (cx) => { ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.translate(-cx, 0); };
+    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY, tint, tone, ref }) => {
       const { box, w: iw, h: ih } = sprite;
-      const s = Math.min(width / (box.w * iw), maxHeight / (box.h * ih));
+      // Avec `ref` (image de face d'un décor vu sous un autre angle) : l'échelle est celle de l'image de face.
+      const r = ref ?? sprite;
+      // (s0 : réduction de l'image chargée ; la même échelle de pixels d'origine pour la vue et l'image de face.)
+      const s = Math.min(width / (r.box.w * r.w), maxHeight / (r.box.h * r.h)) * ((r.s0 ?? 1) / (sprite.s0 ?? 1));
       const base = spriteAtHeight(sprite, ih * s * dpr);
       const img = tint ? tinted(base, tint) : tone ? toned(base, tone) : base;
       const dy = topY !== undefined ? topY - box.y * ih * s : baseY - (box.y + box.h) * ih * s;
@@ -942,11 +958,14 @@ export default function IsoBoard({
         }
       }
       // Petit décor au sol (image seulement : rien n'est dessiné à sa place tant qu'elle manque).
-      const decor = cell.decor && tileSprite(map.id, seasonalTile(map.id, cell.decor.tile, skin), onSpriteReady);
+      const dv = cell.decor ? viewTile(seasonalTile(map.id, cell.decor.tile, skin), !!cell.decor.plate) : null, decor = dv?.sprite;
       if (decor) {
-        const w = cell.decor.width ?? 0.45;
+        const w = cell.decor.width ?? 0.45, dx = cell.decor.plate ? px : px + (cell.r - 0.5) * tw * 0.3;
+        ctx.save();
+        if (dv.mirror) mirrorAround(dx);
         if (cell.decor.plate) drawPlate(decor, px, py + th / 2, tw * w, cell.decor.plate);
-        else drawFit(decor, px + (cell.r - 0.5) * tw * 0.3, { width: tw * w, baseY: py + th * (0.55 + (cell.r - 0.5) * 0.2) });
+        else drawFit(decor, dx, { width: tw * w, baseY: py + th * (0.55 + (cell.r - 0.5) * 0.2), ref: dv.ref });
+        ctx.restore();
       }
       // Tuile animée : sa bande d'images, ou l'animation dessinée à la main tant qu'elle manque.
       if (cell.anim) {
@@ -1331,18 +1350,19 @@ export default function IsoBoard({
       if (o.layer === 'obstacle') {
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
-        const sprite = look && tileSprite(map.id, seasonalTile(map.id, look.tile, skin), onSpriteReady);
+        const ov = look ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : null, sprite = ov?.sprite;
         const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size;
         const half = (tw * (look?.width ?? 1) * size) / 2;
         // Décor devant la zone visée (ou vue dégagée) : silhouette grise translucide.
         const ghost = xray || coversFocus(depth(o.x, o.y), px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2) * size, baseY);
         if (ghost) ctx.globalAlpha = GHOST.alpha;
         else if (hidesHero(o)) ctx.globalAlpha = 0.4;
+        if (sprite && ov.mirror) mirrorAround(px);
         if (sprite && look.plate) drawPlate(sprite, px, py + th / 2, tw * look.width * size, look.plate, ghost ? GHOST.obstacle : undefined);
         else if (sprite) {
           // Base posée sur la case : pointe avant de l'emprise au coin bas du losange (réduit à `width`).
           drawFit(sprite, px, {
-            width: tw * look.width * size, maxHeight: tw * (look.maxHeight ?? Infinity) * size, baseY, tint: ghost ? GHOST.obstacle : undefined,
+            width: tw * look.width * size, maxHeight: tw * (look.maxHeight ?? Infinity) * size, baseY, tint: ghost ? GHOST.obstacle : undefined, ref: ov.ref,
           });
         } else {
           // Rendu dessiné : un grand décor est fait d'un bloc par case, de l'arrière vers l'avant.

@@ -5,8 +5,9 @@ Détoure un plateau peint d'un seul tenant (docs/prompts-arenes.md, « Plateau p
     python3 scripts/plateau-sheet.py [--gabarit] [--180] [--bas] [--x1] <image> <arène>
     ex. python3 scripts/plateau-sheet.py plateau-lave.png drakko
 
---180 : plateau de la VUE OPPOSÉE (peint sur docs/gabarits/plateau-<arène>-180.png) : écrit plateau-180.png et
-plateau-180.json au lieu de plateau.png et plateau.json.
+--vue=90|180|270 (ou --180) : plateau vu sous un autre angle (peint sur docs/gabarits/plateau-<arène>-<angle>.png) :
+écrit plateau-<angle>.png et plateau-<angle>.json au lieu de plateau.png et plateau.json.
+--nom=<base> : autre plateau de l'arène (plateau-bas, plateau-ete, plateau-etage-2…) ; avec --vue, écrit <base>-<angle>.
 --x1 : sans agrandissement (par défaut, l'image est agrandie ×2 avant le détourage, pour un contour lisse :
 scripts/contour.py).
 --bas : plateau du NIVEAU -1 d'une arène à deux niveaux (Nalga) : écrit plateau-bas.png et plateau-bas.json
@@ -53,7 +54,7 @@ def load_slicer():
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone', '--bas', '--x1', '--extension') and not a.startswith(('--bordure=', '--coins='))]
+    args = [a for a in sys.argv[1:] if a not in ('--gabarit', '--180', '--hexagone', '--bas', '--x1', '--extension') and not a.startswith(('--bordure=', '--coins=', '--vue=', '--nom='))]
     # --coins=xh,yh,xg,yg,xd,yd : les trois coins du quadrillage (haut, gauche, droite), mesurés à la main sur l'image
     # d'origine, en pixels. Pour un plateau dont le dessus déborde de la grille et dont le contour ne suit pas le
     # gabarit : on cale la grille sur le carré de jeu peint. Aucune mesure automatique n'est faite.
@@ -73,7 +74,9 @@ def main():
     # mesurés sont ceux du dessus, bordure comprise ; ceux du quadrillage en sont déduits et écrits dans le json.
     rim = next((float(a.split('=')[1]) for a in sys.argv[1:] if a.startswith('--bordure=')), 0.0)
     # --bas : plateau du NIVEAU -1 (arène à deux niveaux, Nalga) : écrit plateau-bas(-180).png et .json.
-    name = ('plateau-bas' if '--bas' in sys.argv else 'plateau') + ('-180' if '--180' in sys.argv else '')
+    view = next((a.split('=')[1] for a in sys.argv[1:] if a.startswith('--vue=')), '180' if '--180' in sys.argv else '')
+    base = next((a.split('=')[1] for a in sys.argv[1:] if a.startswith('--nom=')), 'plateau-bas' if '--bas' in sys.argv else 'plateau')
+    name = base + (f'-{view}' if view and view != '0' else '')
     if len(args) != 2:
         sys.exit(__doc__)
     sheet, arena = args
