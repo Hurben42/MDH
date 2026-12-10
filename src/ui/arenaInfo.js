@@ -49,7 +49,7 @@ export function arenaInfo(map, tdj = 0) {
       }
       : {
         key: 'portals', kind: 'regle', glyph: '⟳', title: 'Portails',
-        text: `Un portail mène à son jumeau, pour ${PORTAL_COST} PE. À la sortie, le héros est immobilisé jusqu'à la fin du tour ; 1D6 : sur 1 ou 2, il est aussi désorienté (aveuglé jusqu'à la fin du tour).`,
+        text: `Un portail mène à son jumeau, pour ${PORTAL_COST} PE. À la sortie, le héros est immobilisé jusqu'à la fin du tour ; 1D6 : sur 1 ou 2, il est aussi désorienté (aveuglé jusqu'à la fin du tour). Les résistances (mage, tireur : 4+) et insensibilités jouent.`,
       });
   }
   if (map.bases?.length) {

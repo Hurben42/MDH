@@ -881,8 +881,9 @@ function takePortal(s, h, body, portal, rng) {
     ok: { text: 'Stable', detail: 'seulement immobilisé jusqu\'à la fin du tour' },
     ko: { text: 'Désorienté !', detail: 'immobilisé et aveuglé jusqu\'à la fin du tour' },
   }, rng);
-  addCondition(s, body, 'Immobilisation', 1, rng, { self: true });
-  if (!success) addCondition(s, body, 'Aveuglement', 1, rng, { self: true });
+  // Les insensibilités (Cœur de braise, Âme en paix…) et les résistances de rôle (mage, tireur : 4+) jouent.
+  addCondition(s, body, 'Immobilisation', 1, rng);
+  if (!success) addCondition(s, body, 'Aveuglement', 1, rng);
   log(s, success
     ? `${h.nom} sort du portail (${die}) : immobilisé jusqu'à la fin du tour, -${peLost} PE pour son équipe.`
     : `${h.nom} sort du portail désorienté (${die}) : immobilisé et aveuglé jusqu'à la fin du tour, -${peLost} PE pour son équipe.`, 'condition');

@@ -668,6 +668,12 @@ test('portails : on ne s\'y arrête pas ; à côté, on le prend (1 PE) et on re
   // Dé 2 : désorienté, immobilisé et aveuglé jusqu'à la fin du tour.
   const lost = applyAction(before, { type: 'ENTER_PORTAL', x: 3, y: 0 }, dice(2));
   assert.deepEqual(getHero(lost, 'A:Cap').conditions.map((c) => [c.nom, c.turns]).sort(), [['Aveuglement', 1], ['Immobilisation', 1]]);
+  // Résistances de rôle (4+) : un mage peut échapper à l'immobilisation, un tireur à l'aveuglement.
+  const mage = before.heroes.map((x) => (x.id === 'A:Cap' ? { ...x, passives: [...(x.passives ?? []), 'roleMage', 'roleTireur'] } : x));
+  const resisted = applyAction({ ...before, heroes: mage }, { type: 'ENTER_PORTAL', x: 3, y: 0 }, dice(2, 4, 4));
+  assert.deepEqual(getHero(resisted, 'A:Cap').conditions, [], 'dé 2 (désorienté), puis 4 et 4 : il résiste aux deux');
+  const failed = applyAction({ ...before, heroes: mage }, { type: 'ENTER_PORTAL', x: 3, y: 0 }, dice(2, 3, 5));
+  assert.deepEqual(getHero(failed, 'A:Cap').conditions.map((c) => c.nom), ['Immobilisation'], '3 : immobilisé ; 5 : pas aveuglé');
   // Au tour suivant, tout est parti.
   const endTurn = (g) => {
     for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) {
