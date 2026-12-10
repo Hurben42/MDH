@@ -4,16 +4,35 @@
  * - Depuis l'accueil : page plein écran (`RulesPage`), même contenu.
  * Recherche par mots-clés (accents et majuscules ignorés) sur les titres, les mots-clés et le texte ; les mots
  * trouvés sont surlignés. Chaque section porte son numéro (2.3) et ses mots-clés, cliquables.
+ * Liens soulignés (comme le journal) : héros et compétences (survol : la carte ; clic : la fiche en surimpression),
+ * sections (clic : on y va).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { CHAPTERS, SUGGESTED, fold, searchRules } from '../ui/rulesBook';
-import { CONDITION_STYLE, POLARITY_COLOR } from '../ui/constants';
-import { factionEmblemUrl, statIconUrl, actionIconUrl } from './sprites';
+
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { CHAPTERS, RAW_HEROES, SUGGESTED, fold, resolveLink, searchRules, splitLinks } from '../ui/rulesBook';
+import { CONDITION_STYLE, POLARITY_COLOR, roleIcon } from '../ui/constants';
+import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
+import { makeHero, skillDef } from '../engine/game';
+import { ARENAS } from '../engine/maps';
+import { FACTIONS_INFO } from '../data/factionsInfo';
+import { FACTIONS_LORE } from '../data/factionsLore';
+import { HEROS_LORE } from '../data/herosLore';
+import { arenaInfo } from '../ui/arenaInfo';
+import { factionEmblemUrl, statIconUrl, actionIconUrl, heroImageUrl, skillIconUrl } from './sprites';
+import { HeroCard, HeroSheet } from './TeamPanel';
+import { LinkTip, SkillCard } from './Journal';
+import SkillIcon from './SkillIcon';
 import GameIcon from './GameIcon';
 import StateIcon from './StateIcon';
 import RulesFigure from './RulesFigures';
 import './journal.css';
 import './rules.css';
+
+/** Actions du livre pour les liens : ouvrir une fiche, aller à une section. */
+const BookCtx = createContext({ open: () => {}, go: () => {} });
+const heroCache = new Map();
+/** Héros jouable (fiche, cartes) à partir de ses données brutes. */
+const heroOf = (raw) => { if (!heroCache.has(raw.nom)) heroCache.set(raw.nom, makeHero(raw, 'A')); return heroCache.get(raw.nom); };
 
 const SHOTS = Object.fromEntries(Object.entries(import.meta.glob('../assets/rules/*.webp', { eager: true, query: '?url', import: 'default' }))
   .map(([path, url]) => [path.split('/').pop().replace('.webp', ''), url]));
@@ -40,17 +59,158 @@ function Marked({ text, words }) {
   return out;
 }
 
-/** Texte avec **gras**, surligné. */
+/** Lien souligné : héros, compétence ou section. */
+function Link({ target, text, words }) {
+  const { open, go } = useContext(BookCtx);
+  const [tip, setTip] = useState(null);
+  const to = resolveLink(target);
+  if (!to) return <Marked text={text} words={words} />;
+  const show = (e) => to.kind !== 'section' && setTip(e.currentTarget.getBoundingClientRect());
+  const hero = to.raw && heroOf(to.raw);
+  return (
+    <>
+      <span className={`jl-link rb-link ${to.kind === 'section' ? 'section' : to.kind === 'hero' ? 'hero team-A' : 'skill'}`} tabIndex={0} role="link"
+        onMouseEnter={show} onFocus={show} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}
+        onClick={() => { setTip(null); if (to.kind === 'section') go(to.chapter.id, to.id); else open(to); }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { setTip(null); if (to.kind === 'section') go(to.chapter.id, to.id); else open(to); } }}>
+        {to.kind === 'section' && <span aria-hidden="true">§ </span>}<Marked text={text} words={words} />
+      </span>
+      {tip && (
+        <LinkTip rect={tip}>
+          {to.kind === 'hero' ? <HeroCard hero={hero} side="left" onOpen={() => {}} /> : <SkillCard hero={hero} index={to.index} />}
+        </LinkTip>
+      )}
+    </>
+  );
+}
+
+/** Texte avec **gras** et [[liens]], surligné. */
 function Rich({ text, words }) {
-  return String(text).split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2
-    ? <b key={i}><Marked text={part} words={words} /></b>
-    : <Marked key={i} text={part} words={words} />));
+  return String(text).split(/\*\*(.+?)\*\*/g).map((part, i) => {
+    const inner = splitLinks(part).map((p, j) => (typeof p === 'string'
+      ? <Marked key={j} text={p} words={words} />
+      : <Link key={j} target={p.link} text={p.text} words={words} />));
+    return i % 2 ? <b key={i}>{inner}</b> : <span key={i}>{inner}</span>;
+  });
+}
+
+/** Fiche de faction : accroche, style, forces et faiblesses, héros, compétences signatures, arène. */
+function FactionBlock({ id, words }) {
+  const { open } = useContext(BookCtx);
+  const info = FACTIONS_INFO[id], lore = FACTIONS_LORE[id] ?? {};
+  const heroes = RAW_HEROES.filter((h) => h.faction === id);
+  const arena = ARENAS.find((a) => a.faction && fold(a.faction) === fold(info.nom));
+  return (
+    <div className="rb-faction" style={{ '--fc': info.color }}>
+      <header>
+        {factionEmblemUrl(id) && <img src={factionEmblemUrl(id)} alt="" />}
+        <div>
+          <p className="rb-tagline"><Rich text={lore.tagline ?? ''} words={words} /></p>
+          <p><Rich text={info.orientation} words={words} /></p>
+        </div>
+      </header>
+      {(lore.strengths || lore.weaknesses) && (
+        <div className="rb-sw">
+          <ul className="plus">{(lore.strengths ?? []).map((s) => <li key={s}><Rich text={s} words={words} /></li>)}</ul>
+          <ul className="minus">{(lore.weaknesses ?? []).map((s) => <li key={s}><Rich text={s} words={words} /></li>)}</ul>
+        </div>
+      )}
+      <h5>Les héros <small>cliquez pour la fiche complète</small></h5>
+      <div className="rb-heroes">
+        {heroes.map((raw) => (
+          <button key={raw.nom} type="button" className="rb-hero" onClick={() => open({ kind: 'hero', raw })}>
+            <span className="rb-hero-img">{heroImageUrl(heroOf(raw)) ? <img src={heroImageUrl(heroOf(raw))} alt="" loading="lazy" /> : roleIcon(raw.role)}</span>
+            <b><Marked text={raw.nom} words={words} /></b>
+            <small>{roleIcon(raw.role)} {raw.role}</small>
+            <span className="rb-hero-lore"><Marked text={HEROS_LORE[raw.nom] ?? ''} words={words} /></span>
+          </button>
+        ))}
+      </div>
+      {lore.skills?.length > 0 && (
+        <>
+          <h5>Compétences signatures</h5>
+          <ul className="rb-sig">
+            {lore.skills.map((s) => {
+              const raw = heroes.find((h) => h.nom === s.hero);
+              if (!raw?.competences[s.index]) return null;
+              const hero = heroOf(raw), def = skillDef(hero, s.index);
+              return (
+                <li key={`${s.hero}-${s.index}`}>
+                  <SkillIcon url={skillIconUrl(hero, s.index)} category={skillCategory(def)} size={34} title="" />
+                  <span>
+                    <Link target={`${raw.nom}:${raw.competences[s.index].nom}`} text={raw.competences[s.index].nom} words={words} />
+                    {' '}<small>({raw.nom})</small> : <Marked text={s.text} words={words} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {arena && <p className="rb-faction-arena">Son arène : <Link target={`#arene-${arena.id}`} text={arena.nom} words={words} /></p>}
+    </div>
+  );
+}
+
+const ARENA_SHOTS = (id) => SHOTS[`arene-${id}`];
+
+/** Fiche d'arène : visuel, présentation, règles propres. */
+function ArenaBlock({ id, words, onZoom }) {
+  const a = ARENAS.find((x) => x.id === id);
+  const info = arenaInfo(a);
+  const factionId = Object.keys(FACTIONS_INFO).find((k) => fold(FACTIONS_INFO[k].nom) === fold(a.faction ?? ''));
+  const url = ARENA_SHOTS(id);
+  const LINKS = { portals: '#portails', bases: '#banniere', orbs: '#orbes', low: '#vue-degagee' };
+  return (
+    <div className="rb-arena">
+      {url && (
+        <figure className="rb-shot">
+          <button type="button" onClick={() => onZoom({ url, caption: a.nom })} title="Agrandir"><img src={url} alt={a.nom} loading="lazy" /></button>
+          <figcaption>{a.nom}{a.faction ? ` · arène des ${a.faction}` : ''} · zones de départ en bleu et en rouge</figcaption>
+        </figure>
+      )}
+      <p className="rb-tagline">
+        {factionId && factionEmblemUrl(factionId) && <img className="rb-emblem" src={factionEmblemUrl(factionId)} alt="" />}
+        <Rich text={info.place} words={words} />
+      </p>
+      {factionId && <p>Faction : <Link target={`#faction-${factionId}`} text={a.faction} words={words} /></p>}
+      {info.rules.length > 0 ? (
+        <dl className="rb-defs">
+          {info.rules.map((r) => (
+            <div key={r.key ?? r.title}>
+              <dt>{LINKS[r.key] ? <Link target={LINKS[r.key]} text={r.title} words={words} /> : <Rich text={r.title} words={words} />}</dt>
+              <dd><Rich text={r.text} words={words} /></dd>
+            </div>
+          ))}
+        </dl>
+      ) : <p><i>Pas de règle particulière : un plateau de combat classique.</i></p>}
+      {info.seasons && (
+        <dl className="rb-defs">
+          {info.seasons.map((s) => <div key={s.id}><dt>{s.nom}</dt><dd>{s.effet}</dd></div>)}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+/** Couleurs des catégories de compétences. */
+function CategoryList() {
+  return (
+    <ul className="rb-cats">
+      {Object.entries(CATEGORY_STYLE).map(([k, c]) => (
+        <li key={k} style={{ '--cat': c.bg }}><span>{c.glyph}</span>{c.label}</li>
+      ))}
+    </ul>
+  );
 }
 
 const STAT_ICON = { tir: () => actionIconUrl('ranged'), armure: () => statIconUrl('armure') };
 const defIcon = (k) => (k ? (STAT_ICON[k]?.() ?? statIconUrl(k)) : null);
 
 function Block({ b, words, onZoom }) {
+  if (b.faction) return <FactionBlock id={b.faction} words={words} />;
+  if (b.arena) return <ArenaBlock id={b.arena} words={words} onZoom={onZoom} />;
+  if (b.cats) return <CategoryList />;
   if (b.h) {
     const emblem = b.faction && factionEmblemUrl(b.faction);
     return <h5 className="rb-sub">{emblem && <img src={emblem} alt="" />}<Rich text={b.h} words={words} /></h5>;
@@ -81,6 +241,10 @@ function Block({ b, words, onZoom }) {
               <tr key={i}>
                 {row.map((c, j) => (
                   <td key={j}>
+                    {j === 0 && b.table.emblems && (() => {
+                      const id = String(c).match(/#faction-([^|]+)\|/)?.[1];
+                      return id && factionEmblemUrl(id) ? <img className="rb-emblem small" src={factionEmblemUrl(id)} alt="" /> : null;
+                    })()}
                     {j === 0 && b.table.states && CONDITION_STYLE[String(c).replace('É', 'E')] && (
                       <StateIcon name={CONDITION_STYLE[String(c).replace('É', 'E')].iconKey} ring={POLARITY_COLOR.malus} size={22} />
                     )}
@@ -99,7 +263,10 @@ function Block({ b, words, onZoom }) {
     if (!url) return null;
     return (
       <figure className="rb-shot">
-        <button type="button" onClick={() => onZoom({ url, caption: b.caption })} title="Agrandir"><img src={url} alt={b.caption ?? ''} loading="lazy" /></button>
+        <button type="button" onClick={() => onZoom({ url, caption: b.caption })} title="Agrandir">
+          <img src={url} alt={b.caption ?? ''} loading="lazy" />
+          {b.marks?.map((m) => <span key={m.n} className="rb-mark" style={{ left: `${m.x}%`, top: `${m.y}%` }}>{m.n}</span>)}
+        </button>
         {b.caption && <figcaption><Rich text={b.caption} words={words} /></figcaption>}
       </figure>
     );
@@ -139,6 +306,7 @@ function RulesBook({ onClose, page = false }) {
   const [query, setQuery] = useState('');
   const [chapterId, setChapterId] = useState(CHAPTERS[0].id);
   const [zoom, setZoom] = useState(null);
+  const [overlay, setOverlay] = useState(null); // { kind: 'hero' | 'skill', raw, index? }
   const body = useRef(null);
   const input = useRef(null);
   const results = useMemo(() => searchRules(query), [query]);
@@ -150,6 +318,10 @@ function RulesBook({ onClose, page = false }) {
 
   useEffect(() => {
     const onKey = (e) => {
+      if (overlay) {
+        if (e.key === 'Escape' && overlay.kind === 'skill') { e.stopPropagation(); setOverlay(null); }
+        return; // la fiche de héros gère sa propre touche Échap
+      }
       if (e.key === 'Escape') {
         e.stopPropagation();
         if (zoom) setZoom(null);
@@ -163,7 +335,7 @@ function RulesBook({ onClose, page = false }) {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose, query, zoom]);
+  }, [onClose, query, zoom, overlay]);
 
   const openChapter = (id, sectionId) => {
     setQuery(''); setChapterId(id);
@@ -173,7 +345,10 @@ function RulesBook({ onClose, page = false }) {
     });
   };
 
+  const ctx = { open: setOverlay, go: openChapter };
+
   return (
+    <BookCtx.Provider value={ctx}>
     <div className={`journal-modal rules-book ${page ? 'page' : ''}`} role="dialog" aria-modal="true" aria-labelledby="rb-title"
       onClick={(e) => e.stopPropagation()}>
       {onClose && <button type="button" className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>}
@@ -245,7 +420,20 @@ function RulesBook({ onClose, page = false }) {
           <figure><img src={zoom.url} alt="" />{zoom.caption && <figcaption>{zoom.caption}</figcaption>}</figure>
         </div>
       )}
+      {overlay?.kind === 'skill' && (
+        <div className="rb-zoom rb-skill-pop" onClick={() => setOverlay(null)} role="presentation">
+          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label={overlay.raw.competences[overlay.index].nom}>
+            <SkillCard hero={heroOf(overlay.raw)} index={overlay.index} />
+            <p className="rb-pop-actions">
+              <button type="button" className="btn" onClick={() => setOverlay({ kind: 'hero', raw: overlay.raw })}>Fiche de {overlay.raw.nom}</button>
+              <button type="button" className="btn" onClick={() => setOverlay(null)}>Fermer</button>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
+    {overlay?.kind === 'hero' && <HeroSheet hero={heroOf(overlay.raw)} preview onClose={() => setOverlay(null)} />}
+    </BookCtx.Provider>
   );
 }
 

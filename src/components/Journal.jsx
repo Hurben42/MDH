@@ -78,7 +78,7 @@ function useLinks(game) {
 }
 
 /** Carte d'une compétence ou d'un passif inné, au survol d'un nom dans le journal. */
-function SkillCard({ hero, index, passive }) {
+export function SkillCard({ hero, index, passive }) {
   const c = passive ?? hero.competences[index];
   const category = passive ? 'passive' : skillCategory(skillDef(hero, index));
   const url = passive ? innateIconUrl(hero, passive) : skillIconUrl(hero, index);
@@ -102,7 +102,7 @@ function SkillCard({ hero, index, passive }) {
 }
 
 /** Info-bulle flottante (position fixe), calée sous le nom survolé, ou au-dessus s'il n'y a pas la place. */
-function LinkTip({ rect, children }) {
+export function LinkTip({ rect, children }) {
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
   useLayoutEffect(() => {

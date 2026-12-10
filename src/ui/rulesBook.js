@@ -3,9 +3,14 @@
  * (fenêtre en partie, page depuis l'accueil). Les chiffres viennent du moteur : si une règle change, le livre suit.
  *
  * Bloc : { p } paragraphe · { list } puces · { steps } étapes numérotées · { table: { head, rows } } ·
- *        { img, caption } capture du jeu (src/assets/rules/<img>.webp) · { fig, caption } schéma (RulesFigures) ·
- *        { note, tone: 'tip' | 'warn' } encadré · { defs: [[terme, définition, icône?]] } lexique.
- * Le texte accepte **gras**. `keywords` : mots-clés de la recherche (en plus du titre et du texte).
+ *        { img, caption, marks? } capture du jeu (src/assets/rules/<img>.webp), `marks` : pastilles numérotées
+ *        [{ n, x, y }] en % · { fig, caption } schéma (RulesFigures) · { note, tone: 'tip' | 'warn' } encadré ·
+ *        { defs: [[terme, définition, icône?]] } lexique · { faction: id } fiche de faction · { arena: id } arène ·
+ *        { cats: true } couleurs des compétences.
+ * Le texte accepte **gras** et des liens soulignés, comme dans le journal :
+ *   [[Hönur]] fiche du héros · [[Hönur:Chaud devant]] compétence d'un héros (ou [[Chaud devant]] si le nom est unique) ·
+ *   [[#banniere|texte]] lien vers une section (son id). Survol : la carte ; clic : la fiche en surimpression ou la section.
+ * `keywords` : mots-clés de la recherche (en plus du titre et du texte).
  */
 import {
   TEAM_PE, ATTACK_COST, LAST_TDJ, SCORE, ORB_SHOP, ORB_SPAWN, BANNER_MAX_MOVE, BANNER_BONUS, PICKUP_COST, PLANT_COST,
@@ -17,18 +22,26 @@ import { ROLE_PASSIVES, ROLE_NEED } from '../engine/skillDefs.js';
 import { ARENAS } from '../engine/maps.js';
 import { FACTIONS_INFO } from '../data/factionsInfo.js';
 import { arenaInfo } from './arenaInfo.js';
+import { FACTIONS_LORE } from '../data/factionsLore.js';
+import { HEROS_LORE } from '../data/herosLore.js';
+import herosData from '../data/HerosData.json' with { type: 'json' };
+
+/** Tous les héros du jeu (données brutes, comme à la sélection). */
+export const RAW_HEROES = herosData.HerosData;
+const FACTION_ORDER = Object.keys(FACTIONS_INFO);
+const heroesOf = (faction) => RAW_HEROES.filter((h) => h.faction === faction);
 
 const removable = Object.entries(CONDITIONS).filter(([, c]) => c.removable).map(([n]) => n);
 
 export const CHAPTERS = [
   {
-    id: 'but', num: 1, title: 'Le but du jeu', icon: 'ui/victoire', glyph: '🏆',
+    id: 'but', num: 1, title: 'Le but du jeu',
     sections: [
       {
         id: 'presentation', title: 'En deux mots', keywords: ['présentation', 'principe', 'joueurs', 'équipe'],
         blocks: [
-          { p: 'Deux joueurs s\'affrontent sur le même écran. Chacun choisit une **faction** et **3 héros**, puis les envoie dans une **arène** vue en 3D isométrique, découpée en cases.' },
-          { p: 'On joue chacun son tour, un héros à la fois : se déplacer, attaquer, lancer des compétences. Les héros gagnent de l\'**expérience**, éveillent de nouvelles compétences et ramassent des **orbes**.' },
+          { p: 'Deux joueurs s\'affrontent sur le même écran. Chacun choisit une [[#factions|faction]] et **3 héros**, puis les envoie dans une [[#arenes-liste|arène]] vue en 3D isométrique, découpée en cases.' },
+          { p: 'On joue chacun son tour, un héros à la fois : se déplacer, attaquer, lancer des [[#competences|compétences]]. Les héros gagnent de l\'[[#xp|expérience]], éveillent de nouvelles compétences et ramassent des [[#orbes|orbes]].' },
           { img: 'plateau', caption: 'Une partie dans les Mines de mithril : les bleus (Joueur 1) à gauche, les rouges (Joueur 2) à droite.' },
         ],
       },
@@ -36,8 +49,8 @@ export const CHAPTERS = [
         id: 'victoire', title: 'Gagner la partie', keywords: ['victoire', 'gagner', 'fin', 'KO', 'points', 'tour 14', 'dernier tour'],
         blocks: [
           { list: [
-            '**Victoire immédiate** : tous les héros adverses sont mis K.O.',
-            `**Sinon, aux points** : à la fin du tour ${LAST_TDJ}, on compte les points des deux camps (voir chapitre 9).`,
+            '**Victoire immédiate** : tous les héros adverses sont mis [[#ko|K.O.]]',
+            `**Sinon, aux points** : à la fin du tour ${LAST_TDJ}, on compte les points des deux camps (voir [[#bareme|le barème]]).`,
           ] },
           { fig: 'end', caption: 'Deux façons de finir une partie.' },
         ],
@@ -45,15 +58,36 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'preparation', num: 2, title: 'Préparer la partie', icon: 'ui/des', glyph: '🎲',
+    id: 'factions-ch', num: 2, title: 'Les factions',
     sections: [
       {
-        id: 'factions', title: 'Factions et héros', keywords: ['faction', 'héros', 'sélection', 'choix', 'draft', 'équipe'],
+        id: 'factions', title: 'Dix factions, dix façons de jouer', keywords: ['faction', 'style de jeu', 'peuple', 'choix', 'héros'],
+        blocks: [
+          { p: 'Chaque faction réunit **5 héros** au style commun, et possède son **arène**. Avant la partie, chaque joueur en choisit une, puis **3 de ses héros**. Survolez un nom souligné pour voir sa carte, cliquez pour ouvrir sa fiche.' },
+          { table: {
+            head: ['Faction', 'Style de jeu', 'Héros'],
+            rows: FACTION_ORDER.map((id) => [`[[#faction-${id}|${FACTIONS_INFO[id].nom}]]`, FACTIONS_LORE[id]?.tagline ?? FACTIONS_INFO[id].orientation, heroesOf(id).map((h) => `[[${h.nom}]]`).join(', ')]),
+            emblems: true,
+          } },
+        ],
+      },
+      ...FACTION_ORDER.map((id) => ({
+        id: `faction-${id}`, title: FACTIONS_INFO[id].nom, faction: id,
+        keywords: ['faction', FACTIONS_INFO[id].nom, ...heroesOf(id).map((h) => h.nom), ...(FACTIONS_LORE[id]?.strengths ?? [])],
+        blocks: [{ faction: id }],
+      })),
+    ],
+  },
+  {
+    id: 'preparation', num: 3, title: 'Préparer la partie',
+    sections: [
+      {
+        id: 'selection', title: 'Factions et héros', keywords: ['faction', 'héros', 'sélection', 'choix', 'draft', 'équipe'],
         blocks: [
           { steps: [
-            'Chaque joueur choisit sa **faction** (deux joueurs peuvent prendre la même).',
+            'Chaque joueur choisit sa [[#factions|faction]] (deux joueurs peuvent prendre la même).',
             'Chacun choisit ensuite **3 héros** de sa faction, à tour de rôle.',
-            'L\'**arène** est tirée au sort parmi celles du jeu.',
+            'L\'[[#arenes-liste|arène]] est tirée au sort parmi celles du jeu.',
           ] },
           { img: 'selection', caption: 'Choix des héros : la fiche montre les caractéristiques et les compétences.' },
         ],
@@ -79,24 +113,25 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'heros', num: 3, title: 'Les héros', icon: 'ui/stats', glyph: '🛡',
+    id: 'heros', num: 4, title: 'Les héros',
     sections: [
       {
         id: 'caracteristiques', title: 'Les caractéristiques',
         keywords: ['caractéristiques', 'stats', 'PV', 'armure', 'ARM', 'ATT', 'TIR', 'DEF', 'MOUV', 'CàC', 'allonge', 'DIST', 'portée', 'SORT', 'XP'],
         blocks: [
           { defs: [
-            ['PV', 'Points de vie. À 0, le héros est mis **K.O.** et quitte le plateau.', 'pv'],
+            ['PV', 'Points de vie. À 0, le héros est mis [[#ko|K.O.]] et quitte le plateau.', 'pv'],
             ['Armure', 'Absorbe les dégâts **avant** les PV. Chaque point d\'armure qui absorbe un dégât est **perdu**.', 'armure'],
-            ['ATT', 'Nombre de dés lancés au **corps à corps**.', 'att'],
-            ['TIR', 'Nombre de dés lancés **à distance**. Un héros sans TIR ne tire pas.', 'tir'],
-            ['DEF', 'Nombre de dés lancés pour **parer** une attaque.', 'def'],
-            ['MOUV', 'Nombre de cases parcourues en marchant.', 'mouv'],
+            ['ATT', 'Nombre de dés lancés au [[#cac|corps à corps]].', 'att'],
+            ['TIR', 'Nombre de dés lancés [[#distance|à distance]]. Un héros sans TIR ne tire pas.', 'tir'],
+            ['DEF', 'Nombre de dés lancés pour [[#des|parer]] une attaque.', 'def'],
+            ['MOUV', 'Nombre de cases parcourues en [[#deplacement|marchant]].', 'mouv'],
             ['CàC (allonge)', 'Distance de frappe au corps à corps : **1** = les 8 cases autour, **2** = un carré de 5 × 5.', 'cac'],
             ['DIST (portée)', 'Portée du tir, des sorts et des soins, diagonales comprises.', 'dist'],
-            ['SORT', 'Puissance magique : dés de l\'**attaque magique** d\'un mage, ou dés de **soin** d\'un soigneur.', 'sort'],
-            ['XP', 'Expérience gagnée pendant la partie : elle éveille des compétences (chapitre 7).', 'xp'],
+            ['SORT', 'Puissance magique : dés de l\'**attaque magique** d\'un mage, ou dés de [[#soin|soin]] d\'un soigneur.', 'sort'],
+            ['XP', 'Expérience gagnée pendant la partie : elle [[#xp|éveille]] des compétences.', 'xp'],
           ] },
+          { p: 'Exemple : ouvrez la fiche de [[Hönur]] (tank Dévian) ou de [[Sukel]] (mage Scribs) pour comparer.' },
         ],
       },
       {
@@ -110,20 +145,22 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: 'competences', title: 'Les compétences', keywords: ['compétence', 'skill', 'passif', 'rang', 'PE', 'ultime'],
+        id: 'competences', title: 'Les compétences', keywords: ['compétence', 'skill', 'passif', 'rang', 'PE', 'ultime', 'catégorie', 'couleur'],
         blocks: [
-          { p: 'Chaque héros a ses **compétences**, affichées en bas de l\'écran quand il est actif. Une compétence active coûte des **PE** ; une **passive** agit toute seule.' },
+          { p: 'Chaque héros a ses **compétences**, dans la [[#barre-action|barre d\'action]] quand il est actif. Une compétence active coûte des **PE** ; une **passive** agit toute seule.' },
           { list: [
             '**Rang I** (passives et compétences à 1–2 PE) : acquises dès le début.',
-            '**Rang II** (3 PE) et **rang III** (4–5 PE, ultimes) : verrouillées, elles s\'**éveillent** avec l\'expérience.',
+            '**Rang II** (3 PE) et **rang III** (4–5 PE, ultimes) : verrouillées, elles s\'[[#xp|éveillent]] avec l\'expérience.',
           ] },
-          { img: 'heros-actif', caption: 'Hönur est actif : ses actions et ses compétences (rangs I, II, III) en bas ; ses cases de déplacement sur le plateau.' },
+          { p: 'La **couleur** du cadre d\'une compétence dit ce qu\'elle fait :' },
+          { cats: true },
+          { p: 'Exemples : [[Hönur:Chaud devant]] (mouvement, 2 PE), [[Sukel:Pluie contagieuse]] (poison en zone, 4 PE), [[Aata:Regain victorieux]] (passif).' },
         ],
       },
     ],
   },
   {
-    id: 'tour', num: 4, title: 'Le tour de jeu', icon: 'ui/chrono', glyph: '⏳',
+    id: 'tour', num: 5, title: 'Le tour de jeu',
     sections: [
       {
         id: 'deroulement', title: 'Déroulement d\'un tour', keywords: ['tour', 'tour de jeu', 'TDJ', 'activation', 'alterner', 'ordre'],
@@ -142,10 +179,10 @@ export const CHAPTERS = [
         id: 'fin-de-tour', title: 'Fin du tour', keywords: ['fin de tour', 'malus', 'poison', 'saignement', 'brûlure', 'nettoyage', 'supprimer'],
         blocks: [
           { steps: [
-            `Les héros touchés par ${removable.join(', ')} perdent **1 PV** chacun.`,
-            `S'il reste des PE, chaque joueur peut **supprimer** un de ces malus pour **1 PE**.`,
+            `Les héros touchés par ${removable.join(', ')} perdent **1 PV** chacun ([[#etats|les états]]).`,
+            'S\'il reste des PE, chaque joueur peut **supprimer** un de ces malus pour **1 PE**.',
             'Les états d\'un tour (immobilisation, aveuglement) s\'effacent.',
-            'Le tour suivant commence : la fenêtre « Tour de jeu » fait le bilan et affiche le **score**.',
+            'Le tour suivant commence : la fenêtre « Tour de jeu » fait le bilan et affiche le [[#bareme|score]].',
           ] },
           { img: 'fin-de-tour', caption: 'La fenêtre de début de tour : bilan du tour précédent et score des deux camps.' },
         ],
@@ -157,13 +194,13 @@ export const CHAPTERS = [
           { table: {
             head: ['Action', 'Coût'],
             rows: [
-              ['Marcher', 'gratuit'],
-              ['Courir', '1 PE'],
-              ['Attaque de base (CàC, tir, attaque magique)', `${ATTACK_COST} PE`],
-              ['Se désengager', '1 PE'],
-              ['Compétence', 'son coût (1 à 5 PE)'],
-              ['Ramasser des orbes ou une bannière au sol', `${PICKUP_COST} PE`],
-              ['Supprimer un malus en fin de tour', '1 PE'],
+              ['[[#deplacement|Marcher]]', 'gratuit'],
+              ['[[#course|Courir]]', '1 PE'],
+              ['[[#cac|Attaque de base]] (CàC, tir, attaque magique)', `${ATTACK_COST} PE`],
+              ['[[#engagement|Se désengager]]', '1 PE'],
+              ['[[#competences|Compétence]]', 'son coût (1 à 5 PE)'],
+              ['Ramasser des [[#orbes|orbes]] ou une [[#banniere|bannière]] au sol', `${PICKUP_COST} PE`],
+              ['Supprimer un malus en [[#fin-de-tour|fin de tour]]', '1 PE'],
             ],
           } },
         ],
@@ -171,39 +208,71 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'activation', num: 5, title: 'Activer un héros', icon: 'stats/mouv', glyph: '🏃',
+    id: 'activation', num: 6, title: 'Activer un héros',
     sections: [
       {
         id: 'actions', title: 'Ce que fait un héros', keywords: ['actions', 'activation', 'fin d\'activation', 'une fois'],
         blocks: [
-          { p: 'On clique un de ses héros pour l\'activer. Pendant son activation, il peut, dans l\'ordre qu\'il veut :' },
+          { p: 'On clique un de ses héros (sur le plateau ou dans le bandeau) pour l\'activer. Pendant son activation, il peut, dans l\'ordre qu\'il veut :' },
           { fig: 'actions', caption: 'Les actions d\'une activation.' },
           { list: [
-            'se **déplacer une fois** (marcher ou courir) ;',
-            'faire **une attaque de base** ;',
+            'se **déplacer une fois** ([[#deplacement|marcher]] ou [[#course|courir]]) ;',
+            'faire **une attaque de base** ([[#cac|corps à corps]], [[#distance|tir ou magie]]) ;',
             'lancer ses **compétences** (chacune une fois) ;',
             'puis cliquer **Fin d\'activation** (ou Espace).',
           ] },
         ],
       },
       {
+        id: 'barre-action', title: 'La barre d\'action', keywords: ['barre d\'action', 'barre', 'action', 'slot', 'raccourci', 'verrouillée', 'éveiller', 'utilisée', 'épuisé', 'ciblez', 'info-bulle', 'passifs'],
+        blocks: [
+          { p: 'Quand un héros est actif, la barre en bas de l\'écran regroupe tout ce qu\'il peut faire.' },
+          { img: 'barre', caption: 'La barre d\'action de Hönur.', marks: [{ n: 1, x: 21, y: 14 }, { n: 2, x: 30, y: 36 }, { n: 3, x: 38.5, y: 34 }, { n: 4, x: 56.5, y: 34 }, { n: 5, x: 84, y: 40 }] },
+          { defs: [
+            ['① Passifs', 'Les compétences qui se déclenchent seules (rôle, passifs). Survolez-les pour lire leur effet.'],
+            ['② Le héros', 'Son nom, ses PV et son armure. Cliquez dessus pour ouvrir sa fiche.'],
+            ['③ Actions', 'Les actions de base, numérotées 1, 2, 3…, dans cet ordre : corps à corps, tir (ou attaque magique), soin s\'il en a, course, désengagement.'],
+            ['④ Rangs I, II, III', 'Ses compétences, rangées par rang, avec leur coût en PE. Les touches 5 à 8 les lancent.'],
+            ['⑤ Fin d\'activation', 'Termine le tour du héros (Espace). Les PE restants restent à l\'équipe.'],
+          ] },
+          { p: 'Sous chaque case, une mention dit où elle en est :' },
+          { table: {
+            head: ['Mention', 'Ce que ça veut dire'],
+            rows: [
+              ['1 PE, 2 PE…', 'Disponible : un clic la prépare, puis on clique la cible sur le plateau.'],
+              ['Ciblez', 'Préparée : choisissez une case ou un héros (Échap pour annuler).'],
+              ['Grisée', 'Pas possible maintenant. La raison s\'affiche au survol (⛔ Aucun ennemi à portée…).'],
+              ['🔒 Verrouillée', 'Rang II ou III pas encore éveillé : il faut de l\'[[#xp|expérience]].'],
+              ['✦ Éveiller', 'Le héros a un point d\'éveil : cliquez deux fois pour éveiller la compétence.'],
+              ['Utilisée', 'Déjà lancée par ce héros ce tour-ci.'],
+              ['Épuisé', 'Une compétence du même groupe a déjà servi ce tour.'],
+              ['Pastille chiffrée', 'Nombre d\'effets de cette compétence encore en jeu (pièges, totems, invocations).'],
+            ],
+          } },
+          { img: 'barre-info', caption: 'Au survol : nom, catégorie (couleur), coût, dés lancés et effet. Maj affiche les précisions de règle.' },
+          { img: 'barre-raison', caption: 'Une action grisée : la raison s\'affiche en rouge.' },
+          { note: 'Survoler une action montre aussi sa **portée** sur le plateau : les cases visées s\'allument dans la couleur de la compétence.', tone: 'tip' },
+        ],
+      },
+      {
         id: 'deplacement', title: 'Se déplacer', keywords: ['déplacement', 'marcher', 'MOUV', 'diagonale', 'obstacle', 'case'],
         blocks: [
-          { p: 'Un héros marche jusqu\'à **MOUV** cases, **sans diagonale**. Le décor, les héros, les portails et les bannières dressées **bloquent** le passage.' },
+          { p: 'Un héros marche jusqu\'à **MOUV** cases, **sans diagonale**. Le décor, les héros, les [[#portails|portails]] et les [[#banniere|bannières]] dressées **bloquent** le passage.' },
           { fig: 'move', caption: 'MOUV 3 : les cases atteignables contournent le rocher.' },
+          { img: 'heros-actif', caption: 'Hönur est actif : ses cases de déplacement s\'allument sur le plateau.' },
         ],
       },
       {
         id: 'course', title: 'Courir', keywords: ['course', 'courir', 'sprint', '1D6'],
         blocks: [
           { p: 'Pour **1 PE**, avant de bouger, le héros **court** : il se déplace de **MOUV + 1D6** cases.' },
-          { note: 'Après une course, plus aucune attaque ce tour-ci, et seulement quelques compétences de soutien.', tone: 'warn' },
+          { note: 'Après une course, plus aucune attaque ce tour-ci, et seulement quelques compétences de soutien. Le porteur de la [[#banniere|Grande Bannière]] ne court pas.', tone: 'warn' },
         ],
       },
       {
         id: 'engagement', title: 'Engagement et désengagement', keywords: ['engagement', 'engagé', 'désengager', 'corps à corps', 'CàC'],
         blocks: [
-          { p: 'Quand un héros attaque au **corps à corps**, l\'attaquant et sa cible sont **engagés** l\'un avec l\'autre.' },
+          { p: 'Quand un héros attaque au [[#cac|corps à corps]], l\'attaquant et sa cible sont **engagés** l\'un avec l\'autre.' },
           { list: [
             'Un héros engagé **ne peut ni marcher ni tirer** : il ne peut que frapper au corps à corps.',
             'Pour partir, il se **désengage** (1 PE) avant de bouger, puis marche normalement.',
@@ -213,19 +282,19 @@ export const CHAPTERS = [
       {
         id: 'soin', title: 'Soigner', keywords: ['soin', 'soigner', 'soigneur', 'PV', 'critique'],
         blocks: [
-          { p: `Un soigneur (SORT noté « n/x+ ») lance **n dés** sur un allié à portée : chaque dé à **x+** rend **1 PV**, chaque **6** en rend **${HEAL_CRIT_PV}**. Un seul soin de base **par équipe et par tour**. Le soin passe par-dessus les héros ; seul le décor coupe la vue.` },
+          { p: `Un soigneur (SORT noté « n/x+ », comme [[Nerdaël]] ou [[Groum]]) lance **n dés** sur un allié à portée : chaque dé à **x+** rend **1 PV**, chaque **6** en rend **${HEAL_CRIT_PV}**. Un seul soin de base **par équipe et par tour**. Le soin passe par-dessus les héros ; seul le décor coupe la vue.` },
         ],
       },
     ],
   },
   {
-    id: 'combat', num: 6, title: 'Le combat', icon: 'stats/att', glyph: '⚔',
+    id: 'combat', num: 7, title: 'Le combat',
     sections: [
       {
         id: 'cac', title: 'Attaque au corps à corps', keywords: ['corps à corps', 'CàC', 'mêlée', 'allonge', 'ATT'],
         blocks: [
-          { p: `Pour **${ATTACK_COST} PE**, le héros frappe un ennemi à son **allonge** (diagonales comprises) avec ses dés d'**ATT**.` },
-          { fig: 'reach', caption: 'Allonge 1 : les 8 cases autour. Allonge 2 : un carré de 5 × 5.' },
+          { p: `Pour **${ATTACK_COST} PE**, le héros frappe un ennemi à son **allonge** (diagonales comprises) avec ses dés d'**ATT**. Il est alors [[#engagement|engagé]] avec sa cible.` },
+          { fig: 'reach', caption: 'Allonge 1 : les 8 cases autour. Allonge 2 : un carré de 5 × 5 (les Nalga, comme [[Aata]]).' },
         ],
       },
       {
@@ -235,10 +304,10 @@ export const CHAPTERS = [
           { list: [
             'Il faut une **ligne de vue** : le décor et les héros la coupent.',
             'Le **décor bas** (buissons, tas d\'os, souches) bloque le passage mais pas la vue.',
-            'Un héros **engagé** ne tire pas.',
+            'Un héros [[#engagement|engagé]] ne tire pas.',
           ] },
-          { note: 'En jeu, la **vue dégagée** (bouton œil ou touche Maj maintenue) colore chaque case bloquante selon ce qu\'elle bloque : **rouge** passage et vue, **jaune** passage seulement (voir 10.2).', tone: 'tip' },
           { fig: 'sight', caption: 'Le rocher cache la cible du haut ; le buisson (décor bas) laisse tirer sur celle du bas.' },
+          { note: 'En jeu, la [[#vue-degagee|vue dégagée]] (bouton œil ou touche Maj maintenue) colore chaque case bloquante selon ce qu\'elle bloque : **rouge** passage et vue, **jaune** passage seulement.', tone: 'tip' },
         ],
       },
       {
@@ -258,13 +327,13 @@ export const CHAPTERS = [
       {
         id: 'ko', title: 'Mise hors de combat (K.O.)', keywords: ['KO', 'K.O.', 'mort', 'hors de combat', 'éliminé'],
         blocks: [
-          { p: `À 0 PV, le héros est **K.O.** : il quitte le plateau pour le reste de la partie. Celui qui l'a mis K.O. gagne **${XP_KILL} XP**, et son camp **${SCORE.ko} points**.` },
+          { p: `À 0 PV, le héros est **K.O.** : il quitte le plateau pour le reste de la partie. Celui qui l'a mis K.O. gagne **${XP_KILL} XP**, et son camp **${SCORE.ko} points** ([[#bareme|barème]]).` },
         ],
       },
     ],
   },
   {
-    id: 'etats', num: 7, title: 'États, expérience et orbes', icon: 'stats/xp', glyph: '✦',
+    id: 'etats-ch', num: 8, title: 'États, expérience et orbes',
     sections: [
       {
         id: 'etats', title: 'Les états', keywords: ['état', 'condition', 'malus', 'poison', 'saignement', 'brûlure', 'immobilisation', 'aveuglement', 'épuisement'],
@@ -281,6 +350,7 @@ export const CHAPTERS = [
             ],
             states: true,
           } },
+          { p: 'Les [[#roles|résistances de rôle]] (mage, tireur…) permettent parfois d\'y échapper sur un 4+.' },
         ],
       },
       {
@@ -292,7 +362,7 @@ export const CHAPTERS = [
               ['fait un critique en attaque ou en défense', `+${XP_CRIT} par critique`],
               ['met un ennemi K.O.', `+${XP_KILL}`],
               ['réussit un soin ou inflige un état', '+1 (une fois par activation)'],
-              [`achète de l'XP avec ${ORB_SHOP.xp.cost} orbes`, '+1'],
+              [`achète de l'XP avec ${ORB_SHOP.xp.cost} [[#orbes|orbes]]`, '+1'],
             ],
           } },
           { fig: 'xp', caption: `Les paliers d'XP : ${XP_TIERS.join(', ')}.` },
@@ -301,6 +371,7 @@ export const CHAPTERS = [
             `**${XP_TIERS[1]} XP** : un point pour un **rang II ou III**.`,
             `**${XP_TIERS[2]} XP** : un dernier point, et la **Maîtrise** (+1 PV max, soin de 2 PV).`,
           ] },
+          { p: 'On éveille depuis la [[#barre-action|barre d\'action]] (mention ✦ Éveiller) ou depuis la fiche du héros.' },
         ],
       },
       {
@@ -321,8 +392,18 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'arenes', num: 8, title: 'Les arènes', icon: 'ui/case', glyph: '🏟',
+    id: 'arenes', num: 9, title: 'Les arènes',
     sections: [
+      {
+        id: 'arenes-liste', title: 'Dix arènes', keywords: ['arène', 'carte', 'map', 'plateau', ...ARENAS.map((a) => a.nom)],
+        blocks: [
+          { p: 'Chaque faction a son arène, tirée au sort au début de la partie. Chacune a sa forme, son décor et ses règles : [[#portails|portails]], [[#banniere|Grande Bannière]], saisons, vapeur…' },
+          { table: {
+            head: ['Arène', 'Faction', 'Particularités'],
+            rows: ARENAS.map((a) => [`[[#arene-${a.id}|${a.nom}]]`, a.faction ?? '—', arenaInfo(a).rules.map((r) => r.title).join(', ') || '—']),
+          } },
+        ],
+      },
       {
         id: 'portails', title: 'Les portails', keywords: ['portail', 'téléportation', 'désorienté', 'immobilisé', 'aveuglé'],
         blocks: [
@@ -330,24 +411,11 @@ export const CHAPTERS = [
           { list: [
             'À la sortie, il est **immobilisé** jusqu\'à la fin du tour.',
             '**1D6** : sur **1 ou 2**, il est aussi **désorienté** (aveuglé jusqu\'à la fin du tour).',
-            'Les résistances de rôle (mage, tireur : 4+) jouent.',
-            'Le porteur de la Grande Bannière ne prend pas les portails.',
+            'Les [[#roles|résistances de rôle]] (mage, tireur : 4+) jouent.',
+            'Le porteur de la [[#banniere|Grande Bannière]] ne prend pas les portails.',
           ] },
           { img: 'portail', caption: 'Un portail des Mines de mithril.' },
         ],
-      },
-      {
-        id: 'arenes', title: 'Particularités de chaque arène', keywords: ['arène', 'carte', 'map', 'saison', ...ARENAS.map((a) => a.nom)],
-        blocks: ARENAS.flatMap((a) => {
-          const info = arenaInfo(a);
-          return [
-            { h: a.nom, faction: a.faction },
-            { p: info.place },
-            ...(info.rules.length ? [{ list: info.rules.filter((r) => r.key !== 'bases').map((r) => `**${r.title}** : ${r.text}`) }] : []),
-            ...(info.seasons ? [{ list: SEASONS.map((s) => `**${s.nom}** : ${s.effet}`) }] : []),
-            ...(a.bases?.length ? [{ p: '**Grande Bannière** : oui (chapitre 8, section suivante).' }] : []),
-          ];
-        }),
       },
       {
         id: 'banniere', title: 'La Grande Bannière', keywords: ['bannière', 'capture', 'porteur', 'planter', 'base', 'ébranlé', 'sauver', 'drapeau'],
@@ -356,11 +424,11 @@ export const CHAPTERS = [
           { fig: 'banner', caption: 'Le parcours de la bannière.' },
           { steps: [
             `**Prendre** : depuis la base adverse (case de la bannière ou voisine), d'un clic : **gratuit**. Au sol : **${PICKUP_COST} PE**.`,
-            `**Porter** : le héros devient **Porteur de Grande Bannière** : il ne court pas, se déplace de **${BANNER_MAX_MOVE} cases au plus** (moins si son MOUV est plus bas), ne prend pas de portail et ne peut pas être immobilisé.`,
+            `**Porter** : le héros devient **Porteur de Grande Bannière** : il ne [[#course|court]] pas, se déplace de **${BANNER_MAX_MOVE} cases au plus** (moins si son MOUV est plus bas), ne prend pas de [[#portails|portail]] et ne peut pas être immobilisé.`,
             `**Planter** : sur sa base ou à côté, d'un clic : **${PLANT_COST} PE**. La bannière volée trône chez les voleurs, l'autre disparaît.`,
           ] },
           { img: 'porteur', caption: 'Un porteur : la bannière adverse dans le dos, l\'icône de porteur au-dessus de sa jauge.' },
-          { p: `**Récompense**, pour toute l'équipe et jusqu'à la fin de la partie : +1 dé sur sa meilleure attaque (ATT ou TIR, ATT à égalité), +${BANNER_BONUS.DEF} DEF, +${BANNER_BONUS.SORT} SORT (pour qui lance des sorts), +${BANNER_BONUS.PV} PV. Et **${SCORE.plant} points**.` },
+          { p: `**Récompense**, pour toute l'équipe et jusqu'à la fin de la partie : +1 dé sur sa meilleure attaque (ATT ou TIR, ATT à égalité), +${BANNER_BONUS.DEF} DEF, +${BANNER_BONUS.SORT} SORT (pour qui lance des sorts), +${BANNER_BONUS.PV} PV. Et **${SCORE.plant} points** ([[#bareme|barème]]).` },
           { img: 'capture', caption: 'La capture : fenêtre de victoire et bannière qui trône sur la base.' },
           { note: 'Sous la moitié de ses PV, ou mis K.O., le porteur **lâche** la bannière sur une case voisine, la plus loin possible de sa base. Il est **Ébranlé** : il ne peut plus la porter jusqu\'à la fin du tour suivant. Pas de relais : on ne passe pas la bannière à un allié.', tone: 'warn' },
           { p: 'Sa **propre** bannière tombée au sol, on la **sauve** en la renvoyant sur sa base, pour un coût qui dépend de la distance :' },
@@ -368,10 +436,18 @@ export const CHAPTERS = [
           { p: 'Une bannière **dressée sur sa base bloque la case** : on ne marche pas dessus. Volée, la base se traverse.' },
         ],
       },
+      ...ARENAS.map((a) => {
+        const info = arenaInfo(a);
+        return {
+          id: `arene-${a.id}`, title: a.nom, arenaFaction: a.faction,
+          keywords: ['arène', a.nom, a.faction, ...info.rules.map((r) => r.title)].filter(Boolean),
+          blocks: [{ arena: a.id }],
+        };
+      }),
     ],
   },
   {
-    id: 'points', num: 9, title: 'Fin de partie et points', icon: 'ui/victoire', glyph: '★',
+    id: 'points', num: 10, title: 'Fin de partie et points',
     sections: [
       {
         id: 'bareme', title: 'Le barème', keywords: ['points', 'score', 'barème', 'décompte', 'tour 14'],
@@ -380,10 +456,10 @@ export const CHAPTERS = [
           { table: {
             head: ['Action', 'Points'],
             rows: [
-              ['Bannière adverse plantée', SCORE.plant],
-              ['Héros adverse mis K.O.', SCORE.ko],
+              ['[[#banniere|Bannière]] adverse plantée', SCORE.plant],
+              ['Héros adverse mis [[#ko|K.O.]]', SCORE.ko],
               ['Bannière sauvée (sa bannière tombée, renvoyée sur sa base)', SCORE.returned],
-              ['Orbe ramassée', `${SCORE.picked} par orbe`],
+              ['[[#orbes|Orbe]] ramassée', `${SCORE.picked} par orbe`],
               ['Orbe en réserve à la fin', `${SCORE.reserve} par orbe`],
               ['Le plus de dégâts infligés (PV + armure)', `${SCORE.damage} (personne à égalité)`],
             ],
@@ -395,7 +471,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'interface', num: 10, title: 'L\'interface', icon: 'ui/zoom', glyph: '🖥',
+    id: 'interface', num: 11, title: 'L\'interface',
     sections: [
       {
         id: 'ecran', title: 'L\'écran de jeu', keywords: ['interface', 'écran', 'panneau', 'bandeau', 'menu'],
@@ -403,9 +479,9 @@ export const CHAPTERS = [
           { img: 'attaque', caption: 'En partie : bandeau des tours en haut, équipes à gauche et à droite, héros actif en bas.' },
           { defs: [
             ['Bandeau du haut', 'Le tour en cours et l\'ordre des héros. Un clic sur un portrait ouvre sa fiche.'],
-            ['Panneaux d\'équipe', 'Réserve de PE, score, orbes (et l\'échange) et les héros avec leurs PV et leur armure.'],
-            ['Barre du bas', 'Le héros actif : actions, compétences par rang, Fin d\'activation.'],
-            ['Outils (en haut à droite)', 'Chrono, dés, portées, vue dégagée, zoom, son, journal, menu.'],
+            ['Panneaux d\'équipe', 'Réserve de PE, score, [[#orbes|orbes]] (et l\'échange) et les héros avec leurs PV et leur armure.'],
+            ['Barre du bas', 'Le héros actif : voir [[#barre-action|la barre d\'action]].'],
+            ['Outils (en haut à droite)', 'Chrono, dés, [[#vue-degagee|vue dégagée]], portées, rotation du plateau, zoom, son, journal, menu.'],
           ] },
         ],
       },
@@ -416,7 +492,7 @@ export const CHAPTERS = [
           { p: 'Le bouton **œil** (ou la touche **Maj** maintenue) rend le décor et les héros transparents et colore chaque case bloquante selon ce qu\'elle bloque. Une légende s\'affiche en bas à gauche, limitée à ce que contient l\'arène.' },
           { defs: [
             ['🟥 Rouge : passage et vue', 'Rochers, murs, colonnes, arbres… On ne passe pas et on ne voit pas à travers.'],
-            ['🟨 Jaune : passage seulement', 'Décor bas (buissons, tas d\'os, souches, tuyaux…), portails, bannières dressées : on ne passe pas, mais on voit et on tire par-dessus.'],
+            ['🟨 Jaune : passage seulement', 'Décor bas (buissons, tas d\'os, souches, tuyaux…), [[#portails|portails]], [[#banniere|bannières]] dressées : on ne passe pas, mais on voit et on tire par-dessus.'],
             ['⬛ Gris : le vide', 'Gouffres et trémies : on ne s\'y arrête pas, mais on voit et on tire au-dessus.'],
             ['Héros', 'Bloquent le passage et la vue (sauf pour les soins, qui passent par-dessus).'],
           ] },
@@ -431,7 +507,7 @@ export const CHAPTERS = [
             head: ['Touche', 'Effet'],
             rows: [
               ['Espace', 'Fin d\'activation'],
-              ['1 à 8', 'Action ou compétence du héros actif'],
+              ['1 à 8', 'Action ou compétence du héros actif ([[#barre-action|barre d\'action]])'],
               ['R / Maj + R', 'Tourner le plateau d\'un quart de tour'],
               ['Maj (maintenue)', 'Vue dégagée le temps de l\'appui'],
               ['L', 'Livre des règles'],
@@ -443,30 +519,84 @@ export const CHAPTERS = [
       {
         id: 'journal', title: 'Le journal', keywords: ['journal', 'historique', 'log', 'jets de dés'],
         blocks: [
-          { p: 'Le **journal** (bouton en haut à droite) reprend toute la partie, tour par tour, avec le détail de chaque jet de dés. Il se filtre : attaques, compétences, soins et états.' },
+          { p: 'Le **journal** (bouton en haut à droite) reprend toute la partie, tour par tour, avec le détail de chaque jet de dés. Il se filtre : attaques, compétences, soins et états. Comme ici, les noms soulignés s\'ouvrent au survol.' },
           { img: 'journal', caption: 'Le journal de la partie.' },
         ],
       },
     ],
   },
-  {
-    id: 'factions', num: 11, title: 'Les factions', icon: 'ui/banniere', glyph: '⚑',
-    sections: Object.entries(FACTIONS_INFO).map(([id, f]) => ({
-      id: `faction-${id}`, title: f.nom, faction: id, keywords: ['faction', f.nom],
-      blocks: [{ p: f.orientation }],
-    })),
-  },
 ];
+
+// ---------------------------------------------------------------------------
+// Liens [[…]]
+// ---------------------------------------------------------------------------
+
+const LINK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+const SECTION_OF = new Map(CHAPTERS.flatMap((c) => c.sections.map((s) => [s.id, c])));
+const HERO_BY_NAME = new Map(RAW_HEROES.map((h) => [h.nom, h]));
+const SKILL_BY_NAME = new Map();
+for (const h of RAW_HEROES) {
+  h.competences.forEach((c, index) => { if (!SKILL_BY_NAME.has(c.nom)) SKILL_BY_NAME.set(c.nom, { raw: h, index }); });
+}
+
+/**
+ * Cible d'un lien : { kind: 'section', id, chapter } · { kind: 'hero', raw } · { kind: 'skill', raw, index }, ou null.
+ * `Héros:Compétence` désigne la compétence d'un héros précis (noms partagés entre héros).
+ */
+export function resolveLink(target) {
+  if (target.startsWith('#')) {
+    const id = target.slice(1);
+    return SECTION_OF.has(id) ? { kind: 'section', id, chapter: SECTION_OF.get(id) } : null;
+  }
+  const [who, what] = target.split(':');
+  if (what) {
+    const raw = HERO_BY_NAME.get(who);
+    const index = raw?.competences.findIndex((c) => c.nom === what) ?? -1;
+    return index >= 0 ? { kind: 'skill', raw, index } : null;
+  }
+  if (HERO_BY_NAME.has(target)) return { kind: 'hero', raw: HERO_BY_NAME.get(target) };
+  if (SKILL_BY_NAME.has(target)) return { kind: 'skill', ...SKILL_BY_NAME.get(target) };
+  return null;
+}
+/** Texte affiché d'un lien : son libellé, sinon le nom (la compétence seule pour `Héros:Compétence`). */
+export const linkText = (target, label) => label ?? (target.startsWith('#') ? target.slice(1) : target.split(':').pop());
+/** Découpe un texte en morceaux : chaînes et { link: target, text }. */
+export function splitLinks(text) {
+  const out = []; let at = 0;
+  for (const m of String(text).matchAll(LINK_RE)) {
+    if (m.index > at) out.push(String(text).slice(at, m.index));
+    out.push({ link: m[1], text: linkText(m[1], m[2]) });
+    at = m.index + m[0].length;
+  }
+  if (at < String(text).length) out.push(String(text).slice(at));
+  return out;
+}
 
 // ---------------------------------------------------------------------------
 // Recherche
 // ---------------------------------------------------------------------------
 
-/** Texte sans accents, en minuscules, sans le gras : pour comparer. */
-export const fold = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\*\*/g, '').toLowerCase();
+/** Texte sans accents, en minuscules, sans le gras ni la syntaxe des liens : pour comparer. */
+export const fold = (t) => String(t ?? '').replace(LINK_RE, (_, a, b) => linkText(a, b)).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\*\*/g, '').toLowerCase();
+
+/** Texte d'une fiche de faction ou d'arène, pour la recherche. */
+function richText(b) {
+  if (b.faction) {
+    const lore = FACTIONS_LORE[b.faction] ?? {}, info = FACTIONS_INFO[b.faction];
+    return [info.nom, lore.tagline, info.orientation, ...(lore.strengths ?? []), ...(lore.weaknesses ?? []),
+      ...heroesOf(b.faction).flatMap((h) => [h.nom, h.role, HEROS_LORE[h.nom], ...h.competences.map((c) => c.nom)]),
+      ...(lore.skills ?? []).map((s) => s.text)].join(' ');
+  }
+  if (b.arena) {
+    const a = ARENAS.find((x) => x.id === b.arena), info = arenaInfo(a);
+    return [a.nom, a.faction, info.place, ...info.rules.map((r) => `${r.title} ${r.text}`)].join(' ');
+  }
+  return '';
+}
 
 const blockText = (b) => [
-  b.p, b.note, b.h, b.caption, ...(b.list ?? []), ...(b.steps ?? []),
+  richText(b), b.p, b.note, b.h, b.caption, ...(b.list ?? []), ...(b.steps ?? []),
   ...(b.table ? [...b.table.head, ...b.table.rows.flat()] : []), ...(b.defs ?? []).flatMap((d) => d.slice(0, 2)),
 ].filter((x) => x != null).join(' ');
 
