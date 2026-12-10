@@ -65,7 +65,7 @@ Trois images par plateau : 90 (quart de tour à droite), 180 (vue opposée), 270
 | Lac givré | plateau | ✅ [90](prompts-vues.md#27--lac-givré--plateau-vue-90) | ✅ [180](prompts-vues.md#28--lac-givré--plateau-vue-180) | ✅ [270](prompts-vues.md#29--lac-givré--plateau-vue-270) |
 | Clairière des saisons | plateau | ✅ [90](prompts-vues.md#210--clairière-des-saisons--plateau-vue-90) | ✅ [180](prompts-vues.md#211--clairière-des-saisons--plateau-vue-180) | ✅ [270](prompts-vues.md#212--clairière-des-saisons--plateau-vue-270) |
 | Clairière des saisons | plateau-ete | ✅ [90](prompts-vues.md#213--clairière-des-saisons--plateau-ete-vue-90) | ✅ [180](prompts-vues.md#214--clairière-des-saisons--plateau-ete-vue-180) | ✅ [270](prompts-vues.md#215--clairière-des-saisons--plateau-ete-vue-270) |
-| Clairière des saisons | plateau-automne | ⏳ [90](prompts-vues.md#216--clairière-des-saisons--plateau-automne-vue-90) | ⏳ [180](prompts-vues.md#217--clairière-des-saisons--plateau-automne-vue-180) | ⏳ [270](prompts-vues.md#218--clairière-des-saisons--plateau-automne-vue-270) |
+| Clairière des saisons | plateau-automne | ✅ [90](prompts-vues.md#216--clairière-des-saisons--plateau-automne-vue-90) | ✅ [180](prompts-vues.md#217--clairière-des-saisons--plateau-automne-vue-180) | ✅ [270](prompts-vues.md#218--clairière-des-saisons--plateau-automne-vue-270) |
 | Clairière des saisons | plateau-hiver | ⏳ [90](prompts-vues.md#219--clairière-des-saisons--plateau-hiver-vue-90) | ⏳ [180](prompts-vues.md#220--clairière-des-saisons--plateau-hiver-vue-180) | ⏳ [270](prompts-vues.md#221--clairière-des-saisons--plateau-hiver-vue-270) |
 | Atelier à vapeur | plateau | ⏳ [90](prompts-vues.md#222--atelier-à-vapeur--plateau-vue-90) | ⏳ [180](prompts-vues.md#223--atelier-à-vapeur--plateau-vue-180) | ⏳ [270](prompts-vues.md#224--atelier-à-vapeur--plateau-vue-270) |
 | Atelier à vapeur | plateau-etage-1 | ⏳ [90](prompts-vues.md#225--atelier-à-vapeur--plateau-etage-1-vue-90) | ⏳ [180](prompts-vues.md#226--atelier-à-vapeur--plateau-etage-1-vue-180) | ⏳ [270](prompts-vues.md#227--atelier-à-vapeur--plateau-etage-1-vue-270) |
@@ -78,7 +78,7 @@ Trois images par plateau : 90 (quart de tour à droite), 180 (vue opposée), 270
 | Ossuaire des âmes | plateau | ⏳ [90](prompts-vues.md#246--ossuaire-des-âmes--plateau-vue-90) | ⏳ [180](prompts-vues.md#247--ossuaire-des-âmes--plateau-vue-180) | ⏳ [270](prompts-vues.md#248--ossuaire-des-âmes--plateau-vue-270) |
 | Ruche d'ambre | plateau | ⏳ [90](prompts-vues.md#249--ruche-dambre--plateau-vue-90) | ⏳ [180](prompts-vues.md#250--ruche-dambre--plateau-vue-180) | ⏳ [270](prompts-vues.md#251--ruche-dambre--plateau-vue-270) |
 
-Total : 11 / 51. Le Désert aride 180 a été peint en « sol seul » (aucun objet sur le dessus, le jeu pose les décors) :
+Total : 14 / 51. Le Désert aride 180 a été peint en « sol seul » (aucun objet sur le dessus, le jeu pose les décors) :
 [prompt utilisé](prompts-arenes.md#vue-opposée-du-désert-aride-sol-seul). Reprendre le même principe pour 90 et 270.
 
 **Ordre proposé**
