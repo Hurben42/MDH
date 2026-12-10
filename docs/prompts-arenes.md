@@ -2321,7 +2321,8 @@ watermark.
 ### Petits décors du Désert aride (images du jeu)
 
 Une planche de petits objets, posés par le jeu sur les cases du plan (`c` cactus, `k` crâne) et semés au hasard sur
-le sable (touffes d'herbe, cailloux). Joindre le plateau actuel comme référence de style, puis découper :
+le sable (touffes d'herbe, cailloux). Joindre le plateau actuel (`src/assets/tiles/kawap/plateau.webp`) puis un héros
+de la faction (`src/assets/heroes/kawap/bawal-se.png`) comme références de style, puis découper :
 
 ```bash
 python3 scripts/slice-sheet.py <planche> src/assets/tiles/kawap decor-cactus decor-squelette decor-herbe-1 decor-herbe-2 decor-cailloux
@@ -2330,10 +2331,12 @@ python3 scripts/slice-sheet.py <planche> src/assets/tiles/kawap decor-cactus dec
 Le rocher (`rocher`), les tipis (`tipi`) et les totems (`totem`) ont déjà leur image.
 
 ```text
-Isometric game asset sheet for a fantasy tactics board game, in exactly the same hand-painted style, palette and
-light as the attached reference image (a floating desert island of red-orange sandstone): hand-painted stylized
-illustration with soft painterly brushwork, chunky readable shapes, gentle highlights, soft warm light from the upper
-left; same 3/4 view from above as the board, consistent scale.
+Isometric game asset sheet for a fantasy tactics board game. Style (very important): exactly the same graphic style
+and rendering as the two attached images, the arena board (first image, a floating desert island of red-orange
+sandstone) and a hero of the same game (second image), as if made by the same artist: the same stylised hand-painted
+3D game art, the same soft painterly brushwork and shading, the same saturation and palette, the same soft outline,
+the same warm light from the upper left; chunky, simple, readable shapes like the hero, never more realistic or more
+detailed than the board and the hero. Same 3/4 view from above as the board, consistent scale.
 Image format: landscape with a 3:2 aspect ratio. Five separate assets in one row, evenly spaced, with generous empty
 space between them, nothing overlapping, each fully visible and centered in its slot.
 

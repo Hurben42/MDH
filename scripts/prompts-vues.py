@@ -8,12 +8,16 @@ ARENA = {'nain': 'Mines de mithril', 'kawap': 'Désert aride', 'devian': 'Lac gi
          'gnome': 'Atelier à vapeur', 'drakko': 'Terres de lave', 'nalga': 'Marécage des profondeurs',
          'scribs': 'Aire des augures', 'necro': 'Ossuaire des âmes', 'hexapoda': "Ruche d'ambre"}
 
-STYLE = """Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering."""
+STYLE = """Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board."""
 
 VIEWS_ALL = """1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
@@ -153,7 +157,8 @@ Si une image part de travers (mauvaise forme, mauvais angle), la refaire une foi
 quand même : je sais en redresser beaucoup.
 """)
 w("## 1. Décors : nouveau style + 4 vues\n")
-w("""Chaque planche redessine le décor dans le style des héros (moins de petits détails, formes plus franches) et le montre
+w("""Chaque planche redessine le décor dans le style et le rendu des héros et des plateaux (4 images à joindre : le
+gabarit, le décor, un héros de la faction, le plateau de l'arène ; moins de petits détails, formes plus franches) et le montre
 sous les angles qui manquent. Le gabarit vert pose le décor pile sur sa case, sous l'angle du plateau.
 « Style seulement » : le décor se ressemble sous tous les angles, seule la vue de face est redessinée.
 """)
@@ -166,7 +171,9 @@ for a, img, size, kind, desc, prio in sorted(DECORS, key=lambda d: order[d[5]]):
     hero = f'src/assets/heroes/{a}/{HERO[a]}-se.png'
     label = {'asym': '4 vues', 'sym': '3 vues (la 4e en miroir)', 'face': 'style seulement'}[kind]
     w(f"### 1.{n} · {ARENA[a]} · {img} ({label}, priorité {prio})\n")
-    w(f"Joindre : 1) [{g}](gabarits/{g}) · 2) [{img}](../{front}) · 3) [{HERO[a]}](../{hero})\n")
+    board = ext(f'src/assets/tiles/{a}/plateau')
+    w(f"Joindre : 1) [{g}](gabarits/{g}) · 2) [{img}](../{front}) · 3) [{HERO[a]}](../{hero}) · "
+      f"4) [plateau](../{board})\n")
     w("```text\n" + decor_prompt(desc, kind, size) + "\n```\n")
 w("""Pas de planche pour les décors ronds (rochers, buissons, coraux, glaçons…) : ils se ressemblent sous tous les
 angles. Les décors posés à plat (rune et épave du Lac givré, pics des Terres de lave) attendent leur tour.

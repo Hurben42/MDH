@@ -16,13 +16,14 @@ quand même : je sais en redresser beaucoup.
 
 ## 1. Décors : nouveau style + 4 vues
 
-Chaque planche redessine le décor dans le style des héros (moins de petits détails, formes plus franches) et le montre
+Chaque planche redessine le décor dans le style et le rendu des héros et des plateaux (4 images à joindre : le
+gabarit, le décor, un héros de la faction, le plateau de l'arène ; moins de petits détails, formes plus franches) et le montre
 sous les angles qui manquent. Le gabarit vert pose le décor pile sur sa case, sous l'angle du plateau.
 « Style seulement » : le décor se ressemble sous tous les angles, seule la vue de face est redessinée.
 
 ### 1.1 · Mines de mithril · statue (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue](../src/assets/tiles/nain/statue.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue](../src/assets/tiles/nain/statue.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png) · 4) [plateau](../src/assets/tiles/nain/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a dwarf king statue of grey stone with a long braided beard, on a square stone plinth trimmed with gold. It is the object
@@ -43,12 +44,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -57,7 +62,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.2 · Mines de mithril · colosse (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [colosse](../src/assets/tiles/nain/colosse.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
+Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [colosse](../src/assets/tiles/nain/colosse.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png) · 4) [plateau](../src/assets/tiles/nain/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a colossal seated dwarf king statue on a wide square stone throne-plinth trimmed with gold, with a few mithril crystals at its base. It is the object
@@ -78,12 +83,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -92,7 +101,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.3 · Désert aride · tipi (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [tipi](../src/assets/tiles/kawap/tipi.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [tipi](../src/assets/tiles/kawap/tipi.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png) · 4) [plateau](../src/assets/tiles/kawap/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a painted hide tipi with wooden poles crossing at the top and an entrance flap at the front. It is the object
@@ -113,12 +122,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -127,7 +140,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.4 · Désert aride · totem (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [totem](../src/assets/tiles/kawap/totem.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [totem](../src/assets/tiles/kawap/totem.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png) · 4) [plateau](../src/assets/tiles/kawap/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a carved and painted wooden totem pole with spread wings at the top, on a small stone base. It is the object
@@ -148,12 +161,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -162,7 +179,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.5 · Clairière des saisons · statue (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue](../src/assets/tiles/elfe/statue.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue](../src/assets/tiles/elfe/statue.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png) · 4) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a white marble statue of an elf archer on a small plinth, wrapped in vines with pink spring blossoms. It is the object
@@ -183,12 +200,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -197,7 +218,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.6 · Clairière des saisons · statue-ete (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-ete](../src/assets/tiles/elfe/statue-ete.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-ete](../src/assets/tiles/elfe/statue-ete.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png) · 4) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a white marble statue of an elf archer on a small plinth, wrapped in vines with lush green summer leaves. It is the object
@@ -218,12 +239,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -232,7 +257,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.7 · Clairière des saisons · statue-automne (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-automne](../src/assets/tiles/elfe/statue-automne.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-automne](../src/assets/tiles/elfe/statue-automne.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png) · 4) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a white marble statue of an elf archer on a small plinth, wrapped in vines with red and orange autumn leaves. It is the object
@@ -253,12 +278,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -267,7 +296,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.8 · Clairière des saisons · statue-hiver (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-hiver](../src/assets/tiles/elfe/statue-hiver.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-hiver](../src/assets/tiles/elfe/statue-hiver.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png) · 4) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a white marble statue of an elf archer on a small plinth, covered in frost and snow, bare vines. It is the object
@@ -288,12 +317,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -302,7 +335,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.9 · Atelier à vapeur · machine (4 vues, priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [machine](../src/assets/tiles/gnome/machine.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [machine](../src/assets/tiles/gnome/machine.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png) · 4) [plateau](../src/assets/tiles/gnome/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a brass and copper steam machine with a round boiler, gauges, a glowing firebox and a big cog on one side. It is the object
@@ -323,12 +356,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -337,7 +374,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.10 · Atelier à vapeur · tuyaux (4 vues, priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [tuyaux](../src/assets/tiles/gnome/tuyaux.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [tuyaux](../src/assets/tiles/gnome/tuyaux.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png) · 4) [plateau](../src/assets/tiles/gnome/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a cluster of copper steam pipes lying on the ground with valves, a handwheel, a pressure gauge and a small puff of steam. It is the object
@@ -358,12 +395,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -372,7 +413,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.11 · Aire des augures · menhir (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [menhir](../src/assets/tiles/scribs/menhir.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [menhir](../src/assets/tiles/scribs/menhir.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png) · 4) [plateau](../src/assets/tiles/scribs/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a standing stone carved with a golden eagle glyph, a red cloth band wrapped around it. It is the object
@@ -393,12 +434,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -407,7 +452,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.12 · Ossuaire des âmes · mausolee (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [mausolee](../src/assets/tiles/necro/mausolee.png) · 3) [alfred](../src/assets/heroes/necro/alfred-se.png)
+Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [mausolee](../src/assets/tiles/necro/mausolee.png) · 3) [alfred](../src/assets/heroes/necro/alfred-se.png) · 4) [plateau](../src/assets/tiles/necro/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a small gothic stone mausoleum with a purple slate roof, little spires and a glowing cyan doorway. It is the object
@@ -428,12 +473,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -442,7 +491,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.13 · Ruche d'ambre · obelisque (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [obelisque](../src/assets/tiles/hexapoda/obelisque.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [obelisque](../src/assets/tiles/hexapoda/obelisque.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png) · 4) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a sandstone obelisk carved with an insect emblem, amber resin dripping down its sides. It is the object
@@ -463,12 +512,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -477,7 +530,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.14 · Ruche d'ambre · ruche (3 vues (la 4e en miroir), priorité haute)
 
-Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [ruche](../src/assets/tiles/hexapoda/ruche.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png)
+Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [ruche](../src/assets/tiles/hexapoda/ruche.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png) · 4) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a large clay beehive shaped like a small Japanese pagoda, with honeycomb windows glowing amber. It is the object
@@ -498,12 +551,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -512,7 +569,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.15 · Atelier à vapeur · poteau (3 vues (la 4e en miroir), priorité moyenne)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [poteau](../src/assets/tiles/gnome/poteau.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [poteau](../src/assets/tiles/gnome/poteau.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png) · 4) [plateau](../src/assets/tiles/gnome/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a brass street lamp post with a glowing lantern on top and a small cog and valve on the pole. It is the object
@@ -533,12 +590,16 @@ same as the guide):
 Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -547,7 +608,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.16 · Marécage des profondeurs · souche (4 vues, priorité moyenne)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [souche](../src/assets/tiles/nalga/souche.png) · 3) [aata](../src/assets/heroes/nalga/aata-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [souche](../src/assets/tiles/nalga/souche.png) · 3) [aata](../src/assets/heroes/nalga/aata-se.png) · 4) [plateau](../src/assets/tiles/nalga/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a mossy rotten tree stump covered in seaweed, shells and small purple corals. It is the object
@@ -568,12 +629,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -582,7 +647,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.17 · Mines de mithril · gisement (style seulement, priorité style)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [gisement](../src/assets/tiles/nain/gisement.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [gisement](../src/assets/tiles/nain/gisement.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png) · 4) [plateau](../src/assets/tiles/nain/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a mithril deposit: a heap of brown rocks with a few tall pale blue crystals. It is the object
@@ -599,12 +664,16 @@ same as the guide):
 1) front view only: the object faces the viewer, as in the second attached image, redrawn in the style below;
 2), 3) and 4): leave these columns EMPTY, nothing painted.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -613,7 +682,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.18 · Aire des augures · nid (style seulement, priorité style)
 
-Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [nid](../src/assets/tiles/scribs/nid.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png)
+Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [nid](../src/assets/tiles/scribs/nid.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png) · 4) [plateau](../src/assets/tiles/scribs/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a huge round nest of twigs and red cloth strips holding a golden egg. It is the object
@@ -630,12 +699,16 @@ same as the guide):
 1) front view only: the object faces the viewer, as in the second attached image, redrawn in the style below;
 2), 3) and 4): leave these columns EMPTY, nothing painted.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -644,7 +717,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.19 · Mines de mithril · decor-chariot (4 vues, priorité basse)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-chariot](../src/assets/tiles/nain/decor-chariot.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-chariot](../src/assets/tiles/nain/decor-chariot.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png) · 4) [plateau](../src/assets/tiles/nain/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a small wooden mine cart tipped over, spilling gold ore. It is the object
@@ -665,12 +738,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -679,7 +756,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.20 · Mines de mithril · decor-outils (4 vues, priorité basse)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-outils](../src/assets/tiles/nain/decor-outils.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-outils](../src/assets/tiles/nain/decor-outils.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png) · 4) [plateau](../src/assets/tiles/nain/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a pickaxe and a shovel leaning against a rock next to a small lantern. It is the object
@@ -700,12 +777,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -714,7 +795,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.21 · Désert aride · decor-squelette (4 vues, priorité basse)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-squelette](../src/assets/tiles/kawap/decor-squelette.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-squelette](../src/assets/tiles/kawap/decor-squelette.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png) · 4) [plateau](../src/assets/tiles/kawap/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a bleached bull skull with long curved horns lying on the sand. It is the object
@@ -735,12 +816,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -749,7 +834,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.22 · Terres de lave · decor-os (4 vues, priorité basse)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-os](../src/assets/tiles/drakko/decor-os.png) · 3) [brakkar](../src/assets/heroes/drakko/brakkar-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-os](../src/assets/tiles/drakko/decor-os.png) · 3) [brakkar](../src/assets/heroes/drakko/brakkar-se.png) · 4) [plateau](../src/assets/tiles/drakko/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: the curved ribs of a giant skeleton half buried in the ground. It is the object
@@ -770,12 +855,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -784,7 +873,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.23 · Aire des augures · ossements (4 vues, priorité basse)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [ossements](../src/assets/tiles/scribs/ossements.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [ossements](../src/assets/tiles/scribs/ossements.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png) · 4) [plateau](../src/assets/tiles/scribs/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a pile of bones, a bird skull and a few feathers. It is the object
@@ -805,12 +894,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -819,7 +912,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.24 · Aire des augures · decor-crane (4 vues, priorité basse)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-crane](../src/assets/tiles/scribs/decor-crane.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-crane](../src/assets/tiles/scribs/decor-crane.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png) · 4) [plateau](../src/assets/tiles/scribs/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a large bird skull lying on the ground. It is the object
@@ -840,12 +933,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
@@ -854,7 +951,7 @@ available (ideally 4096 × 2048), crisp at that size.
 
 ### 1.25 · Ruche d'ambre · decor-mue (4 vues, priorité basse)
 
-Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-mue](../src/assets/tiles/hexapoda/decor-mue.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png)
+Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [decor-mue](../src/assets/tiles/hexapoda/decor-mue.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png) · 4) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
 
 ```text
 Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: a shed insect exoskeleton lying on the sand. It is the object
@@ -875,12 +972,16 @@ same as the guide):
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
-Style: exactly the rendering of the THIRD attached image (a hero of the same game): stylised hand-painted 3D game
-art with chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour with soft painted
-shading; only a few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated
-ornaments; the same saturation, the same soft outline and the same warm light from the upper left as the hero. It
-must read clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image,
-only simplify its rendering.
+Style (very important): the decor must look like it was made by the same artist, in the same game, as the
+hero (THIRD attached image) and the arena board it stands on (FOURTH attached image). Use EXACTLY the same graphic
+style and the same rendering as those two images: the same stylised hand-painted 3D game art, the same brushwork and
+soft painted shading, the same saturation and colour palette, the same soft outline, the same warm light from the
+upper left, the same level of detail. Put it next to the hero and on the board: it must blend in perfectly, never
+look more realistic, more detailed, flatter or more cartoonish than them.
+Shapes like the hero: chunky, simple, readable shapes; a strong clear silhouette; big flat planes of colour; only a
+few large details, no fine filigree, no small engravings, no busy textures, no tiny repeated ornaments. It must read
+clearly when it is only 80 px tall on a game board. Keep the colours and materials of the SECOND image, only bring
+its rendering in line with the hero and the board.
 
 Opaque shapes with clean edges, no cast shadow on the ground, no glow or halo around the object, no ground tile, no
 characters, no text, no labels, no frame, no watermark. Image format: landscape 2:1, the largest resolution
