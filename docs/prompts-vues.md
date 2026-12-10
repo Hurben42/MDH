@@ -21,7 +21,7 @@ gabarit, le décor, un héros de la faction, le plateau de l'arène ; moins de p
 sous les angles qui manquent. Le gabarit vert pose le décor pile sur sa case, sous l'angle du plateau.
 « Style seulement » : le décor se ressemble sous tous les angles, seule la vue de face est redessinée.
 
-### 1.1 · Mines de mithril · statue (3 vues (la 4e en miroir), priorité haute)
+### 1.1 · Mines de mithril · statue (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue](../src/assets/tiles/nain/statue.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png) · 4) [plateau](../src/assets/tiles/nain/plateau.webp)
 
@@ -40,8 +40,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -60,7 +62,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.2 · Mines de mithril · colosse (3 vues (la 4e en miroir), priorité haute)
+### 1.2 · Mines de mithril · colosse (4 vues, priorité haute)
 
 Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [colosse](../src/assets/tiles/nain/colosse.png) · 3) [baldur](../src/assets/heroes/nain/baldur-se.png) · 4) [plateau](../src/assets/tiles/nain/plateau.webp)
 
@@ -79,8 +81,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -99,7 +103,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.3 · Désert aride · tipi (3 vues (la 4e en miroir), priorité haute)
+### 1.3 · Désert aride · tipi (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [tipi](../src/assets/tiles/kawap/tipi.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png) · 4) [plateau](../src/assets/tiles/kawap/plateau.webp)
 
@@ -118,8 +122,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -138,7 +144,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.4 · Désert aride · totem (3 vues (la 4e en miroir), priorité haute)
+### 1.4 · Désert aride · totem (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [totem](../src/assets/tiles/kawap/totem.png) · 3) [bawal](../src/assets/heroes/kawap/bawal-se.png) · 4) [plateau](../src/assets/tiles/kawap/plateau.webp)
 
@@ -157,8 +163,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -177,7 +185,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.5 · Clairière des saisons · statue (3 vues (la 4e en miroir), priorité haute)
+### 1.5 · Clairière des saisons · statue (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue](../src/assets/tiles/elfe/statue.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png) · 4) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
@@ -196,8 +204,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -216,7 +226,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.6 · Clairière des saisons · statue-ete (3 vues (la 4e en miroir), priorité haute)
+### 1.6 · Clairière des saisons · statue-ete (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-ete](../src/assets/tiles/elfe/statue-ete.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png) · 4) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
@@ -235,8 +245,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -255,7 +267,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.7 · Clairière des saisons · statue-automne (3 vues (la 4e en miroir), priorité haute)
+### 1.7 · Clairière des saisons · statue-automne (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-automne](../src/assets/tiles/elfe/statue-automne.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png) · 4) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
@@ -274,8 +286,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -294,7 +308,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.8 · Clairière des saisons · statue-hiver (3 vues (la 4e en miroir), priorité haute)
+### 1.8 · Clairière des saisons · statue-hiver (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [statue-hiver](../src/assets/tiles/elfe/statue-hiver.png) · 3) [elowen](../src/assets/heroes/elfe/elowen-se.png) · 4) [plateau](../src/assets/tiles/elfe/plateau.webp)
 
@@ -313,8 +327,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -353,6 +369,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -392,6 +410,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -411,7 +431,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.11 · Aire des augures · menhir (3 vues (la 4e en miroir), priorité haute)
+### 1.11 · Aire des augures · menhir (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [menhir](../src/assets/tiles/scribs/menhir.png) · 3) [koav](../src/assets/heroes/scribs/koav-se.png) · 4) [plateau](../src/assets/tiles/scribs/plateau.webp)
 
@@ -430,8 +450,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -450,7 +472,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.12 · Ossuaire des âmes · mausolee (3 vues (la 4e en miroir), priorité haute)
+### 1.12 · Ossuaire des âmes · mausolee (4 vues, priorité haute)
 
 Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [mausolee](../src/assets/tiles/necro/mausolee.png) · 3) [alfred](../src/assets/heroes/necro/alfred-se.png) · 4) [plateau](../src/assets/tiles/necro/plateau.webp)
 
@@ -469,8 +491,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -489,7 +513,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.13 · Ruche d'ambre · obelisque (3 vues (la 4e en miroir), priorité haute)
+### 1.13 · Ruche d'ambre · obelisque (4 vues, priorité haute)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [obelisque](../src/assets/tiles/hexapoda/obelisque.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png) · 4) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
 
@@ -508,8 +532,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -528,7 +554,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.14 · Ruche d'ambre · ruche (3 vues (la 4e en miroir), priorité haute)
+### 1.14 · Ruche d'ambre · ruche (4 vues, priorité haute)
 
 Joindre : 1) [decor-2x2-vues.png](gabarits/decor-2x2-vues.png) · 2) [ruche](../src/assets/tiles/hexapoda/ruche.png) · 3) [akito](../src/assets/heroes/hexapoda/akito-se.png) · 4) [plateau](../src/assets/tiles/hexapoda/plateau.webp)
 
@@ -547,8 +573,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -567,7 +595,7 @@ characters, no text, no labels, no frame, no watermark. Image format: landscape 
 available (ideally 4096 × 2048), crisp at that size.
 ```
 
-### 1.15 · Atelier à vapeur · poteau (3 vues (la 4e en miroir), priorité moyenne)
+### 1.15 · Atelier à vapeur · poteau (4 vues, priorité moyenne)
 
 Joindre : 1) [decor-1x1-vues.png](gabarits/decor-1x1-vues.png) · 2) [poteau](../src/assets/tiles/gnome/poteau.png) · 3) [berim](../src/assets/heroes/gnome/berim-se.png) · 4) [plateau](../src/assets/tiles/gnome/plateau.webp)
 
@@ -586,8 +614,10 @@ same as the guide):
 1) front view: the object faces the viewer, exactly like the second attached image;
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
+4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
+Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
 Style (very important): the decor must look like it was made by the same artist, in the same game, as the
@@ -626,6 +656,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -735,6 +767,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -774,6 +808,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -813,6 +849,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -852,6 +890,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -891,6 +931,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -930,6 +972,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 
@@ -969,6 +1013,8 @@ same as the guide):
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned.
 

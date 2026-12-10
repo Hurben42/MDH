@@ -23,19 +23,15 @@ VIEWS_ALL = """1) front view: the object faces the viewer, exactly like the seco
 2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
 3) the object turned half a turn: we see its back;
 4) the object turned three quarters of a turn, so that it now faces the RIGHT of the picture (we see its right side).
+ALL FOUR columns must be painted: the fourth column (on the right) is NEVER left empty, it shows the object exactly
+like the other three, same size, standing on its green footprint.
 Keep every part consistent between the 4 views: same proportions, same colours, same pieces, each piece in its
-logical place once turned."""
-VIEWS_SYM = """1) front view: the object faces the viewer, exactly like the second attached image;
-2) the object turned a quarter turn on the spot, so that it now faces the LEFT of the picture (we see its left side);
-3) the object turned half a turn: we see its back;
-4) leave this column EMPTY: only the plain guide, nothing painted (the game mirrors column 2).
-Keep every part consistent between the 3 views: same proportions, same colours, same pieces, each piece in its
 logical place once turned."""
 VIEWS_FACE = """1) front view only: the object faces the viewer, as in the second attached image, redrawn in the style below;
 2), 3) and 4): leave these columns EMPTY, nothing painted."""
 
 def decor_prompt(desc, kind, size):
-    views = {'asym': VIEWS_ALL, 'sym': VIEWS_SYM, 'face': VIEWS_FACE}[kind]
+    views = {'asym': VIEWS_ALL, 'sym': VIEWS_ALL, 'face': VIEWS_FACE}[kind]
     cells = 'one floor cell' if size == 1 else 'a square of 2 × 2 floor cells'
     return f"""Character-sheet style turnaround of ONE game decor for a fantasy tactics board game: {desc}. It is the object
 shown in the SECOND attached image, redrawn on the FIRST attached image, which is an exact layout guide.
@@ -169,7 +165,7 @@ for a, img, size, kind, desc, prio in sorted(DECORS, key=lambda d: order[d[5]]):
     g = f'decor-{size}x{size}-vues.png'
     front = ext(f'src/assets/tiles/{a}/{img}')
     hero = f'src/assets/heroes/{a}/{HERO[a]}-se.png'
-    label = {'asym': '4 vues', 'sym': '3 vues (la 4e en miroir)', 'face': 'style seulement'}[kind]
+    label = {'asym': '4 vues', 'sym': '4 vues', 'face': 'style seulement'}[kind]
     w(f"### 1.{n} · {ARENA[a]} · {img} ({label}, priorité {prio})\n")
     board = ext(f'src/assets/tiles/{a}/plateau')
     w(f"Joindre : 1) [{g}](gabarits/{g}) · 2) [{img}](../{front}) · 3) [{HERO[a]}](../{hero}) · "

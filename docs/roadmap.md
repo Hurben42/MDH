@@ -25,21 +25,21 @@ Une planche = le décor redessiné dans le style et le rendu des héros et des p
 
 | # | Arène | Décor | Planche | Priorité | État |
 |---|---|---|---|---|---|
-| 1.1 | Mines de mithril | [statue](prompts-vues.md#11--mines-de-mithril--statue-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.2 | Mines de mithril | [colosse](prompts-vues.md#12--mines-de-mithril--colosse-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.3 | Désert aride | [tipi](prompts-vues.md#13--désert-aride--tipi-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.4 | Désert aride | [totem](prompts-vues.md#14--désert-aride--totem-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.5 | Clairière des saisons | [statue](prompts-vues.md#15--clairière-des-saisons--statue-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.6 | Clairière des saisons | [statue-ete](prompts-vues.md#16--clairière-des-saisons--statue-ete-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.7 | Clairière des saisons | [statue-automne](prompts-vues.md#17--clairière-des-saisons--statue-automne-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.8 | Clairière des saisons | [statue-hiver](prompts-vues.md#18--clairière-des-saisons--statue-hiver-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
+| 1.1 | Mines de mithril | [statue](prompts-vues.md#11--mines-de-mithril--statue-4-vues-priorité-haute) | 4 vues | haute | ✅ |
+| 1.2 | Mines de mithril | [colosse](prompts-vues.md#12--mines-de-mithril--colosse-4-vues-priorité-haute) | 4 vues | haute | ✅ |
+| 1.3 | Désert aride | [tipi](prompts-vues.md#13--désert-aride--tipi-4-vues-priorité-haute) | 4 vues | haute | ✅ |
+| 1.4 | Désert aride | [totem](prompts-vues.md#14--désert-aride--totem-4-vues-priorité-haute) | 4 vues | haute | ✅ |
+| 1.5 | Clairière des saisons | [statue](prompts-vues.md#15--clairière-des-saisons--statue-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.6 | Clairière des saisons | [statue-ete](prompts-vues.md#16--clairière-des-saisons--statue-ete-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.7 | Clairière des saisons | [statue-automne](prompts-vues.md#17--clairière-des-saisons--statue-automne-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.8 | Clairière des saisons | [statue-hiver](prompts-vues.md#18--clairière-des-saisons--statue-hiver-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
 | 1.9 | Atelier à vapeur | [machine](prompts-vues.md#19--atelier-à-vapeur--machine-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
 | 1.10 | Atelier à vapeur | [tuyaux](prompts-vues.md#110--atelier-à-vapeur--tuyaux-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
-| 1.11 | Aire des augures | [menhir](prompts-vues.md#111--aire-des-augures--menhir-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.12 | Ossuaire des âmes | [mausolee](prompts-vues.md#112--ossuaire-des-âmes--mausolee-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.13 | Ruche d'ambre | [obelisque](prompts-vues.md#113--ruche-dambre--obelisque-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.14 | Ruche d'ambre | [ruche](prompts-vues.md#114--ruche-dambre--ruche-3-vues-la-4e-en-miroir-priorité-haute) | 3 vues (la 4e en miroir) | haute | ⏳ |
-| 1.15 | Atelier à vapeur | [poteau](prompts-vues.md#115--atelier-à-vapeur--poteau-3-vues-la-4e-en-miroir-priorité-moyenne) | 3 vues (la 4e en miroir) | moyenne | ⏳ |
+| 1.11 | Aire des augures | [menhir](prompts-vues.md#111--aire-des-augures--menhir-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.12 | Ossuaire des âmes | [mausolee](prompts-vues.md#112--ossuaire-des-âmes--mausolee-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.13 | Ruche d'ambre | [obelisque](prompts-vues.md#113--ruche-dambre--obelisque-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.14 | Ruche d'ambre | [ruche](prompts-vues.md#114--ruche-dambre--ruche-4-vues-priorité-haute) | 4 vues | haute | ⏳ |
+| 1.15 | Atelier à vapeur | [poteau](prompts-vues.md#115--atelier-à-vapeur--poteau-4-vues-priorité-moyenne) | 4 vues | moyenne | ⏳ |
 | 1.16 | Marécage des profondeurs | [souche](prompts-vues.md#116--marécage-des-profondeurs--souche-4-vues-priorité-moyenne) | 4 vues | moyenne | ⏳ |
 | 1.17 | Mines de mithril | [gisement](prompts-vues.md#117--mines-de-mithril--gisement-style-seulement-priorité-style) | style seulement | style | ⏳ |
 | 1.18 | Aire des augures | [nid](prompts-vues.md#118--aire-des-augures--nid-style-seulement-priorité-style) | style seulement | style | ⏳ |
