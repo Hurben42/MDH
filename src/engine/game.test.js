@@ -844,8 +844,8 @@ test('bannière : porteur hors de combat, elle tombe ; son camp la renvoie sur s
   const pe = s.pe.B;
   s = applyAction(s, { type: 'PICKUP', x: 7, y: 4 });
   assert.deepEqual(s.banners.B, { team: 'B', x: 9, y: 6, state: 'base', carrier: null, heldBy: null });
-  // Renvoyer la sienne : selon l'éloignement de sa base. (7,4) est à 2 cases de la base B (9,6), les bases à 7 : 2 PE.
-  assert.deepEqual([getHero(s, 'B:Chef').banner ?? null, s.pe.B], [null, pe - 2]);
+  // Renvoyer la sienne : selon l'éloignement de sa base. (7,4) est à 2 cases de la base B (9,6) : 1 PE.
+  assert.deepEqual([getHero(s, 'B:Chef').banner ?? null, s.pe.B], [null, pe - 1]);
 });
 
 test('bannière : sous la moitié de ses PV, le porteur la lâche et reste ébranlé jusqu\'à la fin du tour suivant', () => {
@@ -894,11 +894,12 @@ test('bannière : si l\'adversaire porte déjà notre bannière quand on marque,
   assert.deepEqual([Object.keys(s.banners), getHero(s, 'B:Chef').banner], [['B'], null]);
 });
 
-test('bannière : renvoyer la sienne coûte de 1 à 5 PE selon son éloignement de sa base', () => {
+test('bannière : renvoyer la sienne coûte de 1 à 4 PE selon son éloignement de sa base', () => {
   const s = battle({}, bannerMap);
   const at = (x, y) => returnCost(s, { team: 'A', x, y });
-  // Base A (2,6), base B (9,6) : 7 cases entre les deux.
-  assert.deepEqual([at(3, 6), at(4, 6), at(6, 6), at(8, 6), at(9, 6), at(11, 6)], [1, 2, 3, 5, 5, RETURN_COST]);
+  // Base A en (2,6) : 2 cases ou moins 1 PE, 3-4 cases 2 PE, 5-8 cases 3 PE, 9 et plus 4 PE (diagonale = 1).
+  assert.deepEqual([at(3, 6), at(4, 4), at(5, 6), at(6, 9), at(7, 6), at(10, 6), at(11, 6)], [1, 1, 2, 2, 3, 3, RETURN_COST]);
+  assert.equal(RETURN_COST, 4);
 });
 
 test('bannière : le porteur ne la pose nulle part ailleurs que sur sa base (pas de relais en chemin)', () => {

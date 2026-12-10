@@ -690,13 +690,12 @@ export const canCarry = (s, h) => !(h.shaken >= s.tdj) && h.pv >= h.stats.PV * B
 /** Prix pour ramasser une bannière : rien sur son point de départ, PICKUP_COST au sol ; renvoyer la sienne, tombée
  * au sol, sur sa base : returnCost. */
 const bannerCost = (s, b, h) => (b.team === h.team ? returnCost(s, b) : b.state === 'base' ? 0 : PICKUP_COST);
-/** Renvoyer sa bannière tombée : de 1 à RETURN_COST PE selon son éloignement de sa base, rapporté à la distance entre
- * les deux bases (à côté de chez soi : 1 PE ; près de la base adverse : 5 PE). */
-export const RETURN_COST = 5;
+/** Renvoyer sa bannière tombée : selon son éloignement de sa base, en cases (diagonale = 1) : 2 ou moins, 1 PE ;
+ * 3 à 4, 2 PE ; 5 à 8, 3 PE ; 9 et plus, RETURN_COST (4 PE). */
+export const RETURN_COST = 4;
 export function returnCost(s, b) {
-  const home = b.home ?? baseOf(s, b.team), other = baseOf(s, OTHER[b.team]);
-  const span = home && other ? Math.max(1, diagDistance(home, other)) : 1;
-  return Math.min(RETURN_COST, Math.max(1, Math.ceil((RETURN_COST * diagDistance(b, home ?? b)) / span)));
+  const d = diagDistance(b, b.home ?? baseOf(s, b.team) ?? b);
+  return d <= 2 ? 1 : d <= 4 ? 2 : d <= 8 ? 3 : RETURN_COST;
 }
 
 /**
