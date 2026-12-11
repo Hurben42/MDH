@@ -2137,6 +2137,120 @@ Opaque shapes with clean edges, no cast shadow, no glow, no ground tile. Plain f
 green left anywhere.
 ```
 
+## Nécropole (Nécro) : île carrée dans un enclos à dix côtés
+
+Plan tracé dans l'éditeur de carte (11 décembre, `NECROPOLE_PLAN` dans `src/engine/maps.js`, 18 × 18) : mausolée au
+centre, tombes, deux gibets, deux statues d'ange, ossements, bougies, deux orbes aux coins libres. Pas de bannière.
+Reflet face à face (joueur 1 en haut). Remplace l'Ossuaire des âmes (gardé dans le code, hors du tirage).
+
+Quatre **zones maudites** de 3 × 3 cases peintes au sol : A et B dans la moitié du joueur 1, C et D dans celle du
+joueur 2. **Étreinte des Trépassés** : dès le tour 2, au début de chaque tour (après la fenêtre de fin de tour, une
+annonce épique comme pour le bison), une zone de chaque moitié s'éveille au hasard ; des mains de morts-vivants sortent
+de terre et immobilisent jusqu'à la fin du tour les héros qui s'y tiennent (les insensibilités et les résistances de
+rôle jouent). La zone tremble et crépite tout le tour (dessiné par le jeu, sous les héros).
+
+Gabarit : `docs/gabarits/plateau-necro.png` (`python3 scripts/arene-decagone-gabarit.py`). La grille y est plus petite
+que sur les autres gabarits pour que l'enclos tienne : ses coins sont dans `plateau-necro.json`, et se remesurent sur
+l'image peinte (`plateau-sheet.py --coins=…`, après redressement si besoin, comme l'Arène du bison).
+
+Images : le plateau, la statue d'ange et la crypte en 4 vues (les tombes, les gibets et le mausolée existent),
+l'illustration de l'annonce (`src/assets/tiles/necro/mains-mortes.png`, affichée d'office) et la planche des mains.
+
+### Prompt : plateau
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the black gap around
+   it, the ten-sided enclosure and its fence land on exactly the same pixels. Do not move, enlarge, shrink, re-frame or
+   tilt anything. Color code of the guide (replace every color by the real painting): grey checker = the ground of the
+   grid; purple 3 x 3 squares = four cursed patches painted flat on the ground; green and blue cells = where the game
+   will place a tomb, a gibbet, a statue or the mausoleum (paint plain ground there); black band = an empty gap all
+   around the square grid; beige = the decorative ground of the enclosure; orange line = the fence on its edge;
+   grey below = the thickness of the enclosure and the mass of earth under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The playing grid is BARE GROUND ONLY. Paint the ground itself and its flat details (old cracked flagstones mixed
+   with packed dark earth, a few dead grass tufts flat on the ground, faint ghostly green moss in the cracks), and
+   nothing that rises from it: no tombs, no statues, no crypts, no gibbets, no candles, no bones. Those are separate
+   game pieces placed by the game on a cell, which then becomes blocking.
+4. NOTHING TALL IN THE FOREGROUND: the fence is LOW (waist high), so even at the front of the picture it never hides
+   the grid.
+
+A haunted cemetery sanctuary of the undead, for a fantasy tactics game, seen from the isometric game camera: a square
+island of cemetery ground (the playing grid) standing in the middle of a TEN-SIDED enclosure, separated from it all
+around by a narrow empty gap: a dark trench with a faint green mist at the bottom, where we can see the stone edge of
+the square island going down. Four cursed patches of 3 x 3 cells are painted FLAT on the grid exactly where the guide
+shows them: cracked black earth with a thin glowing violet ring of runes and tiny skull marks, clearly readable as
+danger zones but completely flat. The ten-sided enclosure around the gap is a band of dark earth, gravel and dead
+grass with a few flat grave slabs lying in the ground, closed on its outer edge by a LOW fence of rusted wrought iron
+(spiked bars, scrolls, orange and brown rust), straight along each of the ten sides, with a small square iron post at
+each corner. Nothing else around: no trees, no buildings, no painted background, no crowd.
+Below the enclosure, a short mass of dark earth and old stones with roots, a few bones and faint green mist.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a cold night palette (blue-grey stone, dark earth, rusted iron) with ghostly green and violet glows, soft
+shading, moonlight from the upper left, readable at a glance. The grid area is evenly lit, flat and clearly walkable,
+with no grid lines (the game draws its own grid).
+Pure magenta (#FF00FF) background, flat and untouched around the floating enclosure: no shadow, glow, mist or clouds
+on it.
+Output: the largest resolution available (at least 3072 px wide), crisp and fully detailed, no text, no frame.
+```
+
+### Prompt : statue d'ange (décor en quatre vues)
+
+Joindre 1) `docs/gabarits/decor-1x1-vues.png`, 2) un héros nécro (`src/assets/heroes/necro/`), 3) le mausolée
+(`src/assets/tiles/necro/mausolee.png`) pour le style.
+
+```text
+A weeping angel statue from a haunted cemetery, for a fantasy tactics game: a cracked grey stone angel on a small
+square pedestal, wings folded, head bowed, hands over its face, moss and a few ghostly green cracks glowing faintly in
+the stone. About one and a half times a character's height. Same hand-painted style, large clean shapes and cold
+palette as the attached Necro hero and mausoleum. Shown in the four columns of the FIRST attached image, one view per
+column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint and filling
+its green box. Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background,
+no green left anywhere.
+```
+
+### Prompt : crypte (décor bas en quatre vues)
+
+Même pièces jointes que la statue.
+
+```text
+A low crypt entrance from a haunted cemetery, for a fantasy tactics game: a heavy stone slab frame set in the ground
+with a sloping iron trapdoor half open on a dark staircase going down, rusted chains, a faint green glow rising from
+below. It is LOW: below a character's knee, so characters can see and shoot over it, and it fills one floor cell.
+Same hand-painted style, large clean shapes and cold palette as the attached Necro hero and mausoleum. Shown in the
+four columns of the FIRST attached image, one view per column (front, quarter turn right, back, quarter turn left),
+each standing exactly on its green footprint, keeping only the lower part of its green box. Opaque shapes with clean
+edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background, no green left anywhere.
+```
+
+### Prompt : illustration de l'annonce
+
+Enregistrer sous `src/assets/tiles/necro/mains-mortes.png` (fond retiré).
+
+```text
+A single illustration for a fantasy tactics video game: several skeletal undead hands bursting out of cracked
+cemetery earth, reaching up and clawing, rotten bandage scraps around the wrists, clods of black earth flying, a
+glowing ghostly green light coming out of the cracks and a faint violet rune circle on the ground. Seen slightly from
+above, centered, the whole group visible, nothing cropped. Hand-painted fantasy game art, the same style as the game's
+heroes: large clean shapes, bone white and dark earth with green and violet glows, readable at a small size. Plain
+flat magenta (#FF00FF) background, no shadow, no text, no frame.
+```
+
+### Prompt : planche des mains (sortie sur le plateau)
+
+Une rangée de 6 images ; les mains sortent sous les héros pris (aujourd'hui dessinées par le jeu en attendant).
+
+```text
+Animation sheet for a fantasy tactics video game: ONE skeletal undead hand coming out of the ground, seen from the
+isometric game camera, in 6 frames on one row on a plain flat magenta (#FF00FF) background, every frame the same size,
+separated by wide magenta gutters, nothing touching: 1) the earth cracks with a green glow, 2) fingertips break out,
+3) the hand rises to the wrist, 4) the whole forearm is out, fingers open, 5) the fingers close into a claw grip,
+6) the hand sinks back into the ground. The hole in the ground stays at the same place in every frame. Bone white with
+rotten bandage scraps, black earth, ghostly green glow. Hand-painted fantasy game art, same style and rendering as the
+game's heroes, large clean shapes. No shadow, no text, no frame.
+```
+
 ## Désert aride (Kawap) : plateau à deux bras, vasque centrale et plaine du fond
 
 > Remplacé par l'Arène du bison (section précédente) ; gardé pour mémoire.

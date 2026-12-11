@@ -243,6 +243,50 @@ function drawBisonShape(ctx, x, y, tw, flip, ang, now) {
   }
 }
 
+const NO_QUAKE = [];
+
+/**
+ * Nécropole : coins à l'écran d'une zone de 3 × 3 cases (les quatre coins extérieurs de ses cases), pour la tracer.
+ * `corner(x, y)` donne le point écran du coin haut de la case (x, y) dans la vue courante.
+ */
+function zonePath(ctx, cells, toScreen, tw, th) {
+  // Bord d'une zone carrée : on relie les sommets extrêmes des cases à l'écran (haut, droite, bas, gauche).
+  const pts = cells.map((c) => toScreen(c.x, c.y));
+  const top = pts.reduce((a, p) => (p.py < a.py ? p : a)), bot = pts.reduce((a, p) => (p.py > a.py ? p : a));
+  const left = pts.reduce((a, p) => (p.px < a.px ? p : a)), right = pts.reduce((a, p) => (p.px > a.px ? p : a));
+  ctx.beginPath();
+  ctx.moveTo(top.px, top.py); ctx.lineTo(right.px + tw / 2, right.py + th / 2);
+  ctx.lineTo(bot.px, bot.py + th); ctx.lineTo(left.px - tw / 2, left.py + th / 2); ctx.closePath();
+}
+
+/** Une main décharnée qui sort de terre en (x, y) (pied de la case), haute de `h` px ; `u` de 0 à 1 : sortie, prise, retour. */
+function drawDeadHand(ctx, x, y, h, u, flip) {
+  const rise = u < 0.35 ? u / 0.35 : u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1;
+  const grip = u > 0.35 && u < 0.8 ? Math.sin(((u - 0.35) / 0.45) * Math.PI) : 0;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  // Terre soulevée.
+  ctx.fillStyle = 'rgba(40, 30, 26, 0.75)';
+  ctx.beginPath(); ctx.ellipse(0, 0, h * 0.42, h * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.rect(-h, -h * 1.6, h * 2, h * 1.6); ctx.clip();
+  ctx.translate(0, h * (1 - rise));
+  ctx.rotate(-0.12 + grip * 0.1);
+  const k = h / 100;
+  ctx.fillStyle = '#d8d0ba'; ctx.strokeStyle = '#3b2f4a'; ctx.lineWidth = Math.max(1, 2.2 * k); ctx.lineJoin = 'round';
+  ctx.beginPath();
+  // Avant-bras, paume, puis quatre doigts qui se referment avec `grip`.
+  ctx.moveTo(-9 * k, 10 * k); ctx.lineTo(-8 * k, -40 * k);
+  ctx.lineTo(-20 * k, -62 * k + grip * 10 * k);
+  ctx.lineTo(-13 * k, -66 * k + grip * 8 * k); ctx.lineTo(-5 * k, -55 * k);
+  ctx.lineTo(-7 * k, -88 * k + grip * 22 * k); ctx.lineTo(0, -88 * k + grip * 22 * k); ctx.lineTo(1 * k, -58 * k);
+  ctx.lineTo(4 * k, -94 * k + grip * 26 * k); ctx.lineTo(11 * k, -93 * k + grip * 26 * k); ctx.lineTo(10 * k, -58 * k);
+  ctx.lineTo(15 * k, -86 * k + grip * 22 * k); ctx.lineTo(21 * k, -84 * k + grip * 22 * k); ctx.lineTo(17 * k, -52 * k);
+  ctx.lineTo(16 * k, -36 * k); ctx.lineTo(14 * k, 10 * k); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
 /**
  * Silhouette d'une image (même forme, couleur unie) : décor ou héros qui masque la zone visée.
  * Mise en cache par image et par couleur.
@@ -684,7 +728,7 @@ const RIM_ALPHA = 0.5;
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0,
+  level = 0, quakeZones = NO_QUAKE,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -1385,6 +1429,62 @@ export default function IsoBoard({
       ctx.restore();
     }
 
+    // --- 3 ter. Nécropole : les quatre zones maudites tracées au sol (tant que le plateau n'est pas peint), et les
+    // zones éveillées qui tremblent et crépitent jusqu'à la fin du tour, sous les décors et les héros.
+    if (map.hands && !painted) {
+      ctx.save();
+      for (const [z, cells] of Object.entries(map.hands)) {
+        zonePath(ctx, cells, toScreen, tw, th);
+        ctx.fillStyle = 'rgba(88, 28, 135, 0.16)'; ctx.fill();
+        ctx.setLineDash([tw * 0.18, tw * 0.12]); ctx.strokeStyle = 'rgba(167, 139, 250, 0.75)'; ctx.lineWidth = Math.max(1.5, tw * 0.035); ctx.stroke();
+        ctx.setLineDash([]);
+        const mid = toScreen(cells[4].x, cells[4].y);
+        ctx.fillStyle = 'rgba(221, 214, 254, 0.55)'; ctx.font = `700 ${Math.round(tw * 0.5)}px Georgia, serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(z, mid.px, mid.py + th / 2);
+      }
+      ctx.restore();
+    }
+    for (const cells of quakeZones) {
+      busy = true;
+      const seed = cells[0].x * 31 + cells[0].y;
+      ctx.save();
+      // Tremblement : la zone entière frémit de quelques pixels.
+      ctx.translate(Math.sin(now / 37 + seed) * tw * 0.02, Math.cos(now / 29 + seed) * th * 0.02);
+      zonePath(ctx, cells, toScreen, tw, th);
+      const pulse = 0.5 + 0.5 * Math.sin(now / 240 + seed);
+      ctx.fillStyle = `rgba(30, 10, 40, ${0.3 + 0.12 * pulse})`; ctx.fill();
+      ctx.clip();
+      // Crevasses : des lignes brisées qui partent du centre, lueur verte qui bat.
+      const c = toScreen(cells[4].x, cells[4].y), cx = c.px, cy = c.py + th / 2;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const pass of [0, 1]) {
+        ctx.strokeStyle = pass ? `rgba(190, 255, 200, ${0.55 + 0.4 * pulse})` : `rgba(74, 222, 128, ${0.25 + 0.25 * pulse})`;
+        ctx.lineWidth = pass ? Math.max(1, tw * 0.025) : Math.max(3, tw * 0.09);
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2 + hash(seed, i, 3);
+          let x = cx, y = cy;
+          ctx.moveTo(x, y);
+          for (let k = 1; k <= 4; k++) {
+            const r = (tw * 1.5 * k) / 4, j = (hash(seed + k, i, 5) - 0.5) * 0.7;
+            x = cx + Math.cos(a + j) * r; y = cy + Math.sin(a + j) * r * 0.5;
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+      }
+      // Crépitements : étincelles et mottes de terre qui sautent au hasard.
+      for (let i = 0; i < 14; i++) {
+        const t = ((now / 900 + hash(seed, i, 7)) % 1), a = hash(seed, i, 8) * Math.PI * 2, r = hash(seed, i, 9) * tw * 1.4;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5 - Math.sin(t * Math.PI) * tw * 0.25;
+        ctx.globalAlpha = 1 - t;
+        ctx.fillStyle = i % 3 ? 'rgba(190, 255, 200, 0.9)' : 'rgba(70, 52, 40, 0.95)';
+        ctx.beginPath(); ctx.arc(x, y, Math.max(1, tw * (i % 3 ? 0.025 : 0.04)), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
     // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.
     for (const f of flashes) {
       if (!f.bison || now < f.start || now > f.until) continue;
@@ -1704,6 +1804,27 @@ export default function IsoBoard({
         if (!calm) busy = true;
       } else drawBanner(ctx, px, py + th / 2, tw, b.team, art);
       ctx.restore();
+    }
+
+    // --- 4 bis. Étreinte des Trépassés (Nécropole) : des mains sortent de terre dans les zones éveillées, une sous
+    // chaque héros pris et quelques autres au hasard, agrippent, puis retournent sous terre.
+    for (const f of flashes) {
+      if (!f.hands || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start);
+      const caught = new Set(heroes.filter((h) => f.hands.hits.includes(h.id)).map((h) => `${h.x},${h.y}`));
+      const spots = f.cells.filter((c, i) => caught.has(`${c.x},${c.y}`) || hash(c.x, c.y, 41) < 0.55 || i % 9 === 4)
+        .sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
+      for (const c of spots) {
+        const { px, py } = toScreen(c.x, c.y), d = hash(c.x, c.y, 43) * 0.15;
+        const v = Math.max(0, Math.min(1, (u - d) / (1 - d)));
+        const held = caught.has(`${c.x},${c.y}`);
+        // Sous un héros pris : deux mains, de part et d'autre de ses pieds.
+        if (held) {
+          drawDeadHand(ctx, px - tw * 0.2, py + th * 0.62, tw * 0.9, v, -1);
+          drawDeadHand(ctx, px + tw * 0.2, py + th * 0.62, tw * 0.9, v, 1);
+        } else drawDeadHand(ctx, px, py + th * 0.6, tw * 0.8, v, hash(c.x, c.y, 47) < 0.5 ? -1 : 1);
+      }
     }
 
     // --- 4 bis. Charge du Bison-Esprit (Arène du bison) ------------------------

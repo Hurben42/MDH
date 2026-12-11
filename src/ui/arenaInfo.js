@@ -16,7 +16,7 @@ const PLACES = {
   drakko: 'Cinq plateformes de fer au-dessus d\'un océan de lave, reliées par des passerelles et des portes forgées.',
   nalga: 'Un marécage à deux niveaux : la surface, et les profondeurs où le combat plonge un tour sur deux.',
   scribs: 'Le sommet d\'une montagne sacrée au-dessus des nuages : cinq pitons reliés par des ponts de cordes.',
-  necro: 'Un ossuaire autour d\'un mausolée, où des fosses à crâne et des chaînes scellées attendent les âmes.',
+  necro: 'Une nécropole close de grilles rouillées, où les morts tendent les mains vers les vivants qui s\'attardent sur les zones maudites.',
   hexapoda: 'Une ruche d\'ambre, ses cocons et ses obélisques brisés.',
 };
 
@@ -35,6 +35,12 @@ export function arenaInfo(map, tdj = 0) {
     rules.push({
       key: 'bison', kind: 'malus', glyph: '🐃', title: 'Charge du Bison-Esprit',
       text: 'Dès le tour 2, au début de chaque tour, le bison esprit jaillit d\'une des quatre portes du toril (au hasard) et traverse l\'arène par le centre jusqu\'à la porte d\'en face. Chaque héros sur la bande des 2 cases du milieu perd 2 PV et a son mouvement divisé par 2 (arrondi au supérieur) jusqu\'à la fin du tour. C\'est un esprit : il traverse tout, rien n\'arrête la charge.',
+    });
+  }
+  if (map.hands) {
+    rules.push({
+      key: 'hands', kind: 'malus', glyph: '✋', title: 'Étreinte des Trépassés',
+      text: 'Quatre zones maudites de 3 × 3 cases sont marquées au sol : A et B d\'un côté, C et D de l\'autre. Dès le tour 2, au début de chaque tour, une zone de chaque côté s\'éveille au hasard : des mains de morts-vivants sortent de terre et immobilisent jusqu\'à la fin du tour les héros qui s\'y tiennent. La zone tremble et crépite le reste du tour.',
     });
   }
   if (map.lift) {

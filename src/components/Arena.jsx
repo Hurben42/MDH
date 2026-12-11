@@ -24,6 +24,7 @@ import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
 import BisonModal from './BisonModal';
+import HandsModal from './HandsModal';
 import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
 import SpritPanel, { TargetPanel } from './SpritPanel';
@@ -368,6 +369,15 @@ function visualsFrom(next, t0) {
         spritWait = Math.max(spritWait, BISON_HIT_MS - delay);
         break;
       }
+      case 'hands': {
+        // Étreinte des Trépassés : les mains sortent de terre dans les zones éveillées ; l'immobilisation tombe quand
+        // elles agrippent les héros.
+        flashes.push({ cells: Object.values(ev.zones).flat(), start: t0, until: t0 + HANDS_RISE_MS, hands: { hits: ev.hits }, quiet: true });
+        sounds.push({ name: 'seisme', at: t0 });
+        impactAt = t0 + HANDS_GRAB_MS;
+        spritWait = Math.max(spritWait, HANDS_GRAB_MS - delay);
+        break;
+      }
       case 'orbSpawn': sounds.push({ name: 'amelioration-eclat', at: t0 + 200 }); break;
       case 'orbPickup': {
         const start = Math.max(t0, moveEnds[ev.heroId] ?? t0);
@@ -511,7 +521,10 @@ const arenaBackdrop = (map, tdj) => {
 const DICE_TOP_BAND = 270;
 /** Délai avant la fenêtre « Éveil » : un instant après l'action, ou après l'impact quand l'éveil vient d'une attaque. */
 /** Charge du Bison-Esprit : durée de la traversée, et moment où il frappe (les dégâts tombent alors). */
+const NO_QUAKE = [];
 const BISON_RUN_MS = 1500, BISON_HIT_MS = 750;
+/** Étreinte des Trépassés : durée de la sortie des mains, et moment où elles agrippent (Nécropole). */
+const HANDS_RISE_MS = 1600, HANDS_GRAB_MS = 700;
 const AWAKEN_SHOW_MS = 280, AWAKEN_AFTER_HIT_MS = 1100;
 /** Écart entre les explosions de deux Sprits (ms). */
 const SPRIT_EXPLODE_GAP_MS = 160;
@@ -614,6 +627,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [liftModal, setLiftModal] = useState(null);
   const shownFloor = useRef(game.map.lift?.floor ?? null);
   const [bannerModal, setBannerModal] = useState(null); // capture de bannière annoncée
+  const [handsModal, setHandsModal] = useState(false); // Nécropole : l'Étreinte annoncée, puis lancée à la fermeture
   const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
@@ -1095,8 +1109,15 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (season) setSeasonModal(season.id);
     // Arène du bison : la Charge du Bison-Esprit est annoncée ; elle part quand l'annonce se ferme.
     if (game.bisonPending) setBisonModal(true);
+    // Nécropole : l'Étreinte des Trépassés est annoncée ; les mains sortent quand l'annonce se ferme.
+    if (game.handsPending) setHandsModal(true);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [game, boardLevel, playDeferred]);
+  const closeHandsModal = useCallback(() => {
+    setHandsModal(false);
+    dispatch({ type: 'HANDS_RISE' });
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, [dispatch]);
   const closeBisonModal = useCallback(() => {
     setBisonModal(false);
     dispatch({ type: 'BISON_CHARGE' });
@@ -1176,7 +1197,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || journalOpen || rulesOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || handsModal || journalOpen || rulesOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
@@ -1279,6 +1300,8 @@ export default function Arena({ teamA, teamB, onExit }) {
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
           banners={banners}
+          // Nécropole : les zones éveillées tremblent et crépitent jusqu'à la fin du tour (sous les héros).
+          quakeZones={handsModal ? NO_QUAKE : (game.handsActive ?? NO_QUAKE).map((z) => game.map.hands[z])}
         />
       </div>
       {/* Arène à deux niveaux : au niveau -1, le dessous du marais pend en haut de l'écran. */}
@@ -1389,6 +1412,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
+      {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
       {bisonModal && !roundModal && !seasonModal && <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />}
       {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}
       {awakened[0] && getHero(game, awakened[0].heroId) && (

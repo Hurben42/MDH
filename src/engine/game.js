@@ -18,7 +18,7 @@
 
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
 import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle, inBounds } from './grid.js';
-import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone, bisonBand, BISON_GATES } from './maps.js';
+import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone, bisonBand, BISON_GATES, HAND_PAIRS } from './maps.js';
 import { emptyScore, scoreAdd,
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
@@ -1050,6 +1050,31 @@ function bisonCharge(s, rng) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Nécropole : l'Étreinte des Trépassés
+// ---------------------------------------------------------------------------
+
+/** Les mains sortent de terre à partir du tour 2. */
+export const HANDS_FROM_TDJ = 2;
+export const HANDS_NAME = 'Étreinte des Trépassés';
+
+/**
+ * Une zone de chaque moitié de la Nécropole (A ou B, C ou D, au hasard) s'éveille : des mains de morts-vivants sortent
+ * de terre et immobilisent jusqu'à la fin du tour les héros qui s'y tiennent (les insensibilités et les résistances
+ * de rôle jouent, comme pour toute immobilisation). La zone tremble et crépite le reste du tour (`handsActive`).
+ */
+function handsRise(s, rng) {
+  delete s.handsPending;
+  const zones = HAND_PAIRS.map((pair) => pair[Math.min(pair.length - 1, Math.floor(rng() * pair.length))]);
+  s.handsActive = zones;
+  const cells = zones.flatMap((z) => s.map.hands[z]);
+  const inZone = new Set(cells.map((c) => `${c.x},${c.y}`));
+  const hits = s.heroes.filter((h) => h.alive && h.placed && inZone.has(`${h.x},${h.y}`));
+  log(s, `${HANDS_NAME} : les zones ${zones.join(' et ')} s'éveillent${hits.length ? `, ${hits.map((h) => h.nom).join(', ')} pris(es) par les mains des morts` : ', personne ne s\'y tient'}.`, 'info');
+  emit(s, { type: 'hands', zones: Object.fromEntries(zones.map((z) => [z, s.map.hands[z]])), hits: hits.map((h) => h.id) });
+  for (const h of hits) addCondition(s, h, 'Immobilisation', 1, rng);
+}
+
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
@@ -1085,6 +1110,10 @@ function startTdj(s) {
   if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
   // Arène du bison : dès le tour 2, le bison esprit attend la fin de l'annonce pour charger (BISON_CHARGE).
   if (s.map.bison && s.tdj >= BISON_FROM_TDJ) s.bisonPending = true;
+  // Nécropole : les zones éveillées au tour d'avant se rendorment ; dès le tour 2, les mains attendent la fin de
+  // l'annonce pour sortir (HANDS_RISE).
+  delete s.handsActive;
+  if (s.map.hands && s.tdj >= HANDS_FROM_TDJ) s.handsPending = true;
   if (s.map.lift) liftTo(s, liftFloor(s.tdj));
   spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
@@ -1248,6 +1277,10 @@ function requireActive(s, { pendingOk = false } = {}) {
 // ---------------------------------------------------------------------------
 
 const handlers = {
+  HANDS_RISE(s, action, rng) {
+    if (!s.handsPending) fail('Les morts se sont déjà éveillés ce tour-ci.');
+    handsRise(s, rng);
+  },
   BISON_CHARGE(s, action, rng) {
     if (!s.bisonPending) fail('Le bison a déjà chargé ce tour-ci.');
     bisonCharge(s, rng);
@@ -1731,6 +1764,8 @@ export function applyAction(state, action, rng = Math.random) {
   if (state.sticky && action.type !== 'STICKY_FOLLOW') fail(`${getHero(state, state.sticky.heroId)?.nom ?? 'Shinzu'} : suit-elle l'ennemi ? Répondez d'abord.`);
   // Arène du bison : une action jouée avant la fin de l'annonce déclenche d'abord la charge.
   if (s.bisonPending && action.type !== 'BISON_CHARGE') bisonCharge(s, rng);
+  // Nécropole : de même, les mains sortent avant toute autre action.
+  if (s.handsPending && action.type !== 'HANDS_RISE') handsRise(s, rng);
   const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
   handler(s, action, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);

@@ -121,7 +121,7 @@ export const DEPLOYMENTS = {
  * Décors bas : on ne les traverse pas, mais on voit et on tire par-dessus (ils ne coupent pas la ligne de vue des
  * tirs, des sorts, des soins ni des compétences). Les tas d'os de l'aire des augures, les souches noyées du marécage.
  */
-export const LOW_KINDS = new Set(['ossements', 'souche', 'buisson', 'tuyaux', 'barriere']);
+export const LOW_KINDS = new Set(['ossements', 'souche', 'buisson', 'tuyaux', 'barriere', 'crypte']);
 
 /** Cases à orbes par défaut : les quatre coins du plateau, sauf ceux qu'un décor occupe. */
 const cornerOrbCells = (obstacles) => [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]]
@@ -273,7 +273,7 @@ export const NECRO_PLAN = [
 ];
 const NECRO_KINDS = { G: 'chaine', o: 'ossements', E: 'orbite' };
 const NECRO_DECOR = { d: 'decor-ossements', c: 'decor-bougies' };
-function ossuaire() {
+export function ossuaire() {
   const obstacles = [], orbCells = [], decor = [], souls = [], bases = [], startZones = { A: [], B: [] };
   NECRO_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = NECRO_KINDS[ch];
@@ -292,6 +292,68 @@ function ossuaire() {
   return {
     id: 'necro', nom: 'Ossuaire des âmes', faction: 'Nécro', width: NECRO_PLAN.length, height: NECRO_PLAN.length,
     obstacles, props, deploy: 'ossuaire', startZones, orbCells, bases, decor, souls, mirror: 'lr',
+  };
+}
+
+/**
+ * Nécropole (Nécro), 18 × 18, tracée dans l'éditeur de carte : un cimetière clos de grilles rouillées, sur un enclos à
+ * dix côtés (plateau carré au centre, fossé tout autour, sol décoratif au-delà). Sans bannière : on s'y affronte à mort.
+ * Quatre zones de 3 × 3 cases marquées au sol (NECROPOLE_HANDS) : A et B dans la moitié du joueur 1, C et D dans celle
+ * du joueur 2. Dès le tour 2, une zone de chaque moitié s'éveille : des mains de morts-vivants sortent de terre et
+ * immobilisent pour le tour les héros qui s'y trouvent (Étreinte des Trépassés, voir game.js).
+ * Reflet face à face : (x, y) → (17 - y, 17 - x), le joueur 1 en haut. Vu de dessus, une chaîne par rangée :
+ *   `.` sol · `a` / `b` départ du joueur 1 / 2 · `O` orbe · `M` mausolée (2 × 2) · `T` tombe · `G` gibet ·
+ *   `S` statue d'ange · `C` crypte (basse) · `o` ossements (bas) · `c` bougies (petit décor franchissable).
+ */
+export const NECROPOLE_PLAN = [
+  'aaaaa............O',
+  'aaaaa.............',
+  'aaaa........T.....',
+  'aaac..T.......G...',
+  'aa................',
+  'a..............T..',
+  '...T..S...o.......',
+  '...........o......',
+  '........MM........',
+  '.....T..MM........',
+  '......o...........',
+  '.......o...S..T...',
+  '..T.....T.........',
+  '................bb',
+  '...G.......T..cbbb',
+  '.....T........bbbb',
+  '.............bbbbb',
+  'O...........bbbbbb',
+];
+/** Zones des mains : coin haut (x, y) de chaque carré de 3 × 3 ; A et B d'un côté, C et D de l'autre. */
+export const NECROPOLE_HANDS = { A: [2, 8], B: [8, 2], C: [13, 7], D: [7, 13] };
+/** Les deux moitiés : à chaque réveil, une zone de chacune. */
+export const HAND_PAIRS = [['A', 'B'], ['C', 'D']];
+const NECROPOLE_KINDS = { T: 'tombe', G: 'gibet', S: 'ange', C: 'crypte', o: 'ossements' };
+function necropole() {
+  const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
+  NECROPOLE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = NECROPOLE_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (ch === 'c') decor.push({ x, y, tile: 'decor-bougies' });
+  }));
+  // Mausolée : un décor de 2 × 2, posé sur le coin haut de son bloc de `M`.
+  const props = [];
+  NECROPOLE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== 'M' || NECROPOLE_PLAN[y - 1]?.[x] === 'M' || row[x - 1] === 'M') return;
+    props.push({ x, y, kind: 'mausolee', size: 2 });
+    for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) obstacles.push({ x: x + dx, y: y + dy, kind: 'mausolee', part: true });
+  }));
+  const hands = Object.fromEntries(Object.entries(NECROPOLE_HANDS).map(([z, [zx, zy]]) => [z,
+    Array.from({ length: 9 }, (_, i) => ({ x: zx + (i % 3), y: zy + Math.floor(i / 3) }))]));
+  return {
+    id: 'necro', nom: 'Nécropole', faction: 'Nécro', width: NECROPOLE_PLAN.length, height: NECROPOLE_PLAN.length,
+    // Reflet face à face (haut-bas à l'écran), comme l'Ossuaire.
+    obstacles, props, deploy: 'arene', startZones, orbCells, decor, hands, mirror: 'lr',
+    // Plateau à peindre (enclos à dix côtés) : sol dessiné en attendant.
+    unpainted: true,
   };
 }
 
@@ -791,7 +853,9 @@ const BASE_ARENAS = [
   // Les tas d'os sont bas : infranchissables, mais ils ne coupent pas la ligne de vue.
   aireDesAugures(),
   // Ossuaire des âmes : relevé sur le plateau peint (voir NECRO_PLAN).
-  ossuaire(),
+  // Nécropole : tracée dans l'éditeur (voir NECROPOLE_PLAN). L'Ossuaire des âmes (NECRO_PLAN, ossuaire) reste dans le
+  // code, hors du tirage.
+  necropole(),
   // Ruche d'ambre (14) : une ruche dans deux coins opposés (4 cases chacune), un cocon dans les deux autres,
   // quatre obélisques brisés en carré autour du centre. Bases de drapeau au pied des ruches.
   {

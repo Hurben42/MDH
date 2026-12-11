@@ -173,9 +173,9 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
     }
   }
   // Les Mines et la Clairière (une paire) et les Terres de lave (portes par paires) ont des portails (la Ruche d'ambre
-  // n'en a pas) ; Mines, Clairière, Aire des augures, Ossuaire et Ruche ont des bases (pas l'Arène du bison).
+  // n'en a pas) ; Mines, Clairière, Aire des augures et Ruche ont des bases (ni l'Arène du bison ni la Nécropole).
   assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain', 'elfe', 'drakko']);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'elfe', 'scribs', 'necro', 'hexapoda']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'elfe', 'scribs', 'hexapoda']);
 });
 
 test('arène du bison : 18 × 18, sans bannière, totems et barrières basses symétriques, bandes de charge par le centre', () => {
@@ -196,18 +196,24 @@ test('arène du bison : 18 × 18, sans bannière, totems et barrières basses sy
   assert.ok(we.every((c) => c.y === 8 || c.y === 9));
 });
 
-test('ossuaire des âmes : 18 × 18, décors symétriques gauche-droite, camps en face', () => {
+test('nécropole : 18 × 18, sans bannière, en reflet face à face, quatre zones des mains de 3 × 3', () => {
   const a = arenaById('necro');
   assert.deepEqual([a.width, a.height], [18, 18]);
+  assert.ok(!a.bases && a.hands);
   const k = (o) => `${o.kind}@${o.x},${o.y}`;
-  const lr = (c) => ({ ...c, x: c.y, y: c.x });
-  assert.deepEqual(a.obstacles.map(k).sort(), a.obstacles.map((o) => k(lr(o))).sort(), 'décors en miroir gauche-droite');
-  assert.equal(a.startZones.A.length, 35);
-  assert.deepEqual(a.bases.map((b) => `${b.team}@${key(b)}`).sort(), ['A@0,0', 'B@17,17']);
-  assert.deepEqual(a.orbCells.map(key).sort(), ['0,17', '17,0']);
-  assert.equal(a.obstacles.filter((o) => o.kind === 'orbite').length, 4);
-  // Seul le mausolée coupe la vue : chaînes, tas d'os et yeux sont bas.
-  assert.ok(a.obstacles.filter((o) => o.kind !== 'mausolee').every((o) => o.low));
+  const face = (c) => ({ ...c, x: 17 - c.y, y: 17 - c.x });
+  assert.deepEqual(a.obstacles.map(k).sort(), a.obstacles.map((o) => k(face(o))).sort(), 'décors en reflet face à face');
+  assert.deepEqual(a.startZones.B.map(key).sort(), a.startZones.A.map((c) => key(face(c))).sort(), 'camps en face');
+  assert.equal(a.props.filter((p) => p.kind === 'mausolee').length, 1);
+  // Zones : 9 cases chacune, libres de décor bloquant et des camps ; A et B d'un côté de la diagonale, C et D de l'autre.
+  const blocked = new Set(a.obstacles.map(key)), camps = new Set([...a.startZones.A, ...a.startZones.B].map(key));
+  for (const [z, cells] of Object.entries(a.hands)) {
+    assert.equal(cells.length, 9, z);
+    assert.ok(cells.every((c) => !blocked.has(key(c)) && !camps.has(key(c))), `zone ${z} encombrée`);
+    const side = cells.every((c) => c.x + c.y < 17) ? 1 : cells.every((c) => c.x + c.y > 17) ? 2 : 0;
+    assert.equal(side, z === 'A' || z === 'B' ? 1 : 2, `zone ${z} du mauvais côté`);
+  }
+  assert.deepEqual(a.hands.D.map(key).sort(), a.hands.A.map((c) => key(face(c))).sort(), 'D en face de A');
 });
 
 test('aire des augures : 16 × 16, cinq pitons, passerelles extérieures de 3 cases, tout en miroir', () => {

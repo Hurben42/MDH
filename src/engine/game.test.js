@@ -1125,6 +1125,31 @@ test('arène du bison : dès le tour 2, la charge attend la fin de l\'annonce ; 
   assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv);
 });
 
+test('nécropole : dès le tour 2, une zone de chaque côté s\'éveille et immobilise pour le tour ceux qui s\'y tiennent', () => {
+  const n = arenaById('necro');
+  let s = battle({}, n, (id, i) => n.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.handsPending, 'rien au tour 1');
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(s.tdj, 2);
+  assert.ok(s.handsPending);
+  const [ax, ay] = [n.hands.A[4].x, n.hands.A[4].y], [bx, by] = [n.hands.B[4].x, n.hands.B[4].y];
+  Object.assign(getHero(s, 'A:Cap'), { x: ax, y: ay });
+  Object.assign(getHero(s, 'B:Chef'), { x: bx, y: by });
+  // dice(1) : la première zone de chaque paire, A et C.
+  s = applyAction(s, { type: 'HANDS_RISE' }, dice(1));
+  assert.deepEqual(s.handsActive, ['A', 'C']);
+  assert.ok(getHero(s, 'A:Cap').conditions.some((c) => c.nom === 'Immobilisation'));
+  assert.ok(!getHero(s, 'B:Chef').conditions.length, 'zone B endormie : rien');
+  assert.ok(s.events.some((e) => e.type === 'hands' && e.hits.includes('A:Cap') && e.zones.A && e.zones.C));
+  assert.throws(() => applyAction(s, { type: 'HANDS_RISE' }), /déjà éveillés/);
+  // Au tour suivant, l'immobilisation est passée et de nouvelles zones attendent.
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.ok(!getHero(s, 'A:Cap').conditions.some((c) => c.nom === 'Immobilisation'));
+  assert.ok(s.handsPending && !s.handsActive);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' }, dice(4));
+  assert.ok(!s.handsPending && s.handsActive, 'une action déclenche d\'abord les mains');
+});
+
 test('arène du bison : une action jouée avant la fin de l\'annonce déclenche d\'abord la charge', () => {
   const k = arenaById('kawap');
   let s = battle({}, k, (id, i) => k.startZones[id[0]][Math.floor(i / 2)]);

@@ -229,6 +229,9 @@ export const ARENA_THEMES = {
       tombe: { ...img('tombe', 0.85, 1.6, 0.86), ...tall(['#a9a6b0', '#7c7985', '#5e5b66'], 2.2) },
       gibet: { ...img('gibet', 0.9, 2.3, 0.88), ...tall(['#5a4636', '#3e3026', '#2c221b'], 3) },
       mausolee: { ...img('mausolee', 1, 2.3, 0.96), ...block(['#8e8a98', '#66626f', '#4c4955'], 3.4) },
+      // Nécropole : statue d'ange (haute) et crypte (dalle et porte au ras du sol, basse) dessinées en attendant leurs images.
+      ange: { ...img('ange', 0.85, 2.1, 0.86), ...tall(['#cfc9bb', '#a39d90', '#7d786d'], 2.6) },
+      crypte: { ...img('crypte', 0.95, 0.9, 0.9), ...block(['#5b5566', '#433e4d', '#322e3a'], 0.6) },
       // Tas d'os (bas) : le petit décor d'ossements, en plus grand, en attendant le plateau repeint.
       ossements: { ...img('decor-ossements', 0.8, 0.8, 0.8), ...mound(['#efe6d2', '#cfc3a8', '#a89b80'], 0.7) },
       // Orbite du crâne : la fosse à crâne est peinte sur le plateau ; le jeu n'y dessine que des âmes (feux follets
