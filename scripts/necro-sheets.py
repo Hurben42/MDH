@@ -5,6 +5,8 @@ Découpe les images de la Nécropole (docs/prompts-arenes.md, « Nécropole ») 
     python3 scripts/necro-sheets.py vues <planche> <nom> [<arène>]  # 4 vues : <nom>.png, -90, -180, -270 (necro par défaut)
     python3 scripts/necro-sheets.py annonce <image>          # mains-mortes.webp (fenêtre d'annonce)
     python3 scripts/necro-sheets.py mains <planche>          # mains-sortie.webp (6 images) + mains-sortie.json
+    python3 scripts/necro-sheets.py art <image> <arène> <nom> [--doux]   # illustration d'annonce : <nom>.webp
+    python3 scripts/necro-sheets.py planche <planche> <arène> <nom>        # 6 images sur une rangée : <nom>.webp + .json
     python3 scripts/necro-sheets.py coins <planche> <arène> <nom> [--bas]
                                        # décor en L (gabarit decor-L-vues.png) : <nom>-haut, -droite, -bas, -gauche
                                        # (le coin vide de son carré à l'écran), suivis de -bas pour les profondeurs
@@ -25,6 +27,16 @@ from PIL import Image
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'assets', 'tiles', 'necro')
 MAGENTA = np.array([255, 0, 255.0])
+
+
+def soft_cutout(path):
+    """Fond retiré partout d'après la part de magenta (lueurs et traînées translucides posées dessus)."""
+    a = np.asarray(Image.open(path).convert('RGB')).astype(float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    alpha = np.clip(1 - (np.minimum(r, b) - g) / 250, 0, 1)
+    alpha[alpha < 0.04] = 0
+    rgb = (a - (1 - alpha)[..., None] * MAGENTA) / np.maximum(alpha, 1e-3)[..., None]
+    return np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype('uint8')
 
 
 def cutout(path):
@@ -106,6 +118,34 @@ def corners(sheet, arena, name, deep=False):
         print(file, x1 - x0, y1 - y0)
 
 
+def art(path, arena, name, soft=False, width=900):
+    """Illustration seule (fenêtre d'annonce) : <arène>/<nom>.webp, large de `width` px. --doux : fond retiré partout
+    d'après la part de magenta (un souffle d'air translucide), sinon seulement le fond relié au bord."""
+    rgba = soft_cutout(path) if soft else cutout(path)
+    x0, y0, x1, y1 = bbox(rgba, thr=40)
+    o = Image.fromarray(np.ascontiguousarray(rgba[y0:y1, x0:x1]))
+    o.resize((width, round(o.height * width / o.width)), Image.LANCZOS).save(os.path.join(OUT, '..', arena, f'{name}.webp'), quality=90, method=6)
+
+
+def strip_sheet(path, arena, name, n=6, k=0.5):
+    """Planche d'animation sur une rangée (vague-crete, souffle-rafale) : n images de largeur égale, même cadre pour
+    toutes, fond retiré d'après la part de magenta (traînées translucides). Écrit <nom>.webp et <nom>.json."""
+    rgba = soft_cutout(path)
+    cells = columns(rgba, n)
+    boxes = [bbox(c, thr=40) for c in cells]
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    fw, fh = round((x1 - x0) * k), round((y1 - y0) * k)
+    out = Image.new('RGBA', (fw * n, fh))
+    for i, c in enumerate(cells):
+        out.paste(Image.fromarray(np.ascontiguousarray(c[y0:y1, x0:x1])).resize((fw, fh), Image.LANCZOS), (i * fw, 0))
+    folder = os.path.join(OUT, '..', arena)
+    out.save(os.path.join(folder, f'{name}.webp'), quality=90, method=6)
+    with open(os.path.join(folder, f'{name}.json'), 'w') as fp:
+        json.dump({'w': fw, 'h': fh, 'frames': n}, fp, indent=1)
+    print(name, fw, fh)
+
+
 if __name__ == '__main__':
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -116,6 +156,10 @@ if __name__ == '__main__':
         announce(sys.argv[2])
     elif cmd == 'mains':
         hands(sys.argv[2])
+    elif cmd == 'planche':
+        strip_sheet(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif cmd == 'art':
+        art(sys.argv[2], sys.argv[3], sys.argv[4], '--doux' in sys.argv)
     elif cmd == 'coins':
         corners(sys.argv[2], sys.argv[3], sys.argv[4], '--bas' in sys.argv)
     else:

@@ -259,6 +259,14 @@ function zonePath(ctx, cells, toScreen, tw, th) {
   ctx.lineTo(bot.px, bot.py + th); ctx.lineTo(left.px - tw / 2, left.py + th / 2); ctx.closePath();
 }
 
+// Marécage : planches de la crête de la vague et de la rafale du souffle (scripts/necro-sheets.py planche), 6 images.
+const TIDE_URLS = import.meta.glob('../assets/tiles/nalga/{vague-crete,souffle-rafale}.webp', { eager: true, query: '?url', import: 'default' });
+const TIDE_METAS = import.meta.glob('../assets/tiles/nalga/{vague-crete,souffle-rafale}.json', { eager: true, import: 'default' });
+const TIDE_SHEETS = Object.fromEntries(['vague-crete', 'souffle-rafale'].map((n) => {
+  const url = TIDE_URLS[`../assets/tiles/nalga/${n}.webp`], meta = TIDE_METAS[`../assets/tiles/nalga/${n}.json`];
+  return [n, url && meta && typeof Image !== 'undefined' ? { img: Object.assign(new Image(), { src: url }), ...meta } : null];
+}));
+
 // Planche des mains (scripts/necro-sheets.py) : 6 images, une main qui sort de terre puis y retourne ; `ay` : le trou.
 const HANDS_URL = Object.values(import.meta.glob('../assets/tiles/necro/mains-sortie.webp', { eager: true, query: '?url', import: 'default' }))[0];
 const HANDS_META = Object.values(import.meta.glob('../assets/tiles/necro/mains-sortie.json', { eager: true, import: 'default' }))[0];
@@ -1862,19 +1870,33 @@ export default function IsoBoard({
           ctx.beginPath(); ctx.arc(px + (s0 - 0.5) * tw * 0.4, py + th / 2 - tw * (0.2 + s0 * 0.4), tw * 0.22, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
         }
       }
-      // Crête de la vague : une rangée de vaguelettes blanches qui se dressent sur le front.
-      if (water) {
+      // Le front : une crête de vague (ou une rafale) par case sur toute la largeur, qui avance avec lui. Les planches
+      // vont vers le bas à droite de l'écran : retournées quand la marée va vers la gauche. Sans planche : des
+      // vaguelettes dessinées.
+      const sheet = TIDE_SHEETS[water ? 'vague-crete' : 'souffle-rafale'];
+      const ready = sheet?.img.complete && sheet.img.naturalWidth;
+      if (front > -0.8 && front < W - 0.2 && (water || ready)) {
+        const p0 = (i) => (f.tide.from === 'N' ? [i, front] : f.tide.from === 'S' ? [i, H - 1 - front] : f.tide.from === 'W' ? [front, i] : [W - 1 - front, i]);
+        const a0 = toScreen(...p0(0)), a1 = toScreen(...(f.tide.from === 'N' ? [0, front + 1] : f.tide.from === 'S' ? [0, H - 2 - front] : f.tide.from === 'W' ? [front + 1, 0] : [W - 2 - front, 0]));
+        const flip = a1.px < a0.px ? -1 : 1;
         for (let i = 0; i < W; i++) {
-          const k = Math.max(0, Math.min(W - 1, Math.round(front)));
-          const cx = f.tide.from === 'N' ? i : f.tide.from === 'S' ? i : f.tide.from === 'W' ? k : W - 1 - k;
-          const cy = f.tide.from === 'N' ? k : f.tide.from === 'S' ? H - 1 - k : i;
-          if (front < -0.5 || front > W - 0.5) continue;
-          const { px, py } = toScreen(cx, cy);
-          const hgt = tw * (0.35 + 0.15 * Math.sin(now / 90 + i));
-          ctx.fillStyle = 'rgba(210, 240, 255, 0.55)';
-          ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt / 2, tw * 0.42, hgt / 2, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-          ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt, tw * 0.3, tw * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+          if (!water && i % 2) continue;
+          const { px, py } = toScreen(...p0(i)), seed = hash(i, 3, 57);
+          if (ready) {
+            const fr = Math.floor(now / 110 + seed * 6) % sheet.frames, dw = tw * (water ? 1.25 : 1.4), dh = sheet.h * (dw / sheet.w);
+            ctx.save();
+            ctx.globalAlpha = water ? 0.95 : 0.85;
+            ctx.translate(px, py + th * 0.75);
+            ctx.scale(flip, 1);
+            ctx.drawImage(sheet.img, fr * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh, dw, dh);
+            ctx.restore();
+          } else {
+            const hgt = tw * (0.35 + 0.15 * Math.sin(now / 90 + i));
+            ctx.fillStyle = 'rgba(210, 240, 255, 0.55)';
+            ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt / 2, tw * 0.42, hgt / 2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt, tw * 0.3, tw * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+          }
         }
       }
       ctx.restore();

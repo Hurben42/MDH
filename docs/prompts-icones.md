@@ -1002,6 +1002,41 @@ no numbers, no border.
    bolt in mid-air, the bolt cut in half by frost — winter halves the range of magic attacks.
 ```
 
+## Événements d'arène (4 icônes — vague, souffle, bison, mains des morts)
+
+Une icône par événement d'arène qui frappe entre deux tours : pour la fiche de l'arène, les états de la barre d'action
+et le journal. Même style que les saisons : fond **vert** pour un bonus, **rouge** pour un malus.
+
+Fichiers : `src/assets/icons/arenes/vague.png`, `souffle.png`, `bison.png`, `mains.png`.
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/arenes vague souffle bison mains
+```
+
+```text
+Game status icon sheet: exactly 4 square icons in a single row, read left to right, all the same size, separated by
+wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon in a refined fantasy style, a square with a
+solid rich colored background (the color given for each icon) with a subtle radial lighter glow behind the symbol, a
+slight darker vignette at the edges and a faint tone-on-tone pattern in the background (given for each icon); one
+single bold, simple, centered symbol with a strong readable silhouette, kept inside the central circle (70 % of the
+width), nothing important in the corners; flat shapes with 2 or 3 tones and crisp edges, a soft glow on the magical
+parts; light, bright symbol on a darker background; readable when shrunk to 32 pixels; no text, no letters, no
+numbers, no border.
+
+1. THE GREAT WAVE (bonus, deep emerald green background #1E6B3C fading to #0F3D22 at the edges, tiny rising chevrons
+   and water droplets tone on tone): a curling swamp-green wave with white foam carrying a small glowing red heart —
+   the wave heals every hero by 1.
+2. THE BREATH OF THE MARSH (bonus, deep emerald green background, same pattern as the wave): a swirling turquoise
+   gust of wind with a reed seed and a small winged boot riding it — the breath gives every hero +1 movement.
+3. CHARGE OF THE SPIRIT BISON (malus, deep blood-red background #8E1C1C fading to #4A0D0D at the edges, fine cracks
+   and downward chevrons tone on tone): the head of a glowing turquoise spirit bison charging forward, horns first,
+   with a broken hoof print under it — the charge deals damage and halves movement.
+4. GRASP OF THE DEAD (malus, deep blood-red background, same pattern as the bison): a bony undead hand bursting out of
+   cracked earth and gripping a chain around an ankle, a faint green glow — the dead hold the heroes in place.
+```
+
 ## Bannière : 4 icônes (2 états + 2 symboles d'interface)
 
 Deux planches, chacune à coller telle quelle, **sans image à joindre**.
