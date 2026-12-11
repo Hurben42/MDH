@@ -2498,6 +2498,21 @@ and filling its green box. Opaque shapes with clean edges, no cast shadow, no gr
 - `monticule` : *A rounded snowdrift with a few dark rocks and a broken frozen spear sticking out, about knee to waist
   high.*
 
+### Prompt : planche de la Tempête des glaces (pic qui tombe et se brise)
+
+Une rangée de 6 images (`devian/tempete-pic.png`), posées par le jeu sur les cases des deux zones frappées.
+
+```text
+Animation sheet for a fantasy tactics video game: ONE huge jagged ice spike falling from the sky onto a floor cell of a
+frozen lake, seen from the isometric game camera, in 6 frames on one row on a plain flat magenta (#FF00FF) background,
+every frame the same size, separated by wide magenta gutters, nothing touching: 1) the spike high above, falling
+straight down, a thin trail of frost behind it, 2) lower, about to hit, 3) the impact: the spike plunges into the ice,
+a burst of white frost and cracks spread on the ground, 4) the spike stuck in the cracked ice, shards flying outward,
+5) the spike shatters into pieces, 6) only small ice shards and a frosty crack remain, fading. The impact point stays
+at the same place in every frame. Ice blue, white and pale cyan, hand-painted fantasy game art, same style as the
+game's heroes, large clean shapes. No ground beyond the cell, no shadow, no text, no frame.
+```
+
 ## Désert aride (Kawap) : plateau à deux bras, vasque centrale et plaine du fond
 
 > Remplacé par l'Arène du bison (section précédente) ; gardé pour mémoire.
