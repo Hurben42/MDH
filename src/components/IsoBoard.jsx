@@ -1385,6 +1385,30 @@ export default function IsoBoard({
       ctx.restore();
     }
 
+    // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.
+    for (const f of flashes) {
+      if (!f.bison || now < f.start || now > f.until) continue;
+      const u = (now - f.start) / (f.until - f.start);
+      const glow = Math.sin(Math.PI * Math.min(1, u * 1.3));
+      // La bande frappée : peinte en rouge, rayée de bandes obliques qui défilent.
+      ctx.save();
+      ctx.beginPath();
+      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+      for (const c of f.cells) {
+        const { px, py } = toScreen(c.x, c.y);
+        ctx.moveTo(px, py); ctx.lineTo(px + tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px - tw / 2, py + th / 2); ctx.closePath();
+        bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
+      }
+      ctx.fillStyle = `rgba(200, 30, 30, ${0.45 * glow})`; ctx.fill();
+      ctx.clip();
+      const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
+      ctx.strokeStyle = `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
+      ctx.beginPath();
+      for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // --- 4. Décor et héros, de l'arrière vers l'avant ----------------------
     // Un héros mis K.O. reste dessiné jusqu'à la fin de sa chute.
     const fxOf = (h) => heroFx.filter((e) => e.heroId === h.id);
@@ -1683,30 +1707,12 @@ export default function IsoBoard({
     }
 
     // --- 4 bis. Charge du Bison-Esprit (Arène du bison) ------------------------
-    // La bande rougit (rayée), l'esprit galope d'une porte du toril à l'autre en traînant sa lumière (par-dessus tout).
+    // (La bande rouge est peinte au sol, en 3 bis.) L'esprit galope d'une porte du toril à l'autre en traînant sa lumière (par-dessus tout).
     for (const f of flashes) {
       if (!f.bison || now < f.start || now > f.until) continue;
       busy = true;
       const u = (now - f.start) / (f.until - f.start);
-      const glow = Math.sin(Math.PI * Math.min(1, u * 1.3));
       ctx.save();
-      // La bande frappée : peinte en rouge, rayée de bandes obliques qui défilent.
-      ctx.save();
-      ctx.beginPath();
-      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
-      for (const c of f.cells) {
-        const { px, py } = toScreen(c.x, c.y);
-        ctx.moveTo(px, py); ctx.lineTo(px + tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px - tw / 2, py + th / 2); ctx.closePath();
-        bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
-      }
-      ctx.fillStyle = `rgba(200, 30, 30, ${0.45 * glow})`; ctx.fill();
-      ctx.clip();
-      const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
-      ctx.strokeStyle = `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
-      ctx.beginPath();
-      for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
-      ctx.stroke();
-      ctx.restore();
       // Trajet : du dehors de la porte de départ au dehors de la porte d'arrivée, par le milieu de la bande.
       const mid = W / 2 - 0.5, far = W + 1.5;
       const along = (k) => {
