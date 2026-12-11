@@ -2432,6 +2432,72 @@ style as the game's heroes, light and translucent but with clean shapes. Plain f
 ground, no shadow, no text, no frame.
 ```
 
+## Lac givré (Dévian) : une seule peinture, rive en étoile à huit branches (11 décembre)
+
+La carte ne change pas (`DEVIAN_PLAN`). Le lac gelé devient une île carrée de glace, entourée d'une crevasse et d'une
+rive enneigée en étoile à huit branches (un flocon, une rose des vents viking) : identique d'un quart de tour à l'autre,
+une seule peinture sert aux quatre vues (elle remplace plateau, plateau-90, -180, -270). Tout ce qui se dresse est
+posé par le jeu, en 4 vues : l'épave du drakkar (2 × 2), la pierre runique, le bloc de glace, la congère. Les
+animations (glace qui se fissure, bulles sous la glace) et les petits décors (glaçons, tas de neige) restent.
+
+Gabarits : `docs/gabarits/plateau-devian.png` (`python3 scripts/arene-givre-gabarit.py`, coins dans
+`plateau-devian.json`), `decor-2x2-vues.png` (l'épave), `decor-1x1-vues.png` (les trois autres).
+
+### Prompt : plateau
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the black gap around
+   it, the eight-pointed star-shaped shore and its edge land on exactly the same pixels. Do not move, enlarge, shrink,
+   re-frame or tilt anything. Color code of the guide (replace every color by the real painting): grey checker = the
+   frozen lake; green and blue cells = where the game will place a rune stone, an ice block, a snowdrift or the
+   wrecked longship (paint plain ice there); black band = a narrow crevasse all around the square lake; beige = the
+   snowy shore shaped like an eight-pointed star; orange line = its low edge; grey below = the thickness of the shore
+   and the mass under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The frozen lake is BARE GROUND ONLY: thick blue-white ice, clear in places with dark water and a few bubbles seen
+   beneath, white frost patches, fine cracks, a few flat snow drifts at the very edges. Nothing that rises from it: no
+   ship, no stones, no ice blocks, no snow mounds. Those are separate game pieces placed by the game.
+4. NOTHING TALL IN THE FOREGROUND: the edge of the shore is LOW, so it never hides the lake.
+
+The frozen lake of a Viking-like clan of the north, for a fantasy tactics game, seen from the isometric game camera:
+a square sheet of thick lake ice (the playing grid) floating in the middle of a snowy shore shaped like a big
+EIGHT-POINTED STAR (a snowflake, a viking compass rose), separated from it all around by a narrow crevasse of deep blue
+ice with a cold glow at the bottom. Each of the eight points of the star is a sharp spur of snow and dark rock; along
+the shore, packed snow, frozen pebbles, a few small carved runes glowing pale cyan on flat stones laid in the snow,
+and a low rim of icicles and snowdrifts (knee high). Nothing tall around: no trees, no huts, no painted background.
+Below the shore, a short mass of dark rock and blue glacier ice with hanging icicles.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a cold palette (white, ice blue, steel grey, deep navy shadows, a touch of pale cyan magic), soft shading,
+pale sunlight from the upper left, readable at a glance. The lake is evenly lit, flat and clearly walkable, with no
+grid lines. Pure magenta (#FF00FF) background, flat and untouched around the shore: no shadow, glow, snow or mist on
+it. Output: the largest resolution available (at least 3072 px wide), crisp, no text, no frame.
+```
+
+### Prompts : décors en quatre vues
+
+Joindre 1) le gabarit (`decor-2x2-vues.png` pour l'épave, `decor-1x1-vues.png` pour les autres), 2) un héros Dévian,
+3) le plateau une fois peint. Coller le bloc commun, puis la ligne de l'objet.
+
+```text
+An isometric game asset for a fantasy tactics game, in the same hand-painted style, large clean shapes and cold
+palette as the attached Devian hero and frozen lake board. Shown in the four columns of the FIRST attached image, one
+view per column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint
+and filling its green box. Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta
+(#FF00FF) background, no green left anywhere. The object:
+```
+
+- `epave` (gabarit 2 × 2) : *The wreck of a viking longship caught in the lake ice, tilted, its curved dragon-head prow
+  rising, broken mast, torn striped sail frozen stiff, shields along the hull, icicles hanging from it, half sunk in
+  the ice; it fills the two-by-two footprint.*
+- `rune` : *A tall standing rune stone of grey granite, carved with viking knotwork and runes glowing pale cyan, a cap
+  of snow on top, icicles; about one and a half times a character's height.*
+- `glace` : *A large jagged block of clear blue glacier ice, faceted, with frozen bubbles and a cold inner glow, about
+  a character's height.*
+- `monticule` : *A rounded snowdrift with a few dark rocks and a broken frozen spear sticking out, about knee to waist
+  high.*
+
 ## Désert aride (Kawap) : plateau à deux bras, vasque centrale et plaine du fond
 
 > Remplacé par l'Arène du bison (section précédente) ; gardé pour mémoire.
