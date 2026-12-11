@@ -210,6 +210,39 @@ function buildTerrain(map, theme, plan = null) {
   return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots: [], obstacles };
 }
 
+// Planches du bison esprit (scripts/bison-sheet.py) : bison-galop.webp (8 images) et bison-impact.webp (4 images).
+const BISON_URLS = import.meta.glob('../assets/tiles/kawap/bison-{galop,impact}.webp', { eager: true, query: '?url', import: 'default' });
+const BISON_META = import.meta.glob('../assets/tiles/kawap/bison-anim.json', { eager: true, import: 'default' })['../assets/tiles/kawap/bison-anim.json'];
+const BISON_SHEETS = Object.fromEntries(['galop', 'impact'].map((name) => {
+  const url = BISON_URLS[`../assets/tiles/kawap/bison-${name}.webp`], meta = BISON_META?.[name];
+  if (!url || !meta || typeof Image === 'undefined') return [name, null];
+  const img = new Image();
+  img.src = url;
+  return [name, { img, ...meta }];
+}));
+// Part de la course où il frappe (au milieu de l'arène, quand les dégâts tombent) : planche d'impact.
+const BISON_STOMP = [0.42, 0.6];
+
+/** Bison esprit dessiné (avant que ses images existent) : corps, bosse, tête basse, cornes et pattes au galop. */
+function drawBisonShape(ctx, x, y, tw, flip, ang, now) {
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  ctx.rotate(flip === 1 ? ang * 0.35 : -(Math.PI - ang) * 0.35);
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = 'rgba(153, 246, 228, 0.85)';
+  ctx.strokeStyle = 'rgba(240, 253, 250, 0.95)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, tw * 0.42, tw * 0.24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(tw * 0.08, -tw * 0.14, tw * 0.24, tw * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(tw * 0.42, tw * 0.04, tw * 0.15, tw * 0.12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = Math.max(2, tw * 0.05); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(tw * 0.46, -tw * 0.04); ctx.quadraticCurveTo(tw * 0.6, -tw * 0.14, tw * 0.56, -tw * 0.24); ctx.stroke();
+  const leg = Math.sin(now / 45) * tw * 0.08;
+  ctx.strokeStyle = 'rgba(153, 246, 228, 0.9)'; ctx.lineWidth = Math.max(2, tw * 0.06);
+  for (const [lx, s] of [[-0.25, 1], [-0.1, -1], [0.18, 1], [0.3, -1]]) {
+    ctx.beginPath(); ctx.moveTo(tw * lx, tw * 0.16); ctx.lineTo(tw * lx + leg * s, tw * 0.36); ctx.stroke();
+  }
+}
+
 /**
  * Silhouette d'une image (même forme, couleur unie) : décor ou héros qui masque la zone visée.
  * Mise en cache par image et par couleur.
@@ -1685,24 +1718,20 @@ export default function IsoBoard({
       g.addColorStop(0, 'rgba(240, 255, 253, 0.85)'); g.addColorStop(0.45, 'rgba(94, 234, 212, 0.45)'); g.addColorStop(1, 'rgba(13, 148, 136, 0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy - tw * 0.3, tw * 0.95, 0, Math.PI * 2); ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
-      // L'esprit : corps, bosse, tête basse et cornes, tourné dans le sens de la charge.
-      ctx.translate(hx, hy - tw * 0.32 + bob);
+      // L'esprit : sa planche (bison-galop, puis bison-impact au milieu de l'arène, quand il frappe), tournée dans le
+      // sens de la charge ; en attendant les images, une silhouette dessinée.
       const flip = Math.cos(ang) < 0 ? -1 : 1;
-      ctx.scale(flip, 1);
-      ctx.rotate(flip === 1 ? ang * 0.35 : -(Math.PI - ang) * 0.35);
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = 'rgba(153, 246, 228, 0.85)';
-      ctx.strokeStyle = 'rgba(240, 253, 250, 0.95)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.ellipse(0, 0, tw * 0.42, tw * 0.24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(tw * 0.08, -tw * 0.14, tw * 0.24, tw * 0.17, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(tw * 0.42, tw * 0.04, tw * 0.15, tw * 0.12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = Math.max(2, tw * 0.05); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(tw * 0.46, -tw * 0.04); ctx.quadraticCurveTo(tw * 0.6, -tw * 0.14, tw * 0.56, -tw * 0.24); ctx.stroke();
-      // Pattes au galop.
-      const leg = Math.sin(now / 45) * tw * 0.08;
-      ctx.strokeStyle = 'rgba(153, 246, 228, 0.9)'; ctx.lineWidth = Math.max(2, tw * 0.06);
-      for (const [lx, s] of [[-0.25, 1], [-0.1, -1], [0.18, 1], [0.3, -1]]) {
-        ctx.beginPath(); ctx.moveTo(tw * lx, tw * 0.16); ctx.lineTo(tw * lx + leg * s, tw * 0.36); ctx.stroke();
+      const stomp = u >= BISON_STOMP[0] && u < BISON_STOMP[1];
+      const sheet = stomp ? BISON_SHEETS.impact : BISON_SHEETS.galop;
+      if (sheet?.img.complete && sheet.img.naturalWidth) {
+        const n = sheet.frames, i = stomp ? Math.min(n - 1, Math.floor(((u - BISON_STOMP[0]) / (BISON_STOMP[1] - BISON_STOMP[0])) * n)) : Math.floor(now / 70) % n;
+        // Même échelle de pixels pour les deux planches : le galop fait 1,9 case de large.
+        const k = (tw * 1.9) / BISON_SHEETS.galop.w, dw = sheet.w * k, dh = sheet.h * k;
+        ctx.translate(hx, hy + tw * 0.1);
+        ctx.scale(flip, 1);
+        ctx.drawImage(sheet.img, i * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh, dw, dh);
+      } else {
+        drawBisonShape(ctx, hx, hy - tw * 0.32 + bob, tw, flip, ang, now);
       }
       ctx.restore();
     }

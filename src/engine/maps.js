@@ -593,9 +593,8 @@ function areneBison() {
   }));
   return {
     id: 'kawap', nom: 'Arène du bison', faction: 'Kawap', width: BISON_PLAN.length, height: BISON_PLAN.length,
+    // Plateau peint rond (tiles/kawap/plateau.webp) : le même sous les quatre angles, un seul suffit.
     obstacles, props, deploy: 'arene', startZones, orbCells, bison: true,
-    // Le plateau peint du Désert aride ne va pas à cette arène : sol dessiné en attendant le sien.
-    unpainted: true,
   };
 }
 

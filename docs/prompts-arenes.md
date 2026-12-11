@@ -2036,13 +2036,17 @@ Réglages validés (11 décembre) :
 - **impact** : chaque héros dans la bande perd **2 PV** et a son **mouvement divisé par 2, arrondi au supérieur,
   pendant 1 tour** (MOUV 5 → 3). Rien d'autre : pas de recul, pas de jet de dés, pas de résistance.
 
-**Images à générer** (gabarits prêts) : le plateau (joindre `docs/gabarits/plateau-kawap.png`, refait par
-`python3 scripts/arene-ronde-gabarit.py`), la barrière basse en 4 vues (joindre `docs/gabarits/decor-2x1-vues.png`,
-`scripts/decor-gabarit-2x1.py`), l'illustration de l'annonce et la planche du bison esprit. Les totems (4 vues) existent.
+**Images : toutes faites et intégrées ✅** (plateau, barrière en 4 vues, illustration de l'annonce, planche du bison).
+Les totems (4 vues) existaient déjà.
 
-Intégration : plateau → `src/assets/tiles/kawap/plateau.png` puis retirer `unpainted` de l'arène (maps.js) et recaler
-(plateau-sheet.py) ; barrière → `python3 scripts/vues-sheet.py <planche> kawap barriere` ; illustration →
-`src/assets/tiles/kawap/bison-esprit.png` (la fenêtre l'affiche d'office).
+Pour les refaire :
+- plateau : le carré peint n'était pas un losange parfait (pointe du bas ~10 px trop basse). L'image est d'abord
+  redressée (transformation sur ses 4 coins vers un losange 2:1, OpenCV `getPerspectiveTransform`), puis
+  `python3 scripts/plateau-sheet.py --coins=<haut>,<gauche>,<droite> <image redressée> kawap`, converti en webp ;
+- barrière : la planche n'a pas suivi le gabarit (colonnes 1 et 3 de face). Les colonnes 2 et 4 (vues de côté) servent,
+  en miroir pour les vues 0 et 180 : `barriere.png` = miroir col. 4, `-90` = col. 2, `-180` = miroir col. 2, `-270` = col. 4 ;
+- bison : `python3 scripts/bison-sheet.py <planche> <illustration>` → `bison-galop.webp`, `bison-impact.webp`,
+  `bison-anim.json` (dessinés sur le plateau pendant la charge) et `bison-esprit.webp` (fenêtre d'annonce).
 
 ### Prompt : plateau
 
