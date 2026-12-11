@@ -741,7 +741,7 @@ test('renforts Kawap : Krimah (bouclier vivant, brise-armure, sans XP) et Séí 
   assert.equal(s.orbs.B, 1);
 });
 
-test('renforts Nécro : Philipp (entrave sur 4+, insensible aux états, +1 PV par activation)', () => {
+test('renforts Nécro : Philipp (entrave sur 5+, insensible aux états, +1 PV par activation)', () => {
   const philipp = byName('Philipp'), sukel = byName('Sukel');
   const idx = (raw, nom) => skillIndex(raw, nom);
   const rooted = (g, id = 'B:E1') => getHero(g, id).conditions.some((c) => c.nom === 'Immobilisation');
@@ -749,23 +749,23 @@ test('renforts Nécro : Philipp (entrave sur 4+, insensible aux états, +1 PV pa
     'A:Philipp': [3, 5], 'B:E1': [7, 5], 'B:E2': [8, 6], 'A:A2': [0, 10], 'A:A3': [0, 11],
   }), 'A:Philipp');
 
-  assert.equal(effStat(getHero(setup(), 'A:Philipp'), 'DIST'), 7);
+  assert.equal(effStat(getHero(setup(), 'A:Philipp'), 'DIST'), 5);
   // Attaque de base : le jet d'entrave suit l'attaque.
-  assert.ok(rooted(applyAction(setup(), { type: 'RANGED', targetId: 'B:E1' }, dice(4))), '4+ : immobilisé');
-  assert.ok(!rooted(applyAction(setup(), { type: 'RANGED', targetId: 'B:E1' }, dice(3))), '3 : rien');
-  // Dard spectral : -2 PV, immobilisation sur 4+.
-  let s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Dard spectral'), targetId: 'B:E1' }, dice(4));
-  assert.equal(getHero(s, 'B:E1').pv, 18);
+  assert.ok(rooted(applyAction(setup(), { type: 'RANGED', targetId: 'B:E1' }, dice(5))), '5+ : immobilisé');
+  assert.ok(!rooted(applyAction(setup(), { type: 'RANGED', targetId: 'B:E1' }, dice(4))), '4 : rien');
+  // Dard spectral : -1 PV, immobilisation sur 5+.
+  let s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Dard spectral'), targetId: 'B:E1' }, dice(5));
+  assert.equal(getHero(s, 'B:E1').pv, 19);
   assert.ok(rooted(s));
-  assert.ok(!rooted(applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Dard spectral'), targetId: 'B:E1' }, dice(3))));
-  // Essaim d'aiguillons : 3 × 3, -1 PV chacun, un jet d'entrave par ennemi (4 puis 3).
-  s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Essaim d\'aiguillons'), cell: { x: 7, y: 5 } }, dice(4, 3));
-  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv], [19, 19]);
-  assert.equal([rooted(s, 'B:E1'), rooted(s, 'B:E2')].filter(Boolean).length, 1);
-  // Clouage d'âme : -3 PV et immobilisation certaine pour 2 tours.
+  assert.ok(!rooted(applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Dard spectral'), targetId: 'B:E1' }, dice(4))));
+  // Essaim d'aiguillons : 3 × 3, -2 PV chacun, sans immobilisation (même sur un 6).
+  s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Essaim d\'aiguillons'), cell: { x: 7, y: 5 } }, dice(6));
+  assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'B:E2').pv], [18, 18]);
+  assert.ok(!rooted(s, 'B:E1') && !rooted(s, 'B:E2'));
+  // Clouage d'âme : -2 PV et immobilisation certaine (1 tour, comme d'habitude).
   s = applyAction(setup(), { type: 'USE_SKILL', index: idx(philipp, 'Clouage d\'âme'), targetId: 'B:E1' }, dice(1));
-  assert.equal(getHero(s, 'B:E1').pv, 17);
-  assert.equal(getHero(s, 'B:E1').conditions.find((c) => c.nom === 'Immobilisation').turns, 2);
+  assert.equal(getHero(s, 'B:E1').pv, 18);
+  assert.equal(getHero(s, 'B:E1').conditions.find((c) => c.nom === 'Immobilisation').turns, 1);
 
   // Âme en paix : les dégâts passent (Voile raté sur 1 ; -3 PV, +1 du Gribouillage de Sukel), pas l'aveuglement.
   s = battle([sukel, plain('A2'), plain('A3')], [philipp, plain('E2'), plain('E3')], { 'A:Sukel': [3, 5], 'B:Philipp': [6, 5] });
@@ -900,13 +900,23 @@ test('renforts Nains : Frym (rage dévorante, sang bouillant, cœur de braise, c
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Hache embrasée') });
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
   assert.ok(getHero(s, 'B:E1').conditions.some((c) => c.nom === 'Brûlure'));
-  assert.equal(getHero(s, 'B:E1').pv, 13, '6 touches + 1 DMG');
+  assert.equal(getHero(s, 'B:E1').pv, 14, '6 touches, sans bonus de dégâts');
+  // … et elle critique sur 5+.
+  s = battle(team(), foes(), { 'A:Frym': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Frym');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Hache embrasée') });
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(5));
+  assert.equal(s.lastEvent.crits, 6, 'les 5 sont des critiques');
 
-  // Cornes du balrog : charge au contact, attaque à 7 dés, repousse de 2 cases, et la rage se paie.
-  s = battle(team(), foes(), { 'A:Frym': [3, 5], 'B:E1': [7, 5] });
+  // Cornes du balrog : charge au contact (2 cases au plus), attaque à 6 dés, repousse de 2 cases, et la rage se paie.
+  s = battle(team(), foes(), { 'A:Frym': [3, 5], 'B:E1': [5, 5] });
   s = act(s, 'A:Frym');
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Cornes du balrog'), targetId: 'B:E1' }, dice(4));
-  assert.deepEqual([getHero(s, 'A:Frym').x, getHero(s, 'B:E1').x, getHero(s, 'B:E1').pv, getHero(s, 'A:Frym').pv], [6, 9, 13, 13]);
+  assert.deepEqual([getHero(s, 'A:Frym').x, getHero(s, 'B:E1').x, getHero(s, 'B:E1').pv, getHero(s, 'A:Frym').pv], [4, 7, 14, 13]);
+  // Trop loin (à 3 cases) : hors de portée.
+  s = battle(team(), foes(), { 'A:Frym': [3, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Frym');
+  assert.throws(() => applyAction(s, { type: 'USE_SKILL', index: idx('Cornes du balrog'), targetId: 'B:E1' }, dice(4)));
 
   // Souffle du balrog : ligne de 4 cases, -3 PV et brûlure aux ennemis, alliés épargnés.
   s = battle(team(), foes(), { 'A:Frym': [3, 5], 'A:A2': [6, 5], 'B:E1': [5, 5], 'B:E2': [7, 5], 'B:E3': [8, 5] });
@@ -939,6 +949,8 @@ test('renforts Nains : Merlo (main-crochet, vendange, tournée générale, vin r
   s = act(s, 'A:Merlo');
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Tournée générale') });
   assert.deepEqual(['A:A2', 'A:A3', 'A:Merlo'].map((id) => effStat(getHero(s, id), 'ATT')), [3, 2, 5]);
+  // … et la prochaine attaque des alliés servis critique sur 4+ (pas celle de l'allié éloigné, ni de Merlo).
+  assert.deepEqual(['A:A2', 'A:A3', 'A:Merlo'].map((id) => getHero(s, id).nextAttack?.critMin ?? 6), [4, 6, 6]);
 
   // Vin renversé : ligne de 3 cases, 1 PE perdu par ennemi touché.
   s = battle(team(), foes(), { 'A:Merlo': [5, 5], 'B:E1': [6, 5], 'B:E2': [8, 5], 'B:E3': [9, 5] });
@@ -1570,4 +1582,45 @@ test('sorts : les héros ne coupent pas la vue de l\'attaque magique ni des comp
   const walled = { ...s, map: { ...s.map, obstacles: [...s.map.obstacles, { x: 6, y: 5 }] } };
   Object.assign(getHero(walled, 'A:Allie'), { x: 6, y: 7 });
   assert.ok(!rangedTargets(walled).some((h) => h.id === 'B:E1'), 'le décor coupe la vue');
+});
+
+test('Allonge (Thorak) : allonge de 3 cases jusqu\'à la fin du tour, au-delà du plafond habituel de 2', () => {
+  const thorak = byName('Thorak');
+  let s = battle([thorak, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Thorak': [5, 5], 'B:E': [8, 5] });
+  s = act(s, 'A:Thorak');
+  assert.equal(effStat(getHero(s, 'A:Thorak'), 'CAC'), 1);
+  assert.deepEqual(meleeTargets(s).map((h) => h.id), []);
+  s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(thorak, 'Allonge') });
+  assert.equal(effStat(getHero(s, 'A:Thorak'), 'CAC'), 3);
+  assert.deepEqual(meleeTargets(s).map((h) => h.id), ['B:E'], 'ennemi à 3 cases à portée');
+  // Aveuglé : il ne frappe plus qu'au contact, même avec l'Allonge.
+  getHero(s, 'A:Thorak').conditions.push({ nom: 'Aveuglement', turns: 1 });
+  assert.equal(effStat(getHero(s, 'A:Thorak'), 'CAC'), 1);
+});
+
+test('accoutumance : 3 fois la même entrave, et le héros y résiste jusqu\'à la fin de la partie (pas le poison)', () => {
+  let s = battle([plain('X'), plain('Y'), plain('Z')], [plain('E'), plain('F'), plain('G')]);
+  const e = () => getHero(s, 'B:E');
+  for (let i = 1; i <= 3; i++) {
+    e().conditions = [];
+    addCondition(s, e(), 'Immobilisation', undefined, dice(1));
+    assert.ok(e().conditions.some((c) => c.nom === 'Immobilisation'), `immobilisation n° ${i}`);
+    assert.equal(e().condCount.Immobilisation, i);
+  }
+  e().conditions = [];
+  addCondition(s, e(), 'Immobilisation', undefined, dice(1));
+  assert.deepEqual(e().conditions, [], 'la 4e ne prend plus');
+  assert.equal(e().condCount.Immobilisation, 3);
+  // Chaque entrave se compte à part : l'aveuglement prend encore.
+  addCondition(s, e(), 'Aveuglement', undefined, dice(1));
+  assert.ok(e().conditions.some((c) => c.nom === 'Aveuglement'));
+  // Épuisement aussi : après 3, plus de PE perdu.
+  for (let i = 0; i < 3; i++) addCondition(s, e(), 'Epuisement', undefined, dice(1));
+  const pe = s.pe.B;
+  addCondition(s, e(), 'Epuisement', undefined, dice(1));
+  assert.equal(s.pe.B, pe);
+  // Poison : jamais d'accoutumance.
+  for (let i = 0; i < 5; i++) { e().conditions = []; addCondition(s, e(), 'Poison', undefined, dice(1)); }
+  assert.ok(e().conditions.some((c) => c.nom === 'Poison'));
+  assert.equal(e().condCount.Poison, undefined);
 });

@@ -86,6 +86,7 @@ export function makeHero(raw, team) {
     alive: true,
     xp: 0,
     conditions: [], // { nom, turns? }
+    condCount: {}, // entraves déjà subies : { [nom]: n } — résistant à partir de COND_RESIST_AFTER (core.js)
     engagedWith: [], // ids des héros avec qui il est au CàC
     mods: [], // bonus/malus temporaires { stat, v, scope, until, src }
     nextAttack: null, // bonus préparé pour la prochaine attaque

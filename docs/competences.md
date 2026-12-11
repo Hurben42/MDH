@@ -131,7 +131,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Allonge | 3 PE | Augmente votre zone de corps à corps de 1 pouce supplémentaire. | sur soi · lanceur : +1 CAC |  |
+| Allonge | 3 PE | Votre allonge passe à 3 cases jusqu'à la fin du tour de jeu. | sur soi · lanceur : +2 CAC, +1 CAC_MAX | Allonge de 3 cases jusqu'à la fin du tour de jeu. |
 | Cri barbare | 2 PE | Ennemis en zone de CàC battent en retraite de 3 pouces. | sur soi · zone : allonge autour du lanceur, ennemis → repousse de 3 |  |
 | Double tranchant | 1 PE | Cible au CàC : condition saignement. | un ennemi · allonge CàC → Saignement |  |
 | Frisson | 3 PE | Amélioration de +1D ATT pour tous les alliés à portée. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 ATT | Thorak n'a pas de DIST : « à portée » = 3 cases. |
@@ -142,8 +142,8 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Cœur de braise | Passif | Frym ignore la condition immobilisation. | ✦ Passive automatique | Seule l'immobilisation est ignorée ; les malus de MOUV s'appliquent. |
 | Sang bouillant | Passif | À 7 PV ou moins, Frym attaque au corps à corps avec +2D ATT. | ✦ Passive automatique | +2D ATT au corps à corps tant qu'il a 7 PV ou moins. |
-| Hache embrasée | 2 PE | La prochaine attaque de Frym inflige +1 DMG et la condition brûlure. | sur soi · lanceur : prochaine attaque : +1 DMG, Brûlure | S'applique à la prochaine attaque. |
-| Cornes du balrog | 3 PE | Frym charge un ennemi à 4 cases ou moins et l'attaque au corps à corps avec +1D ATT. Si l'attaque blesse la cible, elle est repoussée de 2 cases. | un ennemi · 4 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible) | Charge jusqu'au contact, puis attaque ; la Rage dévorante s'applique. |
+| Hache embrasée | 3 PE | La prochaine attaque de Frym critique sur 5+ et inflige la condition brûlure. | sur soi · lanceur : prochaine attaque : Brûlure | S'applique à la prochaine attaque. |
+| Cornes du balrog | 3 PE | Frym charge un ennemi à 2 cases ou moins et l'attaque au corps à corps. Si l'attaque blesse la cible, elle est repoussée de 2 cases. | un ennemi · 2 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible) | Charge jusqu'au contact, puis attaque ; la Rage dévorante s'applique. |
 | Souffle du balrog | 4 PE | Les cornes crachent le feu sur une ligne de 4 cases : -3 PV et condition brûlure à chaque ennemi. | une case · 4 case(s) · ligne de 4 case(s), ennemis → -3 PV, Brûlure | Ligne de 4 cases dans la direction visée ; les alliés sont épargnés. |
 
 ### Merlo (Assassin)
@@ -151,7 +151,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Vendange | Passif | Merlo recueille le sang pour en faire du vin : une fois par tour de jeu, quand son crochet fait saigner un ennemi, son équipe gagne 1 PE. | ✦ Passive automatique | +1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu. |
-| Tournée générale | 2 PE | Merlo sert son vin : les alliés à 1 case autour de lui gagnent +1D ATT jusqu'à la fin du tour de jeu. | sur soi · zone 3×3, alliés → +1 ATT | Alliés voisins, diagonales comprises ; pas Merlo. |
+| Tournée générale | 2 PE | Merlo sert son vin : les alliés à 1 case autour de lui gagnent +1D ATT jusqu'à la fin du tour de jeu, et leur prochaine attaque critique sur 4+. | sur soi · zone 3×3, alliés → +1 ATT, prochaine attaque :  | Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+. |
 | Vin renversé | 3 PE | Merlo verse son tonneau sur une ligne de 3 cases : l'équipe adverse perd 1 PE par ennemi touché. | une case · 3 case(s) · ligne de 3 case(s), ennemis → Epuisement | Ligne de 3 cases dans la direction visée : Épuisement (-1 PE) par ennemi touché. |
 | Grand cru | 4 PE | Sur un ennemi qui saigne, à son contact : -3 PV, et Merlo récupère 3 PV. | un ennemi · allonge CàC → -3 PV · lanceur : +3 PV | La cible doit saigner. |
 
@@ -332,7 +332,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Piège de feu | 2 PE | Piège de feu sur 2 pouces : -1 PV et la condition brûlure aux ennemis dans la zone à la pose. Le piège reste ensuite : le premier ennemi qui y entre reçoit la brûlure. | une case · portée DIST · zone 2×2, ennemis · piège → -1 PV, Brûlure |  |
 | Aura protectrice | Passif | Aucun coup critique ne peut être généré sur votre héros. | ✦ Passive automatique |  |
 | Couverture émaillée | Passif | Vous ignorez l'armure de votre adversaire au corps à corps. | ✦ Passive automatique | Ignore l'armure au CàC. |
-| Enfumage | 1 PE | Cible à distance : conditions aveuglement et immobilisation. | un ennemi · portée DIST → Aveuglement, Immobilisation |  |
+| Enfumage | 2 PE | Tous les ennemis à 2 cases autour de vous : conditions aveuglement et immobilisation. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement, Immobilisation |  |
 | Regain | 4 PE | Cible à max 5 pouces : restaure +1 PV et enlève toutes les conditions actives. | un allié ou soi · 5 case(s) → +1 PV, retire toutes les conditions |  |
 
 ### Kalha (Guerrier)
@@ -419,10 +419,10 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Grognement | Passif | Après avoir attaqué au corps à corps, Herni gagne +1D DEF jusqu'à la fin du tour de jeu. | ✦ Passive automatique | Après sa première attaque au CàC du tour : +1D DEF jusqu'à la fin du tour de jeu. |
-| Croc de chaîne | 2 PE | Herni lance sa chaîne sur un ennemi à 4 cases ou moins, en ignorant les éléments bloquants (décors, héros), et le tire au contact, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps. Aveuglé, il lance 1D6 : sur 4+ il trouve sa cible ; sinon la compétence est perdue pour cette activation (sans dépenser de PE). | un ennemi · 4 case(s) · sans ligne de vue → attire au contact (diagonales comprises), engagés au CàC (même en diagonale) | À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d'Herni la plus proche d'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale. Aveuglé : 1D6, il la lance sur 4+ ; sinon elle est perdue pour cette activation, sans dépenser de PE. |
+| Croc de chaîne | 2 PE | Herni lance sa chaîne sur un ennemi à 4 cases ou moins, en ignorant les éléments bloquants (décors, héros), et le tire au contact, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps. La chaîne lui ouvre la chair : la cible subit saignement. | un ennemi · 4 case(s) · sans ligne de vue → attire au contact (diagonales comprises), engagés au CàC (même en diagonale), Saignement | À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d'Herni la plus proche d'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale. Elle subit Saignement. |
 | Ventre spectral | 3 PE | Les tentacules de son ventre spectral attirent tous les ennemis à 2 cases ou moins d'1 case vers Herni et leur infligent -4 MOUV. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → {"pullBy":1}, -4 MOUV | Ennemis à 2 cases (distance de déplacement) : attirés d'1 case vers Herni, -4 MOUV. |
 | Hachoir | 3 PE | La prochaine attaque au corps à corps d'Herni se lance avec +2D ATT et inflige +1 DMG par critique. | sur soi · lanceur : prochaine attaque : +2D ATT, +1 DMG par critique | Bonus préparé pour sa prochaine attaque au CàC : +2D ATT et +1 DMG par critique. Ce n'est pas une attaque en plus. |
-| Festin d'âmes | 4 PE | Herni attaque au corps à corps en ignorant l'armure. Si la cible est mise hors de combat, il récupère 4 PV. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+| Festin d'âmes | 4 PE | Herni attaque au corps à corps en ignorant l'armure. S'il obtient au moins un critique, il récupère 4 PV. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 
 ### Slam (Guerrier)
 
@@ -438,9 +438,9 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Âme en paix | Passif | Philipp ignore tous les états. Au début de chacune de ses activations, il récupère 1 PV. | ✦ Passive automatique | Ignore toutes les conditions (pas les déplacements forcés ni les malus de dés). +1 PV au début de chacune de ses activations. |
-| Dard spectral | 2 PE | Philipp lance un aiguillon sur un ennemi à portée de DIST : -2 PV. Sur 4+, la cible subit la condition immobilisation. | un ennemi · portée DIST → -2 PV, Immobilisation |  |
-| Essaim d'aiguillons | 3 PE | Une nuée d'aiguillons s'abat sur une zone de 3 × 3 cases à portée de DIST : -1 PV à chaque ennemi. Pour chacun, sur 4+, condition immobilisation. | une case · portée DIST · zone 3×3, ennemis → -1 PV, Immobilisation |  |
-| Clouage d'âme | 4 PE | Philipp cloue l'ombre d'un ennemi à portée de DIST : -3 PV et condition immobilisation pendant 2 tours de jeu. | un ennemi · portée DIST → -3 PV, Immobilisation |  |
+| Dard spectral | 2 PE | Philipp lance un aiguillon sur un ennemi à portée de DIST : -1 PV. Sur 5+, la cible subit la condition immobilisation. | un ennemi · portée DIST → -1 PV, Immobilisation |  |
+| Essaim d'aiguillons | 3 PE | Une nuée d'aiguillons s'abat sur une zone de 3 × 3 cases à portée de DIST : -2 PV à chaque ennemi. | une case · portée DIST · zone 3×3, ennemis → -2 PV |  |
+| Clouage d'âme | 4 PE | Philipp cloue l'ombre d'un ennemi à portée de DIST : -2 PV et condition immobilisation (sans jet de dé). | un ennemi · portée DIST → -2 PV, Immobilisation |  |
 
 ### Oktav (Soutien)
 

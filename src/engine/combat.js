@@ -118,7 +118,7 @@ export const ignoresArmor = (h, kind) => (kind === 'melee' && hasPassive(h, 'cou
 export function strike(s, h, t, opts, rng) {
   const {
     kind = 'melee', noDefense = false, consumeNext = true, label, skill = null, passive = false,
-    critBonus = 0, healOnKill = 0,
+    critBonus = 0, healOnKill = 0, healOnCrit = 0,
   } = opts;
   // Le double de Wyrn : l'attaque ne fait rien, le double disparaît.
   if (t.decoy) {
@@ -155,7 +155,8 @@ export function strike(s, h, t, opts, rng) {
     }
   }
   // Œil du chasseur (Elowen) : critique sur 5+ (bonus CRIT).
-  const critMin = Math.min(opts.critMin ?? 6, critFace(h));
+  // Hache embrasée (Frym) : la prochaine attaque critique sur 5+ (`nextAttack.critMin`).
+  const critMin = Math.min(opts.critMin ?? 6, critFace(h), (consumeNext && h.nextAttack?.critMin) || 6);
   // Passives qui ont modifié ce jet (affichées avec les dés) : { heroId, skill }.
   const modifiers = [];
   const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
@@ -337,6 +338,11 @@ export function strike(s, h, t, opts, rng) {
     const n = healHero(s, h, healOnKill);
     if (n) log(s, `${h.nom} dévore l'âme de ${t.nom} : +${n} PV.`, 'heal');
   }
+  // Festin d'âmes (Herni) : au moins un critique sur la cible, et il se soigne d'un montant fixe.
+  if (healOnCrit && result.crits > 0 && h.alive) {
+    const n = healHero(s, h, healOnCrit);
+    if (n) log(s, `${h.nom} se repaît de l'âme de ${t.nom} : +${n} PV.`, 'heal');
+  }
   // Venin (Malfuri) : après l'attaque, 1D6 ; sur 4+ la cible est empoisonnée.
   if (hasPassive(h, 'venin') && t.alive) {
     const { die: d, success } = chanceRoll(s, h, {
@@ -369,11 +375,11 @@ export function strike(s, h, t, opts, rng) {
     log(s, `${h.nom} : Rage dévorante (-1 PV).`, 'attack');
     damage(s, h, 1, 0, h);
   }
-  // Aiguillons entravants (Philipp) : après l'attaque, 1D6 ; sur 4+ la cible est immobilisée.
+  // Aiguillons entravants (Philipp) : après l'attaque, 1D6 ; sur 5+ la cible est immobilisée.
   if (hasPassive(h, 'aiguillonsEntravants') && t.alive) {
     const { die: d, success } = chanceRoll(s, h, {
-      passive: 'aiguillonsEntravants', targetId: t.id,
-      ok: { text: 'Immobilisé !', detail: `${t.nom} est cloué sur place` }, ko: { text: 'Raté', detail: 'il fallait 4+' },
+      passive: 'aiguillonsEntravants', targetId: t.id, need: 5,
+      ok: { text: 'Immobilisé !', detail: `${t.nom} est cloué sur place` }, ko: { text: 'Raté', detail: 'il fallait 5+' },
     }, rng);
     if (success) {
       log(s, `Aiguillons de ${h.nom} (${d}) : ${t.nom} est immobilisé.`, 'condition', { heroId: h.id, targetId: t.id, die: d });

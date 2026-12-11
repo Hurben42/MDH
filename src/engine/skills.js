@@ -59,7 +59,7 @@ const isAttackSkill = (def) => [...(def.effects ?? []), ...(def.self ?? [])].som
 // Ce qui frappe, blesse, gêne un adversaire ou prépare une attaque : interdit après une course.
 const HOSTILE_EFFECTS = ['dmg', 'strike', 'next', 'breakArmor', 'push', 'pull', 'pullBy', 'engage', 'surgical', 'ko'];
 // Bonus qui ne servent qu'à attaquer ou à bouger : sans objet sur soi après une course (on ne peut plus ni l'un ni l'autre).
-const ATTACK_OR_MOVE_STATS = ['ATT', 'TIR', 'SORT', 'DMG_ONCE', 'DMG_EACH', 'CRIT', 'REROLL', 'CAC', 'DIST', 'MOUV'];
+const ATTACK_OR_MOVE_STATS = ['ATT', 'TIR', 'SORT', 'DMG_ONCE', 'DMG_EACH', 'CRIT', 'REROLL', 'CAC', 'CAC_MAX', 'DIST', 'MOUV'];
 
 /**
  * Compétence de soutien, permise après une course : elle ne fait pas de dégâts, ne lance pas d'attaque et ne met pas
@@ -290,7 +290,7 @@ export function applyEffects(s, h, t, effects, rng) {
       const v = e.mod.v === 'BASE' ? t.stats[e.mod.stat] : e.mod.v === 'HALF' ? -Math.floor(effStat(t, e.mod.stat) / 2) : e.mod.v;
       const until = e.until ?? (t.team !== h.team ? 'next' : 'tdj');
       addMod(s, t, { ...e.mod, v, until, src: h.nom });
-      if (e.mod.stat === 'CRIT') emit(s, { type: 'text', heroId: t.id, text: `Critique sur ${critFace(t)}+` });
+      if (e.mod.stat === 'CAC_MAX') { /* plafond d'allonge : annoncé par le bonus de CAC qui l'accompagne */ } else if (e.mod.stat === 'CRIT') emit(s, { type: 'text', heroId: t.id, text: `Critique sur ${critFace(t)}+` });
       else emit(s, { type: 'text', heroId: t.id, text: `${v > 0 ? '+' : ''}${v} ${e.mod.stat.replace('DMG_ONCE', 'DMG').replace('DMG_EACH', 'DMG/dé').replace('ATTACKER_ATT', 'ATT adverse')}` });
     }
     if (e.pe) { const before = s.pe[t.team]; s.pe[t.team] = Math.max(0, before + e.pe); if (s.pe[t.team] !== before) emit(s, { type: 'pe', heroId: t.id, amount: s.pe[t.team] - before }); log(s, `L'équipe de ${t.nom} perd ${-e.pe} PE.`, 'condition'); }
@@ -309,6 +309,7 @@ export function applyEffects(s, h, t, effects, rng) {
         att: (cur.att ?? 0) + (e.next.att ?? 0), dmgOnce: (cur.dmgOnce ?? 0) + (e.next.dmgOnce ?? 0),
         dmgEach: (cur.dmgEach ?? 0) + (e.next.dmgEach ?? 0), conds: [...(cur.conds ?? []), ...(e.next.conds ?? [])],
         critBonus: (cur.critBonus ?? 0) + (e.next.critBonus ?? 0), ignoreArmor: cur.ignoreArmor || e.next.ignoreArmor,
+        critMin: Math.min(cur.critMin ?? 6, e.next.critMin ?? 6),
       };
       emit(s, { type: 'buff', heroId: t.id, next: true });
     }
@@ -332,7 +333,7 @@ export function applyEffects(s, h, t, effects, rng) {
       const before = t.pv + t.arm, pvBefore = t.pv;
       strike(s, h, t, {
         kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice,
-        critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill,
+        critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit,
         label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
       }, rng);
       // Lame ensorcelée (Flink) : il récupère les PV retirés.

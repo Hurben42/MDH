@@ -23,6 +23,15 @@ export const CONDITIONS = {
   Epuisement: { instant: true },
 };
 
+/**
+ * Accoutumance : un héros qui a subi 3 fois la même entrave (immobilisation, aveuglement, épuisement) y devient
+ * résistant jusqu'à la fin de la partie. Les conditions qui font perdre des PV (poison, saignement, brûlure) n'en font pas partie.
+ * `h.condCount` : nombre de fois où chaque entrave a pris sur lui.
+ */
+export const COND_RESIST_AFTER = 3;
+export const COUNTED_CONDITIONS = ['Immobilisation', 'Aveuglement', 'Epuisement'];
+export const condResistant = (h, nom) => COUNTED_CONDITIONS.includes(nom) && (h.condCount?.[nom] ?? 0) >= COND_RESIST_AFTER;
+
 export class RuleError extends Error {}
 export const fail = (msg) => { throw new RuleError(msg); };
 
@@ -122,7 +131,8 @@ export function effStat(h, stat) {
   const mods = own + (stat === 'TIR' ? modSum(h, 'ATT') : 0);
   const v = Math.max(0, baseStat(h, stat) + mods);
   // Aveuglé : il ne frappe plus qu'au contact (allonge 1).
-  return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC, v) : v;
+  // Allonge (Thorak) relève ce plafond (`CAC_MAX`) le temps du tour de jeu.
+  return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC + modSum(h, 'CAC_MAX'), v) : v;
 }
 
 /** Cases infranchissables : décor, portails et bases de bannière (on ne s'y arrête pas) + héros vivants (sauf `exceptId`). */
@@ -402,6 +412,11 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   if (!def) fail(`Condition inconnue : ${nom}`);
   if (!h.alive) return;
   if (h.decoy) { dispelDouble(s, h); return; }
+  if (condResistant(h, nom)) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Résistant' });
+    log(s, `${h.nom} y est habitué : ${nom} ne prend plus (déjà subie ${COND_RESIST_AFTER} fois).`, 'condition');
+    return;
+  }
   if (nom === 'Poison' && hasPassive(h, 'immunisePoison')) {
     emit(s, { type: 'text', heroId: h.id, text: 'Immunisé' });
     log(s, `${h.nom} est immunisé contre le poison.`, 'condition');
@@ -457,6 +472,10 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
     log(s, `${keeper.nom} tente de protéger ${h.nom} de ${nom} (${die}) : raté.`, 'condition');
   }
   emit(s, { type: 'cond', heroId: h.id, nom });
+  if (COUNTED_CONDITIONS.includes(nom)) {
+    h.condCount = { ...h.condCount, [nom]: (h.condCount?.[nom] ?? 0) + 1 };
+    if (condResistant(h, nom)) log(s, `${h.nom} a subi ${nom} ${COND_RESIST_AFTER} fois : il y résiste désormais.`, 'condition');
+  }
   if (def.instant) {
     // Épuisement : -1 PE immédiat sur la réserve de l'équipe.
     const lost = Math.min(1, s.pe[h.team]);

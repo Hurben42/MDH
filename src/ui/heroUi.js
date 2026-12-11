@@ -1,5 +1,6 @@
 /** Aides d'affichage des héros : catégories de compétences (couleur des icônes) et liste des états actifs. */
 import { CONDITION_STYLE, POLARITY_COLOR } from './constants';
+import { COUNTED_CONDITIONS, COND_RESIST_AFTER } from '../engine/core.js';
 
 /** Code couleur des icônes (même code que docs/prompts-icones.md). */
 export const CATEGORY_STYLE = {
@@ -67,10 +68,11 @@ export const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin 
 /** Durées courtes (lignes d'état de la fiche). */
 export const UNTIL_SHORT = { tdj: 'fin du tour', next: 'prochaine activation', activation: 'cette activation' };
 
-const nextLabel = (n) => [n.att && `+${n.att}D ATT`, n.dmgOnce && `+${n.dmgOnce} DMG`, n.dmgEach && `+${n.dmgEach} DMG/dé`, n.critBonus && `+${n.critBonus} DMG/critique`, n.conds?.length && n.conds.join(', ')]
+const nextLabel = (n) => [n.att && `+${n.att}D ATT`, n.dmgOnce && `+${n.dmgOnce} DMG`, n.dmgEach && `+${n.dmgEach} DMG/dé`, n.critBonus && `+${n.critBonus} DMG/critique`, n.critMin && n.critMin < 6 && `critique sur ${n.critMin}+`, n.conds?.length && n.conds.join(', ')]
   .filter(Boolean).join(' · ');
 
 /** Effet court d'une condition (affiché sous son icône). */
+const CONDITION_LABEL = { Immobilisation: 'Immobilisation', Aveuglement: 'Aveuglement', Epuisement: 'Épuisement' };
 const CONDITION_SHORT = {
   Poison: '−1 PV/tour', Saignement: '−1 PV/tour', 'Brûlure': '−1 PV/tour',
   Immobilisation: 'MOUV 0', Aveuglement: 'Portée 0', Epuisement: '−1 PE',
@@ -111,11 +113,25 @@ export function heroStatuses(h) {
     label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: CONDITION_SHORT[c.nom] ?? c.nom,
     detail: [CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression'].filter(Boolean).join(' '),
   }));
+  // Accoutumance : entraves déjà subies (1/3, 2/3), puis résistance pour le reste de la partie.
+  for (const nom of COUNTED_CONDITIONS) {
+    const n = h.condCount?.[nom] ?? 0;
+    if (!n || !h.alive) continue;
+    const done = n >= COND_RESIST_AFTER, label = CONDITION_LABEL[nom] ?? nom;
+    out.push({
+      key: `r-${nom}`, icon: done ? '🛡' : CONDITION_STYLE[nom]?.icon ?? '●', iconKey: CONDITION_STYLE[nom]?.iconKey, tone: 'info',
+      ring: done ? POLARITY_COLOR.bonus : POLARITY_COLOR.neutral, color: done ? POLARITY_COLOR.bonus : POLARITY_COLOR.neutral,
+      label: done ? `Résistant : ${label}` : `${label} ${n}/${COND_RESIST_AFTER}`, short: done ? 'Résistant' : `${n}/${COND_RESIST_AFTER}`,
+      detail: done ? `A subi ${label} ${COND_RESIST_AFTER} fois : il n'y est plus sensible jusqu'à la fin de la partie.`
+        : `${label} : ${n} fois sur ${COND_RESIST_AFTER}. À la ${COND_RESIST_AFTER}e, il y résiste jusqu'à la fin de la partie.`,
+    });
+  }
   if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', ring: POLARITY_COLOR.bonus, color: '#e5e7eb', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
   // Course : le héros a couru ce tour de jeu (h.ran, remis à zéro au suivant).
   if (h.ran && h.alive) out.push({ key: 'ran', icon: '🏃', iconKey: 'actions/run', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Course', short: 'A couru', detail: 'A couru ce tour-ci : plus d\'attaque ni de tir, ni de compétence qui blesse, attaque ou met un état. Seules les compétences de soutien restent possibles.' });
   if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
   h.mods.forEach((m, i) => {
+    if (m.stat === 'CAC_MAX') return; // plafond d'allonge (Allonge) : seul le bonus de CAC s'affiche
     const label = `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
     out.push({
       key: `m-${i}`, icon: m.v > 0 ? '▲' : '▼', tone: m.v > 0 ? 'buff' : 'debuff', ring: POLARITY_COLOR[m.v > 0 ? 'bonus' : 'malus'],

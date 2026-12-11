@@ -1,0 +1,282 @@
+{
+  "bawal": {
+    "course": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 180
+        },
+        {
+          "ax": 107,
+          "ay": 164
+        },
+        {
+          "ax": 117,
+          "ay": 193
+        },
+        {
+          "ax": 115,
+          "ay": 173
+        },
+        {
+          "ax": 111,
+          "ay": 196
+        }
+      ],
+      "ref": 179,
+      "sheet": "kawap-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 102,
+          "ay": 185,
+          "manual": true
+        },
+        {
+          "ax": 102,
+          "ay": 174,
+          "manual": true
+        },
+        {
+          "ax": 102,
+          "ay": 196,
+          "manual": true
+        },
+        {
+          "ax": 103,
+          "ay": 180,
+          "manual": true
+        },
+        {
+          "ax": 100,
+          "ay": 199,
+          "manual": true
+        }
+      ],
+      "ref": 184,
+      "sheet": "kawap-marche.png"
+    }
+  },
+  "gramdah": {
+    "course": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 207
+        },
+        {
+          "ax": 80,
+          "ay": 195
+        },
+        {
+          "ax": 74,
+          "ay": 218
+        },
+        {
+          "ax": 88,
+          "ay": 202
+        },
+        {
+          "ax": 65,
+          "ay": 216
+        }
+      ],
+      "ref": 206,
+      "sheet": "kawap-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 214,
+          "manual": true
+        },
+        {
+          "ax": 79,
+          "ay": 197,
+          "manual": true
+        },
+        {
+          "ax": 69,
+          "ay": 226,
+          "manual": true
+        },
+        {
+          "ax": 77,
+          "ay": 213,
+          "manual": true
+        },
+        {
+          "ax": 61,
+          "ay": 221,
+          "manual": true
+        }
+      ],
+      "ref": 213,
+      "sheet": "kawap-marche.png"
+    }
+  },
+  "kaliana": {
+    "course": {
+      "frames": [
+        {
+          "ax": 102,
+          "ay": 218
+        },
+        {
+          "ax": 100,
+          "ay": 205
+        },
+        {
+          "ax": 98,
+          "ay": 222
+        },
+        {
+          "ax": 102,
+          "ay": 207
+        },
+        {
+          "ax": 94,
+          "ay": 223
+        }
+      ],
+      "ref": 217,
+      "sheet": "kawap-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 225
+        },
+        {
+          "ax": 90,
+          "ay": 211
+        },
+        {
+          "ax": 84,
+          "ay": 228
+        },
+        {
+          "ax": 103,
+          "ay": 211
+        },
+        {
+          "ax": 87,
+          "ay": 226
+        }
+      ],
+      "ref": 224,
+      "sheet": "kawap-marche.png"
+    }
+  },
+  "krimah": {
+    "course": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 224
+        },
+        {
+          "ax": 100,
+          "ay": 211
+        },
+        {
+          "ax": 101,
+          "ay": 227
+        },
+        {
+          "ax": 101,
+          "ay": 210
+        },
+        {
+          "ax": 89,
+          "ay": 227
+        }
+      ],
+      "ref": 223,
+      "sheet": "kawap-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 95,
+          "ay": 232
+        },
+        {
+          "ax": 95,
+          "ay": 216
+        },
+        {
+          "ax": 104,
+          "ay": 232
+        },
+        {
+          "ax": 97,
+          "ay": 217
+        },
+        {
+          "ax": 88,
+          "ay": 231
+        }
+      ],
+      "ref": 231,
+      "sheet": "kawap-marche.png"
+    }
+  },
+  "sei": {
+    "course": {
+      "frames": [
+        {
+          "ax": 104,
+          "ay": 230
+        },
+        {
+          "ax": 106,
+          "ay": 206
+        },
+        {
+          "ax": 112,
+          "ay": 194
+        },
+        {
+          "ax": 105,
+          "ay": 214
+        },
+        {
+          "ax": 109,
+          "ay": 231
+        }
+      ],
+      "ref": 229,
+      "sheet": "kawap-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 233
+        },
+        {
+          "ax": 98,
+          "ay": 205
+        },
+        {
+          "ax": 99,
+          "ay": 193
+        },
+        {
+          "ax": 95,
+          "ay": 215
+        },
+        {
+          "ax": 95,
+          "ay": 231
+        }
+      ],
+      "ref": 232,
+      "sheet": "kawap-marche.png"
+    }
+  }
+}

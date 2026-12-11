@@ -48,7 +48,7 @@
  *          next (prochaine attaque : att, dmgOnce, dmgEach, critBonus, conds, ignoreArmor), push, pull (au contact ; 'around' : diagonales comprises), pullBy (n cases vers le lanceur),
  *          engage ('contact' : même en diagonale),
  *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
- *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
+ *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, healOnCrit (au moins un critique : le lanceur récupère ce nombre de PV), pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
  *          fly (vol jusqu'à la fin de l'activation), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), surgical (Précision chirurgicale).
  */
 
@@ -179,16 +179,16 @@ export const SKILL_DEFS = {
     effects: [{ dmg: 2 }, { cond: 'Brûlure' }], note: 'Zone 2×2 visée ; touche tout le monde (règle des AOE).',
   },
 
-  'Thorak|Allonge': { target: 'self', self: [M('CAC', 1)] },
+  'Thorak|Allonge': { target: 'self', self: [M('CAC', 2), M('CAC_MAX', 1)], note: 'Allonge de 3 cases jusqu\'à la fin du tour de jeu.' },
   'Thorak|Cri barbare': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ push: 3 }] },
   'Thorak|Double tranchant': { target: 'enemy', range: 'CAC', effects: [{ cond: 'Saignement' }] },
   'Thorak|Frisson': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1)], note: 'Thorak n\'a pas de DIST : « à portée » = 3 cases.' },
 
   'Frym|Cœur de braise': { passive: 'coeurDeBraise', note: 'Seule l\'immobilisation est ignorée ; les malus de MOUV s\'appliquent.' },
   'Frym|Sang bouillant': { passive: 'sangBouillant', note: '+2D ATT au corps à corps tant qu\'il a 7 PV ou moins.' },
-  'Frym|Hache embrasée': { target: 'self', self: [{ next: { dmgOnce: 1, conds: ['Brûlure'] } }], note: 'S\'applique à la prochaine attaque.' },
+  'Frym|Hache embrasée': { target: 'self', self: [{ next: { critMin: 5, conds: ['Brûlure'] } }], note: 'S\'applique à la prochaine attaque.' },
   'Frym|Cornes du balrog': {
-    target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }],
+    target: 'enemy', range: 2, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee', pushOnHit: 2 } }],
     note: 'Charge jusqu\'au contact, puis attaque ; la Rage dévorante s\'applique.',
   },
   'Frym|Souffle du balrog': {
@@ -197,7 +197,10 @@ export const SKILL_DEFS = {
   },
 
   'Merlo|Vendange': { passive: 'vendange', note: '+1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu.' },
-  'Merlo|Tournée générale': { target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1)], note: 'Alliés voisins, diagonales comprises ; pas Merlo.' },
+  'Merlo|Tournée générale': {
+    target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), { next: { critMin: 4 } }],
+    note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+.',
+  },
   'Merlo|Vin renversé': {
     target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' },
     effects: [{ cond: 'Epuisement' }], note: 'Ligne de 3 cases dans la direction visée : Épuisement (-1 PE) par ennemi touché.',
@@ -374,7 +377,10 @@ export const SKILL_DEFS = {
   'Flink|Tourbillon de colère': { target: 'cell', range: 4, area: { shape: 'square', size: 2, affects: 'all', drainPe: 1 }, effects: [{ dmg: 2 }] },
   'Flink|Lame ensorcelée': { target: 'enemy', range: 'CAC', lastAttack: true, effects: [{ strike: { kind: 'melee', extraDice: 2, lifesteal: true } }] },
   'Brakkar|Couverture émaillée': { passive: 'couvertureEmaillee', note: 'Ignore l\'armure au CàC.' },
-  'Brakkar|Enfumage': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Aveuglement' }, { cond: 'Immobilisation' }] },
+  'Brakkar|Enfumage': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
+    effects: [{ cond: 'Aveuglement' }, { cond: 'Immobilisation' }],
+  },
   'Brakkar|Regain': { target: 'allyOrSelf', range: 5, effects: [{ heal: 1 }, { cleanse: 'all' }] },
 
   // ---------------------------------------------------------------- Dévian
@@ -443,7 +449,7 @@ export const SKILL_DEFS = {
     target: 'self', self: [{ next: { att: 2, critBonus: 1 } }],
     note: 'Bonus préparé pour sa prochaine attaque au CàC : +2D ATT et +1 DMG par critique. Ce n\'est pas une attaque en plus.',
   },
-  'Herni|Festin d\'âmes': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true, healOnKill: 4 } }] },
+  'Herni|Festin d\'âmes': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true, healOnCrit: 4 } }] },
 
   'Slam|Fracas': { passive: 'fracas', note: 'Critique au CàC : Immobilisation aux ennemis sur 3×3 autour de la cible.' },
   'Slam|Ruée': {
@@ -460,12 +466,12 @@ export const SKILL_DEFS = {
   },
 
   'Philipp|Âme en paix': { passive: 'amePaisible', note: 'Ignore toutes les conditions (pas les déplacements forcés ni les malus de dés). +1 PV au début de chacune de ses activations.' },
-  'Philipp|Dard spectral': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { cond: 'Immobilisation', chance: 4 }] },
+  'Philipp|Dard spectral': { target: 'enemy', range: 'DIST', effects: [{ dmg: 1 }, { cond: 'Immobilisation', chance: 5 }] },
   'Philipp|Essaim d\'aiguillons': {
     target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' },
-    effects: [{ dmg: 1 }, { cond: 'Immobilisation', chance: 4 }],
+    effects: [{ dmg: 2 }],
   },
-  'Philipp|Clouage d\'âme': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation', turns: 2 }] },
+  'Philipp|Clouage d\'âme': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { cond: 'Immobilisation', turns: 1 }] },
 
   'Oktav|Lanterne du veilleur': { passive: 'lanterneVeilleur', note: 'Alliés à 1 case (diagonales comprises), Oktav exclu : +3 PV au maximum et au compteur, Aveuglement ignoré. Les 3 PV repartent quand l\'allié sort de la zone (jamais sous 1 PV).' },
   'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, xp: 1, note: 'Jusqu\'à 3 fosses d\'un coup, sur des cases libres à 2 cases ou moins, où il veut (pas forcément voisines). Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav et ses alliés traversent ses fosses à pied (sans s\'y arrêter), pas les ennemis ; Oktav gagne 1 XP par lancer.' },
@@ -582,7 +588,7 @@ export const INNATE_PASSIVES = {
   Alfred: [VOILE_NECROTIQUE],
   Philipp: [VOILE_NECROTIQUE, {
     id: 'aiguillonsEntravants', nom: 'Aiguillons entravants', glyph: '📌',
-    description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **immobilisation**. Ses compétences offensives font le même jet.',
+    description: 'Après chacune de ses attaques, lance **1D6** : sur **5+**, la cible subit la condition **immobilisation**. Dard spectral fait le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
   Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM],

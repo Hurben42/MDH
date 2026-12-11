@@ -1,0 +1,322 @@
+{
+  "brakkar": {
+    "course": {
+      "frames": [
+        {
+          "ax": 124,
+          "ay": 203,
+          "manual": true
+        },
+        {
+          "ax": 118,
+          "ay": 153,
+          "manual": true
+        },
+        {
+          "ax": 108,
+          "ay": 173,
+          "manual": true
+        },
+        {
+          "ax": 127,
+          "ay": 162,
+          "manual": true
+        },
+        {
+          "ax": 130,
+          "ay": 201,
+          "manual": true
+        }
+      ],
+      "ref": 202,
+      "sheet": "drakko-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 118,
+          "ay": 216,
+          "manual": true
+        },
+        {
+          "ax": 125,
+          "ay": 169,
+          "manual": true
+        },
+        {
+          "ax": 100,
+          "ay": 190,
+          "manual": true
+        },
+        {
+          "ax": 127,
+          "ay": 172,
+          "manual": true
+        },
+        {
+          "ax": 128,
+          "ay": 215,
+          "manual": true
+        }
+      ],
+      "ref": 215,
+      "sheet": "drakko-marche.png"
+    }
+  },
+  "flink": {
+    "course": {
+      "frames": [
+        {
+          "ax": 128,
+          "ay": 217,
+          "manual": true
+        },
+        {
+          "ax": 129,
+          "ay": 162,
+          "manual": true
+        },
+        {
+          "ax": 119,
+          "ay": 176,
+          "manual": true
+        },
+        {
+          "ax": 121,
+          "ay": 176,
+          "manual": true
+        },
+        {
+          "ax": 131,
+          "ay": 216,
+          "manual": true
+        }
+      ],
+      "ref": 216,
+      "sheet": "drakko-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 123,
+          "ay": 215,
+          "manual": true
+        },
+        {
+          "ax": 119,
+          "ay": 170,
+          "manual": true
+        },
+        {
+          "ax": 108,
+          "ay": 173,
+          "manual": true
+        },
+        {
+          "ax": 113,
+          "ay": 171,
+          "manual": true
+        },
+        {
+          "ax": 125,
+          "ay": 213,
+          "manual": true
+        }
+      ],
+      "ref": 214,
+      "sheet": "drakko-marche.png"
+    }
+  },
+  "jikh": {
+    "course": {
+      "frames": [
+        {
+          "ax": 122,
+          "ay": 225,
+          "manual": true
+        },
+        {
+          "ax": 106,
+          "ay": 168,
+          "manual": true
+        },
+        {
+          "ax": 109,
+          "ay": 181,
+          "manual": true
+        },
+        {
+          "ax": 117,
+          "ay": 185,
+          "manual": true
+        },
+        {
+          "ax": 116,
+          "ay": 215,
+          "manual": true
+        }
+      ],
+      "ref": 224,
+      "sheet": "drakko-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 118,
+          "ay": 222,
+          "manual": true
+        },
+        {
+          "ax": 107,
+          "ay": 177,
+          "manual": true
+        },
+        {
+          "ax": 101,
+          "ay": 188,
+          "manual": true
+        },
+        {
+          "ax": 117,
+          "ay": 181,
+          "manual": true
+        },
+        {
+          "ax": 119,
+          "ay": 216,
+          "manual": true
+        }
+      ],
+      "ref": 221,
+      "sheet": "drakko-marche.png"
+    }
+  },
+  "kalha": {
+    "course": {
+      "frames": [
+        {
+          "ax": 122,
+          "ay": 200,
+          "manual": true
+        },
+        {
+          "ax": 118,
+          "ay": 166,
+          "manual": true
+        },
+        {
+          "ax": 100,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 111,
+          "ay": 175,
+          "manual": true
+        },
+        {
+          "ax": 122,
+          "ay": 199,
+          "manual": true
+        }
+      ],
+      "ref": 199,
+      "sheet": "drakko-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 117,
+          "ay": 203,
+          "manual": true
+        },
+        {
+          "ax": 111,
+          "ay": 172,
+          "manual": true
+        },
+        {
+          "ax": 99,
+          "ay": 196,
+          "manual": true
+        },
+        {
+          "ax": 104,
+          "ay": 185,
+          "manual": true
+        },
+        {
+          "ax": 121,
+          "ay": 204,
+          "manual": true
+        }
+      ],
+      "ref": 202,
+      "sheet": "drakko-marche.png"
+    }
+  },
+  "trakna": {
+    "course": {
+      "frames": [
+        {
+          "ax": 127,
+          "ay": 211,
+          "manual": true
+        },
+        {
+          "ax": 116,
+          "ay": 155,
+          "manual": true
+        },
+        {
+          "ax": 119,
+          "ay": 164,
+          "manual": true
+        },
+        {
+          "ax": 112,
+          "ay": 176,
+          "manual": true
+        },
+        {
+          "ax": 120,
+          "ay": 200,
+          "manual": true
+        }
+      ],
+      "ref": 210,
+      "sheet": "drakko-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 128,
+          "ay": 230,
+          "manual": true
+        },
+        {
+          "ax": 124,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 107,
+          "ay": 182,
+          "manual": true
+        },
+        {
+          "ax": 119,
+          "ay": 184,
+          "manual": true
+        },
+        {
+          "ax": 122,
+          "ay": 224,
+          "manual": true
+        }
+      ],
+      "ref": 229,
+      "sheet": "drakko-marche.png"
+    }
+  }
+}
