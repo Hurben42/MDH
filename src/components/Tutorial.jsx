@@ -90,12 +90,11 @@ function QuitConfirm({ onQuit, onStay }) {
 
 /**
  * Éléments de l'interface à faire briller pour l'étape : ce qu'elle permet de faire (`allow`). Le portrait du héros à
- * activer dans la frise (tant qu'il n'est pas actif), le bouton « Fin d'activation », la case de la barre d'action.
+ * activer dans la frise (tant qu'il n'est pas actif), la case de la barre d'action (« Fin d'activation » : voir hintEnd).
  */
 function hintSelectors(step) {
   const allow = step?.allow ?? {}, out = [];
   if (typeof allow.ACTIVATE === 'string') out.push(`.tl-item[data-hero="${allow.ACTIVATE}"]:not(.active)`);
-  if (allow.END_ACTIVATION) out.push('.end-btn');
   if (allow.START_RUN) out.push('[data-slot="run"]');
   if (allow.MELEE) out.push('[data-slot="melee"]');
   if (allow.RANGED) out.push('[data-slot="ranged"]');
@@ -118,6 +117,7 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
   const [recap, setRecap] = useState(false);
   const [quitting, setQuitting] = useState(false);
   const hints = useMemo(() => (finished || recap ? [] : hintSelectors(current)), [finished, recap, current]);
+  const hintEnd = !finished && !recap && !!current?.allow?.END_ACTIVATION;
   useEffect(() => {
     if (!finished) return undefined;
     markDone(lesson.id);
@@ -164,6 +164,9 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
           </div>
         </aside>
       </div>
+      {/* « Fin d'activation » : un ruban découpé (clip-path) qui couperait le halo ; il s'illumine en or, et c'est son
+          cadre qui porte la lueur. */}
+      {hintEnd && <style>{'.ab-end:has(> .end-btn:not(.peek-btn)) { animation: tuto-hint-glow 1.1s ease-in-out infinite; } .end-btn:not(.peek-btn) { animation: tuto-hint-ribbon 1.1s ease-in-out infinite; }'}</style>}
       {hints.length > 0 && <style>{`${hints.join(', ')} { animation: tuto-hint 1.1s ease-in-out infinite; position: relative; z-index: 5; }`}</style>}
       {quitting && <QuitConfirm onQuit={onExit} onStay={() => setQuitting(false)} />}
       {rulesOpen && <RulesModal section={lesson.rules[0]} onClose={() => setRulesOpen(false)} />}
@@ -195,15 +198,15 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
               </div>
             )}
             <div className="tr-actions">
+              <div className="tr-secondary">
+                <button type="button" className="btn" onClick={onRestart}>↺ Rejouer</button>
+                <button type="button" className="btn" onClick={onExit}>Toutes les leçons</button>
+              </div>
               <span className="drr-glow tr-next">
                 <button type="button" className="drr-start" onClick={onNext ?? onExit} autoFocus>
                   {onNext ? 'Leçon suivante' : 'Terminer'} <span aria-hidden="true">➜</span>
                 </button>
               </span>
-              <div className="tr-secondary">
-                <button type="button" className="btn" onClick={onRestart}>↺ Rejouer</button>
-                <button type="button" className="btn" onClick={onExit}>Toutes les leçons</button>
-              </div>
             </div>
             </div>
           </div>

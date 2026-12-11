@@ -149,3 +149,11 @@
   0%, 100% { box-shadow: 0 0 0 2px #ffc940, 0 0 10px 2px rgba(255, 201, 64, .55); filter: brightness(1); }
   50% { box-shadow: 0 0 0 3px #fff2c2, 0 0 26px 8px rgba(255, 201, 64, .9); filter: brightness(1.18); }
 }
+@keyframes tuto-hint-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 201, 64, .7)); }
+  50% { filter: drop-shadow(0 0 16px rgba(255, 201, 64, 1)) drop-shadow(0 0 6px #fff2c2); }
+}
+@keyframes tuto-hint-ribbon {
+  0%, 100% { background: linear-gradient(#f3e5c4, #d8bf8a); transform: scale(1); }
+  50% { background: linear-gradient(#fff4c8, #ffc940); transform: scale(1.07); }
+}
