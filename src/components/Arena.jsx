@@ -1028,6 +1028,20 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const setSpritKind = (spritKind) => setMode((m) => (m?.kind === 'skill' ? { ...m, spritKind } : m));
   const castSkill = (extra) => dispatch({ type: 'USE_SKILL', index: mode.index, variant: mode.variant, ...extra });
 
+  // Pourquoi ce héros n'est pas une cible de la compétence choisie : le dire, plutôt qu'un « Cible invalide » muet.
+  const whyNotTarget = (h, skill) => {
+    if (!h) return 'Choisissez un héros';
+    const foe = h.team !== active.team;
+    if (skill.target === 'enemy' && !foe) return `${h.nom} n'est pas un ennemi`;
+    if (skill.target === 'ally' && (foe || h.id === active.id)) return `${h.nom} n'est pas un allié`;
+    if (skill.target === 'allyOrSelf' && foe) return `${h.nom} n'est pas un allié`;
+    if (h.id === active.id) return `${active.nom} ne peut pas se cibler`;
+    if (foe && h.invisible) return `${h.nom} est invisible : on ne peut pas le viser`;
+    if (skill.oncePerTarget && (active.surgical ?? []).includes(h.id)) return `Déjà réussi sur ${h.nom} (une fois par partie et par héros)`;
+    if (skill.maxPv && h.pv > skill.maxPv) return `${h.nom} a plus de ${skill.maxPv} PV`;
+    if (skill.needsCond && !h.conditions.some((c) => c.nom === skill.needsCond)) return `${h.nom} n'est pas ${skill.needsCond.toLowerCase()}`;
+    return `${h.nom} est hors de portée ou hors de vue`;
+  };
   const onCellClick = (cell) => {
     if (fx.anims.some((a) => performance.now() < a.start + moveDuration(a))) return;
     const { x, y } = cell;
@@ -1082,7 +1096,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         const picked = mode.picks ?? [];
         // Un clic sur une cible déjà choisie la retire.
         if (h && picked.includes(h.id)) { setMode({ ...mode, picks: picked.filter((id) => id !== h.id) }); return; }
-        if (!h || !skillHeroTargets.includes(h.id)) { setError('Cible invalide (Entrée pour valider, Échap pour annuler).'); return; }
+        if (!h || !skillHeroTargets.includes(h.id)) { setError(`${whyNotTarget(h, skill)} (Entrée pour valider, Échap pour annuler).`); return; }
         // Toutes les cibles choisies : on ne lance qu'en validant (bouton « Lancer » ou Entrée), pour voir les pastilles.
         if (picked.length >= skill.multi) { setError(`Déjà ${skill.multi} cibles : cliquez-en une pour la retirer, ou validez (Entrée).`); return; }
         setMode({ ...mode, picks: [...picked, h.id] });
@@ -1096,7 +1110,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       if (h && skillHeroTargets.includes(h.id)) {
         if (skill.moveTarget || skill.drainTo) setMode({ ...mode, targetId: h.id });
         else castSkill({ targetId: h.id });
-      } else setError('Cible invalide (Échap pour annuler).');
+      } else setError(`${whyNotTarget(h, skill)} (Échap pour annuler).`);
       return;
     }
     if (mode?.kind === 'heal') {

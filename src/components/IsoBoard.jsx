@@ -2263,21 +2263,25 @@ export default function IsoBoard({
     return x >= 0 && y >= 0 && x < W && y < H ? fromView(x, y) : null;
   };
 
-  /** Le héros dont l'image est sous le point, du premier plan vers l'arrière (les pions dépassent de leur case). */
+  /**
+   * Le héros dont l'image est sous le point, du premier plan vers l'arrière (les pions dépassent de leur case). Quand
+   * deux images se chevauchent, une cible de l'action en cours (attaque, compétence, soin) passe devant : sinon un
+   * clic sur l'ennemi pouvait tomber sur le héros actif placé devant lui.
+   */
   const heroAtPoint = (mx, my) => {
     const living = heroes.filter((h) => h.alive && h.placed).sort((a, b) => depth(b.x, b.y) - depth(a.x, a.y));
-    for (const h of living) {
+    const under = living.filter((h) => {
       const { px, py } = toScreen(h.x, h.y);
       if (heroSprite(h, 'se', onSpriteReady)) {
         const feet = py + th / 2;
         const { scale } = heroSize(h);
-        if (Math.abs(mx - px) < tw * 0.28 * scale && my < feet + th * 0.15 && my > feet - tw * SPRITE_HEIGHT * scale) return h;
-        continue;
+        return Math.abs(mx - px) < tw * 0.28 * scale && my < feet + th * 0.15 && my > feet - tw * SPRITE_HEIGHT * scale;
       }
       const cy = py + th / 2 - tw * 0.3;
-      if (Math.hypot(mx - px, my - cy) < tw * 0.27) return h;
-    }
-    return null;
+      return Math.hypot(mx - px, my - cy) < tw * 0.27;
+    });
+    const aimed = (h) => highlights.targets?.has?.(h.id) || highlights.heal?.has?.(h.id);
+    return under.find(aimed) ?? under[0] ?? null;
   };
 
   /**
