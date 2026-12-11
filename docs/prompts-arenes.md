@@ -2795,6 +2795,69 @@ maintenant les petits décors sur un plateau peint : ceux du plan (`c`, `k`) au 
 `decor` dans le thème ; les touffes d'herbe et les cailloux semés au hasard (`scatter` dans le thème), seulement sur
 le sable libre.
 
+## Terres de lave (Drakko) : un champ de lave, une seule peinture pour les quatre vues (11 décembre)
+
+La carte ne change pas (`DRAKKO_PLAN`) : cinq plateformes de 5 × 5 comme le 5 d'un dé, les quatre croix qui relient
+chaque coin au centre, les deux longues passerelles, les portes, la couronne de pics du centre qui s'abaisse un tour
+sur deux. Ce qui change : les plateformes flottent sur un **champ de lave en ébullition** dans un cratère rond, et une
+seule peinture sert aux quatre vues. Tout ce qui y est peint est donc identique d'un quart de tour à l'autre (îles,
+croix, lave, cratère) ; les **deux longues passerelles**, qui ne le sont pas, deviennent un décor posé par le jeu case
+par case, comme les pics, les portes, la ferraille, les poteaux et les chaînes (images existantes).
+
+Gabarit : `docs/gabarits/plateau-drakko-lave.png` (`python3 scripts/arene-lave-gabarit.py`), coins dans
+`plateau-drakko-lave.json` (à remesurer sur l'image peinte).
+
+### Prompt : plateau (champ de lave)
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the five square platforms, the four small
+   cross-shaped decks, the lava and the round crater land on exactly the same pixels. Do not move, enlarge, shrink,
+   re-frame or tilt anything. Color code of the guide (replace every color by the real painting): grey checker = the
+   flat top of the five platforms; cyan = four small flat cross-shaped iron decks, level with the platforms; green,
+   blue and violet cells = where the game will place scrap, posts, spikes and portal doors (paint plain platform
+   there); orange = boiling lava, everywhere else inside the crater (also between the platforms where the guide shows
+   no deck: the game adds the long walkways itself); brown ring = the low rim of the crater; grey below = the
+   thickness of the crater and the rock mass under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The platforms are BARE GROUND ONLY: one perfectly flat plane like a tabletop, scorched black basalt with large
+   rusty iron plates set flush into it, riveted, fine glowing red cracks, ash, soot, tiny embers. Nothing that rises
+   from them: no spikes, no posts, no chains, no crates, no doors, no banners, no walkways between the platforms. Those
+   are separate game pieces placed by the game.
+4. NOTHING TALL IN THE FOREGROUND: the crater rim is LOW, so it never hides the platforms.
+
+The volcanic forge-lands of a dragon clan, for a fantasy tactics game, seen from the isometric game camera: a round
+crater filled with a BOILING LAVA FIELD, bright orange and yellow, with dark crusted plates drifting on it, bubbles
+bursting, small jets of fire and wisps of smoke. Five square platforms of black basalt and riveted iron FLOAT above
+the lava: each one is a thick slab whose sides we can see, dark rock glowing red at the bottom where the lava licks
+it, a few chains and iron girders hanging under them into the lava. The four small cross-shaped decks are flat
+riveted iron plates, level with the platforms, with a thin glowing seam where they meet them. The crater rim is a
+low ring of jagged black volcanic rock with glowing cracks; nothing tall around it, no painted background.
+Below the crater, a short mass of dark volcanic rock with glowing veins of lava and dripping magma.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a hot palette (black basalt, rust, glowing orange and yellow lava, dusky purple shadows), soft shading, the
+lava lighting everything from below, readable at a glance. The platform tops are evenly lit, flat and clearly
+walkable, with no grid lines. Pure magenta (#FF00FF) background, flat and untouched around the crater: no shadow,
+glow, smoke or embers on it. Output: the largest resolution available (at least 3072 px wide), crisp, no text, no frame.
+```
+
+### Prompt : longue passerelle (posée par le jeu, une case à la fois)
+
+Joindre 1) la peinture du plateau une fois faite, pour le style et les matériaux.
+
+```text
+Isometric game asset for a fantasy tactics game, in exactly the same hand-painted style and materials as the attached
+lava board: ONE straight segment of a narrow iron walkway over lava, exactly one floor cell long and one cell wide
+(a floor cell is a diamond twice as wide as it is tall), flat riveted black iron plates on two rusty girders, a thin
+low railing of chains on both sides, glowing red underneath from the lava below. Two versions side by side in one
+row, with wide empty space between them: 1) the segment running along the diagonal that goes DOWN TO THE RIGHT,
+2) the same segment running along the diagonal that goes DOWN TO THE LEFT. Both ends are cut straight and open, so
+that several segments placed end to end join seamlessly into one long walkway. The walkway deck is flat, at the same
+height as the platforms of the board. No lava, no ground and no shadow under it. Plain flat magenta (#FF00FF)
+background, no text, no frame.
+```
+
 ## Terres de lave (Drakko) : cinq plateformes au-dessus de la lave
 
 Tracé : `DRAKKO_PLAN` dans `src/engine/maps.js`, 17 × 17. Cinq plateformes de 5 × 5 disposées comme le 5 d'un dé,
