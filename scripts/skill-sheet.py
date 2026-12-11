@@ -3,10 +3,12 @@
 Découpe une planche d'animation de compétences (docs/prompts-animations-competences.md) et cale chaque image.
 
     python3 scripts/skill-sheet.py [--sans-rose] [--coupe y,x0,x1 ...] <planche> <faction> "<héros>:<compétence>" [...]
+    python3 scripts/skill-sheet.py --allure [--sans-rose] <planche> <faction> "<héros>:course" [...]   (ou :marche)
     ex. python3 scripts/skill-sheet.py --sans-rose scribs-A.webp scribs "sukel:Chemin de croix" "kujom:Vol plané" ...
 
 La planche a une ligne par héros (dans l'ordre des arguments) et cinq images par ligne : départ, élan, apogée,
-relâchement, retour au calme. --coupe sépare deux lignes qui se touchent (tornade qui monte jusqu'au héros du
+relâchement, retour au calme. --allure découpe à la place une planche de course ou de marche
+(docs/prompts-animations-course.md) : mêmes règles, écrites dans heroes/<faction>/run/ et run.json. --coupe sépare deux lignes qui se touchent (tornade qui monte jusqu'au héros du
 dessus) : la ligne y de la planche, de x0 à x1, est repeinte en fond avant la découpe. Le script écrit dans src/assets/heroes/<faction>/skills/ :
   - <héros>-<compétence>-1.png … -5.png (détourés par slice-sheet.py, comme les poses) ;
   - skills.json : { <héros>: { <compétence>: { sheet, ref, frames: [{ ax, ay } × 5] } } }.
@@ -52,7 +54,8 @@ def body(slicer, px, w, h):
 
 def main():
     strong = '--sans-rose' in sys.argv
-    argv, cuts = sys.argv[1:], []
+    gait = '--allure' in sys.argv
+    argv, cuts = [a for a in sys.argv[1:] if a != '--allure'], []
     while '--coupe' in argv:
         i = argv.index('--coupe')
         cuts.append(tuple(int(v) for v in argv[i + 1].split(',')))
@@ -63,7 +66,7 @@ def main():
     sheet, faction, *rows = args
     rows = [r.split(':', 1) for r in rows]
     names = [f'{hero}-{slug(skill)}' for hero, skill in rows]
-    out_dir = os.path.join(HERE, '..', 'src', 'assets', 'heroes', faction, 'skills')
+    out_dir = os.path.join(HERE, '..', 'src', 'assets', 'heroes', faction, 'run' if gait else 'skills')
     poses = load('pose_sheet', 'pose-sheet.py')
     slicer = poses.load_slicer()
     sheet_w, sheet_h, px = slicer.read_rgba(sheet)
@@ -83,7 +86,7 @@ def main():
         os.remove(sizes)
     col = lambda k: (k + 0.5) * sheet_w / len(STEPS)
 
-    path = os.path.join(out_dir, 'skills.json')
+    path = os.path.join(out_dir, 'run.json' if gait else 'skills.json')
     data = json.load(open(path)) if os.path.exists(path) else {}
     for (hero, skill), name in zip(rows, names):
         entry = data.setdefault(hero, {}).get(skill, {})

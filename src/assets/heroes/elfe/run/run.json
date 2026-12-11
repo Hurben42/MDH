@@ -1,0 +1,292 @@
+{
+  "elowen": {
+    "course": {
+      "frames": [
+        {
+          "ax": 83,
+          "ay": 254,
+          "manual": true
+        },
+        {
+          "ax": 83,
+          "ay": 232,
+          "manual": true
+        },
+        {
+          "ax": 82,
+          "ay": 254,
+          "manual": true
+        },
+        {
+          "ax": 80,
+          "ay": 245,
+          "manual": true
+        },
+        {
+          "ax": 81,
+          "ay": 259,
+          "manual": true
+        }
+      ],
+      "ref": 253,
+      "sheet": "elfe-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 239,
+          "manual": true
+        },
+        {
+          "ax": 93,
+          "ay": 220,
+          "manual": true
+        },
+        {
+          "ax": 87,
+          "ay": 239,
+          "manual": true
+        },
+        {
+          "ax": 89,
+          "ay": 230,
+          "manual": true
+        },
+        {
+          "ax": 87,
+          "ay": 240,
+          "manual": true
+        }
+      ],
+      "ref": 238,
+      "sheet": "elfe-marche.png"
+    }
+  },
+  "galmir": {
+    "course": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 212
+        },
+        {
+          "ax": 62,
+          "ay": 196
+        },
+        {
+          "ax": 62,
+          "ay": 217
+        },
+        {
+          "ax": 96,
+          "ay": 205
+        },
+        {
+          "ax": 94,
+          "ay": 218
+        }
+      ],
+      "ref": 211,
+      "sheet": "elfe-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 219
+        },
+        {
+          "ax": 60,
+          "ay": 203
+        },
+        {
+          "ax": 61,
+          "ay": 226
+        },
+        {
+          "ax": 82,
+          "ay": 209
+        },
+        {
+          "ax": 55,
+          "ay": 218
+        }
+      ],
+      "ref": 218,
+      "sheet": "elfe-marche.png"
+    }
+  },
+  "malfuri": {
+    "course": {
+      "frames": [
+        {
+          "ax": 91,
+          "ay": 210,
+          "manual": true
+        },
+        {
+          "ax": 73,
+          "ay": 193,
+          "manual": true
+        },
+        {
+          "ax": 75,
+          "ay": 219,
+          "manual": true
+        },
+        {
+          "ax": 67,
+          "ay": 193,
+          "manual": true
+        },
+        {
+          "ax": 62,
+          "ay": 219,
+          "manual": true
+        }
+      ],
+      "ref": 209,
+      "sheet": "elfe-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 112,
+          "ay": 232
+        },
+        {
+          "ax": 100,
+          "ay": 214
+        },
+        {
+          "ax": 106,
+          "ay": 235
+        },
+        {
+          "ax": 91,
+          "ay": 214
+        },
+        {
+          "ax": 89,
+          "ay": 234
+        }
+      ],
+      "ref": 230,
+      "sheet": "elfe-marche.png"
+    }
+  },
+  "nerdael": {
+    "course": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 220
+        },
+        {
+          "ax": 92,
+          "ay": 199
+        },
+        {
+          "ax": 79,
+          "ay": 229
+        },
+        {
+          "ax": 93,
+          "ay": 211
+        },
+        {
+          "ax": 59,
+          "ay": 227
+        }
+      ],
+      "ref": 219,
+      "sheet": "elfe-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 224
+        },
+        {
+          "ax": 99,
+          "ay": 213
+        },
+        {
+          "ax": 82,
+          "ay": 226
+        },
+        {
+          "ax": 92,
+          "ay": 214
+        },
+        {
+          "ax": 70,
+          "ay": 224
+        }
+      ],
+      "ref": 223,
+      "sheet": "elfe-marche.png"
+    }
+  },
+  "wyrn": {
+    "course": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 191
+        },
+        {
+          "ax": 103,
+          "ay": 174
+        },
+        {
+          "ax": 102,
+          "ay": 204
+        },
+        {
+          "ax": 96,
+          "ay": 187
+        },
+        {
+          "ax": 86,
+          "ay": 209
+        }
+      ],
+      "ref": 190,
+      "sheet": "elfe-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 199,
+          "manual": true
+        },
+        {
+          "ax": 92,
+          "ay": 183,
+          "manual": true
+        },
+        {
+          "ax": 86,
+          "ay": 208,
+          "manual": true
+        },
+        {
+          "ax": 93,
+          "ay": 192,
+          "manual": true
+        },
+        {
+          "ax": 84,
+          "ay": 207,
+          "manual": true
+        }
+      ],
+      "ref": 198,
+      "sheet": "elfe-marche.png"
+    }
+  }
+}

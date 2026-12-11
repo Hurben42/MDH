@@ -1,0 +1,292 @@
+{
+  "berim": {
+    "course": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 208,
+          "manual": true
+        },
+        {
+          "ax": 114,
+          "ay": 196,
+          "manual": true
+        },
+        {
+          "ax": 109,
+          "ay": 222,
+          "manual": true
+        },
+        {
+          "ax": 107,
+          "ay": 197,
+          "manual": true
+        },
+        {
+          "ax": 99,
+          "ay": 216,
+          "manual": true
+        }
+      ],
+      "ref": 207,
+      "sheet": "gnome-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 114,
+          "ay": 214,
+          "manual": true
+        },
+        {
+          "ax": 111,
+          "ay": 195,
+          "manual": true
+        },
+        {
+          "ax": 108,
+          "ay": 222,
+          "manual": true
+        },
+        {
+          "ax": 110,
+          "ay": 200,
+          "manual": true
+        },
+        {
+          "ax": 100,
+          "ay": 216,
+          "manual": true
+        }
+      ],
+      "ref": 213,
+      "sheet": "gnome-marche.png"
+    }
+  },
+  "brumin": {
+    "course": {
+      "frames": [
+        {
+          "ax": 110,
+          "ay": 211,
+          "manual": true
+        },
+        {
+          "ax": 104,
+          "ay": 197,
+          "manual": true
+        },
+        {
+          "ax": 110,
+          "ay": 216,
+          "manual": true
+        },
+        {
+          "ax": 107,
+          "ay": 200,
+          "manual": true
+        },
+        {
+          "ax": 103,
+          "ay": 214,
+          "manual": true
+        }
+      ],
+      "ref": 210,
+      "sheet": "gnome-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 210
+        },
+        {
+          "ax": 81,
+          "ay": 195
+        },
+        {
+          "ax": 83,
+          "ay": 214
+        },
+        {
+          "ax": 83,
+          "ay": 202
+        },
+        {
+          "ax": 79,
+          "ay": 212
+        }
+      ],
+      "ref": 209,
+      "sheet": "gnome-marche.png"
+    }
+  },
+  "duna": {
+    "course": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 207
+        },
+        {
+          "ax": 84,
+          "ay": 191
+        },
+        {
+          "ax": 98,
+          "ay": 216
+        },
+        {
+          "ax": 79,
+          "ay": 195
+        },
+        {
+          "ax": 78,
+          "ay": 215
+        }
+      ],
+      "ref": 206,
+      "sheet": "gnome-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 214
+        },
+        {
+          "ax": 116,
+          "ay": 196
+        },
+        {
+          "ax": 122,
+          "ay": 221
+        },
+        {
+          "ax": 112,
+          "ay": 197
+        },
+        {
+          "ax": 119,
+          "ay": 221
+        }
+      ],
+      "ref": 213,
+      "sheet": "gnome-marche.png"
+    }
+  },
+  "groum": {
+    "course": {
+      "frames": [
+        {
+          "ax": 112,
+          "ay": 242
+        },
+        {
+          "ax": 113,
+          "ay": 222
+        },
+        {
+          "ax": 111,
+          "ay": 231
+        },
+        {
+          "ax": 110,
+          "ay": 234
+        },
+        {
+          "ax": 106,
+          "ay": 246
+        }
+      ],
+      "ref": 241,
+      "sheet": "gnome-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 110,
+          "ay": 240
+        },
+        {
+          "ax": 109,
+          "ay": 218
+        },
+        {
+          "ax": 103,
+          "ay": 237
+        },
+        {
+          "ax": 108,
+          "ay": 231
+        },
+        {
+          "ax": 104,
+          "ay": 241
+        }
+      ],
+      "ref": 239,
+      "sheet": "gnome-marche.png"
+    }
+  },
+  "muryn": {
+    "course": {
+      "frames": [
+        {
+          "ax": 87,
+          "ay": 208,
+          "manual": true
+        },
+        {
+          "ax": 87,
+          "ay": 191,
+          "manual": true
+        },
+        {
+          "ax": 94,
+          "ay": 222,
+          "manual": true
+        },
+        {
+          "ax": 88,
+          "ay": 195,
+          "manual": true
+        },
+        {
+          "ax": 84,
+          "ay": 219,
+          "manual": true
+        }
+      ],
+      "ref": 207,
+      "sheet": "gnome-course.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 203
+        },
+        {
+          "ax": 90,
+          "ay": 183
+        },
+        {
+          "ax": 96,
+          "ay": 218
+        },
+        {
+          "ax": 92,
+          "ay": 190
+        },
+        {
+          "ax": 89,
+          "ay": 214
+        }
+      ],
+      "ref": 202,
+      "sheet": "gnome-marche.png"
+    }
+  }
+}

@@ -214,7 +214,7 @@ test('Grognement : après une attaque au CàC, Herni gagne +1D DEF jusqu\'à la 
   assert.equal(effStat(getHero(s, 'A:Herni'), 'DEF'), 4);
 });
 
-test('Hachoir : +2D ATT et +1 DMG par critique sur la prochaine attaque au CàC ; Festin d\'âmes : ignore l\'armure et soigne sur un K.O.', () => {
+test('Hachoir : +2D ATT et +1 DMG par critique sur la prochaine attaque au CàC ; Festin d\'âmes : ignore l\'armure et soigne sur un critique', () => {
   const herni = byName('Herni');
   let s = battle([herni, plain('X'), plain('Y')], [plain('E', { ARMURE: 0 }), plain('F'), plain('G')], { 'A:Herni': [5, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Herni');
@@ -236,7 +236,16 @@ test('Hachoir : +2D ATT et +1 DMG par critique sur la prochaine attaque au CàC 
   f = act(f, 'A:Herni');
   f = applyAction(f, { type: 'USE_SKILL', index: skill('Herni', 'Festin d\'âmes'), targetId: 'B:E' }, dice(5, 5, 5, 1, 1));
   assert.equal(getHero(f, 'B:E').alive, false, 'armure ignorée : 3 touches tuent');
-  assert.equal(getHero(f, 'A:Herni').pv, 14, '+4 PV');
+  assert.equal(getHero(f, 'A:Herni').pv, 10, 'cible tombée, mais aucun critique : pas de soin');
+  // Un critique (6), sans mettre la cible hors de combat : +4 PV, quel que soit le nombre de critiques.
+  const heal = (...faces) => {
+    let g = battle([herni, plain('X'), plain('Y')], [plain('E', { PV: 30 }), plain('F'), plain('G')], { 'A:Herni': [5, 5], 'B:E': [6, 5] });
+    getHero(g, 'A:Herni').pv = 10;
+    g = applyAction(act(g, 'A:Herni'), { type: 'USE_SKILL', index: skill('Herni', 'Festin d\'âmes'), targetId: 'B:E' }, dice(...faces));
+    return [getHero(g, 'A:Herni').pv, getHero(g, 'B:E').alive];
+  };
+  assert.deepEqual(heal(6, 1, 1, 1, 1, 1, 1, 1, 1, 1), [14, true], '1 critique : +4 PV');
+  assert.deepEqual(heal(6, 6, 6, 6, 6, 1, 1, 1, 1, 1), [14, true], '5 critiques : toujours +4 PV');
 });
 
 test('assauts de Slam : Ruée, Tourbillon rouillé ou Exécution, un seul par activation, l\'attaque au CàC reste possible', () => {

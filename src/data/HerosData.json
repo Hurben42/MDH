@@ -611,7 +611,7 @@
         {
           "nom": "Allonge",
           "pe": "3 PE",
-          "description": "Augmente votre zone de corps à corps de **1 pouce supplémentaire**."
+          "description": "Votre allonge passe à **3 cases** jusqu'à la fin du tour de jeu."
         },
         {
           "nom": "Cri barbare",
@@ -658,13 +658,13 @@
         },
         {
           "nom": "Hache embrasée",
-          "pe": "2 PE",
-          "description": "La prochaine attaque de Frym inflige **+1 DMG** et la condition **brûlure**."
+          "pe": "3 PE",
+          "description": "La prochaine attaque de Frym critique sur **5+** et inflige la condition **brûlure**."
         },
         {
           "nom": "Cornes du balrog",
           "pe": "3 PE",
-          "description": "Frym charge un ennemi à **4 cases** ou moins et l'attaque au corps à corps avec **+1D ATT**. Si l'attaque blesse la cible, elle est **repoussée de 2 cases**."
+          "description": "Frym charge un ennemi à **2 cases** ou moins et l'attaque au corps à corps. Si l'attaque blesse la cible, elle est **repoussée de 2 cases**."
         },
         {
           "nom": "Souffle du balrog",
@@ -697,7 +697,7 @@
         {
           "nom": "Tournée générale",
           "pe": "2 PE",
-          "description": "Merlo sert son vin : les alliés à **1 case** autour de lui gagnent **+1D ATT** jusqu'à la fin du tour de jeu."
+          "description": "Merlo sert son vin : les alliés à **1 case** autour de lui gagnent **+1D ATT** jusqu'à la fin du tour de jeu, et leur prochaine attaque critique sur **4+**."
         },
         {
           "nom": "Vin renversé",
@@ -1625,8 +1625,8 @@
         },
         {
           "nom": "Enfumage",
-          "pe": "1 PE",
-          "description": "Cible à distance : conditions **aveuglement** et **immobilisation**."
+          "pe": "2 PE",
+          "description": "Tous les ennemis à 2 cases autour de vous : conditions **aveuglement** et **immobilisation**."
         },
         {
           "nom": "Regain",
@@ -2077,7 +2077,7 @@
         {
           "nom": "Festin d'âmes",
           "pe": "4 PE",
-          "description": "Herni attaque au corps à corps en **ignorant l'armure**. Si la cible est mise hors de combat, il **récupère 4 PV**."
+          "description": "Herni attaque au corps à corps en **ignorant l'armure**. S'il obtient au moins **un critique**, il **récupère 4 PV**."
         }
       ]
     },
@@ -2131,7 +2131,7 @@
         "MOUV": 3,
         "ATT": 1,
         "CAC": 1,
-        "DIST": 7,
+        "DIST": 5,
         "SORT": 5,
         "PE": 4
       },
@@ -2144,17 +2144,17 @@
         {
           "nom": "Dard spectral",
           "pe": "2 PE",
-          "description": "Philipp lance un aiguillon sur un ennemi à portée de **DIST** : **-2 PV**. Sur **4+**, la cible subit la condition **immobilisation**."
+          "description": "Philipp lance un aiguillon sur un ennemi à portée de **DIST** : **-1 PV**. Sur **5+**, la cible subit la condition **immobilisation**."
         },
         {
           "nom": "Essaim d'aiguillons",
           "pe": "3 PE",
-          "description": "Une nuée d'aiguillons s'abat sur une zone de **3 × 3 cases** à portée de **DIST** : **-1 PV** à chaque ennemi. Pour chacun, sur **4+**, condition **immobilisation**."
+          "description": "Une nuée d'aiguillons s'abat sur une zone de **3 × 3 cases** à portée de **DIST** : **-2 PV** à chaque ennemi."
         },
         {
           "nom": "Clouage d'âme",
           "pe": "4 PE",
-          "description": "Philipp cloue l'ombre d'un ennemi à portée de **DIST** : **-3 PV** et condition **immobilisation** pendant **2 tours de jeu**."
+          "description": "Philipp cloue l'ombre d'un ennemi à portée de **DIST** : **-2 PV** et condition **immobilisation** (sans jet de dé)."
         }
       ]
     },
