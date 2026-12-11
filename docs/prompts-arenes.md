@@ -2021,8 +2021,8 @@ Plan validé (11 décembre, à poser dans l'éditeur) :
 - 2 **barrières basses** en bois, chacune **un seul décor de 2 × 1 cases** en longueur (abris du toréador : on ne passe
   pas, on voit et on tire par-dessus), au milieu des deux côtés libres ;
 - 4 cases à orbes ; au centre, un **grand soleil peint à plat** sur le sable ;
-- **quatre portes du toril**, hors grille, collées au **milieu de chaque bord** de la grille, aux extrémités des deux
-  lignes de charge : en haut et en bas (côté barrières), à gauche et à droite (côté camps) ;
+- **quatre portes du toril**, dans le mur, **dans l'axe du milieu de chaque bord** de la grille : aux extrémités des
+  deux lignes de charge, côté barrières et côté camps ;
 - sur le mur circulaire, des **peintures de style préhistorique** : bisons des plaines, chevaux et aigles.
 
 **Le bison sacré (règle de l'arène).** À **chaque tour**, un bison en forme d'**esprit** jaillit d'une des quatre
@@ -2036,15 +2036,24 @@ Réglages validés (11 décembre) :
 - **impact** : chaque héros dans la bande perd **2 PV** et a son **mouvement divisé par 2, arrondi au supérieur,
   pendant 1 tour** (MOUV 5 → 3). Rien d'autre : pas de recul, pas de jet de dés, pas de résistance.
 
-À faire quand on y travaillera : le plan dans l'éditeur, le gabarit circulaire (`plateau-gabarit.mjs`), puis le
-prompt ci-dessous avec le gabarit joint.
+**Images à générer** (gabarits prêts) : le plateau (joindre `docs/gabarits/plateau-kawap.png`, refait par
+`python3 scripts/arene-ronde-gabarit.py`), la barrière basse en 4 vues (joindre `docs/gabarits/decor-2x1-vues.png`,
+`scripts/decor-gabarit-2x1.py`), l'illustration de l'annonce et la planche du bison esprit. Les totems (4 vues) existent.
+
+Intégration : plateau → `src/assets/tiles/kawap/plateau.png` puis retirer `unpainted` de l'arène (maps.js) et recaler
+(plateau-sheet.py) ; barrière → `python3 scripts/vues-sheet.py <planche> kawap barriere` ; illustration →
+`src/assets/tiles/kawap/bison-esprit.png` (la fenêtre l'affiche d'office).
 
 ### Prompt : plateau
 
 ```text
 STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: same size and framing, and the square playing grid lands on
-   exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the round floor,
+   the wall ring and the four gates land on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt
+   anything. Color code of the guide (replace every color by the real painting): grey checker = the sand of the grid;
+   green and blue cells = where the game will place a totem or a low barrier (paint plain sand there); yellow rings =
+   the sun painted flat on the sand; light beige = the round sand floor around the grid; red-brown ring = the low
+   wall; dark brown blocks = the four gates; grey = the thickness of the floor and the sandstone mass below.
 2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
 3. The playing grid is BARE GROUND ONLY. Paint the sand itself and its flat details (raked ochre sand, faint hoof
    prints and wind ripples, a large sun disc painted flat in red ochre and turquoise in the very center), and nothing
@@ -2060,9 +2069,8 @@ circular floor of the same raked ochre sand, which continues around the grid up 
 circular barrier of sun-bleached wooden planks set on a base of red adobe, simple and clean, the same all the way
 round (the arena must look the same from every side). On the inner face of the wall, paintings in a prehistoric cave
 art style, in red ochre, black charcoal and white clay: herds of plains bison, galloping horses and soaring eagles,
-with handprints and dots, simple and slightly naive like ancient rock art. Four small plain wooden double gates (the bull
-pens), as low as a fence, stand on the sand ring right against the middle of each of the four sides of the square
-grid, each one opening onto the grid, facing the opposite gate across the center. Behind the wall, only a narrow
+with handprints and dots, simple and slightly naive like ancient rock art. Four plain wooden double gates (the bull pens),
+as low as the wall, are set in the wall exactly where the guide shows them, each one facing the gate opposite. Behind the wall, only a narrow
 ring of low red sandstone steps, nothing else: no tents, no crowd, no flags, no tall scenery.
 Below the arena, a short mass of layered red and orange sandstone with a few roots and small cacti on its sides.
 
@@ -2093,10 +2101,24 @@ Style: hand-painted fantasy game art, same style and rendering as the game's her
 a small size. No ground, no shadow, no text, no frame.
 ```
 
+### Prompt : illustration de l'annonce (fenêtre « Charge du Bison-Esprit »)
+
+Une seule image, affichée dans la fenêtre épique ; fichier `src/assets/tiles/kawap/bison-esprit.png`.
+
+```text
+A single illustration for a fantasy tactics video game: a SPIRIT BISON charging, seen in three-quarter view, facing
+right, head lowered, horns forward, all four legs in full gallop, kicking up a cloud of sand. A huge plains bison made
+of glowing turquoise and white light, semi-transparent at the edges, its mane and fur flowing behind it like smoke,
+glowing eyes, faint red ochre markings on its body in a prehistoric rock art style (simple lines, dots and a spiral).
+Hand-painted fantasy game art, the same style as the game's heroes: large clean shapes, strong silhouette, readable
+at a small size, a soft turquoise glow around the body. Centered, the whole bison and its dust visible, nothing
+cropped. Plain flat magenta (#FF00FF) background, no ground, no shadow, no text, no frame.
+```
+
 ### Prompt : barrière basse (décor en quatre vues)
 
-Planche de 4 vues, même procédure que les autres décors (`docs/prompts-vues.md` § 1 : un héros Kawap et le plateau
-joints), avec un gabarit d'emprise de 2 × 1 cases (à générer : `decor-gabarit.mjs`).
+Planche de 4 vues. Joindre 1) `docs/gabarits/decor-2x1-vues.png`, 2) un héros Kawap (par ex. `src/assets/heroes/kawap/`),
+3) l'image du totem (`src/assets/tiles/kawap/totem.png`) pour le style.
 
 ```text
 A low protective wooden barrier from a plains-tribe bullfighting arena, for a fantasy tactics game: a short wall of
@@ -2104,8 +2126,9 @@ sun-bleached vertical planks bound with rawhide, set on a low base of red adobe,
 bison and a few white dots in a prehistoric rock art style. It is LOW: about a third of a character's height, so
 characters can see and shoot over it, and LONG: one straight barrier covering exactly two floor cells side by side
 (a 2 x 1 footprint), seen lengthwise in the front view. Same hand-painted style, large clean shapes
-and warm desert palette as the attached Kawap hero and arena. Shown in the four columns of the attached guide, one
-view per column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint.
+and warm desert palette as the attached Kawap hero and arena. Shown in the four columns of the FIRST attached image, one
+view per column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint
+(two cells long) and filling its green box, which is low.
 Opaque shapes with clean edges, no cast shadow, no glow, no ground tile. Plain flat magenta (#FF00FF) background, no
 green left anywhere.
 ```
