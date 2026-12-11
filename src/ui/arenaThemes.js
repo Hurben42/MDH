@@ -92,13 +92,13 @@ export const ARENA_THEMES = {
     ground: ['#e8f1f7', '#dde9f1'], alt: ['#a9d3ea', '#9dcbe4'], grid: 'rgba(40, 70, 100, 0.25)',
     // Glace bleue : le bleu clair du joueur 1 s'y perd. Ses zones (déploiement) passent en bleu nuit, le rouge fonce aussi.
     zoneA: 'rgba(16, 32, 120, 0.72)', zoneB: 'rgba(170, 20, 30, 0.68)',
-    // Décors peints sur le plateau de face (src/assets/tiles/devian/plateau.webp, relevé de DEVIAN_PLAN) : le jeu ne
-    // les dessine que sur une vue tournée peinte vide (plateau-90/180/270), avec leurs images (rune.png, glace.png…).
+    // Une seule peinture (le lac, sol seul, rive en étoile) : le jeu pose tous les décors, en 4 vues
+    // (rune-90.png… : docs/prompts-arenes.md, « Lac givré »).
     obstacles: {
-      monticule: { ...img('monticule', 0.98, 1.2, 0.8), painted: true },
-      glace: { ...img('glace', 0.92, 1.5, 0.82), painted: true },
-      rune: { ...img('rune', 0.9, 1.8, 0.8), painted: true },
-      epave: { ...img('epave', 1, 1.6, 0.9), painted: true },
+      monticule: { ...img('monticule', 0.98, 1.2, 0.8) },
+      glace: { ...img('glace', 0.92, 1.5, 0.82) },
+      rune: { ...img('rune', 0.9, 1.8, 0.8) },
+      epave: { ...img('epave', 1, 1.6, 0.9) },
     },
     decor: [{ tile: 'decor-neige', chance: 0.08, width: 0.45 }, { tile: 'decor-glacons', chance: 0.06, width: 0.4 }],
     animated: [

@@ -1885,6 +1885,45 @@ export default function IsoBoard({
       ctx.restore();
     }
 
+    // --- 4 bis. Tempête des glaces (Lac givré) : la zone se couvre de givre, des pics de glace tombent du ciel sur ses
+    // cases (chacun à son moment), se plantent et volent en éclats.
+    for (const f of flashes) {
+      if (!f.storm || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start);
+      ctx.save();
+      for (const zone of f.storm.zones) {
+        zonePath(ctx, zone, toScreen, tw, th);
+        ctx.fillStyle = `rgba(200, 235, 255, ${0.35 * Math.sin(Math.PI * Math.min(1, u * 1.2))})`; ctx.fill();
+      }
+      const cells = f.cells.filter((c) => hash(c.x, c.y, 61) < 0.6).sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
+      for (const c of cells) {
+        const { px, py } = toScreen(c.x, c.y), t0 = 0.25 + hash(c.x, c.y, 63) * 0.25;
+        const v = (u - (t0 - 0.2)) / 0.2;  // 0 → 1 : la chute ; au-delà, l'éclat
+        if (v < 0) continue;
+        const gx = px + (hash(c.x, c.y, 65) - 0.5) * tw * 0.3, gy = py + th / 2;
+        const len = tw * (0.45 + hash(c.x, c.y, 67) * 0.25), w = tw * 0.08;
+        if (v < 1) {
+          const y = gy - (1 - v) * tw * 3.2;
+          ctx.fillStyle = 'rgba(210, 240, 255, 0.95)'; ctx.strokeStyle = 'rgba(120, 190, 240, 0.9)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(gx - w, y - len); ctx.lineTo(gx + w, y - len); ctx.lineTo(gx, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else {
+          const k = Math.min(1, (v - 1) / 1.5);
+          // Planté, puis qui s'efface ; des éclats qui partent en étoile.
+          ctx.globalAlpha = 1 - k;
+          ctx.fillStyle = 'rgba(210, 240, 255, 0.95)';
+          ctx.beginPath(); ctx.moveTo(gx - w, gy - len * 0.6); ctx.lineTo(gx + w, gy - len * 0.6); ctx.lineTo(gx, gy); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + hash(c.x, c.y, 69);
+            ctx.beginPath(); ctx.arc(gx + Math.cos(a) * k * tw * 0.4, gy + Math.sin(a) * k * th * 0.4 - Math.sin(k * Math.PI) * tw * 0.15, Math.max(1, tw * 0.025), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+    }
+
     // --- 4 bis. Marécage : la Grande Vague (eau) ou le Souffle des Marais (air) traverse le plateau d'un bord à l'autre.
     // Derrière le front, les cases restent mouillées (ou balayées) un instant ; le front lui-même est une crête d'écume
     // (ou des traînées de vent) sur toute la largeur.

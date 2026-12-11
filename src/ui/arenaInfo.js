@@ -43,6 +43,12 @@ export function arenaInfo(map, tdj = 0) {
       text: 'Quatre zones maudites de 3 × 3 cases sont marquées au sol : A et B d\'un côté, C et D de l\'autre. Dès le tour 2, au début de chaque tour, une zone de chaque côté s\'éveille au hasard : des mains de morts-vivants sortent de terre et immobilisent jusqu\'à la fin du tour les héros qui s\'y tiennent. La zone tremble et crépite le reste du tour.',
     });
   }
+  if (map.iceStorm) {
+    rules.push({
+      key: 'storm', kind: 'malus', glyph: '❄', iconKey: 'arenes/tempete', title: 'Tempête des glaces',
+      text: 'Dès le tour 2, au début de chaque tour, des pics de glace s\'abattent sur deux zones de 5 × 5 cases tirées au hasard (elles ne se chevauchent pas). Chaque héros qui s\'y tient perd 1 PV et 1 de mouvement jusqu\'à la fin du tour.',
+    });
+  }
   if (map.depths) {
     rules.push({
       key: 'vague', kind: 'bonus', glyph: '🌊', iconKey: 'arenes/vague', title: 'La Grande Vague',

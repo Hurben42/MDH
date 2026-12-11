@@ -25,6 +25,7 @@ import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
 import BisonModal from './BisonModal';
 import HandsModal from './HandsModal';
+import StormModal from './StormModal';
 import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
 import SpritPanel, { TargetPanel } from './SpritPanel';
@@ -379,6 +380,14 @@ function visualsFrom(next, t0) {
         spritWait = Math.max(spritWait, HANDS_GRAB_MS - delay);
         break;
       }
+      case 'storm': {
+        // Tempête des glaces : les pics tombent sur les deux zones ; les dégâts quand ils touchent le sol.
+        flashes.push({ cells: ev.zones.flat(), start: t0, until: t0 + STORM_MS, storm: { zones: ev.zones }, quiet: true });
+        sounds.push({ name: 'seisme', at: t0 + STORM_HIT_MS - 100 });
+        impactAt = t0 + STORM_HIT_MS;
+        spritWait = Math.max(spritWait, STORM_HIT_MS - delay);
+        break;
+      }
       case 'tide': {
         // Marécage : la vague (ou le souffle) traverse le plateau d'un côté à l'autre ; les soins tombent à mi-course.
         flashes.push({ cells: [], start: t0, until: t0 + TIDE_MS, tide: { kind: ev.kind, from: ev.from }, quiet: true });
@@ -533,6 +542,8 @@ const DICE_TOP_BAND = 270;
 const NO_QUAKE = [];
 /** Marécage : durée de la traversée de la vague ou du souffle. */
 const TIDE_MS = 1800;
+/** Lac givré : durée de la chute des pics de glace, et moment où ils touchent le sol. */
+const STORM_MS = 1700, STORM_HIT_MS = 800;
 const BISON_RUN_MS = 1500, BISON_HIT_MS = 750;
 /** Étreinte des Trépassés : durée de la sortie des mains, et moment où elles agrippent (Nécropole). */
 const HANDS_RISE_MS = 1600, HANDS_GRAB_MS = 700;
@@ -638,6 +649,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [liftModal, setLiftModal] = useState(null);
   const shownFloor = useRef(game.map.lift?.floor ?? null);
   const [bannerModal, setBannerModal] = useState(null); // capture de bannière annoncée
+  const [stormModal, setStormModal] = useState(false); // Lac givré : la tempête annoncée, puis lancée à la fermeture
   const [handsModal, setHandsModal] = useState(false); // Nécropole : l'Étreinte annoncée, puis lancée à la fermeture
   const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
@@ -1122,8 +1134,15 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (game.bisonPending) setBisonModal(true);
     // Nécropole : l'Étreinte des Trépassés est annoncée ; les mains sortent quand l'annonce se ferme.
     if (game.handsPending) setHandsModal(true);
+    // Lac givré : la Tempête des glaces est annoncée ; les pics tombent quand l'annonce se ferme.
+    if (game.stormPending) setStormModal(true);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [game, boardLevel, playDeferred]);
+  const closeStormModal = useCallback(() => {
+    setStormModal(false);
+    dispatch({ type: 'ICE_STORM' });
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, [dispatch]);
   const closeHandsModal = useCallback(() => {
     setHandsModal(false);
     dispatch({ type: 'HANDS_RISE' });
@@ -1210,7 +1229,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || handsModal || journalOpen || rulesOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || handsModal || stormModal || journalOpen || rulesOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
@@ -1425,6 +1444,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
+      {stormModal && !roundModal && !seasonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} onClose={closeStormModal} />}
       {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
       {bisonModal && !roundModal && !seasonModal && <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />}
       {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}

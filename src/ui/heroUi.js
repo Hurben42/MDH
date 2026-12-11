@@ -1,9 +1,9 @@
 /** Aides d'affichage des héros : catégories de compétences (couleur des icônes) et liste des états actifs. */
 import { CONDITION_STYLE, POLARITY_COLOR } from './constants';
-import { BISON_NAME, HANDS_NAME, TIDE } from '../engine/game';
+import { BISON_NAME, HANDS_NAME, STORM_NAME, TIDE } from '../engine/game';
 
 /** États venus d'un événement d'arène : leur icône (src/assets/icons/arenes/). */
-const ARENA_SRC_ICON = { [BISON_NAME]: 'arenes/bison', [HANDS_NAME]: 'arenes/mains', [TIDE.souffle.nom]: 'arenes/souffle' };
+const ARENA_SRC_ICON = { [BISON_NAME]: 'arenes/bison', [HANDS_NAME]: 'arenes/mains', [TIDE.souffle.nom]: 'arenes/souffle', [STORM_NAME]: 'arenes/tempete' };
 
 /** Code couleur des icônes (même code que docs/prompts-icones.md). */
 export const CATEGORY_STYLE = {

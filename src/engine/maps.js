@@ -428,7 +428,8 @@ function maraisProfond() {
 
 /**
  * Lac givré (Dévian), 18 × 18, dessiné à la main dans l'éditeur de carte : l'épave d'un drakkar prise dans la glace
- * au centre, quatre pierres runiques, deux blocs de glace, quatre congères. Symétrique par le centre ; le joueur 1
+ * au centre, quatre pierres runiques, deux blocs de glace, quatre congères. Disposition revue le 11 décembre : les pierres
+ * en carré autour du centre, les blocs de glace de part et d'autre de l'épave, les congères en anneau. Symétrique par le centre ; le joueur 1
  * a le bord gauche et le bas, le joueur 2 le coin d'en face. Une chaîne par rangée (y = 0 en premier) :
  *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `E` épave (2 × 2) · `R` pierre runique ·
  *   `G` bloc de glace · `N` congère · `k` glaçons et `n` tas de neige (petits décors franchissables) ·
@@ -437,20 +438,20 @@ function maraisProfond() {
 export const DEVIAN_PLAN = [
   '.........kbbbbbbbb',
   '.........kbbbbbbbb',
-  '...R....gkO....Rbb',
+  '........gkO.....bb',
   'aa..............bb',
+  'aa..R........R..bb',
+  'aa......Nu......bb',
+  'aa.........G..bbbb',
+  'aa..........u.bbbb',
+  'aaO.....EE..N.bbbb',
+  'aaaa.N..EE.....Obb',
+  'aaaa.u..........bb',
+  'aaaa..G.........bb',
+  'aa......uN......bb',
+  'aa..R........R..bb',
   'aa..............bb',
-  'aa..N....u.....Gbb',
-  'aa............bbbb',
-  'aa.N........u.bbbb',
-  'aaO.....EE....bbbb',
-  'aaaa....EE.....Obb',
-  'aaaa.u........N.bb',
-  'aaaa............bb',
-  'aaG.....u....N..bb',
-  'aa..............bb',
-  'aa..............bb',
-  'aaR....Okg....R...',
+  'aa.....Okg........',
   'aaaaaaaak.........',
   'aaaaaaaak.........',
 ];
@@ -472,7 +473,8 @@ function lacGivre() {
   }
   return {
     id: 'devian', nom: 'Lac givré', faction: 'Dévian', width: DEVIAN_PLAN.length, height: DEVIAN_PLAN.length,
-    obstacles, props, deploy: 'lac', startZones, orbCells, decor,
+    // Tempête des glaces : dès le tour 2, des pics de glace s'abattent sur deux zones de 5 × 5 (voir game.js).
+    obstacles, props, deploy: 'lac', startZones, orbCells, decor, iceStorm: true,
   };
 }
 

@@ -1118,6 +1118,51 @@ function tideSweep(s, rng) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Lac givré : la Tempête des glaces
+// ---------------------------------------------------------------------------
+
+/** La tempête frappe à partir du tour 2. */
+export const STORM_FROM_TDJ = 2;
+export const STORM_NAME = 'Tempête des glaces';
+/** Côté des zones frappées, et leur nombre. */
+export const STORM_SIZE = 5, STORM_ZONES = 2;
+
+/** Deux zones de 5 × 5 tirées au hasard sur le plateau, sans se chevaucher (coins hauts x, y). */
+export function stormZones(map, rng) {
+  const span = (n) => Math.max(1, n - STORM_SIZE + 1);
+  const pick = () => ({ x: Math.min(span(map.width) - 1, Math.floor(rng() * span(map.width))), y: Math.min(span(map.height) - 1, Math.floor(rng() * span(map.height))) });
+  const apart = (a, b) => Math.abs(a.x - b.x) >= STORM_SIZE || Math.abs(a.y - b.y) >= STORM_SIZE;
+  const zones = [pick()];
+  for (let tries = 0; zones.length < STORM_ZONES && tries < 200; tries++) {
+    const z = pick();
+    if (zones.every((o) => apart(o, z))) zones.push(z);
+  }
+  // Repli (jamais atteint sur 18 × 18) : la zone du coin opposé.
+  if (zones.length < STORM_ZONES) zones.push({ x: map.width - STORM_SIZE - zones[0].x, y: map.height - STORM_SIZE - zones[0].y });
+  return zones;
+}
+
+/**
+ * Des pics de glace s'abattent sur deux zones de 5 × 5 tirées au hasard (sans chevauchement) : chaque héros qui s'y
+ * tient perd 1 PV et 1 de mouvement jusqu'à la fin du tour.
+ */
+function iceStorm(s, rng) {
+  delete s.stormPending;
+  const zones = stormZones(s.map, rng);
+  const cells = zones.map((z) => Array.from({ length: STORM_SIZE * STORM_SIZE }, (_, i) => ({ x: z.x + (i % STORM_SIZE), y: z.y + Math.floor(i / STORM_SIZE) })));
+  const inside = new Set(cells.flat().map((c) => `${c.x},${c.y}`));
+  const hits = s.heroes.filter((h) => h.alive && h.placed && inside.has(`${h.x},${h.y}`));
+  log(s, `${STORM_NAME} : les pics de glace s'abattent${hits.length ? ` sur ${hits.map((h) => h.nom).join(', ')}` : ', personne n\'est touché'}.`, 'info');
+  emit(s, { type: 'storm', zones: cells, hits: hits.map((h) => h.id) });
+  for (const h of hits) {
+    damage(s, h, 1, 0, null);
+    if (!h.alive) continue;
+    h.mods.push({ stat: 'MOUV', v: -1, until: 'tdj', src: STORM_NAME });
+    emit(s, { type: 'text', heroId: h.id, text: '-1 MOUV' });
+  }
+}
+
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
@@ -1159,6 +1204,8 @@ function startTdj(s) {
   if (s.map.hands && s.tdj >= HANDS_FROM_TDJ) s.handsPending = true;
   // Marécage : au passage de la surface aux profondeurs (vague) et retour (souffle), dès le tour 2.
   if (s.map.depths && s.tdj >= 2) s.tidePending = depthOf(s.tdj) ? 'vague' : 'souffle';
+  // Lac givré : dès le tour 2, la tempête attend la fin de l'annonce (ICE_STORM).
+  if (s.map.iceStorm && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
   if (s.map.lift) liftTo(s, liftFloor(s.tdj));
   spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
@@ -1322,6 +1369,10 @@ function requireActive(s, { pendingOk = false } = {}) {
 // ---------------------------------------------------------------------------
 
 const handlers = {
+  ICE_STORM(s, action, rng) {
+    if (!s.stormPending) fail('La tempête est déjà passée ce tour-ci.');
+    iceStorm(s, rng);
+  },
   TIDE(s, action, rng) {
     if (!s.tidePending) fail('La marée est déjà passée ce tour-ci.');
     tideSweep(s, rng);
@@ -1817,6 +1868,8 @@ export function applyAction(state, action, rng = Math.random) {
   if (s.handsPending && action.type !== 'HANDS_RISE') handsRise(s, rng);
   // Marécage : de même, la vague ou le souffle passe avant toute autre action.
   if (s.tidePending && action.type !== 'TIDE') tideSweep(s, rng);
+  // Lac givré : de même, la tempête frappe avant toute autre action.
+  if (s.stormPending && action.type !== 'ICE_STORM') iceStorm(s, rng);
   const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
   handler(s, action, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);

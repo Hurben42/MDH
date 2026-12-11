@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BISON_DAMAGE, scoreBoard, SCORE, LAST_TDJ,
+import { BISON_DAMAGE, STORM_SIZE, stormZones, scoreBoard, SCORE, LAST_TDJ,
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_BONUS, SHAKEN, PLANT_COST, RETURN_COST, returnCost,
@@ -1173,6 +1173,33 @@ test('marécage : la vague en descendant (+1 PV à tous), le souffle en remontan
   assert.equal(breath.kind, 'souffle');
   assert.equal(breath.from, wave.to, 'le souffle repart d\'où la vague a fini');
   assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv + 1);
+});
+
+test('lac givré : dès le tour 2, la tempête des glaces frappe deux zones de 5 × 5 qui ne se chevauchent pas', () => {
+  const m = arenaById('devian');
+  // Les zones tirées ne se chevauchent jamais.
+  let seed = 7;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 200; i++) {
+    const [a, b] = stormZones(m, rand);
+    assert.ok(Math.abs(a.x - b.x) >= STORM_SIZE || Math.abs(a.y - b.y) >= STORM_SIZE, 'zones chevauchées');
+    for (const z of [a, b]) assert.ok(z.x >= 0 && z.y >= 0 && z.x + STORM_SIZE <= m.width && z.y + STORM_SIZE <= m.height);
+  }
+  let s = battle({}, m, (id, i) => m.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.stormPending, 'rien au tour 1');
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.ok(s.stormPending);
+  // dice(1) : la première zone au coin (0, 0) ; la seconde, faute de mieux, au coin opposé (13, 13).
+  Object.assign(getHero(s, 'A:Cap'), { x: 2, y: 2 });
+  Object.assign(getHero(s, 'B:Chef'), { x: 15, y: 15 });
+  Object.assign(getHero(s, 'A:Tireur'), { x: 8, y: 1 });
+  const pv = getHero(s, 'A:Cap').pv, mouv = effStat(getHero(s, 'A:Cap'), 'MOUV'), tireur = getHero(s, 'A:Tireur').pv;
+  s = applyAction(s, { type: 'ICE_STORM' }, dice(1));
+  assert.equal(getHero(s, 'A:Cap').pv, pv - 1);
+  assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv - 1);
+  assert.ok(s.events.some((e) => e.type === 'storm' && e.hits.includes('A:Cap') && e.hits.includes('B:Chef')));
+  assert.equal(getHero(s, 'A:Tireur').pv, tireur, 'hors des zones : rien');
+  assert.throws(() => applyAction(s, { type: 'ICE_STORM' }), /déjà passée/);
 });
 
 test('arène du bison : une action jouée avant la fin de l\'annonce déclenche d\'abord la charge', () => {
