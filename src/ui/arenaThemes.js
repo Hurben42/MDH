@@ -217,6 +217,9 @@ export const ARENA_THEMES = {
   scribs: {
     backdrop: 'radial-gradient(ellipse at 50% 38%, #6d7f95, #2a3446 62%, #121823 100%)',
     ground: ['#c9a676', '#c19e6e'], alt: ['#a98457', '#a17c50'], grid: 'rgba(60, 36, 16, 0.3)',
+    // Sable ocre : le jaune des déplacements s'y perd, comme au désert. Ici ils sont turquoise, avec un contour.
+    move: 'rgba(20, 184, 196, 0.5)', path: 'rgba(190, 250, 255, 0.92)', moveEdge: '#0e7490',
+    tones: { '250, 204, 21': '20, 184, 196' },
     // Ponts (cases `bridges` de la carte) : planches, tant que l'image `pont` manque.
     bridge: ['#8a5f36', '#7c5430'],
     obstacles: {

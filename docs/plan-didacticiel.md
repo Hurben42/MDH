@@ -1,0 +1,68 @@
+# Plan du didacticiel
+
+Bouton « Didacticiel — Apprendre en jouant » de l'accueil (aujourd'hui marqué « Bientôt »).
+
+## Principe
+
+- **On apprend en jouant** : chaque leçon est une vraie petite partie avec le vrai moteur (`createGame`, `applyAction`).
+- **Une notion par leçon**, de 2 à 4 minutes chacune.
+- **Dés prévus** : `applyAction` accepte un générateur de dés. Chaque leçon fournit ses tirages, pour que la
+  démonstration tombe juste (« ce 6 est un critique… »). Le combat final joue avec de vrais dés.
+- **Adversaire scénarisé** : ses coups sont écrits dans la leçon, il ne fait que ce qui sert la leçon.
+- **Terrain d'entraînement** : une petite arène (environ 10 × 10) sans règle spéciale. On n'y trouve ni bison, ni
+  bannière, ni portail.
+- **Faction guide : les Kawap.** Les leçons gardent les mêmes héros :
+  - **Bawal**, le guerrier : corps à corps, charge (Court-jus), passif Insaisissable.
+  - **Kaliana**, la mage : distance 5, aura (Rayon brûlant), totem, Afflux de mana à éveiller.
+  - **Gramdah**, le soutien : soin et purification (Purificateur), état infligé (Illumination).
+  - **Séí**, la bâtisseuse, arrive dans une leçon avancée (la 8). Elle montre les éléments posés au sol (dunes) et
+    comment deux compétences s'enchaînent : la Tempête de sable fait exploser toutes ses dunes.
+- **Chaque leçon renvoie au Livre des règles** par un lien « En savoir plus » vers la section qui convient.
+
+## Les leçons
+
+| # | Leçon | Ce qu'on fait | Notions | Livre des règles |
+|---|---|---|---|---|
+| 0 | Le but | Un survol du plateau (30 s) | 3 contre 3, K.O. ou points au tour 14 | `but` |
+| 1 | Se déplacer | Bawal rejoint une case marquée, puis court | MOUV, diagonales, obstacles, course 1D6 | `deplacement`, `course` |
+| 2 | Le corps à corps | Bawal frappe un mannequin | Dés d'ATT 4+, critique sur 6, parade, armure, dégâts, engagement | `cac`, `des`, `engagement` |
+| 3 | La distance | Kaliana vise ; un rocher cache la cible, elle se replace | Portée DIST, ligne de vue, vue dégagée | `distance`, `vue-degagee` |
+| 4 | Les compétences | Court-jus de Bawal (cible), Rayon brûlant de Kaliana (zone), un totem | Barre d'action, réserve de PE, ciblage, passif (Insaisissable déclenché par l'ennemi) | `competences`, `barre-action`, `pe` |
+| 5 | Le tour de jeu | Deux tours complets contre l'adversaire scénarisé | Activations alternées, initiative, fin de tour | `deroulement`, `initiative`, `fin-de-tour` |
+| 6 | États et soin | Bawal est empoisonné ; Gramdah le purifie, puis aveugle un ennemi (Illumination) | États, nettoyage en fin de tour, soin | `etats`, `soin` |
+| 7 | Orbes et éveil | Ramasser un orbe, l'échanger, éveiller Afflux de mana | Orbes, boutique, XP, paliers | `orbes`, `xp` |
+| 8 | Poser et combiner | Séí remplace Gramdah. Elle dresse des dunes pour fermer un couloir ; un ennemi en casse une d'un coup ; quand trois ennemis sont groupés, elle lance la Tempête de sable, qui aveugle et fait exploser les dunes restantes | Éléments au sol (case bloquante qui ne coupe pas la vue, 1 PV), préparer un tour à l'avance, enchaîner deux compétences | `competences` |
+| 9 | Préparer une partie | Choisir une faction et ses héros, se placer | Sélection, zone de départ | `selection`, `placement` |
+| 10 | Combat final | 3 contre 3 contre un bot facile, avec des conseils en cours de partie ; le joueur choisit son trio parmi les quatre Kawap vus | Tout | — |
+
+Les règles d'arène n'ont pas de leçon : la fiche d'arène, qui s'ouvre au début de chaque partie, suffit.
+
+## L'écran
+
+- **Bandeau de consigne** en haut : l'objectif de la leçon, une coche quand il est atteint, puis « Suivant ».
+- **Surbrillance** des cases et des boutons utiles. Les autres actions sont bloquées, avec un message court
+  (« Pas maintenant : déplace Bawal d'abord »).
+- **Liste des leçons** : progression enregistrée (localStorage), leçon passable, bouton « Rejouer ».
+
+## Le code
+
+- **Une leçon = un petit script** (`src/tutorial/lessons/*.js`) qui contient :
+  - la situation de départ (héros, positions, PV, états, PE) ;
+  - les dés prévus ;
+  - les actions permises à chaque étape ;
+  - une condition de réussite lue sur l'état ;
+  - les coups de l'adversaire.
+- **Un moteur de leçon** (`src/tutorial/runner.js`) qui :
+  - filtre les actions avant `applyAction` ;
+  - fournit les dés prévus ;
+  - fait jouer l'adversaire ;
+  - passe à l'étape suivante.
+- **L'écran de jeu** réutilise `Arena.jsx`, avec un mode didacticiel : consigne, surbrillance, blocage.
+- **Le bot du combat final** reprend celui du simulateur (`scripts/sim/bot.mjs`) en version allégée : moins de
+  tirages, un peu de hasard dans ses choix.
+
+## Étapes
+
+1. **V1** : terrain d'entraînement, moteur de leçon, leçons 0 à 5. C'est le cœur : on sait jouer.
+2. **V2** : leçons 6 à 9.
+3. **V3** : combat final contre le bot facile. Plus tard, plusieurs niveaux de bot pour un mode solo.

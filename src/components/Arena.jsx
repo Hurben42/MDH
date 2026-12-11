@@ -37,7 +37,7 @@ import {
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
-  seasonOf, depthOf,
+  seasonOf, depthOf, HEAL_COST,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -136,7 +136,7 @@ function buildSlots(game, hero, options, mode, veiled = []) {
   slots.forEach((s) => { s.category = ACTION_CATEGORY[s.magic ? 'magic' : s.id]; s.iconUrl = actionIconUrl(s.magic ? 'magic' : s.id); });
   if (hero.heal) {
     slots.push({
-      id: 'heal', icon: '🌿', name: 'Soin', cost: 'Gratuit', dice: hero.heal.dice,
+      id: 'heal', icon: '🌿', name: 'Soin', cost: `${HEAL_COST} PE`, dice: hero.heal.dice,
       desc: `${hero.heal.dice} dés : chaque **${hero.heal.threshold}+** rend **+1 PV**, chaque **6** rend **+2 PV**. Une fois par tour **pour toute l'équipe**. Les héros ne gênent pas la vue, seul le décor la coupe.`,
       enabled: options.heal, selected: mode?.kind === 'heal', category: 'support', iconUrl: actionIconUrl('heal'),
     });
@@ -587,9 +587,13 @@ function diceDock(game, view) {
 /** Délai entre le geste (la bannière plantée, ses textes flottants) et l'annonce de la capture. */
 const BANNER_MODAL_DELAY_MS = 900;
 
-export default function Arena({ teamA, teamB, onExit }) {
+/**
+ * `guide` (didacticiel, voir src/tutorial) : { initialGame, guard(game, action, { auto }) → refus ou null,
+ * rng(action) → dés prévus, onChange(game), auto(game) → coup de l'adversaire scénarisé, goals: [{ x, y }] }.
+ */
+export default function Arena({ teamA, teamB, onExit, guide = null }) {
   // `?orbes` dans l'adresse (essais) : des orbes apparaissent sur toutes les cases à orbes, à chaque tour de jeu.
-  const [game, setGame] = useState(() => createGame({
+  const [game, setGame] = useState(() => guide?.initialGame ?? createGame({
     teamA: teamA.heroes, teamB: teamB.heroes, map: drawArena(),
     orbChance: new URLSearchParams(window.location.search).has('orbes') ? 1 : null,
   }));
@@ -693,8 +697,8 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (later?.events.length) { const t0 = performance.now(); playVisuals(visualsFrom(later, t0), t0); }
   }, [playVisuals]);
 
-  /** Applique une ou plusieurs actions ; affiche les refus de règle. */
-  const dispatch = useCallback((...actions) => {
+  /** Applique une ou plusieurs actions ; affiche les refus de règle. `auto` : coup de l'adversaire du didacticiel. */
+  const run = useCallback((actions, auto = false) => {
     try {
       let next = game;
       const t0 = performance.now();
@@ -703,7 +707,10 @@ export default function Arena({ teamA, teamB, onExit }) {
       let wait = AWAKEN_SHOW_MS;
       let later = null; // fin de tour : ses animations attendent la fermeture de la fenêtre du tour
       for (const a of actions) {
-        next = applyAction(next, a);
+        // Didacticiel : l'action doit suivre la consigne de la leçon, avec ses dés prévus.
+        const refusal = guide?.guard(next, a, { auto });
+        if (refusal) { setError(refusal); return; }
+        next = applyAction(next, a, guide?.rng?.(a) ?? Math.random);
         const cut = next.events.findIndex((e) => e.type === 'tdjEnd');
         if (cut >= 0 && next.phase !== 'END') later = { ...next, events: next.events.slice(cut + 1), lastEvent: null };
         const v = visualsFrom(cut >= 0 && next.phase !== 'END' ? { ...next, events: next.events.slice(0, cut) } : next, t0);
@@ -719,7 +726,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       playVisuals(all, t0);
       deferred.current = later;
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
-      if (next.tdj > game.tdj && next.phase !== 'END') setRoundModal(next.tdj);
+      // Didacticiel : pas de bilan entre deux tours (le bandeau de la leçon annonce le nouveau tour).
+      if (next.tdj > game.tdj && next.phase !== 'END' && !guide) setRoundModal(next.tdj);
       // Capture de bannière : l'annonce, une fois la bannière plantée (le temps de voir le geste sur le plateau).
       const cap = next.events.find((e) => e.type === 'bannerCapture');
       if (cap) {
@@ -739,11 +747,22 @@ export default function Arena({ teamA, teamB, onExit }) {
       setError(null);
       setMode(null);
       setVariantPick(null);
+      guide?.onChange?.(next);
     } catch (e) {
       if (!(e instanceof RuleError)) throw e;
       setError(e.message);
     }
-  }, [game, playVisuals]);
+  }, [game, playVisuals, guide]);
+  const dispatch = useCallback((...actions) => run(actions), [run]);
+  // Didacticiel : l'adversaire scénarisé joue seul, un coup à la fois, le temps de voir chacun (et pas derrière la
+  // fenêtre d'un nouveau tour).
+  useEffect(() => {
+    if (!guide?.auto || roundModal) return undefined;
+    const a = guide.auto(game);
+    if (!a) return undefined;
+    const t = setTimeout(() => run([a], true), a.type === 'END_ACTIVATION' || a.type === 'END_TDJ' ? 1600 : 800);
+    return () => clearTimeout(t);
+  }, [game, guide, run, roundModal]);
 
   useEffect(() => {
     if (!error) return undefined;
@@ -952,7 +971,9 @@ export default function Arena({ teamA, teamB, onExit }) {
       los: rangedOnly ? { from: active, to: hoveredTarget } : null,
     };
   };
-  const highlights = highlightsFor(mode ?? previewMode);
+  // Didacticiel : cases à atteindre (goalMarks) et héros à activer (pointHeroes, tant qu'il n'est pas actif).
+  const pointHeroes = game.phase === 'BATTLE' && game.currentPlayer === 'A' ? (guide?.point ?? []).filter((id) => id !== game.activeHeroId) : [];
+  const highlights = guide ? { ...highlightsFor(mode ?? previewMode), goalMarks: guide.goals ?? [], pointHeroes } : highlightsFor(mode ?? previewMode);
 
   // Quelle attaque partirait sur l'ennemi survolé ?
   const attackKindOn = (h) => {

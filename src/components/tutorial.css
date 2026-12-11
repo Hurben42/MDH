@@ -1,0 +1,151 @@
+/* Didacticiel : liste des leçons, bandeau de consigne pendant la leçon. */
+
+/* --- Liste des leçons ------------------------------------------------------------ */
+.tuto-list {
+  position: relative; min-height: 100vh; overflow: auto; isolation: isolate; background: #120a06;
+  display: flex; flex-direction: column; align-items: center; padding: clamp(16px, 4vh, 40px) 16px 32px;
+}
+.tuto-bg { position: fixed; inset: -3%; z-index: -2; background: center / cover no-repeat; filter: blur(2px) saturate(1.05); }
+.tuto-veil {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(18, 10, 6, .55), rgba(18, 10, 6, .35) 35%, rgba(18, 10, 6, .85));
+}
+.tuto-head { width: min(760px, 100%); display: flex; gap: 18px; align-items: flex-start; margin-bottom: 18px; }
+.tuto-head h1 { margin: 0; font-family: var(--font-title); color: var(--gold); font-size: clamp(26px, 4vw, 38px); text-shadow: 0 2px 8px #000; }
+.tuto-head p { margin: 6px 0 0; color: var(--parchment); text-shadow: 0 1px 4px #000; }
+.tuto-lessons { list-style: none; margin: 0; padding: 0; width: min(760px, 100%); display: grid; gap: 10px; }
+.tuto-card {
+  width: 100%; display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 14px; text-align: left;
+  padding: 12px 16px; border-radius: 12px; cursor: pointer; color: #f3ead8;
+  background: var(--glass); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+}
+.tuto-card:hover { border-color: var(--bronze-hi); filter: brightness(1.12); }
+.tuto-card.next { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 4px 18px rgba(242, 196, 107, .25); }
+.tc-num {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 18px;
+  background: var(--wood); border: 2px solid var(--bronze); color: var(--gold); font-family: var(--font-title);
+}
+.tuto-card.done .tc-num { background: #1f3a22; border-color: #5fbf6a; color: #bff2c4; }
+.tc-text { display: flex; flex-direction: column; gap: 2px; }
+.tc-text b { font-size: 17px; }
+.tc-text small { color: var(--muted); font-size: 13px; }
+.tc-state { font-size: 13px; font-weight: 700; color: var(--gold); }
+.tuto-card.done .tc-state { color: #8fdc98; }
+.tuto-soon { width: min(760px, 100%); margin: 16px 0 0; color: var(--muted); font-size: 13px; text-align: center; text-shadow: 0 1px 4px #000; }
+
+/* --- Bandeau de consigne, par-dessus l'arène --------------------------------------- */
+.tuto-banner {
+  position: relative;
+  width: min(330px, calc(100vw - 24px)); padding: 12px 14px; border-radius: 12px;
+  background: linear-gradient(rgba(52, 36, 22, .97), rgba(33, 22, 15, .97));
+  border: 1px solid var(--bronze-hi); box-shadow: 0 8px 24px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 230, 180, .12);
+  color: #f6ecd6; animation: tuto-in .35s ease-out both;
+}
+.tuto-banner.won { border-color: #6fd47a; box-shadow: 0 0 0 1px #6fd47a, 0 8px 24px rgba(0, 0, 0, .55); }
+@keyframes tuto-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.tb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.tb-title { font-family: var(--font-title); color: var(--gold); font-weight: 700; font-size: 14px; letter-spacing: .02em; }
+.tb-dots { display: flex; align-items: center; gap: 5px; line-height: 0; }
+.tb-dots i { display: block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+.tb-dots i.done { background: #6fd47a; }
+.tb-dots i.on { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+.tb-text { margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
+.tb-text b { color: #ffd98a; }
+.tb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tb-actions .btn { padding: 6px 12px; font-size: 13px; }
+/* Écran bas : le bandeau descend un peu, au ras de la barre d'action. */
+/* Bandeau et « Quitter » : colonne de droite, au-dessus de la barre d'action. À gauche s'ouvre la bulle d'aide des
+   actions, en haut le bandeau des dés. */
+.tuto-dock { position: fixed; z-index: 60; right: 14px; bottom: 124px; }
+/* « Quitter » à gauche du bas du bandeau : le dock reste bas, sous les panneaux d'équipe même à trois héros. */
+.tuto-dock .tuto-quit { position: absolute; right: calc(100% + 8px); bottom: 0; white-space: nowrap; }
+.tb-gap { flex: 1; }
+.tuto-quit { padding: 6px 12px; font-size: 13px; }
+
+/* --- Progression (liste) ------------------------------------------------------------ */
+.tuto-progress { width: min(760px, 100%); margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); }
+.tp-line { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; color: var(--parchment); font-size: 14px; }
+.tp-line b { color: var(--gold); }
+.tp-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.tp-bar i { display: block; height: 100%; background: linear-gradient(90deg, #5fbf6a, #9be58f); transition: width .5s ease-out; }
+.tuto-card.done { border-color: rgba(111, 212, 122, .55); background: linear-gradient(90deg, rgba(31, 58, 34, .92), var(--glass) 45%); }
+.tc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.tc-reward { font-size: 12px; font-weight: 800; color: #ffd98a; background: rgba(0, 0, 0, .3); border: 1px solid rgba(242, 196, 107, .35); border-radius: 999px; padding: 2px 8px; }
+.tuto-card.done .tc-reward { color: #bff2c4; border-color: rgba(111, 212, 122, .5); }
+
+/* --- Bilan de fin de leçon ------------------------------------------------------------ */
+.tuto-recap-back {
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, rgba(20, 60, 28, .55), rgba(6, 4, 2, .82) 70%); animation: tr-fade .3s ease-out both;
+}
+@keyframes tr-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Faisceau vert : une colonne de lumière qui part du haut de l'écran, traverse le bandeau et tombe sur le sceau. */
+.tr-beam {
+  position: absolute; left: 50%; bottom: 0; width: 150px; height: 100vh; transform: translateX(-50%); transform-origin: bottom;
+  pointer-events: none; mix-blend-mode: screen; filter: blur(6px);
+  background: linear-gradient(90deg, transparent, rgba(111, 212, 122, .35) 25%, rgba(220, 255, 226, .8) 50%, rgba(111, 212, 122, .35) 75%, transparent);
+  mask-image: linear-gradient(180deg, transparent, rgba(0, 0, 0, .55) 40%, #000 92%, transparent);
+  animation: tr-beam-in .7s ease-out .3s both, tr-beam-pulse 2.6s ease-in-out 1s infinite;
+}
+@keyframes tr-beam-in { from { opacity: 0; transform: translateX(-50%) scaleY(0); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes tr-beam-pulse { 50% { opacity: .6; } }
+.tuto-recap {
+  position: relative; width: min(500px, calc(100vw - 32px)); border-radius: 16px; text-align: center;
+  background: linear-gradient(rgba(44, 32, 20, .98), rgba(24, 16, 10, .99)); border: 1px solid #6fd47a;
+  box-shadow: 0 0 0 1px rgba(111, 212, 122, .4), 0 0 60px rgba(111, 212, 122, .35), 0 18px 50px rgba(0, 0, 0, .7); color: #f6ecd6;
+  animation: tr-pop .5s cubic-bezier(.2, 1.4, .4, 1) .15s both;
+}
+@keyframes tr-pop { from { transform: scale(.8) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tr-banner { position: relative; height: 170px; overflow: hidden; border-radius: 15px 15px 0 0; }
+.tr-banner img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 72%; display: block; }
+.tr-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(24, 16, 10, .2) 70%, rgb(44, 32, 20)); }
+/* Sceau à cheval sur le bas du bandeau, avec des rayons verts qui tournent et une onde. */
+.tr-seal-wrap { position: relative; height: 0; z-index: 2; }
+.tr-seal, .tr-rays, .tr-ring { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); border-radius: 50%; }
+.tr-seal {
+  width: 76px; height: 76px; display: grid; place-items: center; font-size: 40px; font-weight: 900; color: #fff;
+  background: radial-gradient(circle at 35% 30%, #a6f0ae, #2f8f3c); border: 3px solid #e3fbe5;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .5), 0 0 28px rgba(111, 212, 122, .9);
+  animation: tr-seal-in .6s cubic-bezier(.2, 1.6, .4, 1) .45s both;
+}
+@keyframes tr-seal-in { from { transform: translate(-50%, -50%) scale(0) rotate(-120deg); } to { transform: translate(-50%, -50%); } }
+.tr-rays {
+  width: 260px; height: 260px; pointer-events: none;
+  background: repeating-conic-gradient(rgba(160, 240, 170, .55) 0deg 7deg, transparent 7deg 22deg);
+  mask-image: radial-gradient(circle, #000 18%, transparent 68%); mix-blend-mode: screen;
+  animation: tr-spin 14s linear infinite, tr-fade .8s ease-out .5s both;
+}
+@keyframes tr-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.tr-ring { width: 76px; height: 76px; border: 3px solid #8fe39a; animation: tr-wave 2.2s ease-out .9s infinite; opacity: 0; }
+@keyframes tr-wave { from { transform: translate(-50%, -50%) scale(1); opacity: .9; } to { transform: translate(-50%, -50%) scale(2.4); opacity: 0; } }
+.tr-body { padding: 48px 26px 22px; }
+.tr-kicker { margin: 0; color: #8fdc98; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+.tuto-recap h2 { margin: 4px 0 14px; font-family: var(--font-title); color: var(--gold); font-size: 28px; text-shadow: 0 0 18px rgba(242, 196, 107, .35); }
+.tuto-recap h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.tr-learned { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; text-align: left; }
+.tr-learned li { padding: 6px 10px 6px 32px; position: relative; border-radius: 8px; background: rgba(255, 255, 255, .05); animation: tr-line-in .35s ease-out both; }
+.tr-learned li:nth-child(1) { animation-delay: .7s; }
+.tr-learned li:nth-child(2) { animation-delay: .8s; }
+.tr-learned li:nth-child(3) { animation-delay: .9s; }
+.tr-learned li:nth-child(4) { animation-delay: 1s; }
+@keyframes tr-line-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.tr-learned li::before { content: '✓'; position: absolute; left: 10px; color: #6fd47a; font-weight: 900; }
+.tr-reward { display: grid; gap: 4px; margin: 0 0 20px; padding: 12px; border-radius: 10px; background: rgba(242, 196, 107, .1); border: 1px solid rgba(242, 196, 107, .4); }
+.tr-reward.old { opacity: .6; }
+.trr-feat b { color: #ffd98a; }
+.trr-xp { font-size: 20px; font-weight: 900; color: #ffd98a; }
+.tr-reward small { color: var(--muted); }
+.tr-actions { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+/* « Leçon suivante » : le bouton doré animé de la sélection des héros, sur toute la largeur. */
+.tr-next { display: block; }
+.tr-next .drr-start { width: 100%; min-width: 0; font-size: 24px; padding: 16px 40px; }
+.tr-secondary { display: flex; gap: 8px; justify-content: center; }
+.tr-secondary .btn { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .tr-beam, .tr-rays, .tr-ring, .tr-learned li { animation: none; } }
+
+/* Élément de l'interface à utiliser à cette étape (bouton, case de la barre, portrait de la frise) : halo doré qui
+   pulse. Les sélecteurs viennent de l'étape (Tutorial.jsx, hintSelectors). */
+@keyframes tuto-hint {
+  0%, 100% { box-shadow: 0 0 0 2px #ffc940, 0 0 10px 2px rgba(255, 201, 64, .55); filter: brightness(1); }
+  50% { box-shadow: 0 0 0 3px #fff2c2, 0 0 26px 8px rgba(255, 201, 64, .9); filter: brightness(1.18); }
+}

@@ -995,7 +995,7 @@ export default function IsoBoard({
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
       area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone, pitMarks = [], pickMarks = [],
-      pickedMove = false,
+      pickedMove = false, goalMarks = [], pointHeroes = [],
     } = highlights;
     // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
     const tone = theme.tones?.[rawTone] ?? rawTone;
@@ -1287,7 +1287,9 @@ export default function IsoBoard({
       if (rc) overlay = tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
       if (cellTargetSet.has(k)) overlay = tone ? `rgba(${tone}, 0.5)` : C.range;
       if (areaSet.has(k)) overlay = tone ? `rgba(${tone}, 0.72)` : areaTrap ? C.trapPreview : C.area;
-      if (move.has(k)) overlay = pickedMove ? (pathSet.has(k) ? 'rgba(255, 236, 150, 0.85)' : 'rgba(255, 196, 64, 0.5)')
+      // Case d'arrivée d'un bond ou d'une fuite (pickedMove) : jaune, ou la teinte de déplacement de l'arène quand le
+      // jaune se perd dans son sol (sable).
+      if (move.has(k)) overlay = pickedMove ? (pathSet.has(k) ? theme.path ?? 'rgba(255, 236, 150, 0.85)' : theme.move ?? 'rgba(255, 196, 64, 0.5)')
         : pathSet.has(k) ? theme.path ?? C.path : theme.move ?? C.move;
       const h = heroCell.get(k);
       if (h && heal.has(h.id)) overlay = C.heal;
@@ -1327,6 +1329,22 @@ export default function IsoBoard({
     for (const c of landingMarks) {
       const { px, py } = toScreen(c.x, c.y);
       drawLandingMark(ctx, px, py + th / 2, tw, th, calm ? null : now + (c.x * 7 + c.y * 13) * 40);
+    }
+
+    // Didacticiel : cases à rejoindre ou à regarder, dorées, qui pulsent.
+    for (const c of goalMarks) {
+      const { px, py } = toScreen(c.x, c.y);
+      const pulse = calm ? 1 : 0.6 + 0.4 * Math.sin(now / 260);
+      ctx.save();
+      diamond(px, py, 0, 1); ctx.fillStyle = `rgba(255, 196, 64, ${0.22 + 0.18 * pulse})`; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = `rgba(255, 214, 102, ${0.65 + 0.35 * pulse})`; ctx.stroke();
+      diamond(px, py, 0, 6); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255, 245, 200, 0.8)'; ctx.stroke();
+      // Flèche dorée qui flotte au-dessus de la case : on la repère même sur un sol clair.
+      const bob = calm ? 0 : Math.sin(now / 240) * th * 0.12;
+      const ax = px, ay = py - th * 0.35 + bob, aw = tw * 0.16, ah = th * 0.42;
+      ctx.beginPath(); ctx.moveTo(ax - aw, ay - ah); ctx.lineTo(ax + aw, ay - ah); ctx.lineTo(ax, ay); ctx.closePath();
+      ctx.fillStyle = '#ffc940'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#5a3a08'; ctx.stroke();
+      ctx.restore();
     }
 
     // Fosses d'Oktav en cours de choix : sol grisé et hachuré (on creuse ici), numéro d'ordre au centre (1, 2, 3).
@@ -1947,6 +1965,7 @@ export default function IsoBoard({
           // Double de Wyrn : vert sur le vrai, rouge sur le leurre, seulement pendant le tour de son camp.
           twin: o.h.team !== revealTeam ? null : o.h.decoy ? 'fake' : o.h.double ? 'real' : null,
           pick: pickMarks.find((c) => c.x === o.h.x && c.y === o.h.y) ?? null, onPick: (b) => pickBadges.push(b),
+          pointed: pointHeroes.includes(o.h.id),
         });
       }
     }
@@ -2770,7 +2789,7 @@ function drawTwinMark(ctx, x, y, r, real) {
 
 function drawHero(ctx, h, cx, cy, tw, {
   active, picked = false, target, hovered, moving, now, sprite, poseSprite = null, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null,
-  lift = 0, pose = null, activeFor = Infinity, twin = null, pick = null, onPick = null,
+  lift = 0, pose = null, activeFor = Infinity, twin = null, pick = null, onPick = null, pointed = false,
 }) {
   const r = tw * 0.25;
   // Activation terminée ce tour : socle gris (plus activable), au lieu de la couleur d'équipe.
@@ -2976,6 +2995,22 @@ function drawHero(ctx, h, cx, cy, tw, {
   // Cible choisie d'une compétence à plusieurs cibles : la pastille se dessine plus tard, par-dessus tout le plateau
   // (drawPickBadge) ; on donne ici où pointer, au-dessus des barres, des états et du nom.
   if (pick && onPick) onPick({ x: cx, tipY: top - 4, r, pick });
+  // Didacticiel : flèche dorée qui rebondit au-dessus du héros à choisir (« Clique sur Bawal »).
+  if (pointed) {
+    const R = Math.max(r, 18); // lisible même plateau dézoomé
+    const bob = reducedMotion() ? 0 : Math.abs(Math.sin(now / 260)) * R * 0.5;
+    const aw = R * 0.55, ah = R * 0.75, tip = top - 6 - bob, shaft = R * 0.28;
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 201, 64, 0.9)'; ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(cx, tip); ctx.lineTo(cx + aw, tip - ah); ctx.lineTo(cx + shaft, tip - ah);
+    ctx.lineTo(cx + shaft, tip - ah * 1.9); ctx.lineTo(cx - shaft, tip - ah * 1.9); ctx.lineTo(cx - shaft, tip - ah);
+    ctx.lineTo(cx - aw, tip - ah); ctx.closePath();
+    ctx.fillStyle = '#ffc940'; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = '#5a3a08'; ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
 }
 

@@ -20,7 +20,7 @@ import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
 import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle, inBounds } from './grid.js';
 import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone, bisonBand, BISON_GATES, HAND_PAIRS } from './maps.js';
 import { emptyScore, scoreAdd,
-  TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
+  TEAM_PE, HEAL_COST, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
   damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
@@ -32,7 +32,7 @@ import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js'
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys } from './skills.js';
 
 export {
-  TEAM_PE, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
+  TEAM_PE, HEAL_COST, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
   effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat, seasonOf, attackDist, dotOf,
 };
 export { SEASONS } from './core.js';
@@ -226,7 +226,8 @@ export function heroOptions(s, heroId = s.activeHeroId) {
     attackPe: canSpend(s, h, meleeCost(h)),
     rangedPe: canSpend(s, h, rangedCost(h)),
     rangedCost: rangedCost(h),
-    heal: !!h.heal && !s.healUsed[h.team] && healTargets(s).length > 0,
+    // Soin : un geste de soutien, permis même après une course (comme les compétences de soutien).
+    heal: !!h.heal && !s.healUsed[h.team] && s.pe[h.team] >= HEAL_COST && healTargets(s).length > 0,
     engaged: isEngaged(h),
     peLeft: peLeft(s, h),
     mouvLeft: onBonusMove(h) ? h.bonusMove : h.moved ? 0 : (h.runRange ?? effStat(h, 'MOUV')),
@@ -1669,6 +1670,7 @@ const handlers = {
     if (s.healUsed[h.team]) fail('Un soin a déjà été lancé par l\'équipe ce tour.');
     const t = getHero(s, targetId);
     if (!healTargets(s).some((a) => a.id === targetId)) fail('Allié hors de portée.');
+    spend(s, h, HEAL_COST, { afterRun: true });
     const r = resolveHeal({ dice: effStat(h, 'SORT'), threshold: h.heal.threshold, critMin: critFace(h), rng });
     // Bonus d'élite (orbes) : +1 PV sur un soin réussi.
     if (r.amount > 0) r.amount += modSum(h, 'SORT_ONCE');

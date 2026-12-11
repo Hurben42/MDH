@@ -113,7 +113,7 @@ export function Timeline({ game, onPick, onInspect }) {
         <span>Tour</span><b>{game.tdj || '–'}</b><small>/ {LAST_TDJ}</small>
       </div>
       {timeline(game).map(({ h, state }) => (
-        <div key={h.id} className={`tl-item ${state}`} onMouseEnter={() => onInspect(h.id)} onMouseLeave={() => onInspect(null)}>
+        <div key={h.id} className={`tl-item ${state}`} data-hero={h.id} onMouseEnter={() => onInspect(h.id)} onMouseLeave={() => onInspect(null)}>
           <Portrait hero={h} size={state === 'active' ? 54 : 42} onClick={() => onPick(h)}
             title={`${h.nom} — ${h.pv}/${h.stats.PV} PV${state === 'done' ? ' (activé)' : ''}`} />
           <span className="tl-name">{h.nom}</span>
@@ -320,7 +320,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
     const isArmed = !!s.awaken && armed === `${hero.id}/${s.id}`;
     const awakenCls = s.awaken ? `awakenable by-xp ${isArmed ? 'armed' : ''}` : '';
     return (
-      <button key={s.id} type="button"
+      <button key={s.id} type="button" data-slot={s.id}
         className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${spent(s) ? 'exhausted' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
         aria-disabled={!s.enabled && !s.awaken} aria-pressed={!!s.selected} aria-label={s.awaken ? `Éveiller ${s.name}` : s.name}
         onClick={() => {

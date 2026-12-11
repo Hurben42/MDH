@@ -31,9 +31,10 @@ const ENTRIES = [
     facts: [`${FACTIONS.length} factions`, `${HEROES.filter((h) => !h.bientot).length} héros`, `${ARENAS.length} arènes`, '2 joueurs en local'],
   },
   {
-    id: 'tutorial', icon: '🎓', title: 'Didacticiel', sub: 'Apprendre en jouant',
-    text: 'Une partie guidée, pas à pas, contre un adversaire d\'entraînement : chaque règle arrive au moment où elle sert.',
-    planned: ['Se déplacer, s\'engager et se désengager', 'Attaquer : dés d\'attaque, dés de défense, critiques', 'Dépenser ses PE : compétences et course', 'États, orbes et éveil des compétences'],
+    id: 'tutorial', icon: '🎓', title: 'Didacticiel', sub: 'Apprendre en jouant', ready: true, cta: 'Commencer les leçons',
+    text: 'Des leçons courtes, guidées pas à pas sur un terrain d\'entraînement, avec trois héros Kawap : chaque règle arrive au moment où elle sert.',
+    facts: ['6 leçons', 'Se déplacer, attaquer, compétences', 'Le tour de jeu'],
+    planned: ['États et soin', 'Orbes et éveil', 'Poser et combiner (Séí)', 'Combat final contre un adversaire'],
   },
   {
     id: 'rules', icon: '📖', title: 'Livre des règles', sub: 'Tout le jeu, page par page', ready: true, cta: 'Ouvrir le livre',
@@ -63,7 +64,7 @@ function Logo() {
   );
 }
 
-export default function HomeScreen({ onPlay, onRules }) {
+export default function HomeScreen({ onPlay, onRules, onTutorial }) {
   const [selected, setSelected] = useState('combat');
   // Décor de fond : une faction après l'autre. On garde la précédente dessous le temps du fondu.
   const [bg, setBg] = useState(() => Math.floor(Math.random() * FACTIONS.length));
@@ -72,7 +73,7 @@ export default function HomeScreen({ onPlay, onRules }) {
     return () => clearInterval(id);
   }, []);
   const entry = ENTRIES.find((e) => e.id === selected);
-  const go = (e) => (e.id === 'rules' ? onRules?.() : onPlay());
+  const go = (e) => (e.id === 'rules' ? onRules?.() : e.id === 'tutorial' ? onTutorial?.() : onPlay());
   const open = (e) => { setSelected(e.id); if (e.ready) go(e); };
   const faction = FACTIONS[bg % FACTIONS.length];
 
@@ -113,12 +114,12 @@ export default function HomeScreen({ onPlay, onRules }) {
           {entry.facts && <ul className="hd-facts">{entry.facts.map((f) => <li key={f}>{f}</li>)}</ul>}
           {entry.planned && (
             <>
-              <h3>Au programme</h3>
+              <h3>{entry.ready ? 'Bientôt' : 'Au programme'}</h3>
               <ul className="hd-planned">{entry.planned.map((p) => <li key={p}>{p}</li>)}</ul>
             </>
           )}
           {entry.ready
-            ? <button type="button" className="btn primary hd-cta" onClick={() => go(entry)}>{entry.id === 'rules' ? '📖' : '⚔'} {entry.cta}</button>
+            ? <button type="button" className="btn primary hd-cta" onClick={() => go(entry)}>{entry.id === 'rules' ? '📖' : entry.id === 'tutorial' ? '🎓' : '⚔'} {entry.cta}</button>
             : <span className="hd-soon">Bientôt disponible</span>}
         </section>
       </main>

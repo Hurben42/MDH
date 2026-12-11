@@ -1,0 +1,228 @@
+/**
+ * Didacticiel : la liste des leçons, puis la leçon jouée dans l'arène, avec son bandeau de consigne.
+ * Les leçons et leur moteur sont dans src/tutorial (voir docs/plan-didacticiel.md).
+ */
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import Arena from './Arena';
+import { RulesModal } from './RulesBook';
+import { factionBgUrl } from './sprites';
+import { LESSONS } from '../tutorial/lessons';
+import { lessonGame } from '../tutorial/setup';
+import { advance, autoAction, doneLessons, guard, markDone, next, rngFor, stepOf } from '../tutorial/runner';
+import bannerArt from '../assets/ui/victoire-2.webp';
+import './draft.css';
+import './tutorial.css';
+
+/** Texte de consigne : **gras** permis. */
+function Rich({ text }) {
+  return text.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : <Fragment key={i}>{part}</Fragment>));
+}
+
+function LessonList({ done, onPick, onBack }) {
+  const bg = factionBgUrl({ faction: 'kawap' });
+  const first = LESSONS.find((l) => !done.includes(l.id)) ?? LESSONS[0];
+  const finished = LESSONS.filter((l) => done.includes(l.id));
+  const xp = finished.reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
+  const totalXp = LESSONS.reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
+  return (
+    <div className="tuto-list">
+      {bg && <div className="tuto-bg" style={{ backgroundImage: `url("${bg}")` }} aria-hidden="true" />}
+      <div className="tuto-veil" aria-hidden="true" />
+      <header className="tuto-head">
+        <button type="button" className="btn" onClick={onBack}>← Accueil</button>
+        <div>
+          <h1>🎓 Didacticiel</h1>
+          <p>Des leçons courtes sur le terrain d'entraînement, avec Bawal, Kaliana et Gramdah, trois héros Kawap.</p>
+        </div>
+      </header>
+      <section className="tuto-progress" aria-label="Progression">
+        <div className="tp-line">
+          <b>{finished.length} / {LESSONS.length} leçons</b>
+          <span>✦ {xp} / {totalXp} XP · 🏆 {finished.length} haut{finished.length > 1 ? 's' : ''} fait{finished.length > 1 ? 's' : ''}</span>
+        </div>
+        <div className="tp-bar"><i style={{ width: `${(finished.length / LESSONS.length) * 100}%` }} /></div>
+      </section>
+      <ol className="tuto-lessons">
+        {LESSONS.map((l) => {
+          const ok = done.includes(l.id);
+          return (
+            <li key={l.id}>
+              <button type="button" className={`tuto-card ${ok ? 'done' : ''} ${l === first ? 'next' : ''}`} onClick={() => onPick(l.id)}>
+                <span className="tc-num">{ok ? '✓' : l.num}</span>
+                <span className="tc-text"><b>{l.title}</b><small>{l.summary}</small></span>
+                <span className="tc-side">
+                  <span className="tc-state">{ok ? 'Validée' : l === first ? 'À suivre' : ''}</span>
+                  {l.reward && <span className="tc-reward" title={`Haut fait : ${l.reward.feat}`}>{ok ? '🏆' : '✦'} {l.reward.xp} XP</span>}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="tuto-soon">Bientôt : états et soin, orbes et éveil, poser et combiner avec Séí, combat final.</p>
+    </div>
+  );
+}
+
+/** « Êtes-vous sûr de vouloir quitter le didacticiel ? » : même fenêtre que la sortie d'une partie (LeaveGuard). */
+function QuitConfirm({ onQuit, onStay }) {
+  const stayRef = useRef(null);
+  useEffect(() => {
+    stayRef.current?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onStay(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onStay]);
+  return (
+    <div className="jl-back leave-back" onClick={onStay}>
+      <div className="game-menu leave-guard" role="alertdialog" aria-modal="true" aria-labelledby="tq-title" aria-describedby="tq-text"
+        onClick={(e) => e.stopPropagation()}>
+        <h2 id="tq-title">Quitter le didacticiel ?</h2>
+        <p id="tq-text">Êtes-vous sûr de vouloir quitter le didacticiel ? La leçon en cours ne sera pas validée.</p>
+        <footer>
+          <button type="button" className="gm-btn gm-quit" onClick={onQuit}>Quitter</button>
+          <button type="button" className="gm-btn leave-stay" ref={stayRef} onClick={onStay}>Continuer la leçon</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Éléments de l'interface à faire briller pour l'étape : ce qu'elle permet de faire (`allow`). Le portrait du héros à
+ * activer dans la frise (tant qu'il n'est pas actif), le bouton « Fin d'activation », la case de la barre d'action.
+ */
+function hintSelectors(step) {
+  const allow = step?.allow ?? {}, out = [];
+  if (typeof allow.ACTIVATE === 'string') out.push(`.tl-item[data-hero="${allow.ACTIVATE}"]:not(.active)`);
+  if (allow.END_ACTIVATION) out.push('.end-btn');
+  if (allow.START_RUN) out.push('[data-slot="run"]');
+  if (allow.MELEE) out.push('[data-slot="melee"]');
+  if (allow.RANGED) out.push('[data-slot="ranged"]');
+  if (typeof allow.USE_SKILL === 'number') out.push(`[data-slot="skill-${allow.USE_SKILL}"]`);
+  return out;
+}
+
+function LessonPlay({ lesson, onExit, onNext, onRestart }) {
+  const initial = useMemo(() => lessonGame(lesson.setup), [lesson]);
+  const [step, setStep] = useState(() => advance(lesson, 0, initial));
+  const [rulesOpen, setRulesOpen] = useState(false);
+  // Le moteur de l'arène lit l'étape au moment de l'action : une référence, pas l'état d'un rendu passé.
+  const stepRef = useRef(step);
+  useEffect(() => { stepRef.current = step; }, [step]);
+  const gameRef = useRef(initial);
+  const current = stepOf(lesson, step);
+  const finished = !current;
+  // Récompense : la première fois seulement (rejouer une leçon ne la redonne pas).
+  const [firstWin] = useState(() => !doneLessons().includes(lesson.id));
+  const [recap, setRecap] = useState(false);
+  const [quitting, setQuitting] = useState(false);
+  const hints = useMemo(() => (finished || recap ? [] : hintSelectors(current)), [finished, recap, current]);
+  useEffect(() => {
+    if (!finished) return undefined;
+    markDone(lesson.id);
+    // Le temps de voir le dernier geste sur le plateau, puis le bilan.
+    const id = setTimeout(() => setRecap(true), 900);
+    return () => clearTimeout(id);
+  }, [finished, lesson.id]);
+
+  const guide = useMemo(() => ({
+    initialGame: initial,
+    guard: (g, a, o) => guard(lesson, stepRef.current, g, a, o),
+    rng: (a) => rngFor(lesson, stepRef.current, a),
+    onChange: (g) => { gameRef.current = g; setStep((i) => advance(lesson, i, g)); },
+    auto: (g) => autoAction(lesson, g),
+    goals: current?.goal ?? [],
+    // Héros à activer (« Clique sur Bawal ») : une flèche le montre tant qu'il n'est pas actif.
+    point: typeof current?.allow?.ACTIVATE === 'string' ? [current.allow.ACTIVATE] : [],
+  }), [lesson, initial, current]);
+
+  return (
+    <>
+      <Arena teamA={{ heroes: [] }} teamB={{ heroes: [] }} guide={guide} onExit={onExit} />
+      {/* Coin bas droit, au-dessus de la barre d'action : la consigne, et « Quitter la leçon » à sa gauche (confirmé dans le jeu). */}
+      <div className="tuto-dock">
+        {!recap && <button type="button" className="btn tuto-quit" onClick={() => setQuitting(true)}>✕ Quitter la leçon</button>}
+        <aside className={`tuto-banner ${finished ? 'won' : ''}`} aria-live="polite">
+          <div className="tb-head">
+            <span className="tb-title">Leçon {lesson.num} · {lesson.title}</span>
+            <span className="tb-dots" aria-hidden="true">
+              {lesson.steps.map((_, i) => <i key={i} className={i < step ? 'done' : i === step ? 'on' : ''} />)}
+            </span>
+          </div>
+          <p className="tb-text">
+            {finished ? <><b>Leçon réussie !</b> {onNext ? 'Passe à la suivante quand tu veux.' : 'Tu as fini les leçons disponibles.'}</> : <Rich text={current.text} />}
+          </p>
+          <div className="tb-actions">
+            {lesson.rules?.length > 0 && <button type="button" className="btn" onClick={() => setRulesOpen(true)}>📖 En savoir plus</button>}
+            <span className="tb-gap" />
+            {finished ? (
+              <button type="button" className="btn primary" onClick={() => setRecap(true)}>Voir le bilan</button>
+            ) : current.next ? (
+              <button type="button" className="btn primary" onClick={() => setStep((i) => next(lesson, i, gameRef.current))}>Suivant →</button>
+            ) : null}
+          </div>
+        </aside>
+      </div>
+      {hints.length > 0 && <style>{`${hints.join(', ')} { animation: tuto-hint 1.1s ease-in-out infinite; position: relative; z-index: 5; }`}</style>}
+      {quitting && <QuitConfirm onQuit={onExit} onStay={() => setQuitting(false)} />}
+      {rulesOpen && <RulesModal section={lesson.rules[0]} onClose={() => setRulesOpen(false)} />}
+      {recap && (
+        <div className="tuto-recap-back" role="dialog" aria-modal="true" aria-label={`Leçon ${lesson.num} réussie`}>
+          <div className="tuto-recap">
+            <div className="tr-banner" aria-hidden="true"><img src={bannerArt} alt="" /></div>
+            <div className="tr-seal-wrap" aria-hidden="true">
+              {/* Faisceau de lumière verte, de la couleur du sceau, qui tombe du haut de l'écran sur lui. */}
+              <span className="tr-beam" />
+              <span className="tr-rays" />
+              <span className="tr-ring" />
+              <div className="tr-seal">✓</div>
+            </div>
+            <div className="tr-body">
+            <p className="tr-kicker">Leçon {lesson.num} réussie</p>
+            <h2>{lesson.title}</h2>
+            {lesson.learned?.length > 0 && (
+              <>
+                <h3>Ce que tu as appris</h3>
+                <ul className="tr-learned">{lesson.learned.map((x) => <li key={x}>{x}</li>)}</ul>
+              </>
+            )}
+            {lesson.reward && (
+              <div className={`tr-reward ${firstWin ? '' : 'old'}`}>
+                <span className="trr-feat">🏆 Haut fait <b>« {lesson.reward.feat} »</b></span>
+                <span className="trr-xp">✦ +{lesson.reward.xp} XP</span>
+                <small>{firstWin ? 'Gardés ici, puis crédités sur ton compte dès que les comptes existeront.' : 'Déjà obtenus : une leçon ne rapporte qu\'une fois.'}</small>
+              </div>
+            )}
+            <div className="tr-actions">
+              <span className="drr-glow tr-next">
+                <button type="button" className="drr-start" onClick={onNext ?? onExit} autoFocus>
+                  {onNext ? 'Leçon suivante' : 'Terminer'} <span aria-hidden="true">➜</span>
+                </button>
+              </span>
+              <div className="tr-secondary">
+                <button type="button" className="btn" onClick={onRestart}>↺ Rejouer</button>
+                <button type="button" className="btn" onClick={onExit}>Toutes les leçons</button>
+              </div>
+            </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function Tutorial({ onBack }) {
+  const [lessonId, setLessonId] = useState(null);
+  const [run, setRun] = useState(0); // « Rejouer » : nouvelle partie de la même leçon
+  const [done, setDone] = useState(doneLessons);
+  const lesson = LESSONS.find((l) => l.id === lessonId);
+  const back = () => { setDone(doneLessons()); setLessonId(null); };
+  if (!lesson) return <LessonList done={done} onPick={setLessonId} onBack={onBack} />;
+  const after = LESSONS[LESSONS.indexOf(lesson) + 1];
+  return (
+    <LessonPlay key={`${lesson.id}-${run}`} lesson={lesson} onExit={back}
+      onRestart={() => setRun((n) => n + 1)} onNext={after ? () => { setDone(doneLessons()); setLessonId(after.id); } : null} />
+  );
+}

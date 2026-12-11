@@ -18,6 +18,7 @@ import {
 } from '../engine/game.js';
 import { XP_TIERS } from '../engine/ranks.js';
 import { HEAL_CRIT_PV } from '../engine/dice.js';
+import { HEAL_COST } from '../engine/core.js';
 import { ROLE_PASSIVES, ROLE_NEED } from '../engine/skillDefs.js';
 import { ARENAS } from '../engine/maps.js';
 import { FACTIONS_INFO } from '../data/factionsInfo.js';
@@ -283,7 +284,7 @@ export const CHAPTERS = [
       {
         id: 'soin', title: 'Soigner', keywords: ['soin', 'soigner', 'soigneur', 'PV', 'critique'],
         blocks: [
-          { p: `Un soigneur (SORT noté « n/x+ », comme [[Nerdaël]] ou [[Groum]]) lance **n dés** sur un allié à portée : chaque dé à **x+** rend **1 PV**, chaque **6** en rend **${HEAL_CRIT_PV}**. Un seul soin de base **par équipe et par tour**. Le soin passe par-dessus les héros ; seul le décor coupe la vue.` },
+          { p: `Un soigneur (SORT noté « n/x+ », comme [[Nerdaël]] ou [[Groum]]) lance, pour **${HEAL_COST} PE**, **n dés** sur un allié à portée : chaque dé à **x+** rend **1 PV**, chaque **6** en rend **${HEAL_CRIT_PV}**. Un seul soin de base **par équipe et par tour**. Le soin passe par-dessus les héros ; seul le décor coupe la vue.` },
         ],
       },
     ],

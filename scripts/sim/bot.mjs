@@ -287,6 +287,10 @@ export function playGame(teamA, teamB, { seed = 1, mapId = null, maxTdj = 14 } =
   let guard = 0;
   while (s.phase !== 'END' && s.tdj <= maxTdj && guard++ < 400) {
     s = awaken(s, rng);
+    // Bison (Kawap) et mains des morts (Nécro) : résolus avant de choisir un héros. Sinon ils partent au début de
+    // l'activation choisie, qu'ils peuvent rendre impossible (fin de partie, héros éliminé).
+    if (s.bisonPending) { s = applyAction(s, { type: 'BISON_CHARGE' }, rng); continue; }
+    if (s.handsPending) { s = applyAction(s, { type: 'HANDS_RISE' }, rng); continue; }
     if (s.phase === 'CLEANUP') {
       for (const h of s.heroes) {
         for (const c of [...(h.conditions ?? [])]) {

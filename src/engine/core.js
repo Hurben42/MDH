@@ -9,6 +9,8 @@ import { key, distance, diagDistance, reachableCells, DIRS, inBounds } from './g
 import { XP_TIERS, MASTERY_TIER, tierMaxRank, RANK_LABEL, pointUsable } from './ranks.js';
 
 export const TEAM_PE = 10;
+/** Soin de base d'un soigneur (SORT « n/x+ ») : 2 PE, une fois par équipe et par tour. */
+export const HEAL_COST = 2;
 export const OTHER = { A: 'B', B: 'A' };
 export const XP_CRIT = 1;
 export const XP_KILL = 3;

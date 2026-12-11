@@ -305,9 +305,12 @@ function Section({ chapter, section, index, words, onKeyword, onZoom }) {
 }
 
 /** Le livre : en-tête (titre, recherche, chapitres) et parchemin. `page` : version plein écran de l'accueil. */
-function RulesBook({ onClose, page = false }) {
+/** Chapitre qui contient la section `sectionId` (lien direct, depuis le didacticiel). */
+const chapterOf = (sectionId) => CHAPTERS.find((c) => c.sections.some((s) => s.id === sectionId));
+
+function RulesBook({ onClose, page = false, section = null }) {
   const [query, setQuery] = useState('');
-  const [chapterId, setChapterId] = useState(CHAPTERS[0].id);
+  const [chapterId, setChapterId] = useState(chapterOf(section)?.id ?? CHAPTERS[0].id);
   const [zoom, setZoom] = useState(null);
   const [overlay, setOverlay] = useState(null); // { kind: 'hero' | 'skill', raw, index? }
   const body = useRef(null);
@@ -347,6 +350,12 @@ function RulesBook({ onClose, page = false }) {
       if (el) el.scrollIntoView({ block: 'start' }); else body.current?.scrollTo(0, 0);
     });
   };
+
+  // Ouvert sur une section (didacticiel) : on la fait venir en haut.
+  useEffect(() => {
+    const c = chapterOf(section);
+    if (c) requestAnimationFrame(() => document.getElementById(`regle-${c.id}-${section}`)?.scrollIntoView({ block: 'start' }));
+  }, [section]);
 
   const ctx = { open: setOverlay, go: openChapter };
 
@@ -441,8 +450,8 @@ function RulesBook({ onClose, page = false }) {
 }
 
 /** En partie : fenêtre au-dessus du plateau. */
-export function RulesModal({ onClose }) {
-  return <div className="jl-back" onClick={onClose}><RulesBook onClose={onClose} /></div>;
+export function RulesModal({ onClose, section = null }) {
+  return <div className="jl-back" onClick={onClose}><RulesBook onClose={onClose} section={section} /></div>;
 }
 
 /** Depuis l'accueil : page plein écran. */

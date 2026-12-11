@@ -41,6 +41,9 @@ export const groundArea = (def) => def?.target === 'cell' && !!def.area;
 const needsLos = (def) => def.los ?? (def.range !== 'CAC' && !groundArea(def));
 /** La case du lanceur se vise-t-elle ? Zone au sol (pas une ligne, qui a besoin d'une direction). */
 const ownCellOk = (def) => groundArea(def) && def.area.shape !== 'line';
+/** Ligne (Bourrasque, Nodachi…) : on vise une case dans l'une des 4 directions droites, à `length` cases au plus. */
+const offLine = (def, h, c) => def.area?.shape === 'line'
+  && ((h.x !== c.x && h.y !== c.y) || Math.abs(c.x - h.x) + Math.abs(c.y - h.y) > def.area.length);
 
 /**
  * Compétence épuisée : une autre compétence de son groupe d'exclusion (`def.exclusive`) a déjà été lancée pendant
@@ -150,7 +153,7 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     for (let x = 0; x < s.map.width; x++) {
       for (let y = 0; y < s.map.height; y++) {
         const d = dist(h, { x, y });
-        if ((d === 0 && !ownCellOk(def)) || d > r || isObstacle(s.map, x, y)) continue;
+        if ((d === 0 && !ownCellOk(def)) || d > r || isObstacle(s.map, x, y) || offLine(def, h, { x, y })) continue;
         if (def.target === 'freeCell' && blockers.has(key(x, y))) continue;
         if (sees({ x, y })) cells.push({ x, y });
       }
@@ -183,7 +186,7 @@ export function skillRangeCells(s, h, index, variant) {
   for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
     for (let y = Math.max(0, h.y - r); y <= Math.min(s.map.height - 1, h.y + r); y++) {
       const d = dist(h, { x, y });
-      if (d > r || (d === 0 && def.target !== 'allyOrSelf' && !ownCellOk(def)) || isObstacle(s.map, x, y)) continue;
+      if (d > r || (d === 0 && def.target !== 'allyOrSelf' && !ownCellOk(def)) || isObstacle(s.map, x, y) || offLine(def, h, { x, y })) continue;
       cells.push({ x, y, los: !needsLos(def) || d === 0 || hasLineOfSight(h, { x, y }, blockers) });
     }
   }
