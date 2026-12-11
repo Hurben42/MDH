@@ -121,7 +121,7 @@ export const DEPLOYMENTS = {
  * Décors bas : on ne les traverse pas, mais on voit et on tire par-dessus (ils ne coupent pas la ligne de vue des
  * tirs, des sorts, des soins ni des compétences). Les tas d'os de l'aire des augures, les souches noyées du marécage.
  */
-export const LOW_KINDS = new Set(['ossements', 'souche', 'buisson', 'tuyaux']);
+export const LOW_KINDS = new Set(['ossements', 'souche', 'buisson', 'tuyaux', 'barriere']);
 
 /** Cases à orbes par défaut : les quatre coins du plateau, sauf ceux qu'un décor occupe. */
 const cornerOrbCells = (obstacles) => [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]]
@@ -517,7 +517,7 @@ function clairiere() {
 
 const KAWAP_KINDS = { T: 'tipi', M: 'totem', R: 'rocher' };
 const KAWAP_DECOR = { c: 'decor-cactus', k: 'decor-squelette' };
-function desertAride() {
+export function desertAride() {
   const obstacles = [], orbCells = [], decor = [], bases = [], props = [], startZones = { A: [], B: [] };
   KAWAP_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     if (ch === ' ' || ch === '~') obstacles.push({ x, y, kind: 'vide', low: true, void: true });
@@ -530,6 +530,63 @@ function desertAride() {
   return {
     id: 'kawap', nom: 'Désert aride', faction: 'Kawap', width: KAWAP_PLAN.length, height: KAWAP_PLAN.length,
     obstacles, props, deploy: 'croix', startZones, orbCells, bases, decor,
+  };
+}
+
+/**
+ * Arène du bison (Kawap), 18 × 18 : une arène ronde de toréador au cœur des plaines, la grille au centre de la piste.
+ * Pas de bannière : on y vient pour la mise à mort. Quatre totems en carré autour du centre, deux barrières basses
+ * (abris du toréador : on ne passe pas, on voit et on tire par-dessus) au milieu des deux côtés libres, les camps
+ * face à face à gauche et à droite.
+ * Quatre portes du toril, hors grille, au milieu de chaque bord : à chaque tour (dès le tour 2), le bison esprit
+ * jaillit de l'une d'elles et traverse l'arène par le centre jusqu'à la porte d'en face (voir bisonCharge, game.js).
+ * Une chaîne par rangée (y = 0 en premier) :
+ *   `.` sable · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `M` totem · `x` barrière basse.
+ */
+export const BISON_PLAN = [
+  '..................',
+  '..................',
+  '........xx........',
+  '...O..........O...',
+  '..................',
+  '.....M......M.....',
+  'aaa............bbb',
+  'aaa............bbb',
+  'aaa............bbb',
+  'aaa............bbb',
+  'aaa............bbb',
+  'aaa............bbb',
+  '.....M......M.....',
+  '..................',
+  '...O..........O...',
+  '........xx........',
+  '..................',
+  '..................',
+];
+const BISON_KINDS = { M: 'totem', x: 'barriere' };
+/** Portes du toril : le côté d'où part la charge, et le côté où elle finit. */
+export const BISON_GATES = { N: 'S', S: 'N', W: 'E', E: 'W' };
+/** Cases frappées par une charge partie de la porte `gate` : la bande des 2 cases du milieu, d'un bord à l'autre. */
+export function bisonBand(map, gate) {
+  const n = map.width, mid = [n / 2 - 1, n / 2], out = [];
+  for (let i = 0; i < n; i++) {
+    for (const m of mid) out.push(gate === 'N' || gate === 'S' ? { x: m, y: i } : { x: i, y: m });
+  }
+  return out;
+}
+function areneBison() {
+  const obstacles = [], orbCells = [], startZones = { A: [], B: [] };
+  BISON_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = BISON_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+  }));
+  return {
+    id: 'kawap', nom: 'Arène du bison', faction: 'Kawap', width: BISON_PLAN.length, height: BISON_PLAN.length,
+    obstacles, props: [], deploy: 'arene', startZones, orbCells, bison: true,
+    // Le plateau peint du Désert aride ne va pas à cette arène : sol dessiné en attendant le sien.
+    unpainted: true,
   };
 }
 
@@ -603,7 +660,7 @@ function atelier() {
  * Taille des arènes agrandies (côté en cases). Elles sont décrites en 12 × 12 plus haut (gabarits, plans), puis
  * agrandies par `enlarge`. L'aire des augures (16 × 16) garde son plan.
  */
-export const ARENA_SIZES = { nain: 15, kawap: 25, elfe: 18, gnome: 17, drakko: 17, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
+export const ARENA_SIZES = { nain: 15, kawap: 18, elfe: 18, gnome: 17, drakko: 17, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
 
 /**
  * Agrandit une arène décrite en 12 × 12 à `n` × `n` en insérant des rangées et des colonnes vides entre celles du
@@ -709,8 +766,9 @@ const BASE_ARENAS = [
     portals: [{ id: 'A', x: 0, y: 0, to: 'B' }, { id: 'B', x: 11, y: 11, to: 'A' }],
     orbCells: [{ x: 7, y: 4 }, { x: 4, y: 7 }],
   },
-  // Désert aride : la croix dessinée dans l'éditeur (voir KAWAP_PLAN).
-  desertAride(),
+  // Arène du bison : piste ronde, grille 18 × 18, le bison esprit charge à chaque tour (voir BISON_PLAN).
+  // Le Désert aride (KAWAP_PLAN, desertAride) reste dans le code, hors du tirage.
+  areneBison(),
   // Lac givré : dessiné à la main dans l'éditeur (voir DEVIAN_PLAN).
   lacGivre(),
   // Clairière des saisons : tracée dans l'éditeur (voir ELFE_PLAN), une saison par tour de jeu.

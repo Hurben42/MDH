@@ -66,6 +66,8 @@ export const ARENA_THEMES = {
     move: 'rgba(20, 184, 196, 0.5)', path: 'rgba(190, 250, 255, 0.92)', moveEdge: '#0e7490',
     tones: { '250, 204, 21': '20, 184, 196' },
     obstacles: {
+      // Barrière basse du toréador (Arène du bison) : planches et pisé, à hauteur de hanche. Image à venir.
+      barriere: { ...tall(['#e2c79a', '#b78a55', '#8a6238'], 0.7), low: true },
       tipi: { ...img('tipi', 1.3, 2, 1.12), ...tall(['#f0dcb4', '#c9a36c', '#a57f4c'], 3) },
       // Le totem est mesuré ailes comprises : sa largeur dépasse la case, son socle n'en occupe que les deux tiers.
       totem: { ...img('totem', 1.15, 2.2, 0.72), ...tall(['#c0462e', '#8a5a2b', '#6e4520'], 3.2) },

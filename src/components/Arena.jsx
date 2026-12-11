@@ -23,6 +23,7 @@ import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
+import BisonModal from './BisonModal';
 import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
 import SpritPanel, { TargetPanel } from './SpritPanel';
@@ -359,6 +360,14 @@ function visualsFrom(next, t0) {
         break;
       // Cases à orbes : un éclat quand les orbes apparaissent au début du tour ; un médaillon « +n » à l'icône d'orbe
       // quand un héros les ramasse, à son arrivée sur la case (l'orbe reste visible jusque-là, voir IsoBoard).
+      case 'bison': {
+        // Charge du Bison-Esprit : l'esprit traverse la bande ; les dégâts tombent quand il passe sur les héros.
+        flashes.push({ cells: ev.cells, start: t0, until: t0 + BISON_RUN_MS, bison: { gate: ev.gate, to: ev.to }, quiet: true });
+        sounds.push({ name: 'seisme', at: t0 }, { name: 'bond', at: t0 + 120 });
+        impactAt = t0 + BISON_HIT_MS;
+        spritWait = Math.max(spritWait, BISON_HIT_MS - delay);
+        break;
+      }
       case 'orbSpawn': sounds.push({ name: 'amelioration-eclat', at: t0 + 200 }); break;
       case 'orbPickup': {
         const start = Math.max(t0, moveEnds[ev.heroId] ?? t0);
@@ -501,6 +510,8 @@ const arenaBackdrop = (map, tdj) => {
 /** Bas du bandeau de dés quand il est rangé en haut de l'écran (px) : sous la frise, environ 170 px de haut. */
 const DICE_TOP_BAND = 270;
 /** Délai avant la fenêtre « Éveil » : un instant après l'action, ou après l'impact quand l'éveil vient d'une attaque. */
+/** Charge du Bison-Esprit : durée de la traversée, et moment où il frappe (les dégâts tombent alors). */
+const BISON_RUN_MS = 1500, BISON_HIT_MS = 750;
 const AWAKEN_SHOW_MS = 280, AWAKEN_AFTER_HIT_MS = 1100;
 /** Écart entre les explosions de deux Sprits (ms). */
 const SPRIT_EXPLODE_GAP_MS = 160;
@@ -603,6 +614,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   const [liftModal, setLiftModal] = useState(null);
   const shownFloor = useRef(game.map.lift?.floor ?? null);
   const [bannerModal, setBannerModal] = useState(null); // capture de bannière annoncée
+  const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
@@ -1081,8 +1093,15 @@ export default function Arena({ teamA, teamB, onExit }) {
     // Clairière des saisons : la saison du tour et son effet sont annoncés.
     const season = seasonOf(game);
     if (season) setSeasonModal(season.id);
+    // Arène du bison : la Charge du Bison-Esprit est annoncée ; elle part quand l'annonce se ferme.
+    if (game.bisonPending) setBisonModal(true);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [game, boardLevel, playDeferred]);
+  const closeBisonModal = useCallback(() => {
+    setBisonModal(false);
+    dispatch({ type: 'BISON_CHARGE' });
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, [dispatch]);
   const closeSeasonModal = useCallback(() => {
     setSeasonModal(null);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
@@ -1157,7 +1176,7 @@ export default function Arena({ teamA, teamB, onExit }) {
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || journalOpen || rulesOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || journalOpen || rulesOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
@@ -1370,6 +1389,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
+      {bisonModal && !roundModal && !seasonModal && <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />}
       {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}
       {awakened[0] && getHero(game, awakened[0].heroId) && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}

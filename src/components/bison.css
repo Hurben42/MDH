@@ -1,0 +1,27 @@
+/* Annonce de la Charge du Bison-Esprit (BisonModal) : la mise en scène de level.css, aux couleurs du bison esprit. */
+.bison-modal .lv-rays { background: repeating-conic-gradient(from 0deg, rgba(94, 234, 212, 0.22) 0 8deg, transparent 8deg 22deg); }
+.bison-modal .lv-halo { background: radial-gradient(circle, rgba(94, 234, 212, 0.55), rgba(13, 148, 136, 0.18) 55%, transparent 70%); }
+.bison-modal h2 { color: #a7f3eb; text-shadow: 0 0 18px rgba(45, 212, 191, 0.7), 0 2px 0 #062a27; }
+.bison-modal .lv-stage { flex-basis: 170px; height: 130px; }
+.bs-run { position: relative; z-index: 2; width: 170px; display: grid; place-items: center; animation: bs-gallop 0.42s ease-in-out infinite; }
+.bs-run img { width: 100%; filter: drop-shadow(0 0 14px rgba(94, 234, 212, 0.9)); }
+.bs-svg { width: 100%; overflow: visible; filter: drop-shadow(0 0 12px rgba(94, 234, 212, 0.95)); }
+.bs-body { stroke: #ccfbf1; stroke-width: 1.5; opacity: 0.92; }
+.bs-horn { fill: none; stroke: #f0fdfa; stroke-width: 4; stroke-linecap: round; }
+.bs-eye { fill: #fff; filter: drop-shadow(0 0 4px #fff); }
+.bs-mark { fill: none; stroke: #c2410c; stroke-width: 2.5; stroke-linecap: round; opacity: 0.85; }
+.bs-trail { fill: none; stroke: rgba(153, 246, 228, 0.7); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 10 8; animation: bs-trail 0.5s linear infinite; }
+@keyframes bs-gallop { 0%, 100% { transform: translate(0, 0) rotate(-2deg); } 50% { transform: translate(6px, -8px) rotate(2deg); } }
+@keyframes bs-trail { to { stroke-dashoffset: -36; } }
+.bs-dust { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.bs-dust i {
+  position: absolute; left: 8%; bottom: 22%; width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 200, 140, 0.9), rgba(196, 150, 90, 0));
+  animation: bs-dust 1.2s ease-out infinite; animation-delay: calc(var(--i) * 0.1s);
+}
+@keyframes bs-dust {
+  from { transform: translate(calc(var(--i) * 8px), 0) scale(0.6); opacity: 0.9; }
+  to { transform: translate(calc(var(--i) * 8px - 70px), -30px) scale(2.2); opacity: 0; }
+}
+.bs-effect { max-width: 340px; }
+@media (prefers-reduced-motion: reduce) { .bs-run, .bs-trail, .bs-dust i { animation: none; } }

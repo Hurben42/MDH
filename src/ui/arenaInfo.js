@@ -9,7 +9,7 @@ import { BANNER_MAX_MOVE, BANNER_BONUS, PICKUP_COST, PLANT_COST, PORTAL_COST, RE
 /** Le lieu de chaque arène, en une ou deux phrases. */
 const PLACES = {
   nain: 'Au cœur de la montagne, une galerie de mithril gardée par un colosse de pierre et ses statues.',
-  kawap: 'Une croix de grès au milieu des dunes, autour d\'une vasque gravée où les Kawap lisent le vent.',
+  kawap: 'Une arène ronde au cœur des plaines, ses murs peints de bisons, de chevaux et d\'aigles, où l\'esprit du bison sacré charge à chaque tour.',
   devian: 'Un lac pris par les glaces, où l\'épave d\'un drakkar dort au milieu des pierres runiques.',
   elfe: 'Une clairière sacrée bordée de forêt et de colonnes anciennes, où les saisons passent au rythme des combats.',
   gnome: 'Le monte-charge d\'une tour de fer riveté : quatre étages, et l\'arène grandit en montant.',
@@ -29,6 +29,12 @@ export function arenaInfo(map, tdj = 0) {
     rules.push({
       key: 'gate', kind: 'malus', glyph: '⚠', title: 'Pics qui remontent',
       text: 'Les pics du centre et des îles s\'abaissent un tour sur deux. Un héros qui se tient dessus quand ils remontent perd 2 PV et est repoussé (sur une île depuis le centre).',
+    });
+  }
+  if (map.bison) {
+    rules.push({
+      key: 'bison', kind: 'malus', glyph: '🐃', title: 'Charge du Bison-Esprit',
+      text: 'Dès le tour 2, au début de chaque tour, le bison esprit jaillit d\'une des quatre portes du toril (au hasard) et traverse l\'arène par le centre jusqu\'à la porte d\'en face. Chaque héros sur la bande des 2 cases du milieu perd 2 PV et a son mouvement divisé par 2 (arrondi au supérieur) jusqu\'à la fin du tour. C\'est un esprit : il traverse tout, rien n\'arrête la charge.',
     });
   }
   if (map.lift) {

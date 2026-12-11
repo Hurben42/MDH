@@ -664,7 +664,7 @@ export default function IsoBoard({
   const layer = skin ?? level;
   // Atelier : un étage sans sa peinture (l'étage 0 est le plateau ordinaire) se joue en dalles, sans quoi ses paliers
   // n'auraient pas de sol.
-  const painted = hasPlateau(map.id) && (!map.lift || map.lift.floor === 0 || hasPlateauVariant(map.id, skin));
+  const painted = !map.unpainted && hasPlateau(map.id) && (!map.lift || map.lift.floor === 0 || hasPlateauVariant(map.id, skin));
   const plan = painted ? PLATEAUX[map.id] ?? NO_PLAN : null;
   const terrain = useMemo(() => buildTerrain(map, theme, plan), [map, theme, plan]);
   useEffect(() => { preloadFx(); }, []);
@@ -870,7 +870,7 @@ export default function IsoBoard({
     const plateauFrom = plan && fadeT < 1 && lv.from !== layer ? plateauSprite(map.id, onSpriteReady, turn * 90, lv.from) : null;
     let frontRim = null;
     // Pas de socle sous un monte-charge (sa taille change à chaque étage).
-    const socle = !plan && !map.lift && socleSprite(map.id, onSpriteReady);
+    const socle = !plan && !map.lift && !map.unpainted && socleSprite(map.id, onSpriteReady);
     if (plateau) {
       const T = project(0, 0), Rc = project(W, 0), Lc = project(0, H);
       const ax = plateau.right[0] - plateau.top[0], ay = plateau.right[1] - plateau.top[1];
@@ -1613,6 +1613,64 @@ export default function IsoBoard({
         drawBanner(ctx, px, py + th / 2, tw, b.team, art, { scale: 1.1 });
         if (!calm) busy = true;
       } else drawBanner(ctx, px, py + th / 2, tw, b.team, art);
+      ctx.restore();
+    }
+
+    // --- 4 bis. Charge du Bison-Esprit (Arène du bison) ------------------------
+    // La bande s'illumine, l'esprit galope d'une porte du toril à l'autre en traînant sa lumière (par-dessus tout).
+    for (const f of flashes) {
+      if (!f.bison || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start);
+      const glow = Math.sin(Math.PI * Math.min(1, u * 1.3)) * 0.42;
+      ctx.save();
+      for (const c of f.cells) {
+        const { px, py } = toScreen(c.x, c.y);
+        diamond(px, py, 0, 1);
+        ctx.fillStyle = `rgba(45, 212, 191, ${glow})`; ctx.fill();
+      }
+      // Trajet : du dehors de la porte de départ au dehors de la porte d'arrivée, par le milieu de la bande.
+      const mid = W / 2 - 0.5, far = W + 1.5;
+      const along = (k) => {
+        const d = -2.5 + (far + 2.5) * k;
+        if (f.bison.gate === 'N') return [mid, d];
+        if (f.bison.gate === 'S') return [mid, W - 1 - d];
+        if (f.bison.gate === 'W') return [d, mid];
+        return [W - 1 - d, mid];
+      };
+      const at = (k) => { const [x, y] = along(k); const p = toScreen(x, y); return [p.px, p.py + th / 2]; };
+      const [hx, hy] = at(u), [ax, ay] = at(Math.min(1, u + 0.02));
+      const ang = Math.atan2(ay - hy, ax - hx), bob = Math.sin(now / 55) * tw * 0.04;
+      ctx.globalCompositeOperation = 'lighter';
+      // Traînée de lumière.
+      for (let i = 1; i <= 7; i++) {
+        const [tx, ty] = at(Math.max(0, u - i * 0.025));
+        ctx.beginPath(); ctx.arc(tx, ty - tw * 0.28, tw * (0.32 - i * 0.03), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(94, 234, 212, ${0.28 - i * 0.03})`; ctx.fill();
+      }
+      const g = ctx.createRadialGradient(hx, hy - tw * 0.3, 0, hx, hy - tw * 0.3, tw * 0.95);
+      g.addColorStop(0, 'rgba(240, 255, 253, 0.85)'); g.addColorStop(0.45, 'rgba(94, 234, 212, 0.45)'); g.addColorStop(1, 'rgba(13, 148, 136, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy - tw * 0.3, tw * 0.95, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      // L'esprit : corps, bosse, tête basse et cornes, tourné dans le sens de la charge.
+      ctx.translate(hx, hy - tw * 0.32 + bob);
+      const flip = Math.cos(ang) < 0 ? -1 : 1;
+      ctx.scale(flip, 1);
+      ctx.rotate(flip === 1 ? ang * 0.35 : -(Math.PI - ang) * 0.35);
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = 'rgba(153, 246, 228, 0.85)';
+      ctx.strokeStyle = 'rgba(240, 253, 250, 0.95)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(0, 0, tw * 0.42, tw * 0.24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(tw * 0.08, -tw * 0.14, tw * 0.24, tw * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(tw * 0.42, tw * 0.04, tw * 0.15, tw * 0.12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = Math.max(2, tw * 0.05); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tw * 0.46, -tw * 0.04); ctx.quadraticCurveTo(tw * 0.6, -tw * 0.14, tw * 0.56, -tw * 0.24); ctx.stroke();
+      // Pattes au galop.
+      const leg = Math.sin(now / 45) * tw * 0.08;
+      ctx.strokeStyle = 'rgba(153, 246, 228, 0.9)'; ctx.lineWidth = Math.max(2, tw * 0.06);
+      for (const [lx, s] of [[-0.25, 1], [-0.1, -1], [0.18, 1], [0.3, -1]]) {
+        ctx.beginPath(); ctx.moveTo(tw * lx, tw * 0.16); ctx.lineTo(tw * lx + leg * s, tw * 0.36); ctx.stroke();
+      }
       ctx.restore();
     }
 

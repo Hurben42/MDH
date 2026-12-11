@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENAS, ARENA_SIZES, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena } from './maps.js';
+import { ARENAS, ARENA_SIZES, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena, bisonBand } from './maps.js';
 
 const key = (c) => `${c.x},${c.y}`;
 
@@ -173,24 +173,25 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
     }
   }
   // Les Mines et la Clairière (une paire) et les Terres de lave (portes par paires) ont des portails (la Ruche d'ambre
-  // n'en a pas) ; Mines, Désert, Clairière, Aire des augures, Ossuaire et Ruche ont des bases.
+  // n'en a pas) ; Mines, Clairière, Aire des augures, Ossuaire et Ruche ont des bases (pas l'Arène du bison).
   assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain', 'elfe', 'drakko']);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'kawap', 'elfe', 'scribs', 'necro', 'hexapoda']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'elfe', 'scribs', 'necro', 'hexapoda']);
 });
 
-test('désert aride : carré de 15 et deux bras de 5 (25 × 25), trou de 5 × 5 au centre', () => {
+test('arène du bison : 18 × 18, sans bannière, totems et barrières basses symétriques, bandes de charge par le centre', () => {
   const a = arenaById('kawap');
-  assert.deepEqual([a.width, a.height], [25, 25]);
-  const voids = new Set(a.obstacles.filter((o) => o.void).map(key));
-  // Carré de 15 × 15 moins le trou (200) et deux bras de 5 × 5 : 250 cases jouables.
-  assert.equal(25 * 25 - voids.size, 250);
-  for (let x = 10; x <= 14; x++) for (let y = 10; y <= 14; y++) assert.ok(voids.has(`${x},${y}`), 'trou');
-  assert.ok(voids.has('12,0') && voids.has('12,24') && !voids.has('0,12') && !voids.has('24,12') && voids.has('0,0'));
-  // Le trou ne coupe pas la vue.
-  assert.ok(a.obstacles.filter((o) => o.void).every((o) => o.low));
-  // Camps : 3 × 5 au bout de chaque bras, la bannière tout au bout.
-  assert.equal(a.startZones.A.length, 15);
-  assert.equal(a.startZones.B.length, 15);
+  assert.deepEqual([a.width, a.height], [18, 18]);
+  assert.ok(a.bison && !a.bases);
+  assert.equal(a.obstacles.filter((o) => o.kind === 'totem').length, 4);
+  const barrieres = a.obstacles.filter((o) => o.kind === 'barriere');
+  assert.deepEqual(barrieres.map(key).sort(), ['8,15', '8,2', '9,15', '9,2']);
+  assert.ok(barrieres.every((o) => o.low), 'on voit et on tire par-dessus');
+  assert.equal(a.startZones.A.length, 18);
+  // Bande nord-sud : les colonnes 8 et 9 sur toute la hauteur ; est-ouest : les rangées 8 et 9.
+  const ns = bisonBand(a, 'N'), we = bisonBand(a, 'W');
+  assert.equal(ns.length, 36);
+  assert.ok(ns.every((c) => c.x === 8 || c.x === 9));
+  assert.ok(we.every((c) => c.y === 8 || c.y === 9));
 });
 
 test('ossuaire des âmes : 18 × 18, décors symétriques gauche-droite, camps en face', () => {

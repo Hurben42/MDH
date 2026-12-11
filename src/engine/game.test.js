@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreBoard, SCORE, LAST_TDJ,
+import { BISON_DAMAGE, scoreBoard, SCORE, LAST_TDJ,
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_BONUS, SHAKEN, PLANT_COST, RETURN_COST, returnCost,
@@ -1100,4 +1100,36 @@ test('score : un K.O. compte pour l\'adversaire (même sans auteur), les dégât
   damageHero(s, brute, 99, 0, null);
   assert.equal(s.score.A.ko, 1);
   assert.equal(s.score.B.ko, 0);
+});
+
+test('arène du bison : dès le tour 2, la charge attend la fin de l\'annonce ; −2 PV et mouvement ÷ 2 sur la bande', () => {
+  const k = arenaById('kawap');
+  let s = battle({}, k, (id, i) => k.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.bisonPending, 'pas de charge au tour 1');
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(s.tdj, 2);
+  assert.ok(s.bisonPending);
+  Object.assign(getHero(s, 'A:Cap'), { x: 9, y: 4 });
+  Object.assign(getHero(s, 'B:Chef'), { x: 3, y: 4 });
+  const pv = getHero(s, 'A:Cap').pv, mouv = effStat(getHero(s, 'A:Cap'), 'MOUV'), chef = getHero(s, 'B:Chef').pv;
+  // dice(1) : la première porte, le nord ; la charge descend les colonnes 8 et 9.
+  s = applyAction(s, { type: 'BISON_CHARGE' }, dice(1));
+  const cap = getHero(s, 'A:Cap');
+  assert.equal(cap.pv, pv - BISON_DAMAGE);
+  assert.equal(effStat(cap, 'MOUV'), Math.ceil(mouv / 2));
+  assert.equal(getHero(s, 'B:Chef').pv, chef, 'hors de la bande : rien');
+  assert.ok(s.events.some((e) => e.type === 'bison' && e.gate === 'N' && e.hits.includes('A:Cap')));
+  assert.throws(() => applyAction(s, { type: 'BISON_CHARGE' }), /déjà chargé/);
+  // Le mouvement revient au tour suivant.
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv);
+});
+
+test('arène du bison : une action jouée avant la fin de l\'annonce déclenche d\'abord la charge', () => {
+  const k = arenaById('kawap');
+  let s = battle({}, k, (id, i) => k.startZones[id[0]][Math.floor(i / 2)]);
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' }, dice(4));
+  assert.ok(!s.bisonPending);
+  assert.ok(s.events.some((e) => e.type === 'bison'));
 });

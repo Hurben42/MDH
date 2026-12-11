@@ -18,7 +18,7 @@
 
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
 import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle, inBounds } from './grid.js';
-import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone } from './maps.js';
+import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone, bisonBand, BISON_GATES } from './maps.js';
 import { emptyScore, scoreAdd,
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
@@ -1015,6 +1015,41 @@ export function liftTo(s, floor) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Arène du bison : la Charge du Bison-Esprit
+// ---------------------------------------------------------------------------
+
+/** La charge commence au tour 2. */
+export const BISON_FROM_TDJ = 2;
+/** PV perdus par un héros sur la ligne de charge (l'armure ne protège pas d'un esprit). */
+export const BISON_DAMAGE = 2;
+export const BISON_NAME = 'Charge du Bison-Esprit';
+
+/**
+ * Le bison esprit jaillit d'une des quatre portes (au hasard) et traverse l'arène par le centre jusqu'à la porte d'en
+ * face : chaque héros sur la bande des 2 cases du milieu perd 2 PV et a son mouvement divisé par 2 (arrondi au
+ * supérieur) jusqu'à la fin du tour. C'est un esprit : il traverse tout, rien ne protège, rien ne recule.
+ */
+function bisonCharge(s, rng) {
+  delete s.bisonPending;
+  const gates = Object.keys(BISON_GATES);
+  const gate = gates[Math.min(gates.length - 1, Math.floor(rng() * gates.length))];
+  const band = bisonBand(s.map, gate);
+  const inBand = new Set(band.map((c) => `${c.x},${c.y}`));
+  const hits = s.heroes.filter((h) => h.alive && h.placed && inBand.has(`${h.x},${h.y}`));
+  const SIDE = { N: 'du nord', S: 'du sud', W: "de l'ouest", E: "de l'est" };
+  log(s, `${BISON_NAME} : le bison jaillit de la porte ${SIDE[gate]}${hits.length ? `, ${hits.map((h) => h.nom).join(', ')} sur son passage` : ', personne sur son passage'}.`, 'info');
+  emit(s, { type: 'bison', gate, to: BISON_GATES[gate], cells: band, hits: hits.map((h) => h.id) });
+  for (const h of hits) {
+    const mouv = effStat(h, 'MOUV');
+    damage(s, h, BISON_DAMAGE, 0, null);
+    if (!h.alive) continue;
+    const cut = mouv - Math.ceil(mouv / 2);
+    if (cut > 0) h.mods.push({ stat: 'MOUV', v: -cut, until: 'tdj', src: BISON_NAME });
+    emit(s, { type: 'text', heroId: h.id, text: 'Mouvement ÷ 2' });
+  }
+}
+
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
@@ -1048,6 +1083,8 @@ function startTdj(s) {
   }
   if (s.tdj === 1) initBanners(s);
   if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
+  // Arène du bison : dès le tour 2, le bison esprit attend la fin de l'annonce pour charger (BISON_CHARGE).
+  if (s.map.bison && s.tdj >= BISON_FROM_TDJ) s.bisonPending = true;
   if (s.map.lift) liftTo(s, liftFloor(s.tdj));
   spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
@@ -1211,6 +1248,10 @@ function requireActive(s, { pendingOk = false } = {}) {
 // ---------------------------------------------------------------------------
 
 const handlers = {
+  BISON_CHARGE(s, action, rng) {
+    if (!s.bisonPending) fail('Le bison a déjà chargé ce tour-ci.');
+    bisonCharge(s, rng);
+  },
   ROLL_INITIATIVE(s, _a, rng) {
     if (s.phase !== 'INITIATIVE') fail('L\'initiative a déjà été lancée.');
     // `ties` garde les lancers à égalité (rejoués), pour que l'écran puisse les montrer avant le lancer décisif.
@@ -1688,6 +1729,8 @@ export function applyAction(state, action, rng = Math.random) {
   s.events = [];
   // Pattes collantes (Shinzu) : tant que son joueur n'a pas dit si elle suit, rien d'autre ne se joue.
   if (state.sticky && action.type !== 'STICKY_FOLLOW') fail(`${getHero(state, state.sticky.heroId)?.nom ?? 'Shinzu'} : suit-elle l'ennemi ? Répondez d'abord.`);
+  // Arène du bison : une action jouée avant la fin de l'annonce déclenche d'abord la charge.
+  if (s.bisonPending && action.type !== 'BISON_CHARGE') bisonCharge(s, rng);
   const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
   handler(s, action, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
