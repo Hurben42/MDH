@@ -143,7 +143,7 @@ graine et de la liste des actions (le moteur est rejouable à l'identique).
 | # | Étape | Contenu | Prérequis |
 |---|---|---|---|
 | 1 | ✅ **Alléger le jeu** | Images en WebP au build, musiques allégées (403 → 129 Mo) | — |
-| 2 | **Mettre en ligne** | Cloudflare Pages, PWA installable et hors ligne, mise à jour automatique depuis `main` | 1 |
+| 2 | 🟡 **Mettre en ligne** (prêt : docs/deploiement.md, reste à brancher Cloudflare) | Cloudflare Pages, PWA installable et hors ligne, mise à jour automatique depuis `main` | 1 |
 | 3 | **Duel contre l'IA** | Choix de faction et de héros (l'IA choisit les siens), 3 niveaux, IA en tâche de fond, vue joueur solo | — |
 | 4 | **Chrono** | Activation, réserve et placement ; réglage dans le menu | 3 |
 | 5 | **Comptes** | Supabase, Google + email, double authentification, pseudo unique, avatar, page de profil | 2 |
@@ -154,5 +154,5 @@ graine et de la liste des actions (le moteur est rejouable à l'identique).
 
 Les étapes 1 et 3 peuvent avancer en parallèle : l'une touche les images, l'autre le jeu.
 
-**Prochaine étape : la 2 (mise en ligne).** Le jeu sera alors jouable par tous, à deux sur un écran et
+**Prochaine étape : brancher Cloudflare Pages (docs/deploiement.md), puis la 3 (duel contre l'IA).** Le jeu sera alors jouable par tous, à deux sur un écran et
 dans le didacticiel. On enchaîne ensuite sur le duel contre l'IA (3).

@@ -1,0 +1,19 @@
+{
+  "name": "Medieval Heroes Arena",
+  "short_name": "MDH Arena",
+  "description": "Jeu de stratégie au tour par tour : trois héros contre trois, dix factions, dix arènes.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#140b05",
+  "theme_color": "#140b05",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
