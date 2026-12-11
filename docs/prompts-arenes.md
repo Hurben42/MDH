@@ -2028,10 +2028,9 @@ Plan validé (11 décembre, à poser dans l'éditeur) :
 **Le bison sacré (règle de l'arène).** À **chaque tour**, un bison en forme d'**esprit** jaillit d'une porte du toril
 d'une des quatre portes et traverse **toute l'arène en ligne droite, par le centre**, jusqu'à la porte d'en face :
 il frappe la **bande des 2 cases du milieu** (les colonnes 9-10 de haut en bas, ou les rangées 9-10 de gauche à
-droite). La charge gauche-droite traverse les deux camps ; la charge haut-bas passe sur les deux barrières basses
-(à trancher : elles l'arrêtent, ou on les décale d'une case hors de l'axe). Tout héros dans la bande est touché. À préciser ensemble : les dégâts, si la bande
-est annoncée à l'avance (cases qui s'allument), si les héros touchés sont repoussés hors de la bande, et si les totems
-et les barrières l'arrêtent ou s'il passe à travers (esprit).
+droite). La charge gauche-droite traverse les deux camps ; la charge haut-bas passe sur les deux barrières basses.
+**C'est un esprit : il traverse tout** (barrières, totems, héros), rien ne l'arrête et rien ne protège dans la bande. Tout héros dans la bande est touché. À préciser ensemble : les dégâts, si la bande
+est annoncée à l'avance (cases qui s'allument), si les héros touchés sont repoussés hors de la bande, 
 
 À faire quand on y travaillera : le plan dans l'éditeur, le gabarit circulaire (`plateau-gabarit.mjs`), puis le
 prompt ci-dessous avec le gabarit joint.
