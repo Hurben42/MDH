@@ -2021,14 +2021,15 @@ Plan validé (11 décembre, à poser dans l'éditeur) :
 - 2 **barrières basses** en bois (abris du toréador : on ne passe pas, on voit et on tire par-dessus), au milieu des
   deux côtés libres ;
 - 4 cases à orbes ; au centre, un **grand soleil peint à plat** sur le sable ;
-- sur le cercle, **quatre portes du toril** (hors grille), placées **aux extrémités des bordures** : une en face de
-  chaque coin de la grille. Deux sont du côté des camps (gauche et droite), deux du côté des barrières ;
+- **quatre portes du toril**, hors grille, collées au **milieu de chaque bord** de la grille, aux extrémités des deux
+  lignes de charge : en haut et en bas (côté barrières), à gauche et à droite (côté camps) ;
 - sur le mur circulaire, des **peintures de style préhistorique** : bisons des plaines, chevaux et aigles.
 
 **Le bison sacré (règle de l'arène).** À **chaque tour**, un bison en forme d'**esprit** jaillit d'une porte du toril
-au coin de la grille et charge **en ligne droite le long d'une bordure**, sur toute sa longueur, jusqu'au coin
-suivant : il frappe la **bande des 2 cases du bord** de ce côté. Les camps étant sur deux côtés, les charges peuvent
-balayer un camp comme une barrière. Tout héros dans la bande est touché. À préciser ensemble : les dégâts, si la bande
+d'une des quatre portes et traverse **toute l'arène en ligne droite, par le centre**, jusqu'à la porte d'en face :
+il frappe la **bande des 2 cases du milieu** (les colonnes 9-10 de haut en bas, ou les rangées 9-10 de gauche à
+droite). La charge gauche-droite traverse les deux camps ; la charge haut-bas passe sur les deux barrières basses
+(à trancher : elles l'arrêtent, ou on les décale d'une case hors de l'axe). Tout héros dans la bande est touché. À préciser ensemble : les dégâts, si la bande
 est annoncée à l'avance (cases qui s'allument), si les héros touchés sont repoussés hors de la bande, et si les totems
 et les barrières l'arrêtent ou s'il passe à travers (esprit).
 
@@ -2056,9 +2057,9 @@ circular floor of the same raked ochre sand, which continues around the grid up 
 circular barrier of sun-bleached wooden planks set on a base of red adobe, simple and clean, the same all the way
 round (the arena must look the same from every side). On the inner face of the wall, paintings in a prehistoric cave
 art style, in red ochre, black charcoal and white clay: herds of plains bison, galloping horses and soaring eagles,
-with handprints and dots, simple and slightly naive like ancient rock art. Four plain wooden double gates (the bull
-pens), as low as the wall, are set in the circle exactly in front of the four corners of the square grid: at the top,
-the bottom, the left and the right of the picture, each one opening onto a corner of the grid. Behind the wall, only a narrow
+with handprints and dots, simple and slightly naive like ancient rock art. Four small plain wooden double gates (the bull
+pens), as low as a fence, stand on the sand ring right against the middle of each of the four sides of the square
+grid, each one opening onto the grid, facing the opposite gate across the center. Behind the wall, only a narrow
 ring of low red sandstone steps, nothing else: no tents, no crowd, no flags, no tall scenery.
 Below the arena, a short mass of layered red and orange sandstone with a few roots and small cacti on its sides.
 
@@ -2079,7 +2080,7 @@ directions de charge et l'étire le long de la bande.
 Animation sheet for a fantasy tactics video game: a SPIRIT BISON charging. Two rows on a plain flat magenta (#FF00FF)
 background, every frame the same size, separated by wide magenta gutters, nothing touching.
 Row 1, 8 frames: a looping full gallop of a huge plains bison seen in three-quarter view from the isometric game
-camera, running towards the lower right of the picture, along the edge of the board: head lowered, horns forward, mane flying. The bison is a
+camera, running towards the lower right of the picture, straight across the board: head lowered, horns forward, mane flying. The bison is a
 spirit: made of glowing turquoise and white light, semi-transparent at the edges, with ghostly flowing fur that trails
 behind it like smoke, faint red ochre markings on its body in a prehistoric rock art style (simple lines, dots and a
 spiral), glowing eyes. Same size and position in every frame, only the legs, head and flowing fur move.
