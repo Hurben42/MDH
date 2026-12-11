@@ -259,6 +259,24 @@ function zonePath(ctx, cells, toScreen, tw, th) {
   ctx.lineTo(bot.px, bot.py + th); ctx.lineTo(left.px - tw / 2, left.py + th / 2); ctx.closePath();
 }
 
+// Planche des mains (scripts/necro-sheets.py) : 6 images, une main qui sort de terre puis y retourne ; `ay` : le trou.
+const HANDS_URL = Object.values(import.meta.glob('../assets/tiles/necro/mains-sortie.webp', { eager: true, query: '?url', import: 'default' }))[0];
+const HANDS_META = Object.values(import.meta.glob('../assets/tiles/necro/mains-sortie.json', { eager: true, import: 'default' }))[0];
+const HANDS_SHEET = HANDS_URL && HANDS_META && typeof Image !== 'undefined' ? Object.assign(new Image(), { src: HANDS_URL }) : null;
+
+/** Main de la planche en (x, y) (pied de la case), large de `w` px ; `u` de 0 à 1. Faux si la planche n'est pas prête. */
+function drawHandSprite(ctx, x, y, w, u, flip) {
+  if (!HANDS_SHEET?.complete || !HANDS_SHEET.naturalWidth) return false;
+  const { w: fw, h: fh, frames, ay } = HANDS_META;
+  const i = Math.min(frames - 1, Math.floor(u * frames)), k = w / fw;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  ctx.drawImage(HANDS_SHEET, i * fw, 0, fw, fh, -w / 2, -fh * ay * k, w, fh * k);
+  ctx.restore();
+  return true;
+}
+
 /** Une main décharnée qui sort de terre en (x, y) (pied de la case), haute de `h` px ; `u` de 0 à 1 : sortie, prise, retour. */
 function drawDeadHand(ctx, x, y, h, u, flip) {
   const rise = u < 0.35 ? u / 0.35 : u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1;
@@ -1820,10 +1838,14 @@ export default function IsoBoard({
         const v = Math.max(0, Math.min(1, (u - d) / (1 - d)));
         const held = caught.has(`${c.x},${c.y}`);
         // Sous un héros pris : deux mains, de part et d'autre de ses pieds.
+        const flip = hash(c.x, c.y, 47) < 0.5 ? -1 : 1;
         if (held) {
-          drawDeadHand(ctx, px - tw * 0.2, py + th * 0.62, tw * 0.9, v, -1);
-          drawDeadHand(ctx, px + tw * 0.2, py + th * 0.62, tw * 0.9, v, 1);
-        } else drawDeadHand(ctx, px, py + th * 0.6, tw * 0.8, v, hash(c.x, c.y, 47) < 0.5 ? -1 : 1);
+          // La planche : une grande main sous ses pieds ; sinon deux mains dessinées, de part et d'autre.
+          if (!drawHandSprite(ctx, px, py + th / 2, tw * 1.05, v, flip)) {
+            drawDeadHand(ctx, px - tw * 0.2, py + th * 0.62, tw * 0.9, v, -1);
+            drawDeadHand(ctx, px + tw * 0.2, py + th * 0.62, tw * 0.9, v, 1);
+          }
+        } else if (!drawHandSprite(ctx, px, py + th / 2, tw * 0.85, v, flip)) drawDeadHand(ctx, px, py + th * 0.6, tw * 0.8, v, flip);
       }
     }
 

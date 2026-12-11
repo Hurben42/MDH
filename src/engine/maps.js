@@ -352,8 +352,7 @@ function necropole() {
     id: 'necro', nom: 'Nécropole', faction: 'Nécro', width: NECROPOLE_PLAN.length, height: NECROPOLE_PLAN.length,
     // Reflet face à face (haut-bas à l'écran), comme l'Ossuaire.
     obstacles, props, deploy: 'arene', startZones, orbCells, decor, hands, mirror: 'lr',
-    // Plateau à peindre (enclos à dix côtés) : sol dessiné en attendant.
-    unpainted: true,
+    // Plateau peint (tiles/necro/plateau.webp) : île carrée dans l'enclos à dix côtés, un seul pour les quatre vues.
   };
 }
 

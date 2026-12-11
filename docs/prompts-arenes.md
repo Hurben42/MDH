@@ -2156,6 +2156,13 @@ l'image peinte (`plateau-sheet.py --coins=…`, après redressement si besoin, c
 Images : le plateau, la statue d'ange et la crypte en 4 vues (les tombes, les gibets et le mausolée existent),
 l'illustration de l'annonce (`src/assets/tiles/necro/mains-mortes.png`, affichée d'office) et la planche des mains.
 
+**Toutes faites et intégrées ✅ (11 décembre).** Pour les refaire :
+- plateau : `plateau-sheet.py --coins=627,219,137,462,1117,462 <image> necro` (coins mesurés sur l'île), puis les
+  pixels hors du fond (magenta relié au bord) sont remis opaques : sinon les runes violettes des zones, proches du
+  magenta, disparaissent avec le fond ;
+- `python3 scripts/necro-sheets.py vues <planche> ange` (et `crypte`), `annonce <image>`, `mains <planche>` : même
+  détourage qui garde les violets du dessin.
+
 ### Prompt : plateau
 
 ```text
