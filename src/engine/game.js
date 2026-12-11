@@ -1072,7 +1072,12 @@ function handsRise(s, rng) {
   const hits = s.heroes.filter((h) => h.alive && h.placed && inZone.has(`${h.x},${h.y}`));
   log(s, `${HANDS_NAME} : les zones ${zones.join(' et ')} s'éveillent${hits.length ? `, ${hits.map((h) => h.nom).join(', ')} pris(es) par les mains des morts` : ', personne ne s\'y tient'}.`, 'info');
   emit(s, { type: 'hands', zones: Object.fromEntries(zones.map((z) => [z, s.map.hands[z]])), hits: hits.map((h) => h.id) });
-  for (const h of hits) addCondition(s, h, 'Immobilisation', 1, rng);
+  for (const h of hits) {
+    addCondition(s, h, 'Immobilisation', 1, rng);
+    // Sa source, pour l'icône de l'état (sauf si l'immobilisation n'a pas pris).
+    const c = h.conditions.find((k) => k.nom === 'Immobilisation');
+    if (c && !c.src) c.src = HANDS_NAME;
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -160,6 +160,9 @@ function RuleArt({ map, rule, season, glyph }) {
   } else if (rule.key === 'gate') {
     const url = tileUrl(map.id, 'pics');
     if (url) art = <img className="mia-img low" src={url} alt="" />;
+  } else if (rule.iconKey && iconUrl(rule.iconKey)) {
+    // Événement d'arène (bison, mains, vague, souffle) : son icône.
+    art = <img className="mia-img" src={iconUrl(rule.iconKey)} alt="" />;
   } else if (rule.key === 'low') {
     const theme = arenaTheme(map, season);
     const url = (rule.lowKinds ?? []).map((k) => theme.obstacles[k]?.tile).filter(Boolean)
