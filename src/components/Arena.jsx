@@ -36,7 +36,7 @@ import {
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
-  seasonOf,
+  seasonOf, depthOf,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -55,7 +55,8 @@ const MALUS_COLOR = '#fb923c';
 const TURN_SECONDS = 60;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
 /** Niveau d'une arène à deux niveaux (Nalga) au tour `tdj` : surface aux tours impairs, profondeurs (1) aux tours pairs. */
-const levelOf = (map, tdj) => (hasPlateauBas(map.id) && tdj > 0 && tdj % 2 === 0 ? 1 : 0);
+// Marécage (carte `depths`) : la règle du moteur (depthOf), peint ou non.
+const levelOf = (map, tdj) => (map.depths ? depthOf(tdj) : hasPlateauBas(map.id) && tdj > 0 && tdj % 2 === 0 ? 1 : 0);
 
 const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}`;
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
@@ -378,6 +379,14 @@ function visualsFrom(next, t0) {
         spritWait = Math.max(spritWait, HANDS_GRAB_MS - delay);
         break;
       }
+      case 'tide': {
+        // Marécage : la vague (ou le souffle) traverse le plateau d'un côté à l'autre ; les soins tombent à mi-course.
+        flashes.push({ cells: [], start: t0, until: t0 + TIDE_MS, tide: { kind: ev.kind, from: ev.from }, quiet: true });
+        sounds.push({ name: ev.kind === 'vague' ? 'seisme' : 'bond', at: t0 });
+        impactAt = t0 + TIDE_MS / 2;
+        spritWait = Math.max(spritWait, TIDE_MS / 2 - delay);
+        break;
+      }
       case 'orbSpawn': sounds.push({ name: 'amelioration-eclat', at: t0 + 200 }); break;
       case 'orbPickup': {
         const start = Math.max(t0, moveEnds[ev.heroId] ?? t0);
@@ -522,6 +531,8 @@ const DICE_TOP_BAND = 270;
 /** Délai avant la fenêtre « Éveil » : un instant après l'action, ou après l'impact quand l'éveil vient d'une attaque. */
 /** Charge du Bison-Esprit : durée de la traversée, et moment où il frappe (les dégâts tombent alors). */
 const NO_QUAKE = [];
+/** Marécage : durée de la traversée de la vague ou du souffle. */
+const TIDE_MS = 1800;
 const BISON_RUN_MS = 1500, BISON_HIT_MS = 750;
 /** Étreinte des Trépassés : durée de la sortie des mains, et moment où elles agrippent (Nécropole). */
 const HANDS_RISE_MS = 1600, HANDS_GRAB_MS = 700;
@@ -1134,8 +1145,10 @@ export default function Arena({ teamA, teamB, onExit }) {
   const closeLevelModal = useCallback(() => {
     if (levelModal != null) setBoardLevel(levelModal);
     setLevelModal(null);
+    // Marécage : la vague (ou le souffle) balaie le plateau quand l'annonce se ferme.
+    if (game.tidePending) dispatch({ type: 'TIDE' });
     setDeadline(Date.now() + TURN_SECONDS * 1000);
-  }, [levelModal]);
+  }, [levelModal, game.tidePending, dispatch]);
 
   const closeJournal = useCallback(() => setJournalOpen(false), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -1409,7 +1422,7 @@ export default function Arena({ teamA, teamB, onExit }) {
           zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }}
           onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onExit={onExit} />
       )}
-      {levelModal != null && !roundModal && <LevelModal level={levelModal} tdj={game.tdj} onClose={closeLevelModal} />}
+      {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
       {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}

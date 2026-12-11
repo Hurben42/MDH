@@ -2258,6 +2258,133 @@ rotten bandage scraps, black earth, ghostly green glow. Hand-painted fantasy gam
 game's heroes, large clean shapes. No shadow, no text, no frame.
 ```
 
+## Marécage des profondeurs (Nalga) : une île carrée, deux niveaux
+
+Plan tracé dans l'éditeur de carte (11 décembre, `MARAIS_PLAN` dans `src/engine/maps.js`, 18 × 18). Remplace
+l'ancien Marécage (`NALGA_PLAN`, gardé hors du tirage). Les deux niveaux gardent les mêmes cases : la **surface**
+(tours impairs, un marais) et les **profondeurs** (tours pairs, sous l'eau). Chaque décor a deux visages :
+
+| Plan | Surface (`<image>.png`) | Profondeurs (`<image>-bas.png`) |
+| --- | --- | --- |
+| `L` (L de 3 cases, cache la vue) | barrière haute en bois pourri (`colonnade-…`) | colonnes d'acropole engloutie (`colonnade-…-bas`) |
+| `R` | palétuvier (`paletuvier`) | corail branchu (`paletuvier-bas`) |
+| `A` | roseaux géants (`roseaux`) | algue géante (`roseaux-bas`) |
+| `S` (bas) | souche (`souche`, existe) | rocher de corail (`souche-bas`) |
+
+Les quatre L entourent le centre, la pointe tournée vers lui : on s'abrite dans leur creux en arrivant des côtés, et
+le passage libre entre eux dessine un +. Un décor en L a une image par **coin vide** de son carré de 2 × 2 à l'écran
+(`colonnade-haut`, `-droite`, `-bas`, `-gauche`), quelle que soit la vue : le jeu choisit la bonne.
+
+**La Grande Vague et le Souffle des Marais** (dès le tour 2, dans la fenêtre du changement de niveau) : en descendant,
+une vague part d'un côté au hasard et balaie le plateau (+1 PV à tous) ; en remontant, un souffle d'air repart du côté
+où la vague a fini, en sens inverse (+1 mouvement à tous jusqu'à la fin du tour). Dessinés par le jeu.
+
+Gabarits : `docs/gabarits/plateau-nalga.png` (`scripts/arene-marais-gabarit.py`, le même pour les deux niveaux ; la
+grille y est plus petite, ses coins dans `plateau-nalga.json`), `docs/gabarits/decor-L-vues.png`
+(`scripts/decor-gabarit-L.py`) et `docs/gabarits/decor-1x1-vues.png`.
+
+### Prompt : plateau de la surface
+
+Joindre `plateau-nalga.png`.
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the black gap around
+   it, the round bank and its edge land on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt
+   anything. Color code of the guide (replace every color by the real painting): grey checker = the ground of the
+   grid; green and blue cells = where the game will place a tree, reeds, a stump or a tall L-shaped wall (paint plain
+   ground there); black band = a channel of dark water all around the square grid; beige = the round bank around it;
+   orange line = the low edge of the bank; grey below = the thickness of the bank and the mass under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The playing grid is BARE GROUND ONLY. Paint the ground itself and its flat details (dark wet mud, patches of moss,
+   shallow puddles reflecting the sky, a few flat lily pads at the very edge), and nothing that rises from it: no
+   trees, no reeds, no stumps, no walls, no huts. Those are separate game pieces placed by the game on a cell, which
+   then becomes blocking.
+4. NOTHING TALL IN THE FOREGROUND: the edge of the bank is LOW, so it never hides the grid.
+
+A haunted swamp for a fantasy tactics game, seen from the isometric game camera: a square island of firm dark mud and
+moss (the playing grid) in the middle of a ROUND bank, separated from it all around by a narrow channel of still dark
+green water with floating duckweed and a few lily pads. The round bank is a band of mud, mangrove roots creeping flat
+on the ground, moss and small puddles, edged by low tufts of reeds and cattails all around (knee high). Nothing tall
+around: no trees, no huts, no painted background.
+Below the bank, a short mass of mud, tangled roots and dripping water, with a few glowing green bubbles.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a murky green and brown palette with touches of teal and soft violet glow, soft shading, misty light from the
+upper left, readable at a glance. The grid area is evenly lit, flat and clearly walkable, with no grid lines.
+Pure magenta (#FF00FF) background, flat and untouched around the floating bank: no shadow, glow, mist or clouds on it.
+Output: the largest resolution available (at least 3072 px wide), crisp and fully detailed, no text, no frame.
+```
+
+### Prompt : plateau des profondeurs
+
+Joindre 1) `plateau-nalga.png`, 2) le plateau de la surface une fois peint (même cadrage).
+
+```text
+STRICT LAYOUT RULES: exactly the same framing, shape and pixel positions as the attached guide and as the attached
+surface board (second image): the square grid, the gap around it, the round bank and its edge all land on exactly the
+same pixels. Same color code as the guide. The playing grid is BARE GROUND ONLY: pale sand, scattered pebbles and flat
+ancient stone tiles half buried in the sand, faint light ripples (caustics) on the ground; nothing that rises from it
+(no coral, no algae, no columns: the game places them). The edge of the bank stays LOW.
+
+The SAME place deep underwater, as the second level of the arena: the square island is now a sandy seabed of a sunken
+ancient city, the channel around it is a dark abyss with faint blue light rising from below, the round bank is a ring
+of coral reef, sea anemones, shells and swaying seaweed (all LOW, knee high), and the mass under it is rock covered
+with coral and glowing plankton. Shafts of light come down from the surface, small bubbles rise. Same hand-painted
+style as the surface board and the game's heroes, a deep teal and turquoise palette with pink and violet coral
+accents. Pure magenta (#FF00FF) background, flat and untouched around the bank. At least 3072 px wide, no text, no frame.
+```
+
+### Prompt : décor en L, surface (barrière haute en bois pourri)
+
+Joindre 1) `docs/gabarits/decor-L-vues.png`, 2) un héros Nalga (`src/assets/heroes/nalga/`).
+
+```text
+A tall L-shaped wall from a haunted swamp, for a fantasy tactics game: a high barrier of rotten wooden planks and
+stakes, green with moss, bound with old ropes, leaning a little, with hanging weeds and a small lantern of swamp fire.
+It covers exactly THREE floor cells forming an L, and is taller than a character (about one and a half times a
+character's height), so it hides who stands behind it. Same hand-painted style, large clean shapes and murky green
+palette as the attached Nalga hero. Shown in the four columns of the FIRST attached image: in each column, the wall
+follows exactly the three green cells (the fourth cell of the square stays empty) and fills the green boxes above
+them. Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background, no
+green left anywhere.
+```
+
+### Prompt : décor en L, profondeurs (colonnes d'acropole engloutie)
+
+Joindre 1) `decor-L-vues.png`, 2) la planche de la barrière de surface une fois faite (même taille, même place).
+
+```text
+The same L-shaped piece deep underwater: a ruined colonnade of a sunken acropolis, white marble columns with broken
+capitals standing on a stepped stone base, linked by a fallen lintel, covered with coral, barnacles and swaying
+seaweed, small fish around it. Exactly the same footprint, size and place as in the second attached image, column by
+column (three cells forming an L, the fourth cell empty), taller than a character. Same hand-painted style, teal and
+white palette with pink coral accents. Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat
+magenta (#FF00FF) background, no green left anywhere.
+```
+
+### Prompts : décors d'une case en quatre vues (surface et profondeurs)
+
+Joindre 1) `docs/gabarits/decor-1x1-vues.png`, 2) un héros Nalga. Coller le bloc commun, puis la ligne de l'objet.
+
+```text
+An isometric game asset for a fantasy tactics game, in the same hand-painted style, large clean shapes and palette as
+the attached Nalga hero. Shown in the four columns of the FIRST attached image, one view per column (front, quarter
+turn right, back, quarter turn left), each standing exactly on its green footprint and filling its green box. Opaque
+shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background, no green left
+anywhere. The object:
+```
+
+- `paletuvier` : *A twisted mangrove tree of a haunted swamp, arching stilt roots, dark leaves, hanging moss, a few
+  glowing green fireflies; about twice a character's height.*
+- `paletuvier-bas` : *A large branching coral tree on the seabed, pink and violet branches, small fish, a few bubbles;
+  about twice a character's height.*
+- `roseaux` : *A dense clump of giant reeds and cattails of a swamp, taller than a character, a dragonfly on one stem.*
+- `roseaux-bas` : *A tall kelp of giant seaweed swaying upward, ribbon leaves, small air bladders, taller than a
+  character.*
+- `souche-bas` : *A LOW rock of brain coral and anemones on the seabed, below a character's knee (keep only the lower
+  part of the green box).*
+
 ## Désert aride (Kawap) : plateau à deux bras, vasque centrale et plaine du fond
 
 > Remplacé par l'Arène du bison (section précédente) ; gardé pour mémoire.

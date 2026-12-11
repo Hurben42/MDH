@@ -77,8 +77,12 @@ for (const a of ARENAS) {
     for (const o of a.obstacles) assert.ok(o.x >= 0 && o.y >= 0 && o.x < a.width && o.y < a.height, `hors plateau : ${key(o)}`);
     for (const c of [...a.startZones.A, ...a.startZones.B]) assert.ok(!blocked.has(key(c)), `zone de départ bouchée : ${key(c)}`);
     // Les grands décors occupent bien toutes leurs cases.
+    // (Un décor en L, Marécage : 3 des 4 cases de son carré.)
     for (const p of a.props) {
-      for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) assert.ok(blocked.has(`${p.x + dx},${p.y + dy}`));
+      const w = p.w ?? p.size, h = p.h ?? p.size;
+      let n = 0;
+      for (let dx = 0; dx < w; dx++) for (let dy = 0; dy < h; dy++) n += blocked.has(`${p.x + dx},${p.y + dy}`) ? 1 : 0;
+      assert.equal(n, p.shape === 'L' ? 3 : w * h, `${a.id} : ${p.kind} en ${key(p)} incomplet`);
     }
     // Toutes les cases libres se rejoignent : à pied, centre ouvert (Terres de lave), et par les portails (on les
     // prend depuis une case voisine, on ressort à côté de leur jumeau).

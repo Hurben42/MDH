@@ -5,6 +5,7 @@
  * Elle reste SHOW_MS, puis s'efface en FADE_MS (un clic, Entrée ou Échap l'efface aussitôt) ; le plateau bascule ensuite.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { TIDE } from '../engine/game';
 import './level.css';
 
 const SHOW_MS = 2000;
@@ -23,8 +24,11 @@ const LIFT_TEXTS = {
   3: { title: 'Étage 3 · Le Toit', line: 'Tout le sommet de la tour, sous le ciel : les coins sont ouverts.' },
 };
 
-/** `lift` (Atelier) : { floor, from } ; sinon `level` (Nalga) : 0 surface, 1 profondeurs. */
-export default function LevelModal({ level, lift = null, tdj, onClose }) {
+/**
+ * `lift` (Atelier) : { floor, from } ; sinon `level` (Nalga) : 0 surface, 1 profondeurs. `tide` (Marécage) : 'vague' ou
+ * 'souffle', qui balaie le plateau à la fermeture : son nom et son effet sont annoncés.
+ */
+export default function LevelModal({ level, lift = null, tide = null, tdj, onClose }) {
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -66,6 +70,11 @@ export default function LevelModal({ level, lift = null, tdj, onClose }) {
           <h2 id="lv-title">{text.title}</h2>
         </div>
         <p>{text.line}</p>
+        {tide && (
+          <div className="sn-effect bonus lv-tide">
+            <b>{TIDE[tide].nom}</b> {TIDE[tide].effet}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -763,7 +763,8 @@ export default function IsoBoard({
   const theme = arenaTheme(map, seasonId);
   // Plateau peint affiché : le niveau (Nalga) ou la saison (Clairière) ; on passe de l'un à l'autre en fondu.
   // Variante d'images : la saison (Clairière), ou l'étage du monte-charge (Atelier : plateau-etage-2, caisse-etage-2…).
-  const skin = seasonId ?? (map.lift ? `etage-${map.lift.floor}` : null);
+  // Marécage (`depths`) : dans les profondeurs, chaque décor prend son visage d'en bas (<image>-bas) et le plateau aussi.
+  const skin = seasonId ?? (map.lift ? `etage-${map.lift.floor}` : map.depths && level === 1 ? 'bas' : null);
   const layer = skin ?? level;
   // Atelier : un étage sans sa peinture (l'étage 0 est le plateau ordinaire) se joue en dalles, sans quoi ses paliers
   // n'auraient pas de sol.
@@ -1649,7 +1650,14 @@ export default function IsoBoard({
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
         if (look?.painted && !bareView) { ctx.restore(); continue; }
-        const ov = look ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : null, sprite = ov?.sprite;
+        // Décor en L (Marécage) : l'image dépend du coin vide de son carré de 2 × 2 à l'écran, pas d'une vue tournée.
+        const lCorner = look?.lShape && o.cells ? (() => {
+          const vs = o.cells.map((c) => toView(c.x, c.y)), x0 = Math.min(...vs.map((v) => v.x)), y0 = Math.min(...vs.map((v) => v.y));
+          const has = (dx, dy) => vs.some((v) => v.x === x0 + dx && v.y === y0 + dy);
+          return !has(0, 0) ? 'haut' : !has(1, 1) ? 'bas' : !has(1, 0) ? 'droite' : 'gauche';
+        })() : null;
+        const lSprite = lCorner ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-${lCorner}`, skin), onSpriteReady) : null;
+        const ov = look && !lCorner ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : lSprite ? { sprite: lSprite, mirror: false, ref: null } : null, sprite = ov?.sprite;
         const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size;
         const half = (tw * (look?.width ?? 1) * size) / 2;
         // Décor devant la zone visée (ou vue dégagée) : silhouette grise translucide.
@@ -1821,6 +1829,50 @@ export default function IsoBoard({
         drawBanner(ctx, px, py + th / 2, tw, b.team, art, { scale: 1.1 });
         if (!calm) busy = true;
       } else drawBanner(ctx, px, py + th / 2, tw, b.team, art);
+      ctx.restore();
+    }
+
+    // --- 4 bis. Marécage : la Grande Vague (eau) ou le Souffle des Marais (air) traverse le plateau d'un bord à l'autre.
+    // Derrière le front, les cases restent mouillées (ou balayées) un instant ; le front lui-même est une crête d'écume
+    // (ou des traînées de vent) sur toute la largeur.
+    for (const f of flashes) {
+      if (!f.tide || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start), water = f.tide.kind === 'vague';
+      const front = -1.5 + (W + 3) * u;
+      // Distance au bord de départ, selon le côté d'où part la marée.
+      const along = (x, y) => (f.tide.from === 'N' ? y : f.tide.from === 'S' ? H - 1 - y : f.tide.from === 'W' ? x : W - 1 - x);
+      ctx.save();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const d = front - along(x, y);
+        if (d < -0.6 || d > 4) continue;
+        const { px, py } = toScreen(x, y);
+        diamond(px, py, 0, 0);
+        const a = d < 0 ? (1 + d / 0.6) * 0.5 : Math.max(0, 1 - d / 4) * 0.42;
+        ctx.fillStyle = water ? (d < 0.8 ? `rgba(225, 245, 255, ${a + 0.15})` : `rgba(40, 140, 190, ${a})`) : `rgba(225, 250, 240, ${a * 0.7})`;
+        ctx.fill();
+        if (!water && d >= 0 && d < 2.5) {
+          // Traînées de vent : de petits arcs blancs qui filent dans le sens du souffle.
+          const s0 = hash(x, y, 51);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.75 * (1 - d / 2.5)})`; ctx.lineWidth = Math.max(1, tw * 0.03);
+          ctx.beginPath(); ctx.arc(px + (s0 - 0.5) * tw * 0.4, py + th / 2 - tw * (0.2 + s0 * 0.4), tw * 0.22, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+        }
+      }
+      // Crête de la vague : une rangée de vaguelettes blanches qui se dressent sur le front.
+      if (water) {
+        for (let i = 0; i < W; i++) {
+          const k = Math.max(0, Math.min(W - 1, Math.round(front)));
+          const cx = f.tide.from === 'N' ? i : f.tide.from === 'S' ? i : f.tide.from === 'W' ? k : W - 1 - k;
+          const cy = f.tide.from === 'N' ? k : f.tide.from === 'S' ? H - 1 - k : i;
+          if (front < -0.5 || front > W - 0.5) continue;
+          const { px, py } = toScreen(cx, cy);
+          const hgt = tw * (0.35 + 0.15 * Math.sin(now / 90 + i));
+          ctx.fillStyle = 'rgba(210, 240, 255, 0.55)';
+          ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt / 2, tw * 0.42, hgt / 2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+          ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt, tw * 0.3, tw * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
       ctx.restore();
     }
 

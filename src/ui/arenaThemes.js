@@ -191,6 +191,12 @@ export const ARENA_THEMES = {
       algue: { ...img('algue', 0.95, 2.2, 0.9), ...tree(['#2f4a3a', '#6fae7a', '#6a4a8a']) },
       corail: { ...img('corail', 1, 1.7, 0.9), ...mound(['#a070c0', '#7a5296', '#5c3e74'], 1.8) },
       souche: { ...img('souche', 1.05, 1.6, 0.9), ...block(['#6a5a48', '#4e4234', '#3c3328'], 1.6) },
+      // Marécage des profondeurs (11 décembre) : chaque décor a son visage d'en bas (<image>-bas), voir IsoBoard.
+      paletuvier: { ...img('paletuvier', 1, 2.2, 0.9), ...tree(['#3b2f22', '#4f7a3a', '#2f4a2a']) },
+      roseaux: { ...img('roseaux', 0.9, 2, 0.88), ...tall(['#7f9a3c', '#5f7a2c', '#45591f'], 2.4) },
+      // Décor en L de 3 cases (barrière de bois pourri · colonnes d'acropole) : une image par orientation à l'écran
+      // (colonnade-haut, -droite, -bas, -gauche : le coin vide de son carré de 2 × 2) ; en attendant, des murs.
+      colonnade: { tile: 'colonnade', width: 1, maxHeight: 1.5, base: 1, lShape: true, ...block(['#8a8f7c', '#6a6f5e', '#4f5346'], 2.6) },
     },
     decor: [{ tile: 'decor-nenuphar', chance: 0.08, width: 0.55 }, { tile: 'decor-coquillage', chance: 0.05, width: 0.45 }],
     animated: [

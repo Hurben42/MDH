@@ -226,7 +226,7 @@ export const NALGA_PLAN = [
 ];
 const NALGA_KINDS = { A: 'algue', C: 'corail', S: 'souche' };
 const NALGA_DECOR = { n: 'decor-nenuphar', q: 'decor-coquillage' };
-function marecage() {
+export function marecage() {
   const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
   NALGA_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = NALGA_KINDS[ch];
@@ -353,6 +353,76 @@ function necropole() {
     // Reflet face à face (haut-bas à l'écran), comme l'Ossuaire.
     obstacles, props, deploy: 'arene', startZones, orbCells, decor, hands, mirror: 'lr',
     // Plateau peint (tiles/necro/plateau.webp) : île carrée dans l'enclos à dix côtés, un seul pour les quatre vues.
+  };
+}
+
+/**
+ * Marécage des profondeurs (Nalga), 18 × 18, tracé dans l'éditeur de carte (11 décembre) : une île carrée au milieu
+ * d'un chenal, sur deux niveaux qui alternent (la surface les tours impairs, les profondeurs les tours pairs, voir
+ * depthOf dans game.js). Mêmes cases aux deux niveaux ; chaque décor a deux visages (surface · profondeurs) :
+ *   `L` barrière haute en bois pourri · colonnes d'acropole engloutie : un décor en L de 3 cases, qui cache la vue ;
+ *   `R` palétuvier · corail branchu · `A` roseaux géants · algue géante · `S` souche · rocher de corail (bas) ;
+ *   `n` nénuphars · anémones, `q` coquillages (petits décors franchissables) ; `a` / `b` départs, `O` orbe.
+ * Les quatre L entourent le centre, la pointe tournée vers lui : on s'abrite dans leur creux en arrivant des côtés,
+ * et le passage libre entre eux dessine un +. Reflet face à face : (x, y) → (17 - y, 17 - x), le joueur 1 en haut.
+ */
+export const MARAIS_PLAN = [
+  'aaaaaaR....A.....O',
+  'aaaaa.............',
+  'aaaa......q....S..',
+  'aaaS..............',
+  'aa................',
+  'a.....L....L......',
+  'R....LL....LL....A',
+  '...............q..',
+  '..................',
+  '..................',
+  '..................',
+  'A....LL....LL....R',
+  '......L....L.....b',
+  '................bb',
+  '..............Sbbb',
+  '..S...........bbbb',
+  '.............bbbbb',
+  'O.....A....Rbbbbbb',
+];
+const MARAIS_KINDS = { R: 'paletuvier', A: 'roseaux', S: 'souche' };
+const MARAIS_DECOR = { n: 'decor-nenuphar', q: 'decor-coquillage' };
+/** Les L du plan : chaque groupe de 3 cases `L` voisines, rangé dans son carré de 2 × 2 (coin haut x, y). */
+function lShapes(plan) {
+  const seen = new Set(), out = [];
+  plan.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== 'L' || seen.has(`${x},${y}`)) return;
+    const cells = [], todo = [[x, y]];
+    while (todo.length) {
+      const [a, b] = todo.pop(), k = `${a},${b}`;
+      if (seen.has(k) || plan[b]?.[a] !== 'L') continue;
+      seen.add(k); cells.push({ x: a, y: b });
+      todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+    out.push({ x: Math.min(...cells.map((c) => c.x)), y: Math.min(...cells.map((c) => c.y)), cells });
+  }));
+  return out;
+}
+function maraisProfond() {
+  const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
+  MARAIS_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = MARAIS_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (MARAIS_DECOR[ch]) decor.push({ x, y, tile: MARAIS_DECOR[ch] });
+  }));
+  // Un L = un seul décor, dans son carré de 2 × 2 (la case vide du carré reste libre) ; il cache la vue.
+  const props = lShapes(MARAIS_PLAN).map(({ x, y, cells }) => {
+    for (const c of cells) obstacles.push({ ...c, kind: 'colonnade', part: true });
+    return { x, y, kind: 'colonnade', w: 2, h: 2, size: 2, shape: 'L' };
+  });
+  return {
+    id: 'nalga', nom: 'Marécage des profondeurs', faction: 'Nalga', width: MARAIS_PLAN.length, height: MARAIS_PLAN.length,
+    obstacles, props, deploy: 'arene', startZones, orbCells, decor, depths: true, mirror: 'lr',
+    // Plateaux à peindre (surface et profondeurs) : sol dessiné en attendant.
+    unpainted: true,
   };
 }
 
@@ -847,7 +917,7 @@ const BASE_ARENAS = [
   // Terres de lave : cinq plateformes au-dessus de la lave (voir DRAKKO_PLAN).
   terresDeLave(),
   // Marécage des profondeurs (12 bloquants) : dessiné à la main (voir NALGA_PLAN).
-  marecage(),
+  maraisProfond(),
   // Aire des augures (12) : cinq pitons reliés par des ponts au-dessus des nuages (voir aireDesAugures()).
   // Les tas d'os sont bas : infranchissables, mais ils ne coupent pas la ligne de vue.
   aireDesAugures(),
