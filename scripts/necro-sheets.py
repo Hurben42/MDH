@@ -2,7 +2,7 @@
 """
 Découpe les images de la Nécropole (docs/prompts-arenes.md, « Nécropole ») sur fond magenta.
 
-    python3 scripts/necro-sheets.py vues <planche> <nom>     # 4 vues d'un décor : <nom>.png, -90, -180, -270
+    python3 scripts/necro-sheets.py vues <planche> <nom> [<arène>]  # 4 vues : <nom>.png, -90, -180, -270 (necro par défaut)
     python3 scripts/necro-sheets.py annonce <image>          # mains-mortes.webp (fenêtre d'annonce)
     python3 scripts/necro-sheets.py mains <planche>          # mains-sortie.webp (6 images) + mains-sortie.json
     python3 scripts/necro-sheets.py coins <planche> <arène> <nom> [--bas]
@@ -57,11 +57,11 @@ def columns(rgba, n):
     return [rgba[:, round(i * w):round((i + 1) * w)] for i in range(n)]
 
 
-def views(sheet, name):
+def views(sheet, name, arena='necro'):
     rgba = cutout(sheet)
     for col, suffix in zip(columns(rgba, 4), ['', '-90', '-180', '-270']):
         x0, y0, x1, y1 = bbox(col)
-        Image.fromarray(np.ascontiguousarray(col[y0:y1, x0:x1])).save(os.path.join(OUT, f'{name}{suffix}.png'))
+        Image.fromarray(np.ascontiguousarray(col[y0:y1, x0:x1])).save(os.path.join(OUT, '..', arena, f'{name}{suffix}.png'))
         print(f'{name}{suffix}.png', x1 - x0, y1 - y0)
 
 
@@ -111,7 +111,7 @@ if __name__ == '__main__':
         sys.exit(__doc__)
     cmd = sys.argv[1]
     if cmd == 'vues':
-        views(sys.argv[2], sys.argv[3])
+        views(sys.argv[2], sys.argv[3], *sys.argv[4:5])
     elif cmd == 'annonce':
         announce(sys.argv[2])
     elif cmd == 'mains':
