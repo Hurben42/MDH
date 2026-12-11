@@ -276,6 +276,26 @@ const HANDS_URL = Object.values(import.meta.glob('../assets/tiles/necro/mains-so
 const HANDS_META = Object.values(import.meta.glob('../assets/tiles/necro/mains-sortie.json', { eager: true, import: 'default' }))[0];
 const HANDS_SHEET = HANDS_URL && HANDS_META && typeof Image !== 'undefined' ? Object.assign(new Image(), { src: HANDS_URL }) : null;
 
+// Planche de la Tempête des glaces (scripts/tempete-pic.py) : un pic qui tombe, se plante et vole en éclats ; `ax`,
+// `ay` : centre de la case dans le cadre, `tw` : largeur de la case dans le cadre.
+const STORM_URL = Object.values(import.meta.glob('../assets/tiles/devian/tempete-pic.webp', { eager: true, query: '?url', import: 'default' }))[0];
+const STORM_META = Object.values(import.meta.glob('../assets/tiles/devian/tempete-pic.json', { eager: true, import: 'default' }))[0];
+const STORM_SHEET = STORM_URL && STORM_META && typeof Image !== 'undefined' ? Object.assign(new Image(), { src: STORM_URL }) : null;
+
+/** Pic de glace de la planche au centre (x, y) d'une case large de `tw` px ; `p` de 0 à 1. Faux si la planche n'est pas prête. */
+function drawStormSprite(ctx, x, y, tw, p, flip) {
+  if (!STORM_SHEET?.complete || !STORM_SHEET.naturalWidth) return false;
+  const { w: fw, h: fh, frames, ax, ay, tw: ftw } = STORM_META;
+  const i = Math.min(frames - 1, Math.floor(p * frames)), k = (tw * 1.25) / ftw;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  ctx.globalAlpha = i === frames - 1 ? Math.max(0, 1 - (p * frames - i)) : 1;  // la dernière image s'efface
+  ctx.drawImage(STORM_SHEET, i * fw, 0, fw, fh, -fw * ax * k, -fh * ay * k, fw * k, fh * k);
+  ctx.restore();
+  return true;
+}
+
 /** Main de la planche en (x, y) (pied de la case), large de `w` px ; `u` de 0 à 1. Faux si la planche n'est pas prête. */
 function drawHandSprite(ctx, x, y, w, u, flip) {
   if (!HANDS_SHEET?.complete || !HANDS_SHEET.naturalWidth) return false;
@@ -1896,9 +1916,17 @@ export default function IsoBoard({
         zonePath(ctx, zone, toScreen, tw, th);
         ctx.fillStyle = `rgba(200, 235, 255, ${0.35 * Math.sin(Math.PI * Math.min(1, u * 1.2))})`; ctx.fill();
       }
-      const cells = f.cells.filter((c) => hash(c.x, c.y, 61) < 0.6).sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
+      const sheet = STORM_SHEET?.complete && STORM_SHEET.naturalWidth;
+      const cells = f.cells.filter((c) => hash(c.x, c.y, 61) < (sheet ? 0.4 : 0.6)).sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
       for (const c of cells) {
-        const { px, py } = toScreen(c.x, c.y), t0 = 0.25 + hash(c.x, c.y, 63) * 0.25;
+        const { px, py } = toScreen(c.x, c.y);
+        if (sheet) {
+          // Chaque pic a son moment ; l'impact (3e image) tombe autour du coup porté aux héros.
+          const p = (u - (0.1 + hash(c.x, c.y, 63) * 0.3)) / 0.5;
+          if (p >= 0 && p < 1) drawStormSprite(ctx, px, py + th / 2, tw, p, hash(c.x, c.y, 65) < 0.5 ? -1 : 1);
+          continue;
+        }
+        const t0 = 0.25 + hash(c.x, c.y, 63) * 0.25;
         const v = (u - (t0 - 0.2)) / 0.2;  // 0 → 1 : la chute ; au-delà, l'éclat
         if (v < 0) continue;
         const gx = px + (hash(c.x, c.y, 65) - 0.5) * tw * 0.3, gy = py + th / 2;
