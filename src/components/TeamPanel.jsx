@@ -118,7 +118,7 @@ export function HeroCard({ hero, active, hovered, side, onOpen }) {
     factionBgUrl(hero) && 'has-bg', awakenXp && 'can-awaken',
   ].filter(Boolean).join(' ');
   return (
-    <button type="button" className={cls} onClick={() => onOpen(hero.id)}
+    <button type="button" className={cls} data-hero={hero.id} onClick={() => onOpen(hero.id)}
       title={awakenXp ? `${hero.nom} peut éveiller une compétence : ouvrir sa fiche` : `Fiche de ${hero.nom}`}
       style={bgStyle(hero)}>
       <span className="hc-portrait">

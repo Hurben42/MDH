@@ -11,12 +11,24 @@
  *   allow  actions permises : { TYPE: true | 'id du héros' | [cases] | n° de compétence | (action, game) => message|null }
  *   done   (game) => vrai quand l'étape est réussie
  *   dice   dés prévus par type d'action de l'élève : { MELEE: [6, 5, …] }
+ *   spot   éléments de l'interface mis en lumière (sélecteurs CSS)
+ *   watch  geste dans l'interface (ouvrir une fiche, tourner la vue…) : () => valeur lue à l'écran ; l'étape passe
+ *          quand elle change (et, avec `until(valeur)`, quand elle remplit la condition)
  * `enemy(game)` : action de l'adversaire quand c'est à lui de jouer (par défaut, il active un héros et passe).
  */
 import { getHero } from '../engine/game.js';
 import { diagDistance } from '../engine/grid.js';
 
 const at = (g, id) => getHero(g, id);
+
+/**
+ * Lectures de l'écran pour les étapes `watch` (tour de l'interface) : l'étape passe quand la valeur change.
+ * Hors navigateur (tests), elles rendent null.
+ */
+const ui = {
+  has: (sel) => () => (typeof document === 'undefined' ? null : !!document.querySelector(sel)),
+  attr: (sel, name) => () => (typeof document === 'undefined' ? null : document.querySelector(sel)?.getAttribute(name) ?? null),
+};
 const on = (g, id, cell) => { const h = at(g, id); return h.x === cell.x && h.y === cell.y; };
 const activated = (g, id) => !!at(g, id).activated;
 /** Héros de l'élève qui ont fini leur activation pendant ce tour de jeu. */
@@ -24,15 +36,21 @@ const doneA = (g) => g.heroes.filter((h) => h.team === 'A' && h.activated && h.a
 
 export const LESSONS = [
   {
-    id: 'but', num: 0, title: 'Le but du jeu', summary: 'Trois héros contre trois : comment on gagne.',
-    learned: ['Trois héros contre trois', 'Gagner : tous les ennemis K.O.', 'Sinon, aux points à la fin du tour 14'],
-    reward: { xp: 20, feat: 'Bienvenue dans l\'arène' },
+    id: 'but', num: 0, title: 'Découvrir l\'arène', summary: 'Le but du jeu, puis l\'écran : panneaux, frise, outils.',
+    learned: [
+      'Trois héros contre trois : tous les ennemis K.O. pour gagner',
+      'Les panneaux des deux camps : PE, points, orbes, héros',
+      'La frise du tour et la fiche d\'un héros',
+      'Les outils : vue, son, journal, règles',
+    ],
+    reward: { xp: 30, feat: 'Bienvenue dans l\'arène' },
     rules: ['but', 'victoire'],
     setup: {
       a: [{ nom: 'Bawal', x: 4, y: 8 }, { nom: 'Kaliana', x: 3, y: 10 }, { nom: 'Gramdah', x: 3, y: 6 }],
       b: [{ nom: 'Virgil', x: 13, y: 8 }, { nom: 'Frigg', x: 14, y: 10 }, { nom: 'Hönur', x: 14, y: 6 }],
     },
     steps: [
+      // --- Le but du jeu
       {
         text: 'Bienvenue dans l\'arène ! Chaque joueur dirige **trois héros**. Voici les tiens, trois **Kawap** : Bawal le guerrier, Kaliana la mage et Gramdah la sorcière.',
         goal: [{ x: 4, y: 8 }, { x: 3, y: 10 }, { x: 3, y: 6 }], next: true,
@@ -45,8 +63,66 @@ export const LESSONS = [
         text: 'Personne n\'est tombé à la fin du **tour 14** ? On compte les **points** : vie restante, ennemis abattus… Le meilleur score gagne.',
         next: true,
       },
+      // --- L'écran, élément par élément
       {
-        text: 'Les leçons suivantes t\'apprennent à jouer, une chose à la fois. Le **Livre des règles** (touche L) reste là pour tout le reste.',
+        text: 'Faisons le tour de l\'écran. À gauche, **ton camp** : la jauge de **PE** (points d\'énergie, 10 par tour pour toute l\'équipe), tes **points**, tes **orbes**, et une carte par héros avec ses **PV** et son **armure**.',
+        spot: ['.team-panel.team-A'], next: true,
+      },
+      {
+        text: 'À droite, le **camp adverse**, présenté de la même façon : tu vois toujours où il en est.',
+        spot: ['.team-panel.team-B'], next: true,
+      },
+      {
+        text: 'En haut, la **frise** : le numéro du **tour** (14 en tout) et les six héros. Un héros qui a joué ce tour-ci s\'y grise. On peut aussi y cliquer un héros pour l\'activer.',
+        spot: ['.timeline'], next: true,
+      },
+      {
+        text: 'En haut à gauche, le nom de l\'**arène**. Clique dessus en partie : sa fiche dit ce qu\'elle a de particulier (pièges, bonus, malus).',
+        spot: ['.map-badge'], next: true,
+      },
+      {
+        text: 'En haut à droite, les **outils** : le **chrono** (temps limité par activation), la **vue dégagée** (le décor devient transparent) et les **portées** (jusqu\'où tirent les héros).',
+        spot: ['[aria-label="Chrono"]', '[aria-label="Vue dégagée"]', '[aria-label="Portées"]'], next: true,
+      },
+      {
+        text: 'Puis la **vue** : tourner le plateau d\'un quart de tour, et le **zoom** (molette de la souris, glisser pour déplacer). Ensuite le **son**, le **journal** et le **menu** du jeu.',
+        spot: ['.view-group', '.music-control .tool', '[aria-label="Journal"]', '[aria-label="Menu du jeu"]'], next: true,
+      },
+      {
+        text: 'En bas, la **barre d\'action** du héros que tu joues. Pour l\'instant, elle te dit seulement quoi faire : choisir un héros.',
+        spot: ['.hud-bottom > *'], next: true,
+      },
+      // --- À toi
+      {
+        text: 'À toi ! Ouvre la **fiche de Bawal** : clique sur sa carte, dans le panneau de gauche.',
+        spot: ['.hero-card[data-hero="A:Bawal"]'], watch: ui.has('.sheet-back'),
+      },
+      {
+        text: 'Sa fiche : ses **caractéristiques** et toutes ses **compétences**. Ferme-la (la croix, ou Échap).',
+        watch: ui.has('.sheet-back'),
+      },
+      {
+        text: '**Tourne la vue** : une des flèches en haut à droite, ou la touche **R**.',
+        spot: ['.view-group'], watch: ui.attr('.arena', 'data-view'),
+      },
+      {
+        text: 'Le plateau a tourné. Tourne-le encore jusqu\'à **revenir de face**, comme au départ.',
+        spot: ['.view-group'], watch: ui.attr('.arena', 'data-view'), until: (v) => v === '0',
+      },
+      {
+        text: 'Le **son** : clique sur le haut-parleur pour le couper, ou le remettre.',
+        spot: ['.music-control .tool'], watch: ui.attr('.music-control .tool', 'aria-label'),
+      },
+      {
+        text: 'Ouvre le **journal** : tout ce qui s\'est passé dans la partie, avec le détail de chaque jet de dés.',
+        spot: ['[aria-label="Journal"]'], watch: ui.has('[aria-label="Journal"].on'),
+      },
+      {
+        text: 'Il est encore vide : la partie n\'a pas commencé. Ferme-le.',
+        watch: ui.has('[aria-label="Journal"].on'),
+      },
+      {
+        text: 'Tu connais l\'écran. Les leçons suivantes t\'apprennent à jouer, une chose à la fois. Le **Livre des règles** (touche L) reste là pour tout le reste.',
         next: true,
       },
     ],

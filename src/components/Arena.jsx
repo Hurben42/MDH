@@ -1415,7 +1415,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null }) {
   );
 
   return (
-    <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'}`} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
+    <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'}`} data-view={boardTurn} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <IsoBoard
           map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}

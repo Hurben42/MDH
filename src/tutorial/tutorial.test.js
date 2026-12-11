@@ -18,7 +18,8 @@ function play(l, moves) {
   for (let guardN = 0; guardN < 200 && stepOf(l, i); guardN++) {
     const auto = autoAction(l, g);
     if (auto) { g = applyAction(g, auto, rngFor(l, i, auto)); i = advance(l, i, g); continue; }
-    if (stepOf(l, i).next) { i = next(l, i, g); continue; }
+    // Lecture, ou geste dans l'interface (fiche, vue, son…) : rien à jouer dans la partie.
+    if (stepOf(l, i).next || stepOf(l, i).watch) { i = next(l, i, g); continue; }
     const a = queue.shift();
     assert.ok(a, `${l.id} : étape ${i} sans action de l'élève (${stepOf(l, i).text.slice(0, 50)})`);
     assert.equal(guard(l, i, g, a), null, `${l.id} : ${a.type} refusé à l'étape ${i}`);
@@ -48,7 +49,7 @@ test('dés prévus : une file de faces, puis le hasard', () => {
   assert.ok(r() < 1);
 });
 
-test('leçon 0 : que des étapes de lecture', () => {
+test('leçon 0 : lecture et tour de l\'interface, sans coup à jouer', () => {
   const { i } = play(lesson('but'), []);
   assert.equal(i, lesson('but').steps.length);
 });

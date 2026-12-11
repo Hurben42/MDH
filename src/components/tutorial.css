@@ -43,9 +43,9 @@
 }
 .tuto-banner.won { border-color: #6fd47a; box-shadow: 0 0 0 1px #6fd47a, 0 8px 24px rgba(0, 0, 0, .55); }
 @keyframes tuto-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.tb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.tb-title { font-family: var(--font-title); color: var(--gold); font-weight: 700; font-size: 14px; letter-spacing: .02em; }
-.tb-dots { display: flex; align-items: center; gap: 5px; line-height: 0; }
+.tb-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 6px; }
+.tb-title { white-space: nowrap; font-family: var(--font-title); color: var(--gold); font-weight: 700; font-size: 14px; letter-spacing: .02em; }
+.tb-dots { display: flex; align-items: center; gap: 4px; line-height: 0; margin-left: auto; }
 .tb-dots i { display: block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
 .tb-dots i.done { background: #6fd47a; }
 .tb-dots i.on { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
@@ -157,3 +157,6 @@
   0%, 100% { background: linear-gradient(#f3e5c4, #d8bf8a); transform: scale(1); }
   50% { background: linear-gradient(#fff4c8, #ffc940); transform: scale(1.07); }
 }
+/* « Suivant » / « Voir le bilan » : seule chose à faire à cette étape, il pulse comme les autres aides. */
+.tb-next { animation: tuto-hint 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tb-next { animation: none; box-shadow: 0 0 0 2px #ffc940; } }

@@ -118,6 +118,19 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
   const [quitting, setQuitting] = useState(false);
   const hints = useMemo(() => (finished || recap ? [] : hintSelectors(current)), [finished, recap, current]);
   const hintEnd = !finished && !recap && !!current?.allow?.END_ACTIVATION;
+  const spots = recap ? [] : current?.spot ?? [];
+
+  // Geste dans l'interface (`watch`) : la valeur lue à l'écran au début de l'étape, puis surveillée ; l'étape passe
+  // quand elle change (et remplit `until`, s'il y en a un).
+  useEffect(() => {
+    if (!current?.watch || recap) return undefined;
+    const start = current.watch();
+    const id = setInterval(() => {
+      const v = current.watch();
+      if (v !== start && (!current.until || current.until(v))) setStep((i) => next(lesson, i, gameRef.current));
+    }, 250);
+    return () => clearInterval(id);
+  }, [current, recap, lesson]);
   useEffect(() => {
     if (!finished) return undefined;
     markDone(lesson.id);
@@ -157,9 +170,9 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
             {lesson.rules?.length > 0 && <button type="button" className="btn" onClick={() => setRulesOpen(true)}>📖 En savoir plus</button>}
             <span className="tb-gap" />
             {finished ? (
-              <button type="button" className="btn primary" onClick={() => setRecap(true)}>Voir le bilan</button>
+              <button type="button" className="btn primary tb-next" onClick={() => setRecap(true)}>Voir le bilan</button>
             ) : current.next ? (
-              <button type="button" className="btn primary" onClick={() => setStep((i) => next(lesson, i, gameRef.current))}>Suivant →</button>
+              <button type="button" className="btn primary tb-next" onClick={() => setStep((i) => next(lesson, i, gameRef.current))}>Suivant →</button>
             ) : null}
           </div>
         </aside>
@@ -167,6 +180,8 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
       {/* « Fin d'activation » : un ruban découpé (clip-path) qui couperait le halo ; il s'illumine en or, et c'est son
           cadre qui porte la lueur. */}
       {hintEnd && <style>{'.ab-end:has(> .end-btn:not(.peek-btn)) { animation: tuto-hint-glow 1.1s ease-in-out infinite; } .end-btn:not(.peek-btn) { animation: tuto-hint-ribbon 1.1s ease-in-out infinite; }'}</style>}
+      {/* Tour de l'écran : éléments présentés à cette étape, sans toucher à leur position. */}
+      {spots.length > 0 && <style>{`${spots.join(', ')} { animation: tuto-hint 1.1s ease-in-out infinite; }`}</style>}
       {hints.length > 0 && <style>{`${hints.join(', ')} { animation: tuto-hint 1.1s ease-in-out infinite; position: relative; z-index: 5; }`}</style>}
       {quitting && <QuitConfirm onQuit={onExit} onStay={() => setQuitting(false)} />}
       {rulesOpen && <RulesModal section={lesson.rules[0]} onClose={() => setRulesOpen(false)} />}

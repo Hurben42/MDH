@@ -33,7 +33,7 @@ const ENTRIES = [
   {
     id: 'tutorial', icon: '🎓', title: 'Didacticiel', sub: 'Apprendre en jouant', ready: true, cta: 'Commencer les leçons',
     text: 'Des leçons courtes, guidées pas à pas sur un terrain d\'entraînement, avec trois héros Kawap : chaque règle arrive au moment où elle sert.',
-    facts: ['6 leçons', 'Se déplacer, attaquer, compétences', 'Le tour de jeu'],
+    facts: ['6 leçons', 'L\'écran de jeu', 'Se déplacer, attaquer, compétences', 'Le tour de jeu'],
     planned: ['États et soin', 'Orbes et éveil', 'Poser et combiner (Séí)', 'Combat final contre un adversaire'],
   },
   {
