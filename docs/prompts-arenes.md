@@ -2025,8 +2025,8 @@ Plan validé (11 décembre, à poser dans l'éditeur) :
   lignes de charge : en haut et en bas (côté barrières), à gauche et à droite (côté camps) ;
 - sur le mur circulaire, des **peintures de style préhistorique** : bisons des plaines, chevaux et aigles.
 
-**Le bison sacré (règle de l'arène).** À **chaque tour**, un bison en forme d'**esprit** jaillit d'une porte du toril
-d'une des quatre portes et traverse **toute l'arène en ligne droite, par le centre**, jusqu'à la porte d'en face :
+**Le bison sacré (règle de l'arène).** À **chaque tour**, un bison en forme d'**esprit** jaillit d'une des quatre
+portes du toril et traverse **toute l'arène en ligne droite, par le centre**, jusqu'à la porte d'en face :
 il frappe la **bande des 2 cases du milieu** (les colonnes 9-10 de haut en bas, ou les rangées 9-10 de gauche à
 droite). La charge gauche-droite traverse les deux camps ; la charge haut-bas passe sur les deux barrières basses.
 **C'est un esprit : il traverse tout** (barrières, totems, héros), rien ne l'arrête et rien ne protège dans la bande.
