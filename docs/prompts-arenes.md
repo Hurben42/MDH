@@ -2004,7 +2004,83 @@ Plain flat solid bright magenta (#FF00FF) everywhere outside the island and the 
 No characters, no creatures, no text, no letters, no signature, no watermark, no frame.
 ```
 
+## Arène du bison (Kawap) : nouvelle arène circulaire, en préparation (11 décembre)
+
+**Remplace le Désert aride** (section suivante, gardée pour mémoire). Une arène de toréador dans une ambiance
+amérindienne de fantasy : une piste de sable **circulaire**, et au centre la grille classique de **18 × 18**. Le cercle
+est le même sous les quatre angles : **une seule image de plateau** suffit, la rotation se lit dans les décors posés.
+
+Principes (comme les Mines) : le sol reste **vierge de décors** (seuls ses détails à plat sont peints) ; autour, un
+rebord **minimaliste** ; tout ce qui se dresse est un **décor en quatre vues posé sur une case**, qui devient bloquante,
+et **jamais sur une case du bord**.
+
+Plan proposé (à caler ensemble dans l'éditeur) :
+- départs face à face, au milieu des côtés gauche et droit (3 × 6 cases chacun), une base de bannière par camp,
+  en retrait d'une case du bord ;
+- 4 **totems** (décor existant, `src/assets/tiles/kawap/totem`) en carré autour du centre ;
+- 2 **barrières basses** en bois (abris du toréador : on ne passe pas, on voit et on tire par-dessus), au milieu des
+  deux côtés libres ;
+- 4 cases à orbes ; au centre, un **grand soleil peint à plat** sur le sable ;
+- sur le cercle, **deux portes du toril** face à face (hors grille), d'où pourra charger le bison sacré (règle à
+  décider) ;
+- sur le mur circulaire, des **peintures de style préhistorique** : bisons des plaines, chevaux et aigles.
+
+À faire quand on y travaillera : le plan dans l'éditeur, le gabarit circulaire (`plateau-gabarit.mjs`), puis le
+prompt ci-dessous avec le gabarit joint.
+
+### Prompt : plateau
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The FIRST attached image is the exact layout guide: same size and framing, and the square playing grid lands on
+   exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The playing grid is BARE GROUND ONLY. Paint the sand itself and its flat details (raked ochre sand, faint hoof
+   prints and wind ripples, a large sun disc painted flat in red ochre and turquoise in the very center), and nothing
+   that rises from it: no totems, no tents, no rocks, no cactus, no skulls, no barrels, no props of any kind. Those
+   are separate game pieces placed by the game on a cell, which then becomes blocking.
+4. NOTHING TALL IN THE FOREGROUND: the lower part of the picture (the two front edges and the front corner of the
+   arena) stays low and open, so that the front edge of the grid is never hidden. Tall elements (the two gates, the
+   highest part of the wall) stand at the BACK and on the LEFT and RIGHT sides only.
+
+A bullfighting arena of the plains tribes, for a fantasy tactics game, seen from the isometric game camera: a
+perfectly ROUND arena floating on a short mass of red sandstone. The square playing grid sits in the middle of a
+circular floor of the same raked ochre sand, which continues around the grid up to the wall. The wall is a low
+circular barrier of sun-bleached wooden planks set on a base of red adobe, simple and clean, the same all the way
+round (the arena must look the same from every side). On the inner face of the wall, paintings in a prehistoric cave
+art style, in red ochre, black charcoal and white clay: herds of plains bison, galloping horses and soaring eagles,
+with handprints and dots, simple and slightly naive like ancient rock art. Two plain wooden double gates (the bull
+pens) face each other on the circle, at the back left and front right of the arena. Behind the wall, only a narrow
+ring of low red sandstone steps, nothing else: no tents, no crowd, no flags, no tall scenery.
+Below the arena, a short mass of layered red and orange sandstone with a few roots and small cacti on its sides.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, warm sunny desert palette (ochre, terracotta, sun-bleached wood, touches of turquoise), soft shading, light
+from the upper left, readable at a glance. The grid area is evenly lit, flat and clearly walkable, with no tiles, no
+flagstones and no grid lines (the game draws its own grid).
+Pure magenta (#FF00FF) background, flat and untouched around the floating arena: no shadow, glow, dust or clouds on it.
+Output: the largest resolution available (at least 3072 px wide), crisp and fully detailed, no text, no frame.
+```
+
+### Prompt : barrière basse (décor en quatre vues)
+
+Planche de 4 vues, même procédure que les autres décors (`docs/prompts-vues.md` § 1 : gabarit de case, un héros
+Kawap et le plateau joints).
+
+```text
+A low protective wooden barrier from a plains-tribe bullfighting arena, for a fantasy tactics game: a short wall of
+sun-bleached vertical planks bound with rawhide, set on a low base of red adobe, painted with a small red ochre
+bison and a few white dots in a prehistoric rock art style. It is LOW: about a third of a character's height, wide
+enough to fill one floor cell, so characters can see and shoot over it. Same hand-painted style, large clean shapes
+and warm desert palette as the attached Kawap hero and arena. Shown in the four columns of the attached guide, one
+view per column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint.
+Opaque shapes with clean edges, no cast shadow, no glow, no ground tile. Plain flat magenta (#FF00FF) background, no
+green left anywhere.
+```
+
 ## Désert aride (Kawap) : plateau à deux bras, vasque centrale et plaine du fond
+
+> Remplacé par l'Arène du bison (section précédente) ; gardé pour mémoire.
 
 Plan dessiné dans l'éditeur (9 décembre, `KAWAP_PLAN` dans `src/engine/maps.js`, grille de 25 × 25) : le carré de
 15 × 15 et deux bras de 5 × 5 sur deux côtés opposés (en haut à gauche et en bas à droite à l'écran), où les joueurs
