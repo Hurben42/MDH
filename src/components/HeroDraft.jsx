@@ -5,12 +5,13 @@
  * à droite, ses compétences. Un clic sur un portrait le montre, « Confirmer » le prend dans l'équipe.
  * Une faction de trois héros n'a rien à choisir : son équipe est complète d'office et son tour est sauté.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
-import { roleIcon } from '../ui/constants';
+import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import { makeHero } from '../engine/game';
+import { aiDraftPick } from '../ai/duel';
 import { useHeroStage } from './heroStage';
 import { factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl, talentFrames } from './sprites';
 import SkillIcon from './SkillIcon';
@@ -25,7 +26,7 @@ import './mobile.css';
 const HEROES = herosData.HerosData;
 const TEAM_SIZE = 3;
 const TEAMS = ['A', 'B'];
-const PLAYER = { A: 'Joueur 1', B: 'Joueur 2' };
+const PLAYER = TEAM_LABEL; // « Joueur 1 », ou le nom du camp contre l'IA (src/ui/constants.js)
 const isCaptain = (h) => h.stats.PE === 5;
 /** Héros annoncé (« bientôt ») : visible dans la faction, pas encore jouable (compétences à coder). */
 const soon = (h) => !!h?.bientot;
@@ -184,7 +185,8 @@ function TeamsReady({ factions, teams, canUndo, onUndo, onBack, onStart }) {
   );
 }
 
-export default function HeroDraft({ factions, onBack, onStart }) {
+/** `aiTeam` (partie contre l'IA) : ce camp choisit ses héros tout seul (src/ai/duel.js), à son tour. */
+export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) {
   const mobile = useIsMobile();
   const pools = useMemo(() => ({ A: teamOf(factions.A), B: teamOf(factions.B) }), [factions.A, factions.B]);
   // Choix faits, dans l'ordre : { team, nom }. Le capitaine se choisit comme les autres : il n'est pas imposé.
@@ -210,11 +212,30 @@ export default function HeroDraft({ factions, onBack, onStart }) {
   const shownSoon = soon(shown);
 
   const confirm = () => {
-    if (done || shownTaken || shownSoon) return;
+    if (done || shownTaken || shownSoon || turn === aiTeam) return;
     setPicks((p) => [...p, { team: turn, nom: shown.nom }]);
     setLooked(null);
   };
-  const undo = () => { setPicks((p) => p.slice(0, -1)); setLooked(null); };
+  // Retour en arrière : contre l'IA, on retire aussi ses choix faits depuis, jusqu'au dernier héros du joueur.
+  const undo = () => {
+    setPicks((p) => {
+      let n = p.length;
+      while (aiTeam && n > 0 && p[n - 1].team === aiTeam) n -= 1;
+      return p.slice(0, Math.max(0, n - 1));
+    });
+    setLooked(null);
+  };
+  // L'IA choisit à son tour, après un court temps (on voit son choix arriver).
+  useEffect(() => {
+    if (!aiTeam || turn !== aiTeam) return undefined;
+    const mine = picks.filter((p) => p.team === aiTeam).map((p) => pools[aiTeam].find((h) => h.nom === p.nom));
+    const left = pools[aiTeam].filter((h) => !soon(h) && !mine.includes(h));
+    const id = setTimeout(() => {
+      const pick = aiDraftPick(left, mine);
+      if (pick) setPicks((p) => [...p, { team: aiTeam, nom: pick.nom }]);
+    }, 900);
+    return () => clearTimeout(id);
+  }, [aiTeam, turn, picks, pools]);
   const nth = turn ? picks.filter((p) => p.team === turn).length + 1 : 0;
   const info = FACTIONS_INFO[factions[viewTeam]];
   const bg = factionBgUrl({ faction: factions[viewTeam] });

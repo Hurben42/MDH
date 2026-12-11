@@ -123,3 +123,6 @@
   .aw-back, .aw-modal, .aw-rays, .aw-halo, .aw-hero, .aw-sparks i, .aw-body h2, .aw-skill, .aw-icon, .aw-icon::before { animation: none; }
   .aw-sparks i { opacity: .7; }
 }
+
+/* Décompte de fermeture automatique (même barre que l'annonce du tour). */
+.aw-progress { z-index: 5; border-radius: 0 0 16px 16px; overflow: hidden; }

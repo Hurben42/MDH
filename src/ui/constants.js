@@ -1,5 +1,10 @@
 /** Constantes d'affichage partagées par les écrans. */
+/**
+ * Noms des camps à l'écran. « Joueur 1 / Joueur 2 » à deux sur un écran ; contre l'IA, `setTeamLabels` les change le
+ * temps de la partie (« Joueur » contre « IA · Normal »). Lu au moment de l'affichage : tous les écrans suivent.
+ */
 export const TEAM_LABEL = { A: 'Joueur 1', B: 'Joueur 2' };
+export function setTeamLabels(labels) { Object.assign(TEAM_LABEL, { A: 'Joueur 1', B: 'Joueur 2' }, labels ?? {}); }
 
 const ROLE_ICON = {
   Guerrier: '⚔️', 'Guerrière': '⚔️', Tank: '🛡️', Archer: '🏹', Mage: '🔮',

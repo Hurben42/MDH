@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { FACTIONS_LORE } from '../data/factionsLore';
-import { roleIcon } from '../ui/constants';
+import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import { skillCategory } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
 import { factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroStandBoost, skillIconUrl } from './sprites';
@@ -64,8 +64,13 @@ function Emblem({ faction, size }) {
     : <span className="emblem emoji" style={size ? { fontSize: size * 0.6 } : undefined}>{FACTIONS_INFO[faction]?.icon ?? '◆'}</span>;
 }
 
-export default function SelectionScreen({ onStartGame, onBack }) {
-  const [picks, setPicks] = useState({ A: null, B: null });
+/** `aiTeam` (partie contre l'IA) : ce camp est joué par l'IA. Sa faction est tirée au sort (on peut la changer), elle
+ * choisit ses héros elle-même. */
+export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) {
+  const [picks, setPicks] = useState(() => {
+    const all = [...new Set(herosData.HerosData.map((h) => h.faction))];
+    return { A: null, B: null, ...(aiTeam ? { [aiTeam]: all[Math.floor(Math.random() * all.length)] } : {}) };
+  });
   // Étape : choix des factions, puis sélection des héros.
   const [step, setStep] = useState('factions');
   const pick = (team, f) => setPicks((p) => ({ ...p, [team]: f }));
@@ -85,7 +90,7 @@ export default function SelectionScreen({ onStartGame, onBack }) {
   const [mTeam, setMTeam] = useState('A');
 
   if (step === 'heroes') {
-    return <HeroDraft factions={picks} onBack={() => setStep('factions')} onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b })} />;
+    return <HeroDraft factions={picks} aiTeam={aiTeam} onBack={() => setStep('factions')} onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b })} />;
   }
 
   const sheetEl = sheetHero && (
@@ -104,7 +109,7 @@ export default function SelectionScreen({ onStartGame, onBack }) {
         <header className="m-top">
           {back && <button type="button" className="m-back" onClick={back} aria-label={first ? 'Accueil' : 'Retour au Joueur 1'}>‹</button>}
           <div className="m-title">
-            <b>{first ? 'Joueur 1' : 'Joueur 2'}</b>
+            <b>{TEAM_LABEL[mTeam]}</b>
             <span>Choix de la faction · {first ? '1' : '2'}/2</span>
           </div>
         </header>
@@ -179,7 +184,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
 
       <div className="side-main">
         <header className="side-head">
-          <span className="side-player">{team === 'A' ? 'Joueur 1' : 'Joueur 2'}</span>
+          <span className="side-player">{TEAM_LABEL[team]}</span>
           {faction && (
             <div className="faction-title">
               <Emblem faction={faction} size={58} />

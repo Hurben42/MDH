@@ -11,9 +11,12 @@ import { TEAM_LABEL } from '../ui/constants';
 import { factionBgUrl, heroImageUrl, skillIconUrl } from './sprites';
 import { RichText } from './Hud';
 import SkillIcon from './SkillIcon';
+import './round.css';
 import './awaken.css';
 
 const RANK_NAME = ['De base', 'Avancé', 'Ultime'];
+/** Fermeture automatique : la barre en bas de la fenêtre montre le temps qui reste. */
+const AUTO_CLOSE_MS = 6000;
 const SPARKS = Array.from({ length: 16 }, (_, i) => i);
 
 /** `more` : nombre d'éveils qui attendent derrière celui-ci (le bouton passe au suivant). */
@@ -23,7 +26,8 @@ export default function AwakenModal({ hero, index, auto = false, more = 0, onClo
       if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); onClose(); }
     };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    const t = setTimeout(onClose, AUTO_CLOSE_MS);
+    return () => { window.removeEventListener('keydown', onKey, true); clearTimeout(t); };
   }, [onClose]);
 
   const comp = hero.competences[index];
@@ -61,6 +65,7 @@ export default function AwakenModal({ hero, index, auto = false, more = 0, onClo
             {more > 0 ? `Éveil suivant (${more})` : 'Continuer'}
           </button>
         </div>
+        <div className="rm-progress aw-progress" style={{ '--ms': `${AUTO_CLOSE_MS}ms` }} aria-hidden="true"><i /></div>
       </div>
     </div>
   );

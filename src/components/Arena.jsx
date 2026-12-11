@@ -49,6 +49,7 @@ import GameMenu from './GameMenu';
 import LeaveGuard from './LeaveGuard';
 import { playMusic } from '../ui/music';
 import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
+import { aiStep } from '../ai/duel';
 
 /** Malus annoncé sur la cible (« −1 ATT », « −2 MOUV »…) : en grand, orange vif. */
 const MALUS_COLOR = '#fb923c';
@@ -58,6 +59,18 @@ const TURN_SECONDS = 60;
 /** Niveau d'une arène à deux niveaux (Nalga) au tour `tdj` : surface aux tours impairs, profondeurs (1) aux tours pairs. */
 // Marécage (carte `depths`) : la règle du moteur (depthOf), peint ou non.
 const levelOf = (map, tdj) => (map.depths ? depthOf(tdj) : hasPlateauBas(map.id) && tdj > 0 && tdj % 2 === 0 ? 1 : 0);
+
+/** Gestes qui jouent pour le camp dont c'est le tour : pendant le tour de l'IA, le joueur ne les fait pas à sa place. */
+const TURN_ACTIONS = new Set(['CHOOSE_FIRST', 'CHANGE_ARENA', 'PLACE', 'ACTIVATE', 'CHOOSE_REAL', 'CHOOSE_STANCE', 'START_RUN', 'MOVE',
+  'STICKY_FOLLOW', 'ENTER_PORTAL', 'SELECT_BODY', 'DISENGAGE', 'MELEE', 'RANGED', 'ATTACK_DUNE', 'HEAL', 'SPEND_ORBS', 'USE_SKILL',
+  'ESCAPE_TO', 'PICKUP', 'END_ACTIVATION']);
+function aiTurnRefusal(g, a, aiTeam) {
+  if (TURN_ACTIONS.has(a.type) && g.currentPlayer === aiTeam) return 'C\'est au tour de l\'IA.';
+  if ((a.type === 'CLEANSE' || a.type === 'AWAKEN') && getHero(g, a.heroId)?.team === aiTeam) return 'Ce héros est à l\'IA.';
+  return null;
+}
+/** Temps laissé pour voir chaque geste de l'IA avant le suivant (ms). */
+const AI_PACE = { PLACE: 450, ACTIVATE: 700, MOVE: 950, MELEE: 1900, RANGED: 1900, USE_SKILL: 1900, HEAL: 1500, END_ACTIVATION: 900 };
 
 const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}`;
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
@@ -590,8 +603,10 @@ const BANNER_MODAL_DELAY_MS = 900;
 /**
  * `guide` (didacticiel, voir src/tutorial) : { initialGame, guard(game, action, { auto }) → refus ou null,
  * rng(action) → dés prévus, onChange(game), auto(game) → coup de l'adversaire scénarisé, goals: [{ x, y }] }.
+ * `ai` (partie contre l'IA) : { team: 'B', level: 'facile' | 'normal' | 'difficile' } : l'IA joue ce camp (src/ai/duel.js),
+ * le joueur l'autre, et l'écran reste de son côté.
  */
-export default function Arena({ teamA, teamB, onExit, guide = null }) {
+export default function Arena({ teamA, teamB, onExit, guide = null, ai = null }) {
   // `?orbes` dans l'adresse (essais) : des orbes apparaissent sur toutes les cases à orbes, à chaque tour de jeu.
   const [game, setGame] = useState(() => guide?.initialGame ?? createGame({
     teamA: teamA.heroes, teamB: teamB.heroes, map: drawArena(),
@@ -708,8 +723,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null }) {
       let later = null; // fin de tour : ses animations attendent la fermeture de la fenêtre du tour
       for (const a of actions) {
         // Didacticiel : l'action doit suivre la consigne de la leçon, avec ses dés prévus.
-        const refusal = guide?.guard(next, a, { auto });
-        if (refusal) { setError(refusal); return; }
+        const refusal = guide?.guard(next, a, { auto }) ?? (!auto && ai ? aiTurnRefusal(next, a, ai.team) : null);
+        if (refusal) { setError(refusal); return false; }
         next = applyAction(next, a, guide?.rng?.(a) ?? Math.random);
         const cut = next.events.findIndex((e) => e.type === 'tdjEnd');
         if (cut >= 0 && next.phase !== 'END') later = { ...next, events: next.events.slice(cut + 1), lastEvent: null };
@@ -748,11 +763,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null }) {
       setMode(null);
       setVariantPick(null);
       guide?.onChange?.(next);
+      return true;
     } catch (e) {
       if (!(e instanceof RuleError)) throw e;
       setError(e.message);
+      return false;
     }
-  }, [game, playVisuals, guide]);
+  }, [game, playVisuals, guide, ai]);
   const dispatch = useCallback((...actions) => run(actions), [run]);
   // Didacticiel : l'adversaire scénarisé joue seul, un coup à la fois, le temps de voir chacun (et pas derrière la
   // fenêtre d'un nouveau tour).
@@ -763,6 +780,22 @@ export default function Arena({ teamA, teamB, onExit, guide = null }) {
     const t = setTimeout(() => run([a], true), a.type === 'END_ACTIVATION' || a.type === 'END_TDJ' ? 1600 : 800);
     return () => clearTimeout(t);
   }, [game, guide, run, roundModal]);
+
+  // Partie contre l'IA : elle joue son camp un geste à la fois, le temps de voir chacun, et attend que les fenêtres
+  // (nouveau tour, annonces d'arène, éveil) soient fermées. Un geste refusé termine son activation : la partie
+  // ne reste jamais bloquée.
+  const aiBusy = !!(roundModal || levelModal != null || seasonModal || bannerModal || stormModal || handsModal || bisonModal || awakened.length);
+  const aiLast = useRef(null); // dernier geste de l'IA : le suivant attend le temps de le voir (AI_PACE)
+  useEffect(() => {
+    if (!ai || aiBusy || game.phase === 'END') return undefined;
+    const t = setTimeout(() => {
+      const acts = aiStep(game, ai.team, ai.level);
+      aiLast.current = acts?.at(-1)?.type ?? null;
+      if (!acts) return;
+      if (!run(acts, true) && game.activeHeroId && getHero(game, game.activeHeroId)?.team === ai.team) run([{ type: 'END_ACTIVATION' }], true);
+    }, AI_PACE[aiLast.current] ?? 600);
+    return () => clearTimeout(t);
+  }, [game, ai, aiBusy, run]);
 
   useEffect(() => {
     if (!error) return undefined;
@@ -1419,7 +1452,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null }) {
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <IsoBoard
           map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}
-          revealTeam={game.phase === 'BATTLE' ? game.currentPlayer : null}
+          // Contre l'IA, l'écran est celui du joueur : ce que l'IA cache (vrai corps de Wyrn…) reste caché, même à son tour.
+          revealTeam={ai ? (ai.team === 'A' ? 'B' : 'A') : game.phase === 'BATTLE' ? game.currentPlayer : null}
           highlights={highlights} hover={hover} zoom={zoom}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}

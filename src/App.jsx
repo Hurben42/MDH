@@ -6,10 +6,20 @@ import MusicControl from './components/MusicControl';
 import { RulesPage } from './components/RulesBook';
 import Tutorial from './components/Tutorial';
 import { hasMusic, playMusic } from './ui/music';
+import { setTeamLabels } from './ui/constants';
+import { LEVEL_LABEL } from './ai/duel';
 
 function App() {
   // Accueil, puis choix des factions (`picking`), puis l'arène (`players`).
   const [picking, setPicking] = useState(false);
+  // Duel contre l'IA : son niveau (null : deux joueurs sur cet écran). L'IA joue le camp B, à droite.
+  const [aiLevel, setAiLevel] = useState(null);
+  const ai = aiLevel ? { team: 'B', level: aiLevel } : null;
+  const play = (level) => {
+    setAiLevel(level);
+    setTeamLabels(level ? { A: 'Joueur', B: `IA · ${LEVEL_LABEL[level]}` } : null);
+    setPicking(true);
+  };
   const [players, setPlayers] = useState(null);
   const [rules, setRules] = useState(false);
   const [tutorial, setTutorial] = useState(false);
@@ -21,12 +31,12 @@ function App() {
       {tutorial ? (
         <Tutorial onBack={() => setTutorial(false)} />
       ) : players ? (
-        <Arena teamA={players.a} teamB={players.b} onExit={() => setPlayers(null)} />
+        <Arena teamA={players.a} teamB={players.b} ai={ai} onExit={() => setPlayers(null)} />
       ) : (
         <>
           {picking
-            ? <SelectionScreen onStartGame={(a, b) => setPlayers({ a, b })} onBack={() => setPicking(false)} />
-            : <HomeScreen onPlay={() => setPicking(true)} onRules={() => setRules(true)} onTutorial={() => setTutorial(true)} />}
+            ? <SelectionScreen aiTeam={ai?.team} onStartGame={(a, b) => setPlayers({ a, b })} onBack={() => setPicking(false)} />
+            : <HomeScreen onPlay={play} onRules={() => setRules(true)} onTutorial={() => { setTeamLabels(null); setTutorial(true); }} />}
           {rules && <RulesPage onBack={() => setRules(false)} />}
           {hasMusic('menu') && <div className="music-corner"><MusicControl /></div>}
         </>

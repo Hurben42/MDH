@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import herosData from '../data/HerosData.json' with { type: 'json' };
+import { applyAction, createGame } from '../engine/game.js';
+import { ARENAS } from '../engine/maps.js';
+import { rngFrom } from './brain.js';
+import { aiStep } from './duel.js';
+
+const raw = (nom) => herosData.HerosData.find((h) => h.nom === nom);
+
+/**
+ * Partie entière jouée par l'IA des deux côtés, geste par geste, comme l'écran la jouerait : `aiStep` pour chaque
+ * camp ; les annonces d'arène (bison…) et la fin de tour sont validées comme le ferait le joueur.
+ */
+function duel(level, seed, mapId) {
+  const rng = rngFrom(seed);
+  let s = createGame({ teamA: ['Bawal', 'Kaliana', 'Gramdah'].map(raw), teamB: ['Virgil', 'Frigg', 'Hönur'].map(raw), map: ARENAS.find((a) => a.id === mapId), seed });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, rng);
+  let n = 0;
+  while (s.phase !== 'END' && s.tdj <= 14 && n++ < 3000) {
+    if (s.bisonPending) { s = applyAction(s, { type: 'BISON_CHARGE' }, rng); continue; }
+    if (s.handsPending) { s = applyAction(s, { type: 'HANDS_RISE' }, rng); continue; }
+    if (s.stormPending) { s = applyAction(s, { type: 'ICE_STORM' }, rng); continue; }
+    if (s.tidePending) { s = applyAction(s, { type: 'TIDE' }, rng); continue; }
+    const acts = aiStep(s, s.phase === 'CLEANUP' ? 'A' : s.currentPlayer, level, rng)
+      ?? (s.phase === 'CLEANUP' ? aiStep(s, 'B', level, rng) : null);
+    if (!acts) {
+      assert.equal(s.phase, 'CLEANUP', `l'IA reste sans geste en ${s.phase} (tour ${s.tdj}, ${s.currentPlayer})`);
+      s = applyAction(s, { type: 'END_TDJ' }, rng);
+      continue;
+    }
+    for (const a of acts) s = applyAction(s, a, rng);
+  }
+  return s;
+}
+
+for (const [level, mapId] of [['facile', 'kawap'], ['normal', 'necro'], ['difficile', 'devian']]) {
+  test(`IA ${level} : une partie entière sans geste refusé (${mapId})`, () => {
+    const s = duel(level, 7, mapId);
+    assert.ok(s.phase === 'END' || s.tdj > 14, `partie inachevée : ${s.phase}, tour ${s.tdj}`);
+  });
+}

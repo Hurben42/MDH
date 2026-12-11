@@ -120,3 +120,24 @@ img.home-logo {
   .home-bg { animation: none; }
   .home-entry, .home-entry::before, .home-factions li { transition: none; }
 }
+
+/* --- Duel : joueur contre joueur, ou contre l'IA (et son niveau) ------------------------ */
+.hd-duel { display: grid; gap: 10px; margin-top: 14px; }
+.hd-mode {
+  display: flex; flex-direction: column; gap: 8px; padding: 0; border-radius: 12px; text-align: left; color: inherit;
+  background: linear-gradient(180deg, rgba(60, 40, 22, .92), rgba(30, 20, 12, .92)); border: 1px solid rgba(242, 196, 107, .45);
+}
+button.hd-mode, .hm-go { display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 12px 16px; cursor: pointer; font: inherit; color: inherit; background: none; border: 0; text-align: left; width: 100%; }
+button.hd-mode { background: linear-gradient(180deg, rgba(60, 40, 22, .92), rgba(30, 20, 12, .92)); border: 1px solid rgba(242, 196, 107, .45); }
+button.hd-mode:hover, .hm-go:hover { filter: brightness(1.15); }
+.hd-mode.ai { border-color: rgba(143, 220, 152, .55); }
+.hm-icon { font-size: 28px; }
+.hm-text { display: flex; flex-direction: column; }
+.hm-text b { font-family: var(--font-title); font-size: 18px; color: var(--gold); }
+.hm-text small { color: var(--muted, #cdbb98); font-size: 13px; }
+.hm-levels { display: flex; gap: 6px; padding: 0 16px 12px; }
+.hm-levels button {
+  flex: 1; padding: 6px 8px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
+  color: #e9dcc0; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .15);
+}
+.hm-levels button.on { color: #10240f; background: linear-gradient(#bff2c4, #6fd47a); border-color: #d9f7dc; }

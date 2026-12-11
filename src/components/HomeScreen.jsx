@@ -26,9 +26,9 @@ const color = (faction) => FACTIONS_INFO[faction]?.color ?? '#f2c46b';
  */
 const ENTRIES = [
   {
-    id: 'combat', icon: '⚔', title: 'Combat', sub: 'Deux joueurs, une arène', ready: true, cta: 'Entrer dans l\'arène',
-    text: 'Deux joueurs sur le même écran. Chacun choisit sa faction, ses trois héros entrent dans une arène tirée au sort.',
-    facts: [`${FACTIONS.length} factions`, `${HEROES.filter((h) => !h.bientot).length} héros`, `${ARENAS.length} arènes`, '2 joueurs en local'],
+    id: 'combat', icon: '⚔', title: 'Duel', sub: 'Contre un joueur ou contre l\'IA', ready: true, cta: 'Entrer dans l\'arène',
+    text: 'Trois héros contre trois, dans une arène tirée au sort. Affrontez un ami sur le même écran, ou l\'IA, à votre niveau.',
+    facts: [`${FACTIONS.length} factions`, `${HEROES.filter((h) => !h.bientot).length} héros`, `${ARENAS.length} arènes`],
   },
   {
     id: 'tutorial', icon: '🎓', title: 'Didacticiel', sub: 'Apprendre en jouant', ready: true, cta: 'Commencer les leçons',
@@ -64,7 +64,17 @@ function Logo() {
   );
 }
 
+/** Niveaux de l'IA proposés dans l'entrée Duel (src/ai/duel.js). */
+const AI_LEVELS = [
+  { id: 'facile', label: 'Facile', hint: 'Pour découvrir : elle se trompe souvent' },
+  { id: 'normal', label: 'Normal', hint: 'Elle joue bien, sans être parfaite' },
+  { id: 'difficile', label: 'Difficile', hint: 'Elle pèse chaque coup' },
+];
+
+/** `onPlay(ai)` : duel à deux sur cet écran (ai = null) ou contre l'IA (ai = niveau). */
 export default function HomeScreen({ onPlay, onRules, onTutorial }) {
+  const [level, setLevel] = useState(() => localStorage.getItem('mdh-ai-level') ?? 'normal');
+  const pickLevel = (l) => { setLevel(l); localStorage.setItem('mdh-ai-level', l); };
   const [selected, setSelected] = useState('combat');
   // Décor de fond : une faction après l'autre. On garde la précédente dessous le temps du fondu.
   const [bg, setBg] = useState(() => Math.floor(Math.random() * FACTIONS.length));
@@ -73,8 +83,9 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
     return () => clearInterval(id);
   }, []);
   const entry = ENTRIES.find((e) => e.id === selected);
-  const go = (e) => (e.id === 'rules' ? onRules?.() : e.id === 'tutorial' ? onTutorial?.() : onPlay());
-  const open = (e) => { setSelected(e.id); if (e.ready) go(e); };
+  const go = (e) => (e.id === 'rules' ? onRules?.() : e.id === 'tutorial' ? onTutorial?.() : onPlay(null));
+  // Duel : le clic dans le menu ouvre seulement le détail, où l'on choisit JcJ ou IA.
+  const open = (e) => { setSelected(e.id); if (e.ready && e.id !== 'combat') go(e); };
   const faction = FACTIONS[bg % FACTIONS.length];
 
   return (
@@ -118,7 +129,26 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
               <ul className="hd-planned">{entry.planned.map((p) => <li key={p}>{p}</li>)}</ul>
             </>
           )}
-          {entry.ready
+          {entry.id === 'combat' ? (
+            <div className="hd-duel">
+              <button type="button" className="hd-mode" onClick={() => onPlay(null)}>
+                <span className="hm-icon" aria-hidden="true">👥</span>
+                <span className="hm-text"><b>Joueur contre joueur</b><small>À deux sur le même écran</small></span>
+              </button>
+              <div className="hd-mode ai">
+                <button type="button" className="hm-go" onClick={() => onPlay(level)}>
+                  <span className="hm-icon" aria-hidden="true">🤖</span>
+                  <span className="hm-text"><b>Contre l'IA</b><small>{AI_LEVELS.find((l) => l.id === level)?.hint}</small></span>
+                </button>
+                <div className="hm-levels" role="radiogroup" aria-label="Niveau de l'IA">
+                  {AI_LEVELS.map((l) => (
+                    <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={level === l.id ? 'on' : ''}
+                      onClick={() => pickLevel(l.id)}>{l.label}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : entry.ready
             ? <button type="button" className="btn primary hd-cta" onClick={() => go(entry)}>{entry.id === 'rules' ? '📖' : entry.id === 'tutorial' ? '🎓' : '⚔'} {entry.cta}</button>
             : <span className="hd-soon">Bientôt disponible</span>}
         </section>
