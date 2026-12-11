@@ -1683,18 +1683,30 @@ export default function IsoBoard({
     }
 
     // --- 4 bis. Charge du Bison-Esprit (Arène du bison) ------------------------
-    // La bande s'illumine, l'esprit galope d'une porte du toril à l'autre en traînant sa lumière (par-dessus tout).
+    // La bande rougit (rayée), l'esprit galope d'une porte du toril à l'autre en traînant sa lumière (par-dessus tout).
     for (const f of flashes) {
       if (!f.bison || now < f.start || now > f.until) continue;
       busy = true;
       const u = (now - f.start) / (f.until - f.start);
-      const glow = Math.sin(Math.PI * Math.min(1, u * 1.3)) * 0.42;
+      const glow = Math.sin(Math.PI * Math.min(1, u * 1.3));
       ctx.save();
+      // La bande frappée : peinte en rouge, rayée de bandes obliques qui défilent.
+      ctx.save();
+      ctx.beginPath();
+      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
       for (const c of f.cells) {
         const { px, py } = toScreen(c.x, c.y);
-        diamond(px, py, 0, 1);
-        ctx.fillStyle = `rgba(45, 212, 191, ${glow})`; ctx.fill();
+        ctx.moveTo(px, py); ctx.lineTo(px + tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px - tw / 2, py + th / 2); ctx.closePath();
+        bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
       }
+      ctx.fillStyle = `rgba(200, 30, 30, ${0.45 * glow})`; ctx.fill();
+      ctx.clip();
+      const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
+      ctx.strokeStyle = `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
+      ctx.beginPath();
+      for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
+      ctx.stroke();
+      ctx.restore();
       // Trajet : du dehors de la porte de départ au dehors de la porte d'arrivée, par le milieu de la bande.
       const mid = W / 2 - 0.5, far = W + 1.5;
       const along = (k) => {
@@ -1725,11 +1737,11 @@ export default function IsoBoard({
       const sheet = stomp ? BISON_SHEETS.impact : BISON_SHEETS.galop;
       if (sheet?.img.complete && sheet.img.naturalWidth) {
         const n = sheet.frames, i = stomp ? Math.min(n - 1, Math.floor(((u - BISON_STOMP[0]) / (BISON_STOMP[1] - BISON_STOMP[0])) * n)) : Math.floor(now / 70) % n;
-        // Même échelle de pixels pour les deux planches : le galop fait 1,9 case de large.
-        const k = (tw * 1.9) / BISON_SHEETS.galop.w, dw = sheet.w * k, dh = sheet.h * k;
+        // Même échelle de pixels pour les deux planches (le bison y a la même taille) ; calées sur le corps (`ax`).
+        const k = (tw * 2.4) / BISON_SHEETS.galop.w, dw = sheet.w * k, dh = sheet.h * k;
         ctx.translate(hx, hy + tw * 0.1);
         ctx.scale(flip, 1);
-        ctx.drawImage(sheet.img, i * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh, dw, dh);
+        ctx.drawImage(sheet.img, i * sheet.w, 0, sheet.w, sheet.h, -dw * (sheet.ax ?? 0.5), -dh, dw, dh);
       } else {
         drawBisonShape(ctx, hx, hy - tw * 0.32 + bob, tw, flip, ang, now);
       }
