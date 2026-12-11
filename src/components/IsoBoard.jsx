@@ -1657,8 +1657,12 @@ export default function IsoBoard({
           return !has(0, 0) ? 'haut' : !has(1, 1) ? 'bas' : !has(1, 0) ? 'droite' : 'gauche';
         })() : null;
         const lSprite = lCorner ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-${lCorner}`, skin), onSpriteReady) : null;
-        const ov = look && !lCorner ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : lSprite ? { sprite: lSprite, mirror: false, ref: null } : null, sprite = ov?.sprite;
-        const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size;
+        // Ses quatre images sont à la même échelle : celle au coin vide en haut (le L le plus large) sert d'étalon. Sans
+        // case à gauche (ou à droite), le dessin est décalé d'un quart de case ; sans case en bas, il remonte d'une demi.
+        const lRef = lSprite ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-haut`, skin), onSpriteReady) : null;
+        const ov = look && !lCorner ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : lSprite ? { sprite: lSprite, mirror: false, ref: lRef } : null, sprite = ov?.sprite;
+        const lDx = lSprite ? ({ gauche: tw / 4, droite: -tw / 4 }[lCorner] ?? 0) : 0, lDy = lSprite && lCorner === 'bas' ? -th / 2 : 0;
+        const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size + lDy;
         const half = (tw * (look?.width ?? 1) * size) / 2;
         // Décor devant la zone visée (ou vue dégagée) : silhouette grise translucide.
         const ghost = xray || coversFocus(depth(o.x, o.y), px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2) * size, baseY);
@@ -1669,7 +1673,7 @@ export default function IsoBoard({
         if (sprite && look.plate) drawPlate(sprite, px, py + th / 2, tw * look.width * size, look.plate, ghost ? GHOST.obstacle : undefined);
         else if (sprite) {
           // Base posée sur la case : pointe avant de l'emprise au coin bas du losange (réduit à `width`).
-          drawFit(sprite, px, {
+          drawFit(sprite, px + lDx, {
             width: tw * look.width * size, maxHeight: tw * (look.maxHeight ?? Infinity) * size, baseY, tint: ghost ? GHOST.obstacle : undefined, ref: ov.ref,
           });
         } else if (look?.shape === 'fence') {

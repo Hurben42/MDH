@@ -2279,6 +2279,11 @@ le passage libre entre eux dessine un +. Un décor en L a une image par **coin v
 une vague part d'un côté au hasard et balaie le plateau (+1 PV à tous) ; en remontant, un souffle d'air repart du côté
 où la vague a fini, en sens inverse (+1 mouvement à tous jusqu'à la fin du tour). Dessinés par le jeu.
 
+**Installés (11 décembre) ✅** : les deux plateaux (le carré peint n'était pas un losange parfait : redressé sur ses
+4 coins, puis `plateau-sheet.py --coins=628.5,177,137.5,422.5,1119.5,422.5` (`--bas` pour les profondeurs) et
+`scripts/plateau-garde-couleurs.py`, qui garde les nénuphars mauves et les coraux roses), la barrière en L de surface
+(`python3 scripts/necro-sheets.py coins <planche> nalga colonnade`, `--bas` pour la planche des profondeurs).
+
 Gabarits : `docs/gabarits/plateau-nalga.png` (`scripts/arene-marais-gabarit.py`, le même pour les deux niveaux ; la
 grille y est plus petite, ses coins dans `plateau-nalga.json`), `docs/gabarits/decor-L-vues.png`
 (`scripts/decor-gabarit-L.py`) et `docs/gabarits/decor-1x1-vues.png`.

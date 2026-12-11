@@ -421,8 +421,8 @@ function maraisProfond() {
   return {
     id: 'nalga', nom: 'Marécage des profondeurs', faction: 'Nalga', width: MARAIS_PLAN.length, height: MARAIS_PLAN.length,
     obstacles, props, deploy: 'arene', startZones, orbCells, decor, depths: true, mirror: 'lr',
-    // Plateaux à peindre (surface et profondeurs) : sol dessiné en attendant.
-    unpainted: true,
+    // Plateaux peints : tiles/nalga/plateau.webp (surface) et plateau-bas.webp (profondeurs), un par niveau pour
+    // les quatre vues.
   };
 }
 

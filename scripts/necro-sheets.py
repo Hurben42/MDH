@@ -5,6 +5,9 @@ Découpe les images de la Nécropole (docs/prompts-arenes.md, « Nécropole ») 
     python3 scripts/necro-sheets.py vues <planche> <nom>     # 4 vues d'un décor : <nom>.png, -90, -180, -270
     python3 scripts/necro-sheets.py annonce <image>          # mains-mortes.webp (fenêtre d'annonce)
     python3 scripts/necro-sheets.py mains <planche>          # mains-sortie.webp (6 images) + mains-sortie.json
+    python3 scripts/necro-sheets.py coins <planche> <arène> <nom> [--bas]
+                                       # décor en L (gabarit decor-L-vues.png) : <nom>-haut, -droite, -bas, -gauche
+                                       # (le coin vide de son carré à l'écran), suivis de -bas pour les profondeurs
 
 Le fond est retiré avec soin : seul le magenta relié au bord de l'image (ou d'un magenta presque pur, entre deux
 barreaux par exemple) est du fond, et la lueur posée dessus retrouve sa couleur. Les runes violettes peintes sur le
@@ -92,6 +95,17 @@ def hands(sheet, n=6):
     print(meta)
 
 
+def corners(sheet, arena, name, deep=False):
+    """Décor en L : une image par coin vide de son carré de 2 × 2 à l'écran, dans l'ordre des colonnes du gabarit."""
+    rgba = cutout(sheet)
+    out = os.path.join(OUT, '..', arena)
+    for col, corner in zip(columns(rgba, 4), ['haut', 'droite', 'bas', 'gauche']):
+        x0, y0, x1, y1 = bbox(col)
+        file = f'{name}-{corner}{"-bas" if deep else ""}.png'
+        Image.fromarray(np.ascontiguousarray(col[y0:y1, x0:x1])).save(os.path.join(out, file))
+        print(file, x1 - x0, y1 - y0)
+
+
 if __name__ == '__main__':
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -102,5 +116,7 @@ if __name__ == '__main__':
         announce(sys.argv[2])
     elif cmd == 'mains':
         hands(sys.argv[2])
+    elif cmd == 'coins':
+        corners(sys.argv[2], sys.argv[3], sys.argv[4], '--bas' in sys.argv)
     else:
         sys.exit(__doc__)
