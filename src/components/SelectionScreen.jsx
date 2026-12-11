@@ -31,18 +31,19 @@ const teamOf = (faction) => HEROES.filter((h) => h.faction === faction && (!h.bi
 const LINEUP_SWAPS = [['Kraama', 'Vanatü']];
 /**
  * Rangées composées à la main (clé : le capitaine) : l'ordre de gauche à droite et les héros en retrait. Les Nécro :
- * Herni, le colosse, au centre derrière ; Alfred et Slam devant lui ; Philipp et Oktav en retrait sur les bords.
+ * Herni, le colosse, au centre derrière ; Ernest, Alfred et Slam devant lui ; Philipp et Oktav en retrait sur les bords.
  */
 const LINEUP_LAYOUTS = {
-  Alfred: { order: ['Philipp', 'Alfred', 'Herni', 'Slam', 'Oktav'], back: ['Philipp', 'Herni', 'Oktav'] },
-  Sono: { order: ['Shinzu', 'Sono', 'Akito', 'Jindo', 'Wagu'], back: ['Shinzu', 'Akito', 'Wagu'] },
-  'Hönur': { order: ['Frigg', 'Virgil', 'Hönur', 'Stig', 'Ulf'], back: ['Frigg', 'Hönur', 'Ulf'] },
+  Alfred: { order: ['Philipp', 'Ernest', 'Alfred', 'Herni', 'Slam', 'Oktav'], back: ['Philipp', 'Herni', 'Oktav'] },
+  Sono: { order: ['Shinzu', 'Hotaru', 'Sono', 'Akito', 'Jindo', 'Wagu'], back: ['Shinzu', 'Akito', 'Wagu'] },
+  'Hönur': { order: ['Ymir', 'Frigg', 'Virgil', 'Hönur', 'Stig', 'Ulf'], back: ['Ymir', 'Frigg', 'Hönur', 'Ulf'] },
 };
 const lineupOf = ([captain, ...others]) => {
   const layout = captain && LINEUP_LAYOUTS[captain.nom];
   if (layout) {
     const all = [captain, ...others];
-    return layout.order.map((n) => all.find((h) => h.nom === n)).filter(Boolean);
+    // Un héros absent de la rangée composée (nouveau venu) s'ajoute au bout, pour ne jamais disparaître.
+    return [...layout.order.map((n) => all.find((h) => h.nom === n)).filter(Boolean), ...all.filter((h) => !layout.order.includes(h.nom))];
   }
   if (!captain) return [];
   const half = Math.ceil(others.length / 2);

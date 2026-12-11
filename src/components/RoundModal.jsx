@@ -83,36 +83,6 @@ export function BestHero({ hero, stats, ribbon = '★ Héros du tour ★', child
   );
 }
 
-/**
- * Éveils possibles en début de tour : héros avec un point d'éveil, ou équipe avec assez d'orbes
- * pour éveiller une compétence de rang II. Chaque bouton ouvre la fiche du héros.
- */
-function AwakenList({ game, onOpenHero }) {
-  const rows = [];
-  for (const team of ['A', 'B']) {
-    const heroes = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy);
-    for (const h of heroes) {
-      if (h.awaken?.length) rows.push({ h, why: `${h.awaken.length} point${h.awaken.length > 1 ? 's' : ''} d'éveil` });
-    }
-  }
-  if (!rows.length) return null;
-  return (
-    <div className="rm-awaken">
-      <h4>Éveils disponibles</h4>
-      <ul>
-        {rows.map(({ h, why }) => (
-          <li key={h.id} className={`team-${h.team}`}>
-            {heroImageUrl(h) && <img src={heroImageUrl(h)} alt="" />}
-            <b>{h.nom}</b>
-            <span>{why}</span>
-            {onOpenHero && <button type="button" className="btn awaken-btn" onClick={() => onOpenHero(h.id)}>Éveiller</button>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 /** Tableau des statistiques par héros, équipe par équipe (totaux en tête). `summary` : roundSummary(). */
 export function StatsTable({ game, summary: shown }) {
   const factionOf = (team) => game.heroes.find((h) => h.team === team)?.faction;
@@ -195,7 +165,7 @@ function EpicOpening({ game, tdj, onClose }) {
   );
 }
 
-export default function RoundModal({ game, tdj, onClose, onOpenHero }) {
+export default function RoundModal({ game, tdj, onClose }) {
   const [details, setDetails] = useState(false);
   const [scope, setScope] = useState('round'); // 'round' (tour précédent) | 'game' (toute la partie)
   const prev = tdj > 1 ? tdj - 1 : null;
@@ -244,7 +214,6 @@ export default function RoundModal({ game, tdj, onClose, onOpenHero }) {
             </div>
             <ScoreBoard game={game} />
             {best && <BestHero hero={best.hero} stats={best.stats} />}
-            <AwakenList game={game} onOpenHero={onOpenHero} />
           </>
         )}
 

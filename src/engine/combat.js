@@ -7,7 +7,7 @@ import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
   log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
-  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
+  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, doubleOf, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
 } from './core.js';
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 
@@ -123,7 +123,7 @@ export const ignoresArmor = (h, kind) => (kind === 'melee' && hasPassive(h, 'cou
 export function strike(s, h, t, opts, rng) {
   const {
     kind = 'melee', noDefense = false, consumeNext = true, label, skill = null, passive = false,
-    critBonus = 0, healOnKill = 0, healOnCrit = 0,
+    critBonus = 0, healOnKill = 0, healOnCrit = 0, healAllyOnHit = 0,
   } = opts;
   // Le double de Wyrn : l'attaque ne fait rien, le double disparaît.
   if (t.decoy) {
@@ -271,7 +271,7 @@ export function strike(s, h, t, opts, rng) {
   const bonus = damageBonus(s, h, kind, t);
   // +DMG par critique : Rage au ventre, la compétence lancée (`critBonus`) et le bonus préparé (Hachoir).
   // Totem de foudre (Kaliana) : +1 DEG par critique (CRIT_DMG).
-  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + crits * (critBonus + modSum(h, 'CRIT_DMG') + (consumeNext ? h.nextAttack?.critBonus ?? 0 : 0));
+  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + crits * (critBonus + modSum(h, 'CRIT_DMG', kind === 'ranged' ? 'ranged' : 'melee') + (consumeNext ? h.nextAttack?.critBonus ?? 0 : 0));
   if (hasPassive(h, 'rageAuVentre') && crits && through > 0) noteMod(h, 'rageAuVentre');
   // Rage des dieux (Stig) : +2 DEG sur un critique, une fois par tour de jeu.
   const godRage = crits > 0 && through > 0 && enraged(h) && triggerPassive(h, 'rageDesDieux') ? 2 : 0;
@@ -339,6 +339,11 @@ export function strike(s, h, t, opts, rng) {
   grantXp(s, h, critXp(s, h, crits) + trunk);
   grantXp(s, t, critXp(s, t, defCrits));
   damage(s, t, pvLoss, absorbed, h);
+  // Dédoublement (Wyrn) : un ennemi frappe le vrai Wyrn, l'illusion se brise et le double disparaît.
+  if (pvLoss + absorbed > 0 && t.team !== h.team && t.double) {
+    const d = doubleOf(s, t);
+    if (d) dispelDouble(s, d, 'se brise : le vrai Wyrn est touché');
+  }
   if (through > 0 && next?.conds?.length) {
     next.conds.forEach((c) => addCondition(s, t, c, undefined, rng));
     if (t.alive) bonusXp(s, h, 'cond');
@@ -363,6 +368,16 @@ export function strike(s, h, t, opts, rng) {
   if (healOnKill && !t.alive && h.alive) {
     const n = healHero(s, h, healOnKill);
     if (n) log(s, `${h.nom} dévore l'âme de ${t.nom} : +${n} PV.`, 'heal');
+  }
+  // Marteau consacré (Bromm) : l'attaque blesse, l'allié le plus mal en point à 2 cases ou moins se soigne (à défaut,
+  // le lanceur lui-même s'il est blessé).
+  if (healAllyOnHit && pvLoss > 0 && h.alive) {
+    const hurt = (a) => a.pv < a.stats.PV;
+    const near = alliesOf(s, h).filter((a) => hurt(a) && diagDistance(a, h) <= 2)
+      .sort((a, b) => a.pv / a.stats.PV - b.pv / b.stats.PV);
+    const who = near[0] ?? (hurt(h) ? h : null);
+    const n = who ? healHero(s, who, healAllyOnHit, h) : 0;
+    if (n) log(s, `${h.nom} : la lumière du coup soigne ${who.nom} (+${n} PV).`, 'heal', { heroId: who.id });
   }
   // Festin d'âmes (Herni) : au moins un critique sur la cible, et il se soigne d'un montant fixe.
   if (healOnCrit && result.crits > 0 && h.alive) {

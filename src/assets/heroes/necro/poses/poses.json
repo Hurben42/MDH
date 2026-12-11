@@ -25,6 +25,32 @@
     "ref": 293,
     "sheet": "poses.png"
   },
+  "ernest": {
+    "frames": {
+      "hurt": {
+        "ax": 216,
+        "ay": 401
+      },
+      "idle": {
+        "ax": 96,
+        "ay": 435
+      },
+      "ko": {
+        "ax": 216,
+        "ay": 108
+      },
+      "prep": {
+        "ax": 194,
+        "ay": 358
+      },
+      "strike": {
+        "ax": 299,
+        "ay": 290
+      }
+    },
+    "ref": 434,
+    "sheet": "poses.png"
+  },
   "herni": {
     "frames": {
       "hurt": {

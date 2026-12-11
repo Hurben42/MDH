@@ -116,7 +116,11 @@ export const ARENA_THEMES = {
       colonne: { ...img('colonne', 0.8, 2.4, 0.9), ...tall(['#f2efe6', '#cfcabb', '#aaa594'], 3) },
       statue: { ...img('statue', 0.98, 2.3, 0.9), ...tall(['#b9c7a6', '#8f9a86', '#6f7a68'], 2.8) },
       // Buisson (bas : on voit et on tire par-dessus), dessiné par le jeu tant qu'il n'a pas d'image.
-      buisson: { ...img('buisson', 0.9, 1, 0.9), ...mound(['#5f9a44', '#447a30', '#2f5a22'], 0.75) },
+      buisson: { ...img('buisson', 0.45, 0.5, 0.5), ...mound(['#5f9a44', '#447a30', '#2f5a22'], 0.75) },
+      // Chêne ancestral (2 × 2, au centre de l'îlot) : 4 saisons × 4 vues (chene-ete-90.png…).
+      chene: { ...img('chene', 1.45, 2.8, 0.9) },
+      // Rocher moussu, dessiné par le jeu tant qu'il n'a pas d'image.
+      rocher: { ...img('rocher', 0.81, 1.17, 0.7), ...mound(['#9aa08a', '#7a8070', '#5c6254'], 0.7) },
     },
     decor: [{ tile: 'decor-fleurs', chance: 0.1, width: 0.5 }, { tile: 'decor-champignons', chance: 0.05, width: 0.45 }],
     animated: [{ name: 'anim-fleurs', on: 'any', chance: 0.06, fallback: 'glint', every: 7, width: 0.6 }],

@@ -15,6 +15,12 @@ export const ZONE_LOOP = {
   'Fumigène à vapeur': 'fumee',
 };
 
+/** Boucles qui masquent ce qu'elles couvrent (fumée) : dessinées par-dessus les héros, pas au sol. */
+export const ZONE_ABOVE = new Set(['fumee']);
+
+/** La zone se dessine-t-elle par-dessus les héros ? */
+export const zoneAbove = (zone) => ZONE_ABOVE.has(zoneLoop(zone));
+
 /** Boucle d'une zone : par son nom, sinon d'après ses effets (une brûlure fait du feu, le reste du poison). */
 export function zoneLoop(zone) {
   if (ZONE_LOOP[zone.name]) return ZONE_LOOP[zone.name];

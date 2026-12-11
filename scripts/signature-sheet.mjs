@@ -13,6 +13,8 @@
  * Options :
  *   --ms 140        durée d'une image (ms), 140 par défaut
  *   --tenir 4:3     garde la pose 4 trois fois plus longtemps (l'image est répétée) ; répétable : --tenir 4:3 --tenir 1:2
+ *   --decale 3:0:-60  point d'appui de la pose 3 déplacé (px) : quand le bas de la silhouette n'est pas les pieds
+ *                   (cercle au sol, cape qui traîne), on le remonte jusqu'aux pieds
  *   --echelle 3:0.95  corrige la taille d'une pose dessinée un peu trop grande ou trop petite par le générateur
  *   --hauteur 1024  hauteur maximale d'une image (px), 1024 par défaut (la référence `-se` fait ~840 px)
  *   --qualite 90    qualité WebP, 90 par défaut (net, sans bavure visible sur les aplats et les arêtes)
@@ -44,14 +46,14 @@ const USAGE = `Usage :
 
 // --- Arguments ----------------------------------------------------------------------------------------------
 const args = process.argv.slice(2);
-const opts = { tenir: [], echelle: [] };
+const opts = { tenir: [], echelle: [], decale: [] };
 for (let i = 0; i < args.length;) {
   if (!args[i].startsWith('--')) { i++; continue; }
   if (args[i] === '--sans-rose') { opts.sansRose = true; args.splice(i, 1); continue; }
   if (args[i] === '--competence') { opts.competence = args[i + 1]; args.splice(i, 2); continue; }
   const name = args[i].slice(2), value = args[i + 1];
   if (value === undefined) { console.error(`${args[i]} : valeur manquante.\n${USAGE}`); process.exit(1); }
-  if (name === 'tenir' || name === 'echelle') opts[name].push(value.split(':').map(Number));
+  if (name === 'tenir' || name === 'echelle' || name === 'decale') opts[name].push(value.split(':').map(Number));
   else opts[name] = Number(value);
   args.splice(i, 2);
 }
@@ -288,6 +290,9 @@ for (const [i, k] of opts.echelle) {
 }
 const boxes = poses.map(measure);
 if (boxes.some((b) => !b)) { console.error('Une pose est vide (aucun pixel opaque) : vérifiez le fond.'); process.exit(1); }
+// Point d'appui corrigé à la main (--decale pose:dx:dy, en px de la pose) : quand le bas de la silhouette n'est pas les
+// pieds (cercle de runes au sol, cape qui traîne…), on remonte le point d'appui de dy px (dy négatif) jusqu'aux pieds.
+for (const [i, dx = 0, dy = 0] of opts.decale) { const b = boxes[i - 1]; if (b) { b.fx += dx; b.fy += dy; } }
 // Avertit si une pose semble dessinée à une autre échelle (largeur des pieds très différente de la pose 1).
 const ref = boxes[0], refH = ref.y1 - ref.y0 + 1;
 boxes.forEach((b, i) => {
@@ -299,7 +304,7 @@ boxes.forEach((b, i) => {
 // Chaque pose est placée pour que ses pieds tombent au même point (0, 0) ; le cadre commun englobe toutes les poses.
 const PAD = 4;
 const left = Math.min(...boxes.map((b) => b.x0 - b.fx)) - PAD, right = Math.max(...boxes.map((b) => b.x1 - b.fx)) + PAD;
-const top = Math.min(...boxes.map((b) => b.y0 - b.fy)) - PAD, bottom = PAD;
+const top = Math.min(...boxes.map((b) => b.y0 - b.fy)) - PAD, bottom = Math.max(0, ...boxes.map((b) => b.y1 - b.fy)) + PAD;
 const fw = Math.ceil(right - left) + 1, fh = Math.ceil(bottom - top) + 1;
 
 // Ordre de lecture : chaque pose, répétée si on la tient plus longtemps (--tenir pose:fois).

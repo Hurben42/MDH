@@ -1,7 +1,7 @@
 /**
  * Lance des parties en parallèle et les écrit, une par ligne (JSON), dans le fichier de sortie.
  *   node scripts/sim/run.mjs <sortie.jsonl> <nombre de parties> [graine]
- * Chaque partie : deux factions différentes tirées au hasard, une composition de 3 héros sur 5 pour chacune,
+ * Chaque partie : deux factions différentes tirées au hasard, 3 héros tirés parmi les jouables de chacune,
  * une arène au hasard.
  * SIM_HERO=<nom> : ce héros est toujours dans l'équipe A. Les équipes A et B sont tirées de la même façon (l'avantage du premier joueur se compense).
  */
@@ -15,8 +15,9 @@ const HEROES = JSON.parse(readFileSync(new URL('../../src/data/HerosData.json', 
 const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
 
 function pickComp(rng, faction) {
-  const pool = HEROES.filter((h) => h.faction === faction);
-  const idx = [0, 1, 2, 3, 4].sort(() => rng() - 0.5).slice(0, 3).sort();
+  // Tous les héros jouables de la faction (sans ceux marqués « bientôt »).
+  const pool = HEROES.filter((h) => h.faction === faction && !h.bientot);
+  const idx = pool.map((_, i) => i).sort(() => rng() - 0.5).slice(0, 3).sort((x, y) => x - y);
   return idx.map((i) => pool[i]);
 }
 

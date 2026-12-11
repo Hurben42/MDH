@@ -108,6 +108,32 @@
     }
   },
   "malfuri": {
+    "Don de mère nature": {
+      "frames": [
+        {
+          "ax": 127,
+          "ay": 357
+        },
+        {
+          "ax": 140,
+          "ay": 320
+        },
+        {
+          "ax": 150,
+          "ay": 382
+        },
+        {
+          "ax": 142,
+          "ay": 355
+        },
+        {
+          "ax": 133,
+          "ay": 357
+        }
+      ],
+      "ref": 356,
+      "sheet": "planche.png"
+    },
     "Enraciner": {
       "frames": [
         {
@@ -133,6 +159,32 @@
       ],
       "ref": 220,
       "sheet": "elfe-competences-B.png"
+    },
+    "Griffure infectée": {
+      "frames": [
+        {
+          "ax": 127,
+          "ay": 358
+        },
+        {
+          "ax": 146,
+          "ay": 356
+        },
+        {
+          "ax": 170,
+          "ay": 320
+        },
+        {
+          "ax": 184,
+          "ay": 319
+        },
+        {
+          "ax": 133,
+          "ay": 358
+        }
+      ],
+      "ref": 357,
+      "sheet": "planche.png"
     },
     "Métamorphose": {
       "frames": [
@@ -239,6 +291,141 @@
       ],
       "ref": 219,
       "sheet": "elfe-competences-B.png"
+    }
+  },
+  "vivecorce": {
+    "Bois sec": {
+      "frames": [
+        {
+          "ax": 99,
+          "ay": 188
+        },
+        {
+          "ax": 133,
+          "ay": 182
+        },
+        {
+          "ax": 171,
+          "ay": 183
+        },
+        {
+          "ax": 144,
+          "ay": 186
+        },
+        {
+          "ax": 117,
+          "ay": 187
+        }
+      ],
+      "ref": 187,
+      "sheet": "planche.png"
+    },
+    "Lancer de tronc": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 189
+        },
+        {
+          "ax": 132,
+          "ay": 195
+        },
+        {
+          "ax": 176,
+          "ay": 168,
+          "manual": true
+        },
+        {
+          "ax": 111,
+          "ay": 157,
+          "manual": true
+        },
+        {
+          "ax": 107,
+          "ay": 185
+        }
+      ],
+      "ref": 188,
+      "sheet": "planche.png"
+    },
+    "Piétinement": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 183
+        },
+        {
+          "ax": 114,
+          "ay": 188
+        },
+        {
+          "ax": 166,
+          "ay": 172
+        },
+        {
+          "ax": 148,
+          "ay": 173
+        },
+        {
+          "ax": 124,
+          "ay": 180
+        }
+      ],
+      "ref": 182,
+      "sheet": "planche.png"
+    },
+    "Racines": {
+      "frames": [
+        {
+          "ax": 97,
+          "ay": 183
+        },
+        {
+          "ax": 140,
+          "ay": 168
+        },
+        {
+          "ax": 187,
+          "ay": 170
+        },
+        {
+          "ax": 142,
+          "ay": 171
+        },
+        {
+          "ax": 110,
+          "ay": 182
+        }
+      ],
+      "ref": 182,
+      "sheet": "planche.png"
+    },
+    "Étreinte des branches": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 183
+        },
+        {
+          "ax": 164,
+          "ay": 179
+        },
+        {
+          "ax": 187,
+          "ay": 177
+        },
+        {
+          "ax": 162,
+          "ay": 177,
+          "manual": true
+        },
+        {
+          "ax": 108,
+          "ay": 182
+        }
+      ],
+      "ref": 182,
+      "sheet": "planche.png"
     }
   },
   "wyrn": {

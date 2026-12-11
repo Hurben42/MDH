@@ -48,7 +48,7 @@
  *          next (prochaine attaque : att, dmgOnce, dmgEach, critBonus, conds, ignoreArmor), push, pull (au contact ; 'around' : diagonales comprises), pullBy (n cases vers le lanceur),
  *          engage ('contact' : même en diagonale),
  *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
- *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, healOnCrit (au moins un critique : le lanceur récupère ce nombre de PV), pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
+ *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, healOnCrit (au moins un critique : le lanceur récupère ce nombre de PV), healAllyOnHit (si la cible est blessée : l'allié le plus mal en point à 2 cases récupère ce nombre de PV), pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
  *          fly (vol jusqu'à la fin de l'activation), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), surgical (Précision chirurgicale).
  */
 
@@ -102,15 +102,15 @@ export const SKILL_DEFS = {
   'Maboa|Venin du boa': {
     variants: [
       {
-        label: 'Antidote', detail: '3 dés, chaque 5+ rend +1 PV. Choisissez 1 à 3 alliés (n\'importe où) : les réussites vont tour à tour à chacun.',
-        target: 'allyOrSelf', range: 99, los: false, multi: 3, diceRoll: { n: 3, need: 5, cycle: true }, effects: [{ heal: 1 }],
+        label: 'Antidote', detail: 'Choisissez 1 ou 2 alliés (n\'importe où) : un dé chacun, sur 5+ il récupère +1 PV.',
+        target: 'allyOrSelf', range: 99, los: false, multi: 2, diceRoll: { n: 2, need: 5 }, effects: [{ heal: 1 }],
       },
       {
-        label: 'Morsure lente', detail: '3 dés, chaque 5+ empoisonne un ennemi. Choisissez 1 à 3 ennemis (n\'importe où) : un dé chacun.',
-        target: 'enemy', range: 99, los: false, multi: 3, diceRoll: { n: 3, need: 5 }, effects: [{ cond: 'Poison' }],
+        label: 'Morsure lente', detail: 'Choisissez 1 ou 2 ennemis (n\'importe où) : un dé chacun, sur 5+ il est empoisonné.',
+        target: 'enemy', range: 99, los: false, multi: 2, diceRoll: { n: 2, need: 5 }, effects: [{ cond: 'Poison' }],
       },
     ],
-    note: 'Sur tout le plateau, sans ligne de vue. Antidote : les réussites vont aux alliés choisis, chacun son tour (un seul allié choisi les reçoit toutes). Morsure lente : le 1er dé pour le 1er ennemi choisi, et ainsi de suite.',
+    note: 'Sur tout le plateau, sans ligne de vue. Un dé par héros choisi (2 au plus) : le 1er dé pour le 1er choisi, le 2e pour le 2e.',
   },
   'Maboa|Constriction': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Immobilisation' }] },
   'Maboa|Coup de boa': { target: 'enemy', range: 2, effects: [{ strike: { kind: 'melee', condOnHit: 'Poison' } }], note: 'Attaque au CàC à 2 cases, sans changer son allonge ; poison si elle blesse.' },
@@ -238,11 +238,11 @@ export const SKILL_DEFS = {
   },
   'Merlo|Grand cru': { target: 'enemy', range: 'CAC', needsCond: 'Saignement', effects: [{ dmg: 3 }], self: [{ heal: 3 }], note: 'La cible doit saigner.' },
 
-  'Bromm|Sceau de pureté': { target: 'allyOrSelf', range: 'DIST', effects: [{ heal: 3 }, { cleanse: 1 }] },
-  'Bromm|Sceau de protection': { target: 'allyOrSelf', range: 'DIST', effects: [{ ...M('DEF', 1), until: 'tdj' }, { tempArm: 2 }] },
-  'Bromm|Sceau de lumière': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'allies' }, glyph: { heal: 2 }, effects: [],
-    note: 'Sceau au sol de 2 × 2 jusqu\'à la fin du tour de jeu suivant : chaque allié qui commence son activation dessus récupère +2 PV.',
+  'Bromm|Sceau de pureté': { target: 'allyOrSelf', range: 'DIST', effects: [{ heal: 1 }, { cleanse: 1 }] },
+  'Bromm|Sceau de protection': { target: 'allyOrSelf', range: 'DIST', effects: [{ ...M('DEF', 1), until: 'tdj' }, { tempArm: 1 }] },
+  'Bromm|Marteau consacré': {
+    target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', healAllyOnHit: 2 } }],
+    note: 'Si l\'attaque blesse, l\'allié le plus mal en point à 2 cases ou moins récupère +2 PV (à défaut, Bromm s\'il est blessé).',
   },
   'Bromm|Sceau du châtiment': {
     target: 'cell', range: 'DIST', trap: true, trapDmg: true, area: { shape: 'square', size: 1, affects: 'enemies' },
@@ -250,7 +250,7 @@ export const SKILL_DEFS = {
   },
   'Bromm|Grand sceau sacré': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'allies' },
-    effects: [{ heal: 2 }, { ...M('ATT', 1), until: 'tdj' }], self: [{ heal: 2 }, { ...M('ATT', 1), until: 'tdj' }],
+    effects: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }], self: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }],
   },
 
   // ---------------------------------------------------------------- Kawap
@@ -517,6 +517,7 @@ export const SKILL_DEFS = {
   },
   'Ymir|Runes de givre': { passive: 'runesDeGivre', note: '+1 ARMURE par stalagmite encore debout à son contact.' },
   'Ymir|Sang glacé': { passive: 'sangGlace', note: '+2 PV par ennemi immobilisé par ses stalactites.' },
+  'Ymir|Poings de glace': { target: 'self', self: [{ ...M('CRIT_DMG', 2, 'melee'), until: 'tdj' }], note: '+2 DMG par critique au corps à corps, jusqu\'à la fin du tour de jeu.' },
 
   // ---------------------------------------------------------------- Nécro
   'Alfred|Pas spectral': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases, distance de déplacement) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },

@@ -241,6 +241,140 @@
       "sheet": "nalga-competences-A.png"
     }
   },
+  "tavake": {
+    "Coup de melon": {
+      "frames": [
+        {
+          "ax": 62,
+          "ay": 185
+        },
+        {
+          "ax": 100,
+          "ay": 184
+        },
+        {
+          "ax": 150,
+          "ay": 167
+        },
+        {
+          "ax": 114,
+          "ay": 172
+        },
+        {
+          "ax": 92,
+          "ay": 185
+        }
+      ],
+      "ref": 160,
+      "sheet": "planche.png"
+    },
+    "Onde mentale": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 192
+        },
+        {
+          "ax": 86,
+          "ay": 181
+        },
+        {
+          "ax": 126,
+          "ay": 179
+        },
+        {
+          "ax": 111,
+          "ay": 176
+        },
+        {
+          "ax": 90,
+          "ay": 193
+        }
+      ],
+      "ref": 167,
+      "sheet": "planche.png"
+    },
+    "Sonar": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 203
+        },
+        {
+          "ax": 81,
+          "ay": 203
+        },
+        {
+          "ax": 101,
+          "ay": 208
+        },
+        {
+          "ax": 102,
+          "ay": 193
+        },
+        {
+          "ax": 91,
+          "ay": 203
+        }
+      ],
+      "ref": 177,
+      "sheet": "planche.png"
+    },
+    "Suggestion": {
+      "frames": [
+        {
+          "ax": 62,
+          "ay": 192
+        },
+        {
+          "ax": 105,
+          "ay": 179
+        },
+        {
+          "ax": 122,
+          "ay": 183,
+          "manual": true
+        },
+        {
+          "ax": 95,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 89,
+          "ay": 192
+        }
+      ],
+      "ref": 169,
+      "sheet": "planche.png"
+    },
+    "Écholocation": {
+      "frames": [
+        {
+          "ax": 62,
+          "ay": 198
+        },
+        {
+          "ax": 90,
+          "ay": 197
+        },
+        {
+          "ax": 105,
+          "ay": 199
+        },
+        {
+          "ax": 97,
+          "ay": 198
+        },
+        {
+          "ax": 91,
+          "ay": 198
+        }
+      ],
+      "ref": 172,
+      "sheet": "planche.png"
+    }
+  },
   "vanatu": {
     "Donnant donnant": {
       "frames": [

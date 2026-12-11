@@ -53,6 +53,138 @@
       "sheet": "nain-competences-A.png"
     }
   },
+  "bromm": {
+    "Grand sceau sacré": {
+      "frames": [
+        {
+          "ax": 95,
+          "ay": 194
+        },
+        {
+          "ax": 113,
+          "ay": 206
+        },
+        {
+          "ax": 149,
+          "ay": 208
+        },
+        {
+          "ax": 138,
+          "ay": 196
+        },
+        {
+          "ax": 136,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "planche.png"
+    },
+    "Marteau consacré": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 192
+        },
+        {
+          "ax": 146,
+          "ay": 196
+        },
+        {
+          "ax": 149,
+          "ay": 164
+        },
+        {
+          "ax": 145,
+          "ay": 171
+        },
+        {
+          "ax": 135,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "planche.png"
+    },
+    "Sceau de protection": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 193
+        },
+        {
+          "ax": 114,
+          "ay": 205
+        },
+        {
+          "ax": 142,
+          "ay": 193
+        },
+        {
+          "ax": 140,
+          "ay": 193
+        },
+        {
+          "ax": 135,
+          "ay": 193
+        }
+      ],
+      "ref": 192,
+      "sheet": "planche.png"
+    },
+    "Sceau de pureté": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 193
+        },
+        {
+          "ax": 121,
+          "ay": 193
+        },
+        {
+          "ax": 147,
+          "ay": 193
+        },
+        {
+          "ax": 133,
+          "ay": 186
+        },
+        {
+          "ax": 136,
+          "ay": 193
+        }
+      ],
+      "ref": 192,
+      "sheet": "planche.png"
+    },
+    "Sceau du châtiment": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 190
+        },
+        {
+          "ax": 139,
+          "ay": 162
+        },
+        {
+          "ax": 168,
+          "ay": 164
+        },
+        {
+          "ax": 134,
+          "ay": 164
+        },
+        {
+          "ax": 135,
+          "ay": 190
+        }
+      ],
+      "ref": 189,
+      "sheet": "planche.png"
+    }
+  },
   "faria": {
     "Oracle de l'Ours": {
       "frames": [

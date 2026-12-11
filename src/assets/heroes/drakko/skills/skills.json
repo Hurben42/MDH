@@ -215,6 +215,138 @@
       "sheet": "drakko-competences-A.png"
     }
   },
+  "mouza": {
+    "Aura protectrice": {
+      "frames": [
+        {
+          "ax": 67,
+          "ay": 191
+        },
+        {
+          "ax": 85,
+          "ay": 191
+        },
+        {
+          "ax": 112,
+          "ay": 192
+        },
+        {
+          "ax": 122,
+          "ay": 192
+        },
+        {
+          "ax": 91,
+          "ay": 190
+        }
+      ],
+      "ref": 190,
+      "sheet": "planche.png"
+    },
+    "Griffes de lanterne": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 188
+        },
+        {
+          "ax": 88,
+          "ay": 186
+        },
+        {
+          "ax": 130,
+          "ay": 188
+        },
+        {
+          "ax": 112,
+          "ay": 178
+        },
+        {
+          "ax": 90,
+          "ay": 188
+        }
+      ],
+      "ref": 187,
+      "sheet": "planche.png"
+    },
+    "Nuage de poudre": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 189
+        },
+        {
+          "ax": 105,
+          "ay": 183
+        },
+        {
+          "ax": 132,
+          "ay": 190
+        },
+        {
+          "ax": 131,
+          "ay": 162
+        },
+        {
+          "ax": 90,
+          "ay": 188
+        }
+      ],
+      "ref": 188,
+      "sheet": "planche.png"
+    },
+    "Saut du pétard": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 189
+        },
+        {
+          "ax": 90,
+          "ay": 140
+        },
+        {
+          "ax": 139,
+          "ay": 198
+        },
+        {
+          "ax": 120,
+          "ay": 131
+        },
+        {
+          "ax": 90,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "planche.png"
+    },
+    "Étincelle": {
+      "frames": [
+        {
+          "ax": 67,
+          "ay": 188
+        },
+        {
+          "ax": 80,
+          "ay": 189
+        },
+        {
+          "ax": 99,
+          "ay": 189
+        },
+        {
+          "ax": 99,
+          "ay": 189
+        },
+        {
+          "ax": 92,
+          "ay": 188
+        }
+      ],
+      "ref": 187,
+      "sheet": "planche.png"
+    }
+  },
   "trakna": {
     "Feu de joie": {
       "frames": [

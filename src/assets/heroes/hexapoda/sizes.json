@@ -3,6 +3,10 @@
     "h": 1000,
     "sheet": "hexapoda-poses"
   },
+  "hotaru-se": {
+    "h": 880,
+    "sheet": "hexapoda-poses"
+  },
   "jindo-se": {
     "h": 900,
     "sheet": "hexapoda-poses"

@@ -227,7 +227,7 @@
         {
           "nom": "Venin du boa",
           "pe": "3 PE",
-          "description": "Au choix, sur tout le plateau et sans ligne de vue. **Antidote** : lancez 3 dés, chaque 5+ rend **+1 PV** à un allié de votre choix. **Morsure lente** : lancez 3 dés, chaque 5+ inflige la condition **poison** à un ennemi de votre choix."
+          "description": "Au choix, sur tout le plateau et sans ligne de vue, choisissez 1 ou 2 héros et lancez un dé pour chacun. **Antidote** : sur 5+, l'allié récupère **+1 PV**. **Morsure lente** : sur 5+, l'ennemi subit la condition **poison**."
         },
         {
           "nom": "Constriction",
@@ -717,7 +717,7 @@
       "role": "Soutien",
       "stats": {
         "PV": 14,
-        "ARMURE": 4,
+        "ARMURE": 2,
         "DEF": 3,
         "MOUV": 4,
         "ATT": 4,
@@ -729,18 +729,18 @@
       "competences": [
         {
           "nom": "Sceau de pureté",
-          "pe": "2 PE",
-          "description": "Un sceau sur vous ou un allié à portée : **+3 PV** et une condition retirée."
+          "pe": "1 PE",
+          "description": "Un sceau sur vous ou un allié à portée : **+1 PV** et une condition retirée."
         },
         {
           "nom": "Sceau de protection",
-          "pe": "2 PE",
-          "description": "Un sceau sur vous ou un allié à portée : **+1D DEF** et **+2 ARMURE** jusqu'à la fin du tour de jeu."
+          "pe": "3 PE",
+          "description": "Un sceau sur vous ou un allié à portée : **+1D DEF** et **+1 ARMURE** jusqu'à la fin du tour de jeu."
         },
         {
-          "nom": "Sceau de lumière",
-          "pe": "3 PE",
-          "description": "Un sceau lumineux de **2 × 2 cases** gravé au sol à portée, jusqu'à la fin du tour de jeu suivant : chaque allié qui commence son activation dessus récupère **+2 PV**."
+          "nom": "Marteau consacré",
+          "pe": "2 PE",
+          "description": "Attaque au corps à corps. Si elle blesse, l'allié le plus mal en point à **2 cases** ou moins récupère **+2 PV** (à défaut, vous-même)."
         },
         {
           "nom": "Sceau du châtiment",
@@ -750,7 +750,7 @@
         {
           "nom": "Grand sceau sacré",
           "pe": "5 PE",
-          "description": "Vous et tous les alliés à **2 cases** ou moins récupérez **+2 PV** et gagnez **+1D ATT** durant ce tour de jeu."
+          "description": "Vous et tous les alliés à **2 cases** ou moins récupérez **+1 PV** et gagnez **+1D ATT** durant ce tour de jeu."
         }
       ]
     },
@@ -951,7 +951,6 @@
       "nom": "Nahuk",
       "faction": "kawap",
       "role": "Chasseur",
-      "bientot": true,
       "stats": {
         "PV": 13,
         "ARMURE": 1,
@@ -1200,7 +1199,6 @@
       "nom": "Fenka",
       "faction": "gnome",
       "role": "Assassin",
-      "bientot": true,
       "stats": {
         "PV": 13,
         "ARMURE": 0,
@@ -1394,7 +1392,7 @@
         {
           "nom": "Dédoublement",
           "pe": "2 PE",
-          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Pendant votre tour, la pastille verte [[vrai]] marque le **vrai Wyrn** et la rouge [[faux]] son **double** (l'adversaire ne les voit pas). Les deux corps **se déplacent chacun de leur côté** (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'**une attaque** pour les deux. Un ennemi qui attaque le double ne fait **aucun dégât** : le double **disparaît**. Le vrai comme le double **ramassent les orbes**, mais tant que Wyrn est dédoublé, **aucun des deux** ne prend la **bannière** ni un **portail**. Un seul double à la fois."
+          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Pendant votre tour, la pastille verte [[vrai]] marque le **vrai Wyrn** et la rouge [[faux]] son **double** (l'adversaire ne les voit pas). Les deux corps **se déplacent chacun de leur côté** (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'**une attaque** pour les deux. Un ennemi qui attaque le double ne fait **aucun dégât** : le double **disparaît**. Si un ennemi **touche le vrai Wyrn**, le double **disparaît** aussi. Le vrai comme le double **ramassent les orbes**, mais tant que Wyrn est dédoublé, **aucun des deux** ne prend la **bannière** ni un **portail**. Un seul double à la fois."
         },
         {
           "nom": "Reflet sacrifié",
@@ -1463,7 +1461,6 @@
       "nom": "Vivécorce",
       "faction": "elfe",
       "role": "Tank",
-      "bientot": true,
       "stats": {
         "PV": 10,
         "ARMURE": 15,
@@ -1715,7 +1712,6 @@
       "nom": "Mouza",
       "faction": "drakko",
       "role": "Assassin",
-      "bientot": true,
       "stats": {
         "PV": 10,
         "ARMURE": 0,
@@ -1959,14 +1955,13 @@
       "nom": "Ymir",
       "faction": "dévian",
       "role": "Tank",
-      "bientot": true,
       "stats": {
         "PV": 30,
         "ARMURE": 0,
         "DEF": 3,
         "MOUV": 3,
-        "ATT": 2,
-        "CAC": 1,
+        "ATT": 4,
+        "CAC": 2,
         "DIST": 0,
         "SORT": 0,
         "PE": 3
@@ -1991,6 +1986,11 @@
           "nom": "Sang glacé",
           "pe": "Passif",
           "description": "Chaque fois qu'un ennemi est immobilisé par ses stalactites, il récupère **+2 PV**."
+        },
+        {
+          "nom": "Poings de glace",
+          "pe": "2 PE",
+          "description": "Ses poings se couvrent de glace jusqu'à la fin du tour de jeu : chaque **critique** au corps à corps inflige **+2 DMG**."
         }
       ]
     },
@@ -2200,7 +2200,6 @@
       "nom": "Ernest",
       "faction": "nécro",
       "role": "Assassin",
-      "bientot": true,
       "stats": {
         "PV": 12,
         "ARMURE": 0,
@@ -2452,7 +2451,7 @@
       "nom": "Hotaru",
       "faction": "hexapoda",
       "role": "Soutien",
-      "bientot": true,
+      "lanceSorts": true,
       "stats": {
         "PV": 12,
         "ARMURE": 1,

@@ -9,21 +9,23 @@ il regarde sur son image `-se` ; le jeu retourne l'image quand il va vers la gau
 
 | Faction | Course | Marche | Comment elle se déplace |
 |---|---|---|---|
-| Scribs | ✅ en jeu | à générer | à pied |
-| Nalga | à générer | à générer | **rampe** sur sa queue ; Vanatü se hisse sur ses poings |
+| Scribs | ✅ en jeu | ✅ en jeu | à pied |
+| Nalga | ✅ en jeu | à générer (+ Tavaké) | **rampe** sur sa queue ; Vanatü se hisse sur ses poings |
 | Nains | ✅ en jeu | ✅ en jeu | à pied, foulées courtes et lourdes |
 | Kawap | ✅ en jeu | ✅ en jeu | à pied ; Séí flotte sur son tourbillon de sable |
 | Gnomes | ✅ en jeu | ✅ en jeu | à pied ; Brumin dans sa machine, Groum bondit sur ses ressorts |
 | Elfes | ✅ en jeu | ✅ en jeu | à pied ; Galmir **galope** (4 pattes), le loup d'Elowen court à côté d'elle, Wyrn sautille |
 | Drakko | ✅ en jeu | ✅ en jeu | **vole**, tous : ne touche jamais le sol |
-| Dévian | à générer | à générer | à pied |
-| Nécro | à générer | à générer | à pied ; Alfred flotte sur sa colonne d'ectoplasme |
-| Hexapoda | à générer | à générer | à pied ; Wagu ondule sur son corps de mille-pattes |
+| Dévian | à générer | à générer (+ Ymir) | à pied ; Ymir n'a pas de course |
+| Nécro | à générer (+ Ernest) | à générer (+ Ernest) | à pied ; Alfred flotte sur sa colonne d'ectoplasme |
+| Hexapoda | à générer (+ Hotaru) | à générer (+ Hotaru) | à pied ; Wagu ondule sur son corps de mille-pattes, Hotaru glisse dans son kimono |
 
 ## Méthode
 
-- Joindre **une seule image** : la planche de référence de la faction, `docs/references-animations/<faction>.png`
-  (héros numérotés de gauche à droite, tailles relatives respectées).
+- Joindre la planche de référence de la faction, `docs/references-animations/<faction>.png` (héros numérotés de
+  gauche à droite, tailles relatives respectées). Les planches qui ont un **sixième héros** (les nouveaux : Tavaké,
+  Ymir, Ernest, Hotaru) demandent aussi son image `-se.png`, en seconde pièce jointe, et passent en format **2:3**
+  (portrait) pour six lignes.
 - Coller le prompt tel quel. Format **1:1**, résolution maximale (cinq lignes : chaque image reste petite, il faut
   tous les pixels possibles).
 - Une planche reçue : me l'envoyer, je la découpe, la détoure et l'installe (`src/assets/heroes/<faction>/run/`) :
@@ -255,16 +257,16 @@ no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no f
 
 ### Nalga : marche
 
-Joindre `docs/references-animations/nalga.png`. Lignes de haut en bas : Aata, Hunapo, Marama, Kraama, Vanatü.
+Joindre **deux images** : `docs/references-animations/nalga.png` puis [tavake-se.png](../src/assets/heroes/nalga/tavake-se.png). Lignes de haut en bas : Aata, Hunapo, Marama, Kraama, Vanatü, Tavaké.
 
 ```text
-Crawling animation sheet for a fantasy tactics video game: five characters, five frames each, 25 figures in total.
-Use the attached image as the exact character reference: it shows the five characters numbered from left to right,
-1. Aata, 2. Hunapo, 3. Marama, 4. Kraama, 5. Vanatü. Ignore its light background, its title and its name labels.
+Crawling animation sheet for a fantasy tactics video game: six characters, five frames each, 30 figures in total.
+Use the first attached image as the exact reference for the first five characters, numbered from left to right,
+1. Aata, 2. Hunapo, 3. Marama, 4. Kraama, 5. Vanatü. Ignore its light background, its title and its name labels. The second attached image is the exact reference for the sixth character, Tavaké.
 
-Layout: a strict grid of 5 rows and 5 columns on a square image. Row 1 (top) = Aata, row 2 = Hunapo, row 3 = Marama,
-row 4 = Kraama, row 5 (bottom) = Vanatü.
-Each row shows the same character five times, as one looping crawl cycle: a slow, calm crawl. All five are sea
+Layout: a strict grid of 6 rows and 5 columns on a portrait image with a 2:3 aspect ratio. Row 1 (top) = Aata, row 2 = Hunapo, row 3 = Marama,
+row 4 = Kraama, row 5 = Vanatü, row 6 (bottom) = Tavaké.
+Each row shows the same character five times, as one looping crawl cycle: a slow, calm crawl. All six are sea
 creatures who move on their fish or serpent tail, never on legs.
 Every character moves toward the bottom-right of the image. Frame 5 must flow back naturally into frame 1.
 
@@ -296,6 +298,12 @@ front of him, the head turning slightly.
 ROW 5, Vanatü: hulking reef colossus covered in barnacles and shells, orange coral antlers, seaweed hair, a chain
 belt, enormous stone fists, a grey shark tail. He drags himself forward slowly on his two enormous fists, the shark
 tail sliding behind; one fist planted in frame 1, the other in frame 4.
+
+ROW 6, Tavaké: humanoid beluga with smooth pearly white skin, a big round bulging forehead, small dark eyes and a calm
+smile, three or four small flat pale cyan symbols floating around his head, white shell and pearl necklaces, a dark
+ribbed shell shoulder plate, a muted violet sash, a short driftwood staff topped with a big pearl, a thick white
+beluga tail with a wide flat fluke. He glides forward slowly and calmly in soft undulations of his tail, upright, the
+pearl staff used like a walking stick, the cyan symbols floating calmly around his head.
 
 Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
 body proportions, same outfit, same colors, same weapon and accessories as its reference, nothing added, nothing
@@ -1133,16 +1141,16 @@ no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no f
 
 ### Dévian : marche
 
-Joindre `docs/references-animations/devian.png`. Lignes de haut en bas : Hönur, Virgil, Frigg, Ulf, Stig.
+Joindre **deux images** : `docs/references-animations/devian.png` puis [ymir-se.png](../src/assets/heroes/devian/ymir-se.png). Lignes de haut en bas : Hönur, Virgil, Frigg, Ulf, Stig, Ymir.
 
 ```text
-Walking animation sheet for a fantasy tactics video game: five characters, five frames each, 25 figures in total.
-Use the attached image as the exact character reference: it shows the five characters numbered from left to right,
-1. Hönur, 2. Virgil, 3. Frigg, 4. Ulf, 5. Stig. Ignore its light background, its title and its name labels.
+Walking animation sheet for a fantasy tactics video game: six characters, five frames each, 30 figures in total.
+Use the first attached image as the exact reference for the first five characters, numbered from left to right,
+1. Hönur, 2. Virgil, 3. Frigg, 4. Ulf, 5. Stig. Ignore its light background, its title and its name labels. The second attached image is the exact reference for the sixth character, Ymir.
 
-Layout: a strict grid of 5 rows and 5 columns on a square image. Row 1 (top) = Hönur, row 2 = Virgil, row 3 = Frigg,
-row 4 = Ulf, row 5 (bottom) = Stig.
-Each row shows the same character five times, as one looping walk cycle: a calm, steady walk, not a run. All five are
+Layout: a strict grid of 6 rows and 5 columns on a portrait image with a 2:3 aspect ratio. Row 1 (top) = Hönur, row 2 = Virgil, row 3 = Frigg,
+row 4 = Ulf, row 5 = Stig, row 6 (bottom) = Ymir.
+Each row shows the same character five times, as one looping walk cycle: a calm, steady walk, not a run. All six are
 warriors of the frozen North, with fur, iron and ice.
 Every character moves toward the bottom-right of the image. Frame 5 must flow back naturally into frame 1.
 
@@ -1170,6 +1178,12 @@ He walks upright like a gentleman, one fist behind his back, the pocket watch sw
 
 ROW 5, Stig: tall antlered rider in a long tattered fur cloak, an iron helm with icicles, a huge ice scythe. He walks
 slowly like a reaper, the ice scythe held upright beside him, the cloak trailing.
+
+ROW 6, Ymir: colossal ice viking whose whole body is solid blue-white ice, glowing icy cyan runes carved on his chest
+and arms, a long braided beard of icicles, a dark teal loincloth, a wide leather belt, a short shaggy grey fur over
+one shoulder, jagged ice spikes on his shoulders and back, huge fists. He is as tall as the tallest character of the
+reference. He walks very slowly with enormous heavy steps, immovable, the huge fists hanging low, the ice spikes on
+his back swaying slightly.
 
 Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
 body proportions, same outfit, same colors, same weapon and accessories as its reference, nothing added, nothing
@@ -1204,16 +1218,16 @@ no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no f
 
 ### Nécro : course
 
-Joindre `docs/references-animations/necro.png`. Lignes de haut en bas : Alfred, Herni, Slam, Philipp, Oktav.
+Joindre **deux images** : `docs/references-animations/necro.png` puis [ernest-se.png](../src/assets/heroes/necro/ernest-se.png). Lignes de haut en bas : Alfred, Herni, Slam, Philipp, Oktav, Ernest.
 
 ```text
-Running animation sheet for a fantasy tactics video game: five characters, five frames each, 25 figures in total.
-Use the attached image as the exact character reference: it shows the five characters numbered from left to right,
-1. Alfred, 2. Herni, 3. Slam, 4. Philipp, 5. Oktav. Ignore its light background, its title and its name labels.
+Running animation sheet for a fantasy tactics video game: six characters, five frames each, 30 figures in total.
+Use the first attached image as the exact reference for the first five characters, numbered from left to right,
+1. Alfred, 2. Herni, 3. Slam, 4. Philipp, 5. Oktav. Ignore its light background, its title and its name labels. The second attached image is the exact reference for the sixth character, Ernest.
 
-Layout: a strict grid of 5 rows and 5 columns on a square image. Row 1 (top) = Alfred, row 2 = Herni, row 3 = Slam,
-row 4 = Philipp, row 5 (bottom) = Oktav.
-Each row shows the same character five times, as one looping run cycle: a fast run. All five are undead; their magic
+Layout: a strict grid of 6 rows and 5 columns on a portrait image with a 2:3 aspect ratio. Row 1 (top) = Alfred, row 2 = Herni, row 3 = Slam,
+row 4 = Philipp, row 5 = Oktav, row 6 (bottom) = Ernest.
+Each row shows the same character five times, as one looping run cycle: a fast run. All six are undead; their magic
 is cyan-teal ectoplasm.
 Every character moves toward the bottom-right of the image. Frame 5 must flow back naturally into frame 1.
 
@@ -1245,6 +1259,12 @@ ROW 5, Oktav: gravedigger with a long black beard and a big stone tombstone cros
 sitting on top of it, a lantern with blue fire, a shovel. He runs bent under the tombstone, the lantern swinging, the
 shovel held in the other hand, the little ghost clinging to the top.
 
+ROW 6, Ernest: dwarf-sized rat creature standing on its hind legs, a skeleton of yellowed bone (a long rat skull with
+big front incisors, a ribcage, a long bony tail) filled out by solid flat spectral teal ectoplasm, small glowing teal
+eyes, rusty iron rings, a tattered dark violet scarf, two long curved bone blades on each hand. He is small, about the
+size of a dwarf. He scurries fast like a rat on the run, hunched very low, short quick strides, the bone blades held
+forward, the bony tail whipping behind, the scarf flying.
+
 Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
 body proportions, same outfit, same colors, same weapon and accessories as its reference, nothing added, nothing
 removed, and no item borrowed from another row. Same art style as the reference: flat 2D vector illustration in a
@@ -1275,16 +1295,16 @@ no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no f
 
 ### Nécro : marche
 
-Joindre `docs/references-animations/necro.png`. Lignes de haut en bas : Alfred, Herni, Slam, Philipp, Oktav.
+Joindre **deux images** : `docs/references-animations/necro.png` puis [ernest-se.png](../src/assets/heroes/necro/ernest-se.png). Lignes de haut en bas : Alfred, Herni, Slam, Philipp, Oktav, Ernest.
 
 ```text
-Walking animation sheet for a fantasy tactics video game: five characters, five frames each, 25 figures in total.
-Use the attached image as the exact character reference: it shows the five characters numbered from left to right,
-1. Alfred, 2. Herni, 3. Slam, 4. Philipp, 5. Oktav. Ignore its light background, its title and its name labels.
+Walking animation sheet for a fantasy tactics video game: six characters, five frames each, 30 figures in total.
+Use the first attached image as the exact reference for the first five characters, numbered from left to right,
+1. Alfred, 2. Herni, 3. Slam, 4. Philipp, 5. Oktav. Ignore its light background, its title and its name labels. The second attached image is the exact reference for the sixth character, Ernest.
 
-Layout: a strict grid of 5 rows and 5 columns on a square image. Row 1 (top) = Alfred, row 2 = Herni, row 3 = Slam,
-row 4 = Philipp, row 5 (bottom) = Oktav.
-Each row shows the same character five times, as one looping walk cycle: a calm, steady walk, not a run. All five are
+Layout: a strict grid of 6 rows and 5 columns on a portrait image with a 2:3 aspect ratio. Row 1 (top) = Alfred, row 2 = Herni, row 3 = Slam,
+row 4 = Philipp, row 5 = Oktav, row 6 (bottom) = Ernest.
+Each row shows the same character five times, as one looping walk cycle: a calm, steady walk, not a run. All six are
 undead; their magic is cyan-teal ectoplasm.
 Every character moves toward the bottom-right of the image. Frame 5 must flow back naturally into frame 1.
 
@@ -1315,6 +1335,12 @@ gloved hands held before him.
 ROW 5, Oktav: gravedigger with a long black beard and a big stone tombstone cross on his back, a small blue ghost
 sitting on top of it, a lantern with blue fire, a shovel. He trudges along under the tombstone, the lantern held out
 in front of him, the shovel on his shoulder.
+
+ROW 6, Ernest: dwarf-sized rat creature standing on its hind legs, a skeleton of yellowed bone (a long rat skull with
+big front incisors, a ribcage, a long bony tail) filled out by solid flat spectral teal ectoplasm, small glowing teal
+eyes, rusty iron rings, a tattered dark violet scarf, two long curved bone blades on each hand. He is small, about the
+size of a dwarf. He walks twitchy and cautious, hunched, short sneaky steps, the bone blades held close to his chest,
+the bony tail swaying, the skull turning from side to side.
 
 Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
 body proportions, same outfit, same colors, same weapon and accessories as its reference, nothing added, nothing
@@ -1349,17 +1375,17 @@ no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no f
 
 ### Hexapoda : course
 
-Joindre `docs/references-animations/hexapoda.png`. Lignes de haut en bas : Akito, Shinzu, Jindo, Wagu, Sono.
+Joindre **deux images** : `docs/references-animations/hexapoda.png` puis [hotaru-se.png](../src/assets/heroes/hexapoda/hotaru-se.png). Lignes de haut en bas : Akito, Shinzu, Jindo, Wagu, Sono, Hotaru.
 
 ```text
-Running animation sheet for a fantasy tactics video game: five characters, five frames each, 25 figures in total.
-Use the attached image as the exact character reference: it shows the five characters numbered from left to right,
-1. Akito, 2. Shinzu, 3. Jindo, 4. Wagu, 5. Sono. Ignore its light background, its title and its name labels.
+Running animation sheet for a fantasy tactics video game: six characters, five frames each, 30 figures in total.
+Use the first attached image as the exact reference for the first five characters, numbered from left to right,
+1. Akito, 2. Shinzu, 3. Jindo, 4. Wagu, 5. Sono. Ignore its light background, its title and its name labels. The second attached image is the exact reference for the sixth character, Hotaru.
 
-Layout: a strict grid of 5 rows and 5 columns on a square image. Row 1 (top) = Akito, row 2 = Shinzu, row 3 = Jindo,
-row 4 = Wagu, row 5 (bottom) = Sono.
-Each row shows the same character five times, as one looping run cycle: a fast run. All five are insect samurai in
-brown, rust and amber colors, wearing straw sandals.
+Layout: a strict grid of 6 rows and 5 columns on a portrait image with a 2:3 aspect ratio. Row 1 (top) = Akito, row 2 = Shinzu, row 3 = Jindo,
+row 4 = Wagu, row 5 = Sono, row 6 (bottom) = Hotaru.
+Each row shows the same character five times, as one looping run cycle: a fast run. All six are insects; the five
+samurai wear brown, rust and amber colors and straw sandals.
 Every character moves toward the bottom-right of the image. Frame 5 must flow back naturally into frame 1.
 
 The five columns are the same five frames for every row, from left to right, unless a row below describes its own:
@@ -1387,6 +1413,16 @@ legs: his segmented centipede body ripples forward in a wave, the many little le
 ROW 5, Sono: moth mage with feathered antennae, a fur collar, a big amber moth wing cloak with eye patterns, a crooked
 staff with a paper lantern, a fan in the other hand. He runs, the staff and lantern held ahead, the moth wing cloak
 spreading open behind him.
+
+ROW 6, Hotaru: tall slender firefly geisha with a small dark insect head, large round amber eyes, two long thin
+antennae, a tall dark lacquered hairstyle with hairpins and white blossoms, a floor-length indigo-black kimono with
+white cherry blossoms, a wide gold and dark red obi, dark lacquered wing covers behind her shoulders, a round firefly
+abdomen glowing yellow-green, a folding fan in one hand, a round red-and-cream paper lantern on a short stick in the
+other. She hurries with small quick gliding steps, the wing covers half open and fluttering to help her along, the fan
+held closed, the lantern swinging. Her legs are hidden under the long kimono, so her row has its own five frames: 1)
+the kimono hem flowing forward, the lantern swinging back; 2) the body slightly lowered, the hem gathered; 3) the body
+lifted, the wing covers slightly open, the lantern swinging forward; 4) the hem flowing forward the other way (the
+mirror of frame 1); 5) the body lifted again.
 
 Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
 body proportions, same outfit, same colors, same weapon and accessories as its reference, nothing added, nothing
@@ -1418,17 +1454,17 @@ no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no f
 
 ### Hexapoda : marche
 
-Joindre `docs/references-animations/hexapoda.png`. Lignes de haut en bas : Akito, Shinzu, Jindo, Wagu, Sono.
+Joindre **deux images** : `docs/references-animations/hexapoda.png` puis [hotaru-se.png](../src/assets/heroes/hexapoda/hotaru-se.png). Lignes de haut en bas : Akito, Shinzu, Jindo, Wagu, Sono, Hotaru.
 
 ```text
-Walking animation sheet for a fantasy tactics video game: five characters, five frames each, 25 figures in total.
-Use the attached image as the exact character reference: it shows the five characters numbered from left to right,
-1. Akito, 2. Shinzu, 3. Jindo, 4. Wagu, 5. Sono. Ignore its light background, its title and its name labels.
+Walking animation sheet for a fantasy tactics video game: six characters, five frames each, 30 figures in total.
+Use the first attached image as the exact reference for the first five characters, numbered from left to right,
+1. Akito, 2. Shinzu, 3. Jindo, 4. Wagu, 5. Sono. Ignore its light background, its title and its name labels. The second attached image is the exact reference for the sixth character, Hotaru.
 
-Layout: a strict grid of 5 rows and 5 columns on a square image. Row 1 (top) = Akito, row 2 = Shinzu, row 3 = Jindo,
-row 4 = Wagu, row 5 (bottom) = Sono.
-Each row shows the same character five times, as one looping walk cycle: a calm, steady walk, not a run. All five are
-insect samurai in brown, rust and amber colors, wearing straw sandals.
+Layout: a strict grid of 6 rows and 5 columns on a portrait image with a 2:3 aspect ratio. Row 1 (top) = Akito, row 2 = Shinzu, row 3 = Jindo,
+row 4 = Wagu, row 5 = Sono, row 6 (bottom) = Hotaru.
+Each row shows the same character five times, as one looping walk cycle: a calm, steady walk, not a run. All six are
+insects; the five samurai wear brown, rust and amber colors and straw sandals.
 Every character moves toward the bottom-right of the image. Frame 5 must flow back naturally into frame 1.
 
 The five columns are the same five frames for every row, from left to right, unless a row below describes its own:
@@ -1456,6 +1492,16 @@ sequence; frames 1 and 4 = the body curved to one side then to the other. The no
 ROW 5, Sono: moth mage with feathered antennae, a fur collar, a big amber moth wing cloak with eye patterns, a crooked
 staff with a paper lantern, a fan in the other hand. He walks calmly, the lantern staff swinging gently, the wing
 cloak closed around him.
+
+ROW 6, Hotaru: tall slender firefly geisha with a small dark insect head, large round amber eyes, two long thin
+antennae, a tall dark lacquered hairstyle with hairpins and white blossoms, a floor-length indigo-black kimono with
+white cherry blossoms, a wide gold and dark red obi, dark lacquered wing covers behind her shoulders, a round firefly
+abdomen glowing yellow-green, a folding fan in one hand, a round red-and-cream paper lantern on a short stick in the
+other. She glides forward slowly and gracefully with tiny steps, the fan half open in front of her face, the lantern
+held still, the antennae swaying. Her legs are hidden under the long kimono, so her row has its own five frames: 1)
+the kimono hem flowing forward, the lantern swinging back; 2) the body slightly lowered, the hem gathered; 3) the body
+lifted, the wing covers slightly open, the lantern swinging forward; 4) the hem flowing forward the other way (the
+mirror of frame 1); 5) the body lifted again.
 
 Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
 body proportions, same outfit, same colors, same weapon and accessories as its reference, nothing added, nothing

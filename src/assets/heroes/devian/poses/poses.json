@@ -262,5 +262,31 @@
     "ref": 400,
     "sheet": "virgil-poses.webp",
     "walkSheet": "devian-marche.png"
+  },
+  "ymir": {
+    "frames": {
+      "hurt": {
+        "ax": 214,
+        "ay": 425
+      },
+      "idle": {
+        "ax": 177,
+        "ay": 461
+      },
+      "ko": {
+        "ax": 244,
+        "ay": 148
+      },
+      "prep": {
+        "ax": 180,
+        "ay": 453
+      },
+      "strike": {
+        "ax": 187,
+        "ay": 438
+      }
+    },
+    "ref": 460,
+    "sheet": "poses.png"
   }
 }

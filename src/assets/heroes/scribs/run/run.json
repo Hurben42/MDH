@@ -25,6 +25,32 @@
       ],
       "ref": 197,
       "sheet": "scribs-course.webp"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 200
+        },
+        {
+          "ax": 68,
+          "ay": 197
+        },
+        {
+          "ax": 68,
+          "ay": 204
+        },
+        {
+          "ax": 86,
+          "ay": 200
+        },
+        {
+          "ax": 71,
+          "ay": 200
+        }
+      ],
+      "ref": 199,
+      "sheet": "planche.png"
     }
   },
   "koav": {
@@ -53,6 +79,32 @@
       ],
       "ref": 191,
       "sheet": "scribs-course.webp"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 139,
+          "ay": 173
+        },
+        {
+          "ax": 137,
+          "ay": 166
+        },
+        {
+          "ax": 141,
+          "ay": 179
+        },
+        {
+          "ax": 148,
+          "ay": 168
+        },
+        {
+          "ax": 143,
+          "ay": 175
+        }
+      ],
+      "ref": 172,
+      "sheet": "planche.png"
     }
   },
   "kujom": {
@@ -81,6 +133,32 @@
       ],
       "ref": 209,
       "sheet": "scribs-course.webp"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 190
+        },
+        {
+          "ax": 97,
+          "ay": 185
+        },
+        {
+          "ax": 92,
+          "ay": 190
+        },
+        {
+          "ax": 88,
+          "ay": 186
+        },
+        {
+          "ax": 90,
+          "ay": 188
+        }
+      ],
+      "ref": 189,
+      "sheet": "planche.png"
     }
   },
   "oka": {
@@ -109,6 +187,32 @@
       ],
       "ref": 224,
       "sheet": "scribs-course.webp"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 110,
+          "ay": 254
+        },
+        {
+          "ax": 100,
+          "ay": 255
+        },
+        {
+          "ax": 91,
+          "ay": 256
+        },
+        {
+          "ax": 100,
+          "ay": 255
+        },
+        {
+          "ax": 91,
+          "ay": 256
+        }
+      ],
+      "ref": 253,
+      "sheet": "planche.png"
     }
   },
   "sukel": {
@@ -137,6 +241,32 @@
       ],
       "ref": 250,
       "sheet": "scribs-course.webp"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 237
+        },
+        {
+          "ax": 78,
+          "ay": 236
+        },
+        {
+          "ax": 74,
+          "ay": 238
+        },
+        {
+          "ax": 78,
+          "ay": 236
+        },
+        {
+          "ax": 68,
+          "ay": 238
+        }
+      ],
+      "ref": 236,
+      "sheet": "planche.png"
     }
   }
 }

@@ -115,6 +115,32 @@
     "ref": 366,
     "sheet": "46.webp"
   },
+  "nahuk": {
+    "frames": {
+      "hurt": {
+        "ax": 202,
+        "ay": 409
+      },
+      "idle": {
+        "ax": 188,
+        "ay": 454
+      },
+      "ko": {
+        "ax": 235,
+        "ay": 162
+      },
+      "prep": {
+        "ax": 222,
+        "ay": 479
+      },
+      "strike": {
+        "ax": 193,
+        "ay": 433
+      }
+    },
+    "ref": 453,
+    "sheet": "poses.png"
+  },
   "sei": {
     "frames": {
       "hurt": {

@@ -118,6 +118,32 @@
     "rest": "se",
     "sheet": "elfe-poses.png"
   },
+  "vivecorce": {
+    "frames": {
+      "hurt": {
+        "ax": 225,
+        "ay": 464
+      },
+      "idle": {
+        "ax": 194,
+        "ay": 471
+      },
+      "ko": {
+        "ax": 244,
+        "ay": 140
+      },
+      "prep": {
+        "ax": 224,
+        "ay": 609
+      },
+      "strike": {
+        "ax": 152,
+        "ay": 439
+      }
+    },
+    "ref": 470,
+    "sheet": "x1.png"
+  },
   "wyrn": {
     "frames": {
       "hurt": {

@@ -179,7 +179,10 @@ function ArenaBlock({ id, words, onZoom }) {
           {info.rules.map((r) => (
             <div key={r.key ?? r.title}>
               <dt>{LINKS[r.key] ? <Link target={LINKS[r.key]} text={r.title} words={words} /> : <Rich text={r.title} words={words} />}</dt>
-              <dd><Rich text={r.text} words={words} /></dd>
+              <dd>
+                <Rich text={r.text} words={words} />
+                {r.points && <ul>{r.points.map((pt) => <li key={pt}><Rich text={pt} words={words} /></li>)}</ul>}
+              </dd>
             </div>
           ))}
         </dl>

@@ -23,7 +23,7 @@ import { emptyScore, scoreAdd,
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
   damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
-  seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV,
+  seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
   chanceRoll,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
@@ -33,7 +33,7 @@ import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef
 
 export {
   TEAM_PE, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
-  effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat, seasonOf, attackDist,
+  effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat, seasonOf, attackDist, dotOf,
 };
 export { SEASONS } from './core.js';
 export { XP_CRIT, XP_KILL } from './core.js';
@@ -63,7 +63,8 @@ export function makeHero(raw, team) {
     role: raw.role ?? null,
     team,
     isCaptain: s.PE === 5,
-    isMage: raw.role === 'Mage',
+    // `lanceSorts` sur la carte : un héros d'un autre rôle qui attaque à distance par ses sorts (Hotaru).
+    isMage: raw.role === 'Mage' || !!raw.lanceSorts,
     rangedCost: raw.coutAttaqueDistance ?? ATTACK_COST,
     heal,
     stats: {
@@ -503,7 +504,7 @@ export function attackPreview(s, targetId, kind) {
     blindNeed: kind === 'melee' && hasCondition(h, 'Aveuglement') ? BLIND_NEED : null,
     ...attackOdds({
       att, def, armor: t.arm, ignoreArmor, pv: t.pv, once: bonus.once, each: bonus.each,
-      critsAsHits: t.passives.includes('auraProtectrice'), critBonus: (h.passives.includes('rageAuVentre') ? 1 : 0) + (h.nextAttack?.critBonus ?? 0),
+      critsAsHits: t.passives.includes('auraProtectrice'), critBonus: (h.passives.includes('rageAuVentre') ? 1 : 0) + (h.nextAttack?.critBonus ?? 0) + modSum(h, 'CRIT_DMG', kind === 'ranged' ? 'ranged' : 'melee'),
     }),
   };
 }
@@ -1302,7 +1303,7 @@ function finishTdj(s) {
       const def = CONDITIONS[c.nom];
       if (def?.dot && h.alive) {
         // Bois sec (Vivécorce) : la brûlure lui coûte 1 PV de plus.
-        const n = def.dot + (c.nom === 'Brûlure' && hasPassive(h, 'boisSec') ? 1 : 0);
+        const n = dotOf(h, c.nom);
         log(s, `${h.nom} perd ${n} PV (${c.nom}${n > def.dot ? ', Bois sec' : ''}).`, 'condition');
         damage(s, h, n, 0, null);
       }

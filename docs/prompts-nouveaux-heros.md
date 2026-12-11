@@ -9,18 +9,18 @@ Les images m'arrivent dans l'ordre que tu veux ; dis-moi juste de quel héros et
 
 | Héros | Faction | Rôle | Taille en jeu | Référence de style à joindre (étape 1) |
 |---|---|---|---|---|
-| [Maboa](#maboa) | Scribs | Soutien offensif | aussi grand qu'Oka | [maboa-style-oka.png](a-joindre/maboa-style-oka.png) |
-| [Tavaké](#tavake) | Nalga | Mage guerrier | de la taille de Hunapo | [tavake-style-hunapo.png](a-joindre/tavake-style-hunapo.png) |
-| [Bromm](#bromm) | Nain | Soutien (paladin) | un nain trapu, comme Faria | [bromm-style-faria.png](a-joindre/bromm-style-faria.png) |
-| [Nahuk](#nahuk) | Kawap | Chasseur | de la taille de Bawal | [nahuk-style-bawal.png](a-joindre/nahuk-style-bawal.png) |
-| [Fenka](#fenka) | Gnome | Assassin (voleuse) | une petite gnome, comme Muryn | [fenka-style-muryn.png](a-joindre/fenka-style-muryn.png) |
-| [Vivécorce](#vivecorce) | Elfe | Tank (lanceur de troncs) | très grand et élancé, plus grand que Malfuri | [vivecorce-style-malfuri.png](a-joindre/vivecorce-style-malfuri.png) |
-| [Mouza](#mouza) | Drakko | Assassin | tout petit, comme Kraama | [mouza-style-flink.png](a-joindre/mouza-style-flink.png) |
-| [Ymir](#ymir) | Dévian | Tank (guerrier) | aussi grand que Vanatü, le plus grand du jeu | [ymir-style-honur.png](a-joindre/ymir-style-honur.png) |
-| [Ernest](#ernest) | Nécro | Assassin | de la taille d'un nain | [ernest-style-slam.png](a-joindre/ernest-style-slam.png) |
-| [Hotaru](#hotaru) | Hexapoda | Soutien (lumière) | grande et fine, comme Shinzu | [hotaru-style-shinzu.png](a-joindre/hotaru-style-shinzu.png) |
+| [Maboa](#maboa) | Scribs | Soutien offensif | aussi grand qu'Oka | [oka-se.png](../src/assets/heroes/scribs/oka-se.png) |
+| [Tavaké](#tavake) | Nalga | Mage guerrier | de la taille de Hunapo | [hunapo-se.png](../src/assets/heroes/nalga/hunapo-se.png) |
+| [Bromm](#bromm) | Nain | Soutien (paladin) | un nain trapu, comme Faria | [faria-se.png](../src/assets/heroes/nain/faria-se.png) |
+| [Nahuk](#nahuk) | Kawap | Chasseur | de la taille de Bawal | [bawal-se.png](../src/assets/heroes/kawap/bawal-se.png) |
+| [Fenka](#fenka) | Gnome | Assassin (voleuse) | une petite gnome, comme Muryn | [muryn-se.png](../src/assets/heroes/gnome/muryn-se.png) |
+| [Vivécorce](#vivecorce) | Elfe | Tank (lanceur de troncs) | très grand et élancé, plus grand que Malfuri | [malfuri-se.png](../src/assets/heroes/elfe/malfuri-se.png) |
+| [Mouza](#mouza) | Drakko | Assassin | tout petit, comme Kraama | [flink-se.png](../src/assets/heroes/drakko/flink-se.png) |
+| [Ymir](#ymir) | Dévian | Tank (guerrier) | aussi grand que Vanatü, le plus grand du jeu | [honur-se.png](../src/assets/heroes/devian/honur-se.png) |
+| [Ernest](#ernest) | Nécro | Assassin | de la taille d'un nain | [slam-se.png](../src/assets/heroes/necro/slam-se.png) |
+| [Hotaru](#hotaru) | Hexapoda | Soutien (lumière) | grande et fine, comme Shinzu | [shinzu-se.png](../src/assets/heroes/hexapoda/shinzu-se.png) |
 
-Les images à joindre sont dans le dossier [`a-joindre/`](a-joindre/) (copies locales, non versionnées) : clique sur un lien pour l'afficher.
+Les liens pointent directement vers les images du jeu (`src/assets/heroes/`) : clique sur un lien pour l'afficher, puis glisse-la dans le générateur.
 
 Ordre conseillé pour chaque héros : **1.** image → je la découpe et l'installe ; **2.** poses ; **3.** animation de
 sélection. Les animations de compétences et les planches de marche viendront ensuite, sur le modèle des autres héros.
@@ -34,10 +34,10 @@ personnage existant. Ne joindre aucune image d'un personnage de film.
 
 ### 1.1 Image du héros
 
-Joindre [maboa-style-oka.png](a-joindre/maboa-style-oka.png) en précisant : « use the attached image only as a reference for
+Joindre [oka-se.png](../src/assets/heroes/scribs/oka-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : aussi grand qu'Oka.
 
-![Référence de style](a-joindre/maboa-style-oka.png)
+![Référence de style](../src/assets/heroes/scribs/oka-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/scribs maboa-se
@@ -76,7 +76,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 1.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [maboa-se.png](a-joindre/maboa-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [maboa-se.png](../src/assets/heroes/scribs/maboa-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py --sans-rose <planche> scribs maboa
@@ -115,7 +115,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 1.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [maboa-se.png](a-joindre/maboa-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [maboa-se.png](../src/assets/heroes/scribs/maboa-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> scribs maboa --images 5 --ms 150 --tenir 3:3
@@ -161,10 +161,10 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ### 2.1 Image du héros
 
-Joindre [tavake-style-hunapo.png](a-joindre/tavake-style-hunapo.png) en précisant : « use the attached image only as a reference for
+Joindre [hunapo-se.png](../src/assets/heroes/nalga/hunapo-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : de la taille de Hunapo.
 
-![Référence de style](a-joindre/tavake-style-hunapo.png)
+![Référence de style](../src/assets/heroes/nalga/hunapo-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/nalga tavake-se
@@ -201,7 +201,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 2.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [tavake-se.png](a-joindre/tavake-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [tavake-se.png](../src/assets/heroes/nalga/tavake-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py <planche> nalga tavake
@@ -240,7 +240,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 2.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [tavake-se.png](a-joindre/tavake-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [tavake-se.png](../src/assets/heroes/nalga/tavake-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> nalga tavake --images 5 --ms 150 --tenir 3:3
@@ -286,10 +286,10 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ### 3.1 Image du héros
 
-Joindre [bromm-style-faria.png](a-joindre/bromm-style-faria.png) en précisant : « use the attached image only as a reference for
+Joindre [faria-se.png](../src/assets/heroes/nain/faria-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : un nain trapu, comme Faria.
 
-![Référence de style](a-joindre/bromm-style-faria.png)
+![Référence de style](../src/assets/heroes/nain/faria-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/nain bromm-se
@@ -326,7 +326,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 3.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [bromm-se.png](a-joindre/bromm-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [bromm-se.png](../src/assets/heroes/nain/bromm-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py --sans-rose <planche> nain bromm
@@ -365,7 +365,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 3.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [bromm-se.png](a-joindre/bromm-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [bromm-se.png](../src/assets/heroes/nain/bromm-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> nain bromm --images 5 --ms 150 --tenir 3:3
@@ -411,10 +411,10 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ### 4.1 Image du héros
 
-Joindre [nahuk-style-bawal.png](a-joindre/nahuk-style-bawal.png) en précisant : « use the attached image only as a reference for
+Joindre [bawal-se.png](../src/assets/heroes/kawap/bawal-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : de la taille de Bawal.
 
-![Référence de style](a-joindre/nahuk-style-bawal.png)
+![Référence de style](../src/assets/heroes/kawap/bawal-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/kawap nahuk-se
@@ -453,7 +453,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 4.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [nahuk-se.png](a-joindre/nahuk-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [nahuk-se.png](../src/assets/heroes/kawap/nahuk-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py --sans-rose <planche> kawap nahuk
@@ -492,7 +492,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 4.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [nahuk-se.png](a-joindre/nahuk-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [nahuk-se.png](../src/assets/heroes/kawap/nahuk-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> kawap nahuk --images 5 --ms 150 --tenir 3:3
@@ -538,10 +538,10 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ### 5.1 Image du héros
 
-Joindre [fenka-style-muryn.png](a-joindre/fenka-style-muryn.png) en précisant : « use the attached image only as a reference for
+Joindre [muryn-se.png](../src/assets/heroes/gnome/muryn-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : une petite gnome, comme Muryn.
 
-![Référence de style](a-joindre/fenka-style-muryn.png)
+![Référence de style](../src/assets/heroes/gnome/muryn-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/gnome fenka-se
@@ -579,7 +579,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 5.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [fenka-se.png](a-joindre/fenka-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [fenka-se.png](../src/assets/heroes/gnome/fenka-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py --sans-rose <planche> gnome fenka
@@ -618,7 +618,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 5.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [fenka-se.png](a-joindre/fenka-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [fenka-se.png](../src/assets/heroes/gnome/fenka-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> gnome fenka --images 5 --ms 150 --tenir 3:3
@@ -664,10 +664,10 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ### 6.1 Image du héros
 
-Joindre [vivecorce-style-malfuri.png](a-joindre/vivecorce-style-malfuri.png) en précisant : « use the attached image only as a reference for
+Joindre [malfuri-se.png](../src/assets/heroes/elfe/malfuri-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : très grand et élancé, plus grand que Malfuri.
 
-![Référence de style](a-joindre/vivecorce-style-malfuri.png)
+![Référence de style](../src/assets/heroes/elfe/malfuri-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/elfe vivecorce-se
@@ -703,7 +703,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 6.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [vivecorce-se.png](a-joindre/vivecorce-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [vivecorce-se.png](../src/assets/heroes/elfe/vivecorce-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py <planche> elfe vivecorce
@@ -742,7 +742,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 6.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [vivecorce-se.png](a-joindre/vivecorce-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [vivecorce-se.png](../src/assets/heroes/elfe/vivecorce-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> elfe vivecorce --images 5 --ms 150 --tenir 3:3
@@ -788,10 +788,10 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ### 7.1 Image du héros
 
-Joindre [mouza-style-flink.png](a-joindre/mouza-style-flink.png) en précisant : « use the attached image only as a reference for
+Joindre [flink-se.png](../src/assets/heroes/drakko/flink-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : tout petit, comme Kraama.
 
-![Référence de style](a-joindre/mouza-style-flink.png)
+![Référence de style](../src/assets/heroes/drakko/flink-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/drakko mouza-se
@@ -828,7 +828,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 7.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [mouza-se.png](a-joindre/mouza-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [mouza-se.png](../src/assets/heroes/drakko/mouza-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py --sans-rose <planche> drakko mouza
@@ -867,7 +867,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 7.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [mouza-se.png](a-joindre/mouza-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [mouza-se.png](../src/assets/heroes/drakko/mouza-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> drakko mouza --images 5 --ms 150 --tenir 3:3
@@ -913,10 +913,10 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ### 8.1 Image du héros
 
-Joindre [ymir-style-honur.png](a-joindre/ymir-style-honur.png) en précisant : « use the attached image only as a reference for
+Joindre [honur-se.png](../src/assets/heroes/devian/honur-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : aussi grand que Vanatü, le plus grand du jeu.
 
-![Référence de style](a-joindre/ymir-style-honur.png)
+![Référence de style](../src/assets/heroes/devian/honur-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/devian ymir-se
@@ -952,7 +952,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 8.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [ymir-se.png](a-joindre/ymir-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [ymir-se.png](../src/assets/heroes/devian/ymir-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py --sans-rose <planche> devian ymir
@@ -991,7 +991,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 8.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [ymir-se.png](a-joindre/ymir-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [ymir-se.png](../src/assets/heroes/devian/ymir-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> devian ymir --images 5 --ms 150 --tenir 3:3
@@ -1031,16 +1031,54 @@ On a plain flat solid magenta (#FF00FF) background: no floor, no ground line dra
 text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest resolution available.
 ```
 
+### 8.4 Stalagmites (Muraille de stalagmites)
+
+Une planche de **6 images sur une rangée** : la stalagmite surgit du sol (images 1 à 3), se tient debout (image 4, celle
+qui reste sur le plateau tant qu'elle a son PV), puis vole en éclats quand on la détruit (images 5 et 6). Le jeu la pose
+sur chacune des cases autour d'Ymir et lui met sa jauge d'1 PV au-dessus.
+
+Joindre l'image du héros, [ymir-se.png](../src/assets/heroes/devian/ymir-se.png), pour le style et les couleurs de la
+glace (ses runes cyan).
+
+```text
+Animation sheet for a fantasy tactics video game: ONE stalagmite of ice summoned by a frost giant, bursting out of
+the ground on a single floor cell, seen from the isometric game camera (looking down at about 30 degrees), in 6
+frames on one row on a plain flat solid magenta (#FF00FF) background. Every frame the same size, separated by wide
+magenta gutters, nothing touching between frames.
+
+The stalagmite: a cluster of three sharp spikes of pale blue glacier ice rising from one base, the middle spike the
+tallest (about one and a half times the width of the cell), the two side spikes shorter and leaning outward, faceted
+low-poly shapes, a faint cyan rune glowing in the ice of the middle spike, a few shards and frost around the base.
+
+From left to right:
+1) The ground cracks: only a small ring of broken ice and frost on the cell, a few tips of ice just piercing through.
+2) The spikes burst halfway out of the ground, ice chips flying up.
+3) The spikes at full height, slightly overshooting, a puff of frost around the base.
+4) The finished stalagmite, standing still, at rest: this frame is the one that stays on the board, keep it clean.
+5) It is hit and shatters: the spikes crack and break into big chunks flying outward.
+6) Only small ice shards and a frosty crack remain on the ground, fading.
+
+The base of the stalagmite stays at exactly the same place in every frame (the centre of the cell), and the
+stalagmite has the same size in frames 3 to 5.
+
+Same art style as the attached character: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3
+flat tones per facet separated by hard straight edges, no gradients, soft light from the upper left. Ice blue, white
+and pale cyan only.
+
+No floor tile drawn, no ground line, no cast shadow, no scenery, no character, no text, no labels, no numbers, no
+frame, no watermark. Image format 3:1, highest resolution available.
+```
+
 ---
 
 ## 9. Ernest — Nécro, Assassin <a id="ernest"></a>
 
 ### 9.1 Image du héros
 
-Joindre [ernest-style-slam.png](a-joindre/ernest-style-slam.png) en précisant : « use the attached image only as a reference for
+Joindre [slam-se.png](../src/assets/heroes/necro/slam-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : de la taille d'un nain.
 
-![Référence de style](a-joindre/ernest-style-slam.png)
+![Référence de style](../src/assets/heroes/necro/slam-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/necro ernest-se
@@ -1076,7 +1114,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 9.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [ernest-se.png](a-joindre/ernest-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [ernest-se.png](../src/assets/heroes/necro/ernest-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py <planche> necro ernest
@@ -1115,7 +1153,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 9.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [ernest-se.png](a-joindre/ernest-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [ernest-se.png](../src/assets/heroes/necro/ernest-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> necro ernest --images 5 --ms 150 --tenir 3:3
@@ -1161,10 +1199,10 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ### 10.1 Image du héros
 
-Joindre [hotaru-style-shinzu.png](a-joindre/hotaru-style-shinzu.png) en précisant : « use the attached image only as a reference for
+Joindre [shinzu-se.png](../src/assets/heroes/hexapoda/shinzu-se.png) en précisant : « use the attached image only as a reference for
 the art style and the faction look, not for the character ». Taille voulue : grande et fine, comme Shinzu.
 
-![Référence de style](a-joindre/hotaru-style-shinzu.png)
+![Référence de style](../src/assets/heroes/hexapoda/shinzu-se.png)
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/heroes/hexapoda hotaru-se
@@ -1204,7 +1242,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 
 ### 10.2 Poses de combat (une ligne de 5)
 
-Joindre la nouvelle image du héros, [hotaru-se.png](a-joindre/hotaru-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [hotaru-se.png](../src/assets/heroes/hexapoda/hotaru-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 python3 scripts/pose-sheet.py <planche> hexapoda hotaru
@@ -1243,7 +1281,7 @@ no scenery, no text, no labels, no numbers, no frame, no watermark.
 
 ### 10.3 Animation de sélection
 
-Joindre la nouvelle image du héros, [hotaru-se.png](a-joindre/hotaru-se.png) : je la dépose dans `a-joindre/` dès qu'elle est installée.
+Joindre la nouvelle image du héros, [hotaru-se.png](../src/assets/heroes/hexapoda/hotaru-se.png) (le lien marche dès que l'image du héros est installée).
 
 ```bash
 node scripts/signature-sheet.mjs <planche> hexapoda hotaru --images 5 --ms 150 --tenir 3:3
@@ -1285,29 +1323,28 @@ text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest r
 
 ---
 
-## 11. Icônes des compétences (deux planches)
+## 11. Icônes des compétences (trois planches)
 
-Même gabarit que `docs/prompts-icones.md` : joindre [icones-style-scribs.png](a-joindre/icones-style-scribs.png) comme **référence de style**.
+Même gabarit que `docs/prompts-icones.md` : joindre [icones-style-scribs.png](references-icones/icones-style-scribs.png) comme **référence de style**.
 
-![Référence de style des icônes](a-joindre/icones-style-scribs.png)
- Les
-passifs ont le fond ardoise et le fin cadre doré. Les icônes sont numérotées dans l'ordre des compétences de la fiche.
+![Référence de style des icônes](references-icones/icones-style-scribs.png)
 
-### 11.A Planche A : Maboa, Tavaké, Bromm, Nahuk, Fenka (25 icônes)
+Les passifs ont le fond ardoise et le fin cadre doré. Les icônes sont numérotées dans l'ordre des compétences de la fiche.
+
+### 11.A Planche A : Maboa, Tavaké, Bromm, Nahuk (20 icônes)
 
 Découpe : chaque icône va dans le dossier de sa faction.
 
 ```bash
-python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/_nouveaux-A maboa-1 maboa-2 maboa-3 maboa-4 maboa-5 tavake-1 tavake-2 tavake-3 tavake-4 tavake-5 bromm-1 bromm-2 bromm-3 bromm-4 bromm-5 nahuk-1 nahuk-2 nahuk-3 nahuk-4 nahuk-5 fenka-1 fenka-2 fenka-3 fenka-4 fenka-5
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/_nouveaux-A maboa-1 maboa-2 maboa-3 maboa-4 maboa-5 tavake-1 tavake-2 tavake-3 tavake-4 tavake-5 bromm-1 bromm-2 bromm-3 bromm-4 bromm-5 nahuk-1 nahuk-2 nahuk-3 nahuk-4 nahuk-5
 mv src/assets/icons/_nouveaux-A/maboa-*.png src/assets/icons/scribs/
 mv src/assets/icons/_nouveaux-A/tavake-*.png src/assets/icons/nalga/
 mv src/assets/icons/_nouveaux-A/bromm-*.png src/assets/icons/nain/
 mv src/assets/icons/_nouveaux-A/nahuk-*.png src/assets/icons/kawap/
-mv src/assets/icons/_nouveaux-A/fenka-*.png src/assets/icons/gnome/
 ```
 
 ```text
-Game ability icon sheet: exactly 25 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+Game ability icon sheet: exactly 20 square icons arranged in a grid of 5 columns and 4 rows, read left to right and top to bottom,
 all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
 
 Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
@@ -1337,29 +1374,22 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 18) Nahuk – Lance des tempêtes (spear throw: damage and push): a bone spear with a bison-horn head flying on a gust of wind; deep crimson background.
 19) Nahuk – Bourrasque (line: push back and slow): three straight wind streaks pushing two small silhouettes backward; deep indigo background.
 20) Nahuk – Traqueur (passive: stronger attacks while invisible): a feathered spear tip coming out of a faded dotted silhouette; charcoal slate background with a thin gold frame.
-21) Fenka – Fumigène à vapeur (smoke zone: she passes and sees through obstacles, enemies blinded): a copper smoke grenade bursting into a square cloud with a wall shape fading inside it; dark violet background.
-22) Fenka – Lame à ressort (melee attack at 2 squares): a spring-loaded articulated arm shooting a long blade forward; deep crimson background.
-23) Fenka – Visée mécanique (half dice, critical on 3+): a brass scope crosshair on a single six-sided die; teal background.
-24) Fenka – Jet de vapeur (defense and movement penalty): a hot jet of steam from a small valve hitting a shield; burnt orange background.
-25) Fenka – Vol à la tire (passive: steals energy on a melee hit): a gloved hand snatching a small glowing energy orb from a pocket; charcoal slate background with a thin gold frame.
 ```
 
-### 11.B Planche B : Vivécorce, Mouza, Ymir, Ernest, Hotaru (24 icônes)
+### 11.B Planche B : Fenka, Vivécorce, Mouza, Ymir (19 icônes)
 
 Découpe : chaque icône va dans le dossier de sa faction.
 
 ```bash
-python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/_nouveaux-B vivecorce-1 vivecorce-2 vivecorce-3 vivecorce-4 vivecorce-5 mouza-1 mouza-2 mouza-3 mouza-4 mouza-5 ymir-1 ymir-2 ymir-3 ymir-4 ernest-1 ernest-2 ernest-3 ernest-4 ernest-5 hotaru-1 hotaru-2 hotaru-3 hotaru-4 hotaru-5
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/_nouveaux-B fenka-1 fenka-2 fenka-3 fenka-4 fenka-5 vivecorce-1 vivecorce-2 vivecorce-3 vivecorce-4 vivecorce-5 mouza-1 mouza-2 mouza-3 mouza-4 mouza-5 ymir-1 ymir-2 ymir-3 ymir-4
+mv src/assets/icons/_nouveaux-B/fenka-*.png src/assets/icons/gnome/
 mv src/assets/icons/_nouveaux-B/vivecorce-*.png src/assets/icons/elfe/
 mv src/assets/icons/_nouveaux-B/mouza-*.png src/assets/icons/drakko/
 mv src/assets/icons/_nouveaux-B/ymir-*.png src/assets/icons/devian/
-mv src/assets/icons/_nouveaux-B/ernest-*.png src/assets/icons/necro/
-mv src/assets/icons/_nouveaux-B/hotaru-*.png src/assets/icons/hexapoda/
-cp src/assets/icons/hexapoda/akito-essaim.png src/assets/icons/hexapoda/hotaru-essaim.png   # passif d'armée de la Ruche
 ```
 
 ```text
-Game ability icon sheet: exactly 24 square icons arranged in a grid of 5 columns, read left to right and top to bottom,
+Game ability icon sheet: exactly 19 square icons arranged in a grid of 5 columns and 4 rows, read left to right and top to bottom,
 all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
 
 Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
@@ -1369,30 +1399,59 @@ flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or bu
 readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
 Icon backgrounds are rich mid-tone colors, never pure black.
 
-1) Vivécorce – Lancer de tronc (passive: first critical with a trunk throw gives 2 XP): a flying tree trunk with a small golden star; charcoal slate background with a thin gold frame.
-2) Vivécorce – Piétinement (stomp around him: damage and lose energy): a big root foot stamping the ground with a cracked ring around it; burnt orange background.
-3) Vivécorce – Racines (immobilization and defense penalty): thick roots bursting from the ground and wrapping around two legs; olive green background.
-4) Vivécorce – Étreinte des branches (holds an enemy in melee, slows): long knotty branches gripping a small silhouette; deep indigo background.
-5) Vivécorce – Bois sec (weakness: burning hurts him twice): a piece of dry bark catching fire with two small flames; deep crimson background.
-6) Mouza – Aura protectrice (passive, Drakko: no critical hit against him): a small dragon silhouette inside a ring that breaks a six-sided die; charcoal slate background with a thin gold frame.
-7) Mouza – Étincelle (passive: critical on 5+): a firecracker spark bursting over a six-sided die; charcoal slate background with a thin gold frame.
-8) Mouza – Saut du pétard (leaps onto an enemy and attacks): a tiny dragon leaping in a high arc onto a silhouette, small claws out; deep crimson background.
-9) Mouza – Griffes de lanterne (next attack: damage and burning): a golden claw glowing like a red paper lantern, small flames; burnt orange background.
-10) Mouza – Nuage de poudre (disengage, invisible, extra movement): a burst of red smoke with a string of firecrackers and a fading silhouette; dark violet background.
-11) Ymir – Muraille de stalagmites (ice spikes rise on every square around him): a ring of eight sharp stalagmites around a big figure, seen from slightly above; deep indigo background.
-12) Ymir – Chute de stalactites (up to 2 enemies: damage and immobilization): two icicles falling from above onto two small silhouettes; teal background.
-13) Ymir – Runes de givre (passive: armor for each stalagmite next to him): a glowing cyan rune on an ice shield with small stalagmites; charcoal slate background with a thin gold frame.
-14) Ymir – Sang glacé (passive: heals when his stalactites immobilize): a frozen heart with a small green cross; charcoal slate background with a thin gold frame.
-15) Ernest – Insensible au charme (passive: cannot be pulled, pushed or moved by enemies): a rat skull with a broken puppet string and a crossed-out arrow; charcoal slate background with a thin gold frame.
-16) Ernest – Morsure putride (passive: poison on a 5+): big rat incisors biting, with one green drop and a die showing five; charcoal slate background with a thin gold frame.
-17) Ernest – Galopade (disengage, extra movement): a bony rat running fast with a long curved arrow behind it; teal background.
-18) Ernest – Galerie d'os (burrows and comes out further away): a tunnel hole in the ground with a bony tail disappearing and a second hole further away; olive green background.
-19) Ernest – Ronge-os (melee attack ignoring armor): big rat incisors gnawing through a cracked armor plate; deep crimson background.
-20) Hotaru – Signal (marks an enemy: cannot be invisible, allies attack it better): a firefly light shining down onto one small silhouette with a target mark; burnt orange background.
-21) Hotaru – Faux signal (lure: pulls an enemy toward her): a glowing paper lantern drawing a small silhouette closer with a curved arrow; dark violet background.
-22) Hotaru – Éclair (flash around her: blindness): a bright yellow-green flash burst around a firefly, a closed eye; teal background.
-23) Hotaru – Synchronie (allies around gain defense, and attack if several): three fireflies blinking together in a ring; deep indigo background.
-24) Hotaru – Toxines (passive: poisons whoever hits her in melee): a firefly abdomen with a green drop and a cracked fist; charcoal slate background with a thin gold frame.
+1) Fenka – Fumigène à vapeur (smoke zone: she passes and sees through obstacles, enemies blinded): a copper smoke grenade bursting into a square cloud with a wall shape fading inside it; dark violet background.
+2) Fenka – Lame à ressort (melee attack at 2 squares): a spring-loaded articulated arm shooting a long blade forward; deep crimson background.
+3) Fenka – Visée mécanique (half dice, critical on 3+): a brass scope crosshair on a single six-sided die; teal background.
+4) Fenka – Jet de vapeur (defense and movement penalty): a hot jet of steam from a small valve hitting a shield; burnt orange background.
+5) Fenka – Vol à la tire (passive: steals energy on a melee hit): a gloved hand snatching a small glowing energy orb from a pocket; charcoal slate background with a thin gold frame.
+6) Vivécorce – Lancer de tronc (passive: first critical with a trunk throw gives 2 XP): a flying tree trunk with a small golden star; charcoal slate background with a thin gold frame.
+7) Vivécorce – Piétinement (stomp around him: damage and lose energy): a big root foot stamping the ground with a cracked ring around it; burnt orange background.
+8) Vivécorce – Racines (immobilization and defense penalty): thick roots bursting from the ground and wrapping around two legs; olive green background.
+9) Vivécorce – Étreinte des branches (holds an enemy in melee, slows): long knotty branches gripping a small silhouette; deep indigo background.
+10) Vivécorce – Bois sec (weakness: burning hurts him twice): a piece of dry bark catching fire with two small flames; deep crimson background.
+11) Mouza – Aura protectrice (passive, Drakko: no critical hit against him): a small dragon silhouette inside a ring that breaks a six-sided die; charcoal slate background with a thin gold frame.
+12) Mouza – Étincelle (passive: critical on 5+): a firecracker spark bursting over a six-sided die; charcoal slate background with a thin gold frame.
+13) Mouza – Saut du pétard (leaps onto an enemy and attacks): a tiny dragon leaping in a high arc onto a silhouette, small claws out; deep crimson background.
+14) Mouza – Griffes de lanterne (next attack: damage and burning): a golden claw glowing like a red paper lantern, small flames; burnt orange background.
+15) Mouza – Nuage de poudre (disengage, invisible, extra movement): a burst of red smoke with a string of firecrackers and a fading silhouette; dark violet background.
+16) Ymir – Muraille de stalagmites (ice spikes rise on every square around him): a ring of eight sharp stalagmites around a big figure, seen from slightly above; deep indigo background.
+17) Ymir – Chute de stalactites (up to 2 enemies: damage and immobilization): two icicles falling from above onto two small silhouettes; teal background.
+18) Ymir – Runes de givre (passive: armor for each stalagmite next to him): a glowing cyan rune on an ice shield with small stalagmites; charcoal slate background with a thin gold frame.
+19) Ymir – Sang glacé (passive: heals when his stalactites immobilize): a frozen heart with a small green cross; charcoal slate background with a thin gold frame.
+```
+
+### 11.C Planche C : Ernest, Hotaru (10 icônes)
+
+Découpe : chaque icône va dans le dossier de sa faction.
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/_nouveaux-C ernest-1 ernest-2 ernest-3 ernest-4 ernest-5 hotaru-1 hotaru-2 hotaru-3 hotaru-4 hotaru-5
+mv src/assets/icons/_nouveaux-C/ernest-*.png src/assets/icons/necro/
+mv src/assets/icons/_nouveaux-C/hotaru-*.png src/assets/icons/hexapoda/
+cp src/assets/icons/hexapoda/akito-essaim.png src/assets/icons/hexapoda/hotaru-essaim.png   # passif d'armée de la Ruche
+```
+
+```text
+Game ability icon sheet: exactly 10 square icons arranged in a grid of 5 columns and 2 rows, read left to right and top to bottom,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Ernest – Insensible au charme (passive: cannot be pulled, pushed or moved by enemies): a rat skull with a broken puppet string and a crossed-out arrow; charcoal slate background with a thin gold frame.
+2) Ernest – Morsure putride (passive: poison on a 5+): big rat incisors biting, with one green drop and a die showing five; charcoal slate background with a thin gold frame.
+3) Ernest – Galopade (disengage, extra movement): a bony rat running fast with a long curved arrow behind it; teal background.
+4) Ernest – Galerie d'os (burrows and comes out further away): a tunnel hole in the ground with a bony tail disappearing and a second hole further away; olive green background.
+5) Ernest – Ronge-os (melee attack ignoring armor): big rat incisors gnawing through a cracked armor plate; deep crimson background.
+6) Hotaru – Signal (marks an enemy: cannot be invisible, allies attack it better): a firefly light shining down onto one small silhouette with a target mark; burnt orange background.
+7) Hotaru – Faux signal (lure: pulls an enemy toward her): a glowing paper lantern drawing a small silhouette closer with a curved arrow; dark violet background.
+8) Hotaru – Éclair (flash around her: blindness): a bright yellow-green flash burst around a firefly, a closed eye; teal background.
+9) Hotaru – Synchronie (allies around gain defense, and attack if several): three fireflies blinking together in a ring; deep indigo background.
+10) Hotaru – Toxines (passive: poisons whoever hits her in melee): a firefly abdomen with a green drop and a cracked fist; charcoal slate background with a thin gold frame.
 ```
 
 ## Après les images

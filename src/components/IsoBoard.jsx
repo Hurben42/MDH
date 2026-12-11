@@ -12,7 +12,7 @@ const NO_PLAN = { anims: {} };
 import { BLOCK_CODES } from '../ui/blockCodes';
 import { heroPose, koShowing, movePose, walkFrame } from '../ui/heroAnim';
 import { FX_STYLE, fxFrame } from '../ui/skillFx';
-import { loopFrame, zoneBox, zoneLoop } from '../ui/zoneLoops';
+import { loopFrame, zoneAbove, zoneBox, zoneLoop } from '../ui/zoneLoops';
 import { arenaTheme, tileAnimProgress, mistAt } from '../ui/arenaThemes';
 import { awakenOptions } from '../engine/ranks';
 import { seasonOf } from '../engine/core';
@@ -1351,19 +1351,23 @@ export default function IsoBoard({
       ctx.restore();
     }
 
-    // Cibles déjà choisies d'une compétence à plusieurs cibles (Venin du boa, Chute de stalactites) : contour doré et
-    // numéro d'ordre (le 1er dé va à la 1re cible…).
+    // Cibles déjà choisies d'une compétence à plusieurs cibles (Venin du boa, Chute de stalactites) : contour doré au
+    // sol ; leur numéro d'ordre (le 1er dé va à la 1re cible…) est une pastille au-dessus de la barre de PV (drawHero).
+    // Contour de la couleur du camp (rouge : ennemi, vert : allié), qui pulse ; l'aperçu (case survolée) en pointillés.
     for (const c of pickMarks) {
       const { px, py } = toScreen(c.x, c.y);
+      const rgb = c.side === 'ally' ? '90, 220, 120' : '255, 80, 70';
+      const pulse = 0.75 + 0.25 * Math.sin(now / 180);
       ctx.save();
-      diamond(px, py, 0, 1); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255, 213, 74, 0.95)'; ctx.stroke();
-      const cx = px + tw * 0.3, cy = py + th * 0.2, rr = Math.max(8, th * 0.22);
-      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-      ctx.fillStyle = '#3a2a0c'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd54a'; ctx.stroke();
-      ctx.font = `800 ${Math.round(rr * 1.25)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffe9a8'; ctx.fillText(String(c.n), cx, cy + 1);
+      diamond(px, py, 0, 1);
+      ctx.fillStyle = `rgba(${rgb}, ${c.preview ? 0.12 : 0.22 * pulse})`; ctx.fill();
+      if (c.preview) ctx.setLineDash([tw * 0.08, tw * 0.06]);
+      ctx.lineWidth = Math.max(2.5, tw * 0.045); ctx.strokeStyle = `rgba(${rgb}, ${c.preview ? 0.7 : 0.95})`;
+      ctx.shadowColor = `rgba(${rgb}, 0.9)`; ctx.shadowBlur = c.preview ? 0 : tw * 0.18 * pulse;
+      ctx.stroke();
       ctx.restore();
     }
+    if (pickMarks.some((c) => !c.preview)) busy = true;
 
     // Bases de bannière : un socle rond aux couleurs de l'équipe. Les bannières elles-mêmes se dessinent plus bas,
     // par-dessus les décors et les héros, pour qu'un décor voisin ne les cache jamais.
@@ -1375,7 +1379,7 @@ export default function IsoBoard({
     // Portails : un tourbillon à plat sur la case, de la couleur de sa paire. Survolé, un portail s'avive, et son
     // jumeau avec lui : on voit où l'on ressort.
     // Avec l'image de l'arène, le portail est une porte debout, dessinée plus loin avec les décors (profondeur).
-    const portalArt = portalSprite(map.id, onSpriteReady, seasonId);
+    const portalArt = portalSprite(map.id, onSpriteReady, seasonId, turn * 90);
     const portalLit = (p) => !!hover && (map.portals ?? []).some((q) => q.x === hover.x && q.y === hover.y && (q.id === p.id || q.to === p.id));
     for (const p of map.portals ?? []) {
       const { px, py } = toScreen(p.x, p.y);
@@ -1420,10 +1424,11 @@ export default function IsoBoard({
       }
     }
 
-    // Pièges posés : leur animation en boucle sur toute la zone, tant qu'ils sont actifs (bande de la planche des
-    // boucles, src/ui/zoneLoops.js ; sinon flammes ou bulles dessinées à la main).
-    for (const trap of traps) {
-      if (!trap.cells?.length) continue;
+    // Zones posées (pièges, sceaux, fumée) : leur animation en boucle sur toute la zone, tant qu'elles sont actives
+    // (bande de la planche des boucles, src/ui/zoneLoops.js ; sinon flammes ou bulles dessinées à la main). Celles qui
+    // masquent (fumée) se dessinent par-dessus les héros, plus bas ; les autres ici, au sol.
+    const drawZone = (trap) => {
+      if (!trap.cells?.length) return;
       const loop = zoneLoop(trap);
       const seed = hash(trap.cells[0].x, trap.cells[0].y, 3) * 10;
       const sprite = fxSprite(loop, onSpriteReady);
@@ -1446,7 +1451,8 @@ export default function IsoBoard({
       } else {
         drawTrapFallback(ctx, loop, trap.cells, toScreen, tw, th, calm ? 0 : now, seed);
       }
-    }
+    };
+    for (const trap of traps) if (!zoneAbove(trap)) drawZone(trap);
 
     // Aperçu des portées : contour de chaque portée (bords entre une case dedans et une case dehors),
     // et les ennemis atteignables cerclés de la couleur de leur portée. Les coins se calculent en coordonnées
@@ -1661,10 +1667,44 @@ export default function IsoBoard({
       ctx.restore();
     }
 
+    // --- 3 ter. Tempête des glaces (Lac givré) : chaque zone ciblée est marquée au sol, cases rouges rayées de bandes
+    // obliques qui défilent et bordure rouge autour de la zone. Sous les décors et les héros ; les pics tombent par-dessus.
+    for (const f of flashes) {
+      if (!f.storm || now < f.start || now > f.until) continue;
+      const u = (now - f.start) / (f.until - f.start);
+      const glow = Math.sin(Math.PI * Math.min(1, u * 1.15));
+      for (const zone of f.storm.zones) {
+        ctx.save();
+        ctx.beginPath();
+        let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+        for (const c of zone) {
+          const { px, py } = toScreen(c.x, c.y);
+          ctx.moveTo(px, py); ctx.lineTo(px + tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px - tw / 2, py + th / 2); ctx.closePath();
+          bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
+        }
+        ctx.fillStyle = `rgba(200, 30, 30, ${0.4 * glow})`; ctx.fill();
+        ctx.clip();
+        const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
+        ctx.strokeStyle = `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
+        ctx.beginPath();
+        for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
+        ctx.stroke();
+        ctx.restore();
+        // Bordure de la zone.
+        ctx.save();
+        zonePath(ctx, zone, toScreen, tw, th);
+        ctx.strokeStyle = `rgba(255, 70, 60, ${0.95 * glow})`; ctx.lineWidth = Math.max(2, tw * 0.05); ctx.lineJoin = 'round';
+        ctx.shadowColor = `rgba(255, 40, 30, ${0.8 * glow})`; ctx.shadowBlur = tw * 0.25;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // --- 4. Décor et héros, de l'arrière vers l'avant ----------------------
     // Un héros mis K.O. reste dessiné jusqu'à la fin de sa chute.
     const fxOf = (h) => heroFx.filter((e) => e.heroId === h.id);
     const shown = heroes.filter((h) => h.placed && (h.alive || koShowing(fxOf(h), now)));
+    const pickBadges = []; // pastilles des cibles choisies, dessinées après tous les héros
     const heroDraw = shown.map((h) => {
       const pos = heroPos(h, now);
       let pose = heroPose(fxOf(h), now);
@@ -1732,9 +1772,10 @@ export default function IsoBoard({
       if (o.layer === 'portal') {
         // Porte debout : son socle couvre la case, le tourbillon tourne dans l'ouverture. Un héros sur la case passe
         // devant ; devant une case à garder visible, elle s'efface comme un décor.
-        // Porte à dalle (`plate`, Terres de lave) : le centre de sa dalle sur celui de la case, sa largeur sur la case.
+        // Porte à dalle (`plate`, Terres de lave) : le centre de sa dalle sur celui de la case, sa largeur sur la case
+        // (× `scale` de portails.json : le portail elfique déborde de sa case).
         const a = portalArt, row = ['C', 'D'].includes(o.id) ? 1 : 0;
-        const k = a.plate ? tw / (a.plate.w * a.w) : (tw * PORTAL_WIDTH) / a.w;
+        const k = (a.plate ? tw / (a.plate.w * a.w) : (tw * PORTAL_WIDTH) / a.w) * (a.scale ?? 1);
         const frame = calm ? 0 : Math.floor(now / PORTAL_FRAME_MS + hash(o.x, o.y, 13) * 5) % a.frames;
         const left = px - (a.plate ? a.plate.cx * a.w : a.ax) * k, top = py + th / 2 - (a.plate ? a.plate.cy * a.h : a.ay) * k;
         const shut = closedPortals.includes(o.id);
@@ -1905,11 +1946,18 @@ export default function IsoBoard({
           lift: o.lift, pose: o.pose, activeFor: active ? now - activeSince.current.at : Infinity,
           // Double de Wyrn : vert sur le vrai, rouge sur le leurre, seulement pendant le tour de son camp.
           twin: o.h.team !== revealTeam ? null : o.h.decoy ? 'fake' : o.h.double ? 'real' : null,
+          pick: pickMarks.find((c) => c.x === o.h.x && c.y === o.h.y) ?? null, onPick: (b) => pickBadges.push(b),
         });
       }
     }
 
     drawFx(true);
+
+    // Zones qui masquent (fumée de Fenka) : par-dessus les héros qu'elles cachent.
+    for (const trap of traps) if (zoneAbove(trap)) drawZone(trap);
+
+    // Pastilles des cibles choisies : par-dessus les héros, les décors et les effets, pour qu'aucun ne les cache.
+    for (const b of pickBadges) drawPickBadge(ctx, b, now);
 
     // Portails que le héros actif peut prendre (à côté de lui) : la case s'entoure d'or, au-dessus de la porte ;
     // survolé, une bulle « porte » et la case où il ressortira, cerclée elle aussi.
@@ -1979,17 +2027,13 @@ export default function IsoBoard({
       ctx.restore();
     }
 
-    // --- 4 bis. Tempête des glaces (Lac givré) : la zone se couvre de givre, des pics de glace tombent du ciel sur ses
-    // cases (chacun à son moment), se plantent et volent en éclats.
+    // --- 4 bis. Tempête des glaces (Lac givré) : des pics de glace tombent du ciel sur les cases de la zone (marquée au
+    // sol plus haut, en rouge rayé), chacun à son moment, se plantent et volent en éclats.
     for (const f of flashes) {
       if (!f.storm || now < f.start || now > f.until) continue;
       busy = true;
       const u = (now - f.start) / (f.until - f.start);
       ctx.save();
-      for (const zone of f.storm.zones) {
-        zonePath(ctx, zone, toScreen, tw, th);
-        ctx.fillStyle = `rgba(200, 235, 255, ${0.35 * Math.sin(Math.PI * Math.min(1, u * 1.2))})`; ctx.fill();
-      }
       const sheet = STORM_SHEET?.complete && STORM_SHEET.naturalWidth;
       const cells = f.cells.filter((c) => hash(c.x, c.y, 61) < (sheet ? 0.4 : 0.6)).sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
       for (const c of cells) {
@@ -2027,8 +2071,8 @@ export default function IsoBoard({
     }
 
     // --- 4 bis. Marécage : la Grande Vague (eau) ou le Souffle des Marais (air) traverse le plateau d'un bord à l'autre.
-    // Derrière le front, les cases restent mouillées (ou balayées) un instant ; le front lui-même est une crête d'écume
-    // (ou des traînées de vent) sur toute la largeur.
+    // Le front est une crête d'écume (ou une rafale et des traînées de vent) sur toute la largeur ; les cases touchées
+    // ne sont pas coloriées.
     for (const f of flashes) {
       if (!f.tide || now < f.start || now > f.until) continue;
       busy = true;
@@ -2040,11 +2084,8 @@ export default function IsoBoard({
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const d = front - along(x, y);
         if (d < -0.6 || d > 4) continue;
+        // Les cases ne sont pas coloriées : seules la crête (ou la rafale) et les traînées de vent passent.
         const { px, py } = toScreen(x, y);
-        diamond(px, py, 0, 0);
-        const a = d < 0 ? (1 + d / 0.6) * 0.5 : Math.max(0, 1 - d / 4) * 0.42;
-        ctx.fillStyle = water ? (d < 0.8 ? `rgba(225, 245, 255, ${a + 0.15})` : `rgba(40, 140, 190, ${a})`) : `rgba(225, 250, 240, ${a * 0.7})`;
-        ctx.fill();
         if (!water && d >= 0 && d < 2.5) {
           // Traînées de vent : de petits arcs blancs qui filent dans le sens du souffle.
           const s0 = hash(x, y, 51);
@@ -2729,7 +2770,7 @@ function drawTwinMark(ctx, x, y, r, real) {
 
 function drawHero(ctx, h, cx, cy, tw, {
   active, picked = false, target, hovered, moving, now, sprite, poseSprite = null, size = { scale: 1, sheetH: null }, ghost = null, icon = () => null,
-  lift = 0, pose = null, activeFor = Infinity, twin = null,
+  lift = 0, pose = null, activeFor = Infinity, twin = null, pick = null, onPick = null,
 }) {
   const r = tw * 0.25;
   // Activation terminée ce tour : socle gris (plus activable), au lieu de la couleur d'équipe.
@@ -2930,8 +2971,40 @@ function drawHero(ctx, h, cx, cy, tw, {
     ctx.fillRect(cx - lw / 2, ly - 8, lw, 16);
     ctx.fillStyle = active ? C.gold : '#fff';
     ctx.fillText(label, cx, ly);
+    top = ly - 8;
   }
+  // Cible choisie d'une compétence à plusieurs cibles : la pastille se dessine plus tard, par-dessus tout le plateau
+  // (drawPickBadge) ; on donne ici où pointer, au-dessus des barres, des états et du nom.
+  if (pick && onPick) onPick({ x: cx, tipY: top - 4, r, pick });
   ctx.restore();
+}
+
+/**
+ * Pastille numérotée d'une cible choisie (compétence à plusieurs cibles), dessinée après tous les héros : grosse
+ * goutte de la couleur du camp (rouge : ennemi, vert : allié) dont la pointe touche `tipY`. Aperçu (survol) : pâle.
+ */
+function drawPickBadge(ctx, { x, tipY, r, pick }, now) {
+  const pr = Math.max(14, r * 0.75), tip = pr * 0.6, pcy = tipY - tip - pr;
+  const pop = pick.preview ? 1 : 1 + 0.06 * Math.sin(now / 180);
+  const [fill, edge] = pick.side === 'ally' ? ['#1d5a2e', '#7dffa0'] : ['#6e1410', '#ff8a7a'];
+  ctx.save();
+  ctx.globalAlpha = pick.preview ? 0.6 : 1;
+  ctx.translate(x, tipY); ctx.scale(pop, pop); ctx.translate(0, -tip - pr);
+  ctx.shadowColor = edge; ctx.shadowBlur = pick.preview ? 0 : 12;
+  ctx.beginPath();
+  ctx.arc(0, 0, pr, Math.PI * 0.62, Math.PI * 2.38);
+  ctx.lineTo(0, pr + tip);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.shadowBlur = 0; ctx.lineWidth = 2.5; ctx.strokeStyle = edge;
+  if (pick.preview) ctx.setLineDash([4, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = `900 ${Math.round(pr * 1.3)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0, 0, 0, .6)'; ctx.strokeText(String(pick.n), 0, 1);
+  ctx.fillStyle = '#fff'; ctx.fillText(String(pick.n), 0, 1);
+  ctx.restore();
+  return pcy;
 }
 
 /** Pastilles affichées sur le plateau : conditions, engagement, bonus et malus. */

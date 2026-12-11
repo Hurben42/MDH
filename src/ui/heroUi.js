@@ -1,6 +1,6 @@
 /** Aides d'affichage des héros : catégories de compétences (couleur des icônes) et liste des états actifs. */
 import { CONDITION_STYLE, POLARITY_COLOR } from './constants';
-import { COUNTED_CONDITIONS, COND_RESIST_AFTER } from '../engine/core.js';
+import { COUNTED_CONDITIONS, COND_RESIST_AFTER, CONDITIONS, dotOf } from '../engine/core.js';
 import { BISON_NAME, HANDS_NAME, STORM_NAME, TIDE } from '../engine/game';
 
 /** États venus d'un événement d'arène : leur icône (src/assets/icons/arenes/). */
@@ -85,7 +85,7 @@ export function skillGroundColor(def) {
 /** « #rrggbb » → « r, g, b » (pour composer des rgba). */
 export const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
 
-export const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC', SORT_ONCE: 'aux sorts' };
+export const STAT_LABEL = { DMG_ONCE: 'DMG', DMG_EACH: 'DMG/dé', CRIT_DMG: 'DMG/critique', ATTACKER_ATT: 'ATT adverse', REROLL: 'relance', CAC: 'CàC', SORT_ONCE: 'aux sorts' };
 export const UNTIL = { tdj: 'jusqu\'à la fin du tour', next: 'jusqu\'à la fin de sa prochaine activation', activation: 'pendant cette activation', partie: 'jusqu\'à la fin de la partie' };
 /** Durées courtes (lignes d'état de la fiche). */
 export const UNTIL_SHORT = { tdj: 'fin du tour', next: 'prochaine activation', activation: 'cette activation', partie: 'toute la partie' };
@@ -128,17 +128,25 @@ export const modIconKey = (stat, v) => {
   return name === 'relance' ? 'states/relance' : `states/${name}-${v > 0 ? 'bonus' : 'malus'}`;
 };
 
+/** Accoutumance d'un état en cours (« 1 fois sur 3… »), pour sa bulle d'aide. */
+function accoutumance(h, nom) {
+  const n = h.condCount?.[nom] ?? 0;
+  if (!COUNTED_CONDITIONS.includes(nom) || !n || n >= COND_RESIST_AFTER) return '';
+  return `Déjà subi ${n} fois sur ${COND_RESIST_AFTER} : à la ${COND_RESIST_AFTER}e, il y résiste jusqu'à la fin de la partie.`;
+}
+
 export function heroStatuses(h) {
   const out = h.conditions.map((c) => ({
     key: `c-${c.nom}`, icon: CONDITION_STYLE[c.nom]?.icon ?? '●', iconKey: ARENA_SRC_ICON[c.src] ?? CONDITION_STYLE[c.nom]?.iconKey, tone: 'cond', name: c.nom, turns: c.turns,
     color: CONDITION_STYLE[c.nom]?.color, ring: POLARITY_COLOR.malus,
-    label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: CONDITION_SHORT[c.nom] ?? c.nom,
-    detail: [CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression'].filter(Boolean).join(' '),
+    label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: dotOf(h, c.nom) ? `−${dotOf(h, c.nom)} PV/tour` : CONDITION_SHORT[c.nom] ?? c.nom,
+    detail: [dotOf(h, c.nom) > (CONDITIONS[c.nom]?.dot ?? 0) ? CONDITION_EFFECT[c.nom].replace('Perd 1 PV', `Perd ${dotOf(h, c.nom)} PV (Bois sec)`) : CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression', accoutumance(h, c.nom)].filter(Boolean).join(' '),
   }));
   // Accoutumance : entraves déjà subies (1/3, 2/3), puis résistance pour le reste de la partie.
   for (const nom of COUNTED_CONDITIONS) {
     const n = h.condCount?.[nom] ?? 0;
-    if (!n || !h.alive) continue;
+    // État en cours : le compte est dans sa bulle (pas de seconde icône identique à côté).
+    if (!n || !h.alive || (n < COND_RESIST_AFTER && h.conditions.some((c) => c.nom === nom))) continue;
     const done = n >= COND_RESIST_AFTER, label = CONDITION_LABEL[nom] ?? nom;
     out.push({
       key: `r-${nom}`, icon: done ? '🛡' : CONDITION_STYLE[nom]?.icon ?? '●', iconKey: CONDITION_STYLE[nom]?.iconKey, tone: 'info',

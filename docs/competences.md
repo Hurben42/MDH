@@ -58,7 +58,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Venin du boa | 3 PE | Au choix, sur tout le plateau et sans ligne de vue. Antidote : lancez 3 dés, chaque 5+ rend +1 PV à un allié de votre choix. Morsure lente : lancez 3 dés, chaque 5+ inflige la condition poison à un ennemi de votre choix. |  — au choix : 1) Antidote ; 2) Morsure lente | Sur tout le plateau, sans ligne de vue. Antidote : les réussites vont aux alliés choisis, chacun son tour (un seul allié choisi les reçoit toutes). Morsure lente : le 1er dé pour le 1er ennemi choisi, et ainsi de suite. |
+| Venin du boa | 3 PE | Au choix, sur tout le plateau et sans ligne de vue, choisissez 1 ou 2 héros et lancez un dé pour chacun. Antidote : sur 5+, l'allié récupère +1 PV. Morsure lente : sur 5+, l'ennemi subit la condition poison. |  — au choix : 1) Antidote ; 2) Morsure lente | Sur tout le plateau, sans ligne de vue. Un dé par héros choisi (2 au plus) : le 1er dé pour le 1er choisi, le 2e pour le 2e. |
 | Constriction | 3 PE | Le boa s'enroule autour d'un ennemi au contact : -1 PV et la condition immobilisation. | un ennemi · allonge CàC → -1 PV, Immobilisation |  |
 | Coup de boa | 2 PE | Le boa se détend et mord un ennemi à 2 cases ou moins : attaque au corps à corps ; si elle blesse, la cible subit la condition poison. | un ennemi · 2 case(s) → attaque (ATT + ATT de la cible) | Attaque au CàC à 2 cases, sans changer son allonge ; poison si elle blesse. |
 | Envol du vautour | 2 PE | Maboa vole jusqu'à la fin de son activation et gagne +2 MOUV. | sur soi · lanceur : +2 MOUV, {"fly":true} | +2 MOUV ; il vole par-dessus héros et obstacles jusqu'à la fin de son activation. |
@@ -179,11 +179,11 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Sceau de pureté | 2 PE | Un sceau sur vous ou un allié à portée : +3 PV et une condition retirée. | un allié ou soi · portée DIST → +3 PV, retire 1 condition(s) |  |
-| Sceau de protection | 2 PE | Un sceau sur vous ou un allié à portée : +1D DEF et +2 ARMURE jusqu'à la fin du tour de jeu. | un allié ou soi · portée DIST → +1 DEF, {"tempArm":2} |  |
-| Sceau de lumière | 3 PE | Un sceau lumineux de 2 × 2 cases gravé au sol à portée, jusqu'à la fin du tour de jeu suivant : chaque allié qui commence son activation dessus récupère +2 PV. | une case · portée DIST · zone 2×2, alliés | Sceau au sol de 2 × 2 jusqu'à la fin du tour de jeu suivant : chaque allié qui commence son activation dessus récupère +2 PV. |
+| Sceau de pureté | 1 PE | Un sceau sur vous ou un allié à portée : +1 PV et une condition retirée. | un allié ou soi · portée DIST → +1 PV, retire 1 condition(s) |  |
+| Sceau de protection | 3 PE | Un sceau sur vous ou un allié à portée : +1D DEF et +1 ARMURE jusqu'à la fin du tour de jeu. | un allié ou soi · portée DIST → +1 DEF, {"tempArm":1} |  |
+| Marteau consacré | 2 PE | Attaque au corps à corps. Si elle blesse, l'allié le plus mal en point à 2 cases ou moins récupère +2 PV (à défaut, vous-même). | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Si l'attaque blesse, l'allié le plus mal en point à 2 cases ou moins récupère +2 PV (à défaut, Bromm s'il est blessé). |
 | Sceau du châtiment | 3 PE | Sceau-piège sur une case à portée : le premier ennemi qui y entre subit -2 PV et la condition aveuglement. | une case · portée DIST · zone 1×1, ennemis · piège → -2 PV, Aveuglement | Sceau-piège sur une case : le premier ennemi qui y entre subit -2 PV et aveuglement. |
-| Grand sceau sacré | 5 PE | Vous et tous les alliés à 2 cases ou moins récupérez +2 PV et gagnez +1D ATT durant ce tour de jeu. | sur soi · zone : 2 case(s) autour du lanceur, alliés → +2 PV, +1 ATT · lanceur : +2 PV, +1 ATT |  |
+| Grand sceau sacré | 5 PE | Vous et tous les alliés à 2 cases ou moins récupérez +1 PV et gagnez +1D ATT durant ce tour de jeu. | sur soi · zone : 2 case(s) autour du lanceur, alliés → +1 PV, +1 ATT · lanceur : +1 PV, +1 ATT |  |
 
 ## Kawap
 
@@ -338,7 +338,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Force du double | Passif | Tant que son double est en jeu, Wyrn double ses dés d'ATT au corps à corps. | ✦ Passive automatique |  |
-| Dédoublement | 2 PE | Un double de Wyrn apparaît sur une case libre voisine, puis vous choisissez lequel des deux est le vrai. Pendant votre tour, la pastille verte 🟢 marque le vrai Wyrn et la rouge 🔴 son double (l'adversaire ne les voit pas). Les deux corps se déplacent chacun de leur côté (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'une attaque pour les deux. Un ennemi qui attaque le double ne fait aucun dégât : le double disparaît. Le vrai comme le double ramassent les orbes, mais tant que Wyrn est dédoublé, aucun des deux ne prend la bannière ni un portail. Un seul double à la fois. | une case libre · 1 case(s) · sans ligne de vue |  |
+| Dédoublement | 2 PE | Un double de Wyrn apparaît sur une case libre voisine, puis vous choisissez lequel des deux est le vrai. Pendant votre tour, la pastille verte 🟢 marque le vrai Wyrn et la rouge 🔴 son double (l'adversaire ne les voit pas). Les deux corps se déplacent chacun de leur côté (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'une attaque pour les deux. Un ennemi qui attaque le double ne fait aucun dégât : le double disparaît. Si un ennemi touche le vrai Wyrn, le double disparaît aussi. Le vrai comme le double ramassent les orbes, mais tant que Wyrn est dédoublé, aucun des deux ne prend la bannière ni un portail. Un seul double à la fois. | une case libre · 1 case(s) · sans ligne de vue |  |
 | Reflet sacrifié | 2 PE | Jusqu'à la fin du tour de jeu, la première attaque qui vise Wyrn frappe son double à sa place : le double disparaît, Wyrn ne subit rien. Il faut que le double soit en jeu. | sur soi | Jusqu'à la fin du tour de jeu : la première attaque ou compétence ennemie qui vise Wyrn frappe son double à sa place. Le double disparaît, Wyrn ne subit rien. |
 | Spores trompeuses | 3 PE | Le double éclate : -2 PV et condition aveuglement à chaque ennemi à 1 case du double. Le double disparaît. | sur soi → -2 PV, Aveuglement |  |
 | Essaim de papillons | 4 PE | Chaque ennemi au contact de Wyrn ou de son double subit une attaque au corps à corps de Wyrn. | sur soi |  |
@@ -480,6 +480,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Chute de stalactites | 3 PE | Jusqu'à 2 ennemis à 2 cases ou moins de lui : des stalactites tombent sur eux, -2 PV et la condition immobilisation. | un ennemi · 2 case(s) · sans ligne de vue → -2 PV, Immobilisation | Jusqu'à 2 ennemis à 2 cases ou moins, sans ligne de vue. |
 | Runes de givre | Passif | Chaque stalagmite encore debout à son contact (diagonales comprises) lui donne +1 ARMURE. | ✦ Passive automatique | +1 ARMURE par stalagmite encore debout à son contact. |
 | Sang glacé | Passif | Chaque fois qu'un ennemi est immobilisé par ses stalactites, il récupère +2 PV. | ✦ Passive automatique | +2 PV par ennemi immobilisé par ses stalactites. |
+| Poings de glace | 2 PE | Ses poings se couvrent de glace jusqu'à la fin du tour de jeu : chaque critique au corps à corps inflige +2 DMG. | sur soi · lanceur : +2 CRIT_DMG (CàC) | +2 DMG par critique au corps à corps, jusqu'à la fin du tour de jeu. |
 
 ## Nécro
 

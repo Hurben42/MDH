@@ -113,6 +113,32 @@
     "ref": 349,
     "sheet": "77.webp"
   },
+  "mouza": {
+    "frames": {
+      "hurt": {
+        "ax": 198,
+        "ay": 400
+      },
+      "idle": {
+        "ax": 125,
+        "ay": 441
+      },
+      "ko": {
+        "ax": 236,
+        "ay": 134
+      },
+      "prep": {
+        "ax": 194,
+        "ay": 332
+      },
+      "strike": {
+        "ax": 122,
+        "ay": 413
+      }
+    },
+    "ref": 440,
+    "sheet": "poses.png"
+  },
   "trakna": {
     "frames": {
       "hurt": {

@@ -352,6 +352,8 @@ export const CHAPTERS = [
             states: true,
           } },
           { p: 'Les [[#roles|résistances de rôle]] (mage, tireur…) permettent parfois d\'y échapper sur un 4+.' },
+          { p: 'Un même état ne se cumule pas : un héros qui le subit déjà est insensible au second s\'il ne dure pas plus longtemps (un état plus long prolonge simplement le premier).' },
+          { p: 'Accoutumance : un héros immobilisé, aveuglé ou épuisé 3 fois y résiste jusqu\'à la fin de la partie (pas le poison, le saignement ni la brûlure). Un état jumeau ignoré ne compte pas.' },
         ],
       },
       {
@@ -591,7 +593,7 @@ function richText(b) {
   }
   if (b.arena) {
     const a = ARENAS.find((x) => x.id === b.arena), info = arenaInfo(a);
-    return [a.nom, a.faction, info.place, ...info.rules.map((r) => `${r.title} ${r.text}`)].join(' ');
+    return [a.nom, a.faction, info.place, ...info.rules.map((r) => `${r.title} ${r.text} ${(r.points ?? []).join(' ')}`)].join(' ');
   }
   return '';
 }

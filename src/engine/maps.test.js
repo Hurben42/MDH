@@ -178,7 +178,7 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
   }
   // Les Mines et la Clairière (une paire) et les Terres de lave (portes par paires) ont des portails (la Ruche d'ambre
   // n'en a pas) ; Mines, Clairière, Aire des augures et Ruche ont des bases (ni l'Arène du bison ni la Nécropole).
-  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain', 'elfe', 'drakko']);
+  assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain', 'drakko']);
   assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'elfe', 'scribs', 'hexapoda']);
 });
 

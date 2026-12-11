@@ -85,6 +85,32 @@
     "ref": 279,
     "sheet": "gnome-poses.png"
   },
+  "fenka": {
+    "frames": {
+      "hurt": {
+        "ax": 216,
+        "ay": 344
+      },
+      "idle": {
+        "ax": 226,
+        "ay": 365
+      },
+      "ko": {
+        "ax": 230,
+        "ay": 165
+      },
+      "prep": {
+        "ax": 178,
+        "ay": 292
+      },
+      "strike": {
+        "ax": 241,
+        "ay": 313
+      }
+    },
+    "ref": 364,
+    "sheet": "planche.png"
+  },
   "groum": {
     "frames": {
       "hurt": {

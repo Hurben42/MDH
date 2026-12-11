@@ -23,6 +23,12 @@ export const CONDITIONS = {
   Epuisement: { instant: true },
 };
 
+/** PV perdus à la fin du tour par un état (poison, saignement, brûlure). Bois sec (Vivécorce) : la brûlure lui coûte 1 PV de plus. */
+export const dotOf = (h, nom) => {
+  const base = CONDITIONS[nom]?.dot ?? 0;
+  return base && nom === 'Brûlure' && h?.passives?.includes('boisSec') ? base + 1 : base;
+};
+
 /**
  * Accoutumance : un héros qui a subi 3 fois la même entrave (immobilisation, aveuglement, épuisement) y devient
  * résistant jusqu'à la fin de la partie. Les conditions qui font perdre des PV (poison, saignement, brûlure) n'en font pas partie.
@@ -432,6 +438,14 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   if (!def) fail(`Condition inconnue : ${nom}`);
   if (!h.alive) return;
   if (h.decoy) { dispelDouble(s, h); return; }
+  // Malus jumeau : déjà sous le même état pour au moins aussi longtemps, le second ne prend pas (ni ne compte).
+  const twin = !def.instant && h.conditions.find((c) => c.nom === nom);
+  const want = turns ?? def.turns;
+  if (twin && (!twin.turns || (want && want <= twin.turns))) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} subit déjà ${nom} : le second ne prend pas.`, 'condition');
+    return;
+  }
   if (condResistant(h, nom)) {
     emit(s, { type: 'text', heroId: h.id, text: 'Résistant' });
     log(s, `${h.nom} y est habitué : ${nom} ne prend plus (déjà subie ${COND_RESIST_AFTER} fois).`, 'condition');

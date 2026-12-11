@@ -664,8 +664,18 @@ export default function Arena({ teamA, teamB, onExit }) {
   useEffect(() => { preloadSfx(); }, []);
 
   /** Lance des animations (textes flottants, déplacements, éclats, poses des héros, jauges retenues, sons). */
+  // Animation d'arène en cours (bison, mains, tempête, vague, souffle) : la fenêtre d'éveil attend qu'elle finisse.
+  const [arenaBusy, setArenaBusy] = useState(false);
+  const arenaTimer = useRef(null);
+  useEffect(() => () => clearTimeout(arenaTimer.current), []);
   const playVisuals = useCallback((all, t0) => {
     scheduleSfx(all.sounds);
+    const arenaEnd = Math.max(0, ...all.flashes.filter((f) => f.bison || f.hands || f.storm || f.tide).map((f) => f.until));
+    if (arenaEnd > t0) {
+      setArenaBusy(true);
+      clearTimeout(arenaTimer.current);
+      arenaTimer.current = setTimeout(() => setArenaBusy(false), arenaEnd - performance.now() + 250);
+    }
     setHolds((hs) => [...hs.filter((x) => x.until > t0), ...all.holds]);
     setFx((f) => ({
       floaters: [...f.floaters.filter((x) => t0 - x.start < 3000), ...all.floaters],
@@ -840,9 +850,17 @@ export default function Arena({ teamA, teamB, onExit }) {
     if (skill) {
       // 2e étape : choisir la case d'arrivée de la cible.
       if (mode.targetId && skill.drainTo) {
-        // Étape 2 (Drain mécanique) : l'ennemi drainé porte l'anneau doré, les alliés qui peuvent recevoir les PV sont en vert.
+        // Étape 2 (Drain mécanique) : l'ennemi drainé porte la pastille rouge n° 1, les alliés qui peuvent recevoir
+        // les PV sont en vert, et l'allié survolé montre la pastille verte n° 2 en aperçu.
+        const foe = getHero(game, mode.targetId);
+        const allies = drainAllyTargets(game, active, mode.index);
+        const ally = hover && allies.map((id) => getHero(game, id)).find((t) => sameCell(t, hover));
+        const pickMarks = [
+          ...(foe ? [{ x: foe.x, y: foe.y, n: 1, side: 'foe' }] : []),
+          ...(ally ? [{ x: ally.x, y: ally.y, n: 2, side: 'ally', preview: true }] : []),
+        ];
         return {
-          traps, picked: mode.targetId, heal: new Set(drainAllyTargets(game, active, mode.index)), tone: rgbOf(GROUND_COLOR.support),
+          traps, picked: mode.targetId, pickMarks, heal: new Set(allies), tone: rgbOf(GROUND_COLOR.support),
           range: skillRangeCells(game, active, mode.index, mode.variant).map((c) => ({ ...c, los: true })),
         };
       }
@@ -881,8 +899,12 @@ export default function Arena({ teamA, teamB, onExit }) {
       // Plusieurs cibles (Venin du boa, Chute de stalactites) : les cibles déjà choisies portent leur numéro.
       if (skill.multi) {
         const picked = mode.picks ?? [];
-        const pickMarks = picked.map((id, i) => { const t = getHero(game, id); return { x: t.x, y: t.y, n: i + 1 }; });
+        const side = (t) => (t.team === active.team ? 'ally' : 'foe');
+        const pickMarks = picked.map((id, i) => { const t = getHero(game, id); return { x: t.x, y: t.y, n: i + 1, side: side(t) }; });
         const left = skillHeroTargets.filter((id) => !picked.includes(id));
+        // Cible survolée, pas encore choisie : la pastille suivante en aperçu, plus pâle.
+        const next = picked.length < skill.multi && hover && left.map((id) => getHero(game, id)).find((t) => sameCell(t, hover));
+        if (next) pickMarks.push({ x: next.x, y: next.y, n: picked.length + 1, side: side(next), preview: true });
         return {
           traps, range, pickMarks, tone: rgbOf(skillGroundColor(skill)),
           targets: new Set(left.filter((id) => getHero(game, id).team !== active.team)),
@@ -905,10 +927,13 @@ export default function Arena({ teamA, teamB, onExit }) {
       // collées à un ennemi (diagonales comprises) portent une cible animée.
       const foes = skill.leap === 'cell' ? game.heroes.filter((h) => h.alive && h.placed && h.team !== active.team) : [];
       const landingMarks = foes.length ? skillCellTargets.filter((c) => foes.some((f) => Math.max(Math.abs(f.x - c.x), Math.abs(f.y - c.y)) === 1)) : [];
+      // Drain mécanique, étape 1 : l'ennemi survolé montre la pastille rouge n° 1 en aperçu.
+      const drainFoe = skill.drainTo && hovered && enemyTargets.includes(hovered.id) ? hovered : null;
       return {
         traps, range, area, areaTrap: !!skill.trap, tone: rgbOf(skillGroundColor(skill)),
         targets: new Set(enemyTargets), heal: new Set(allyTargets),
         cellTargets: skillCellTargets, landingMarks,
+        ...(drainFoe ? { pickMarks: [{ x: drainFoe.x, y: drainFoe.y, n: 1, side: 'foe', preview: true }] } : {}),
       };
     }
     const move = runRolling ? new Map() : moveOptions(game);
@@ -1004,9 +1029,9 @@ export default function Arena({ teamA, teamB, onExit }) {
         // Un clic sur une cible déjà choisie la retire.
         if (h && picked.includes(h.id)) { setMode({ ...mode, picks: picked.filter((id) => id !== h.id) }); return; }
         if (!h || !skillHeroTargets.includes(h.id)) { setError('Cible invalide (Entrée pour valider, Échap pour annuler).'); return; }
-        const picks = [...picked, h.id];
-        if (picks.length >= skill.multi) castSkill({ targetIds: picks });
-        else setMode({ ...mode, picks });
+        // Toutes les cibles choisies : on ne lance qu'en validant (bouton « Lancer » ou Entrée), pour voir les pastilles.
+        if (picked.length >= skill.multi) { setError(`Déjà ${skill.multi} cibles : cliquez-en une pour la retirer, ou validez (Entrée).`); return; }
+        setMode({ ...mode, picks: [...picked, h.id] });
         return;
       }
       if (['cell', 'freeCell'].includes(skill.target)) {
@@ -1295,7 +1320,26 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
       const at = (count = null, extra = null) => ({ name: skill.comp.nom, cost: skill.comp.pe, iconUrl: skillIconUrl(active, mode.index), count, extra });
       if (skill.pits) return at(`${mode.pits?.length ?? 0}/${skill.pits}`, mode.pits?.length ? 'Entrée' : null);
-      if (skill.multi) return at(`${mode.picks?.length ?? 0}/${skill.multi}`, mode.picks?.length ? 'Entrée' : null);
+      if (skill.multi) {
+        // Les cibles choisies, visage et numéro, à la place du compteur ; un clic sur un visage la retire.
+        const picks = (mode.picks ?? []).map((id) => getHero(game, id)).filter(Boolean);
+        return {
+          ...at(),
+          targets: { max: skill.multi, heroes: picks.map((t) => ({ hero: t, side: t.team === active.team ? 'ally' : 'foe' })),
+            onRemove: (id) => setMode((m) => ({ ...m, picks: (m.picks ?? []).filter((x) => x !== id) })) },
+          onConfirm: picks.length ? () => castSkill({ targetIds: mode.picks }) : null,
+        };
+      }
+      if (skill.drainTo) {
+        // Drain mécanique : l'ennemi drainé puis l'allié soigné, en médaillons rouge et vert. Un clic sur l'ennemi
+        // revient au choix de l'ennemi ; le clic sur l'allié lance la compétence.
+        const foe = mode.targetId && getHero(game, mode.targetId);
+        return {
+          ...at(),
+          targets: { max: 2, heroes: foe ? [{ hero: foe, side: 'foe' }] : [],
+            onRemove: () => setMode((m) => ({ ...m, targetId: null })) },
+        };
+      }
       return at();
     }
     if (mode?.kind === 'melee' || mode?.kind === 'ranged' || mode?.kind === 'heal') {
@@ -1327,11 +1371,17 @@ export default function Arena({ teamA, teamB, onExit }) {
         <button type="button" className={`tool ico ${rangesOn ? 'on' : ''}`} onClick={() => setRangesOn((v) => !v)} aria-pressed={rangesOn}
           aria-label="Portées" title="Portées : contours du tir, du sort et des compétences depuis la case survolée">
           <ToolIcon name="ranges" /></button>
-        <button type="button" className={`tool ico ${boardTurn ? 'on' : ''}`} onClick={() => turnBoard()} aria-pressed={!!boardTurn}
-          aria-label="Tourner le plateau" title={`${VIEW_NAMES[boardTurn / 90]} : cliquer pour tourner le plateau d'un quart de tour (touche R, Maj+R dans l'autre sens)`}>
-          <ToolIcon name="turn" /></button>
-        <button type="button" className="tool" onClick={() => setZoom(1)} title="Zoom : cliquer pour revenir à 100 % · molette : zoom · glisser : déplacer la vue">
-          <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
+        {/* Vue : tourner à gauche, zoom, tourner à droite, groupés en un bloc à part. */}
+        <span className="tool-group view-group" role="group" aria-label="Vue du plateau">
+          <button type="button" className="tool ico" onClick={() => turnBoard(true)}
+            aria-label="Tourner la vue vers la gauche" title={`${VIEW_NAMES[boardTurn / 90]} : tourner la vue d'un quart de tour vers la gauche (Maj+R)`}>
+            <ToolIcon name="turnRight" /></button>
+          <button type="button" className="tool" onClick={() => setZoom(1)} title="Zoom : cliquer pour revenir à 100 % · molette : zoom · glisser : déplacer la vue">
+            <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
+          <button type="button" className="tool ico" onClick={() => turnBoard()}
+            aria-label="Tourner la vue vers la droite" title={`${VIEW_NAMES[boardTurn / 90]} : tourner la vue d'un quart de tour vers la droite (R)`}>
+            <ToolIcon name="turnLeft" /></button>
+        </span>
         <MusicControl icon={(off) => <ToolIcon name={off ? 'mute' : 'sound'} />} />
         <button type="button" className={`tool ico ${journalOpen ? 'on' : ''}`} onClick={() => setJournalOpen(true)}
           aria-label="Journal" title="Journal de la partie, avec le détail des jets de dés"><ToolIcon name="journal" /></button>
@@ -1457,7 +1507,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       {orbShop && game.phase === 'BATTLE' && game.currentPlayer === orbShop && (
         <OrbShop game={game} team={orbShop} dispatch={dispatch} onClose={() => setOrbShop(null)} />
       )}
-      {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} onOpenHero={(id) => { closeRoundModal(); setSheetId(id); }} />}
+      {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} />}
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
       {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} onClose={closeMapInfo} />}
@@ -1474,7 +1524,9 @@ export default function Arena({ teamA, teamB, onExit }) {
       {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
       {bisonModal && !roundModal && !seasonModal && <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />}
       {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}
-      {awakened[0] && getHero(game, awakened[0].heroId) && (
+      {/* Éveil : après l'animation d'arène et les autres fenêtres (tour, saison, arène, bannière), jamais par-dessus. */}
+      {awakened[0] && getHero(game, awakened[0].heroId) && !arenaBusy && !roundModal && !seasonModal && levelModal == null && !liftModal
+        && !stormModal && !handsModal && !bisonModal && !bannerModal && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}
           auto={awakened[0].auto} more={awakened.length - 1} onClose={closeAwakened} />
       )}

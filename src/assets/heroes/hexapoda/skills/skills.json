@@ -53,6 +53,142 @@
       "sheet": "hexapoda-competences-A.webp"
     }
   },
+  "hotaru": {
+    "Faux signal": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 194
+        },
+        {
+          "ax": 120,
+          "ay": 194
+        },
+        {
+          "ax": 173,
+          "ay": 191,
+          "manual": true
+        },
+        {
+          "ax": 145,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 122,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "planche.png"
+    },
+    "Signal": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 194
+        },
+        {
+          "ax": 102,
+          "ay": 198
+        },
+        {
+          "ax": 141,
+          "ay": 194
+        },
+        {
+          "ax": 141,
+          "ay": 193
+        },
+        {
+          "ax": 122,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "planche.png"
+    },
+    "Synchronie": {
+      "frames": [
+        {
+          "ax": 77,
+          "ay": 194
+        },
+        {
+          "ax": 131,
+          "ay": 195
+        },
+        {
+          "ax": 153,
+          "ay": 198
+        },
+        {
+          "ax": 144,
+          "ay": 195
+        },
+        {
+          "ax": 122,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "planche.png"
+    },
+    "Toxines": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 195
+        },
+        {
+          "ax": 125,
+          "ay": 193
+        },
+        {
+          "ax": 172,
+          "ay": 195
+        },
+        {
+          "ax": 138,
+          "ay": 192
+        },
+        {
+          "ax": 122,
+          "ay": 195
+        }
+      ],
+      "ref": 194,
+      "sheet": "planche.png"
+    },
+    "Éclair": {
+      "frames": [
+        {
+          "ax": 77,
+          "ay": 195
+        },
+        {
+          "ax": 100,
+          "ay": 191
+        },
+        {
+          "ax": 192,
+          "ay": 193,
+          "manual": true
+        },
+        {
+          "ax": 145,
+          "ay": 190,
+          "manual": true
+        },
+        {
+          "ax": 122,
+          "ay": 195
+        }
+      ],
+      "ref": 194,
+      "sheet": "planche.png"
+    }
+  },
   "jindo": {
     "Moulinet": {
       "frames": [

@@ -268,5 +268,138 @@
       "ref": 206,
       "sheet": "devian-competences-A.png"
     }
+  },
+  "ymir": {
+    "Chute de stalactites": {
+      "frames": [
+        {
+          "ax": 95,
+          "ay": 194
+        },
+        {
+          "ax": 119,
+          "ay": 194
+        },
+        {
+          "ax": 145,
+          "ay": 166
+        },
+        {
+          "ax": 121,
+          "ay": 166
+        },
+        {
+          "ax": 112,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "planche.png"
+    },
+    "Muraille de stalagmites": {
+      "frames": [
+        {
+          "ax": 95,
+          "ay": 196
+        },
+        {
+          "ax": 97,
+          "ay": 201
+        },
+        {
+          "ax": 140,
+          "ay": 184
+        },
+        {
+          "ax": 128,
+          "ay": 181
+        },
+        {
+          "ax": 131,
+          "ay": 196
+        }
+      ],
+      "ref": 195,
+      "sheet": "planche.png"
+    },
+    "Poings de glace": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 194
+        },
+        {
+          "ax": 115,
+          "ay": 191
+        },
+        {
+          "ax": 140,
+          "ay": 184
+        },
+        {
+          "ax": 126,
+          "ay": 190
+        },
+        {
+          "ax": 98,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "planche.png"
+    },
+    "Runes de givre": {
+      "frames": [
+        {
+          "ax": 95,
+          "ay": 192
+        },
+        {
+          "ax": 108,
+          "ay": 192
+        },
+        {
+          "ax": 141,
+          "ay": 192
+        },
+        {
+          "ax": 129,
+          "ay": 192,
+          "manual": true
+        },
+        {
+          "ax": 97,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "planche.png"
+    },
+    "Sang glacé": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 191
+        },
+        {
+          "ax": 130,
+          "ay": 183
+        },
+        {
+          "ax": 138,
+          "ay": 187
+        },
+        {
+          "ax": 131,
+          "ay": 183
+        },
+        {
+          "ax": 97,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "planche.png"
+    }
   }
 }

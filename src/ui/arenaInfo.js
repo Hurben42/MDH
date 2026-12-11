@@ -1,7 +1,9 @@
 /**
  * Fiche d'une arène (bouton de la carte, en haut à gauche) : le lieu, en quelques mots, et ce qui la distingue,
  * lu sur la carte elle-même (portails, bannières, pics, saisons…) pour rester juste si la carte change.
- * Chaque particularité : { kind: 'bonus' | 'malus' | 'regle', glyph, title, text } ; les saisons à part (`seasons`).
+ * Chaque particularité : { kind: 'bonus' | 'malus' | 'regle', glyph, title, text, points? } : `text`, une phrase qui
+ * dit ce qui se passe ; `points`, les chiffres qui comptent, en puces courtes (le détail est dans le Livre des règles).
+ * Les saisons à part (`seasons`).
  */
 import { SEASONS } from '../engine/core.js';
 import { BANNER_MAX_MOVE, BANNER_BONUS, PICKUP_COST, PLANT_COST, PORTAL_COST, RETURN_COST } from '../engine/game.js';
@@ -28,66 +30,82 @@ export function arenaInfo(map, tdj = 0) {
   if (map.gate) {
     rules.push({
       key: 'gate', kind: 'malus', glyph: '⚠', title: 'Pics qui remontent',
-      text: 'Les pics du centre et des îles s\'abaissent un tour sur deux. Un héros qui se tient dessus quand ils remontent perd 2 PV et est repoussé (sur une île depuis le centre).',
+      text: 'Les pics du centre et des îles s\'abaissent un tour sur deux.',
+      points: ['Debout dessus quand ils remontent : −2 PV', 'Le héros est repoussé (sur une île depuis le centre)'],
     });
   }
   if (map.bison) {
     rules.push({
       key: 'bison', kind: 'malus', glyph: '🐃', iconKey: 'arenes/bison', title: 'Charge du Bison-Esprit',
-      text: 'Dès le tour 2, au début de chaque tour, le bison esprit jaillit d\'une des quatre portes du toril (au hasard) et traverse l\'arène par le centre jusqu\'à la porte d\'en face. Chaque héros sur la bande des 2 cases du milieu perd 2 PV et a son mouvement divisé par 2 (arrondi au supérieur) jusqu\'à la fin du tour. C\'est un esprit : il traverse tout, rien n\'arrête la charge.',
+      text: 'Dès le tour 2, le bison esprit traverse l\'arène par le centre, d\'une porte du toril à celle d\'en face.',
+      points: ['Sur les 2 cases du milieu : −2 PV', 'Mouvement divisé par 2 jusqu\'à la fin du tour', 'Rien n\'arrête la charge'],
     });
   }
   if (map.hands) {
     rules.push({
       key: 'hands', kind: 'malus', glyph: '✋', iconKey: 'arenes/mains', title: 'Étreinte des Trépassés',
-      text: 'Quatre zones maudites de 3 × 3 cases sont marquées au sol : A et B d\'un côté, C et D de l\'autre. Dès le tour 2, au début de chaque tour, une zone de chaque côté s\'éveille au hasard : des mains de morts-vivants sortent de terre et immobilisent jusqu\'à la fin du tour les héros qui s\'y tiennent. La zone tremble et crépite le reste du tour.',
+      text: 'Quatre zones maudites de 3 × 3 : dès le tour 2, une zone de chaque côté s\'éveille au hasard.',
+      points: ['Les héros qui s\'y tiennent sont immobilisés jusqu\'à la fin du tour'],
     });
   }
   if (map.iceStorm) {
     rules.push({
       key: 'storm', kind: 'malus', glyph: '❄', iconKey: 'arenes/tempete', title: 'Tempête des glaces',
-      text: 'Dès le tour 2, au début de chaque tour, des pics de glace s\'abattent sur deux zones de 5 × 5 cases tirées au hasard (elles ne se chevauchent pas). Chaque héros qui s\'y tient perd 1 PV et 1 de mouvement jusqu\'à la fin du tour.',
+      text: 'Dès le tour 2, des pics de glace s\'abattent sur deux zones de 5 × 5 tirées au hasard.',
+      points: ['Dans une zone : −1 PV et −1 MOUV jusqu\'à la fin du tour'],
     });
   }
   if (map.depths) {
     rules.push({
       key: 'vague', kind: 'bonus', glyph: '🌊', iconKey: 'arenes/vague', title: 'La Grande Vague',
-      text: 'Le combat descend dans les profondeurs les tours pairs. À chaque descente (dès le tour 2), une vague part d\'un côté du plateau au hasard et le balaie jusqu\'au côté opposé : tous les héros regagnent 1 PV.',
+      text: 'Le combat plonge dans les profondeurs les tours pairs : une vague balaie le plateau.',
+      points: ['Tous les héros : +1 PV'],
     });
     rules.push({
       key: 'souffle', kind: 'bonus', glyph: '🌬', iconKey: 'arenes/souffle', title: 'Le Souffle des Marais',
-      text: 'À chaque remontée à la surface (dès le tour 3), un souffle d\'air repart du côté où la vague a fini et traverse le plateau en sens inverse : +1 mouvement à tous les héros jusqu\'à la fin du tour.',
+      text: 'À chaque remontée (dès le tour 3), un souffle d\'air traverse le plateau.',
+      points: ['Tous les héros : +1 MOUV jusqu\'à la fin du tour'],
     });
     rules.push({
       key: 'murs', kind: 'regle', glyph: '▟', title: 'Barrières et colonnes',
-      text: 'Quatre décors en L entourent le centre, la pointe tournée vers lui : barrières de bois pourri à la surface, colonnes d\'acropole dans les profondeurs. Ils bloquent le passage et la vue aux deux niveaux : on s\'abrite dans leur creux en arrivant des côtés.',
+      text: 'Quatre décors en L entourent le centre, aux deux niveaux.',
+      points: ['Ils bloquent le passage et la vue', 'On s\'abrite dans leur creux'],
     });
   }
   if (map.lift) {
     rules.push({
       key: 'lift', kind: 'regle', glyph: '⇕', title: 'Monte-charge',
-      text: 'Un étage par tour : 0, 1, 2, 3, puis on redescend. L\'arène grandit en montant (ailes, puis coins) et rétrécit en descendant : qui reste sur un palier qui s\'en va saute sur la plate-forme et perd 1 PV.',
+      text: 'Un étage par tour : 0, 1, 2, 3, puis on redescend. L\'arène grandit en montant.',
+      points: ['Resté sur un palier qui s\'en va : −1 PV'],
     });
     rules.push({
       key: 'vents', kind: 'malus', glyph: '♨', title: 'Grilles à vapeur',
-      text: 'À l\'étage 0, elles soufflent en fin de tour : −1 PV à qui s\'y tient.',
+      text: 'À l\'étage 0, elles soufflent en fin de tour.',
+      points: ['Debout dessus : −1 PV'],
     });
   }
   if (map.portals?.length) {
     rules.push(map.portalCost
       ? {
         key: 'portals', kind: 'regle', glyph: '⟳', title: 'Portes',
-        text: `Passer une porte coûte ${map.portalCost} PE. Une seule porte par héros et par tour, et chaque porte se ferme pour le reste du tour une fois franchie.`,
+        text: `Passer une porte coûte ${map.portalCost} PE.`,
+        points: ['Une seule porte par héros et par tour', 'Une porte franchie se ferme jusqu\'à la fin du tour'],
       }
       : {
         key: 'portals', kind: 'regle', glyph: '⟳', title: 'Portails',
-        text: `Un portail mène à son jumeau, pour ${PORTAL_COST} PE. À la sortie, le héros est immobilisé jusqu'à la fin du tour ; 1D6 : sur 1 ou 2, il est aussi désorienté (aveuglé jusqu'à la fin du tour). Les résistances (mage, tireur : 4+) et insensibilités jouent.`,
+        text: `Un portail mène à son jumeau, pour ${PORTAL_COST} PE.`,
+        points: ['À la sortie : immobilisé jusqu\'à la fin du tour', '1D6 sur 1 ou 2 : aussi aveuglé', 'Mages et tireurs résistent sur 4+'],
       });
   }
   if (map.bases?.length) {
     rules.push({
       key: 'bases', kind: 'regle', glyph: '⚑', title: 'Capture de bannière',
-      text: `Ramassez la bannière adverse (gratuit sur sa base, ${PICKUP_COST} PE au sol ; renvoyer la vôtre tombée au sol coûte de 1 à ${RETURN_COST} PE selon son éloignement de votre base : 2 cases ou moins 1 PE, 3-4 cases 2 PE, 5-8 cases 3 PE, au-delà ${RETURN_COST} PE) et plantez-la d'un clic sur votre base (${PLANT_COST} PE) : toute votre équipe gagne +1 dé sur sa meilleure stat d'attaque (ATT ou TIR, ATT en cas d'égalité), +1 DEF, +1 SORT et +${BANNER_BONUS.PV} PV jusqu'à la fin de la partie. Le porteur ne court pas, ne fait que ${BANNER_MAX_MOVE} cases au plus, ne peut pas être immobilisé, et lâche la bannière sous la moitié de ses PV. Une bannière dressée sur sa base bloque la case.`,
+      text: `Volez la bannière adverse et plantez-la sur votre base (${PLANT_COST} PE).`,
+      points: [
+        `Toute l'équipe : +1 dé d'attaque, +1 DEF, +1 SORT, +${BANNER_BONUS.PV} PV`,
+        `Porteur : ${BANNER_MAX_MOVE} cases au plus, lâche la bannière sous la moitié de ses PV`,
+        `Ramasser : gratuit sur sa base, ${PICKUP_COST} PE au sol ; renvoyer la vôtre : 1 à ${RETURN_COST} PE`,
+      ],
     });
   }
   if (map.orbCells?.length) {

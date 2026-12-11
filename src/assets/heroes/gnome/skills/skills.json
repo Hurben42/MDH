@@ -161,6 +161,140 @@
       "sheet": "gnome-competences-A.png"
     }
   },
+  "fenka": {
+    "Fumigène à vapeur": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 178
+        },
+        {
+          "ax": 136,
+          "ay": 179
+        },
+        {
+          "ax": 166,
+          "ay": 179
+        },
+        {
+          "ax": 154,
+          "ay": 174
+        },
+        {
+          "ax": 171,
+          "ay": 178
+        }
+      ],
+      "ref": 177,
+      "sheet": "planche.png"
+    },
+    "Jet de vapeur": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 178
+        },
+        {
+          "ax": 146,
+          "ay": 177
+        },
+        {
+          "ax": 199,
+          "ay": 169
+        },
+        {
+          "ax": 152,
+          "ay": 178,
+          "manual": true
+        },
+        {
+          "ax": 169,
+          "ay": 178,
+          "manual": true
+        }
+      ],
+      "ref": 177,
+      "sheet": "planche.png"
+    },
+    "Lame à ressort": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 177
+        },
+        {
+          "ax": 128,
+          "ay": 179
+        },
+        {
+          "ax": 174,
+          "ay": 174
+        },
+        {
+          "ax": 131,
+          "ay": 170
+        },
+        {
+          "ax": 171,
+          "ay": 177
+        }
+      ],
+      "ref": 176,
+      "sheet": "planche.png"
+    },
+    "Visée mécanique": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 177
+        },
+        {
+          "ax": 148,
+          "ay": 178
+        },
+        {
+          "ax": 183,
+          "ay": 177
+        },
+        {
+          "ax": 153,
+          "ay": 168
+        },
+        {
+          "ax": 171,
+          "ay": 177
+        }
+      ],
+      "ref": 176,
+      "sheet": "planche.png"
+    },
+    "Vol à la tire": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 178
+        },
+        {
+          "ax": 148,
+          "ay": 173
+        },
+        {
+          "ax": 171,
+          "ay": 176
+        },
+        {
+          "ax": 158,
+          "ay": 175
+        },
+        {
+          "ax": 171,
+          "ay": 178
+        }
+      ],
+      "ref": 177,
+      "sheet": "planche.png"
+    }
+  },
   "groum": {
     "Bottes à ressort": {
       "frames": [

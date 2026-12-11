@@ -54,6 +54,20 @@ const PATHS = {
       <path d="M16 9.5l5 5M21 9.5l-5 5" />
     </>
   ),
+  // Flèche courbée qui part du bas à gauche, s'incurve et pointe vers le haut : bouton de droite (la courbe rentre vers l'intérieur de la barre).
+  turnLeft: (
+    <>
+      <path d="M4 19h6a7 7 0 0 0 7-7V5" />
+      <path d="M13 9l4-4 4 4" />
+    </>
+  ),
+  // Son miroir, pour le bouton de gauche.
+  turnRight: (
+    <>
+      <path d="M20 19h-6a7 7 0 0 1-7-7V5" />
+      <path d="M3 9l4-4 4 4" />
+    </>
+  ),
   exit: (
     <>
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />

@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame, applyAction, getHero, heroOptions, moveOptions, skillTargets, effStat, rangedTargets } from './game.js';
-import { addCondition, critFace } from './core.js';
+import { addCondition, critFace, dotOf, castsMagic, rangedStat } from './core.js';
 import { strike } from './combat.js';
+import { initialUnlocked } from './ranks.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -36,14 +37,20 @@ const use = (s, nom, comp, extra = {}, rng = dice(6)) => applyAction(s, { type: 
 const foes = () => [plain('E'), plain('F'), plain('G')];
 const friends = () => [plain('X'), plain('Y')];
 
-test('Venin du boa : Antidote partage ses réussites entre les alliés choisis, Morsure lente un dé par ennemi', () => {
+test('Venin du boa : 2 cibles au plus, un dé chacune (Antidote comme Morsure lente)', () => {
   let s = battle([byName('Maboa'), ...friends()], foes(), { 'A:Maboa': [1, 1], 'A:X': [9, 9], 'A:Y': [5, 5] });
   getHero(s, 'A:X').pv = 10; getHero(s, 'A:Y').pv = 10;
   s = act(s, 'A:Maboa');
-  // 3 dés : 6 (X), 2 (Y, raté), 5 (X encore : on reprend la liste).
+  // 2 dés : 6 (X), 2 (Y, raté) ; le 3e dé n'est pas lancé.
   s = use(s, 'Maboa', 'Venin du boa', { variant: 0, targetIds: ['A:X', 'A:Y'] }, dice(6, 2, 5));
-  assert.equal(getHero(s, 'A:X').pv, 12);
+  assert.equal(getHero(s, 'A:X').pv, 11);
   assert.equal(getHero(s, 'A:Y').pv, 10);
+  // Un seul allié choisi : un seul dé.
+  let one = battle([byName('Maboa'), ...friends()], foes(), { 'A:Maboa': [1, 1], 'A:X': [9, 9] });
+  getHero(one, 'A:X').pv = 10;
+  one = act(one, 'A:Maboa');
+  one = use(one, 'Maboa', 'Venin du boa', { variant: 0, targetIds: ['A:X'] }, dice(6, 6));
+  assert.equal(getHero(one, 'A:X').pv, 11);
 
   let r = battle([byName('Maboa'), ...friends()], foes(), { 'A:Maboa': [1, 1], 'B:E': [10, 10], 'B:F': [10, 0] });
   r = act(r, 'A:Maboa');
@@ -73,17 +80,15 @@ test('Sonar révèle les invisibles ; Écholocation : jamais aveuglé, voit les 
   assert.equal(getHero(s, 'B:E').invisible, false);
 });
 
-test('Sceau de lumière : l\'allié qui commence son activation dessus récupère 2 PV', () => {
-  let s = battle([byName('Bromm'), ...friends()], foes(), { 'A:Bromm': [3, 3], 'A:X': [4, 4] });
+test('Marteau consacré : le coup blesse, l\'allié le plus mal en point à 2 cases récupère 2 PV', () => {
+  let s = battle([byName('Bromm'), ...friends()], foes(), { 'A:Bromm': [3, 3], 'A:X': [4, 4], 'A:Y': [9, 9], 'B:E': [3, 4] });
   getHero(s, 'A:X').pv = 10;
+  getHero(s, 'A:Y').pv = 5; // plus mal en point, mais trop loin
   s = act(s, 'A:Bromm');
-  s = use(s, 'Bromm', 'Sceau de lumière', { cell: { x: 4, y: 4 } });
-  assert.equal(s.glyphs.length, 1);
-  s = applyAction(s, { type: 'END_ACTIVATION' });
-  // Au tour de B : on passe la main jusqu'à X.
-  for (const id of ['B:E']) s = applyAction(act(s, id), { type: 'END_ACTIVATION' });
-  s = act(s, 'A:X');
+  s = use(s, 'Bromm', 'Marteau consacré', { targetId: 'B:E' }, dice(6));
+  assert.ok(getHero(s, 'B:E').pv < 20, 'le coup blesse');
   assert.equal(getHero(s, 'A:X').pv, 12);
+  assert.equal(getHero(s, 'A:Y').pv, 5);
 });
 
 test('Sceau du châtiment : le piège frappe le premier ennemi, dégâts compris', () => {
@@ -213,4 +218,33 @@ test('Hotaru : Signal (+1D ATT pour ses alliés, plus d\'invisibilité), Synchro
   const r = battle([byName('Hotaru'), ...friends()], foes(), { 'A:Hotaru': [5, 5], 'B:E': [6, 5] });
   strike(r, getHero(r, 'B:E'), getHero(r, 'A:Hotaru'), { kind: 'melee', consumeNext: false }, dice(6));
   assert.ok(getHero(r, 'B:E').conditions.some((c) => c.nom === 'Poison'));
+});
+
+test('Bois sec : la brûlure coûte 2 PV par tour à Vivécorce (et c\'est ce qu\'on affiche)', () => {
+  const s = battle([byName('Vivécorce'), ...friends()], foes());
+  assert.equal(dotOf(getHero(s, 'A:Vivécorce'), 'Brûlure'), 2);
+  assert.equal(dotOf(getHero(s, 'A:X'), 'Brûlure'), 1);
+  assert.equal(dotOf(getHero(s, 'A:Vivécorce'), 'Poison'), 1);
+});
+
+test('Poings de glace (Ymir) : rang I, +2 DMG par critique au corps à corps jusqu\'à la fin du tour', () => {
+  const ymir = byName('Ymir');
+  assert.equal(ymir.stats.ATT, 4);
+  assert.equal(ymir.stats.CAC, 2);
+  let s = battle([ymir, ...friends()], foes(), { 'A:Ymir': [3, 3], 'B:E': [4, 3] });
+  const i = skill('Ymir', 'Poings de glace');
+  s = act(s, 'A:Ymir');
+  s = use(s, 'Ymir', 'Poings de glace');
+  const y = getHero(s, 'A:Ymir'), e = getHero(s, 'B:E');
+  // 2 critiques, sans défense : 2 + 2 × 2 = 6 dégâts.
+  strike(s, y, e, { kind: 'melee', dice: 2, noDefense: true }, dice(6));
+  assert.equal(e.pv, 14);
+  assert.ok(initialUnlocked(ymir.competences).includes(i), 'acquise dès le début');
+});
+
+test('Hotaru lance des sorts : son attaque à distance est magique (SORT), pas un tir', () => {
+  const s = battle([byName('Hotaru'), ...friends()], foes());
+  const h = getHero(s, 'A:Hotaru');
+  assert.equal(castsMagic(h), true);
+  assert.equal(rangedStat(h), 'SORT');
 });

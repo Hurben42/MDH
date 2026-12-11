@@ -102,7 +102,7 @@
 /* Les autres particularités : des cartes sur deux colonnes. */
 .mi-rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mi-rules li {
-  display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: center; padding: 6px 10px 6px 6px; border-radius: 8px;
+  display: grid; grid-template-columns: 74px 1fr; gap: 10px; align-items: start; padding: 6px 10px 6px 6px; border-radius: 8px;
   background: rgba(0, 0, 0, .25); border: 1px solid rgba(201, 162, 74, .25);
 }
 .mi-rules li.k-bonus { border-color: rgba(60, 207, 110, .5); background: rgba(30, 107, 60, .22); }
@@ -133,6 +133,13 @@
 .mi-rules .k-bonus em { background: #1e6b3c; color: #c8f7d8; }
 .mi-rules .k-malus em { background: #8e1c1c; color: #ffd8d2; }
 .mi-rules small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: #cdbb98; }
+/* Les chiffres qui comptent, en puces courtes sous la phrase. */
+.mi-rules .mi-points { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.mi-rules .mi-points li {
+  display: block; position: relative; padding: 0 0 0 12px; border: 0; background: none; border-radius: 0;
+  font-size: 12px; line-height: 1.35; color: #e6d6b2;
+}
+.mi-rules .mi-points li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 4px; height: 4px; border-radius: 50%; background: #c9a24a; }
 @media (max-width: 640px) { .mi-rules { grid-template-columns: 1fr; } .mi-cycle { grid-template-columns: 1fr 1fr; row-gap: 14px; } .mi-cycle::before, .mi-cycle li::after { display: none; } }
 /* Écrans bas : tout tient sans défiler. */
 @media (max-height: 760px) {

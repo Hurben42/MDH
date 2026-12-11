@@ -265,6 +265,138 @@
       "sheet": "scribs-competences-A.webp"
     }
   },
+  "maboa": {
+    "Charognard": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 197
+        },
+        {
+          "ax": 121,
+          "ay": 165
+        },
+        {
+          "ax": 139,
+          "ay": 175
+        },
+        {
+          "ax": 129,
+          "ay": 172
+        },
+        {
+          "ax": 94,
+          "ay": 196
+        }
+      ],
+      "ref": 196,
+      "sheet": "planche.png"
+    },
+    "Constriction": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 195
+        },
+        {
+          "ax": 100,
+          "ay": 177
+        },
+        {
+          "ax": 136,
+          "ay": 174
+        },
+        {
+          "ax": 109,
+          "ay": 177
+        },
+        {
+          "ax": 94,
+          "ay": 195
+        }
+      ],
+      "ref": 194,
+      "sheet": "planche.png"
+    },
+    "Coup de boa": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 197
+        },
+        {
+          "ax": 108,
+          "ay": 179
+        },
+        {
+          "ax": 159,
+          "ay": 166
+        },
+        {
+          "ax": 115,
+          "ay": 176
+        },
+        {
+          "ax": 94,
+          "ay": 196
+        }
+      ],
+      "ref": 196,
+      "sheet": "planche.png"
+    },
+    "Envol du vautour": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 196
+        },
+        {
+          "ax": 139,
+          "ay": 161
+        },
+        {
+          "ax": 160,
+          "ay": 199
+        },
+        {
+          "ax": 139,
+          "ay": 174
+        },
+        {
+          "ax": 93,
+          "ay": 196
+        }
+      ],
+      "ref": 195,
+      "sheet": "planche.png"
+    },
+    "Venin du boa": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 196
+        },
+        {
+          "ax": 78,
+          "ay": 184
+        },
+        {
+          "ax": 100,
+          "ay": 197
+        },
+        {
+          "ax": 185,
+          "ay": 193
+        },
+        {
+          "ax": 95,
+          "ay": 196
+        }
+      ],
+      "ref": 195,
+      "sheet": "planche.png"
+    }
+  },
   "oka": {
     "Coupe-papier": {
       "frames": [

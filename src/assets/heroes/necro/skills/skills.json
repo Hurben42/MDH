@@ -53,6 +53,138 @@
       "sheet": "necro-competences-B.png"
     }
   },
+  "ernest": {
+    "Galerie d'os": {
+      "frames": [
+        {
+          "ax": 112,
+          "ay": 188
+        },
+        {
+          "ax": 119,
+          "ay": 175
+        },
+        {
+          "ax": 126,
+          "ay": 168
+        },
+        {
+          "ax": 128,
+          "ay": 190
+        },
+        {
+          "ax": 112,
+          "ay": 188
+        }
+      ],
+      "ref": 187,
+      "sheet": "planche.png"
+    },
+    "Galopade": {
+      "frames": [
+        {
+          "ax": 114,
+          "ay": 186
+        },
+        {
+          "ax": 134,
+          "ay": 160
+        },
+        {
+          "ax": 181,
+          "ay": 134
+        },
+        {
+          "ax": 124,
+          "ay": 141
+        },
+        {
+          "ax": 114,
+          "ay": 186
+        }
+      ],
+      "ref": 185,
+      "sheet": "planche.png"
+    },
+    "Insensible au charme": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 192
+        },
+        {
+          "ax": 123,
+          "ay": 165
+        },
+        {
+          "ax": 143,
+          "ay": 191
+        },
+        {
+          "ax": 121,
+          "ay": 186
+        },
+        {
+          "ax": 116,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "planche.png"
+    },
+    "Morsure putride": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 192
+        },
+        {
+          "ax": 126,
+          "ay": 190
+        },
+        {
+          "ax": 146,
+          "ay": 163
+        },
+        {
+          "ax": 107,
+          "ay": 181
+        },
+        {
+          "ax": 114,
+          "ay": 191
+        }
+      ],
+      "ref": 191,
+      "sheet": "planche.png"
+    },
+    "Ronge-os": {
+      "frames": [
+        {
+          "ax": 111,
+          "ay": 193
+        },
+        {
+          "ax": 124,
+          "ay": 195
+        },
+        {
+          "ax": 141,
+          "ay": 172
+        },
+        {
+          "ax": 110,
+          "ay": 175
+        },
+        {
+          "ax": 111,
+          "ay": 193
+        }
+      ],
+      "ref": 192,
+      "sheet": "planche.png"
+    }
+  },
   "herni": {
     "Croc de chaîne": {
       "frames": [

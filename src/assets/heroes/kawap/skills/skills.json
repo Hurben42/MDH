@@ -241,6 +241,139 @@
       "sheet": "kawap-competences-A.png"
     }
   },
+  "nahuk": {
+    "Bourrasque": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 198
+        },
+        {
+          "ax": 114,
+          "ay": 200
+        },
+        {
+          "ax": 197,
+          "ay": 180
+        },
+        {
+          "ax": 138,
+          "ay": 182
+        },
+        {
+          "ax": 125,
+          "ay": 197
+        }
+      ],
+      "ref": 197,
+      "sheet": "planche.png"
+    },
+    "Collet du vent": {
+      "frames": [
+        {
+          "ax": 97,
+          "ay": 198
+        },
+        {
+          "ax": 112,
+          "ay": 171
+        },
+        {
+          "ax": 147,
+          "ay": 180
+        },
+        {
+          "ax": 136,
+          "ay": 174
+        },
+        {
+          "ax": 125,
+          "ay": 198
+        }
+      ],
+      "ref": 197,
+      "sheet": "planche.png"
+    },
+    "Esprit du vent": {
+      "frames": [
+        {
+          "ax": 89,
+          "ay": 196
+        },
+        {
+          "ax": 82,
+          "ay": 197
+        },
+        {
+          "ax": 108,
+          "ay": 196
+        },
+        {
+          "ax": 127,
+          "ay": 185
+        },
+        {
+          "ax": 117,
+          "ay": 196
+        }
+      ],
+      "ref": 195,
+      "sheet": "planche.png"
+    },
+    "Lance des tempêtes": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 197
+        },
+        {
+          "ax": 147,
+          "ay": 178
+        },
+        {
+          "ax": 180,
+          "ay": 180
+        },
+        {
+          "ax": 136,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 126,
+          "ay": 197
+        }
+      ],
+      "ref": 196,
+      "sheet": "planche.png"
+    },
+    "Traqueur": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 197
+        },
+        {
+          "ax": 147,
+          "ay": 143
+        },
+        {
+          "ax": 169,
+          "ay": 158
+        },
+        {
+          "ax": 154,
+          "ay": 149
+        },
+        {
+          "ax": 125,
+          "ay": 197
+        }
+      ],
+      "ref": 196,
+      "sheet": "planche.png"
+    }
+  },
   "sei": {
     "Ensevelissement": {
       "frames": [

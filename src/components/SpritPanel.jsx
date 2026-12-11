@@ -4,7 +4,7 @@
  * les Sprits déjà posés s'affichent dans les emplacements du bas (un clic sur l'un d'eux, ou sur le plateau, le reprend).
  * Le panneau ne bloque pas le plateau : on continue de viser pendant qu'il est ouvert.
  */
-import { spritUrl } from './sprites';
+import { faceFocus, heroImageUrl, spritUrl } from './sprites';
 import './spritpanel.css';
 
 const KINDS = [
@@ -76,9 +76,11 @@ export default function SpritPanel({ name, cost, iconUrl, total, placed, kind, o
 /**
  * Ciblage en cours (compétence, corps à corps, tir, soin) : une pastille calée à droite, juste au-dessus de la barre
  * d'actions. Seulement l'icône, le nom et le coût de l'action, et le bouton « Annuler » (Échap) : aucune consigne.
- * `count` : compteur de cases déjà choisies (ex. « 1/3 ») ; `extra` : touche qui valide (ex. « Entrée »).
+ * `count` : compteur de cases déjà choisies (ex. « 1/3 ») ; `extra` : touche qui valide (ex. « Entrée ») ;
+ * `onConfirm` : bouton « Lancer » (compétence à plusieurs cibles, dès la première choisie) ; `targets` : ses cibles
+ * { max, heroes: [{ hero, side }], onRemove } — un médaillon par cible (visage et numéro), vide tant qu'elle manque.
  */
-export function TargetPanel({ name, cost, iconUrl, glyph, count = null, extra = null, onCancel }) {
+export function TargetPanel({ name, cost, iconUrl, glyph, count = null, extra = null, targets = null, onConfirm = null, onCancel }) {
   return (
     <div className="target-panel" role="status" aria-label={`${name} : ciblage`}>
       {iconUrl ? <img className="tp-icon" src={iconUrl} alt="" draggable={false} />
@@ -86,7 +88,23 @@ export function TargetPanel({ name, cost, iconUrl, glyph, count = null, extra = 
       <b className="tp-name">{name}</b>
       {cost && <span className="tp-cost">{cost}</span>}
       {count && <span className="tp-count">{count}</span>}
+      {targets && (
+        <span className="tp-picks" aria-label={`${targets.heroes.length} cible(s) sur ${targets.max}`}>
+          {Array.from({ length: targets.max }, (_, i) => {
+            const t = targets.heroes[i];
+            if (!t) return <span key={i} className="tp-pick empty" title="Cible à choisir sur le plateau"><b>{i + 1}</b></span>;
+            return (
+              <button key={t.hero.id} type="button" className={`tp-pick ${t.side}`} onClick={() => targets.onRemove(t.hero.id)}
+                title={`${t.hero.nom} : cliquer pour retirer cette cible`} aria-label={`Retirer ${t.hero.nom}`}>
+                <span className="tp-face">{heroImageUrl(t.hero) && <img {...faceFocus(t.hero)} src={heroImageUrl(t.hero)} alt="" draggable={false} />}</span>
+                <b>{i + 1}</b>
+              </button>
+            );
+          })}
+        </span>
+      )}
       {extra && <kbd title="Valider">{extra}</kbd>}
+      {onConfirm && <button type="button" className="tp-confirm" onClick={onConfirm} title="Lancer (Entrée)">Lancer<kbd>Entrée</kbd></button>}
       <button type="button" className="tp-cancel" onClick={onCancel} title="Annuler (Échap)" aria-label="Annuler (Échap)">✕<kbd>Échap</kbd></button>
     </div>
   );

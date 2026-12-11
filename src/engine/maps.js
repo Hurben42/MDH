@@ -604,50 +604,60 @@ function terresDeLave() {
 }
 
 /**
- * Clairière des saisons (Elfes), 18 × 18, tracée dans l'éditeur : une clairière carrée bordée de forêt et de
- * colonnes (peintes autour du plateau). Elle suit les saisons, une par tour de jeu (voir SEASONS, game.js).
+ * Clairière des saisons (Elfes), 18 × 18, refaite le 11 décembre : une clairière au milieu d'un bois circulaire (peint
+ * autour du plateau), un ruisseau en anneau autour d'un îlot où pousse le chêne ancestral (2 × 2), quatre gués de
+ * pierres plates pour y passer. Une seule peinture par saison sert aux quatre vues : le ruisseau et le bois sont
+ * identiques d'un quart de tour à l'autre ; tout ce qui se dresse (chêne, arbres, rochers, statue, buissons) est posé
+ * par le jeu, en 4 vues. Elle suit les saisons, une par tour de jeu (voir SEASONS, game.js).
  * Vue de dessus, une chaîne par rangée (y = 0 en premier) :
- *   `.` herbe · `a` / `b` case de départ du joueur 1 / 2 · `A` / `B` base de dépôt · `X` / `Y` bannière au départ ·
- *   `O` orbe · `1` / `2` portails (l'un mène à l'autre) · `T` arbre · `C` colonne · `S` statue ·
- *   `h` buisson (bas : on voit et on tire par-dessus).
- * Le joueur 2 a le reflet de tout ce qu'a le joueur 1 (x, y) → (17 - x, 17 - y).
+ *   `.` herbe · `~` ruisseau (on ne le traverse qu'aux gués, mais on voit et on tire par-dessus) ·
+ *   `a` / `b` case de départ du joueur 1 / 2 · `A` / `B` base de dépôt (la bannière y est au départ) ·
+ *   `O` orbe · `E` chêne ancestral (2 × 2) · `T` arbre · `R` rocher moussu ·
+ *   `S` statue elfique · `h` buisson (bas : on voit et on tire par-dessus).
+ * Le joueur 2 a le reflet de tout ce qu'a le joueur 1 (x, y) → (17 - x, 17 - y). Le ruisseau, lui, est aussi le même
+ * d'un quart de tour à l'autre (x, y) → (y, 17 - x) : c'est ce qui permet une seule peinture pour les quatre vues.
  */
 export const ELFE_PLAN = [
-  '1..............bbB',
-  '...............bbY',
-  '.......h....T..bbb',
-  '........O.........',
-  '..........T.......',
-  '.............O..bb',
-  '......C....C....bb',
-  '............h...bb',
-  '...T....S.........',
-  '.........S....T...',
-  'aa...h............',
-  'aa....C....C......',
-  'aa..O.............',
-  '.......T..........',
-  '.........O........',
-  'aaa..T....h.......',
-  'Xaa...............',
-  'Aaa..............2',
+  'O..........T...bbB',
+  '......R........bbb',
+  '........h...OR.bbb',
+  '................bb',
+  '......~~..~~...Tbb',
+  '.....~~....~~...bb',
+  '....~~......~~..bb',
+  '..T.~.....O..~..bb',
+  '.h....S.EE....h...',
+  '...h....EE.S....h.',
+  'aa..~..O.....~.T..',
+  'aa..~~......~~....',
+  'aa...~~....~~.....',
+  'aaT...~~..~~......',
+  'aa................',
+  'aaa.RO...h........',
+  'aaa........R......',
+  'Aaa...T..........O',
 ];
-const ELFE_KINDS = { T: 'arbre', C: 'colonne', S: 'statue', h: 'buisson' };
-const ELFE_DOORS = { 1: ['A', 'B'], 2: ['B', 'A'] };
+const ELFE_KINDS = { T: 'arbre', R: 'rocher', S: 'statue', h: 'buisson' };
 function clairiere() {
-  const obstacles = [], orbCells = [], bases = [], banners = [], portals = [], startZones = { A: [], B: [] };
+  const obstacles = [], orbCells = [], bases = [], banners = [], props = [], startZones = { A: [], B: [] };
   ELFE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = ELFE_KINDS[ch];
     if (kind) obstacles.push({ x, y, kind, ...(kind === 'buisson' ? { low: true } : {}) });
+    // Le ruisseau : peint sur le plateau, infranchissable, mais bas (on voit et on tire par-dessus).
+    else if (ch === '~') obstacles.push({ x, y, kind: 'ruisseau', low: true, void: true });
     else if (ch === 'O') orbCells.push({ x, y });
     else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
     else if (ch === 'A' || ch === 'B') bases.push({ x, y, team: ch });
     else if (ch === 'X' || ch === 'Y') banners.push({ x, y, team: ch === 'X' ? 'A' : 'B' });
-    else if (ELFE_DOORS[ch]) portals.push({ id: ELFE_DOORS[ch][0], x, y, to: ELFE_DOORS[ch][1] });
+    // Le chêne ancestral : son coin arrière est la première case `E` rencontrée.
+    else if (ch === 'E' && !props.length) props.push({ x, y, kind: 'chene', size: 2 });
   }));
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
+  }
   return {
     id: 'elfe', nom: 'Clairière des saisons', faction: 'Elfe', width: ELFE_PLAN.length, height: ELFE_PLAN.length,
-    obstacles, props: [], deploy: 'clairiere', startZones, orbCells, bases, banners, portals,
+    obstacles, props, deploy: 'clairiere', startZones, orbCells, bases, banners, portals: [],
     // Une saison par tour de jeu, du printemps à l'hiver, puis de nouveau le printemps (voir SEASONS).
     seasons: true,
   };

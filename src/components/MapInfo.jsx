@@ -81,6 +81,7 @@ export function MapInfoModal({ map, tdj, onClose }) {
               <span>
                 <b>{r.title}{r.kind !== 'regle' && <em>{r.kind === 'bonus' ? 'Bonus' : 'Malus'}</em>}</b>
                 <small>{r.text}</small>
+                {r.points && <ul className="mi-points">{r.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>}
               </span>
             </li>
           ))}

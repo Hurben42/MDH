@@ -1067,6 +1067,13 @@ test('renforts Elfes : Wyrn et son double (leurre, force doublée, volte-face, s
   assert.equal(swapped.pe.A, TEAM_PE - 2);
   assert.throws(() => applyAction(swapped, { type: 'CHOOSE_REAL', swap: true }));
 
+  // Un ennemi touche le vrai Wyrn : le double disparaît.
+  {
+    const hit = applyAction(s, { type: 'CHOOSE_REAL', swap: false });
+    strike(hit, getHero(hit, 'B:E1'), getHero(hit, 'A:Wyrn'), { kind: 'melee', dice: 3, noDefense: true }, dice(6));
+    assert.ok(!double(hit), 'le double s\'est brisé');
+    assert.equal(getHero(hit, 'A:Wyrn').double, false);
+  }
   // Force du double : 3D ATT deviennent 6D au corps à corps tant que le double est là.
   s = applyAction(s, { type: 'CHOOSE_REAL', swap: false });
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
@@ -1625,4 +1632,17 @@ test('accoutumance : 3 fois la même entrave, et le héros y résiste jusqu\'à 
   for (let i = 0; i < 5; i++) { e().conditions = []; addCondition(s, e(), 'Poison', undefined, dice(1)); }
   assert.ok(e().conditions.some((c) => c.nom === 'Poison'));
   assert.equal(e().condCount.Poison, undefined);
+});
+
+test('malus jumeau : le même état, pas plus long, ne prend pas et ne compte pas pour l\'accoutumance', () => {
+  const s = battle([plain('X'), plain('Y'), plain('Z')], [plain('E'), plain('F'), plain('G')]);
+  const e = getHero(s, 'B:E');
+  addCondition(s, e, 'Aveuglement', 1, dice(1));
+  addCondition(s, e, 'Aveuglement', 1, dice(1));
+  assert.equal(e.conditions.filter((c) => c.nom === 'Aveuglement').length, 1);
+  assert.equal(e.condCount.Aveuglement, 1, 'le jumeau ne compte pas');
+  // Plus long : il prolonge l'état (et compte).
+  addCondition(s, e, 'Aveuglement', 2, dice(1));
+  assert.equal(e.conditions.find((c) => c.nom === 'Aveuglement').turns, 2);
+  assert.equal(e.condCount.Aveuglement, 2);
 });

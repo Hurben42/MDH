@@ -4,6 +4,14 @@
 .hud-tools .tool.ico:not(.on) img { filter: grayscale(.6); opacity: .7; }
 .hud-tools .tool-sep { width: 1px; height: 20px; background: rgba(201, 162, 74, .35); margin: 0 2px; }
 .hud-tools .music-control .tool { width: 32px; height: 30px; padding: 0; justify-content: center; }
+/* Bloc « vue » : tourner à gauche, zoom, tourner à droite, soudés dans un même cadre et écartés des autres outils. */
+.hud-tools .view-group {
+  display: inline-flex; align-items: stretch; margin: 0 10px; border: 1px solid rgba(201, 162, 74, .55); border-radius: 9px;
+  background: rgba(20, 15, 8, .55); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); overflow: hidden;
+}
+.hud-tools .view-group .tool { border: 0; border-radius: 0; background: transparent; display: inline-flex; align-items: center; gap: 4px; }
+.hud-tools .view-group .tool + .tool { border-left: 1px solid rgba(201, 162, 74, .3); }
+.hud-tools .view-group .tool:hover { background: rgba(201, 162, 74, .14); color: #ffe9a8; }
 
 /* --- Menu de jeu (roue dentée) : au centre, tous les réglages expliqués ------------------------------------- */
 .game-menu {

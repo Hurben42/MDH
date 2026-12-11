@@ -293,7 +293,7 @@ export function applyEffects(s, h, t, effects, rng) {
       const until = e.until ?? (t.team !== h.team ? 'next' : 'tdj');
       addMod(s, t, { ...e.mod, v, until, src: h.nom });
       if (e.mod.stat === 'CAC_MAX') { /* plafond d'allonge : annoncé par le bonus de CAC qui l'accompagne */ } else if (e.mod.stat === 'CRIT') emit(s, { type: 'text', heroId: t.id, text: `Critique sur ${critFace(t)}+` });
-      else emit(s, { type: 'text', heroId: t.id, text: `${v > 0 ? '+' : ''}${v} ${e.mod.stat.replace('DMG_ONCE', 'DMG').replace('DMG_EACH', 'DMG/dé').replace('ATTACKER_ATT', 'ATT adverse')}` });
+      else emit(s, { type: 'text', heroId: t.id, text: `${v > 0 ? '+' : ''}${v} ${e.mod.stat.replace('DMG_ONCE', 'DMG').replace('DMG_EACH', 'DMG/dé').replace('CRIT_DMG', 'DMG/critique').replace('ATTACKER_ATT', 'ATT adverse')}` });
     }
     if (e.pe) { const before = s.pe[t.team]; s.pe[t.team] = Math.max(0, before + e.pe); if (s.pe[t.team] !== before) emit(s, { type: 'pe', heroId: t.id, amount: s.pe[t.team] - before }); log(s, `L'équipe de ${t.nom} perd ${-e.pe} PE.`, 'condition'); }
     if (e.cleanse) {
@@ -337,7 +337,7 @@ export function applyEffects(s, h, t, effects, rng) {
         // `dice: 'HALF'` (Visée mécanique) : la moitié de son ATT, arrondie au-dessus.
         kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice,
         extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, dmgOnce: e.strike.dmgOnce,
-        critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit,
+        critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit, healAllyOnHit: e.strike.healAllyOnHit,
         label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
       }, rng);
       // Lame ensorcelée (Flink) : il récupère les PV retirés.

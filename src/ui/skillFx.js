@@ -62,16 +62,34 @@ export const SKILL_FX = {
   'Oktav|Coup de pelle': 'taillade', 'Oktav|Mise en terre': 'fosse',
   'Herni|Croc de chaîne': 'taillade', 'Herni|Ventre spectral': 'onde', 'Herni|Hachoir': 'aura', 'Herni|Festin d\'âmes': 'sang',
   'Slam|Ruée': 'taillade', 'Slam|Tourbillon rouillé': 'taillade', 'Slam|Exécution': 'taillade',
+  // Les dix nouveaux héros : effets existants (leurs effets de zone propres sont dans AREA_FX, en attendant leurs bandes).
+  'Maboa|Coup de boa': 'taillade', 'Maboa|Constriction': 'taillade', 'Maboa|Envol du vautour': 'plumes',
+  'Tavaké|Coup de melon': 'poings',
+  'Bromm|Sceau de pureté': 'eau', 'Bromm|Sceau de protection': 'aura', 'Bromm|Marteau consacré': 'seisme',
+  'Nahuk|Esprit du vent': 'vent', 'Nahuk|Lance des tempêtes': 'vent',
+  'Fenka|Lame à ressort': 'taillade', 'Fenka|Jet de vapeur': 'fumee',
+  'Vivécorce|Racines': 'racines', 'Vivécorce|Étreinte des branches': 'racines',
+  'Mouza|Saut du pétard': 'explosion', 'Mouza|Griffes de lanterne': 'brasier', 'Mouza|Nuage de poudre': 'fumee',
+  'Ymir|Chute de stalactites': 'givre', 'Ymir|Poings de glace': 'poings',
+  'Ernest|Galopade': 'vent', 'Ernest|Ronge-os': 'taillade',
+  'Hotaru|Synchronie': 'aura',
 };
 
 /**
- * Zones qui ne viennent pas d'une compétence du même nom (explosion d'un Sprit, Fracas) : nom de la zone → effets
- * possibles, le premier dont la bande existe (la bande propre, puis un effet existant en attendant).
+ * Zones qui ne viennent pas d'une compétence du même nom (explosion d'un Sprit, Fracas), et compétences qui attendent
+ * leur propre bande : nom de la zone ou de la compétence → effets possibles, le premier dont la bande existe (la bande propre, puis un effet existant en attendant).
  */
 export const AREA_FX = {
   'Sprit de feu': ['sprit-feu', 'brasier'],
   'Sprit d\'air': ['sprit-air', 'vent'],
   Fracas: ['seisme'],
+  // Effets de zone des nouveaux héros (docs/prompts-zones.md, planche B) : leur bande, sinon un effet existant.
+  'Onde mentale': ['onde-mentale', 'onde'],
+  Sonar: ['sonar', 'onde'],
+  'Grand sceau sacré': ['grand-sceau', 'aura'],
+  Bourrasque: ['bourrasque', 'vent'],
+  Piétinement: ['pietinement', 'seisme'],
+  'Éclair': ['eclair', 'explosion'],
 };
 
 /**
@@ -120,6 +138,12 @@ export const FX_STYLE = {
   vague: {},
   'sprit-feu': { over: true, glow: 0.3, shake: 0.02 },
   'sprit-air': { glow: 0.2 },
+  'onde-mentale': { over: true, glow: 0.2 },
+  sonar: { glow: 0.2 },
+  'grand-sceau': { glow: 0.35 },
+  bourrasque: {},
+  pietinement: { shake: 0.05 },
+  eclair: { over: true, glow: 0.45 },
 };
 
 /** Durée de chaque image (ms) : départ, montée, apogée, retombée, dernières traces (qui s'effacent). */

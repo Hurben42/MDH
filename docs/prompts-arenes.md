@@ -3164,6 +3164,188 @@ space between them, nothing overlapping, each fully visible and centered in its 
 No characters, no text, no letters, no frame, no watermark.
 ```
 
+## Clairière des saisons (Elfes) : clairière ronde, ruisseau en anneau (11 décembre)
+
+> Remplace l'ancienne clairière (sections suivantes, gardées pour mémoire) : nouveau plan, nouveau plateau, nouveaux
+> décors. Tant que les nouvelles peintures ne sont pas installées, le jeu dessine le sol lui-même (`unpainted`).
+
+Nouveau plan (`ELFE_PLAN`, `src/engine/maps.js`), 18 × 18, centré : une clairière d'herbe au milieu d'un **bois
+circulaire**. Au centre, un **îlot** où pousse le **chêne ancestral** (2 × 2), entouré d'un **ruisseau en anneau**
+qu'on ne traverse qu'aux **quatre gués** de pierres plates (un par côté). On voit et on tire par-dessus le ruisseau.
+Les camps, les bases et les bannières restent aux deux coins opposés. Pas de portail (retirés le 11 décembre).
+
+**Une peinture par saison, et chacune sert aux quatre vues** : le ruisseau et ses gués sont identiques d'un quart de
+tour à l'autre, le bois tout autour aussi. Tout ce qui se dresse est posé par le jeu, en 4 vues : le chêne ancestral,
+les arbres, les rochers moussus, la statue, les buissons (et les bases). Les saisons ne changent pas :
+une par tour de jeu, printemps, été, automne, hiver, avec leurs bonus actuels.
+
+Gabarit : `docs/gabarits/plateau-elfe.png` (`node scripts/arene-clairiere-gabarit.mjs`, coins dans
+`plateau-elfe.json`). Gabarits des décors : `decor-2x2-vues.png` (le chêne), `decor-1x1-vues.png` (les autres).
+
+Ordre : 1) le printemps avec le gabarit ; 2) l'été, l'automne et l'hiver en retouche du printemps installé ; 3) les
+décors, saison par saison.
+
+### Prompt : plateau, printemps (joindre le gabarit)
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the round clearing
+   around it, the ring of woods and its edge land on exactly the same pixels. Do not move, enlarge, shrink, re-frame
+   or tilt anything. Color code of the guide (replace every color by the real painting): grey-green checker = the
+   grass of the clearing (the playing grid); cyan cells = a small brook; beige cells = fords of large flat stepping
+   stones across the brook (walkable); bright green and blue cells = where the game will place trees, rocks, a statue,
+   bushes and a huge ancient oak (paint plain grass there); pale green = more grass around the grid; dark green = the
+   tall woods at the back; olive = low ferns, roots and stumps at the front; brown = the thickness of the ground and
+   the clump of earth and roots under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The brook is a CLOSED RING around the centre of the grid, exactly on the cyan cells: clear shallow water over
+   pebbles, gentle ripples, a few water lilies and reeds on its banks, interrupted only by the four beige fords (big
+   flat mossy stones laid across the water). The ring is the same on all four sides.
+4. The clearing is BARE GROUND ONLY: soft spring grass, clover, small flowers, a few flat moss patches and fallen
+   petals. Nothing that rises from it: no trees, no rocks, no statue, no bushes inside the grid. Those are separate
+   game pieces placed by the game.
+5. NOTHING TALL IN THE FOREGROUND: at the front (bottom half of the image) the woods are only low ferns, roots,
+   stumps and mushrooms, so they never hide the clearing. Only the back half (top of the image) has tall trees.
+
+An enchanted elven clearing in spring, for a fantasy tactics game, seen from the isometric game camera: a round
+meadow in the middle of an ancient circular forest, floating as a round clump of earth. Tall slender elven trees with
+pale bark and soft green canopies close the clearing at the back, with shafts of light between them, glowing pale
+blossoms and a few white marble ruins half hidden in the leaves; at the front, only a low fringe of ferns, roots and
+moss. In the clearing, a little ring-shaped brook of clear water circles a small grassy islet at the centre (where
+the game will place a huge ancient oak), crossed by four fords of flat stones. Under the clearing, a clump of dark
+earth held by thick roots, a few hanging vines and small glowing mushrooms.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a soft fresh palette (spring green, cream, pale gold, sky blue water, touches of pink blossom), gentle
+shading, soft sunlight from the upper left, readable at a glance. The clearing is evenly lit, flat and clearly
+walkable, with no grid lines. Pure magenta (#FF00FF) background, flat and untouched around the island: no shadow,
+glow, leaves or mist on it. Output: the largest resolution available (at least 3072 px wide), crisp, no text, no frame.
+```
+
+### Retouches : été, automne, hiver (joindre le printemps installé)
+
+Joindre `src/assets/tiles/elfe/plateau.webp` (le printemps installé) et coller ce bloc, puis la ligne de la saison.
+
+```text
+Repaint the attached board for another season. KEEP EVERYTHING ELSE IDENTICAL: same size and framing, same outline,
+same grid, same ring-shaped brook on exactly the same pixels, same four fords, same woods and same clump of earth;
+every shape stays where it is. Only the season changes: colors, leaves, light, snow. The clearing stays bare ground
+only (no trees, rocks or bushes inside it), evenly lit and clearly walkable, with no grid lines. Pure magenta
+(#FF00FF) background, untouched. Same resolution, no text, no frame.
+```
+
+- **Été** : *Summer: deep saturated greens, tall golden grass at the edges, the brook lower and sparkling in strong
+  bright sunlight, dragonflies, wild poppies and daisies in the clearing, dense dark canopies at the back.*
+- **Automne** : *Autumn: blazing orange, red and gold trees at the back, fallen leaves drifting on the grass and
+  floating on the brook, warm low light and a light golden haze, mushrooms around the stumps at the front.*
+- **Hiver** : *Winter: a thin even layer of snow on the clearing (still clearly walkable), the brook partly frozen
+  with thin ice and dark open water at the fords, bare frosted trees at the back, pale blue and silver light, a few
+  small glowing pale-blue elven lanterns hanging in the bare branches.*
+
+Installation : `plateau.webp` (printemps), `plateau-ete.webp`, `plateau-automne.webp`, `plateau-hiver.webp` dans
+`src/assets/tiles/elfe/`, en ×2 au plus. Une fois le printemps installé, le jeu retire `unpainted` et les vues
+tournées de l'ancienne clairière (`plateau-90`, `-180`, `-270` et leurs versions de saison) sont rangées dans les
+archives.
+
+### Prompts : décors en quatre vues, saison par saison
+
+Une planche = un objet, une saison, ses quatre vues (de face, quart de tour à droite, de dos, quart de tour à gauche).
+Joindre 1) le gabarit (`decor-2x2-vues.png` pour le chêne, `decor-1x1-vues.png` pour les autres), 2) un héros Elfe
+(`src/assets/heroes/elfe/elowen-se.png`), 3) le plateau peint de la même saison. Coller le bloc commun, puis la ligne
+de l'objet et la ligne de la saison.
+
+Le chêne, l'arbre et le buisson ont leurs quatre saisons ; le rocher et la statue n'ont que le printemps (image de
+base) et l'hiver (sous la neige) : les autres saisons reprennent le printemps. Soit 16 planches.
+
+```text
+An isometric game asset for a fantasy tactics game, in the same hand-painted style, large clean shapes and palette
+as the attached elven hero and clearing board. Shown in the four columns of the FIRST attached image, one view per
+column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint and filling
+its green box. The four views are the same object seen from four sides: same size, same colors, same season.
+Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background, no green
+left anywhere. The object:
+```
+
+Objets :
+
+- `chene` (gabarit 2 × 2) : *The ancestral oak of the elves: a huge ancient oak with a massive twisted trunk and wide
+  roots gripping the ground, a broad rounded canopy, small elven carvings and a faint golden glow in the bark; about
+  three times a character's height; it fills the two-by-two footprint.*
+- `arbre` : *A tall slender elven tree with pale silver bark and a light rounded canopy, about twice a character's
+  height.*
+- `rocher` : *A large rounded boulder covered with thick moss and small ferns, a faint elven rune carved on one side,
+  about waist to chest high.*
+- `statue` : *A white marble statue of an elven archer-guardian on a round base, hood and long cloak, bow held
+  upright, ivy climbing the base, about one and a half times a character's height.*
+- `buisson` : *A low round flowering bush, about knee high (characters see and shoot over it).*
+
+Saisons (ajouter la ligne au bout) :
+
+- printemps : *Season: spring, fresh green leaves, pink and white blossoms.*
+- été : *Season: summer, deep dark green leaves, a little golden and dry at the base.*
+- automne : *Season: autumn, blazing orange, red and gold leaves, a few lying at the base.*
+- hiver : *Season: winter, bare or frosted branches, a thin layer of snow on every upward surface, small icicles.*
+
+Découpe (exemple pour l'arbre ; `--face` remplace l'image de face par la 1re colonne) :
+
+```bash
+python3 scripts/vues-sheet.py --face <planche> elfe arbre
+```
+```bash
+python3 scripts/vues-sheet.py --face <planche> elfe arbre-ete
+```
+
+Noms : `chene`, `arbre`, `rocher`, `statue`, `buisson` (printemps) et `<nom>-ete`, `<nom>-automne`, `<nom>-hiver`. Le
+jeu prend `<nom>-<saison>` s'il existe, sinon le printemps, et la vue `<nom>-<saison>-90/-180/-270`.
+
+### Prompt : le nouveau portail elfique, une saison par image
+
+Le portail de la nouvelle clairière : une arche de marbre blanc ruinée, comme les ruines peintes au fond du bois,
+envahie par les racines et les branches d'un arbre vivant. **Une image par saison** (4 images), pour garder une bonne
+résolution : la planche à quatre saisons côte à côte donne des décors trop petits. L'ouverture reste magenta : le jeu
+y réincruste le tourbillon actuel (turquoise et rose), avec `scripts/portail-remplace.py`.
+
+Joindre 1) `src/assets/tiles/elfe/plateau.webp` (le plateau du printemps, pour le style et les ruines), 2) le chêne
+`src/assets/tiles/elfe/chene.png` (le style des racines et des runes dorées), 3) pour l'été, l'automne et l'hiver :
+le portail de printemps une fois généré, pour garder exactement la même forme. Coller le bloc, puis la ligne de la
+saison.
+
+```text
+Game asset for a fantasy tactics board game, in exactly the same hand-painted style, palette and light as the
+attached elven clearing board and ancient oak: soft painterly brushwork, chunky readable shapes, soft light from the
+upper left, same 3/4 view from above as the board.
+
+ONE elven portal gate, alone, centered, fully visible, standing upright and facing the viewer squarely: a tall
+pointed arch of weathered white marble, like the elven ruins at the back of the board, with slender carved columns
+and a small leaf-shaped keystone, standing on a low round plinth of flat mossy stones. The living roots and branches
+of an ancient tree wrap around both columns and climb over the arch, with a few small golden elven runes glowing
+softly in the bark and the stone. About twice the height of a character; the plinth fits on one floor tile (a
+diamond twice as wide as it is tall), the arch may rise above it.
+
+The OPENING of the arch (everything inside the frame, from the plinth to the top of the arch) is filled with plain
+flat solid magenta (#FF00FF), exactly like the background: nothing is drawn inside it, no glow, no mist, no light
+spilling over its edge (the game puts the magic swirl there). The frame around it is solid and opaque, with clean
+edges.
+
+Square image, at least 2048 px, the gate filling about two thirds of its height. Only the gate: no floor around the
+plinth, no cast shadow. Plain flat solid magenta (#FF00FF) background, no text, no labels, no numbers, no signature,
+no frame, no watermark. The season:
+```
+
+Saisons (ajouter la ligne au bout) :
+
+- printemps : *Season: spring, fresh green leaves and pink and white blossoms on the branches and roots.*
+- été : *Season: summer, the SAME gate as the attached one, same shape and size: deep dark green leaves, sun-warmed
+  stone, a few dry golden leaves on the plinth.*
+- automne : *Season: autumn, the SAME gate as the attached one, same shape and size: blazing orange, red and gold
+  leaves, a few lying on the plinth, small mushrooms between the roots.*
+- hiver : *Season: winter, the SAME gate as the attached one, same shape and size: bare frosted branches, snow on top
+  of the arch and on the plinth, small icicles hanging along the arch, outside the opening.*
+
+Installation : `portail.png` (printemps), `portail-ete.png`, `portail-automne.png`, `portail-hiver.png` dans
+`src/assets/tiles/elfe/`, le tourbillon réincrusté, et leurs entrées `elfe`, `elfe-ete`… dans
+`src/assets/tiles/portails.json`. Les portails actuels sont rangés dans `docs/archives/portails/`.
+
 ## Clairière des saisons (Elfes) : quatre plateaux, un par saison
 
 Plan du 9 décembre (éditeur, `ELFE_PLAN` dans src/engine/maps.js) : une clairière carrée de 18 × 18 cases, bordée de

@@ -25,6 +25,32 @@
     "ref": 295,
     "sheet": "9DEC589A-3C57-405A-AA41-5E01F0C64EBC.PNG"
   },
+  "hotaru": {
+    "frames": {
+      "hurt": {
+        "ax": 192,
+        "ay": 507
+      },
+      "idle": {
+        "ax": 154,
+        "ay": 524
+      },
+      "ko": {
+        "ax": 244,
+        "ay": 134
+      },
+      "prep": {
+        "ax": 188,
+        "ay": 538
+      },
+      "strike": {
+        "ax": 200,
+        "ay": 476
+      }
+    },
+    "ref": 523,
+    "sheet": "x2.png"
+  },
   "jindo": {
     "frames": {
       "hurt": {
