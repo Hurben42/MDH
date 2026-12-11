@@ -125,3 +125,31 @@
   .vic-body { grid-template-columns: 1fr; }
   .vic-side dl { grid-template-columns: 1fr 1fr; }
 }
+
+/* Gloire du vainqueur, sur l'illustration : une ellipse dorée qui pulse, sans aura. */
+.vic-glory { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.vg-ellipse {
+  position: absolute; left: 50%; top: 52%; width: 58%; height: 46%; border-radius: 50%; transform: translate(-50%, -50%);
+  border: 3px solid rgba(255, 220, 130, .95); box-shadow: 0 0 10px rgba(255, 200, 90, .8);
+  animation: vg-pulse 2.6s ease-in-out infinite;
+}
+@keyframes vg-pulse { 50% { transform: translate(-50%, -50%) scale(1.04); box-shadow: 0 0 16px rgba(255, 210, 100, .95); } }
+.vic-art .vic-banner, .vic-art .vic-crest { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .vg-ellipse { animation: none; } }
+
+/* Onglets du bilan : Points | Héros et camps | Statistiques détaillées. */
+.vic-tabs { display: flex; justify-content: center; gap: 6px; margin: 10px 20px 0; border-bottom: 1px solid rgba(201, 162, 74, .35); }
+.vic-tabs button {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; margin-bottom: -1px; cursor: pointer;
+  font: inherit; font-family: var(--font-title); font-variant: small-caps; font-size: 16px; color: #b9a57f;
+  background: rgba(14, 9, 6, .55); border: 1px solid rgba(201, 162, 74, .25); border-bottom: 0; border-radius: 10px 10px 0 0;
+  transition: color .15s, background .15s;
+}
+.vic-tabs button:hover { color: #efe4cf; background: rgba(40, 28, 16, .8); }
+.vic-tabs button.on {
+  color: var(--gold); background: linear-gradient(180deg, rgba(70, 48, 24, .95), rgba(22, 15, 9, .98));
+  border-color: rgba(242, 196, 107, .7); box-shadow: 0 -4px 14px rgba(242, 196, 107, .2); text-shadow: 0 0 10px rgba(242, 196, 107, .45);
+}
+.vic-panel { margin: 12px 20px 0; min-height: 280px; }
+.vic-panel .vic-body, .vic-panel .vic-details { margin: 0; }
+.vic-panel .vic-sides { margin-top: 18px; }

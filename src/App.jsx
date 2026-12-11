@@ -31,7 +31,8 @@ function App() {
       {tutorial ? (
         <Tutorial onBack={() => setTutorial(false)} />
       ) : players ? (
-        <Arena teamA={players.a} teamB={players.b} ai={ai} onExit={() => setPlayers(null)} />
+        // Fin de partie (« Terminé ») ou abandon : retour à l'accueil du jeu.
+        <Arena teamA={players.a} teamB={players.b} ai={ai} onExit={() => { setPlayers(null); setPicking(false); }} />
       ) : (
         <>
           {picking

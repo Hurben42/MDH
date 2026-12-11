@@ -68,7 +68,13 @@ function TeamSide({ side, winner }) {
 export default function VictoryModal({ game, onExit }) {
   // Tirée une fois à l'ouverture : l'image ne change pas tant que la fenêtre reste affichée.
   const [art] = useState(() => (game.winner && ARTS.length ? ARTS[Math.floor(Math.random() * ARTS.length)] : null));
-  const [details, setDetails] = useState(false);
+  // Onglets du bilan : les points (ouvert d'abord), les héros (MVP, distinctions, camps), les statistiques détaillées.
+  const [tab, setTab] = useState('points');
+  const TABS = [
+    { id: 'points', label: game.endReason === 'points' ? 'Décompte des points' : 'Points' },
+    { id: 'heroes', label: 'Héros et camps' },
+    { id: 'stats', label: 'Statistiques détaillées' },
+  ];
   const summary = roundSummary(game);
   const { mvp, awards } = gameAwards(game);
   // Les titres du MVP s'affichent sur sa carte ; la liste ne garde que ceux des autres héros.
@@ -89,9 +95,11 @@ export default function VictoryModal({ game, onExit }) {
 
   return (
     <div className="modal-back">
-      <div className={`victory-box ${game.winner ? `team-${game.winner}` : ''} ${details ? 'with-details' : ''}`}
+      <div className={`victory-box ${game.winner ? `team-${game.winner}` : ''} ${tab === 'stats' ? 'with-details' : ''}`}
         role="dialog" aria-modal="true" aria-labelledby="victory-title">
         <header className={`vic-art ${art ? 'has-art' : ''}`} style={art ? { '--vic-art': `url("${art}")` } : undefined}>
+          {/* Gloire du vainqueur : une ellipse dorée qui pulse autour du héros. */}
+          <span className="vic-glory" aria-hidden="true"><i className="vg-ellipse" /></span>
           <div className="vic-banner"><h2 id="victory-title">{title}</h2></div>
           {/* Faction gagnante : médaillon et nom, posés dans le bas de l'illustration. */}
           {champion && (
@@ -106,46 +114,54 @@ export default function VictoryModal({ game, onExit }) {
           {!champion && <p className="vic-turn">Partie terminée au tour {game.tdj}{game.endReason === 'points' ? ' : égalité parfaite aux points' : ''}.</p>}
         </header>
 
-        {/* Corps en deux colonnes : le MVP et ses distinctions | les deux camps. Les statistiques détaillées le
-            remplacent quand on les ouvre (pas de défilement). */}
-        {details ? (
-          <div className="vic-details">
-            <StatsTable game={game} summary={summary} />
-          </div>
-        ) : (
-          <div className="vic-body">
-            <div className="vic-heroes">
-              {mvp && (
-                <BestHero hero={mvp.hero} stats={mvp.stats} ribbon="★ MVP de la partie ★">
-                  {mvpTitles.length > 0 && (
-                    <p className="vic-mvp-titles">{mvpTitles.map((a) => <span key={a.key}>{a.label}</span>)}</p>
-                  )}
-                </BestHero>
-              )}
-              {otherAwards.length > 0 && (
-                <ul className="vic-awards">
-                  {otherAwards.map((a) => (
-                    <li key={a.key} className={`team-${a.hero.team}`}>
-                      <span className="vic-award-title">{a.label}</span>
-                      <b className="vic-award-hero">{a.hero.nom}</b>
-                      <span className="vic-award-value"><em>{a.value}</em> {a.detail}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+        <nav className="vic-tabs" role="tablist" aria-label="Bilan de la partie">
+          {TABS.map((x) => (
+            <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} className={tab === x.id ? 'on' : ''}
+              onClick={() => setTab(x.id)}>
+              {x.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Un onglet à la fois, sans défilement. */}
+        <div className="vic-panel" role="tabpanel">
+          {tab === 'points' && <ScoreBoard game={game} versus big title={game.endReason === 'points' ? 'Décompte des points' : 'Points'} />}
+          {tab === 'stats' && (
+            <div className="vic-details">
+              <StatsTable game={game} summary={summary} />
             </div>
-            <div className="vic-sides">
-              {sides.map((side) => <TeamSide key={side.team} side={side} winner={game.winner} />)}
-              <ScoreBoard game={game} title={game.endReason === 'points' ? 'Décompte des points' : 'Points'} />
+          )}
+          {tab === 'heroes' && (
+            <div className="vic-body">
+              <div className="vic-heroes">
+                {mvp && (
+                  <BestHero hero={mvp.hero} stats={mvp.stats} ribbon="★ MVP de la partie ★">
+                    {mvpTitles.length > 0 && (
+                      <p className="vic-mvp-titles">{mvpTitles.map((a) => <span key={a.key}>{a.label}</span>)}</p>
+                    )}
+                  </BestHero>
+                )}
+                {otherAwards.length > 0 && (
+                  <ul className="vic-awards">
+                    {otherAwards.map((a) => (
+                      <li key={a.key} className={`team-${a.hero.team}`}>
+                        <span className="vic-award-title">{a.label}</span>
+                        <b className="vic-award-hero">{a.hero.nom}</b>
+                        <span className="vic-award-value"><em>{a.value}</em> {a.detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="vic-sides">
+                {sides.map((side) => <TeamSide key={side.team} side={side} winner={game.winner} />)}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         <footer className="vic-foot">
-          <button type="button" className="btn" onClick={() => setDetails((d) => !d)}>
-            <GameIcon name="ui/stats" size={20} fallback="📊" /> {details ? 'Retour au bilan' : 'Statistiques détaillées'}
-          </button>
-          <button type="button" className="btn primary vic-again" onClick={onExit}>Nouvelle partie</button>
+          <button type="button" className="btn primary vic-again" onClick={onExit}>Terminé</button>
         </footer>
       </div>
     </div>
