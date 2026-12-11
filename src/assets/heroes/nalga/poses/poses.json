@@ -119,6 +119,32 @@
     "scale": 1.06,
     "sheet": "nalga-poses.png"
   },
+  "tavake": {
+    "frames": {
+      "hurt": {
+        "ax": 121,
+        "ay": 475
+      },
+      "idle": {
+        "ax": 122,
+        "ay": 476
+      },
+      "ko": {
+        "ax": 220,
+        "ay": 139
+      },
+      "prep": {
+        "ax": 136,
+        "ay": 484
+      },
+      "strike": {
+        "ax": 159,
+        "ay": 402
+      }
+    },
+    "ref": 475,
+    "sheet": "tavake-poses.webp"
+  },
   "vanatu": {
     "frames": {
       "hurt": {

@@ -1990,10 +1990,6 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
 This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2034,10 +2030,6 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
 This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2078,10 +2070,6 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
 This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2124,10 +2112,8 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
+4. The block is LONGER in the OTHER direction than in the second image: its long side now runs from the top
+   corner down to the LEFT corner, exactly as in the guide. Follow the guide's outline, never the reference's.
 
 This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2168,10 +2154,6 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
 This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2212,10 +2194,8 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
+4. The block is LONGER in the OTHER direction than in the second image: its long side now runs from the top
+   corner down to the LEFT corner, exactly as in the guide. Follow the guide's outline, never the reference's.
 
 This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2258,10 +2238,6 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2302,10 +2278,6 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2346,10 +2318,6 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2392,12 +2360,8 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
+This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below the thin deck edge of the guide, ALWAYS paint the tall tower of red iron girders of the reference, going down below the guide's block, with gauges, cogs and steam puffs, never a deck floating alone), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -2436,12 +2400,8 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
+This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below the thin deck edge of the guide, ALWAYS paint the tall tower of red iron girders of the reference, going down below the guide's block, with gauges, cogs and steam puffs, never a deck floating alone), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -2480,12 +2440,8 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
    mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
    Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders), seen after the camera
+This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below the thin deck edge of the guide, ALWAYS paint the tall tower of red iron girders of the reference, going down below the guide's block, with gauges, cogs and steam puffs, never a deck floating alone), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the

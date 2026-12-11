@@ -28,7 +28,7 @@ const ENTRIES = [
   {
     id: 'combat', icon: '⚔', title: 'Combat', sub: 'Deux joueurs, une arène', ready: true, cta: 'Entrer dans l\'arène',
     text: 'Deux joueurs sur le même écran. Chacun choisit sa faction, ses trois héros entrent dans une arène tirée au sort.',
-    facts: [`${FACTIONS.length} factions`, `${HEROES.length} héros`, `${ARENAS.length} arènes`, '2 joueurs en local'],
+    facts: [`${FACTIONS.length} factions`, `${HEROES.filter((h) => !h.bientot).length} héros`, `${ARENAS.length} arènes`, '2 joueurs en local'],
   },
   {
     id: 'tutorial', icon: '🎓', title: 'Didacticiel', sub: 'Apprendre en jouant',

@@ -101,7 +101,12 @@ export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee' } = {}) {
   const combo = kind !== 'ranged' && dice == null && h.unDeux ? 2 : 0;
   // Force du double (Wyrn) : ATT doublée au corps à corps tant que son double est en jeu.
   const twin = kind !== 'ranged' && dice == null && hasPassive(h, 'forceDuDouble') && h.double ? effStat(h, 'ATT') : 0;
-  return Math.max(0, base + boil + twin + rage + combo + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
+  // Charognard (Maboa) : +1D contre un ennemi à la moitié de ses PV ou moins. Signal (Hotaru) : +1D contre l'ennemi
+  // marqué par son équipe. Traqueur (Nahuk) : +1D en attaquant invisible.
+  const carrion = t && t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV ? 1 : 0;
+  const marked = t && t.markedBy === h.team && t.team !== h.team ? 1 : 0;
+  const stalk = h.invisible && hasPassive(h, 'traqueur') ? 1 : 0;
+  return Math.max(0, base + boil + twin + rage + combo + carrion + marked + stalk + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
 }
 
 // Les mages lancent des sorts et ne tirent pas : plus de « tir magique qui ignore l'armure ».
@@ -272,7 +277,11 @@ export function strike(s, h, t, opts, rng) {
   if (godRage) noteMod(h, 'rageDesDieux');
   // Un-deux (Ulf) : le bonus part avec cette attaque au corps à corps.
   if (kind === 'melee' && consumeNext && h.unDeux) { h.unDeux = false; noteMod(h, 'unDeux'); }
-  let dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre + godRage : 0;
+  // Bonus de dégâts de la compétence (Lance des tempêtes, Lame à ressort), et Traqueur (+1 DMG en attaquant invisible).
+  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0);
+  if (h.invisible && hasPassive(h, 'traqueur')) noteMod(h, 'traqueur');
+  if (t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV) noteMod(h, 'charognard');
+  let dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0;
   const ignoreArmor = ignoresArmor(h, kind) || !!opts.ignoreArmor;
   // Passifs de rôle (1D6, 4+), montrés avec les dés de l'attaque : Encaisseur (tank) ignore le premier point de dégât,
   // Brise-garde (guerrier, au corps à corps) ignore 1 point d'armure de sa cible.
@@ -292,7 +301,7 @@ export function strike(s, h, t, opts, rng) {
 
   const result = {
     atkDice, defDice, hits, crits, blocks, defCrits, damage: dmg, absorbed, pvLoss,
-    bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre + godRage : 0, rerolled, ignoreArmor,
+    bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0, rerolled, ignoreArmor,
     ...(rerollLog.length ? { rerolls: rerollLog, rerollBy, rerollMax } : {}),
   };
   const magic = kind === 'ranged' && castsMagic(h);
@@ -323,12 +332,29 @@ export function strike(s, h, t, opts, rng) {
   const next = consumeNext ? h.nextAttack : null;
   if (consumeNext) h.nextAttack = null;
 
-  grantXp(s, h, critXp(s, h, crits));
+  // Lancer de tronc (Vivécorce) : son premier critique à distance du tour de jeu rapporte 1 XP de plus.
+  const trunk = kind === 'ranged' && crits > 0 && hasPassive(h, 'lancerDeTronc') && triggerPassive(h, 'lancerDeTronc') ? 1 : 0;
+  if (trunk) noteMod(h, 'lancerDeTronc');
+  grantXp(s, h, critXp(s, h, crits) + trunk);
   grantXp(s, t, critXp(s, t, defCrits));
   damage(s, t, pvLoss, absorbed, h);
   if (through > 0 && next?.conds?.length) {
     next.conds.forEach((c) => addCondition(s, t, c, undefined, rng));
     if (t.alive) bonusXp(s, h, 'cond');
+  }
+
+  // Morsure putride (Ernest) : un dé à 5+ et l'attaque blesse, la cible est empoisonnée.
+  if (pvLoss > 0 && t.alive && t.team !== h.team && hasPassive(h, 'morsurePutride') && atkDice.some((v) => v >= 5)) {
+    log(s, `${h.nom} : Morsure putride, ${t.nom} est empoisonné.`, 'condition', { heroId: h.id, targetId: t.id });
+    addCondition(s, t, 'Poison', undefined, rng);
+    if (t.alive) bonusXp(s, h, 'cond');
+  }
+  // Vol à la tire (Fenka) : en blessant au corps à corps, elle vole 1 PE à l'équipe adverse, 1 fois par tour de jeu.
+  if (kind === 'melee' && pvLoss > 0 && t.team !== h.team && (s.pe[t.team] ?? 0) > 0 && hasPassive(h, 'volALaTire') && triggerPassive(h, 'volALaTire')) {
+    s.pe[t.team] -= 1; s.pe[h.team] += 1;
+    emit(s, { type: 'pe', heroId: t.id, amount: -1 });
+    emit(s, { type: 'pe', heroId: h.id, amount: 1 });
+    log(s, `${h.nom} : Vol à la tire, elle prend 1 PE à l'équipe de ${t.nom}.`, 'skill');
   }
 
   afterStrike(s, h, t, kind, result, rng);
@@ -443,6 +469,11 @@ function afterStrike(s, h, t, kind, r, rng) {
       log(s, `Poudre d'écailles de ${t.nom} (${d}) : ${h.nom} est aveuglé.`, 'condition', { heroId: t.id, targetId: h.id, die: d });
       addCondition(s, h, 'Aveuglement', undefined, rng);
     } else log(s, `Poudre d'écailles de ${t.nom} (${d}) : ${h.nom} y échappe.`, 'info', { heroId: t.id, targetId: h.id, die: d });
+  }
+  // Toxines (Hotaru) : l'ennemi qui la blesse au corps à corps est empoisonné.
+  if (kind === 'melee' && r.pvLoss > 0 && h.alive && t.team !== h.team && hasPassive(t, 'toxines')) {
+    log(s, `Toxines de ${t.nom} : ${h.nom} est empoisonné.`, 'condition', { heroId: t.id, targetId: h.id });
+    addCondition(s, h, 'Poison', undefined, rng);
   }
   // Regain victorieux : +1 PV sur un critique.
   if (r.crits > 0 && triggerPassive(h, 'regainVictorieux')) {

@@ -9,6 +9,10 @@
 export const ZONE_LOOP = {
   'Piège de feu': 'piege-feu',
   Traquenard: 'piege-traquenard',
+  'Sceau de lumière': 'sceau-lumiere',
+  'Sceau du châtiment': 'piege-sceau',
+  'Collet du vent': 'piege-vent',
+  'Fumigène à vapeur': 'fumee',
 };
 
 /** Boucle d'une zone : par son nom, sinon d'après ses effets (une brûlure fait du feu, le reste du poison). */

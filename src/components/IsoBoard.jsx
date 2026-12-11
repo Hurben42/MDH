@@ -43,7 +43,39 @@ function drawTrapFallback(ctx, loop, cells, toScreen, tw, th, now, seed) {
     const { px, py } = toScreen(cell.x, cell.y);
     const cy = py + th / 2;
     const k = hash(cell.x, cell.y, seed);
-    if (loop === 'piege-feu') {
+    if (loop === 'sceau-lumiere' || loop === 'piege-sceau') {
+      // Sceau doré au sol (Bromm) : anneau qui pulse et rayons.
+      const pulse = Math.sin(now / 420 + k * 6) * 0.5 + 0.5;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(255, 210, 90, ${0.16 + pulse * 0.12})`;
+      ctx.beginPath(); ctx.ellipse(px, cy, tw * 0.4, th * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = `rgba(255, 220, 120, ${0.6 + pulse * 0.35})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(px, cy, tw * 0.3, th * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(px, cy, tw * 0.17, th * 0.17, 0, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + now / 2400;
+        ctx.beginPath();
+        ctx.moveTo(px + Math.cos(a) * tw * 0.18, cy + Math.sin(a) * th * 0.18);
+        ctx.lineTo(px + Math.cos(a) * tw * 0.29, cy + Math.sin(a) * th * 0.29);
+        ctx.stroke();
+      }
+    } else if (loop === 'fumee') {
+      // Fumée de Fenka : nappes grises qui roulent lentement.
+      for (let i = 0; i < 3; i++) {
+        const u = ((now / 2600) + k + i / 3) % 1;
+        const bx = px + Math.sin((u + i) * Math.PI * 2) * tw * 0.12, by = cy - th * 0.1 - u * th * 0.35;
+        ctx.fillStyle = `rgba(200, 200, 205, ${0.42 * (1 - u * 0.7)})`;
+        ctx.beginPath(); ctx.ellipse(bx, by, tw * (0.22 + u * 0.12), th * (0.24 + u * 0.1), 0, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (loop === 'piege-vent') {
+      // Collet du vent (Nahuk) : tourbillon pâle.
+      ctx.strokeStyle = 'rgba(220, 240, 255, 0.75)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const a0 = now / 380 + i * 2.1 + k * 6;
+        ctx.beginPath(); ctx.ellipse(px, cy - th * 0.05 * i, tw * (0.32 - i * 0.07), th * (0.3 - i * 0.07), 0, a0, a0 + 3.6); ctx.stroke();
+      }
+    } else if (loop === 'piege-feu') {
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = 'rgba(255, 110, 20, 0.22)';
       ctx.beginPath(); ctx.ellipse(px, cy, tw * 0.36, th * 0.36, 0, 0, Math.PI * 2); ctx.fill();
@@ -83,6 +115,24 @@ function drawTrapFallback(ctx, loop, cells, toScreen, tw, th, now, seed) {
   }
   ctx.restore();
 }
+
+/** Stalagmite de glace (Ymir) : une grande pointe et deux petites, facettes claires et sombres. */
+function drawStalagmite(ctx, px, cy, tw, seed) {
+  const spikes = [[-0.17, 0.42, 0.1], [0.16, 0.5, 0.09], [0, 0.78, 0.14]].map(([dx, h, w], i) => ({
+    x: px + (dx + (hash(seed, i, 3) - 0.5) * 0.04) * tw, h: h * tw, w: w * tw,
+  }));
+  for (const sp of spikes) {
+    ctx.fillStyle = '#7fb6d9';
+    ctx.beginPath(); ctx.moveTo(sp.x - sp.w, cy); ctx.lineTo(sp.x, cy - sp.h); ctx.lineTo(sp.x, cy + sp.w * 0.25); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d8f0ff';
+    ctx.beginPath(); ctx.moveTo(sp.x + sp.w, cy); ctx.lineTo(sp.x, cy - sp.h); ctx.lineTo(sp.x, cy + sp.w * 0.25); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(30, 70, 110, 0.6)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sp.x - sp.w, cy); ctx.lineTo(sp.x, cy - sp.h); ctx.lineTo(sp.x + sp.w, cy); ctx.stroke();
+  }
+}
+
+/** Ordre de dessin à profondeur égale : le décor (et les portes), puis le voile de la vue dégagée, puis le reste. */
+const LAYER_RANK = (o) => (o.layer === 'obstacle' || o.layer === 'portal' ? 0 : o.layer === 'veil' ? 1 : 2);
 
 /** Part de la largeur de la zone que couvre un effet au sol à son apogée. */
 const FX_COVER = 1.1;
@@ -806,7 +856,7 @@ export default function IsoBoard({
 
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
-      area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone, pitMarks = [],
+      area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone, pitMarks = [], pickMarks = [],
       pickedMove = false,
     } = highlights;
     // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
@@ -1126,6 +1176,20 @@ export default function IsoBoard({
       ctx.restore();
     }
 
+    // Cibles déjà choisies d'une compétence à plusieurs cibles (Venin du boa, Chute de stalactites) : contour doré et
+    // numéro d'ordre (le 1er dé va à la 1re cible…).
+    for (const c of pickMarks) {
+      const { px, py } = toScreen(c.x, c.y);
+      ctx.save();
+      diamond(px, py, 0, 1); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255, 213, 74, 0.95)'; ctx.stroke();
+      const cx = px + tw * 0.3, cy = py + th * 0.2, rr = Math.max(8, th * 0.22);
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.fillStyle = '#3a2a0c'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd54a'; ctx.stroke();
+      ctx.font = `800 ${Math.round(rr * 1.25)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe9a8'; ctx.fillText(String(c.n), cx, cy + 1);
+      ctx.restore();
+    }
+
     // Bases de bannière : un socle rond aux couleurs de l'équipe. Les bannières elles-mêmes se dessinent plus bas,
     // par-dessus les décors et les héros, pour qu'un décor voisin ne les cache jamais.
     for (const b of map.bases ?? []) {
@@ -1359,7 +1423,13 @@ export default function IsoBoard({
       ...(portalArt ? (map.portals ?? []).map((p) => ({ ...p, layer: 'portal' })) : []),
       ...heroDraw,
       ...spritDraw,
-    ].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y) || (a.layer === 'obstacle' || a.layer === 'portal' ? -1 : 1));
+      // Vue dégagée : le voile coloré de chaque case bloquante, dessiné juste après son décor, à sa profondeur. Un
+      // héros placé devant le recouvre donc (il ne passe plus par-dessus sa tête).
+      ...(xray ? [...blockKind].filter(([, kind]) => BLOCK_CODES[kind].edge).map(([k, kind]) => {
+        const [x, y] = k.split(',').map(Number);
+        return { x, y, kind, layer: 'veil' };
+      }) : []),
+    ].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y) || LAYER_RANK(a) - LAYER_RANK(b));
     const ambient = !calm && (theme.ambient || theme.mist || theme.animated?.length);
 
     // Cases à garder visibles : case survolée, zone de l'action, chemin de déplacement.
@@ -1381,6 +1451,13 @@ export default function IsoBoard({
 
     for (const o of objects) {
       const { px, py } = toScreen(o.x, o.y);
+      if (o.layer === 'veil') {
+        const code = BLOCK_CODES[o.kind];
+        diamond(px, py, 0, 1.5);
+        ctx.fillStyle = code.veil; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = code.edge; ctx.stroke();
+        continue;
+      }
       if (o.layer === 'portal') {
         // Porte debout : son socle couvre la case, le tourbillon tourne dans l'ouverture. Un héros sur la case passe
         // devant ; devant une case à garder visible, elle s'efface comme un décor.
@@ -1423,6 +1500,16 @@ export default function IsoBoard({
         ctx.globalAlpha = 1;
         drawObstacleHp(ctx, px, cy - tw * (img ? 1.38 : 1.2), tw, o.team);
         ctx.restore();
+        continue;
+      }
+      if (o.layer === 'obstacle' && o.kind === 'stalagmite') {
+        // Stalagmite d'Ymir : trois pointes de glace bleutée, et sa jauge d'1 PV.
+        const cy = py + th / 2;
+        ctx.save();
+        if (xray || coversFocus(depth(o.x, o.y), px - tw / 3, px + tw / 3, cy - tw * 0.8, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
+        drawStalagmite(ctx, px, cy, tw, hash(o.x, o.y, 17));
+        ctx.restore();
+        drawObstacleHp(ctx, px, cy - tw * 0.82, tw, o.team);
         continue;
       }
       if (o.layer === 'obstacle' && (o.kind === 'dune' || o.kind === 'fosse')) {
@@ -1526,19 +1613,6 @@ export default function IsoBoard({
         drawPickupHint(ctx, e.px, e.py + th / 2, tw, calm ? 0 : now, false, null);
       }
       if (!calm) busy = true;
-    }
-
-    // Vue dégagée, par-dessus le décor fantôme : le code couleur reste lisible (voile + liseré de la couleur).
-    if (xray) {
-      for (const [k, kind] of blockKind) {
-        const code = BLOCK_CODES[kind];
-        if (!code.edge) continue;
-        const [x, y] = k.split(',').map(Number);
-        const { px, py } = toScreen(x, y);
-        diamond(px, py, 0, 1.5);
-        ctx.fillStyle = code.veil; ctx.fill();
-        ctx.lineWidth = 2.5; ctx.strokeStyle = code.edge; ctx.stroke();
-      }
     }
 
     // Portes payantes (Terres de lave) : au survol seulement, la porte montre son numéro et celui de sa destination

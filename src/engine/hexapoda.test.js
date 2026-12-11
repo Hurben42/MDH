@@ -36,9 +36,10 @@ function battle(a, b, pos = {}) {
 const act = (s, id) => applyAction(s, { type: 'ACTIVATE', heroId: id });
 const skill = (nom, comp) => byName(nom).competences.findIndex((c) => c.nom === comp);
 
-test('Hexapoda : cinq héros, le passif d\'armée Essaim pour chacun', () => {
+test('Hexapoda : six héros, le passif d\'armée Essaim pour chacun', () => {
   const hexa = HEROS.filter((h) => h.faction === 'hexapoda').map((h) => h.nom);
-  assert.deepEqual(hexa.sort(), ['Akito', 'Jindo', 'Shinzu', 'Sono', 'Wagu']);
+  assert.deepEqual(hexa.sort(), ['Akito', 'Hotaru', 'Jindo', 'Shinzu', 'Sono', 'Wagu']);
+  assert.ok(battle([byName('Hotaru'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')]).heroes[0].passives.includes('essaim'));
   const s = battle([byName('Akito'), byName('Shinzu'), byName('Jindo')], [plain('E'), plain('F'), plain('G')]);
   for (const id of ['A:Akito', 'A:Shinzu', 'A:Jindo']) assert.ok(getHero(s, id).passives.includes('essaim'), id);
   assert.deepEqual([getHero(s, 'A:Akito').stats.PV, getHero(s, 'A:Akito').stats.ARM], [15, 10]);

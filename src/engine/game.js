@@ -29,7 +29,7 @@ import { emptyScore, scoreAdd,
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
-import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun } from './skills.js';
+import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys } from './skills.js';
 
 export {
   TEAM_PE, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
@@ -123,6 +123,8 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(
     bonusXp: [], // XP de bonus déjà gagnée pendant l'activation en cours (« héros:type »)
     activations: [], // ordre des activations terminées pendant le TDJ en cours
     traps: [], // pièges posés { team, owner, name, cells, effects }
+    glyphs: [], // sceaux au sol (Sceau de lumière) { team, owner, name, cells, heal, until }
+    smokes: [], // fumées de Fenka { team, owner, name, cells }, jusqu'à la fin du tour de jeu
     winner: null,
     endReason: null, // 'ko' (une équipe à terre) ou 'points' (fin du dernier tour)
     score: { A: emptyScore(), B: emptyScore() }, // compteurs du score (scoreBoard)
@@ -170,7 +172,8 @@ const meleeCost = (h) => heroStance(h)?.cost ?? ATTACK_COST;
 const meleeStrike = (h) => { const st = heroStance(h); return { kind: 'melee', dice: st?.dice, extraDice: st?.extraDice ?? 0 }; };
 /** Pas spectral (Alfred) : se téléporte au lieu de marcher, même engagé au corps à corps. */
 // Le porteur de la bannière ne peut que marcher : ni téléportation ni vol tant qu'il la porte (`h.banner`).
-export const teleports = (h) => !!h?.passives?.includes('pasSpectral') && !h.banner;
+// Esprit du vent (Nahuk) : la même téléportation, le temps de son activation (`h.windWalk`).
+export const teleports = (h) => (!!h?.passives?.includes('pasSpectral') || !!h?.windWalk) && !h.banner;
 /** Ailes du démon (Flink) : il vole par-dessus héros et obstacles, mais reste soumis à l'engagement. */
 // Vol stationnaire (Shinzu) : le même vol, le temps de son activation (`h.flying`).
 export const flies = (h) => (!!h?.passives?.includes('ailesDuDemon') || !!h?.flying) && !h.banner;
@@ -181,7 +184,8 @@ export const flies = (h) => (!!h?.passives?.includes('ailesDuDemon') || !!h?.fly
 const onBonusMove = (h) => h.bonusMove > 0 && (h.moved || isEngaged(h));
 /** Déplacement en un seul « pas », sans chemin au sol : téléportation ou vol. */
 const hops = (h) => teleports(h) || flies(h);
-const canTarget = (h, t) => t.team === h.team || !t.invisible;
+// Écholocation (Tavaké) : les ennemis invisibles à 3 cases ou moins restent visables.
+const canTarget = (h, t) => t.team === h.team || !t.invisible || (h.passives.includes('echolocation') && diagDistance(h, t) <= 3);
 
 /**
  * Le corps qui se déplace pendant l'activation : le héros actif, ou son double (Wyrn) quand le joueur l'a choisi
@@ -212,8 +216,8 @@ export function heroOptions(s, heroId = s.activeHeroId) {
     stance: heroStance(h), meleeCost: meleeCost(h),
     walk: (free && (h.runRange ?? effStat(h, 'MOUV')) > 0) || onBonusMove(h) || doubleCanWalk(s, h),
     moveBody: doubleOf(s, h) ? (h.moveBody === 'double' ? 'double' : 'real') : null,
-    run: free && !teleports(h) && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
-    disengage: !teleports(h) && isEngaged(h) && !h.moved && canSpend(s, h, disengageCost(h)),
+    run: free && !teleports(h) && !hasPassive(h, 'sansCourse') && !h.ran && effStat(h, 'MOUV') > 0 && canSpend(s, h, 1),
+    disengage: !teleports(h) && isEngaged(h) && !h.moved && !heldBack(s, h) && canSpend(s, h, disengageCost(h)),
     disengageCost: disengageCost(h),
     melee: !h.attacked && canSpend(s, h, meleeCost(h)) && meleeTargets(s).length > 0,
     ranged: !h.attacked && canSpend(s, h, rangedCost(h)) && rangedTargets(s).length > 0,
@@ -232,6 +236,9 @@ function peLeft(s, h) {
   if (!h.ran) return s.pe[h.team];
   return h.competences.some((_, i) => usableAfterRun(skillDef(h, i))) ? s.pe[h.team] : 0;
 }
+
+/** Étreinte des branches (Vivécorce) : retenu au corps à corps par celui qui l'enlace, encore engagé avec lui. */
+export const heldBack = (s, h) => !!h.heldBy && h.engagedWith.includes(h.heldBy) && !!getHero(s, h.heldBy)?.alive;
 
 /** Coût en PE du désengagement : gratuit pour Blac (Feuille volante). */
 export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') ? 0 : 1);
@@ -262,6 +269,8 @@ function teleportCells(s, h, max) {
     for (let y = Math.max(0, h.y - max); y <= Math.min(s.map.height - 1, h.y + max); y++) {
       const d = distance(h, { x, y });
       if (d === 0 || d > max || blocked.has(key(x, y))) continue;
+      // Esprit du vent (Nahuk) : jamais à 2 cases ou moins d'un ennemi.
+      if (h.windWalk && enemiesOf(s, h).some((e) => diagDistance(e, { x, y }) <= 2)) continue;
       cells.set(key(x, y), { x, y, dist: d, prev: null });
     }
   }
@@ -275,10 +284,19 @@ function teleportCells(s, h, max) {
 const ownPits = (s, h) => s.map.obstacles
   .filter((o) => o.pit && (o.owner === h.id || (o.team ?? getHero(s, o.owner)?.team) === h.team))
   .map((o) => key(o.x, o.y));
-/** Cases qui arrêtent la marche de `h` : décor et héros, moins ses propres fosses. */
+/**
+ * Cases que `h` traverse sans s'y arrêter : ses fosses (et celles de ses alliés), ses stalagmites (Ymir), et le décor
+ * de sa fumée (Fenka).
+ */
+function passThrough(s, h) {
+  const spikes = s.map.obstacles.filter((o) => o.passOwner && o.owner === h.id).map((o) => key(o.x, o.y));
+  const smoke = [...smokeKeys(s, h)].filter((k) => s.map.obstacles.some((o) => key(o.x, o.y) === k));
+  return [...ownPits(s, h), ...spikes, ...smoke];
+}
+/** Cases qui arrêtent la marche de `h` : décor et héros, moins ce qu'il traverse. */
 function walkBlocked(s, h) {
   const blocked = blockedCells(s, h.id);
-  ownPits(s, h).forEach((k) => blocked.delete(k));
+  passThrough(s, h).forEach((k) => blocked.delete(k));
   return blocked;
 }
 
@@ -289,7 +307,7 @@ export function moveOptions(s) {
   if (max <= 0) return new Map();
   if (hops(h)) return teleportCells(s, h, max);
   const cells = reachableCells(s.map, h, max, walkBlocked(s, h));
-  ownPits(s, h).forEach((k) => cells.delete(k));
+  passThrough(s, h).forEach((k) => cells.delete(k));
   return cells;
 }
 
@@ -1124,14 +1142,19 @@ function finishTdj(s) {
     for (const c of h.conditions) {
       const def = CONDITIONS[c.nom];
       if (def?.dot && h.alive) {
-        log(s, `${h.nom} perd ${def.dot} PV (${c.nom}).`, 'condition');
-        damage(s, h, def.dot, 0, null);
+        // Bois sec (Vivécorce) : la brûlure lui coûte 1 PV de plus.
+        const n = def.dot + (c.nom === 'Brûlure' && hasPassive(h, 'boisSec') ? 1 : 0);
+        log(s, `${h.nom} perd ${n} PV (${c.nom}${n > def.dot ? ', Bois sec' : ''}).`, 'condition');
+        damage(s, h, n, 0, null);
       }
     }
     h.conditions = h.conditions
       .map((c) => (c.turns ? { ...c, turns: c.turns - 1 } : c))
       .filter((c) => c.turns === undefined || c.turns > 0);
     delete h.mirrorGuard;
+    // Signal (Hotaru) et Étreinte des branches (Vivécorce) : jusqu'à la fin du tour de jeu.
+    delete h.markedBy;
+    delete h.heldBy;
     // Brise-armure : l'armure retirée revient à la fin du tour de jeu (sans dépasser le maximum).
     if (h.brokenArm) {
       const back = Math.min(h.brokenArm, h.stats.ARM - h.arm);
@@ -1146,6 +1169,9 @@ function finishTdj(s) {
     // `tdj+1` (Désorientation) : le malus tient encore tout le tour de jeu suivant.
     h.mods = h.mods.filter((m) => m.until !== 'tdj').map((m) => (m.until === 'tdj+1' ? { ...m, until: 'tdj' } : m));
   }
+  // Fumigène à vapeur : la fumée se dissipe. Sceau de lumière : il s'éteint à la fin du tour de jeu qui suit sa pose.
+  s.smokes = [];
+  s.glyphs = (s.glyphs ?? []).filter((g) => g.until > s.tdj);
   if (s.phase !== 'END' && s.tdj >= LAST_TDJ) endOnPoints(s);
   if (s.phase !== 'END') startTdj(s);
 }
@@ -1284,6 +1310,12 @@ const handlers = {
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
     // Âme en paix (Philipp) : +1 PV au début de chacune de ses activations.
     if (hasPassive(h, 'amePaisible') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Âme en paix (+1 PV).`, 'heal');
+    // Sceau de lumière (Bromm) : l'allié qui commence son activation sur le sceau récupère des PV.
+    for (const g of s.glyphs ?? []) {
+      if (g.team !== h.team || !g.cells.some((c) => c.x === h.x && c.y === h.y)) continue;
+      const n = healHero(s, h, g.heal, getHero(s, g.owner));
+      if (n > 0) log(s, `${h.nom} : ${g.name} (+${n} PV).`, 'heal');
+    }
   },
 
   /** Après « Dédoublement » : le joueur dit lequel des deux est le vrai Wyrn (`swap` : il prend la case du double). Sans trace à l'écran. */
@@ -1314,6 +1346,7 @@ const handlers = {
     const h = requireActive(s);
     // Pas spectral : Alfred ne marche ni ne court, il se téléporte seulement.
     if (teleports(h)) fail(`${h.nom} ne court pas : il se téléporte.`);
+    if (hasPassive(h, 'sansCourse')) fail(`${h.nom} est trop lourd pour courir.`);
     if (h.banner) fail(`${h.nom} porte la Grande Bannière : il ne court pas.`);
     if (h.moved) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     if (isEngaged(h)) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
@@ -1388,6 +1421,7 @@ const handlers = {
     if (teleports(h)) fail(`${h.nom} n'a pas à se désengager : il se téléporte.`);
     if (!isEngaged(h)) fail(`${h.nom} n'est pas engagé.`);
     if (h.moved) fail(`${h.nom} s'est déjà déplacé ce tour.`);
+    if (heldBack(s, h)) fail(`${h.nom} est retenu par ${getHero(s, h.heldBy).nom} : il ne peut pas se désengager ce tour.`);
     const cost = disengageCost(h);
     if (cost) spend(s, h, cost);
     breakEngagements(s, h);
@@ -1699,5 +1733,23 @@ export function applyAction(state, action, rng = Math.random) {
   syncLanterns(s);
   syncTotems(s);
   syncDoubles(s);
+  syncRunes(s);
   return s;
+}
+
+/**
+ * Runes de givre (Ymir) : +1 ARMURE (maximum compris) par stalagmite à lui encore debout à son contact, diagonales
+ * comprises. Recalculé après chaque action : une stalagmite abattue, ou Ymir qui s'en éloigne, lui retire ce point.
+ */
+function syncRunes(s) {
+  for (const h of s.heroes) {
+    if (!h.alive || !hasPassive(h, 'runesDeGivre')) continue;
+    const n = s.map.obstacles.filter((o) => o.kind === 'stalagmite' && o.owner === h.id && diagDistance(o, h) <= 1).length;
+    const delta = n - (h.runeArm ?? 0);
+    if (!delta) continue;
+    h.runeArm = n;
+    h.stats.ARM += delta;
+    h.arm = Math.max(0, Math.min(h.stats.ARM, h.arm + delta));
+    emit(s, { type: 'text', heroId: h.id, text: `${delta > 0 ? '+' : ''}${delta} 🛡` });
+  }
 }

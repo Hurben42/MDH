@@ -59,7 +59,8 @@ export function modSum(h, stat, scope) {
 }
 
 /** Face minimale d'un critique : 6, moins les bonus CRIT (Œil du chasseur +1 → 5+, Cornes du bœuf +2 → 4+). */
-export const critFace = (h) => Math.max(2, 6 - modSum(h, 'CRIT'));
+// Étincelle (Mouza) : un cran de plus, critique sur 5+ en permanence.
+export const critFace = (h) => Math.max(2, 6 - modSum(h, 'CRIT') - (hasPassive(h, 'etincelle') ? 1 : 0));
 
 /** Valeur de base d'une stat (celle de la carte). */
 export const baseStat = (h, stat) => h.stats[stat] ?? 0;
@@ -445,6 +446,12 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
     log(s, `${h.nom} ignore ${nom} (Porteur de Grande Bannière).`, 'condition');
     return;
   }
+  // Écholocation (Tavaké) : jamais aveuglé.
+  if (nom === 'Aveuglement' && hasPassive(h, 'echolocation')) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} ignore ${nom} (Écholocation).`, 'condition');
+    return;
+  }
   // Cœur de braise (Frym) : jamais immobilisé.
   if (nom === 'Immobilisation' && hasPassive(h, 'coeurDeBraise')) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
@@ -520,7 +527,8 @@ export function triggerPassive(h, id) {
 // ---------------------------------------------------------------------------
 
 /** Inébranlable (Brumin) : aucun ennemi ne peut le repousser, l'attirer ni le déplacer. */
-export const unmovable = (h, by) => hasPassive(h, 'inebranlable') && (!by?.team || by.team !== h.team);
+// Insensible au charme (Ernest) : même effet.
+export const unmovable = (h, by) => (hasPassive(h, 'inebranlable') || hasPassive(h, 'insensibleCharme')) && (!by?.team || by.team !== h.team);
 
 /** Place un héros sur une case (sans contrôle) et casse ses engagements. */
 export function relocate(s, h, x, y, kind = 'forced') {

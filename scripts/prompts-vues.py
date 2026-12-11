@@ -99,7 +99,7 @@ PLATEAUX = [  # (arène, nom du plateau, gabarit sans la vue, description)
     ('gnome', 'plateau', 'atelier-etage-0-{v}', 'floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes'),
     ('gnome', 'plateau-etage-1', 'atelier-etage-1-{v}', 'floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs'),
     ('gnome', 'plateau-etage-2', 'atelier-etage-2-{v}', 'floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels'),
-    ('gnome', 'plateau-etage-3', 'atelier-etage-3-{v}', 'the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below, the thin deck edge on top of a tall tower of red iron girders'),
+    ('gnome', 'plateau-etage-3', 'atelier-etage-3-{v}', 'the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below the thin deck edge of the guide, ALWAYS paint the tall tower of red iron girders of the reference, going down below the guide\'s block, with gauges, cogs and steam puffs, never a deck floating alone'),
     ('drakko', 'plateau', 'plateau-drakko-{v}-sol', 'the lava lands of the dragon folk: floating platforms of dark red riveted metal and basalt joined by narrow bridges, glowing orange lava cracks and small molten pits; below, short blocks of dark rock dripping lava'),
     ('nalga', 'plateau', 'plateau-nalga-{v}-sans-socle', 'the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals'),
     ('nalga', 'plateau-bas', 'plateau-nalga-{v}-sans-socle', 'the underwater lower level of a deep swamp: a flat floor of teal water with soft light ripples, rings of dark stones and purple sea anemones; no mass below, only the flat layer'),
@@ -108,7 +108,7 @@ PLATEAUX = [  # (arène, nom du plateau, gabarit sans la vue, description)
     ('hexapoda', 'plateau', 'plateau-hexapoda-{v}', 'the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping'),
 ]
 
-def plateau_prompt(desc, v, empty=False):
+def plateau_prompt(desc, v, empty=False, long=False, landmark=True):
     t = f"""STRICT LAYOUT RULES (most important, check them before anything else):
 1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
    grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
@@ -146,6 +146,13 @@ dust, sparks or clouds on it.
 
 Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame."""
+    if not landmark:  # Atelier : la tour est le plateau lui-même, pas un repère à déplacer.
+        t = t.replace(t[t.index('4. Do NOT redraw'):t.index('\n\n', t.index('4. Do NOT redraw')) + 1], '')
+    if long:  # Étage 1 de l'Atelier : un bloc en long, qui se couche dans l'autre sens d'un quart de tour à l'autre.
+        t = t.replace("\nThis is the SAME", f"""{5 if landmark else 4}. The block is LONGER in the OTHER direction than in the second image: its long side now runs from the top
+   corner down to the LEFT corner, exactly as in the guide. Follow the guide's outline, never the reference's.
+
+This is the SAME""", 1)
     if empty:  # Plateau voulu vide : un seul miroir de glace, rien dessus, pas même les détails plats.
         t = t.replace(t[t.index('3. NOTHING'):t.index('4. Do NOT')], EMPTY_RULE)
         t = t.replace(t[t.index('The flat top surface'):t.index('Everything outside the grid')], EMPTY_TOP)
@@ -220,7 +227,7 @@ for a, name, gab, desc in PLATEAUX:
         g = gab.format(v=v) + '.png'
         w(f"#### 2.{n} · {ARENA[a]} · {name}, vue {v}\n")
         w(f"Joindre : 1) [{g}](gabarits/{g}) · 2) [{name}](../{ref})\n")
-        w("```text\n" + plateau_prompt(desc, v, a in EMPTY) + "\n```\n")
+        w("```text\n" + plateau_prompt(desc, v, a in EMPTY, long=(name == 'plateau-etage-1' and v != 180), landmark=(a != 'gnome')) + "\n```\n")
 w("""## 3. Pour moi : installation
 
 - Décor : `python3 scripts/vues-sheet.py --face <planche> <arène> <image>` (écrit `<image>-90/-180/-270.png` et

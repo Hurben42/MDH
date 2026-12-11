@@ -208,6 +208,50 @@
       ]
     },
     {
+      "nom": "Maboa",
+      "faction": "scribs",
+      "role": "Soutien",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 3,
+        "TIR": 3,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Venin du boa",
+          "pe": "3 PE",
+          "description": "Au choix, sur tout le plateau et sans ligne de vue. **Antidote** : lancez 3 dés, chaque 5+ rend **+1 PV** à un allié de votre choix. **Morsure lente** : lancez 3 dés, chaque 5+ inflige la condition **poison** à un ennemi de votre choix."
+        },
+        {
+          "nom": "Constriction",
+          "pe": "3 PE",
+          "description": "Le boa s'enroule autour d'un ennemi au contact : **-1 PV** et la condition **immobilisation**."
+        },
+        {
+          "nom": "Coup de boa",
+          "pe": "2 PE",
+          "description": "Le boa se détend et mord un ennemi à **2 cases** ou moins : attaque au corps à corps ; si elle blesse, la cible subit la condition **poison**."
+        },
+        {
+          "nom": "Envol du vautour",
+          "pe": "2 PE",
+          "description": "Maboa vole jusqu'à la fin de son activation et gagne **+2 MOUV**."
+        },
+        {
+          "nom": "Charognard",
+          "pe": "Passif",
+          "description": "**+1D ATT** et **+1D TIR** contre un ennemi qui a perdu au moins la moitié de ses PV."
+        }
+      ]
+    },
+    {
       "nom": "Aata",
       "faction": "nalga",
       "role": "Tank",
@@ -419,6 +463,49 @@
       ]
     },
     {
+      "nom": "Tavaké",
+      "faction": "nalga",
+      "role": "Mage",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 2,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 3,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 4,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Sonar",
+          "pe": "2 PE",
+          "description": "Zone de **5 × 5 cases n'importe où sur le plateau**, sans ligne de vue : les ennemis invisibles qui s'y trouvent redeviennent visibles."
+        },
+        {
+          "nom": "Onde mentale",
+          "pe": "3 PE",
+          "description": "Zone de **2 × 2 cases** à portée : **-2 PV** et **-1D ATT** durant ce tour de jeu."
+        },
+        {
+          "nom": "Suggestion",
+          "pe": "3 PE",
+          "description": "Tavaké s'insinue dans l'esprit d'un ennemi à portée et le déplace de **2 cases** où il veut."
+        },
+        {
+          "nom": "Coup de melon",
+          "pe": "3 PE",
+          "description": "Attaque au corps à corps avec **+1D ATT** ; si elle blesse, la cible recule d'**1 case** et subit la condition **aveuglement**."
+        },
+        {
+          "nom": "Écholocation",
+          "pe": "Passif",
+          "description": "Tavaké ne peut pas être aveuglé, et il voit (et peut viser) les ennemis invisibles à **3 cases** ou moins."
+        }
+      ]
+    },
+    {
       "nom": "Faria",
       "faction": "nain",
       "role": "Guerrier",
@@ -625,6 +712,49 @@
       ]
     },
     {
+      "nom": "Bromm",
+      "faction": "nain",
+      "role": "Soutien",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 4,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 4,
+        "SORT": "3/5+",
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Sceau de pureté",
+          "pe": "2 PE",
+          "description": "Un sceau sur vous ou un allié à portée : **+3 PV** et une condition retirée."
+        },
+        {
+          "nom": "Sceau de protection",
+          "pe": "2 PE",
+          "description": "Un sceau sur vous ou un allié à portée : **+1D DEF** et **+2 ARMURE** jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Sceau de lumière",
+          "pe": "3 PE",
+          "description": "Un sceau lumineux de **2 × 2 cases** gravé au sol à portée, jusqu'à la fin du tour de jeu suivant : chaque allié qui commence son activation dessus récupère **+2 PV**."
+        },
+        {
+          "nom": "Sceau du châtiment",
+          "pe": "3 PE",
+          "description": "Sceau-piège sur une case à portée : le premier ennemi qui y entre subit **-2 PV** et la condition **aveuglement**."
+        },
+        {
+          "nom": "Grand sceau sacré",
+          "pe": "5 PE",
+          "description": "Vous et tous les alliés à **2 cases** ou moins récupérez **+2 PV** et gagnez **+1D ATT** durant ce tour de jeu."
+        }
+      ]
+    },
+    {
       "nom": "Gramdah",
       "faction": "kawap",
       "role": "Mage",
@@ -814,6 +944,51 @@
           "nom": "Ensevelissement",
           "pe": "4 PE",
           "description": "Vous abattez vos deux poings sur un ennemi à votre allonge : **-3 PV** et la condition **immobilisation**."
+        }
+      ]
+    },
+    {
+      "nom": "Nahuk",
+      "faction": "kawap",
+      "role": "Chasseur",
+      "bientot": true,
+      "stats": {
+        "PV": 13,
+        "ARMURE": 1,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 3,
+        "TIR": 4,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Esprit du vent",
+          "pe": "3 PE",
+          "description": "Il devient **invisible** et, jusqu'à la fin de son activation, **se téléporte** au lieu de marcher (jusqu'à sa MOUV). Il ne peut pas réapparaître à **2 cases ou moins** d'un ennemi."
+        },
+        {
+          "nom": "Collet du vent",
+          "pe": "3 PE",
+          "description": "Piège sur une case à portée : le premier ennemi qui y entre est pris dans un tourbillon, **-2 PV** et la condition **immobilisation**."
+        },
+        {
+          "nom": "Lance des tempêtes",
+          "pe": "3 PE",
+          "description": "Il lance une lance portée par le vent : attaque à distance avec **+2 DMG** ; si elle blesse, la cible est repoussée de **2 cases**."
+        },
+        {
+          "nom": "Bourrasque",
+          "pe": "2 PE",
+          "description": "Ligne de **3 cases** : les ennemis touchés reculent d'**1 case** et subissent **-2 MOUV**."
+        },
+        {
+          "nom": "Traqueur",
+          "pe": "Passif",
+          "description": "Quand il attaque alors qu'il est **invisible**, cette attaque gagne **+1D** et **+1 DMG**."
         }
       ]
     },
@@ -1018,6 +1193,50 @@
           "nom": "Surpression",
           "pe": "3 PE",
           "description": "Ligne de 4 cases : inflige **-1 PV** et la condition **empoisonnement** à chaque ennemi."
+        }
+      ]
+    },
+    {
+      "nom": "Fenka",
+      "faction": "gnome",
+      "role": "Assassin",
+      "bientot": true,
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 4,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Fumigène à vapeur",
+          "pe": "2 PE",
+          "description": "Un fumigène sur une zone de **2 × 2 cases** à portée. Jusqu'à la fin du tour de jeu, **elle** traverse les terrains bloquants de la zone et voit à travers. Les ennemis pris dans la fumée subissent la condition **aveuglement**."
+        },
+        {
+          "nom": "Lame à ressort",
+          "pe": "3 PE",
+          "description": "Le poignard se détend : attaque au corps à corps à **2 cases d'allonge** (au lieu de 1), avec **+1 DMG**."
+        },
+        {
+          "nom": "Visée mécanique",
+          "pe": "2 PE",
+          "description": "Attaque au corps à corps avec la **moitié de ses dés d'ATT, arrondie au supérieur**, mais ses dés font un **critique sur 3+**."
+        },
+        {
+          "nom": "Jet de vapeur",
+          "pe": "2 PE",
+          "description": "Un jet de vapeur brûlante au visage d'un ennemi à **2 cases** ou moins : **-1D DEF** et **-2 MOUV** durant ce tour de jeu."
+        },
+        {
+          "nom": "Vol à la tire",
+          "pe": "Passif",
+          "description": "Une fois par tour de jeu, quand elle blesse un ennemi au corps à corps, l'équipe adverse perd **1 PE** et la sienne en gagne **1**."
         }
       ]
     },
@@ -1241,6 +1460,51 @@
       ]
     },
     {
+      "nom": "Vivécorce",
+      "faction": "elfe",
+      "role": "Tank",
+      "bientot": true,
+      "stats": {
+        "PV": 10,
+        "ARMURE": 15,
+        "DEF": 4,
+        "MOUV": 2,
+        "ATT": 3,
+        "TIR": 3,
+        "CAC": 2,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Lancer de tronc",
+          "pe": "Passif",
+          "description": "Son tir : il lance un tronc arraché. Une fois par tour de jeu, son **premier critique** à distance rapporte **2 XP** au lieu d'1."
+        },
+        {
+          "nom": "Piétinement",
+          "pe": "3 PE",
+          "description": "Il piétine tout autour de lui (**1 case, diagonales comprises**) : chaque ennemi touché subit **-2 PV**, et son équipe perd **1 PE**."
+        },
+        {
+          "nom": "Racines",
+          "pe": "3 PE",
+          "description": "Des racines jaillissent sous un ennemi à portée : condition **immobilisation** et **-1D DEF** durant ce tour de jeu."
+        },
+        {
+          "nom": "Étreinte des branches",
+          "pe": "2 PE",
+          "description": "Ses branches saisissent un ennemi à son allonge : **-2 MOUV**, et il ne peut pas se désengager de lui durant ce tour de jeu."
+        },
+        {
+          "nom": "Bois sec",
+          "pe": "Passif",
+          "description": "Faiblesse. Quand il subit la condition **brûlure**, il perd **2 PV** par tour de jeu au lieu d'1."
+        }
+      ]
+    },
+    {
       "nom": "Trakna",
       "faction": "drakko",
       "role": "Archer",
@@ -1448,6 +1712,50 @@
       ]
     },
     {
+      "nom": "Mouza",
+      "faction": "drakko",
+      "role": "Assassin",
+      "bientot": true,
+      "stats": {
+        "PV": 10,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 7,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Aura protectrice",
+          "pe": "Passif",
+          "description": "Aucun coup critique ne peut être généré contre lui."
+        },
+        {
+          "nom": "Étincelle",
+          "pe": "Passif",
+          "description": "Ses dés d'attaque font un **critique sur 5+**, tout le temps."
+        },
+        {
+          "nom": "Saut du pétard",
+          "pe": "3 PE",
+          "description": "Il bondit au contact d'un ennemi à **4 cases** ou moins, en ignorant l'engagement, et l'attaque au corps à corps."
+        },
+        {
+          "nom": "Griffes de lanterne",
+          "pe": "2 PE",
+          "description": "Sa prochaine attaque au corps à corps inflige **+2 DMG** une fois, et la condition **brûlure** si elle blesse."
+        },
+        {
+          "nom": "Nuage de poudre",
+          "pe": "2 PE",
+          "description": "Un pétard éclate en fumée rouge : il quitte le corps à corps, devient **invisible** et gagne **+2 MOUV**."
+        }
+      ]
+    },
+    {
       "nom": "Hönur",
       "faction": "dévian",
       "role": "Tank",
@@ -1644,6 +1952,45 @@
           "nom": "Mort blanche",
           "pe": "4 PE",
           "description": "Stig attaque au corps à corps avec **+2D ATT** en **ignorant l'armure** ; s'il met sa cible hors de combat, il récupère **3 PV**."
+        }
+      ]
+    },
+    {
+      "nom": "Ymir",
+      "faction": "dévian",
+      "role": "Tank",
+      "bientot": true,
+      "stats": {
+        "PV": 30,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Muraille de stalagmites",
+          "pe": "3 PE",
+          "description": "Une stalagmite surgit sur chaque case libre autour de lui (les 8 cases à 1 case). Chacune a **1 PV**, bloque le déplacement de tous les héros sauf lui, et ne bloque pas la vue."
+        },
+        {
+          "nom": "Chute de stalactites",
+          "pe": "3 PE",
+          "description": "Jusqu'à **2 ennemis** à 2 cases ou moins de lui : des stalactites tombent sur eux, **-2 PV** et la condition **immobilisation**."
+        },
+        {
+          "nom": "Runes de givre",
+          "pe": "Passif",
+          "description": "Chaque stalagmite encore debout à son contact (diagonales comprises) lui donne **+1 ARMURE**."
+        },
+        {
+          "nom": "Sang glacé",
+          "pe": "Passif",
+          "description": "Chaque fois qu'un ennemi est immobilisé par ses stalactites, il récupère **+2 PV**."
         }
       ]
     },
@@ -1846,6 +2193,50 @@
           "nom": "Mise en terre",
           "pe": "4 PE",
           "description": "Oktav précipite dans une fosse un ennemi à **3 cases** ou moins et **voisin d'une fosse** : **-4 PV** et condition **immobilisation**. La fosse est comblée."
+        }
+      ]
+    },
+    {
+      "nom": "Ernest",
+      "faction": "nécro",
+      "role": "Assassin",
+      "bientot": true,
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 7,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Insensible au charme",
+          "pe": "Passif",
+          "description": "Aucun effet ennemi ne peut le déplacer contre son gré : ni l'attirer, ni le repousser, ni le déplacer. Les autres effets de la compétence s'appliquent quand même."
+        },
+        {
+          "nom": "Morsure putride",
+          "pe": "Passif",
+          "description": "Quand il attaque, si au moins un de ses dés fait **5+** et que l'attaque blesse, la cible subit la condition **poison**."
+        },
+        {
+          "nom": "Galopade",
+          "pe": "2 PE",
+          "description": "Il quitte le corps à corps et gagne **+3 MOUV**."
+        },
+        {
+          "nom": "Galerie d'os",
+          "pe": "3 PE",
+          "description": "Il se faufile sous terre et ressort sur une case libre à **4 cases** au plus, même engagé au corps à corps."
+        },
+        {
+          "nom": "Ronge-os",
+          "pe": "3 PE",
+          "description": "Attaque au corps à corps avec **+1D ATT**, qui ignore l'armure."
         }
       ]
     },
@@ -2054,6 +2445,50 @@
           "pe": "2 PE",
           "rang": 1,
           "description": "Zone de **2 × 2** cases à portée : **-1 PV** à tous les héros touchés, **alliés comme ennemis**."
+        }
+      ]
+    },
+    {
+      "nom": "Hotaru",
+      "faction": "hexapoda",
+      "role": "Soutien",
+      "bientot": true,
+      "stats": {
+        "PV": 12,
+        "ARMURE": 1,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 4,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Signal",
+          "pe": "2 PE",
+          "description": "Elle marque un ennemi à portée jusqu'à la fin du tour de jeu : il ne peut plus être **invisible**, et ses alliés gagnent **+1D ATT** contre lui."
+        },
+        {
+          "nom": "Faux signal",
+          "pe": "3 PE",
+          "description": "Un leurre lumineux attire un ennemi à **3 cases** ou moins de **3 cases** vers elle."
+        },
+        {
+          "nom": "Éclair",
+          "pe": "3 PE",
+          "description": "Un flash éclate autour d'elle : les ennemis à **2 cases** ou moins subissent la condition **aveuglement**."
+        },
+        {
+          "nom": "Synchronie",
+          "pe": "3 PE",
+          "description": "Chaque allié à portée gagne **+1D DEF** jusqu'à la fin du tour de jeu, et **+1D ATT** en plus s'il y a au moins **2 alliés** à portée."
+        },
+        {
+          "nom": "Toxines",
+          "pe": "Passif",
+          "description": "Un ennemi qui la blesse au corps à corps subit la condition **poison**."
         }
       ]
     }

@@ -68,9 +68,9 @@ Trois images par plateau : 90 (quart de tour à droite), 180 (vue opposée), 270
 | Clairière des saisons | plateau-automne | ✅ [90](prompts-vues.md#216--clairière-des-saisons--plateau-automne-vue-90) | ✅ [180](prompts-vues.md#217--clairière-des-saisons--plateau-automne-vue-180) | ✅ [270](prompts-vues.md#218--clairière-des-saisons--plateau-automne-vue-270) |
 | Clairière des saisons | plateau-hiver | ✅ [90](prompts-vues.md#219--clairière-des-saisons--plateau-hiver-vue-90) | ✅ [180](prompts-vues.md#220--clairière-des-saisons--plateau-hiver-vue-180) | ✅ [270](prompts-vues.md#221--clairière-des-saisons--plateau-hiver-vue-270) |
 | Atelier à vapeur | plateau | ✅ [90](prompts-vues.md#222--atelier-à-vapeur--plateau-vue-90) | ✅ [180](prompts-vues.md#223--atelier-à-vapeur--plateau-vue-180) | ✅ [270](prompts-vues.md#224--atelier-à-vapeur--plateau-vue-270) |
-| Atelier à vapeur | plateau-etage-1 | ⏳ [90](prompts-vues.md#225--atelier-à-vapeur--plateau-etage-1-vue-90) | ⏳ [180](prompts-vues.md#226--atelier-à-vapeur--plateau-etage-1-vue-180) | ⏳ [270](prompts-vues.md#227--atelier-à-vapeur--plateau-etage-1-vue-270) |
+| Atelier à vapeur | plateau-etage-1 | ✅ [90](prompts-vues.md#225--atelier-à-vapeur--plateau-etage-1-vue-90) | ✅ [180](prompts-vues.md#226--atelier-à-vapeur--plateau-etage-1-vue-180) | ✅ [270](prompts-vues.md#227--atelier-à-vapeur--plateau-etage-1-vue-270) |
 | Atelier à vapeur | plateau-etage-2 | ⏳ [90](prompts-vues.md#228--atelier-à-vapeur--plateau-etage-2-vue-90) | ⏳ [180](prompts-vues.md#229--atelier-à-vapeur--plateau-etage-2-vue-180) | ⏳ [270](prompts-vues.md#230--atelier-à-vapeur--plateau-etage-2-vue-270) |
-| Atelier à vapeur | plateau-etage-3 | ⏳ [90](prompts-vues.md#231--atelier-à-vapeur--plateau-etage-3-vue-90) | ⏳ [180](prompts-vues.md#232--atelier-à-vapeur--plateau-etage-3-vue-180) | ⏳ [270](prompts-vues.md#233--atelier-à-vapeur--plateau-etage-3-vue-270) |
+| Atelier à vapeur | plateau-etage-3 | ⏳ [90](prompts-vues.md#231--atelier-à-vapeur--plateau-etage-3-vue-90) | ✅ [180](prompts-vues.md#232--atelier-à-vapeur--plateau-etage-3-vue-180) | ⏳ [270](prompts-vues.md#233--atelier-à-vapeur--plateau-etage-3-vue-270) |
 | Terres de lave | plateau | ⏳ [90](prompts-vues.md#234--terres-de-lave--plateau-vue-90) | ⏳ [180](prompts-vues.md#235--terres-de-lave--plateau-vue-180) | ⏳ [270](prompts-vues.md#236--terres-de-lave--plateau-vue-270) |
 | Marécage des profondeurs | plateau | ⏳ [90](prompts-vues.md#237--marécage-des-profondeurs--plateau-vue-90) | ⏳ [180](prompts-vues.md#238--marécage-des-profondeurs--plateau-vue-180) | ⏳ [270](prompts-vues.md#239--marécage-des-profondeurs--plateau-vue-270) |
 | Marécage des profondeurs | plateau-bas | ⏳ [90](prompts-vues.md#240--marécage-des-profondeurs--plateau-bas-vue-90) | ⏳ [180](prompts-vues.md#241--marécage-des-profondeurs--plateau-bas-vue-180) | ⏳ [270](prompts-vues.md#242--marécage-des-profondeurs--plateau-bas-vue-270) |
@@ -78,7 +78,7 @@ Trois images par plateau : 90 (quart de tour à droite), 180 (vue opposée), 270
 | Ossuaire des âmes | plateau | ⏳ [90](prompts-vues.md#246--ossuaire-des-âmes--plateau-vue-90) | ⏳ [180](prompts-vues.md#247--ossuaire-des-âmes--plateau-vue-180) | ⏳ [270](prompts-vues.md#248--ossuaire-des-âmes--plateau-vue-270) |
 | Ruche d'ambre | plateau | ⏳ [90](prompts-vues.md#249--ruche-dambre--plateau-vue-90) | ⏳ [180](prompts-vues.md#250--ruche-dambre--plateau-vue-180) | ⏳ [270](prompts-vues.md#251--ruche-dambre--plateau-vue-270) |
 
-Total : 20 / 51. Le Désert aride 180 a été peint en « sol seul » (aucun objet sur le dessus, le jeu pose les décors) :
+Total : 24 / 51. Le Désert aride 180 a été peint en « sol seul » (aucun objet sur le dessus, le jeu pose les décors) :
 [prompt utilisé](prompts-arenes.md#vue-opposée-du-désert-aride-sol-seul). Reprendre le même principe pour 90 et 270.
 
 **Ordre proposé**

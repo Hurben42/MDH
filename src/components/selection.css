@@ -176,6 +176,49 @@
 .hs-star { margin-right: 4px; display: inline-flex; }
 .hs-role { font-size: 11px; font-style: italic; color: #c9b892; text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
+/* --- L'anneau des héros : le héros du centre en lumière, les autres tournent derrière, dans l'ombre ----------- */
+.lineup.ring { outline: none; touch-action: pan-y; user-select: none; }
+.ring-stand { width: 40%; pointer-events: none; transition: none; }
+.ring-stand .hs-art {
+  bottom: calc(var(--plate) + 8px + var(--ring-lift));
+  transform: scale(var(--ring-scale)); transform-origin: 50% 100%;
+  filter: brightness(var(--ring-light)) saturate(var(--ring-sat));
+}
+/* Ombre au sol plus marquée sous le héros éclairé. */
+.ring-stand.center .hs-art::after { left: 22%; right: 22%; background: radial-gradient(ellipse, rgba(0, 0, 0, .75), transparent 70%); }
+.ring-stand.center .hs-art img { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 18px color-mix(in srgb, var(--fc) 55%, transparent)); }
+.ring-stand:not(.center):hover .hs-art { filter: brightness(calc(var(--ring-light) + .18)) saturate(var(--ring-sat)); }
+.ring-stand:hover .hs-art img { transform: none; }
+.ring-stand.center:hover .hs-art img { transform: translateY(-4px); }
+/* Un halo de lumière tombe sur le centre de la scène. */
+.lineup.ring::after {
+  content: ''; position: absolute; left: 30%; right: 30%; top: -4%; bottom: var(--plate); z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 50% 60% at 50% 75%, rgba(255, 236, 196, .16), transparent 72%);
+}
+/* La plaque du héros du centre, seule, sous lui. */
+.hs-plate.ring-plate {
+  z-index: 120; width: min(260px, 46%); border: 0; border-top: 2px solid color-mix(in srgb, var(--fc) 80%, #fff 10%);
+  cursor: pointer; font: inherit;
+}
+.hs-plate.ring-plate.cap { border-top-color: var(--gold); }
+.hs-plate.ring-plate.cap b { color: var(--gold); }
+.hs-plate.ring-plate:hover { background: rgba(40, 27, 16, .95); }
+.hs-plate.ring-plate b { font-size: 19px; }
+.hs-plate.ring-plate .hs-role { font-size: 12px; }
+/* Les deux flèches, de part et d'autre de la plaque. */
+.ring-arrow {
+  position: absolute; z-index: 121; bottom: calc(var(--plate) / 2); transform: translateY(50%);
+  width: 42px; height: 42px; border-radius: 50%; padding: 0; cursor: pointer;
+  display: grid; place-items: center; font-size: 28px; line-height: 1; font-family: var(--font-title); color: #2a1a0a;
+  background: linear-gradient(180deg, #f6d98a, #c9a24a); border: 0; box-shadow: 0 0 0 1px #5a3d1c, 0 4px 12px rgba(0, 0, 0, .6);
+  transition: transform .12s, filter .12s;
+}
+.ring-arrow:hover { filter: brightness(1.1); transform: translateY(50%) scale(1.08); }
+.ring-arrow:active { transform: translateY(50%) scale(.95); }
+.ring-arrow:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.ring-arrow.prev { left: calc(50% - min(130px, 23%) - 56px); }
+.ring-arrow.next { right: calc(50% - min(130px, 23%) - 56px); }
+
 /* --- Forces, faiblesses, compétences signatures ----------------------------- */
 .faction-details { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; }
 .fd-col {

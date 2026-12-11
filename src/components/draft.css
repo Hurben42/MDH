@@ -432,3 +432,14 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
   background: rgba(10, 7, 4, .86); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--team) 70%, transparent); text-shadow: 0 1px 1px #000;
 }
 .dr-team.framed .dr-slot.empty { background: rgba(8, 5, 3, .55); }
+
+/* Héros annoncé, pas encore jouable : portrait un peu éteint et ruban « Bientôt ». */
+.dr-card.soon .dc-art, .m-pick.soon .m-pick-art { filter: saturate(.55) brightness(.8); }
+.dc-soon {
+  position: absolute; z-index: 3; bottom: 4px; left: 38px; transform: translateX(-50%); padding: 1px 6px; border-radius: 4px;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap;
+  color: #2a1a0a; background: linear-gradient(180deg, #f6d98a, #c9a24a); box-shadow: 0 0 0 1px #5a3d1c, 0 2px 6px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+.m-pick .dc-soon { left: 50%; bottom: auto; top: 4px; font-size: 10.5px; padding: 1px 5px; }
+@media (max-width: 1150px) { .dr-card .dc-soon { left: 28px; } }

@@ -87,6 +87,32 @@
     "rest": "se",
     "sheet": "scribs-poses.png"
   },
+  "maboa": {
+    "frames": {
+      "hurt": {
+        "ax": 160,
+        "ay": 411
+      },
+      "idle": {
+        "ax": 130,
+        "ay": 449
+      },
+      "ko": {
+        "ax": 222,
+        "ay": 105
+      },
+      "prep": {
+        "ax": 166,
+        "ay": 445
+      },
+      "strike": {
+        "ax": 130,
+        "ay": 391
+      }
+    },
+    "ref": 448,
+    "sheet": "maboa-poses.webp"
+  },
   "oka": {
     "frames": {
       "hurt": {

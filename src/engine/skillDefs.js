@@ -98,6 +98,25 @@ export const SKILL_DEFS = {
   'Oka|Vol silencieux': { target: 'freeCell', range: 5, los: false, leap: 'cell' },
   'Oka|Verdict gravé': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critMin: 5 } }] },
 
+  // Maboa : le boa mord, serre et distille son venin.
+  'Maboa|Venin du boa': {
+    variants: [
+      {
+        label: 'Antidote', detail: '3 dés, chaque 5+ rend +1 PV. Choisissez 1 à 3 alliés (n\'importe où) : les réussites vont tour à tour à chacun.',
+        target: 'allyOrSelf', range: 99, los: false, multi: 3, diceRoll: { n: 3, need: 5, cycle: true }, effects: [{ heal: 1 }],
+      },
+      {
+        label: 'Morsure lente', detail: '3 dés, chaque 5+ empoisonne un ennemi. Choisissez 1 à 3 ennemis (n\'importe où) : un dé chacun.',
+        target: 'enemy', range: 99, los: false, multi: 3, diceRoll: { n: 3, need: 5 }, effects: [{ cond: 'Poison' }],
+      },
+    ],
+    note: 'Sur tout le plateau, sans ligne de vue. Antidote : les réussites vont aux alliés choisis, chacun son tour (un seul allié choisi les reçoit toutes). Morsure lente : le 1er dé pour le 1er ennemi choisi, et ainsi de suite.',
+  },
+  'Maboa|Constriction': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Immobilisation' }] },
+  'Maboa|Coup de boa': { target: 'enemy', range: 2, effects: [{ strike: { kind: 'melee', condOnHit: 'Poison' } }], note: 'Attaque au CàC à 2 cases, sans changer son allonge ; poison si elle blesse.' },
+  'Maboa|Envol du vautour': { target: 'self', self: [MOUV(2), { fly: true }], note: '+2 MOUV ; il vole par-dessus héros et obstacles jusqu\'à la fin de son activation.' },
+  'Maboa|Charognard': { passive: 'charognard', note: '+1D ATT et +1D TIR contre un ennemi à la moitié de ses PV ou moins.' },
+
   // ---------------------------------------------------------------- Nalga
   'Aata|Souffre douleur': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { cond: 'Immobilisation' }] },
   'Aata|Regain victorieux': { passive: 'regainVictorieux', note: '+1 PV quand vous faites un critique. 1 fois par tour.' },
@@ -160,6 +179,18 @@ export const SKILL_DEFS = {
     note: 'Chaque allié de la zone récupère le total des PV perdus par les ennemis. Vanatü ne se soigne pas lui-même.',
   },
 
+  'Tavaké|Sonar': {
+    target: 'cell', range: 99, los: false, area: { shape: 'square', size: 5, affects: 'enemies' }, effects: [{ reveal: true }],
+    afterRun: true, note: 'Zone de 5 × 5 n\'importe où, sans ligne de vue : les ennemis invisibles redeviennent visibles.',
+  },
+  'Tavaké|Onde mentale': {
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'enemies' },
+    effects: [{ dmg: 2 }, { ...M('ATT', -1), until: 'tdj' }],
+  },
+  'Tavaké|Suggestion': { target: 'enemy', range: 'DIST', moveTarget: 2, effects: [], note: 'Vous déplacez la cible de 2 cases.' },
+  'Tavaké|Coup de melon': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 1, condOnHit: 'Aveuglement' } }] },
+  'Tavaké|Écholocation': { passive: 'echolocation', note: 'Jamais aveuglé ; il voit et vise les ennemis invisibles à 3 cases ou moins.' },
+
   // ---------------------------------------------------------------- Nains
   'Faria|Riposte rageuse': { passive: 'riposteRageuse', note: 'Un ennemi qui finit son déplacement dans votre allonge subit 2D ATT. 1 fois par tour.' },
   'Faria|Traquenard': {
@@ -204,6 +235,21 @@ export const SKILL_DEFS = {
   },
   'Merlo|Grand cru': { target: 'enemy', range: 'CAC', needsCond: 'Saignement', effects: [{ dmg: 3 }], self: [{ heal: 3 }], note: 'La cible doit saigner.' },
 
+  'Bromm|Sceau de pureté': { target: 'allyOrSelf', range: 'DIST', effects: [{ heal: 3 }, { cleanse: 1 }] },
+  'Bromm|Sceau de protection': { target: 'allyOrSelf', range: 'DIST', effects: [{ ...M('DEF', 1), until: 'tdj' }, { tempArm: 2 }] },
+  'Bromm|Sceau de lumière': {
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'allies' }, glyph: { heal: 2 }, effects: [],
+    note: 'Sceau au sol de 2 × 2 jusqu\'à la fin du tour de jeu suivant : chaque allié qui commence son activation dessus récupère +2 PV.',
+  },
+  'Bromm|Sceau du châtiment': {
+    target: 'cell', range: 'DIST', trap: true, trapDmg: true, area: { shape: 'square', size: 1, affects: 'enemies' },
+    effects: [{ dmg: 2 }, { cond: 'Aveuglement' }], note: 'Sceau-piège sur une case : le premier ennemi qui y entre subit -2 PV et aveuglement.',
+  },
+  'Bromm|Grand sceau sacré': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'allies' },
+    effects: [{ heal: 2 }, { ...M('ATT', 1), until: 'tdj' }], self: [{ heal: 2 }, { ...M('ATT', 1), until: 'tdj' }],
+  },
+
   // ---------------------------------------------------------------- Kawap
   'Gramdah|Vent violent': { target: 'self', self: [MOUV(2)] },
   'Gramdah|À bout de souffle': { target: 'enemy', range: 'DIST', effects: [MOUV(-3), { pe: -1 }] },
@@ -236,6 +282,18 @@ export const SKILL_DEFS = {
     effects: [{ dmg: 1 }, { cond: 'Epuisement' }], self: [{ next: { att: 1 } }],
     note: 'Charge : bondit à côté de la cible (≤ 5).',
   },
+
+  'Nahuk|Esprit du vent': {
+    target: 'self', self: [{ invisible: true }, { windWalk: true }],
+    note: 'Invisible ; jusqu\'à la fin de son activation il se téléporte au lieu de marcher, jamais à 2 cases ou moins d\'un ennemi.',
+  },
+  'Nahuk|Collet du vent': {
+    target: 'cell', range: 'DIST', trap: true, trapDmg: true, area: { shape: 'square', size: 1, affects: 'enemies' },
+    effects: [{ dmg: 2 }, { cond: 'Immobilisation' }],
+  },
+  'Nahuk|Lance des tempêtes': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', dmgOnce: 2, pushOnHit: 2 } }] },
+  'Nahuk|Bourrasque': { target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' }, effects: [{ push: 1 }, MOUV(-2)] },
+  'Nahuk|Traqueur': { passive: 'traqueur', note: 'Attaque lancée en étant invisible : +1D et +1 DMG.' },
 
   'Krimah|Bouclier vivant': { passive: 'bouclierVivant', note: 'Protège ses alliés adjacents (diagonales comprises), pas lui-même : l\'attaque absorbée est annulée, dégâts des compétences compris. Un jet par attaque.' },
   'Krimah|Brise-armure': { target: 'enemy', range: 1, los: false, effects: [{ breakArmor: true }] },
@@ -297,6 +355,15 @@ export const SKILL_DEFS = {
   'Duna|Casse genoux': { target: 'enemy', range: 'MOUV', los: false, leap: 'toTarget', effects: [{ dmg: 1 }, MOUV(-4)], note: 'Charge à portée de MOUV.' },
   'Duna|Droit dans les yeux': { target: 'enemy', range: 3, effects: [{ cond: 'Immobilisation' }], note: 'Duna n\'a pas de DIST : portée 3 avec ligne de vue.' },
 
+  'Fenka|Fumigène à vapeur': {
+    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'enemies' }, smoke: true, effects: [{ cond: 'Aveuglement' }],
+    note: 'Jusqu\'à la fin du tour de jeu, Fenka traverse les obstacles de la zone (sans s\'y arrêter) et voit à travers.',
+  },
+  'Fenka|Lame à ressort': { target: 'enemy', range: 2, effects: [{ strike: { kind: 'melee', dmgOnce: 1 } }], note: 'Attaque au CàC à 2 cases, +1 DMG.' },
+  'Fenka|Visée mécanique': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 'HALF', critMin: 3 } }], note: 'Moitié de ses dés d\'ATT (arrondie au-dessus), critique sur 3+.' },
+  'Fenka|Jet de vapeur': { target: 'enemy', range: 2, effects: [{ ...M('DEF', -1), until: 'tdj' }, { ...MOUV(-2), until: 'tdj' }] },
+  'Fenka|Vol à la tire': { passive: 'volALaTire', note: '1 fois par tour de jeu, en blessant au CàC : vole 1 PE à l\'équipe adverse.' },
+
   // ---------------------------------------------------------------- Elfes
   'Malfuri|Don de mère nature': { passive: 'donMereNature', note: '+1 PV à la fin de chacune de ses activations.' },
   'Malfuri|Métamorphose': {
@@ -324,6 +391,18 @@ export const SKILL_DEFS = {
   'Elowen|Appel de la meute': { target: 'ally', range: 'DIST', effects: [M('ATT', 1)] },
   'Elowen|Œil du chasseur': { target: 'allyOrSelf', range: 'DIST', effects: [M('CRIT', 1)] },
   'Elowen|Lâcher le loup': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
+
+  'Vivécorce|Lancer de tronc': { passive: 'lancerDeTronc', note: 'Premier critique à distance du tour de jeu : 2 XP au lieu d\'1.' },
+  'Vivécorce|Piétinement': {
+    target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { pe: -1 }],
+    note: 'Ennemis voisins, diagonales comprises : -2 PV, et -1 PE à leur équipe par ennemi touché.',
+  },
+  'Vivécorce|Racines': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { ...M('DEF', -1), until: 'tdj' }] },
+  'Vivécorce|Étreinte des branches': {
+    target: 'enemy', range: 'CAC', effects: [{ ...MOUV(-2), until: 'tdj' }, { engage: true }, { hold: true }],
+    note: 'La cible ne peut pas se désengager de Vivécorce jusqu\'à la fin du tour de jeu.',
+  },
+  'Vivécorce|Bois sec': { passive: 'boisSec', note: 'Faiblesse : la brûlure lui coûte 2 PV par tour de jeu.' },
 
   'Galmir|Flèche mortelle': { target: 'self', self: [{ next: { dmgOnce: 1, conds: ['Poison'] } }] },
   'Galmir|Paralysie': {
@@ -377,6 +456,15 @@ export const SKILL_DEFS = {
   'Brakkar|Enfumage': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Aveuglement' }, { cond: 'Immobilisation' }] },
   'Brakkar|Regain': { target: 'allyOrSelf', range: 5, effects: [{ heal: 1 }, { cleanse: 'all' }] },
 
+  'Mouza|Aura protectrice': { passive: 'auraProtectrice' },
+  'Mouza|Étincelle': { passive: 'etincelle', note: 'Critique sur 5+ (cumulable avec les autres bonus de critique).' },
+  'Mouza|Saut du pétard': {
+    target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
+    note: 'Bondit au contact (ignore l\'engagement), puis attaque au CàC.',
+  },
+  'Mouza|Griffes de lanterne': { target: 'self', self: [{ next: { dmgOnce: 2, conds: ['Brûlure'] } }], note: 'S\'applique à la prochaine attaque.' },
+  'Mouza|Nuage de poudre': { target: 'self', self: [{ disengage: true }, { invisible: true }, MOUV(2)] },
+
   // ---------------------------------------------------------------- Dévian
   'Hönur|Brise glaciale': { passive: 'briseGlaciale', note: 'Après son déplacement, les ennemis adjacents prennent -4 MOUV. 1 fois par tour.' },
   // Hönur gagne aussi +1D ATT ; si un allié en profite (dans la zone), il gagne en plus +1 DMG par dé réussi.
@@ -412,6 +500,17 @@ export const SKILL_DEFS = {
   'Stig|Fauchaison': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }] },
   'Stig|Mort blanche': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, ignoreArmor: true, healOnKill: 3 } }] },
   'Frigg|Chant envoutant': { target: 'enemy', range: 'DIST', moveTarget: 'MOUV', effects: [], note: 'Vous déplacez la cible (jusqu\'à votre MOUV).' },
+
+  'Ymir|Muraille de stalagmites': {
+    target: 'self', stalagmites: true,
+    note: 'Une stalagmite sur chaque case libre autour de lui (diagonales comprises) : 1 PV, bloque le passage (sauf pour Ymir), pas la vue.',
+  },
+  'Ymir|Chute de stalactites': {
+    target: 'enemy', range: 2, los: false, multi: 2, coldBlood: true, effects: [{ dmg: 2 }, { cond: 'Immobilisation' }],
+    note: 'Jusqu\'à 2 ennemis à 2 cases ou moins, sans ligne de vue.',
+  },
+  'Ymir|Runes de givre': { passive: 'runesDeGivre', note: '+1 ARMURE par stalagmite encore debout à son contact.' },
+  'Ymir|Sang glacé': { passive: 'sangGlace', note: '+2 PV par ennemi immobilisé par ses stalactites.' },
 
   // ---------------------------------------------------------------- Nécro
   'Alfred|Pas spectral': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases, distance de déplacement) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
@@ -480,6 +579,12 @@ export const SKILL_DEFS = {
   'Akito|Étau': { target: 'self', self: [M('ATT', 'BASE')], note: 'ATT doublée (6D) jusqu\'à la fin du tour.' },
   'Akito|Yorikiri': { target: 'enemy', range: 'CAC', effects: [{ push: 3 }, { dmg: 2 }, { cond: 'Immobilisation' }] },
 
+  'Ernest|Insensible au charme': { passive: 'insensibleCharme', note: 'Aucun ennemi ne peut l\'attirer, le repousser ni le déplacer.' },
+  'Ernest|Morsure putride': { passive: 'morsurePutride', note: 'Un dé d\'attaque à 5+ et l\'attaque blesse : poison.' },
+  'Ernest|Galopade': { target: 'self', self: [{ disengage: true }, MOUV(3)] },
+  'Ernest|Galerie d\'os': { target: 'freeCell', range: 4, los: false, leap: 'cell', teleport: true, note: 'Ressort sur une case libre à 4 cases au plus, même engagé.' },
+  'Ernest|Ronge-os': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, ignoreArmor: true } }] },
+
   'Shinzu|Pattes collantes': { passive: 'pattesCollantes', note: 'Quand un ennemi à son contact s\'éloigne (marche, poussée, compétence…), son joueur choisit si elle le suit : elle se pose gratuitement à son contact. 1 fois par tour.' },
   'Shinzu|Vol stationnaire': { target: 'self', self: [MOUV(2), { fly: true }], note: '+2 MOUV ; elle vole par-dessus héros et obstacles jusqu\'à la fin de son activation.' },
   'Shinzu|Toujours dans les pattes': {
@@ -523,6 +628,14 @@ export const SKILL_DEFS = {
     target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'all' },
     effects: [{ dmg: 1 }], note: 'Zone 2×2 visée ; touche alliés comme ennemis (pas Sono lui-même).',
   },
+  'Hotaru|Signal': { target: 'enemy', range: 'DIST', effects: [{ mark: true }], note: 'Jusqu\'à la fin du tour de jeu : plus d\'invisibilité, et +1D ATT pour ses alliés contre lui.' },
+  'Hotaru|Faux signal': { target: 'enemy', range: 3, effects: [{ pullBy: 3 }] },
+  'Hotaru|Éclair': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Hotaru|Synchronie': {
+    target: 'self', area: { shape: 'radius', r: 'DIST', at: 'self', affects: 'allies', bonusIfCount: { n: 2, effects: [{ ...M('ATT', 1), until: 'tdj' }] } },
+    effects: [{ ...M('DEF', 1), until: 'tdj' }], note: 'Alliés à portée (pas Hotaru) : +1D DEF, et +1D ATT s\'ils sont au moins 2.',
+  },
+  'Hotaru|Toxines': { passive: 'toxines', note: 'Un ennemi qui la blesse au corps à corps est empoisonné.' },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -585,7 +698,11 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **immobilisation**. Ses compétences offensives font le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
-  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM],
+  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Hotaru: [ESSAIM],
+  Ymir: [{
+    id: 'sansCourse', nom: 'Colosse de glace', glyph: '🧊',
+    description: 'Défaut. Trop lourd pour courir : il ne peut **jamais courir**.',
+  }],
   Sono: [ESSAIM, {
     id: 'coconDeSoie', nom: 'Cocon de soie', glyph: '🦋',
     description: 'Il ignore **tous les états** (saignement, poison, immobilisation, aveuglement, épuisement…) : aucun ne prend sur lui. Les malus de caractéristiques et les déplacements forcés, si.',

@@ -23,7 +23,9 @@ const HEROES = herosData.HerosData;
 const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
 const isCaptain = (h) => h.stats.PE === 5;
 /** Tous les héros de la faction, capitaine en premier. */
-const teamOf = (faction) => HEROES.filter((h) => h.faction === faction).sort((a, b) => isCaptain(b) - isCaptain(a));
+/** Héros de la faction, capitaine en premier ; un héros annoncé (`bientot`) n'y paraît qu'une fois son image prête. */
+const teamOf = (faction) => HEROES.filter((h) => h.faction === faction && (!h.bientot || heroImageUrl(h)))
+  .sort((a, b) => isCaptain(b) - isCaptain(a));
 /** Ordre d'affichage sur la scène : capitaine au centre. */
 /** Places échangées dans la rangée, pour l'équilibre visuel (un grand héros sur le bord plutôt qu'au milieu). */
 const LINEUP_SWAPS = [['Kraama', 'Vanatü']];
@@ -36,7 +38,6 @@ const LINEUP_LAYOUTS = {
   Sono: { order: ['Shinzu', 'Sono', 'Akito', 'Jindo', 'Wagu'], back: ['Shinzu', 'Akito', 'Wagu'] },
   'Hönur': { order: ['Frigg', 'Virgil', 'Hönur', 'Stig', 'Ulf'], back: ['Frigg', 'Hönur', 'Ulf'] },
 };
-const layoutOf = (team) => LINEUP_LAYOUTS[team[0]?.nom];
 const lineupOf = ([captain, ...others]) => {
   const layout = captain && LINEUP_LAYOUTS[captain.nom];
   if (layout) {
@@ -150,8 +151,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
   const info = faction ? FACTIONS_INFO[faction] : null;
   const lore = faction ? FACTIONS_LORE[faction] : null;
   const members = faction ? teamOf(faction) : [];
-  const lineup = lineupOf(members), layout = layoutOf(members);
-  const center = (lineup.length - 1) / 2;
+  const lineup = lineupOf(members);
   const bg = faction ? factionBgUrl({ faction }) : null;
 
   return (
@@ -192,11 +192,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
 
         {faction ? (
           <>
-            <div className="lineup" style={{ '--n': lineup.length }}>
-              {lineup.map((h, i) => (
-                <HeroStand key={h.nom} hero={h} slot={i} back={layout ? layout.back.includes(h.nom) : i % 2 !== center % 2} onOpen={() => onOpenHero(h)} />
-              ))}
-            </div>
+            <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} />
 
             {lore && (
               <div className="faction-details">
@@ -257,29 +253,100 @@ function RailFrame({ mobile, children }) {
   );
 }
 
+/** Durée d'un quart de tour… d'un cran de l'anneau, en millisecondes. */
+const RING_MS = 560;
 /**
- * Un héros de la formation, à sa place (`slot`) dans la rangée. Deux rangs : le capitaine et les ailiers devant,
- * les autres en retrait (`back`), plus haut et un peu plus petits, entre eux. Les plaques restent toutes sur la
- * même ligne, sous chaque héros.
+ * Zoom des grands héros (STAND_BOOST) adouci dans l'anneau : au centre, seul et en pleine lumière, un colosse zoomé
+ * ×2 (Wyrn, Kalha, Herni…) écrasait la scène. On n'en garde qu'un cinquième.
  */
-function HeroStand({ hero, slot, back, onOpen }) {
-  const url = heroImageUrl(hero);
-  const ratio = heroSheetRatio(hero), boost = heroStandBoost(hero);
+const ringBoost = (b) => (b > 1 ? 1 + (b - 1) * 0.2 : b);
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+/**
+ * Les héros de la faction sur un anneau vu en perspective. Le héros au centre, devant, est en pleine lumière ; les
+ * autres tournent derrière lui, plus petits et dans l'ombre (on les devine, masqués). Les deux flèches font tourner
+ * l'anneau d'un cran, dans un sens ou dans l'autre ; un clic sur un héros de côté l'amène au centre, un clic sur le
+ * héros du centre ouvre sa fiche. Au départ, le capitaine est au centre.
+ */
+function HeroRing({ lineup, onOpenHero }) {
+  const n = lineup.length;
+  const start = Math.max(0, lineup.findIndex(isCaptain));
+  // `target` : le cran visé (entier, sans modulo, pour tourner toujours dans le bon sens) ; `rot` : l'angle affiché.
+  const [target, setTarget] = useState(start);
+  const [rot, setRot] = useState(start);
+  const rotRef = useRef(start);
+  const swipe = useRef(null);
+  useEffect(() => {
+    const from = rotRef.current, to = target;
+    if (from === to) return undefined;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now(), ms = reduce ? 1 : RING_MS * Math.min(2, Math.abs(to - from));
+    let raf;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      rotRef.current = from + (to - from) * easeInOut(k);
+      setRot(rotRef.current);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  if (!n) return null;
+  const active = ((target % n) + n) % n;
+  const turn = (d) => setTarget((t) => t + d);
+  /** Amène le héros `i` au centre par le plus court chemin. */
+  const bring = (i) => setTarget((t) => {
+    let d = (i - t) % n; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+    return t + d;
+  });
+  const hero = lineup[active];
+
   return (
-    <button type="button" className={`hero-stand ${back ? 'back' : 'front'}`} onClick={onOpen}
-      style={{ '--slot': slot }} title={`Fiche de ${hero.nom} : statistiques et compétences`}>
-      <span className="hs-art">
-        {url
-          ? <img src={url} alt={hero.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%`, scale: boost === 1 ? undefined : `${boost}` }} />
-          : <span className="hs-emoji">{roleIcon(hero.role)}</span>}
-        {/* Tout le héros est déjà un bouton : ce « bouton » n'est qu'un repère visuel, affiché au survol. */}
-        <span className="hs-profile" aria-hidden="true">Voir le profil</span>
-      </span>
-      <span className="hs-plate">
+    <div className="lineup ring" tabIndex={-1}
+      onKeyDown={(e) => { if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); }}
+      onPointerDown={(e) => { swipe.current = e.clientX; }}
+      onPointerUp={(e) => {
+        const dx = swipe.current == null ? 0 : e.clientX - swipe.current;
+        swipe.current = null;
+        if (Math.abs(dx) > 40) turn(dx < 0 ? 1 : -1);
+      }}>
+      {lineup.map((h, i) => {
+        const a = ((i - rot) / n) * 2 * Math.PI;
+        const depth = Math.cos(a); // 1 devant au centre, -1 tout au fond
+        const near = (depth + 1) / 2;
+        const light = near ** 4; // pleine lumière au centre seulement
+        const url = heroImageUrl(h), ratio = heroSheetRatio(h), boost = ringBoost(heroStandBoost(h));
+        const center = i === active && Math.abs(rot - target) < 0.02;
+        return (
+          <button key={h.nom} type="button" className={`hero-stand ring-stand ${center ? 'center' : ''}`}
+            onClick={() => (i === active ? onOpenHero(h) : bring(i))}
+            aria-label={i === active ? `Fiche de ${h.nom}` : `Amener ${h.nom} au centre`}
+            title={i === active ? `Fiche de ${h.nom} : statistiques et compétences` : h.nom}
+            style={{
+              left: `${50 + Math.sin(a) * 34}%`,
+              zIndex: Math.round(near * 100),
+              '--ring-scale': 0.5 + 0.5 * near,
+              '--ring-lift': `${(1 - near) * 15}%`,
+              '--ring-light': 0.16 + 0.84 * light,
+              '--ring-sat': 0.25 + 0.75 * light,
+            }}>
+            <span className="hs-art">
+              {url
+                ? <img src={url} alt={h.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%`, scale: boost === 1 ? undefined : `${boost}` }} />
+                : <span className="hs-emoji">{roleIcon(h.role)}</span>}
+              {center && <span className="hs-profile" aria-hidden="true">Voir le profil</span>}
+            </span>
+          </button>
+        );
+      })}
+      <button type="button" className="ring-arrow prev" onClick={() => turn(-1)} aria-label="Héros précédent">‹</button>
+      <button type="button" className="ring-arrow next" onClick={() => turn(1)} aria-label="Héros suivant">›</button>
+      <button type="button" className={`hs-plate ring-plate ${isCaptain(hero) ? 'cap' : ''}`} onClick={() => onOpenHero(hero)}
+        title={`Fiche de ${hero.nom} : statistiques et compétences`}>
         <b>{hero.nom}</b>
-        <span className="hs-role">{hero.role}</span>
-      </span>
-    </button>
+        <span className="hs-role">{hero.role}{isCaptain(hero) ? ' · capitaine' : ''}{hero.bientot ? ' · bientôt' : ''}</span>
+      </button>
+    </div>
   );
 }
 

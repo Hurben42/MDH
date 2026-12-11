@@ -38,9 +38,10 @@ function battle(a, b, pos = {}) {
 const act = (s, id) => applyAction(s, { type: 'ACTIVATE', heroId: id });
 const skill = (nom, comp) => byName(nom).competences.findIndex((c) => c.nom === comp);
 
-test('Nécro : cinq héros, le passif d\'armée Voile nécrotique pour chacun', () => {
+test('Nécro : six héros, le Voile nécrotique pour chacun sauf Ernest', () => {
   const necro = HEROS.filter((h) => h.faction === 'nécro').map((h) => h.nom);
-  assert.deepEqual(necro.sort(), ['Alfred', 'Herni', 'Oktav', 'Philipp', 'Slam']);
+  assert.deepEqual(necro.sort(), ['Alfred', 'Ernest', 'Herni', 'Oktav', 'Philipp', 'Slam']);
+  assert.ok(!battle([byName('Ernest'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')]).heroes[0].passives.includes('voileNecrotique'));
   const s = battle([byName('Alfred'), byName('Herni'), byName('Slam')], [plain('E'), plain('F'), plain('G')]);
   for (const id of ['A:Alfred', 'A:Herni', 'A:Slam']) assert.ok(getHero(s, id).passives.includes('voileNecrotique'), id);
   const r = battle([byName('Philipp'), byName('Oktav'), plain('X')], [plain('E'), plain('F'), plain('G')]);

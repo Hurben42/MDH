@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 __pycache__/
+
+# Images de référence à joindre au générateur (copies locales)
+docs/a-joindre/

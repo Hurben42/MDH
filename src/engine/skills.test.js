@@ -88,7 +88,9 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.sprits) action.sprits = targets.slice(0, def.sprits).map((c, i) => ({ x: c.x, y: c.y, kind: i % 2 ? 'air' : 'feu' }));
       try {
         const next = applyAction(s, action, dice(3, 5, 6, 2, 4, 1));
-        assert.equal(next.pe.A, TEAM_PE - skillDef(h, index).cost, `${raw.nom}|${c.nom} : coût`);
+        // Vol à la tire (Fenka) : en blessant au CàC, elle reprend 1 PE à l'adversaire.
+        const stolen = next.pe.B < TEAM_PE && h.passives.includes('volALaTire') ? 1 : 0;
+        assert.equal(next.pe.A, TEAM_PE - skillDef(h, index).cost + stolen, `${raw.nom}|${c.nom} : coût`);
       } catch (e) {
         errors.push(`${raw.nom}|${c.nom} : ${e.message}`);
       }

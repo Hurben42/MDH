@@ -746,7 +746,9 @@ export default function Arena({ teamA, teamB, onExit }) {
     const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
     const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
     const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, active, mode.index, mode.targetId) : [];
-    const traps = game.traps.map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects }));
+    // Zones posées : pièges, sceaux au sol (Bromm) et fumées (Fenka).
+    const traps = [...game.traps, ...(game.glyphs ?? []), ...(game.smokes ?? [])]
+      .map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects ?? [] }));
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
     if (game.phase !== 'BATTLE' || !active) return { traps };
     // Fuite en cours (Poudre d'escampette) : la grille autour du héros, et dedans les cases libres où il peut se poser.
@@ -826,6 +828,17 @@ export default function Arena({ teamA, teamB, onExit }) {
         // fosse suivante, plus pâle.
         const pitMarks = [...placed.map((c, i) => ({ ...c, n: i + 1 })), ...(hoverOk && placed.length < skill.pits ? [{ ...hover, n: placed.length + 1, preview: true }] : [])];
         return { traps, range, cellTargets: free, pitMarks, tone: rgbOf(skillGroundColor(skill)) };
+      }
+      // Plusieurs cibles (Venin du boa, Chute de stalactites) : les cibles déjà choisies portent leur numéro.
+      if (skill.multi) {
+        const picked = mode.picks ?? [];
+        const pickMarks = picked.map((id, i) => { const t = getHero(game, id); return { x: t.x, y: t.y, n: i + 1 }; });
+        const left = skillHeroTargets.filter((id) => !picked.includes(id));
+        return {
+          traps, range, pickMarks, tone: rgbOf(skillGroundColor(skill)),
+          targets: new Set(left.filter((id) => getHero(game, id).team !== active.team)),
+          heal: new Set(left.filter((id) => getHero(game, id).team === active.team)),
+        };
       }
       let area = [];
       if (skill.area) {
@@ -935,6 +948,16 @@ export default function Arena({ teamA, teamB, onExit }) {
         const pits = [...placed, { x, y }];
         if (pits.length >= skill.pits) castSkill({ cells: pits });
         else setMode({ ...mode, pits });
+        return;
+      }
+      if (skill.multi) {
+        const picked = mode.picks ?? [];
+        // Un clic sur une cible déjà choisie la retire.
+        if (h && picked.includes(h.id)) { setMode({ ...mode, picks: picked.filter((id) => id !== h.id) }); return; }
+        if (!h || !skillHeroTargets.includes(h.id)) { setError('Cible invalide (Entrée pour valider, Échap pour annuler).'); return; }
+        const picks = [...picked, h.id];
+        if (picks.length >= skill.multi) castSkill({ targetIds: picks });
+        else setMode({ ...mode, picks });
         return;
       }
       if (['cell', 'freeCell'].includes(skill.target)) {
@@ -1165,6 +1188,8 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
       // Fosse : Entrée creuse les cases déjà choisies (moins de 3).
       if (e.key === 'Enter' && skill?.pits && mode.pits?.length) { castSkill({ cells: mode.pits }); return; }
+      // Plusieurs cibles : Entrée lance la compétence sur celles déjà choisies.
+      if (e.key === 'Enter' && skill?.multi && mode.picks?.length) { castSkill({ targetIds: mode.picks }); return; }
       if (e.key === 'r' || e.key === 'R') turnBoard(e.shiftKey);
       if (e.code === 'Space' && game.phase === 'BATTLE' && active) {
         e.preventDefault();
@@ -1198,6 +1223,7 @@ export default function Arena({ teamA, teamB, onExit }) {
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
       const at = (count = null, extra = null) => ({ name: skill.comp.nom, cost: skill.comp.pe, iconUrl: skillIconUrl(active, mode.index), count, extra });
       if (skill.pits) return at(`${mode.pits?.length ?? 0}/${skill.pits}`, mode.pits?.length ? 'Entrée' : null);
+      if (skill.multi) return at(`${mode.picks?.length ?? 0}/${skill.multi}`, mode.picks?.length ? 'Entrée' : null);
       return at();
     }
     if (mode?.kind === 'melee' || mode?.kind === 'ranged' || mode?.kind === 'heal') {

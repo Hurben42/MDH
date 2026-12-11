@@ -27,11 +27,15 @@ const TEAM_SIZE = 3;
 const TEAMS = ['A', 'B'];
 const PLAYER = { A: 'Joueur 1', B: 'Joueur 2' };
 const isCaptain = (h) => h.stats.PE === 5;
+/** Héros annoncé (« bientôt ») : visible dans la faction, pas encore jouable (compétences à coder). */
+const soon = (h) => !!h?.bientot;
 /** « 1er choix », « 2e choix »… pour un héros déjà pris. */
 const rankShort = (n) => (n === 1 ? '1er' : `${n}e`);
 const rankLabel = (n) => `${rankShort(n)} choix`;
 /** Tous les héros de la faction, capitaine en premier. */
-const teamOf = (faction) => HEROES.filter((h) => h.faction === faction).sort((a, b) => isCaptain(b) - isCaptain(a));
+/** Héros de la faction, capitaine en premier ; un héros annoncé (`bientot`) n'y paraît qu'une fois son image prête. */
+const teamOf = (faction) => HEROES.filter((h) => h.faction === faction && (!h.bientot || heroImageUrl(h)))
+  .sort((a, b) => isCaptain(b) - isCaptain(a));
 
 /** Caractéristiques montrées sous le héros : [clé, libellé, icône, secours, explication]. Celles à 0 sont masquées. */
 // Caractéristiques montrées en médaillons : clé, libellé, icône, symbole de secours, aide, couleur du médaillon.
@@ -186,9 +190,9 @@ export default function HeroDraft({ factions, onBack, onStart }) {
   // Choix faits, dans l'ordre : { team, nom }. Le capitaine se choisit comme les autres : il n'est pas imposé.
   const [picks, setPicks] = useState([]);
   /** Héros qu'un camp doit encore choisir lui-même (0 pour une faction de trois héros). */
-  const toPick = (team) => (pools[team].length > TEAM_SIZE ? TEAM_SIZE : 0);
+  const toPick = (team) => (pools[team].filter((h) => !soon(h)).length > TEAM_SIZE ? TEAM_SIZE : 0);
   const roster = (team) => {
-    if (!toPick(team)) return pools[team];
+    if (!toPick(team)) return pools[team].filter((h) => !soon(h));
     return picks.filter((p) => p.team === team).map((p) => pools[team].find((h) => h.nom === p.nom));
   };
   // Ordre des tours : J1, J2, J1, J2, J1, J2, sans les camps qui n'ont rien à choisir.
@@ -199,13 +203,14 @@ export default function HeroDraft({ factions, onBack, onStart }) {
   // Héros regardé (au centre) : celui cliqué, sinon le premier encore libre du joueur dont c'est le tour.
   const [looked, setLooked] = useState(null); // { team, nom }
   const viewTeam = turn ?? looked?.team ?? 'A';
-  const free = (team) => pools[team].filter((h) => !roster(team).includes(h));
+  const free = (team) => pools[team].filter((h) => !soon(h) && !roster(team).includes(h));
   const shown = (looked && looked.team === viewTeam && pools[viewTeam].find((h) => h.nom === looked.nom))
     || free(viewTeam)[0] || pools[viewTeam][0];
   const shownTaken = roster(viewTeam).includes(shown);
+  const shownSoon = soon(shown);
 
   const confirm = () => {
-    if (done || shownTaken) return;
+    if (done || shownTaken || shownSoon) return;
     setPicks((p) => [...p, { team: turn, nom: shown.nom }]);
     setLooked(null);
   };
@@ -283,10 +288,11 @@ export default function HeroDraft({ factions, onBack, onStart }) {
               const taken = roster(viewTeam).includes(h);
               return (
                 <button key={h.nom} type="button" aria-pressed={h === shown}
-                  className={`dr-card ${h === shown ? 'on' : ''} ${taken ? 'taken' : ''} `}
+                  className={`dr-card ${h === shown ? 'on' : ''} ${taken ? 'taken' : ''} ${soon(h) ? 'soon' : ''}`}
                   onClick={() => setLooked({ team: viewTeam, nom: h.nom })}
-                  title={taken ? `${h.nom} : déjà dans l'équipe` : `Voir ${h.nom}`}>
+                  title={soon(h) ? `${h.nom} : bientôt disponible` : taken ? `${h.nom} : déjà dans l'équipe` : `Voir ${h.nom}`}>
                   <span className="dc-art"><Portrait hero={h} /></span>
+                  {soon(h) && <span className="dc-soon">Bientôt</span>}
                   <span className="dc-text">
                     <span className="dc-name">{h.nom}</span>
                     <span className="dc-role"><RoleIcon role={h.role} size={16} />{h.role}</span>
@@ -327,7 +333,7 @@ export default function HeroDraft({ factions, onBack, onStart }) {
                 <HeroStage hero={shown} key={shown.nom} />
                 {/* Même bouton que « Lancer le combat » (écran prêt), en plus compact. */}
                 <div className="dr-actions">
-                  <span className={`drr-glow ${shownTaken && !done ? 'off' : ''}`}>
+                  <span className={`drr-glow ${(shownTaken || shownSoon) && !done ? 'off' : ''}`}>
                     {done
                       ? (
                         <button type="button" className="drr-start dr-confirm" onClick={() => onStart(roster('A'), roster('B'))}>
@@ -335,8 +341,10 @@ export default function HeroDraft({ factions, onBack, onStart }) {
                         </button>
                       )
                       : (
-                        <button type="button" className="drr-start dr-confirm" disabled={shownTaken} onClick={confirm}>
-                          {shownTaken
+                        <button type="button" className="drr-start dr-confirm" disabled={shownTaken || shownSoon} onClick={confirm}>
+                          {shownSoon
+                            ? 'Bientôt disponible'
+                            : shownTaken
                             ? 'Déjà dans l\'équipe'
                             : <><span className="drr-sword l" aria-hidden="true">⚔</span>Choisir {shown.nom}<span className="drr-sword r" aria-hidden="true">⚔</span></>}
                         </button>
@@ -416,8 +424,9 @@ function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, show
           const taken = mine.includes(h);
           return (
             <button key={h.nom} type="button" aria-pressed={h === shown}
-              className={`m-pick ${h === shown ? 'on' : ''} ${taken ? 'taken' : ''}`} onClick={() => onLook(h.nom)}>
+              className={`m-pick ${h === shown ? 'on' : ''} ${taken ? 'taken' : ''} ${soon(h) ? 'soon' : ''}`} onClick={() => onLook(h.nom)}>
               <span className="m-pick-art"><Portrait hero={h} /></span>
+              {soon(h) && <span className="dc-soon">Bientôt</span>}
               <span className="m-pick-name">{h.nom}</span>
               {taken && <span className="m-pick-rank">✓ {rankShort(mine.indexOf(h) + 1)}</span>}
             </button>
@@ -448,8 +457,8 @@ function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, show
 
       <footer className="m-bar">
         {canUndo && <button type="button" className="m-undo" onClick={onUndo} aria-label="Annuler le dernier choix">↶</button>}
-        <button type="button" className="btn primary m-go" disabled={shownTaken} onClick={onConfirm}>
-          {shownTaken ? 'Déjà dans l\'équipe' : `Choisir ${shown.nom}`}
+        <button type="button" className="btn primary m-go" disabled={shownTaken || soon(shown)} onClick={onConfirm}>
+          {soon(shown) ? 'Bientôt disponible' : shownTaken ? 'Déjà dans l\'équipe' : `Choisir ${shown.nom}`}
         </button>
       </footer>
     </div>

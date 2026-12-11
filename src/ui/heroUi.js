@@ -17,8 +17,26 @@ export const CATEGORY_STYLE = {
 
 export const ACTION_CATEGORY = { melee: 'damage', ranged: 'damage', magic: 'magic', run: 'move', disengage: 'control', heal: 'support' };
 
+/**
+ * Catégorie d'une compétence pas encore codée (héros « bientôt ») : devinée d'après le texte de sa carte, pour que
+ * l'arbre des talents ne la range pas parmi les passifs.
+ */
+function guessCategory(comp) {
+  if (!comp || comp.pe === 'Passif') return 'passive';
+  const t = `${comp.nom} ${comp.description ?? ''}`.toLowerCase();
+  if (/invisible|furtiv/.test(t)) return 'stealth';
+  if (/brûlure|feu\b|flamme/.test(t)) return 'fire';
+  if (/allié|soign|\+\d+ pv|récupère/.test(t)) return 'support';
+  if (/poison|saignement/.test(t)) return 'poison';
+  if (/immobilis|aveugl|déplace|recule|attire|repousse/.test(t)) return 'control';
+  if (/-\d+ pv|attaque|dégâts/.test(t)) return 'damage';
+  if (/mouv|vole|saut|téléport/.test(t)) return 'move';
+  return 'buff';
+}
+
 /** Catégorie d'une compétence à partir de sa définition de jeu (src/engine/skillDefs.js). */
 export function skillCategory(def) {
+  if (def?.pending) return guessCategory(def.comp);
   if (!def || def.manual || (def.passive && !def.activePassive)) return 'passive';
   const eff = [...(def.effects ?? []), ...(def.variants ?? []).flatMap((v) => v.effects ?? [])];
   const self = def.self ?? [];

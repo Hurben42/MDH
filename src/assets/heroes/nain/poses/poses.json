@@ -25,6 +25,32 @@
     "ref": 376,
     "sheet": "baldur-poses.png"
   },
+  "bromm": {
+    "frames": {
+      "hurt": {
+        "ax": 181,
+        "ay": 376
+      },
+      "idle": {
+        "ax": 178,
+        "ay": 394
+      },
+      "ko": {
+        "ax": 212,
+        "ay": 187
+      },
+      "prep": {
+        "ax": 109,
+        "ay": 479
+      },
+      "strike": {
+        "ax": 204,
+        "ay": 366
+      }
+    },
+    "ref": 393,
+    "sheet": "bromm-poses.webp"
+  },
   "faria": {
     "frames": {
       "hurt": {

@@ -22,7 +22,7 @@ export function skillDef(h, index, variant) {
   const comp = h.competences[index];
   if (!comp) return null;
   const base = SKILL_DEFS[skillKey(h.nom, comp.nom)];
-  if (!base) return { manual: true, comp, cost: 0, note: 'Pas encore traduite en effets.' };
+  if (!base) return { manual: true, pending: true, comp, cost: 0, note: 'Pas encore traduite en effets.' };
   const cost = comp.pe === 'Passif' ? 0 : parseInt(comp.pe, 10) || 0;
   const v = base.variants && variant != null ? base.variants[variant] : null;
   return { ...base, ...(v ?? {}), comp, cost };
@@ -128,7 +128,8 @@ export function skillBlocker(s, h, index) {
 /** Fosse d'Oktav la plus proche de `t` parmi celles qui le touchent (diagonales comprises), ou undefined. */
 const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && diagDistance(o, t) <= 1).sort((a, b) => distance(a, t) - distance(b, t))[0];
 
-const visibleTo = (h, t) => t.team === h.team || !t.invisible;
+/** Écholocation (Tavaké) : il voit les ennemis invisibles à 3 cases ou moins. */
+const visibleTo = (h, t) => t.team === h.team || !t.invisible || (hasPassive(h, 'echolocation') && diagDistance(h, t) <= 3);
 
 /** Cibles possibles : liste de héros (id) ou de cases selon `def.target`. */
 export function skillTargets(s, h, index, variant, { alone = false } = {}) {
@@ -138,7 +139,8 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   // `blockers` : cases occupées (pour poser quelque chose) ; `sight` : ce qui coupe la vue d'une compétence, le
   // décor seul (les héros ne gênent pas les sorts).
   const blockers = sightBlockers(s);
-  const sight = sightBlockers(s, { heroes: false });
+  // Fumigène à vapeur (Fenka) : elle voit à travers le décor de sa fumée.
+  const sight = smokeClear(s, h, sightBlockers(s, { heroes: false }));
   // Double de Wyrn : la portée et la vue se mesurent depuis l'un ou l'autre corps (sauf `alone` ou un bond).
   const bodies = alone || !fromEitherBody(def) ? [h] : bodiesOf(s, h);
   const dist = (_, c) => Math.min(...bodies.map((b) => rawDist(b, c)));
@@ -202,11 +204,11 @@ export function areaCells(s, h, area, c, { dunes = false } = {}) {
   const dune = (x, y) => dunes && s.map.obstacles.some((o) => o.dune && o.x === x && o.y === y);
   const add = (x, y) => { if (inBounds(s.map, x, y) && (!isObstacle(s.map, x, y) || dune(x, y))) cells.push({ x, y }); };
   if (area.shape === 'radius') {
-    const r = area.r === 'CAC' ? effStat(h, 'CAC') : area.r;
+    const r = area.r === 'CAC' ? effStat(h, 'CAC') : area.r === 'DIST' ? effStat(h, 'DIST') : area.r;
     const o = c ?? h;
     for (let x = o.x - r; x <= o.x + r; x++) {
-      // Zone à l'allonge (« autour de vous au CàC ») : toutes les cases voisines, diagonales comprises.
-      const d = area.r === 'CAC' ? diagDistance : distance;
+      // Zone à l'allonge (« autour de vous au CàC ») ou à la portée (Synchronie) : diagonales comprises.
+      const d = area.r === 'CAC' || area.r === 'DIST' ? diagDistance : distance;
       for (let y = o.y - r; y <= o.y + r; y++) if (d(o, { x, y }) <= r) add(x, y);
     }
   } else if (area.shape === 'square') {
@@ -331,7 +333,9 @@ export function applyEffects(s, h, t, effects, rng) {
       const extra = (e.strike.extraFromTarget ? effStat(t, 'ATT') : 0) + (e.strike.extraDice ?? 0);
       const before = t.pv + t.arm, pvBefore = t.pv;
       strike(s, h, t, {
-        kind: e.strike.kind ?? 'melee', dice: e.strike.dice, extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice,
+        // `dice: 'HALF'` (Visée mécanique) : la moitié de son ATT, arrondie au-dessus.
+        kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice,
+        extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, dmgOnce: e.strike.dmgOnce,
         critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill,
         label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
       }, rng);
@@ -350,7 +354,22 @@ export function applyEffects(s, h, t, effects, rng) {
       if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
       if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
     }
-    if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
+    // Signal (Hotaru) : un héros marqué par l'adversaire ne peut plus devenir invisible ce tour de jeu.
+    if (e.invisible && t.markedBy && t.markedBy !== t.team) { emit(s, { type: 'text', heroId: t.id, text: 'Signalé' }); log(s, `${t.nom} est signalé : il ne peut pas disparaître.`); }
+    else if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
+    // Sonar (Tavaké) : l'ennemi invisible est révélé.
+    if (e.reveal && t.invisible) { t.invisible = false; emit(s, { type: 'text', heroId: t.id, text: 'Repéré !' }); log(s, `${t.nom} est repéré : il redevient visible.`); }
+    // Signal (Hotaru) : marqué jusqu'à la fin du tour de jeu (visible, +1D ATT pour l'équipe du lanceur contre lui).
+    if (e.mark) {
+      t.markedBy = h.team;
+      if (t.invisible) { t.invisible = false; log(s, `${t.nom} redevient visible.`); }
+      emit(s, { type: 'text', heroId: t.id, text: 'Signalé' });
+      log(s, `${t.nom} est signalé : +1D ATT contre lui pour l'équipe de ${h.nom}.`, 'skill');
+    }
+    // Esprit du vent (Nahuk) : il se téléporte au lieu de marcher jusqu'à la fin de son activation.
+    if (e.windWalk) { t.windWalk = true; emit(s, { type: 'text', heroId: t.id, text: 'Vent' }); }
+    // Étreinte des branches (Vivécorce) : la cible ne peut pas se désengager de lui jusqu'à la fin du tour de jeu.
+    if (e.hold && t.alive && h.alive) { t.heldBy = h.id; log(s, `${t.nom} est retenu par ${h.nom}.`); }
     if (e.bonusMove) { t.bonusMove = e.bonusMove; log(s, `${t.nom} peut se déplacer de ${e.bonusMove} case(s) gratuitement.`); }
     // Vol stationnaire : il vole (par-dessus héros et obstacles) jusqu'à la fin de son activation.
     if (e.fly) { t.flying = true; emit(s, { type: 'text', heroId: t.id, text: 'En vol' }); }
@@ -465,7 +484,7 @@ export function castSkill(s, args, rng) {
   return actFrom(h, mine ? null : bodies[1], () => castSkillFrom(s, args, rng));
 }
 
-function castSkillFrom(s, { index, variant, targetId, cell, cell2, allyId, sprits, cells }, rng) {
+function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, allyId, sprits, cells }, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
   const def = skillDef(h, index, variant);
@@ -497,6 +516,13 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, allyId, sprit
   } else if (def.target === 'cell' || def.target === 'freeCell') {
     if (!cell || !skillTargets(s, h, index, variant).some((c) => c.x === cell.x && c.y === cell.y)) fail('Case hors de portée.');
     at = cell;
+  } else if (def.multi) {
+    // Plusieurs cibles (Venin du boa, Chute de stalactites) : de 1 à `multi` héros différents, dans l'ordre choisi.
+    targetIds = targetIds ?? (targetId ? [targetId] : []);
+    const allowed = skillTargets(s, h, index, variant);
+    if (!Array.isArray(targetIds) || !targetIds.length || targetIds.length > def.multi) fail(`Choisissez de 1 à ${def.multi} cible(s).`);
+    if (new Set(targetIds).size !== targetIds.length) fail('Choisissez des cibles différentes.');
+    if (targetIds.some((id) => !allowed.includes(id))) fail('Cible invalide ou hors de portée.');
   } else if (def.target !== 'self') {
     if (!skillTargets(s, h, index, variant).includes(targetId)) fail('Cible invalide ou hors de portée.');
     target = getHero(s, targetId);
@@ -562,6 +588,39 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, allyId, sprit
     return;
   }
 
+  // Plusieurs cibles : effets sur chacune, ou un jet de dés dont chaque réussite va à une cible.
+  if (def.multi) {
+    castMulti(s, h, def, targetIds.map((id) => getHero(s, id)), rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Muraille de stalagmites (Ymir) : une stalagmite sur chaque case libre autour de lui.
+  if (def.stalagmites) {
+    raiseStalagmites(s, h, name);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Sceau de lumière (Bromm) : un sceau au sol qui soigne les alliés qui y commencent leur activation.
+  if (def.glyph) {
+    const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
+    s.glyphs = [...(s.glyphs ?? []), { id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, heal: def.glyph.heal, until: s.tdj + 1 }];
+    emit(s, { type: 'area', cells, heroId: h.id, name });
+    log(s, `${h.nom} grave ${name} au sol.`, 'skill');
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Fumigène à vapeur (Fenka) : jusqu'à la fin du tour de jeu, elle traverse et voit à travers le décor de la zone.
+  if (def.smoke) {
+    const lo = -Math.floor((def.area.size - 1) / 2), cells = [];
+    for (let dx = lo; dx < lo + def.area.size; dx++) {
+      for (let dy = lo; dy < lo + def.area.size; dy++) if (inBounds(s.map, at.x + dx, at.y + dy)) cells.push({ x: at.x + dx, y: at.y + dy });
+    }
+    s.smokes = [...(s.smokes ?? []), { id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells }];
+  }
+
   // Bonds.
   if (def.leap === 'cell') {
     relocate(s, h, at.x, at.y, def.teleport ? 'teleport' : 'leap');
@@ -615,7 +674,8 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, allyId, sprit
     const caught = heroesIn(s, h, cells, def.area.affects);
     if (caught.length) emit(s, { type: 'area', cells, heroId: h.id, name });
     caught.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
-    const lasting = def.effects.filter((e) => e.dmg == null);
+    // `trapDmg` (sceaux et collets d'une case) : le premier ennemi qui y entre prend aussi les dégâts.
+    const lasting = def.trapDmg ? def.effects : def.effects.filter((e) => e.dmg == null);
     if (lasting.length) s.traps.push({ id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, effects: lasting });
     applyEffects(s, h, h, def.self, rng);
     return;
@@ -634,6 +694,8 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, allyId, sprit
     if (def.area.duneStorm) duneStorm(s, h, hit, rng);
     // Porte étendard : le lanceur gagne un bonus de plus si au moins un allié est dans la zone.
     if (def.area.selfIfAllies && hit.some((t) => t.team === h.team && t.id !== h.id)) applyEffects(s, h, h, def.area.selfIfAllies, rng);
+    // Synchronie (Hotaru) : un bonus de plus pour chacun s'ils sont assez nombreux dans la zone.
+    if (def.area.bonusIfCount && hit.length >= def.area.bonusIfCount.n) hit.forEach((t) => applyEffects(s, h, t, def.area.bonusIfCount.effects, rng));
     // Tourbillon de colère : -1 PE à chaque équipe qui a un héros dans la zone.
     if (def.area.drainPe) {
       const lost = {};
@@ -685,6 +747,62 @@ function castSkillFrom(s, { index, variant, targetId, cell, cell2, allyId, sprit
     h.unDeux = true;
     emit(s, { type: 'text', heroId: h.id, text: 'Un-deux !' });
   }
+}
+
+/**
+ * Compétence à plusieurs cibles (`def.multi`). Avec `diceRoll` ({ n, need, cycle }) : n dés, chaque réussite applique
+ * les effets à une cible : le dé i à la i-ème cible choisie (`cycle` : on reprend la liste depuis le début, une seule
+ * cible reçoit donc tout). Sinon, les effets touchent chaque cible. Sang glacé (Ymir) : +2 PV par ennemi immobilisé.
+ */
+function castMulti(s, h, def, targets, rng) {
+  const hits = [];
+  if (def.diceRoll) {
+    const { n, need, cycle } = def.diceRoll;
+    for (let i = 0; i < n; i++) {
+      const t = cycle ? targets[i % targets.length] : targets[i];
+      if (!t) break;
+      const { die, success } = chanceRoll(s, h, {
+        passive: def.comp.nom, need, targetId: t.id,
+        ok: { text: 'Réussi !', detail: `${t.nom} est touché` }, ko: { text: 'Raté', detail: `il fallait ${need}+` },
+      }, rng);
+      log(s, `${def.comp.nom} : dé ${i + 1} (${die}) pour ${t.nom}${success ? '' : ', raté'}.`, 'info', { heroId: h.id, targetId: t.id, die });
+      if (success) hits.push(t);
+    }
+  } else hits.push(...targets);
+  emit(s, { type: 'area', cells: targets.map((t) => ({ x: t.x, y: t.y })), heroId: h.id, name: def.comp.nom });
+  for (const t of hits) {
+    if (!t.alive || veilIgnores(s, h, t, rng)) continue;
+    const frozen = hasCondition(t, 'Immobilisation');
+    applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng);
+    if (def.coldBlood && !frozen && hasCondition(t, 'Immobilisation') && h.alive && hasPassive(h, 'sangGlace') && healHero(s, h, 2, h) > 0) {
+      log(s, `${h.nom} : Sang glacé (+2 PV).`, 'heal');
+    }
+  }
+}
+
+/** Muraille de stalagmites (Ymir) : 1 PV chacune (comme une dune), bloque le passage sauf pour lui, pas la vue. */
+function raiseStalagmites(s, h, name) {
+  const blocked = blockedCells(s, h.id);
+  const cells = [];
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const x = h.x + dx, y = h.y + dy;
+      if ((dx || dy) && inBounds(s.map, x, y) && !blocked.has(key(x, y))) cells.push({ x, y });
+    }
+  }
+  const spikes = cells.map(({ x, y }) => ({ x, y, low: true, kind: 'stalagmite', dune: true, passOwner: true, owner: h.id, team: h.team }));
+  s.map = { ...s.map, obstacles: [...s.map.obstacles, ...spikes] };
+  emit(s, { type: 'area', cells, heroId: h.id, name });
+  log(s, cells.length ? `${h.nom} dresse ${cells.length} stalagmite(s) autour de lui.` : 'Aucune case libre autour de lui.', 'skill');
+}
+
+/** Cases de fumée de `h` (Fumigène à vapeur), en clés. */
+export const smokeKeys = (s, h) => new Set((s.smokes ?? []).filter((z) => z.owner === h.id).flatMap((z) => z.cells.map((c) => key(c.x, c.y))));
+/** Retire d'un ensemble de cases bloquantes celles de la fumée de `h` : il voit (ou passe) à travers. */
+export function smokeClear(s, h, set) {
+  const smoke = smokeKeys(s, h);
+  smoke.forEach((k) => set.delete(k));
+  return set;
 }
 
 /**
@@ -806,7 +924,7 @@ export function moveTargetCells(s, h, index, targetId) {
 export function afterMove(s, mover, path, rng) {
   if (!mover.alive) return;
   // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
-  const pathKeys = new Set(hasPassive(mover, 'pasSpectral') && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));
+  const pathKeys = new Set((hasPassive(mover, 'pasSpectral') || mover.windWalk) && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));
   for (const trap of [...s.traps]) {
     if (trap.team === mover.team || !trap.cells.some((c) => pathKeys.has(key(c.x, c.y)))) continue;
     s.traps = s.traps.filter((t) => t !== trap);
@@ -869,6 +987,7 @@ export function onActivationEnd(s, h) {
   h.unDeux = false;
   h.bonusMove = 0;
   h.flying = false;
+  h.windWalk = false;
 }
 
 export { isEngaged, CONDITIONS, alliesOf };
