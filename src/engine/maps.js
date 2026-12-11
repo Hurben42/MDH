@@ -541,7 +541,8 @@ export function desertAride() {
  * Quatre portes du toril, hors grille, au milieu de chaque bord : à chaque tour (dès le tour 2), le bison esprit
  * jaillit de l'une d'elles et traverse l'arène par le centre jusqu'à la porte d'en face (voir bisonCharge, game.js).
  * Une chaîne par rangée (y = 0 en premier) :
- *   `.` sable · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `M` totem · `x` barrière basse.
+ *   `.` sable · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `M` totem · `x` barrière basse (deux `x` côte à côte
+ *   font une seule barrière de 2 × 1).
  */
 export const BISON_PLAN = [
   '..................',
@@ -575,16 +576,24 @@ export function bisonBand(map, gate) {
   return out;
 }
 function areneBison() {
-  const obstacles = [], orbCells = [], startZones = { A: [], B: [] };
+  const obstacles = [], props = [], orbCells = [], startZones = { A: [], B: [] };
   BISON_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = BISON_KINDS[ch];
-    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    // Barrière basse : un seul décor de 2 × 1 cases (en longueur), posé sur ses deux cases.
+    if (kind === 'barriere') {
+      obstacles.push({ x, y, kind, low: true, part: true });
+      if (row[x - 1] !== ch) {
+        let w = 1;
+        while (row[x + w] === ch) w += 1;
+        props.push({ x, y, kind, w, h: 1, size: 1 });
+      }
+    } else if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
     else if (ch === 'O') orbCells.push({ x, y });
     else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
   }));
   return {
     id: 'kawap', nom: 'Arène du bison', faction: 'Kawap', width: BISON_PLAN.length, height: BISON_PLAN.length,
-    obstacles, props: [], deploy: 'arene', startZones, orbCells, bison: true,
+    obstacles, props, deploy: 'arene', startZones, orbCells, bison: true,
     // Le plateau peint du Désert aride ne va pas à cette arène : sol dessiné en attendant le sien.
     unpainted: true,
   };

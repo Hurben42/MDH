@@ -197,7 +197,15 @@ function buildTerrain(map, theme, plan = null) {
   const kinds = Object.keys(theme.obstacles);
   const obstacles = [
     ...map.obstacles.filter((o) => !o.part && !o.void).map((o) => ({ ...o, size: 1, kind: o.kind ?? kinds[Math.floor(hash(o.x, o.y, 9) * kinds.length)] })),
-    ...(map.props ?? []).map((p) => ({ ...p, x: p.x + (p.size - 1) / 2, y: p.y + (p.size - 1) / 2, cells: map.obstacles.filter((o) => o.part && o.kind === p.kind) })),
+    // Un grand décor peut être rectangulaire (`w` × `h`, la barrière de 2 × 1) : son emprise à l'écran est aussi large
+    // qu'un carré de (w + h) / 2 cases.
+    ...(map.props ?? []).map((p) => {
+      const w = p.w ?? p.size, h = p.h ?? p.size;
+      return {
+        ...p, size: (w + h) / 2, x: p.x + (w - 1) / 2, y: p.y + (h - 1) / 2,
+        cells: map.obstacles.filter((o) => o.part && o.kind === p.kind && o.x >= p.x && o.x < p.x + w && o.y >= p.y && o.y < p.y + h),
+      };
+    }),
   ];
   return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots: [], obstacles };
 }
@@ -1481,6 +1489,31 @@ export default function IsoBoard({
           drawFit(sprite, px, {
             width: tw * look.width * size, maxHeight: tw * (look.maxHeight ?? Infinity) * size, baseY, tint: ghost ? GHOST.obstacle : undefined, ref: ov.ref,
           });
+        } else if (look?.shape === 'fence') {
+          // Barrière (Arène du bison) en attendant son image : une seule palissade basse sur toute son emprise.
+          const vs = (o.cells ?? [o]).map((c) => toView(c.x, c.y));
+          const ix = 0.12, x0 = Math.min(...vs.map((v) => v.x)) + ix, x1 = Math.max(...vs.map((v) => v.x)) + 1 - ix;
+          const y0 = Math.min(...vs.map((v) => v.y)) + ix, y1 = Math.max(...vs.map((v) => v.y)) + 1 - ix;
+          const hgt = tw * (look.height ?? 0.3);
+          const P = [project(x0, y0), project(x1, y0), project(x1, y1), project(x0, y1)].map((q) => [q.px, q.py]);
+          const up = (q) => [q[0], q[1] - hgt];
+          const [wood, side, dark] = look.colors;
+          const quad = (a, b, c, d, fill) => {
+            ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath();
+            ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = 'rgba(60, 35, 15, 0.55)'; ctx.lineWidth = 1; ctx.stroke();
+          };
+          // Faces avant (vers le bas de l'écran) : droite puis gauche, puis le dessus.
+          quad(P[1], P[2], up(P[2]), up(P[1]), side);
+          quad(P[3], P[2], up(P[2]), up(P[3]), dark);
+          quad(up(P[0]), up(P[1]), up(P[2]), up(P[3]), wood);
+          // Planches : quelques traits sur les faces avant.
+          ctx.strokeStyle = 'rgba(70, 42, 18, 0.45)'; ctx.lineWidth = 1;
+          for (const [a, b] of [[P[1], P[2]], [P[3], P[2]]]) {
+            for (let k = 1; k < 6; k++) {
+              const f = k / 6, bx = a[0] + (b[0] - a[0]) * f, by = a[1] + (b[1] - a[1]) * f;
+              ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - hgt); ctx.stroke();
+            }
+          }
         } else {
           // Rendu dessiné : un grand décor est fait d'un bloc par case, de l'arrière vers l'avant.
           const spots = o.cells ? [...o.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : [o];

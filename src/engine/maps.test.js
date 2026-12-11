@@ -186,6 +186,8 @@ test('arène du bison : 18 × 18, sans bannière, totems et barrières basses sy
   const barrieres = a.obstacles.filter((o) => o.kind === 'barriere');
   assert.deepEqual(barrieres.map(key).sort(), ['8,15', '8,2', '9,15', '9,2']);
   assert.ok(barrieres.every((o) => o.low), 'on voit et on tire par-dessus');
+  // Une barrière = un seul décor de 2 × 1 cases.
+  assert.deepEqual(a.props.map((p) => [p.kind, p.x, p.y, p.w, p.h]), [['barriere', 8, 2, 2, 1], ['barriere', 8, 15, 2, 1]]);
   assert.equal(a.startZones.A.length, 18);
   // Bande nord-sud : les colonnes 8 et 9 sur toute la hauteur ; est-ouest : les rangées 8 et 9.
   const ns = bisonBand(a, 'N'), we = bisonBand(a, 'W');

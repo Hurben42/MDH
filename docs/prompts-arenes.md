@@ -2018,8 +2018,8 @@ Plan validé (11 décembre, à poser dans l'éditeur) :
 - départs face à face, au milieu des côtés gauche et droit (3 × 6 cases chacun) ;
 - **pas de bannière** : c'est une arène, on y vient pour la mise à mort ;
 - 4 **totems** (décor existant, `src/assets/tiles/kawap/totem`) en carré autour du centre ;
-- 2 **barrières basses** en bois (abris du toréador : on ne passe pas, on voit et on tire par-dessus), au milieu des
-  deux côtés libres ;
+- 2 **barrières basses** en bois, chacune **un seul décor de 2 × 1 cases** en longueur (abris du toréador : on ne passe
+  pas, on voit et on tire par-dessus), au milieu des deux côtés libres ;
 - 4 cases à orbes ; au centre, un **grand soleil peint à plat** sur le sable ;
 - **quatre portes du toril**, hors grille, collées au **milieu de chaque bord** de la grille, aux extrémités des deux
   lignes de charge : en haut et en bas (côté barrières), à gauche et à droite (côté camps) ;
@@ -2095,14 +2095,15 @@ a small size. No ground, no shadow, no text, no frame.
 
 ### Prompt : barrière basse (décor en quatre vues)
 
-Planche de 4 vues, même procédure que les autres décors (`docs/prompts-vues.md` § 1 : gabarit de case, un héros
-Kawap et le plateau joints).
+Planche de 4 vues, même procédure que les autres décors (`docs/prompts-vues.md` § 1 : un héros Kawap et le plateau
+joints), avec un gabarit d'emprise de 2 × 1 cases (à générer : `decor-gabarit.mjs`).
 
 ```text
 A low protective wooden barrier from a plains-tribe bullfighting arena, for a fantasy tactics game: a short wall of
 sun-bleached vertical planks bound with rawhide, set on a low base of red adobe, painted with a small red ochre
-bison and a few white dots in a prehistoric rock art style. It is LOW: about a third of a character's height, wide
-enough to fill one floor cell, so characters can see and shoot over it. Same hand-painted style, large clean shapes
+bison and a few white dots in a prehistoric rock art style. It is LOW: about a third of a character's height, so
+characters can see and shoot over it, and LONG: one straight barrier covering exactly two floor cells side by side
+(a 2 x 1 footprint), seen lengthwise in the front view. Same hand-painted style, large clean shapes
 and warm desert palette as the attached Kawap hero and arena. Shown in the four columns of the attached guide, one
 view per column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint.
 Opaque shapes with clean edges, no cast shadow, no glow, no ground tile. Plain flat magenta (#FF00FF) background, no
