@@ -1150,6 +1150,31 @@ test('nécropole : dès le tour 2, une zone de chaque côté s\'éveille et immo
   assert.ok(!s.handsPending && s.handsActive, 'une action déclenche d\'abord les mains');
 });
 
+test('marécage : la vague en descendant (+1 PV à tous), le souffle en remontant (+1 MOUV), en sens inverse', () => {
+  const m = { ...arenaById('nalga'), depths: true };
+  let s = battle({}, m, (id, i) => m.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.tidePending, 'rien au tour 1');
+  const ids = ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer'];
+  for (const id of ids) s = pass(s, id);
+  assert.equal(s.tidePending, 'vague');
+  getHero(s, 'A:Cap').pv -= 3;
+  const pv = getHero(s, 'A:Cap').pv, full = getHero(s, 'B:Chef').pv;
+  s = applyAction(s, { type: 'TIDE' }, dice(1));
+  assert.equal(getHero(s, 'A:Cap').pv, pv + 1);
+  assert.equal(getHero(s, 'B:Chef').pv, full, 'pas au-delà du maximum');
+  const wave = s.events.find((e) => e.type === 'tide');
+  assert.equal(wave.kind, 'vague');
+  assert.throws(() => applyAction(s, { type: 'TIDE' }), /déjà passée/);
+  for (const id of ids) s = pass(s, id);
+  assert.equal(s.tidePending, 'souffle');
+  const mouv = effStat(getHero(s, 'A:Cap'), 'MOUV');
+  s = applyAction(s, { type: 'TIDE' }, dice(4));
+  const breath = s.events.find((e) => e.type === 'tide');
+  assert.equal(breath.kind, 'souffle');
+  assert.equal(breath.from, wave.to, 'le souffle repart d\'où la vague a fini');
+  assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv + 1);
+});
+
 test('arène du bison : une action jouée avant la fin de l\'annonce déclenche d\'abord la charge', () => {
   const k = arenaById('kawap');
   let s = battle({}, k, (id, i) => k.startZones[id[0]][Math.floor(i / 2)]);

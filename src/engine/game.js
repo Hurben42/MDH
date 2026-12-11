@@ -1075,6 +1075,44 @@ function handsRise(s, rng) {
   for (const h of hits) addCondition(s, h, 'Immobilisation', 1, rng);
 }
 
+// ---------------------------------------------------------------------------
+// Marécage (Nalga) : la vague et le souffle, entre la surface et les profondeurs
+// ---------------------------------------------------------------------------
+
+/** Niveau du marécage au tour `tdj` : la surface les tours impairs, les profondeurs les tours pairs. */
+export const depthOf = (tdj) => (tdj > 0 && tdj % 2 === 0 ? 1 : 0);
+export const TIDE = {
+  vague: { nom: 'La Grande Vague', effet: '+1 PV à tous les héros' },
+  souffle: { nom: 'Le Souffle des Marais', effet: '+1 mouvement à tous les héros jusqu\'à la fin du tour' },
+};
+/** Côté opposé : le souffle repart en sens inverse de la dernière vague. */
+const OPPOSITE = { N: 'S', S: 'N', W: 'E', E: 'W' };
+
+/**
+ * En descendant (tour pair), une vague part d'un côté du plateau (au hasard) et le balaie jusqu'au côté opposé : +1 PV
+ * à tous les héros. En remontant (tour impair, dès le tour 3), un souffle d'air part du côté où la vague a fini et
+ * revient en sens inverse : +1 mouvement à tous jusqu'à la fin du tour.
+ */
+function tideSweep(s, rng) {
+  const kind = s.tidePending;
+  delete s.tidePending;
+  const sides = Object.keys(OPPOSITE);
+  const from = kind === 'vague' || !s.tideFrom
+    ? sides[Math.min(sides.length - 1, Math.floor(rng() * sides.length))]
+    : OPPOSITE[s.tideFrom];
+  if (kind === 'vague') s.tideFrom = from;
+  const heroes = s.heroes.filter((h) => h.alive && h.placed && !h.decoy);
+  log(s, `${TIDE[kind].nom} : ${TIDE[kind].effet}.`, 'info');
+  emit(s, { type: 'tide', kind, from, to: OPPOSITE[from] });
+  for (const h of heroes) {
+    if (kind === 'vague') healHero(s, h, 1, null);
+    else {
+      h.mods.push({ stat: 'MOUV', v: 1, until: 'tdj', src: TIDE.souffle.nom });
+      emit(s, { type: 'text', heroId: h.id, text: '+1 MOUV' });
+    }
+  }
+}
+
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
@@ -1114,6 +1152,8 @@ function startTdj(s) {
   // l'annonce pour sortir (HANDS_RISE).
   delete s.handsActive;
   if (s.map.hands && s.tdj >= HANDS_FROM_TDJ) s.handsPending = true;
+  // Marécage : au passage de la surface aux profondeurs (vague) et retour (souffle), dès le tour 2.
+  if (s.map.depths && s.tdj >= 2) s.tidePending = depthOf(s.tdj) ? 'vague' : 'souffle';
   if (s.map.lift) liftTo(s, liftFloor(s.tdj));
   spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
@@ -1277,6 +1317,10 @@ function requireActive(s, { pendingOk = false } = {}) {
 // ---------------------------------------------------------------------------
 
 const handlers = {
+  TIDE(s, action, rng) {
+    if (!s.tidePending) fail('La marée est déjà passée ce tour-ci.');
+    tideSweep(s, rng);
+  },
   HANDS_RISE(s, action, rng) {
     if (!s.handsPending) fail('Les morts se sont déjà éveillés ce tour-ci.');
     handsRise(s, rng);
@@ -1766,6 +1810,8 @@ export function applyAction(state, action, rng = Math.random) {
   if (s.bisonPending && action.type !== 'BISON_CHARGE') bisonCharge(s, rng);
   // Nécropole : de même, les mains sortent avant toute autre action.
   if (s.handsPending && action.type !== 'HANDS_RISE') handsRise(s, rng);
+  // Marécage : de même, la vague ou le souffle passe avant toute autre action.
+  if (s.tidePending && action.type !== 'TIDE') tideSweep(s, rng);
   const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
   handler(s, action, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
