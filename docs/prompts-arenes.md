@@ -2842,6 +2842,13 @@ walkable, with no grid lines. Pure magenta (#FF00FF) background, flat and untouc
 glow, smoke or embers on it. Output: the largest resolution available (at least 3072 px wide), crisp, no text, no frame.
 ```
 
+**Installé (11 décembre) ✅** : le plateau (le gabarit tombait pile : `plateau-sheet.py
+--coins=627,269,169,498,1085,498`, puis `plateau-garde-couleurs.py`), les passerelles (`passerelle-droite`,
+`passerelle-gauche` : trois tronçons à la file par passerelle de 7 cases, voir IsoBoard), les pics levés et abaissés
+(nouvelle dalle de basalte, `plate` recalculé dans arenaThemes.js) et la porte des portails
+(`python3 scripts/portail-remplace.py <porte> drakko` : le tourbillon actuel est réincrusté dans la nouvelle ouverture).
+L'ancienne peinture des îles est rangée dans `docs/archives/plateaux/`.
+
 ### Prompt : longue passerelle (posée par le jeu, une case à la fois)
 
 Joindre 1) la peinture du plateau une fois faite, pour le style et les matériaux.

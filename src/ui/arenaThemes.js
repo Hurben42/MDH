@@ -164,18 +164,20 @@ export const ARENA_THEMES = {
   drakko: {
     backdrop: 'radial-gradient(ellipse at 50% 40%, #5a2a1c, #170c09 78%)',
     ground: ['#6a5a52', '#62534b'], alt: ['#8a3a22', '#7e3520'], grid: 'rgba(20, 10, 8, 0.3)',
+    // Longues passerelles du champ de lave, en attendant leur image (passerelle-droite, passerelle-gauche) : fer noir.
+    bridge: ['#3e3532', '#352d2a'],
     obstacles: {
       poteau: { ...img('poteau', 0.434, 1.4, 0.4), ...tall(['#6e4a2e', '#4e3420', '#3a2618'], 2.6) },
       // Terres de lave à plateformes : pics de fer (bas : on voit et on tire par-dessus), tas de ferraille rouillée,
       // poteau calciné enchaîné. Des images du jeu (docs/prompts-arenes.md), jamais peintes sur le plateau.
       // Pics : une dalle 2:1 posée comme le socle d'orbe, son centre (`plate`, en parts de l'image) sur celui de la
       // case et sa largeur (`plate.w` de l'image) sur celle de la case (docs/gabarits/pics-drakko.png).
-      pics: { ...img('pics', 1, 1, 1), plate: { cx: 0.4992, cy: 0.6273, w: 0.978 }, ...mound(['#3a3330', '#24201e', '#7a2a16'], 0.9) },
+      pics: { ...img('pics', 1, 1, 1), plate: { cx: 0.4992, cy: 0.6902, w: 0.9984 }, ...mound(['#3a3330', '#24201e', '#7a2a16'], 0.9) },
       ferraille: { ...img('ferraille', 0.49, 0.7, 0.44), ...block(['#7a4a2a', '#4e3020', '#2e2018'], 1.3) },
       chaines: { ...img('chaines', 0.85, 2.4, 0.9), ...tall(['#2e2a28', '#1c1918', '#7a2a16'], 2.6) },
     },
     // Pics du centre abaissés (le centre est ouvert) : leur image au ras du sol, si elle existe.
-    gateDecor: { tile: 'pics-bas', width: 1, plate: { cx: 0.4992, cy: 0.4946, w: 0.978 } }, // même dalle, pics rentrés
+    gateDecor: { tile: 'pics-bas', width: 1, plate: { cx: 0.4992, cy: 0.4906, w: 0.9984 } }, // même dalle, pics rentrés
     decor: [{ tile: 'decor-os', chance: 0.05, width: 0.55 }],
     animated: [
       { name: 'anim-lave', on: 'alt', chance: 0.2, fallback: 'bubble', every: 5, width: 0.6 },

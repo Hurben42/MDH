@@ -143,11 +143,15 @@ function buildTerrain(map, theme, plan = null) {
       return null;
     };
     const cells = [];
+    // Longues passerelles (Terres de lave) : pas sur la peinture, le jeu les pose (voir le sol, plus bas).
+    const longBridges = new Map((map.bridges ?? []).filter((b) => b.long).map((b) => [key(b), b]));
+    const hasLong = (x, y) => longBridges.has(`${x},${y}`);
     for (let x = 0; x < map.width; x++) {
       for (let y = 0; y < map.height; y++) {
         const k = `${x},${y}`, tile = planDecor.get(k);
         const decor = tile ? { width: 0.45, ...looks[tile], tile } : busy.has(k) ? null : scatter(hash(x, y, 5));
-        cells.push({ x, y, alt: false, r: tile ? 0.5 : hash(x, y, 3), floor: null, decor, anim: null, seed: hash(x, y, 13) });
+        const long = longBridges.has(k) ? { bridge: true, longBridge: true, along: hasLong(x + 1, y) || hasLong(x - 1, y) ? 'x' : 'y' } : {};
+        cells.push({ x, y, alt: false, r: tile ? 0.5 : hash(x, y, 3), floor: null, decor: long.bridge ? null : decor, anim: null, seed: hash(x, y, 13), ...long });
       }
     }
     // Une animation posée sur une case vide (palier absent de l'Atelier) ne se dessine pas.
@@ -1117,14 +1121,25 @@ export default function IsoBoard({
       ctx.drawImage(tint ? tinted(base, tint) : base, cx - plate.cx * iw * s, cy - plate.cy * ih * s, iw * s, ih * s);
     };
 
+    // Longues passerelles (Terres de lave) : leurs images, passerelle-droite (elle descend vers la droite de l'écran) et
+    // passerelle-gauche. Chaque image est un tronçon d'environ 2,75 × 1 cases : trois tronçons à la file couvrent une
+    // passerelle de 7 cases (un peu plus étroite que la case).
+    const walkwaySprites = plateau && (map.bridges ?? []).some((b) => b.long)
+      ? { droite: tileSprite(map.id, 'passerelle-droite', onSpriteReady), gauche: tileSprite(map.id, 'passerelle-gauche', onSpriteReady) }
+      : null;
+    const walkwayReady = walkwaySprites && walkwaySprites.droite && walkwaySprites.gauche ? walkwaySprites : null;
+
     // --- 2. Sol (de l'arrière vers l'avant : l'épaisseur d'une tile passe sous ses voisines) ---
     const cellsBackToFront = turn ? [...terrain.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : terrain.cells;
     for (const cell of cellsBackToFront) {
       const { x, y } = cell;
       const { px, py } = toScreen(x, y);
       const floor = cell.floor && tileSprite(map.id, cell.floor, onSpriteReady);
+      // Longue passerelle sur un plateau peint : dessinée en entier plus bas (walkways) ; des planches tant que ses images
+      // manquent.
+      if (plateau && cell.longBridge && walkwayReady) continue;
       if (floor) drawFit(floor, px, { width: tw * 1.01, topY: py - 0.5, tone: theme.floorTone });
-      else if (!plateau) {
+      else if (!plateau || cell.longBridge) {
         diamond(px, py);
         ctx.fillStyle = ((cell.bridge && theme.bridge) || (cell.alt ? theme.alt : theme.ground))[(x + y) % 2];
         ctx.fill();
@@ -1154,6 +1169,32 @@ export default function IsoBoard({
       if (cell.anim) {
         const u = calm ? null : tileAnimProgress(cell.anim, now, cell.seed);
         drawTileAnim(ctx, cell.anim, u, animTileSprite(map.id, seasonalTile(map.id, cell.anim.name, skin), onSpriteReady), px, py + th / 2, tw, cell.seed);
+      }
+    }
+
+    if (walkwayReady) {
+      // Une passerelle = les cases longues voisines sur le même axe ; ses tronçons de l'arrière vers l'avant.
+      const longs = terrain.cells.filter((c) => c.longBridge), seen = new Set(), pieces = [];
+      for (const c of longs) {
+        if (seen.has(`${c.x},${c.y}`)) continue;
+        const dx = c.along === 'x' ? 1 : 0, dy = 1 - dx, run = [];
+        let k = 0;
+        while (longs.some((o) => o.x === c.x + k * dx && o.y === c.y + k * dy)) { run.push({ x: c.x + k * dx, y: c.y + k * dy }); seen.add(`${c.x + k * dx},${c.y + k * dy}`); k++; }
+        k = -1;
+        while (longs.some((o) => o.x === c.x + k * dx && o.y === c.y + k * dy)) { run.unshift({ x: c.x + k * dx, y: c.y + k * dy }); seen.add(`${c.x + k * dx},${c.y + k * dy}`); k--; }
+        const n = Math.max(1, Math.round(run.length / 2.4)), len = run.length / n;
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) * len - 0.5;
+          pieces.push({ x: run[0].x + t * dx, y: run[0].y + t * dy, dx, dy, len });
+        }
+      }
+      for (const p of pieces.sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y))) {
+        const a = toScreen(p.x, p.y), b = toScreen(p.x + p.dx, p.y + p.dy);
+        const sprite = (b.px - a.px > 0) === (b.py - a.py > 0) ? walkwayReady.droite : walkwayReady.gauche;
+        // Largeur à l'écran du tronçon : (longueur + largeur) × demi-case ; centre du tablier à 47 % de la hauteur.
+        const w = (p.len + 0.85) * tw / 2, k = w / (sprite.box.w * sprite.w), h = sprite.box.h * sprite.h * k;
+        const img = spriteAtHeight(sprite, sprite.h * k * dpr);
+        ctx.drawImage(img, a.px - (sprite.box.x * sprite.w * k) - w / 2, a.py + th / 2 - (sprite.box.y * sprite.h * k) - h * 0.47, sprite.w * k, sprite.h * k);
       }
     }
 

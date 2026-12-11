@@ -573,7 +573,12 @@ function terresDeLave() {
   DRAKKO_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = DRAKKO_KINDS[ch];
     if (ch === ' ') obstacles.push({ x, y, kind: 'vide', low: true, void: true });
-    else if (ch === '=') bridges.push({ x, y });
+    else if (ch === '=') {
+      // Longue passerelle (7 cases d'une île à l'autre) : posée par le jeu sur le plateau peint ; les croix (3 cases au
+      // plus dans chaque sens) sont peintes.
+      const run = (dx, dy) => { let n = 0; for (let k = 1; DRAKKO_PLAN[y + k * dy]?.[x + k * dx] === '='; k++) n++; return n; };
+      bridges.push({ x, y, ...(run(1, 0) + run(-1, 0) >= 4 || run(0, 1) + run(0, -1) >= 4 ? { long: true } : {}) });
+    }
     // Pics du centre levés : hauts, ils coupent la vue (on ne vise pas un héros à l'intérieur).
     else if (ch === '^') { spikes.push({ x, y }); obstacles.push({ x, y, kind: 'pics', gate: true }); }
     // Pic isolé (sur une île) : il suit ceux du centre ; levé, il bloque comme eux.
