@@ -2014,16 +2014,21 @@ Principes (comme les Mines) : le sol reste **vierge de décors** (seuls ses dét
 rebord **minimaliste** ; tout ce qui se dresse est un **décor en quatre vues posé sur une case**, qui devient bloquante,
 et **jamais sur une case du bord**.
 
-Plan proposé (à caler ensemble dans l'éditeur) :
-- départs face à face, au milieu des côtés gauche et droit (3 × 6 cases chacun), une base de bannière par camp,
-  en retrait d'une case du bord ;
+Plan validé (11 décembre, à poser dans l'éditeur) :
+- départs face à face, au milieu des côtés gauche et droit (3 × 6 cases chacun) ;
+- **pas de bannière** : c'est une arène, on y vient pour la mise à mort ;
 - 4 **totems** (décor existant, `src/assets/tiles/kawap/totem`) en carré autour du centre ;
 - 2 **barrières basses** en bois (abris du toréador : on ne passe pas, on voit et on tire par-dessus), au milieu des
   deux côtés libres ;
 - 4 cases à orbes ; au centre, un **grand soleil peint à plat** sur le sable ;
-- sur le cercle, **deux portes du toril** face à face (hors grille), d'où pourra charger le bison sacré (règle à
-  décider) ;
+- sur le cercle, **deux portes du toril** face à face (hors grille), d'où sort le bison sacré ;
 - sur le mur circulaire, des **peintures de style préhistorique** : bisons des plaines, chevaux et aigles.
+
+**Le bison sacré (règle de l'arène).** À **chaque tour**, un bison en forme d'**esprit** jaillit d'une porte du toril
+et charge **en ligne droite** sur toute la longueur d'un côté à l'autre de la grille : il frappe une **bande de 2 cases
+de large**, d'un bord à l'autre. Tout héros dans la bande est touché. À préciser ensemble : les dégâts, si la bande
+est annoncée à l'avance (cases qui s'allument), si les héros touchés sont repoussés hors de la bande, et si les totems
+et les barrières l'arrêtent ou s'il passe à travers (esprit).
 
 À faire quand on y travaillera : le plan dans l'éditeur, le gabarit circulaire (`plateau-gabarit.mjs`), puis le
 prompt ci-dessous avec le gabarit joint.
@@ -2060,6 +2065,25 @@ from the upper left, readable at a glance. The grid area is evenly lit, flat and
 flagstones and no grid lines (the game draws its own grid).
 Pure magenta (#FF00FF) background, flat and untouched around the floating arena: no shadow, glow, dust or clouds on it.
 Output: the largest resolution available (at least 3072 px wide), crisp and fully detailed, no text, no frame.
+```
+
+### Prompt : le bison esprit (planche d'animation)
+
+Une planche de 8 images de galop en boucle, puis 4 images d'impact. Le jeu la retourne en miroir pour les autres
+directions de charge et l'étire le long de la bande.
+
+```text
+Animation sheet for a fantasy tactics video game: a SPIRIT BISON charging. Two rows on a plain flat magenta (#FF00FF)
+background, every frame the same size, separated by wide magenta gutters, nothing touching.
+Row 1, 8 frames: a looping full gallop of a huge plains bison seen in three-quarter view from the isometric game
+camera, running towards the lower right of the picture: head lowered, horns forward, mane flying. The bison is a
+spirit: made of glowing turquoise and white light, semi-transparent at the edges, with ghostly flowing fur that trails
+behind it like smoke, faint red ochre markings on its body in a prehistoric rock art style (simple lines, dots and a
+spiral), glowing eyes. Same size and position in every frame, only the legs, head and flowing fur move.
+Row 2, 4 frames: the impact as the spirit hits: a burst of turquoise light and sand dust shaped like a horizontal
+shockwave, growing then fading into sparks.
+Style: hand-painted fantasy game art, same style and rendering as the game's heroes, large clean shapes, readable at
+a small size. No ground, no shadow, no text, no frame.
 ```
 
 ### Prompt : barrière basse (décor en quatre vues)
