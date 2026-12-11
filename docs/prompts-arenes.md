@@ -2390,6 +2390,48 @@ anywhere. The object:
 - `souche-bas` : *A LOW rock of brain coral and anemones on the seabed, below a character's knee (keep only the lower
   part of the green box).*
 
+### Prompts : la Grande Vague et le Souffle des Marais
+
+Illustrations de la fenêtre d'annonce (`src/assets/tiles/nalga/vague.png` et `souffle.png`, affichées d'office au
+centre du halo), et planches du passage sur le plateau (aujourd'hui dessiné par le jeu).
+
+```text
+A single illustration for a fantasy tactics video game: a huge curling wave of murky swamp water rising and breaking,
+dark green and teal water with white foam, lily pads, reeds and a few glowing green bubbles caught in it, seen in
+three-quarter view, the crest curling to the right. Hand-painted fantasy game art, the same style as the game's heroes:
+large clean shapes, readable at a small size. Centered, nothing cropped. Plain flat magenta (#FF00FF) background, no
+ground, no shadow, no text, no frame.
+```
+
+```text
+A single illustration for a fantasy tactics video game: a swirling gust of fresh swamp wind, pale turquoise and white
+spiralling air currents carrying reed seeds, small leaves, spores and a few fireflies, blowing from left to right, seen
+in three-quarter view. Hand-painted fantasy game art, the same style as the game's heroes: large clean shapes, readable
+at a small size, light and airy. Centered, nothing cropped. Plain flat magenta (#FF00FF) background, no ground, no
+shadow, no text, no frame.
+```
+
+Planche de la crête (`vague-crete.png`, 6 images) :
+
+```text
+Animation sheet for a fantasy tactics video game: a short segment of a rushing wave crest of murky green swamp water
+with white foam, about one floor cell wide, seen from the isometric game camera, moving toward the lower right. 6
+frames on one row, every frame the same size, separated by wide magenta gutters, nothing touching: the crest rises,
+curls, breaks into foam and spray, and falls back. Same place and size in every frame. Hand-painted fantasy game art,
+same style as the game's heroes. Plain flat magenta (#FF00FF) background, no ground, no shadow, no text, no frame.
+```
+
+Planche de la rafale (`souffle-rafale.png`, 6 images) :
+
+```text
+Animation sheet for a fantasy tactics video game: a small gust of swamp wind about one floor cell wide, seen from the
+isometric game camera, blowing toward the lower right: pale turquoise and white curling air streaks carrying a few reed
+seeds and leaves. 6 frames on one row, every frame the same size, separated by wide magenta gutters, nothing touching:
+the gust appears, swirls, stretches and fades. Same place and size in every frame. Hand-painted fantasy game art, same
+style as the game's heroes, light and translucent but with clean shapes. Plain flat magenta (#FF00FF) background, no
+ground, no shadow, no text, no frame.
+```
+
 ## Désert aride (Kawap) : plateau à deux bras, vasque centrale et plaine du fond
 
 > Remplacé par l'Arène du bison (section précédente) ; gardé pour mémoire.

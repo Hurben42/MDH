@@ -91,3 +91,7 @@
 
 /* Monte-charge de l'Atelier à vapeur : cuivre et vapeur. */
 .lv-modal.lift { --glow: #f0a948; --ink: #fff0d8; --deep: rgba(34, 22, 12, .93); }
+
+/* Marécage : l'illustration de la vague ou du souffle, au centre du halo. */
+.lv-art { position: relative; z-index: 2; width: 150px; filter: drop-shadow(0 0 12px var(--glow)); animation: lv-art-in .5s ease-out both; }
+@keyframes lv-art-in { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }

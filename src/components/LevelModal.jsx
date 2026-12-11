@@ -8,6 +8,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { TIDE } from '../engine/game';
 import './level.css';
 
+/** Marécage : illustration de la vague ou du souffle, une fois générée (src/assets/tiles/nalga/vague.png, souffle.png). */
+const TIDE_ART = Object.fromEntries(Object.entries(import.meta.glob('../assets/tiles/nalga/{vague,souffle}.{png,webp}', { eager: true, query: '?url', import: 'default' }))
+  .map(([path, url]) => [path.split('/').pop().split('.')[0], url]));
+
 const SHOW_MS = 2000;
 const FADE_MS = 400;
 
@@ -56,7 +60,8 @@ export default function LevelModal({ level, lift = null, tide = null, tdj, onClo
       <div className="lv-stage">
         <span className="lv-rays" />
         <span className="lv-halo" />
-        {level && !lift ? <span className="lv-bubbles" /> : <span className="lv-motes" />}
+        {tide && TIDE_ART[tide] ? <img className="lv-art" src={TIDE_ART[tide]} alt="" />
+          : level && !lift ? <span className="lv-bubbles" /> : <span className="lv-motes" />}
       </div>
       <div className="lv-text">
         <small>Tour de jeu {tdj} · {text.kicker}</small>
