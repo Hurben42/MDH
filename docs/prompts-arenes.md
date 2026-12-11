@@ -2029,8 +2029,12 @@ Plan validé (11 décembre, à poser dans l'éditeur) :
 d'une des quatre portes et traverse **toute l'arène en ligne droite, par le centre**, jusqu'à la porte d'en face :
 il frappe la **bande des 2 cases du milieu** (les colonnes 9-10 de haut en bas, ou les rangées 9-10 de gauche à
 droite). La charge gauche-droite traverse les deux camps ; la charge haut-bas passe sur les deux barrières basses.
-**C'est un esprit : il traverse tout** (barrières, totems, héros), rien ne l'arrête et rien ne protège dans la bande. Tout héros dans la bande est touché. À préciser ensemble : les dégâts, si la bande
-est annoncée à l'avance (cases qui s'allument), si les héros touchés sont repoussés hors de la bande, 
+**C'est un esprit : il traverse tout** (barrières, totems, héros), rien ne l'arrête et rien ne protège dans la bande.
+Réglages validés (11 décembre) :
+- **quand** : au **début de chaque tour à partir du tour 2**, juste après la fermeture de la fenêtre de fin de tour ;
+- **où** : une des quatre portes, au hasard ; la charge part vers la porte d'en face ;
+- **impact** : chaque héros dans la bande perd **2 PV** et a son **mouvement divisé par 2, arrondi au supérieur,
+  pendant 1 tour** (MOUV 5 → 3). Rien d'autre : pas de recul, pas de jet de dés, pas de résistance.
 
 À faire quand on y travaillera : le plan dans l'éditeur, le gabarit circulaire (`plateau-gabarit.mjs`), puis le
 prompt ci-dessous avec le gabarit joint.
