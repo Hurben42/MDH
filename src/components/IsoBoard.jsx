@@ -637,6 +637,8 @@ function drawPickupHint(ctx, cx, cy, tw, now, over, icon, { door = false, lift =
 
 /** Couleurs des silhouettes : gris pour le décor, couleur d'équipe pour les héros. */
 const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
+/** Objet haut sur le bord de devant (il cacherait le rebord) : à demi effacé. */
+const RIM_ALPHA = 0.5;
 
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
@@ -1056,7 +1058,7 @@ export default function IsoBoard({
       const k = `${x},${y}`;
       const { px, py } = toScreen(x, y);
       let overlay = null;
-      if (zoneSet.has(k)) overlay = zoneTeam === 'B' ? C.zoneB : C.zoneA;
+      if (zoneSet.has(k)) overlay = zoneTeam === 'B' ? theme.zoneB ?? C.zoneB : theme.zoneA ?? C.zoneA;
       const rc = rangeMap.get(k);
       // Couleur de l'action (`tone`, « r, g, b ») : attaque rouge, magie violette, soin vert, état de la compétence…
       if (rc) overlay = tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
@@ -1227,6 +1229,16 @@ export default function IsoBoard({
         }
       }
     };
+    // Zone de déploiement (ou zone d'équipe) : cernée d'un trait à la couleur de l'équipe, sur un liseré sombre, pour
+    // rester lisible sur tous les sols (glace bleue, lave rouge…).
+    if (zone.length) {
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      outline(zone, 0.03);
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)'; ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = zoneTeam === 'B' ? '#ff6b5e' : '#6aa8ff'; ctx.stroke();
+      ctx.restore();
+    }
     // Arène au sol proche du jaune : la zone de déplacement est aussi cernée d'un trait.
     if ((theme.moveEdge || pickedMove) && move.size) {
       ctx.save();
@@ -1379,6 +1391,12 @@ export default function IsoBoard({
       return ahead > 0 && ahead <= 2.5 && Math.abs(o.x - o.y - (d.x - d.y)) <= 1.5;
     });
 
+    // Premier plan : un objet haut sur une case dont la case de devant (vers le bas de l'écran) sort du plateau cache
+    // le rebord. Avec les quatre vues, chaque bord passe un jour devant : il s'efface alors à moitié (RIM_ALPHA).
+    const holes = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
+    const offBoard = ({ x, y }) => x < 0 || y < 0 || x >= W || y >= H || holes.has(`${x},${y}`);
+    const atFront = (x, y) => { const v = toView(x, y); return offBoard(fromView(v.x + 1, v.y)) || offBoard(fromView(v.x, v.y + 1)); };
+
     for (const o of objects) {
       const { px, py } = toScreen(o.x, o.y);
       if (o.layer === 'portal') {
@@ -1392,6 +1410,7 @@ export default function IsoBoard({
         const shut = closedPortals.includes(o.id);
         ctx.save();
         if (xray || coversFocus(depth(o.x, o.y), left, left + a.w * k, top, top + a.h * k, o)) ctx.globalAlpha = GHOST.alpha;
+        else if (!a.plate && atFront(o.x, o.y)) ctx.globalAlpha = RIM_ALPHA;
         // Fermée pour ce tour : éteinte, en gris, le tourbillon figé.
         if (shut) ctx.filter = 'grayscale(1) brightness(0.45)';
         ctx.drawImage(a.img, (shut ? 0 : frame) * a.w, row * a.h, a.w, a.h, left, top, a.w * k, a.h * k);
@@ -1454,6 +1473,7 @@ export default function IsoBoard({
         const ghost = xray || coversFocus(depth(o.x, o.y), px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2) * size, baseY);
         if (ghost) ctx.globalAlpha = GHOST.alpha;
         else if (hidesHero(o)) ctx.globalAlpha = 0.4;
+        else if (!o.low && !look?.plate && (o.cells ?? [o]).some((c) => atFront(c.x, c.y))) ctx.globalAlpha = RIM_ALPHA;
         if (sprite && ov.mirror) mirrorAround(px);
         if (sprite && look.plate) drawPlate(sprite, px, py + th / 2, tw * look.width * size, look.plate, ghost ? GHOST.obstacle : undefined);
         else if (sprite) {
@@ -1584,6 +1604,8 @@ export default function IsoBoard({
       if (b.state === 'carried') continue;
       const { px, py } = toScreen(b.x, b.y);
       const art = { img: bannerImage(b.faction, b.team, onSpriteReady, map.id), emblem: emblemImage(b.faction, onSpriteReady) };
+      ctx.save();
+      if (b.state !== 'ground' && atFront(b.x, b.y)) ctx.globalAlpha = RIM_ALPHA;
       if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
       else if (b.state === 'captured') {
         // Trophée : la bannière volée trône seule sur la base des vainqueurs, dans une gloire dorée.
@@ -1591,6 +1613,7 @@ export default function IsoBoard({
         drawBanner(ctx, px, py + th / 2, tw, b.team, art, { scale: 1.1 });
         if (!calm) busy = true;
       } else drawBanner(ctx, px, py + th / 2, tw, b.team, art);
+      ctx.restore();
     }
 
     // --- 5. Textes flottants (dégâts, soins) -------------------------------

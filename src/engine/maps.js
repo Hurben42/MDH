@@ -550,8 +550,8 @@ export const GNOME_PLAN = [
   '.................',
   '.O.........M...g.',
   '..p..............',
-  '...p.......bbb...',
-  '............bb...',
+  '...........bbb...',
+  '....p.......bb...',
   '.c....g..u...b...',
   '.c.......O.......',
   '.................',
@@ -559,8 +559,8 @@ export const GNOME_PLAN = [
   '.................',
   '.......O.......c.',
   '...a...u..g....c.',
-  '...aa............',
-  '...aaa.......p...',
+  '...aa.......p....',
+  '...aaa...........',
   '..............p..',
   '.g...M.........O.',
   '.................',
@@ -738,7 +738,39 @@ const BASE_ARENAS = [
   },
 ];
 
-export const ARENAS = BASE_ARENAS.map((a) => (ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
+/**
+ * Rien de haut sur le bord du plateau : avec les quatre vues, chaque bord passe un jour au premier plan, et un
+ * portail ou un décor haut posé dessus cacherait le rebord. Un portail, ou un décor haut isolé (pas un mur de
+ * plusieurs cases), posé sur une case du bord recule d'une case vers le centre, si la case est libre.
+ * Les bases restent où elles sont (leur bannière s'efface au premier plan, voir IsoBoard).
+ */
+export function insetFromRim(a) {
+  if (a.lift) return a;
+  const k = (x, y) => `${x},${y}`;
+  const voids = new Set(a.obstacles.filter((o) => o.void).map((o) => k(o.x, o.y)));
+  const inside = (x, y) => x >= 0 && y >= 0 && x < a.width && y < a.height && !voids.has(k(x, y));
+  const onRim = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !inside(x + dx, y + dy));
+  const taken = new Set([...a.obstacles, ...(a.portals ?? []), ...(a.bases ?? []), ...(a.orbCells ?? []),
+    ...(a.startZones?.A ?? []), ...(a.startZones?.B ?? []), ...(a.decor ?? [])].map((c) => k(c.x, c.y)));
+  const cx = (a.width - 1) / 2, cy = (a.height - 1) / 2;
+  const step = (c) => {
+    if (!onRim(c.x, c.y)) return c;
+    const sx = Math.sign(Math.round(cx - c.x)), sy = Math.sign(Math.round(cy - c.y));
+    for (const [dx, dy] of [[sx, sy], [sx, 0], [0, sy]]) {
+      const x = c.x + dx, y = c.y + dy;
+      if ((dx || dy) && inside(x, y) && !onRim(x, y) && !taken.has(k(x, y))) {
+        taken.delete(k(c.x, c.y)); taken.add(k(x, y));
+        return { ...c, x, y };
+      }
+    }
+    return c;
+  };
+  const alone = (o) => !a.obstacles.some((p) => p !== o && p.kind === o.kind && Math.abs(p.x - o.x) <= 1 && Math.abs(p.y - o.y) <= 1);
+  const obstacles = a.obstacles.map((o) => (!o.low && !o.void && !o.part && alone(o) ? step(o) : o));
+  return { ...a, obstacles, ...(a.portals ? { portals: a.portals.map(step) } : {}) };
+}
+
+export const ARENAS = BASE_ARENAS.map((a) => insetFromRim(ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
 
 export const arenaById = (id) => ARENAS.find((a) => a.id === id);
 

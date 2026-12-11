@@ -87,6 +87,8 @@ export const ARENA_THEMES = {
   devian: {
     backdrop: 'linear-gradient(180deg, #9db8d0 0%, #6f8fae 50%, #33475e 100%)',
     ground: ['#e8f1f7', '#dde9f1'], alt: ['#a9d3ea', '#9dcbe4'], grid: 'rgba(40, 70, 100, 0.25)',
+    // Glace bleue : le bleu clair du joueur 1 s'y perd. Ses zones (déploiement) passent en bleu nuit, le rouge fonce aussi.
+    zoneA: 'rgba(16, 32, 120, 0.72)', zoneB: 'rgba(170, 20, 30, 0.68)',
     // Décors peints sur le plateau de face (src/assets/tiles/devian/plateau.webp, relevé de DEVIAN_PLAN) : le jeu ne
     // les dessine que sur une vue tournée peinte vide (plateau-90/180/270), avec leurs images (rune.png, glace.png…).
     obstacles: {
