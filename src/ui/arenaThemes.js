@@ -66,6 +66,9 @@ export const ARENA_THEMES = {
     move: 'rgba(20, 184, 196, 0.5)', path: 'rgba(190, 250, 255, 0.92)', moveEdge: '#0e7490',
     tones: { '250, 204, 21': '20, 184, 196' },
     obstacles: {
+      // Barrière basse du toréador (Arène du bison) : planches et pisé, à hauteur de hanche. Image à venir.
+      // Barrière basse de 2 × 1 cases (un seul décor) : son image couvre toute l'emprise, vue en long.
+      barriere: { ...img('barriere', 1, 1, 1), shape: 'fence', colors: ['#e2c79a', '#b78a55', '#8a6238'], height: 0.32, low: true },
       tipi: { ...img('tipi', 1.3, 2, 1.12), ...tall(['#f0dcb4', '#c9a36c', '#a57f4c'], 3) },
       // Le totem est mesuré ailes comprises : sa largeur dépasse la case, son socle n'en occupe que les deux tiers.
       totem: { ...img('totem', 1.15, 2.2, 0.72), ...tall(['#c0462e', '#8a5a2b', '#6e4520'], 3.2) },
@@ -87,13 +90,15 @@ export const ARENA_THEMES = {
   devian: {
     backdrop: 'linear-gradient(180deg, #9db8d0 0%, #6f8fae 50%, #33475e 100%)',
     ground: ['#e8f1f7', '#dde9f1'], alt: ['#a9d3ea', '#9dcbe4'], grid: 'rgba(40, 70, 100, 0.25)',
-    // Décors peints sur le plateau de face (src/assets/tiles/devian/plateau.webp, relevé de DEVIAN_PLAN) : le jeu ne
-    // les dessine que sur une vue tournée peinte vide (plateau-90/180/270), avec leurs images (rune.png, glace.png…).
+    // Glace bleue : le bleu clair du joueur 1 s'y perd. Ses zones (déploiement) passent en bleu nuit, le rouge fonce aussi.
+    zoneA: 'rgba(16, 32, 120, 0.72)', zoneB: 'rgba(170, 20, 30, 0.68)',
+    // Une seule peinture (le lac, sol seul, rive en étoile) : le jeu pose tous les décors, en 4 vues
+    // (rune-90.png… : docs/prompts-arenes.md, « Lac givré »).
     obstacles: {
-      monticule: { ...img('monticule', 0.98, 1.2, 0.8), painted: true },
-      glace: { ...img('glace', 0.92, 1.5, 0.82), painted: true },
-      rune: { ...img('rune', 0.9, 1.8, 0.8), painted: true },
-      epave: { ...img('epave', 1, 1.6, 0.9), painted: true },
+      monticule: { ...img('monticule', 0.98, 1.2, 0.8) },
+      glace: { ...img('glace', 0.92, 1.5, 0.82) },
+      rune: { ...img('rune', 0.9, 1.8, 0.8) },
+      epave: { ...img('epave', 1, 1.6, 0.9) },
     },
     decor: [{ tile: 'decor-neige', chance: 0.08, width: 0.45 }, { tile: 'decor-glacons', chance: 0.06, width: 0.4 }],
     animated: [
@@ -159,18 +164,20 @@ export const ARENA_THEMES = {
   drakko: {
     backdrop: 'radial-gradient(ellipse at 50% 40%, #5a2a1c, #170c09 78%)',
     ground: ['#6a5a52', '#62534b'], alt: ['#8a3a22', '#7e3520'], grid: 'rgba(20, 10, 8, 0.3)',
+    // Longues passerelles du champ de lave, en attendant leur image (passerelle-droite, passerelle-gauche) : fer noir.
+    bridge: ['#3e3532', '#352d2a'],
     obstacles: {
       poteau: { ...img('poteau', 0.434, 1.4, 0.4), ...tall(['#6e4a2e', '#4e3420', '#3a2618'], 2.6) },
       // Terres de lave à plateformes : pics de fer (bas : on voit et on tire par-dessus), tas de ferraille rouillée,
       // poteau calciné enchaîné. Des images du jeu (docs/prompts-arenes.md), jamais peintes sur le plateau.
       // Pics : une dalle 2:1 posée comme le socle d'orbe, son centre (`plate`, en parts de l'image) sur celui de la
       // case et sa largeur (`plate.w` de l'image) sur celle de la case (docs/gabarits/pics-drakko.png).
-      pics: { ...img('pics', 1, 1, 1), plate: { cx: 0.4992, cy: 0.6273, w: 0.978 }, ...mound(['#3a3330', '#24201e', '#7a2a16'], 0.9) },
+      pics: { ...img('pics', 1, 1, 1), plate: { cx: 0.4992, cy: 0.6902, w: 0.9984 }, ...mound(['#3a3330', '#24201e', '#7a2a16'], 0.9) },
       ferraille: { ...img('ferraille', 0.49, 0.7, 0.44), ...block(['#7a4a2a', '#4e3020', '#2e2018'], 1.3) },
       chaines: { ...img('chaines', 0.85, 2.4, 0.9), ...tall(['#2e2a28', '#1c1918', '#7a2a16'], 2.6) },
     },
     // Pics du centre abaissés (le centre est ouvert) : leur image au ras du sol, si elle existe.
-    gateDecor: { tile: 'pics-bas', width: 1, plate: { cx: 0.4992, cy: 0.4946, w: 0.978 } }, // même dalle, pics rentrés
+    gateDecor: { tile: 'pics-bas', width: 1, plate: { cx: 0.4992, cy: 0.4906, w: 0.9984 } }, // même dalle, pics rentrés
     decor: [{ tile: 'decor-os', chance: 0.05, width: 0.55 }],
     animated: [
       { name: 'anim-lave', on: 'alt', chance: 0.2, fallback: 'bubble', every: 5, width: 0.6 },
@@ -186,6 +193,12 @@ export const ARENA_THEMES = {
       algue: { ...img('algue', 0.95, 2.2, 0.9), ...tree(['#2f4a3a', '#6fae7a', '#6a4a8a']) },
       corail: { ...img('corail', 1, 1.7, 0.9), ...mound(['#a070c0', '#7a5296', '#5c3e74'], 1.8) },
       souche: { ...img('souche', 1.05, 1.6, 0.9), ...block(['#6a5a48', '#4e4234', '#3c3328'], 1.6) },
+      // Marécage des profondeurs (11 décembre) : chaque décor a son visage d'en bas (<image>-bas), voir IsoBoard.
+      paletuvier: { ...img('paletuvier', 1, 2.2, 0.9), ...tree(['#3b2f22', '#4f7a3a', '#2f4a2a']) },
+      roseaux: { ...img('roseaux', 0.9, 2, 0.88), ...tall(['#7f9a3c', '#5f7a2c', '#45591f'], 2.4) },
+      // Décor en L de 3 cases (barrière de bois pourri · colonnes d'acropole) : une image par orientation à l'écran
+      // (colonnade-haut, -droite, -bas, -gauche : le coin vide de son carré de 2 × 2) ; en attendant, des murs.
+      colonnade: { tile: 'colonnade', width: 1, maxHeight: 1.5, base: 1, lShape: true, ...block(['#8a8f7c', '#6a6f5e', '#4f5346'], 2.6) },
     },
     decor: [{ tile: 'decor-nenuphar', chance: 0.08, width: 0.55 }, { tile: 'decor-coquillage', chance: 0.05, width: 0.45 }],
     animated: [
@@ -224,6 +237,9 @@ export const ARENA_THEMES = {
       tombe: { ...img('tombe', 0.85, 1.6, 0.86), ...tall(['#a9a6b0', '#7c7985', '#5e5b66'], 2.2) },
       gibet: { ...img('gibet', 0.9, 2.3, 0.88), ...tall(['#5a4636', '#3e3026', '#2c221b'], 3) },
       mausolee: { ...img('mausolee', 1, 2.3, 0.96), ...block(['#8e8a98', '#66626f', '#4c4955'], 3.4) },
+      // Nécropole : statue d'ange (haute) et crypte (trappe au ras du sol, basse), en 4 vues (scripts/necro-sheets.py).
+      ange: { ...img('ange', 0.8, 2.1, 0.88), ...tall(['#cfc9bb', '#a39d90', '#7d786d'], 2.6) },
+      crypte: { ...img('crypte', 1, 0.9, 0.95), ...block(['#5b5566', '#433e4d', '#322e3a'], 0.6) },
       // Tas d'os (bas) : le petit décor d'ossements, en plus grand, en attendant le plateau repeint.
       ossements: { ...img('decor-ossements', 0.8, 0.8, 0.8), ...mound(['#efe6d2', '#cfc3a8', '#a89b80'], 0.7) },
       // Orbite du crâne : la fosse à crâne est peinte sur le plateau ; le jeu n'y dessine que des âmes (feux follets

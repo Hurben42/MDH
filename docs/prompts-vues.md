@@ -1041,52 +1041,16 @@ angles. Les décors posés à plat (rune et épave du Lac givré, pics des Terre
 
 Pour chaque plateau, trois images : la vue tournée d'un quart de tour à droite (90), la vue opposée (180), la vue
 tournée d'un quart de tour à gauche (270). Joindre le **gabarit de la vue**, puis le **plateau actuel**.
+**Il en reste 31** ; les vues déjà dans le jeu sont marquées ✅ et n'ont plus de prompt.
 
-### Mines de mithril · plateau
+**Le sol reste vierge de décors.** Sur la grille jouable, seul le sol est peint, avec ses détails à plat (le givre et
+les fissures de la glace, les veines de lave d'un sol volcanique, le sable, la mousse…). Tout ce qui se dresse
+(colonnes, rochers, arbres, statues, caisses, ossements, roseaux…) est un décor généré à part en quatre vues (§ 1),
+que l'on pose nous-mêmes sur une case, qui devient alors bloquante. Chaque prompt le rappelle (règle 3).
 
-#### 2.1 · Mines de mithril · plateau, vue 90
+### Mines de mithril · plateau (reste : 180, 270)
 
-Joindre : 1) [plateau-nain-90.png](gabarits/plateau-nain-90.png) · 2) [plateau](../src/assets/tiles/nain/plateau.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the great hexagonal hall of a dwarven mithril mine: a floor of packed brown mine rock with gold flecks and a flat gold octagonal dais in the middle, a low wall of cut stone banded with gold and lanterns all around, mine-cart rails, crates, picks and blue mithril crystals between the floor and the wall; below, a wedge of rock veined with glowing mithril, wooden beams and a hanging mine cart), seen after the camera
-walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
+- ✅ 2.1 · vue 90 : déjà faite
 
 #### 2.2 · Mines de mithril · plateau, vue 180
 
@@ -1099,9 +1063,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (packed mine rock, gold flecks and small mithril glints set in the rock, the flat gold dais),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -1117,7 +1083,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -1143,9 +1109,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (packed mine rock, gold flecks and small mithril glints set in the rock, the flat gold dais),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -1161,7 +1129,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -1176,7 +1144,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Désert aride · plateau
+### Désert aride · plateau (reste : 90, 180, 270)
 
 #### 2.4 · Désert aride · plateau, vue 90
 
@@ -1189,9 +1157,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (sand ripples, wind-blown sand in the joints of the sandstone, fine cracks, the flat sun emblem),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -1207,7 +1177,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -1233,9 +1203,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (sand ripples, wind-blown sand in the joints of the sandstone, fine cracks, the flat sun emblem),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -1251,7 +1223,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -1277,9 +1249,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (sand ripples, wind-blown sand in the joints of the sandstone, fine cracks, the flat sun emblem),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -1295,7 +1269,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -1310,7 +1284,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Lac givré · plateau
+### Lac givré · plateau (reste : 90, 180, 270)
 
 #### 2.7 · Lac givré · plateau, vue 90
 
@@ -1438,791 +1412,55 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Clairière des saisons · plateau
+### Clairière des saisons · plateau ✅
 
-#### 2.10 · Clairière des saisons · plateau, vue 90
+- ✅ 2.10 · vue 90 : déjà faite
 
-Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
+- ✅ 2.11 · vue 180 : déjà faite
 
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
+- ✅ 2.12 · vue 270 : déjà faite
 
-This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+### Clairière des saisons · plateau-ete ✅
 
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
+- ✅ 2.13 · vue 90 : déjà faite
 
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
+- ✅ 2.14 · vue 180 : déjà faite
 
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
+- ✅ 2.15 · vue 270 : déjà faite
 
-#### 2.11 · Clairière des saisons · plateau, vue 180
+### Clairière des saisons · plateau-automne ✅
 
-Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
+- ✅ 2.16 · vue 90 : déjà faite
 
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
+- ✅ 2.17 · vue 180 : déjà faite
 
-This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+- ✅ 2.18 · vue 270 : déjà faite
 
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
+### Clairière des saisons · plateau-hiver ✅
 
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
+- ✅ 2.19 · vue 90 : déjà faite
 
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
+- ✅ 2.20 · vue 180 : déjà faite
 
-#### 2.12 · Clairière des saisons · plateau, vue 270
+- ✅ 2.21 · vue 270 : déjà faite
 
-Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau](../src/assets/tiles/elfe/plateau.webp)
+### Atelier à vapeur · plateau ✅
 
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
+- ✅ 2.22 · vue 90 : déjà faite
 
-This is the SAME floating island arena as the second attached image (the glade of the ancients in SPRING: a flat floor of fresh green grass with a few pale stones, a white marble colonnade of arches, great trees with twisted pale roots and pink blossoms; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
+- ✅ 2.23 · vue 180 : déjà faite
 
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
+- ✅ 2.24 · vue 270 : déjà faite
 
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
+### Atelier à vapeur · plateau-etage-1 ✅
 
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
+- ✅ 2.25 · vue 90 : déjà faite
 
-### Clairière des saisons · plateau-ete
+- ✅ 2.26 · vue 180 : déjà faite
 
-#### 2.13 · Clairière des saisons · plateau-ete, vue 90
+- ✅ 2.27 · vue 270 : déjà faite
 
-Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.14 · Clairière des saisons · plateau-ete, vue 180
-
-Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.15 · Clairière des saisons · plateau-ete, vue 270
-
-Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-ete](../src/assets/tiles/elfe/plateau-ete.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in SUMMER: a flat floor of golden summer grass, a white marble colonnade of arches, great trees with twisted pale roots and lush green leaves; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-### Clairière des saisons · plateau-automne
-
-#### 2.16 · Clairière des saisons · plateau-automne, vue 90
-
-Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.17 · Clairière des saisons · plateau-automne, vue 180
-
-Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.18 · Clairière des saisons · plateau-automne, vue 270
-
-Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-automne](../src/assets/tiles/elfe/plateau-automne.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in AUTUMN: a flat floor of grass covered in red and orange leaves, a white marble colonnade of arches, great trees with twisted pale roots and red-orange foliage; below, a cliff of pale stone wrapped in roots with small waterfalls), seen after the camera
-walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-### Clairière des saisons · plateau-hiver
-
-#### 2.19 · Clairière des saisons · plateau-hiver, vue 90
-
-Joindre : 1) [plateau-elfe-90-extension-sol.png](gabarits/plateau-elfe-90-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
-walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.20 · Clairière des saisons · plateau-hiver, vue 180
-
-Joindre : 1) [plateau-elfe-180-extension-sol.png](gabarits/plateau-elfe-180-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
-walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.21 · Clairière des saisons · plateau-hiver, vue 270
-
-Joindre : 1) [plateau-elfe-270-extension-sol.png](gabarits/plateau-elfe-270-extension-sol.png) · 2) [plateau-hiver](../src/assets/tiles/elfe/plateau-hiver.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
-   (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
-   back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
-   again. If the landmark is still at the top of the picture, the image is wrong.
-
-This is the SAME floating island arena as the second attached image (the glade of the ancients in WINTER: a flat floor of snow and frost, a white marble colonnade of arches, great bare frosted trees with twisted pale roots; below, a cliff of pale stone wrapped in roots with frozen waterfalls), seen after the camera
-walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-### Atelier à vapeur · plateau
-
-#### 2.22 · Atelier à vapeur · plateau, vue 90
-
-Joindre : 1) [atelier-etage-0-90.png](gabarits/atelier-etage-0-90.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-
-This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
-walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.23 · Atelier à vapeur · plateau, vue 180
-
-Joindre : 1) [atelier-etage-0-180.png](gabarits/atelier-etage-0-180.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-
-This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
-walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.24 · Atelier à vapeur · plateau, vue 270
-
-Joindre : 1) [atelier-etage-0-270.png](gabarits/atelier-etage-0-270.png) · 2) [plateau](../src/assets/tiles/gnome/plateau.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-
-This is the SAME floating island arena as the second attached image (floor 0 of the gnome steam workshop tower, the boiler room: a deck of wooden planks and dark metal plates with round steam vents, brass railings; below, a block of riveted red iron girders with glowing furnace windows, gauges and copper pipes), seen after the camera
-walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-### Atelier à vapeur · plateau-etage-1
-
-#### 2.25 · Atelier à vapeur · plateau-etage-1, vue 90
-
-Joindre : 1) [atelier-etage-1-90.png](gabarits/atelier-etage-1-90.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. The block is LONGER in the OTHER direction than in the second image: its long side now runs from the top
-   corner down to the LEFT corner, exactly as in the guide. Follow the guide's outline, never the reference's.
-
-This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
-walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.26 · Atelier à vapeur · plateau-etage-1, vue 180
-
-Joindre : 1) [atelier-etage-1-180.png](gabarits/atelier-etage-1-180.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-
-This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
-walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-#### 2.27 · Atelier à vapeur · plateau-etage-1, vue 270
-
-Joindre : 1) [atelier-etage-1-270.png](gabarits/atelier-etage-1-270.png) · 2) [plateau-etage-1](../src/assets/tiles/gnome/plateau-etage-1.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-4. The block is LONGER in the OTHER direction than in the second image: its long side now runs from the top
-   corner down to the LEFT corner, exactly as in the guide. Follow the guide's outline, never the reference's.
-
-This is the SAME floating island arena as the second attached image (floor 1 of the gnome steam workshop tower, the workshop: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto arched workshops with workbenches, tools and cogs), seen after the camera
-walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
-
-### Atelier à vapeur · plateau-etage-2
+### Atelier à vapeur · plateau-etage-2 (reste : 90, 180, 270)
 
 #### 2.28 · Atelier à vapeur · plateau-etage-2, vue 90
 
@@ -2235,9 +1473,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (planks, rivets, oil stains, round vents flush with the deck),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2249,7 +1489,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2275,9 +1515,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (planks, rivets, oil stains, round vents flush with the deck),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2289,7 +1531,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2315,9 +1557,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (planks, rivets, oil stains, round vents flush with the deck),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 
 This is the SAME floating island arena as the second attached image (floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2329,7 +1573,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2344,7 +1588,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Atelier à vapeur · plateau-etage-3
+### Atelier à vapeur · plateau-etage-3 (reste : 90, 270)
 
 #### 2.31 · Atelier à vapeur · plateau-etage-3, vue 90
 
@@ -2357,9 +1601,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (planks, rivets, oil stains, round vents flush with the deck),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 
 This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below the thin deck edge of the guide, ALWAYS paint the tall tower of red iron girders of the reference, going down below the guide's block, with gauges, cogs and steam puffs, never a deck floating alone), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2371,7 +1617,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2386,45 +1632,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-#### 2.32 · Atelier à vapeur · plateau-etage-3, vue 180
-
-Joindre : 1) [atelier-etage-3-180.png](gabarits/atelier-etage-3-180.png) · 2) [plateau-etage-3](../src/assets/tiles/gnome/plateau-etage-3.webp)
-
-```text
-STRICT LAYOUT RULES (most important, check them before anything else):
-1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
-   grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
-2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
-   LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
-   turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
-
-This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below the thin deck edge of the guide, ALWAYS paint the tall tower of red iron girders of the reference, going down below the guide's block, with gauges, cogs and steam puffs, never a deck floating alone), seen after the camera
-walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
-
-Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
-top, same thickness edge, same overall shape of the mass below. Do not copy the outline, framing or camera angle of
-the second image: it is a reference for materials, colours, ground texture, details and style only, so that both
-images clearly show the same place from two different sides.
-
-The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
-flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
-not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
-reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
-guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
-scenery) keeps the materials and the style of the reference, rearranged to fit the guide's outline.
-The side faces of the thickness and the mass below now show OTHER sides of the island than the reference: paint
-them in the same style with new but matching details, never a copy of the reference's sides.
-The light still comes from the upper left of the image, as in the reference.
-Keep the pure magenta (#FF00FF) background flat and untouched everywhere outside the island, with no shadow, glow,
-dust, sparks or clouds on it.
-
-Output: the largest resolution available (at least 3072 px wide, ideally 4096 px), crisp and fully detailed at
-that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
-```
+- ✅ 2.32 · vue 180 : déjà faite
 
 #### 2.33 · Atelier à vapeur · plateau-etage-3, vue 270
 
@@ -2437,9 +1645,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (planks, rivets, oil stains, round vents flush with the deck),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 
 This is the SAME floating island arena as the second attached image (the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below the thin deck edge of the guide, ALWAYS paint the tall tower of red iron girders of the reference, going down below the guide's block, with gauges, cogs and steam puffs, never a deck floating alone), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
@@ -2451,7 +1661,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2466,7 +1676,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Terres de lave · plateau
+### Terres de lave · plateau (reste : 90, 180, 270)
 
 #### 2.34 · Terres de lave · plateau, vue 90
 
@@ -2479,9 +1689,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (glowing orange lava cracks, small molten pools flush with the ground, rivets and scorch marks),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2497,7 +1709,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2523,9 +1735,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (glowing orange lava cracks, small molten pools flush with the ground, rivets and scorch marks),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2541,7 +1755,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2567,9 +1781,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (glowing orange lava cracks, small molten pools flush with the ground, rivets and scorch marks),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2585,7 +1801,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2600,7 +1816,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Marécage des profondeurs · plateau
+### Marécage des profondeurs · plateau (reste : 90, 180, 270)
 
 #### 2.37 · Marécage des profondeurs · plateau, vue 90
 
@@ -2613,15 +1829,17 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (moss, mud, puddles, flat floating lily pads, light ripples),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
    again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
+This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads and puddles; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -2631,7 +1849,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2657,15 +1875,17 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (moss, mud, puddles, flat floating lily pads, light ripples),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
    again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
+This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads and puddles; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -2675,7 +1895,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2701,15 +1921,17 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (moss, mud, puddles, flat floating lily pads, light ripples),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
    again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
+This is the SAME floating island arena as the second attached image (the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads and puddles; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -2719,7 +1941,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2734,7 +1956,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Marécage des profondeurs · plateau-bas
+### Marécage des profondeurs · plateau-bas (reste : 90, 180, 270)
 
 #### 2.40 · Marécage des profondeurs · plateau-bas, vue 90
 
@@ -2747,9 +1969,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (moss, mud, puddles, flat floating lily pads, light ripples),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2765,7 +1989,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2791,9 +2015,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (moss, mud, puddles, flat floating lily pads, light ripples),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2809,7 +2035,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2835,9 +2061,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (moss, mud, puddles, flat floating lily pads, light ripples),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2853,7 +2081,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2868,7 +2096,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Aire des augures · plateau
+### Aire des augures · plateau (reste : 90, 180, 270)
 
 #### 2.43 · Aire des augures · plateau, vue 90
 
@@ -2881,9 +2109,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (carved rune circles, worn stone, a few feathers lying flat),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2899,7 +2129,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2925,9 +2155,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (carved rune circles, worn stone, a few feathers lying flat),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2943,7 +2175,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -2969,9 +2201,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (carved rune circles, worn stone, a few feathers lying flat),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -2987,7 +2221,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -3002,7 +2236,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Ossuaire des âmes · plateau
+### Ossuaire des âmes · plateau (reste : 90, 180, 270)
 
 #### 2.46 · Ossuaire des âmes · plateau, vue 90
 
@@ -3015,15 +2249,17 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (cracked slate, glowing cyan runes engraved in the stone),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
    again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
+This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
 walked a quarter turn to the RIGHT around the island: the side that was on the right of the second image is now facing the viewer, and what was in front is now on the left. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -3033,7 +2269,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -3059,15 +2295,17 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (cracked slate, glowing cyan runes engraved in the stone),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
    again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
+This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
 walked half a turn around the island: the side that was at the back of the second image now faces the viewer, and what was in front is now at the back. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -3077,7 +2315,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -3103,15 +2341,17 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (cracked slate, glowing cyan runes engraved in the stone),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
    again. If the landmark is still at the top of the picture, the image is wrong.
 
-This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
+This is the SAME floating island arena as the second attached image (the ossuary of souls: a floor of dark slate with glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls), seen after the camera
 walked a quarter turn to the LEFT around the island: the side that was on the left of the second image is now facing the viewer, and what was in front is now on the right. Repaint it on the FIRST attached image, which is an exact layout guide for this new point of view.
 
 Keep the guide's geometry exactly: same image size and framing, same position, outline and isometric angle of the
@@ -3121,7 +2361,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -3136,7 +2376,7 @@ Output: the largest resolution available (at least 3072 px wide, ideally 4096 px
 that size, with no blur, no upscaling artifacts and no compression noise. No text, no letters, no frame.
 ```
 
-### Ruche d'ambre · plateau
+### Ruche d'ambre · plateau (reste : 90, 180, 270)
 
 #### 2.49 · Ruche d'ambre · plateau, vue 90
 
@@ -3149,9 +2389,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (fine golden sand, honeycomb motifs and amber resin pools flush with the ground),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the RIGHT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -3167,7 +2409,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -3193,9 +2435,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (fine golden sand, honeycomb motifs and amber resin pools flush with the ground),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now behind the viewer, out of the picture: leave it out entirely. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -3211,7 +2455,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -3237,9 +2481,11 @@ STRICT LAYOUT RULES (most important, check them before anything else):
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details (fine golden sand, honeycomb motifs and amber resin pools flush with the ground),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now on the LEFT corner of the island, kept low so it never hides the playing grid. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -3255,7 +2501,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background

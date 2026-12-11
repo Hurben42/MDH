@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreBoard, SCORE, LAST_TDJ,
+import { BISON_DAMAGE, STORM_SIZE, stormZones, scoreBoard, SCORE, LAST_TDJ,
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_BONUS, SHAKEN, PLANT_COST, RETURN_COST, returnCost,
@@ -1100,4 +1100,113 @@ test('score : un K.O. compte pour l\'adversaire (même sans auteur), les dégât
   damageHero(s, brute, 99, 0, null);
   assert.equal(s.score.A.ko, 1);
   assert.equal(s.score.B.ko, 0);
+});
+
+test('arène du bison : dès le tour 2, la charge attend la fin de l\'annonce ; −2 PV et mouvement ÷ 2 sur la bande', () => {
+  const k = arenaById('kawap');
+  let s = battle({}, k, (id, i) => k.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.bisonPending, 'pas de charge au tour 1');
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(s.tdj, 2);
+  assert.ok(s.bisonPending);
+  Object.assign(getHero(s, 'A:Cap'), { x: 9, y: 4 });
+  Object.assign(getHero(s, 'B:Chef'), { x: 3, y: 4 });
+  const pv = getHero(s, 'A:Cap').pv, mouv = effStat(getHero(s, 'A:Cap'), 'MOUV'), chef = getHero(s, 'B:Chef').pv;
+  // dice(1) : la première porte, le nord ; la charge descend les colonnes 8 et 9.
+  s = applyAction(s, { type: 'BISON_CHARGE' }, dice(1));
+  const cap = getHero(s, 'A:Cap');
+  assert.equal(cap.pv, pv - BISON_DAMAGE);
+  assert.equal(effStat(cap, 'MOUV'), Math.ceil(mouv / 2));
+  assert.equal(getHero(s, 'B:Chef').pv, chef, 'hors de la bande : rien');
+  assert.ok(s.events.some((e) => e.type === 'bison' && e.gate === 'N' && e.hits.includes('A:Cap')));
+  assert.throws(() => applyAction(s, { type: 'BISON_CHARGE' }), /déjà chargé/);
+  // Le mouvement revient au tour suivant.
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv);
+});
+
+test('nécropole : dès le tour 2, une zone de chaque côté s\'éveille et immobilise pour le tour ceux qui s\'y tiennent', () => {
+  const n = arenaById('necro');
+  let s = battle({}, n, (id, i) => n.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.handsPending, 'rien au tour 1');
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(s.tdj, 2);
+  assert.ok(s.handsPending);
+  const [ax, ay] = [n.hands.A[4].x, n.hands.A[4].y], [bx, by] = [n.hands.B[4].x, n.hands.B[4].y];
+  Object.assign(getHero(s, 'A:Cap'), { x: ax, y: ay });
+  Object.assign(getHero(s, 'B:Chef'), { x: bx, y: by });
+  // dice(1) : la première zone de chaque paire, A et C.
+  s = applyAction(s, { type: 'HANDS_RISE' }, dice(1));
+  assert.deepEqual(s.handsActive, ['A', 'C']);
+  assert.ok(getHero(s, 'A:Cap').conditions.some((c) => c.nom === 'Immobilisation'));
+  assert.ok(!getHero(s, 'B:Chef').conditions.length, 'zone B endormie : rien');
+  assert.ok(s.events.some((e) => e.type === 'hands' && e.hits.includes('A:Cap') && e.zones.A && e.zones.C));
+  assert.throws(() => applyAction(s, { type: 'HANDS_RISE' }), /déjà éveillés/);
+  // Au tour suivant, l'immobilisation est passée et de nouvelles zones attendent.
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.ok(!getHero(s, 'A:Cap').conditions.some((c) => c.nom === 'Immobilisation'));
+  assert.ok(s.handsPending && !s.handsActive);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' }, dice(4));
+  assert.ok(!s.handsPending && s.handsActive, 'une action déclenche d\'abord les mains');
+});
+
+test('marécage : la vague en descendant (+1 PV à tous), le souffle en remontant (+1 MOUV), en sens inverse', () => {
+  const m = { ...arenaById('nalga'), depths: true };
+  let s = battle({}, m, (id, i) => m.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.tidePending, 'rien au tour 1');
+  const ids = ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer'];
+  for (const id of ids) s = pass(s, id);
+  assert.equal(s.tidePending, 'vague');
+  getHero(s, 'A:Cap').pv -= 3;
+  const pv = getHero(s, 'A:Cap').pv, full = getHero(s, 'B:Chef').pv;
+  s = applyAction(s, { type: 'TIDE' }, dice(1));
+  assert.equal(getHero(s, 'A:Cap').pv, pv + 1);
+  assert.equal(getHero(s, 'B:Chef').pv, full, 'pas au-delà du maximum');
+  const wave = s.events.find((e) => e.type === 'tide');
+  assert.equal(wave.kind, 'vague');
+  assert.throws(() => applyAction(s, { type: 'TIDE' }), /déjà passée/);
+  for (const id of ids) s = pass(s, id);
+  assert.equal(s.tidePending, 'souffle');
+  const mouv = effStat(getHero(s, 'A:Cap'), 'MOUV');
+  s = applyAction(s, { type: 'TIDE' }, dice(4));
+  const breath = s.events.find((e) => e.type === 'tide');
+  assert.equal(breath.kind, 'souffle');
+  assert.equal(breath.from, wave.to, 'le souffle repart d\'où la vague a fini');
+  assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv + 1);
+});
+
+test('lac givré : dès le tour 2, la tempête des glaces frappe deux zones de 5 × 5 qui ne se chevauchent pas', () => {
+  const m = arenaById('devian');
+  // Les zones tirées ne se chevauchent jamais.
+  let seed = 7;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 200; i++) {
+    const [a, b] = stormZones(m, rand);
+    assert.ok(Math.abs(a.x - b.x) >= STORM_SIZE || Math.abs(a.y - b.y) >= STORM_SIZE, 'zones chevauchées');
+    for (const z of [a, b]) assert.ok(z.x >= 0 && z.y >= 0 && z.x + STORM_SIZE <= m.width && z.y + STORM_SIZE <= m.height);
+  }
+  let s = battle({}, m, (id, i) => m.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.stormPending, 'rien au tour 1');
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.ok(s.stormPending);
+  // dice(1) : la première zone au coin (0, 0) ; la seconde, faute de mieux, au coin opposé (13, 13).
+  Object.assign(getHero(s, 'A:Cap'), { x: 2, y: 2 });
+  Object.assign(getHero(s, 'B:Chef'), { x: 15, y: 15 });
+  Object.assign(getHero(s, 'A:Tireur'), { x: 8, y: 1 });
+  const pv = getHero(s, 'A:Cap').pv, mouv = effStat(getHero(s, 'A:Cap'), 'MOUV'), tireur = getHero(s, 'A:Tireur').pv;
+  s = applyAction(s, { type: 'ICE_STORM' }, dice(1));
+  assert.equal(getHero(s, 'A:Cap').pv, pv - 1);
+  assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv - 1);
+  assert.ok(s.events.some((e) => e.type === 'storm' && e.hits.includes('A:Cap') && e.hits.includes('B:Chef')));
+  assert.equal(getHero(s, 'A:Tireur').pv, tireur, 'hors des zones : rien');
+  assert.throws(() => applyAction(s, { type: 'ICE_STORM' }), /déjà passée/);
+});
+
+test('arène du bison : une action jouée avant la fin de l\'annonce déclenche d\'abord la charge', () => {
+  const k = arenaById('kawap');
+  let s = battle({}, k, (id, i) => k.startZones[id[0]][Math.floor(i / 2)]);
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' }, dice(4));
+  assert.ok(!s.bisonPending);
+  assert.ok(s.events.some((e) => e.type === 'bison'));
 });

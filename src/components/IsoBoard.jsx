@@ -193,11 +193,15 @@ function buildTerrain(map, theme, plan = null) {
       return null;
     };
     const cells = [];
+    // Longues passerelles (Terres de lave) : pas sur la peinture, le jeu les pose (voir le sol, plus bas).
+    const longBridges = new Map((map.bridges ?? []).filter((b) => b.long).map((b) => [key(b), b]));
+    const hasLong = (x, y) => longBridges.has(`${x},${y}`);
     for (let x = 0; x < map.width; x++) {
       for (let y = 0; y < map.height; y++) {
         const k = `${x},${y}`, tile = planDecor.get(k);
         const decor = tile ? { width: 0.45, ...looks[tile], tile } : busy.has(k) ? null : scatter(hash(x, y, 5));
-        cells.push({ x, y, alt: false, r: tile ? 0.5 : hash(x, y, 3), floor: null, decor, anim: null, seed: hash(x, y, 13) });
+        const long = longBridges.has(k) ? { bridge: true, longBridge: true, along: hasLong(x + 1, y) || hasLong(x - 1, y) ? 'x' : 'y' } : {};
+        cells.push({ x, y, alt: false, r: tile ? 0.5 : hash(x, y, 3), floor: null, decor: long.bridge ? null : decor, anim: null, seed: hash(x, y, 13), ...long });
       }
     }
     // Une animation posée sur une case vide (palier absent de l'Atelier) ne se dessine pas.
@@ -247,9 +251,140 @@ function buildTerrain(map, theme, plan = null) {
   const kinds = Object.keys(theme.obstacles);
   const obstacles = [
     ...map.obstacles.filter((o) => !o.part && !o.void).map((o) => ({ ...o, size: 1, kind: o.kind ?? kinds[Math.floor(hash(o.x, o.y, 9) * kinds.length)] })),
-    ...(map.props ?? []).map((p) => ({ ...p, x: p.x + (p.size - 1) / 2, y: p.y + (p.size - 1) / 2, cells: map.obstacles.filter((o) => o.part && o.kind === p.kind) })),
+    // Un grand décor peut être rectangulaire (`w` × `h`, la barrière de 2 × 1) : son emprise à l'écran est aussi large
+    // qu'un carré de (w + h) / 2 cases.
+    ...(map.props ?? []).map((p) => {
+      const w = p.w ?? p.size, h = p.h ?? p.size;
+      return {
+        ...p, size: (w + h) / 2, x: p.x + (w - 1) / 2, y: p.y + (h - 1) / 2,
+        cells: map.obstacles.filter((o) => o.part && o.kind === p.kind && o.x >= p.x && o.x < p.x + w && o.y >= p.y && o.y < p.y + h),
+      };
+    }),
   ];
   return { cells: cells.filter((c) => !voids.has(`${c.x},${c.y}`)), spots: [], obstacles };
+}
+
+// Planches du bison esprit (scripts/bison-sheet.py) : bison-galop.webp (8 images) et bison-impact.webp (4 images).
+const BISON_URLS = import.meta.glob('../assets/tiles/kawap/bison-{galop,impact}.webp', { eager: true, query: '?url', import: 'default' });
+const BISON_META = import.meta.glob('../assets/tiles/kawap/bison-anim.json', { eager: true, import: 'default' })['../assets/tiles/kawap/bison-anim.json'];
+const BISON_SHEETS = Object.fromEntries(['galop', 'impact'].map((name) => {
+  const url = BISON_URLS[`../assets/tiles/kawap/bison-${name}.webp`], meta = BISON_META?.[name];
+  if (!url || !meta || typeof Image === 'undefined') return [name, null];
+  const img = new Image();
+  img.src = url;
+  return [name, { img, ...meta }];
+}));
+// Part de la course où il frappe (au milieu de l'arène, quand les dégâts tombent) : planche d'impact.
+const BISON_STOMP = [0.42, 0.6];
+
+/** Bison esprit dessiné (avant que ses images existent) : corps, bosse, tête basse, cornes et pattes au galop. */
+function drawBisonShape(ctx, x, y, tw, flip, ang, now) {
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  ctx.rotate(flip === 1 ? ang * 0.35 : -(Math.PI - ang) * 0.35);
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = 'rgba(153, 246, 228, 0.85)';
+  ctx.strokeStyle = 'rgba(240, 253, 250, 0.95)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, tw * 0.42, tw * 0.24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(tw * 0.08, -tw * 0.14, tw * 0.24, tw * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(tw * 0.42, tw * 0.04, tw * 0.15, tw * 0.12, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#f0fdfa'; ctx.lineWidth = Math.max(2, tw * 0.05); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(tw * 0.46, -tw * 0.04); ctx.quadraticCurveTo(tw * 0.6, -tw * 0.14, tw * 0.56, -tw * 0.24); ctx.stroke();
+  const leg = Math.sin(now / 45) * tw * 0.08;
+  ctx.strokeStyle = 'rgba(153, 246, 228, 0.9)'; ctx.lineWidth = Math.max(2, tw * 0.06);
+  for (const [lx, s] of [[-0.25, 1], [-0.1, -1], [0.18, 1], [0.3, -1]]) {
+    ctx.beginPath(); ctx.moveTo(tw * lx, tw * 0.16); ctx.lineTo(tw * lx + leg * s, tw * 0.36); ctx.stroke();
+  }
+}
+
+const NO_QUAKE = [];
+
+/**
+ * Nécropole : coins à l'écran d'une zone de 3 × 3 cases (les quatre coins extérieurs de ses cases), pour la tracer.
+ * `corner(x, y)` donne le point écran du coin haut de la case (x, y) dans la vue courante.
+ */
+function zonePath(ctx, cells, toScreen, tw, th) {
+  // Bord d'une zone carrée : on relie les sommets extrêmes des cases à l'écran (haut, droite, bas, gauche).
+  const pts = cells.map((c) => toScreen(c.x, c.y));
+  const top = pts.reduce((a, p) => (p.py < a.py ? p : a)), bot = pts.reduce((a, p) => (p.py > a.py ? p : a));
+  const left = pts.reduce((a, p) => (p.px < a.px ? p : a)), right = pts.reduce((a, p) => (p.px > a.px ? p : a));
+  ctx.beginPath();
+  ctx.moveTo(top.px, top.py); ctx.lineTo(right.px + tw / 2, right.py + th / 2);
+  ctx.lineTo(bot.px, bot.py + th); ctx.lineTo(left.px - tw / 2, left.py + th / 2); ctx.closePath();
+}
+
+// Marécage : planches de la crête de la vague et de la rafale du souffle (scripts/necro-sheets.py planche), 6 images.
+const TIDE_URLS = import.meta.glob('../assets/tiles/nalga/{vague-crete,souffle-rafale}.webp', { eager: true, query: '?url', import: 'default' });
+const TIDE_METAS = import.meta.glob('../assets/tiles/nalga/{vague-crete,souffle-rafale}.json', { eager: true, import: 'default' });
+const TIDE_SHEETS = Object.fromEntries(['vague-crete', 'souffle-rafale'].map((n) => {
+  const url = TIDE_URLS[`../assets/tiles/nalga/${n}.webp`], meta = TIDE_METAS[`../assets/tiles/nalga/${n}.json`];
+  return [n, url && meta && typeof Image !== 'undefined' ? { img: Object.assign(new Image(), { src: url }), ...meta } : null];
+}));
+
+// Planche des mains (scripts/necro-sheets.py) : 6 images, une main qui sort de terre puis y retourne ; `ay` : le trou.
+const HANDS_URL = Object.values(import.meta.glob('../assets/tiles/necro/mains-sortie.webp', { eager: true, query: '?url', import: 'default' }))[0];
+const HANDS_META = Object.values(import.meta.glob('../assets/tiles/necro/mains-sortie.json', { eager: true, import: 'default' }))[0];
+const HANDS_SHEET = HANDS_URL && HANDS_META && typeof Image !== 'undefined' ? Object.assign(new Image(), { src: HANDS_URL }) : null;
+
+// Planche de la Tempête des glaces (scripts/tempete-pic.py) : un pic qui tombe, se plante et vole en éclats ; `ax`,
+// `ay` : centre de la case dans le cadre, `tw` : largeur de la case dans le cadre.
+const STORM_URL = Object.values(import.meta.glob('../assets/tiles/devian/tempete-pic.webp', { eager: true, query: '?url', import: 'default' }))[0];
+const STORM_META = Object.values(import.meta.glob('../assets/tiles/devian/tempete-pic.json', { eager: true, import: 'default' }))[0];
+const STORM_SHEET = STORM_URL && STORM_META && typeof Image !== 'undefined' ? Object.assign(new Image(), { src: STORM_URL }) : null;
+
+/** Pic de glace de la planche au centre (x, y) d'une case large de `tw` px ; `p` de 0 à 1. Faux si la planche n'est pas prête. */
+function drawStormSprite(ctx, x, y, tw, p, flip) {
+  if (!STORM_SHEET?.complete || !STORM_SHEET.naturalWidth) return false;
+  const { w: fw, h: fh, frames, ax, ay, tw: ftw } = STORM_META;
+  const i = Math.min(frames - 1, Math.floor(p * frames)), k = (tw * 1.25) / ftw;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  ctx.globalAlpha = i === frames - 1 ? Math.max(0, 1 - (p * frames - i)) : 1;  // la dernière image s'efface
+  ctx.drawImage(STORM_SHEET, i * fw, 0, fw, fh, -fw * ax * k, -fh * ay * k, fw * k, fh * k);
+  ctx.restore();
+  return true;
+}
+
+/** Main de la planche en (x, y) (pied de la case), large de `w` px ; `u` de 0 à 1. Faux si la planche n'est pas prête. */
+function drawHandSprite(ctx, x, y, w, u, flip) {
+  if (!HANDS_SHEET?.complete || !HANDS_SHEET.naturalWidth) return false;
+  const { w: fw, h: fh, frames, ay } = HANDS_META;
+  const i = Math.min(frames - 1, Math.floor(u * frames)), k = w / fw;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  ctx.drawImage(HANDS_SHEET, i * fw, 0, fw, fh, -w / 2, -fh * ay * k, w, fh * k);
+  ctx.restore();
+  return true;
+}
+
+/** Une main décharnée qui sort de terre en (x, y) (pied de la case), haute de `h` px ; `u` de 0 à 1 : sortie, prise, retour. */
+function drawDeadHand(ctx, x, y, h, u, flip) {
+  const rise = u < 0.35 ? u / 0.35 : u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1;
+  const grip = u > 0.35 && u < 0.8 ? Math.sin(((u - 0.35) / 0.45) * Math.PI) : 0;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flip, 1);
+  // Terre soulevée.
+  ctx.fillStyle = 'rgba(40, 30, 26, 0.75)';
+  ctx.beginPath(); ctx.ellipse(0, 0, h * 0.42, h * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.rect(-h, -h * 1.6, h * 2, h * 1.6); ctx.clip();
+  ctx.translate(0, h * (1 - rise));
+  ctx.rotate(-0.12 + grip * 0.1);
+  const k = h / 100;
+  ctx.fillStyle = '#d8d0ba'; ctx.strokeStyle = '#3b2f4a'; ctx.lineWidth = Math.max(1, 2.2 * k); ctx.lineJoin = 'round';
+  ctx.beginPath();
+  // Avant-bras, paume, puis quatre doigts qui se referment avec `grip`.
+  ctx.moveTo(-9 * k, 10 * k); ctx.lineTo(-8 * k, -40 * k);
+  ctx.lineTo(-20 * k, -62 * k + grip * 10 * k);
+  ctx.lineTo(-13 * k, -66 * k + grip * 8 * k); ctx.lineTo(-5 * k, -55 * k);
+  ctx.lineTo(-7 * k, -88 * k + grip * 22 * k); ctx.lineTo(0, -88 * k + grip * 22 * k); ctx.lineTo(1 * k, -58 * k);
+  ctx.lineTo(4 * k, -94 * k + grip * 26 * k); ctx.lineTo(11 * k, -93 * k + grip * 26 * k); ctx.lineTo(10 * k, -58 * k);
+  ctx.lineTo(15 * k, -86 * k + grip * 22 * k); ctx.lineTo(21 * k, -84 * k + grip * 22 * k); ctx.lineTo(17 * k, -52 * k);
+  ctx.lineTo(16 * k, -36 * k); ctx.lineTo(14 * k, 10 * k); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
 }
 
 /**
@@ -687,11 +822,13 @@ function drawPickupHint(ctx, cx, cy, tw, now, over, icon, { door = false, lift =
 
 /** Couleurs des silhouettes : gris pour le décor, couleur d'équipe pour les héros. */
 const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
+/** Objet haut sur le bord de devant (il cacherait le rebord) : à demi effacé. */
+const RIM_ALPHA = 0.5;
 
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0,
+  level = 0, quakeZones = NO_QUAKE,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -708,11 +845,12 @@ export default function IsoBoard({
   const theme = arenaTheme(map, seasonId);
   // Plateau peint affiché : le niveau (Nalga) ou la saison (Clairière) ; on passe de l'un à l'autre en fondu.
   // Variante d'images : la saison (Clairière), ou l'étage du monte-charge (Atelier : plateau-etage-2, caisse-etage-2…).
-  const skin = seasonId ?? (map.lift ? `etage-${map.lift.floor}` : null);
+  // Marécage (`depths`) : dans les profondeurs, chaque décor prend son visage d'en bas (<image>-bas) et le plateau aussi.
+  const skin = seasonId ?? (map.lift ? `etage-${map.lift.floor}` : map.depths && level === 1 ? 'bas' : null);
   const layer = skin ?? level;
   // Atelier : un étage sans sa peinture (l'étage 0 est le plateau ordinaire) se joue en dalles, sans quoi ses paliers
   // n'auraient pas de sol.
-  const painted = hasPlateau(map.id) && (!map.lift || map.lift.floor === 0 || hasPlateauVariant(map.id, skin));
+  const painted = !map.unpainted && hasPlateau(map.id) && (!map.lift || map.lift.floor === 0 || hasPlateauVariant(map.id, skin));
   const plan = painted ? PLATEAUX[map.id] ?? NO_PLAN : null;
   const terrain = useMemo(() => buildTerrain(map, theme, plan), [map, theme, plan]);
   useEffect(() => { preloadFx(); }, []);
@@ -918,7 +1056,7 @@ export default function IsoBoard({
     const plateauFrom = plan && fadeT < 1 && lv.from !== layer ? plateauSprite(map.id, onSpriteReady, turn * 90, lv.from) : null;
     let frontRim = null;
     // Pas de socle sous un monte-charge (sa taille change à chaque étage).
-    const socle = !plan && !map.lift && socleSprite(map.id, onSpriteReady);
+    const socle = !plan && !map.lift && !map.unpainted && socleSprite(map.id, onSpriteReady);
     if (plateau) {
       const T = project(0, 0), Rc = project(W, 0), Lc = project(0, H);
       const ax = plateau.right[0] - plateau.top[0], ay = plateau.right[1] - plateau.top[1];
@@ -1053,14 +1191,25 @@ export default function IsoBoard({
       ctx.drawImage(tint ? tinted(base, tint) : base, cx - plate.cx * iw * s, cy - plate.cy * ih * s, iw * s, ih * s);
     };
 
+    // Longues passerelles (Terres de lave) : leurs images, passerelle-droite (elle descend vers la droite de l'écran) et
+    // passerelle-gauche. Chaque image est un tronçon d'environ 2,75 × 1 cases : trois tronçons à la file couvrent une
+    // passerelle de 7 cases (un peu plus étroite que la case).
+    const walkwaySprites = plateau && (map.bridges ?? []).some((b) => b.long)
+      ? { droite: tileSprite(map.id, 'passerelle-droite', onSpriteReady), gauche: tileSprite(map.id, 'passerelle-gauche', onSpriteReady) }
+      : null;
+    const walkwayReady = walkwaySprites && walkwaySprites.droite && walkwaySprites.gauche ? walkwaySprites : null;
+
     // --- 2. Sol (de l'arrière vers l'avant : l'épaisseur d'une tile passe sous ses voisines) ---
     const cellsBackToFront = turn ? [...terrain.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : terrain.cells;
     for (const cell of cellsBackToFront) {
       const { x, y } = cell;
       const { px, py } = toScreen(x, y);
       const floor = cell.floor && tileSprite(map.id, cell.floor, onSpriteReady);
+      // Longue passerelle sur un plateau peint : dessinée en entier plus bas (walkways) ; des planches tant que ses images
+      // manquent.
+      if (plateau && cell.longBridge && walkwayReady) continue;
       if (floor) drawFit(floor, px, { width: tw * 1.01, topY: py - 0.5, tone: theme.floorTone });
-      else if (!plateau) {
+      else if (!plateau || cell.longBridge) {
         diamond(px, py);
         ctx.fillStyle = ((cell.bridge && theme.bridge) || (cell.alt ? theme.alt : theme.ground))[(x + y) % 2];
         ctx.fill();
@@ -1093,6 +1242,32 @@ export default function IsoBoard({
       }
     }
 
+    if (walkwayReady) {
+      // Une passerelle = les cases longues voisines sur le même axe ; ses tronçons de l'arrière vers l'avant.
+      const longs = terrain.cells.filter((c) => c.longBridge), seen = new Set(), pieces = [];
+      for (const c of longs) {
+        if (seen.has(`${c.x},${c.y}`)) continue;
+        const dx = c.along === 'x' ? 1 : 0, dy = 1 - dx, run = [];
+        let k = 0;
+        while (longs.some((o) => o.x === c.x + k * dx && o.y === c.y + k * dy)) { run.push({ x: c.x + k * dx, y: c.y + k * dy }); seen.add(`${c.x + k * dx},${c.y + k * dy}`); k++; }
+        k = -1;
+        while (longs.some((o) => o.x === c.x + k * dx && o.y === c.y + k * dy)) { run.unshift({ x: c.x + k * dx, y: c.y + k * dy }); seen.add(`${c.x + k * dx},${c.y + k * dy}`); k--; }
+        const n = Math.max(1, Math.round(run.length / 2.4)), len = run.length / n;
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) * len - 0.5;
+          pieces.push({ x: run[0].x + t * dx, y: run[0].y + t * dy, dx, dy, len });
+        }
+      }
+      for (const p of pieces.sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y))) {
+        const a = toScreen(p.x, p.y), b = toScreen(p.x + p.dx, p.y + p.dy);
+        const sprite = (b.px - a.px > 0) === (b.py - a.py > 0) ? walkwayReady.droite : walkwayReady.gauche;
+        // Largeur à l'écran du tronçon : (longueur + largeur) × demi-case ; centre du tablier à 47 % de la hauteur.
+        const w = (p.len + 0.85) * tw / 2, k = w / (sprite.box.w * sprite.w), h = sprite.box.h * sprite.h * k;
+        const img = spriteAtHeight(sprite, sprite.h * k * dpr);
+        ctx.drawImage(img, a.px - (sprite.box.x * sprite.w * k) - w / 2, a.py + th / 2 - (sprite.box.y * sprite.h * k) - h * 0.47, sprite.w * k, sprite.h * k);
+      }
+    }
+
     // Animations d'un plateau peint, à leurs positions mesurées (centre de case = coordonnée entière).
     for (const spot of terrain.spots) {
       const { px, py } = toScreen(spot.x, spot.y);
@@ -1106,7 +1281,7 @@ export default function IsoBoard({
       const k = `${x},${y}`;
       const { px, py } = toScreen(x, y);
       let overlay = null;
-      if (zoneSet.has(k)) overlay = zoneTeam === 'B' ? C.zoneB : C.zoneA;
+      if (zoneSet.has(k)) overlay = zoneTeam === 'B' ? theme.zoneB ?? C.zoneB : theme.zoneA ?? C.zoneA;
       const rc = rangeMap.get(k);
       // Couleur de l'action (`tone`, « r, g, b ») : attaque rouge, magie violette, soin vert, état de la compétence…
       if (rc) overlay = tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
@@ -1291,6 +1466,16 @@ export default function IsoBoard({
         }
       }
     };
+    // Zone de déploiement (ou zone d'équipe) : cernée d'un trait à la couleur de l'équipe, sur un liseré sombre, pour
+    // rester lisible sur tous les sols (glace bleue, lave rouge…).
+    if (zone.length) {
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      outline(zone, 0.03);
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)'; ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = zoneTeam === 'B' ? '#ff6b5e' : '#6aa8ff'; ctx.stroke();
+      ctx.restore();
+    }
     // Arène au sol proche du jaune : la zone de déplacement est aussi cernée d'un trait.
     if ((theme.moveEdge || pickedMove) && move.size) {
       ctx.save();
@@ -1396,6 +1581,86 @@ export default function IsoBoard({
       ctx.restore();
     }
 
+    // --- 3 ter. Nécropole : les quatre zones maudites tracées au sol (tant que le plateau n'est pas peint), et les
+    // zones éveillées qui tremblent et crépitent jusqu'à la fin du tour, sous les décors et les héros.
+    if (map.hands && !painted) {
+      ctx.save();
+      for (const [z, cells] of Object.entries(map.hands)) {
+        zonePath(ctx, cells, toScreen, tw, th);
+        ctx.fillStyle = 'rgba(88, 28, 135, 0.16)'; ctx.fill();
+        ctx.setLineDash([tw * 0.18, tw * 0.12]); ctx.strokeStyle = 'rgba(167, 139, 250, 0.75)'; ctx.lineWidth = Math.max(1.5, tw * 0.035); ctx.stroke();
+        ctx.setLineDash([]);
+        const mid = toScreen(cells[4].x, cells[4].y);
+        ctx.fillStyle = 'rgba(221, 214, 254, 0.55)'; ctx.font = `700 ${Math.round(tw * 0.5)}px Georgia, serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(z, mid.px, mid.py + th / 2);
+      }
+      ctx.restore();
+    }
+    for (const cells of quakeZones) {
+      busy = true;
+      const seed = cells[0].x * 31 + cells[0].y;
+      ctx.save();
+      // Tremblement : la zone entière frémit de quelques pixels.
+      ctx.translate(Math.sin(now / 37 + seed) * tw * 0.02, Math.cos(now / 29 + seed) * th * 0.02);
+      zonePath(ctx, cells, toScreen, tw, th);
+      const pulse = 0.5 + 0.5 * Math.sin(now / 240 + seed);
+      ctx.fillStyle = `rgba(30, 10, 40, ${0.3 + 0.12 * pulse})`; ctx.fill();
+      ctx.clip();
+      // Crevasses : des lignes brisées qui partent du centre, lueur verte qui bat.
+      const c = toScreen(cells[4].x, cells[4].y), cx = c.px, cy = c.py + th / 2;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const pass of [0, 1]) {
+        ctx.strokeStyle = pass ? `rgba(190, 255, 200, ${0.55 + 0.4 * pulse})` : `rgba(74, 222, 128, ${0.25 + 0.25 * pulse})`;
+        ctx.lineWidth = pass ? Math.max(1, tw * 0.025) : Math.max(3, tw * 0.09);
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2 + hash(seed, i, 3);
+          let x = cx, y = cy;
+          ctx.moveTo(x, y);
+          for (let k = 1; k <= 4; k++) {
+            const r = (tw * 1.5 * k) / 4, j = (hash(seed + k, i, 5) - 0.5) * 0.7;
+            x = cx + Math.cos(a + j) * r; y = cy + Math.sin(a + j) * r * 0.5;
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+      }
+      // Crépitements : étincelles et mottes de terre qui sautent au hasard.
+      for (let i = 0; i < 14; i++) {
+        const t = ((now / 900 + hash(seed, i, 7)) % 1), a = hash(seed, i, 8) * Math.PI * 2, r = hash(seed, i, 9) * tw * 1.4;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5 - Math.sin(t * Math.PI) * tw * 0.25;
+        ctx.globalAlpha = 1 - t;
+        ctx.fillStyle = i % 3 ? 'rgba(190, 255, 200, 0.9)' : 'rgba(70, 52, 40, 0.95)';
+        ctx.beginPath(); ctx.arc(x, y, Math.max(1, tw * (i % 3 ? 0.025 : 0.04)), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.
+    for (const f of flashes) {
+      if (!f.bison || now < f.start || now > f.until) continue;
+      const u = (now - f.start) / (f.until - f.start);
+      const glow = Math.sin(Math.PI * Math.min(1, u * 1.3));
+      // La bande frappée : peinte en rouge, rayée de bandes obliques qui défilent.
+      ctx.save();
+      ctx.beginPath();
+      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+      for (const c of f.cells) {
+        const { px, py } = toScreen(c.x, c.y);
+        ctx.moveTo(px, py); ctx.lineTo(px + tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px - tw / 2, py + th / 2); ctx.closePath();
+        bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
+      }
+      ctx.fillStyle = `rgba(200, 30, 30, ${0.45 * glow})`; ctx.fill();
+      ctx.clip();
+      const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
+      ctx.strokeStyle = `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
+      ctx.beginPath();
+      for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // --- 4. Décor et héros, de l'arrière vers l'avant ----------------------
     // Un héros mis K.O. reste dessiné jusqu'à la fin de sa chute.
     const fxOf = (h) => heroFx.filter((e) => e.heroId === h.id);
@@ -1449,6 +1714,12 @@ export default function IsoBoard({
       return ahead > 0 && ahead <= 2.5 && Math.abs(o.x - o.y - (d.x - d.y)) <= 1.5;
     });
 
+    // Premier plan : un objet haut sur une case dont la case de devant (vers le bas de l'écran) sort du plateau cache
+    // le rebord. Avec les quatre vues, chaque bord passe un jour devant : il s'efface alors à moitié (RIM_ALPHA).
+    const holes = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
+    const offBoard = ({ x, y }) => x < 0 || y < 0 || x >= W || y >= H || holes.has(`${x},${y}`);
+    const atFront = (x, y) => { const v = toView(x, y); return offBoard(fromView(v.x + 1, v.y)) || offBoard(fromView(v.x, v.y + 1)); };
+
     for (const o of objects) {
       const { px, py } = toScreen(o.x, o.y);
       if (o.layer === 'veil') {
@@ -1469,6 +1740,7 @@ export default function IsoBoard({
         const shut = closedPortals.includes(o.id);
         ctx.save();
         if (xray || coversFocus(depth(o.x, o.y), left, left + a.w * k, top, top + a.h * k, o)) ctx.globalAlpha = GHOST.alpha;
+        else if (!a.plate && atFront(o.x, o.y)) ctx.globalAlpha = RIM_ALPHA;
         // Fermée pour ce tour : éteinte, en gris, le tourbillon figé.
         if (shut) ctx.filter = 'grayscale(1) brightness(0.45)';
         ctx.drawImage(a.img, (shut ? 0 : frame) * a.w, row * a.h, a.w, a.h, left, top, a.w * k, a.h * k);
@@ -1534,20 +1806,57 @@ export default function IsoBoard({
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
         if (look?.painted && !bareView) { ctx.restore(); continue; }
-        const ov = look ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : null, sprite = ov?.sprite;
-        const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size;
+        // Décor en L (Marécage) : l'image dépend du coin vide de son carré de 2 × 2 à l'écran, pas d'une vue tournée.
+        const lCorner = look?.lShape && o.cells ? (() => {
+          const vs = o.cells.map((c) => toView(c.x, c.y)), x0 = Math.min(...vs.map((v) => v.x)), y0 = Math.min(...vs.map((v) => v.y));
+          const has = (dx, dy) => vs.some((v) => v.x === x0 + dx && v.y === y0 + dy);
+          return !has(0, 0) ? 'haut' : !has(1, 1) ? 'bas' : !has(1, 0) ? 'droite' : 'gauche';
+        })() : null;
+        const lSprite = lCorner ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-${lCorner}`, skin), onSpriteReady) : null;
+        // Ses quatre images sont à la même échelle : celle au coin vide en haut (le L le plus large) sert d'étalon. Sans
+        // case à gauche (ou à droite), le dessin est décalé d'un quart de case ; sans case en bas, il remonte d'une demi.
+        const lRef = lSprite ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-haut`, skin), onSpriteReady) : null;
+        const ov = look && !lCorner ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : lSprite ? { sprite: lSprite, mirror: false, ref: lRef } : null, sprite = ov?.sprite;
+        const lDx = lSprite ? ({ gauche: tw / 4, droite: -tw / 4 }[lCorner] ?? 0) : 0, lDy = lSprite && lCorner === 'bas' ? -th / 2 : 0;
+        const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size + lDy;
         const half = (tw * (look?.width ?? 1) * size) / 2;
         // Décor devant la zone visée (ou vue dégagée) : silhouette grise translucide.
         const ghost = xray || coversFocus(depth(o.x, o.y), px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2) * size, baseY);
         if (ghost) ctx.globalAlpha = GHOST.alpha;
         else if (hidesHero(o)) ctx.globalAlpha = 0.4;
+        else if (!o.low && !look?.plate && (o.cells ?? [o]).some((c) => atFront(c.x, c.y))) ctx.globalAlpha = RIM_ALPHA;
         if (sprite && ov.mirror) mirrorAround(px);
         if (sprite && look.plate) drawPlate(sprite, px, py + th / 2, tw * look.width * size, look.plate, ghost ? GHOST.obstacle : undefined);
         else if (sprite) {
           // Base posée sur la case : pointe avant de l'emprise au coin bas du losange (réduit à `width`).
-          drawFit(sprite, px, {
+          drawFit(sprite, px + lDx, {
             width: tw * look.width * size, maxHeight: tw * (look.maxHeight ?? Infinity) * size, baseY, tint: ghost ? GHOST.obstacle : undefined, ref: ov.ref,
           });
+        } else if (look?.shape === 'fence') {
+          // Barrière (Arène du bison) en attendant son image : une seule palissade basse sur toute son emprise.
+          const vs = (o.cells ?? [o]).map((c) => toView(c.x, c.y));
+          const ix = 0.12, x0 = Math.min(...vs.map((v) => v.x)) + ix, x1 = Math.max(...vs.map((v) => v.x)) + 1 - ix;
+          const y0 = Math.min(...vs.map((v) => v.y)) + ix, y1 = Math.max(...vs.map((v) => v.y)) + 1 - ix;
+          const hgt = tw * (look.height ?? 0.3);
+          const P = [project(x0, y0), project(x1, y0), project(x1, y1), project(x0, y1)].map((q) => [q.px, q.py]);
+          const up = (q) => [q[0], q[1] - hgt];
+          const [wood, side, dark] = look.colors;
+          const quad = (a, b, c, d, fill) => {
+            ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath();
+            ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = 'rgba(60, 35, 15, 0.55)'; ctx.lineWidth = 1; ctx.stroke();
+          };
+          // Faces avant (vers le bas de l'écran) : droite puis gauche, puis le dessus.
+          quad(P[1], P[2], up(P[2]), up(P[1]), side);
+          quad(P[3], P[2], up(P[2]), up(P[3]), dark);
+          quad(up(P[0]), up(P[1]), up(P[2]), up(P[3]), wood);
+          // Planches : quelques traits sur les faces avant.
+          ctx.strokeStyle = 'rgba(70, 42, 18, 0.45)'; ctx.lineWidth = 1;
+          for (const [a, b] of [[P[1], P[2]], [P[3], P[2]]]) {
+            for (let k = 1; k < 6; k++) {
+              const f = k / 6, bx = a[0] + (b[0] - a[0]) * f, by = a[1] + (b[1] - a[1]) * f;
+              ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - hgt); ctx.stroke();
+            }
+          }
         } else {
           // Rendu dessiné : un grand décor est fait d'un bloc par case, de l'arrière vers l'avant.
           const spots = o.cells ? [...o.cells].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y)) : [o];
@@ -1658,6 +1967,8 @@ export default function IsoBoard({
       if (b.state === 'carried') continue;
       const { px, py } = toScreen(b.x, b.y);
       const art = { img: bannerImage(b.faction, b.team, onSpriteReady, map.id), emblem: emblemImage(b.faction, onSpriteReady) };
+      ctx.save();
+      if (b.state !== 'ground' && atFront(b.x, b.y)) ctx.globalAlpha = RIM_ALPHA;
       if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
       else if (b.state === 'captured') {
         // Trophée : la bannière volée trône seule sur la base des vainqueurs, dans une gloire dorée.
@@ -1665,6 +1976,185 @@ export default function IsoBoard({
         drawBanner(ctx, px, py + th / 2, tw, b.team, art, { scale: 1.1 });
         if (!calm) busy = true;
       } else drawBanner(ctx, px, py + th / 2, tw, b.team, art);
+      ctx.restore();
+    }
+
+    // --- 4 bis. Tempête des glaces (Lac givré) : la zone se couvre de givre, des pics de glace tombent du ciel sur ses
+    // cases (chacun à son moment), se plantent et volent en éclats.
+    for (const f of flashes) {
+      if (!f.storm || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start);
+      ctx.save();
+      for (const zone of f.storm.zones) {
+        zonePath(ctx, zone, toScreen, tw, th);
+        ctx.fillStyle = `rgba(200, 235, 255, ${0.35 * Math.sin(Math.PI * Math.min(1, u * 1.2))})`; ctx.fill();
+      }
+      const sheet = STORM_SHEET?.complete && STORM_SHEET.naturalWidth;
+      const cells = f.cells.filter((c) => hash(c.x, c.y, 61) < (sheet ? 0.4 : 0.6)).sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
+      for (const c of cells) {
+        const { px, py } = toScreen(c.x, c.y);
+        if (sheet) {
+          // Chaque pic a son moment ; l'impact (3e image) tombe autour du coup porté aux héros.
+          const p = (u - (0.1 + hash(c.x, c.y, 63) * 0.3)) / 0.5;
+          if (p >= 0 && p < 1) drawStormSprite(ctx, px, py + th / 2, tw, p, hash(c.x, c.y, 65) < 0.5 ? -1 : 1);
+          continue;
+        }
+        const t0 = 0.25 + hash(c.x, c.y, 63) * 0.25;
+        const v = (u - (t0 - 0.2)) / 0.2;  // 0 → 1 : la chute ; au-delà, l'éclat
+        if (v < 0) continue;
+        const gx = px + (hash(c.x, c.y, 65) - 0.5) * tw * 0.3, gy = py + th / 2;
+        const len = tw * (0.45 + hash(c.x, c.y, 67) * 0.25), w = tw * 0.08;
+        if (v < 1) {
+          const y = gy - (1 - v) * tw * 3.2;
+          ctx.fillStyle = 'rgba(210, 240, 255, 0.95)'; ctx.strokeStyle = 'rgba(120, 190, 240, 0.9)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(gx - w, y - len); ctx.lineTo(gx + w, y - len); ctx.lineTo(gx, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else {
+          const k = Math.min(1, (v - 1) / 1.5);
+          // Planté, puis qui s'efface ; des éclats qui partent en étoile.
+          ctx.globalAlpha = 1 - k;
+          ctx.fillStyle = 'rgba(210, 240, 255, 0.95)';
+          ctx.beginPath(); ctx.moveTo(gx - w, gy - len * 0.6); ctx.lineTo(gx + w, gy - len * 0.6); ctx.lineTo(gx, gy); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + hash(c.x, c.y, 69);
+            ctx.beginPath(); ctx.arc(gx + Math.cos(a) * k * tw * 0.4, gy + Math.sin(a) * k * th * 0.4 - Math.sin(k * Math.PI) * tw * 0.15, Math.max(1, tw * 0.025), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+    }
+
+    // --- 4 bis. Marécage : la Grande Vague (eau) ou le Souffle des Marais (air) traverse le plateau d'un bord à l'autre.
+    // Derrière le front, les cases restent mouillées (ou balayées) un instant ; le front lui-même est une crête d'écume
+    // (ou des traînées de vent) sur toute la largeur.
+    for (const f of flashes) {
+      if (!f.tide || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start), water = f.tide.kind === 'vague';
+      const front = -1.5 + (W + 3) * u;
+      // Distance au bord de départ, selon le côté d'où part la marée.
+      const along = (x, y) => (f.tide.from === 'N' ? y : f.tide.from === 'S' ? H - 1 - y : f.tide.from === 'W' ? x : W - 1 - x);
+      ctx.save();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const d = front - along(x, y);
+        if (d < -0.6 || d > 4) continue;
+        const { px, py } = toScreen(x, y);
+        diamond(px, py, 0, 0);
+        const a = d < 0 ? (1 + d / 0.6) * 0.5 : Math.max(0, 1 - d / 4) * 0.42;
+        ctx.fillStyle = water ? (d < 0.8 ? `rgba(225, 245, 255, ${a + 0.15})` : `rgba(40, 140, 190, ${a})`) : `rgba(225, 250, 240, ${a * 0.7})`;
+        ctx.fill();
+        if (!water && d >= 0 && d < 2.5) {
+          // Traînées de vent : de petits arcs blancs qui filent dans le sens du souffle.
+          const s0 = hash(x, y, 51);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.75 * (1 - d / 2.5)})`; ctx.lineWidth = Math.max(1, tw * 0.03);
+          ctx.beginPath(); ctx.arc(px + (s0 - 0.5) * tw * 0.4, py + th / 2 - tw * (0.2 + s0 * 0.4), tw * 0.22, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+        }
+      }
+      // Le front : une crête de vague (ou une rafale) par case sur toute la largeur, qui avance avec lui. Les planches
+      // vont vers le bas à droite de l'écran : retournées quand la marée va vers la gauche. Sans planche : des
+      // vaguelettes dessinées.
+      const sheet = TIDE_SHEETS[water ? 'vague-crete' : 'souffle-rafale'];
+      const ready = sheet?.img.complete && sheet.img.naturalWidth;
+      if (front > -0.8 && front < W - 0.2 && (water || ready)) {
+        const p0 = (i) => (f.tide.from === 'N' ? [i, front] : f.tide.from === 'S' ? [i, H - 1 - front] : f.tide.from === 'W' ? [front, i] : [W - 1 - front, i]);
+        const a0 = toScreen(...p0(0)), a1 = toScreen(...(f.tide.from === 'N' ? [0, front + 1] : f.tide.from === 'S' ? [0, H - 2 - front] : f.tide.from === 'W' ? [front + 1, 0] : [W - 2 - front, 0]));
+        const flip = a1.px < a0.px ? -1 : 1;
+        for (let i = 0; i < W; i++) {
+          if (!water && i % 2) continue;
+          const { px, py } = toScreen(...p0(i)), seed = hash(i, 3, 57);
+          if (ready) {
+            const fr = Math.floor(now / 110 + seed * 6) % sheet.frames, dw = tw * (water ? 1.25 : 1.4), dh = sheet.h * (dw / sheet.w);
+            ctx.save();
+            ctx.globalAlpha = water ? 0.95 : 0.85;
+            ctx.translate(px, py + th * 0.75);
+            ctx.scale(flip, 1);
+            ctx.drawImage(sheet.img, fr * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh, dw, dh);
+            ctx.restore();
+          } else {
+            const hgt = tw * (0.35 + 0.15 * Math.sin(now / 90 + i));
+            ctx.fillStyle = 'rgba(210, 240, 255, 0.55)';
+            ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt / 2, tw * 0.42, hgt / 2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt, tw * 0.3, tw * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // --- 4 bis. Étreinte des Trépassés (Nécropole) : des mains sortent de terre dans les zones éveillées, une sous
+    // chaque héros pris et quelques autres au hasard, agrippent, puis retournent sous terre.
+    for (const f of flashes) {
+      if (!f.hands || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start);
+      const caught = new Set(heroes.filter((h) => f.hands.hits.includes(h.id)).map((h) => `${h.x},${h.y}`));
+      const spots = f.cells.filter((c, i) => caught.has(`${c.x},${c.y}`) || hash(c.x, c.y, 41) < 0.55 || i % 9 === 4)
+        .sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
+      for (const c of spots) {
+        const { px, py } = toScreen(c.x, c.y), d = hash(c.x, c.y, 43) * 0.15;
+        const v = Math.max(0, Math.min(1, (u - d) / (1 - d)));
+        const held = caught.has(`${c.x},${c.y}`);
+        // Sous un héros pris : deux mains, de part et d'autre de ses pieds.
+        const flip = hash(c.x, c.y, 47) < 0.5 ? -1 : 1;
+        if (held) {
+          // La planche : une grande main sous ses pieds ; sinon deux mains dessinées, de part et d'autre.
+          if (!drawHandSprite(ctx, px, py + th / 2, tw * 1.05, v, flip)) {
+            drawDeadHand(ctx, px - tw * 0.2, py + th * 0.62, tw * 0.9, v, -1);
+            drawDeadHand(ctx, px + tw * 0.2, py + th * 0.62, tw * 0.9, v, 1);
+          }
+        } else if (!drawHandSprite(ctx, px, py + th / 2, tw * 0.85, v, flip)) drawDeadHand(ctx, px, py + th * 0.6, tw * 0.8, v, flip);
+      }
+    }
+
+    // --- 4 bis. Charge du Bison-Esprit (Arène du bison) ------------------------
+    // (La bande rouge est peinte au sol, en 3 bis.) L'esprit galope d'une porte du toril à l'autre en traînant sa lumière (par-dessus tout).
+    for (const f of flashes) {
+      if (!f.bison || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start);
+      ctx.save();
+      // Trajet : du dehors de la porte de départ au dehors de la porte d'arrivée, par le milieu de la bande.
+      const mid = W / 2 - 0.5, far = W + 1.5;
+      const along = (k) => {
+        const d = -2.5 + (far + 2.5) * k;
+        if (f.bison.gate === 'N') return [mid, d];
+        if (f.bison.gate === 'S') return [mid, W - 1 - d];
+        if (f.bison.gate === 'W') return [d, mid];
+        return [W - 1 - d, mid];
+      };
+      const at = (k) => { const [x, y] = along(k); const p = toScreen(x, y); return [p.px, p.py + th / 2]; };
+      const [hx, hy] = at(u), [ax, ay] = at(Math.min(1, u + 0.02));
+      const ang = Math.atan2(ay - hy, ax - hx), bob = Math.sin(now / 55) * tw * 0.04;
+      ctx.globalCompositeOperation = 'lighter';
+      // Traînée de lumière.
+      for (let i = 1; i <= 7; i++) {
+        const [tx, ty] = at(Math.max(0, u - i * 0.025));
+        ctx.beginPath(); ctx.arc(tx, ty - tw * 0.28, tw * (0.32 - i * 0.03), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(94, 234, 212, ${0.28 - i * 0.03})`; ctx.fill();
+      }
+      const g = ctx.createRadialGradient(hx, hy - tw * 0.3, 0, hx, hy - tw * 0.3, tw * 0.95);
+      g.addColorStop(0, 'rgba(240, 255, 253, 0.85)'); g.addColorStop(0.45, 'rgba(94, 234, 212, 0.45)'); g.addColorStop(1, 'rgba(13, 148, 136, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy - tw * 0.3, tw * 0.95, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      // L'esprit : sa planche (bison-galop, puis bison-impact au milieu de l'arène, quand il frappe), tournée dans le
+      // sens de la charge ; en attendant les images, une silhouette dessinée.
+      const flip = Math.cos(ang) < 0 ? -1 : 1;
+      const stomp = u >= BISON_STOMP[0] && u < BISON_STOMP[1];
+      const sheet = stomp ? BISON_SHEETS.impact : BISON_SHEETS.galop;
+      if (sheet?.img.complete && sheet.img.naturalWidth) {
+        const n = sheet.frames, i = stomp ? Math.min(n - 1, Math.floor(((u - BISON_STOMP[0]) / (BISON_STOMP[1] - BISON_STOMP[0])) * n)) : Math.floor(now / 70) % n;
+        // Même échelle de pixels pour les deux planches (le bison y a la même taille) ; calées sur le corps (`ax`).
+        const k = (tw * 2.4) / BISON_SHEETS.galop.w, dw = sheet.w * k, dh = sheet.h * k;
+        ctx.translate(hx, hy + tw * 0.1);
+        ctx.scale(flip, 1);
+        ctx.drawImage(sheet.img, i * sheet.w, 0, sheet.w, sheet.h, -dw * (sheet.ax ?? 0.5), -dh, dw, dh);
+      } else {
+        drawBisonShape(ctx, hx, hy - tw * 0.32 + bob, tw, flip, ang, now);
+      }
+      ctx.restore();
     }
 
     // --- 5. Textes flottants (dégâts, soins) -------------------------------

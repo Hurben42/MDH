@@ -101,23 +101,25 @@ PLATEAUX = [  # (arène, nom du plateau, gabarit sans la vue, description)
     ('gnome', 'plateau-etage-2', 'atelier-etage-2-{v}', 'floor 2 of the gnome steam workshop tower, the warehouse: a deck of wooden planks (each walkable cell a clear wooden slab, grey metal only on the narrow border), brass railings; below, a block of riveted red iron girders opening onto shelves of crates, sacks and barrels'),
     ('gnome', 'plateau-etage-3', 'atelier-etage-3-{v}', 'the roof of the gnome steam workshop tower: a deck of dark metal plates and wooden planks with round vents, ornate brass railings with small red flags; below the thin deck edge of the guide, ALWAYS paint the tall tower of red iron girders of the reference, going down below the guide\'s block, with gauges, cogs and steam puffs, never a deck floating alone'),
     ('drakko', 'plateau', 'plateau-drakko-{v}-sol', 'the lava lands of the dragon folk: floating platforms of dark red riveted metal and basalt joined by narrow bridges, glowing orange lava cracks and small molten pits; below, short blocks of dark rock dripping lava'),
-    ('nalga', 'plateau', 'plateau-nalga-{v}-sans-socle', 'the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads, reeds and small stones; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals'),
+    ('nalga', 'plateau', 'plateau-nalga-{v}-sans-socle', 'the surface of a deep swamp: a flat floor of mossy marsh ground with puddles, lily pads and puddles; below, a translucent block of green-blue water seen from the side, with fish, seaweed and corals'),
     ('nalga', 'plateau-bas', 'plateau-nalga-{v}-sans-socle', 'the underwater lower level of a deep swamp: a flat floor of teal water with soft light ripples, rings of dark stones and purple sea anemones; no mass below, only the flat layer'),
     ('scribs', 'plateau', 'plateau-scribs-{v}-ebauche', 'the eyrie of the augurs high in the sky: flat platforms of sand-coloured stone with carved rune circles, joined by wooden rope bridges hung with red cloth, feathers here and there; below each platform a short floating rock with little clouds'),
-    ('necro', 'plateau', 'plateau-necro-{v}-extension', 'the ossuary of souls: a floor of dark slate with scattered bones and glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls'),
+    ('necro', 'plateau', 'plateau-necro-{v}-extension', 'the ossuary of souls: a floor of dark slate with glowing cyan runes, a gothic crypt chapel with a glowing cyan window, gravestones and iron railings around; below, dark stone walls set with skulls and glowing cyan falls'),
     ('hexapoda', 'plateau', 'plateau-hexapoda-{v}', 'the amber hive of the insect samurai: a hexagonal arena with a floor of fine golden sand, honeycomb motifs and pools of amber resin, a low rim of sandstone blocks; below, an insect hotel of clay, wood and hollow stems, rope and paper lanterns, amber resin dripping'),
 ]
 
-def plateau_prompt(desc, v, empty=False, long=False, landmark=True):
+def plateau_prompt(desc, v, empty=False, ground='cracks, stains, worn patches', long=False, landmark=True):
     t = f"""STRICT LAYOUT RULES (most important, check them before anything else):
 1. The FIRST attached image is the exact layout guide: the output has the same size and framing, and the playing
    grid lands on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt it.
 2. Same isometric game camera as the guide: the four corners of the square playing grid point straight UP, DOWN,
    LEFT and RIGHT of the picture, exactly as in the guide. The camera turned by a full quarter turn (90°) or half
    turn (180°), NEVER by an angle in between: the board is never seen at a slant, never as a tilted rectangle.
-3. NOTHING stands on the playing grid: no rune stones, no statues, no ice blocks, no rocks, no boats, no snow
-   mounds, no crates, no props of any kind, even if the second image shows some. The game places those itself.
-   Only flat ground details are allowed, on the coloured cells of the guide.
+3. The playing grid is BARE GROUND ONLY. Paint the texture of the ground itself and its flat details ({ground}),
+   and nothing that rises from it: no columns, statues, rocks, trees, ice blocks, crates, boats, totems, barrels,
+   bones, reeds, rune stones or props of any kind, even if the second image shows some. Those are separate game
+   pieces, drawn on their own in four views and placed by the game on a cell, which then becomes blocking: any
+   object painted on the grid would wrongly look like an obstacle.
 4. Do NOT redraw the second image: the island has turned. The big landmark at the back of the second image
    (its tallest feature: a gate, a mountain, a tower) is now {WHERE[v]}. Whatever tall scenery stands at the
    back of the new picture (in the guide's back zone, if any) is a NEW part of the place, never that landmark
@@ -133,7 +135,7 @@ images clearly show the same place from two different sides.
 
 The flat top surface of the playing grid is one continuous ground exactly like the reference: no tiles, no
 flagstones, no square pattern and no grid lines (the game draws its own grid on top). It stays flat and clearly
-walkable, evenly lit, with nothing standing on it and no characters. Coloured cells of the guide are instructions,
+walkable, evenly lit, with nothing standing on it and no characters: only the ground and what is painted into it. Coloured cells of the guide are instructions,
 not colours to keep: grey checker cells are plain ground; a coloured cell only marks where a flat detail of the
 reference lies on the ground (a dais, a vent, a rune, a pool), painted flat on that exact cell; no colour of the
 guide must remain visible. Everything outside the grid (rim, walls, railings, non-walkable ground, background
@@ -154,11 +156,24 @@ that size, with no blur, no upscaling artifacts and no compression noise. No tex
 
 This is the SAME""", 1)
     if empty:  # Plateau voulu vide : un seul miroir de glace, rien dessus, pas même les détails plats.
-        t = t.replace(t[t.index('3. NOTHING'):t.index('4. Do NOT')], EMPTY_RULE)
+        t = t.replace(t[t.index('3. The playing grid is BARE'):t.index('4. Do NOT')], EMPTY_RULE)
         t = t.replace(t[t.index('The flat top surface'):t.index('Everything outside the grid')], EMPTY_TOP)
     return t
 
 EMPTY = {'devian'}
+# Détails plats du sol jouable, seuls permis sur la grille (le reste est un décor en 4 vues posé par le jeu).
+GROUND = {
+    'nain': 'packed mine rock, gold flecks and small mithril glints set in the rock, the flat gold dais',
+    'kawap': 'sand ripples, wind-blown sand in the joints of the sandstone, fine cracks, the flat sun emblem',
+    'devian': 'frost, cracks and reflections in the ice',
+    'elfe': 'grass, fallen petals or leaves, frost or snow lying flat, a few stones flush with the ground',
+    'gnome': 'planks, rivets, oil stains, round vents flush with the deck',
+    'drakko': 'glowing orange lava cracks, small molten pools flush with the ground, rivets and scorch marks',
+    'nalga': 'moss, mud, puddles, flat floating lily pads, light ripples',
+    'scribs': 'carved rune circles, worn stone, a few feathers lying flat',
+    'necro': 'cracked slate, glowing cyan runes engraved in the stone',
+    'hexapoda': 'fine golden sand, honeycomb motifs and amber resin pools flush with the ground',
+}
 EMPTY_RULE = """3. The playing grid is completely EMPTY: one single continuous sheet of clear blue ice with soft cracks and light
    reflections, and absolutely nothing on it: no rune stones, no boat, no ice blocks, no snow mounds, no rocks, no
    bubble holes, no orange or coloured patches, no runes, no dais, no props of any kind, even if the second image
@@ -215,19 +230,31 @@ w("""Pas de planche pour les décors ronds (rochers, buissons, coraux, glaçons�
 angles. Les décors posés à plat (rune et épave du Lac givré, pics des Terres de lave) attendent leur tour.
 """)
 w("## 2. Plateaux : vues 90, 180 et 270\n")
-w("""Pour chaque plateau, trois images : la vue tournée d'un quart de tour à droite (90), la vue opposée (180), la vue
+done = lambda a, name, v: any(os.path.exists(os.path.join(ROOT, f'src/assets/tiles/{a}/{name}-{v}{e}')) for e in ('.png', '.webp'))
+left = [(a, name, v) for a, name, _, _ in PLATEAUX for v in (90, 180, 270) if not done(a, name, v)]
+w(f"""Pour chaque plateau, trois images : la vue tournée d'un quart de tour à droite (90), la vue opposée (180), la vue
 tournée d'un quart de tour à gauche (270). Joindre le **gabarit de la vue**, puis le **plateau actuel**.
+**Il en reste {len(left)}** ; les vues déjà dans le jeu sont marquées ✅ et n'ont plus de prompt.
+
+**Le sol reste vierge de décors.** Sur la grille jouable, seul le sol est peint, avec ses détails à plat (le givre et
+les fissures de la glace, les veines de lave d'un sol volcanique, le sable, la mousse…). Tout ce qui se dresse
+(colonnes, rochers, arbres, statues, caisses, ossements, roseaux…) est un décor généré à part en quatre vues (§ 1),
+que l'on pose nous-mêmes sur une case, qui devient alors bloquante. Chaque prompt le rappelle (règle 3).
 """)
 n = 0
 for a, name, gab, desc in PLATEAUX:
     ref = ext(f'src/assets/tiles/{a}/{name}')
-    w(f"### {ARENA[a]} · {name}\n")
+    todo = [v for v in (90, 180, 270) if not done(a, name, v)]
+    w(f"### {ARENA[a]} · {name}" + (' ✅' if not todo else f" (reste : {', '.join(map(str, todo))})") + "\n")
     for v in (90, 180, 270):
         n += 1
+        if v not in todo:
+            w(f"- ✅ 2.{n} · vue {v} : déjà faite\n")
+            continue
         g = gab.format(v=v) + '.png'
         w(f"#### 2.{n} · {ARENA[a]} · {name}, vue {v}\n")
         w(f"Joindre : 1) [{g}](gabarits/{g}) · 2) [{name}](../{ref})\n")
-        w("```text\n" + plateau_prompt(desc, v, a in EMPTY, long=(name == 'plateau-etage-1' and v != 180), landmark=(a != 'gnome')) + "\n```\n")
+        w("```text\n" + plateau_prompt(desc, v, a in EMPTY, GROUND.get(a, 'cracks, stains, worn patches'), long=(name == 'plateau-etage-1' and v != 180), landmark=(a != 'gnome')) + "\n```\n")
 w("""## 3. Pour moi : installation
 
 - Décor : `python3 scripts/vues-sheet.py --face <planche> <arène> <image>` (écrit `<image>-90/-180/-270.png` et

@@ -1,5 +1,9 @@
 /** Aides d'affichage des héros : catégories de compétences (couleur des icônes) et liste des états actifs. */
 import { CONDITION_STYLE, POLARITY_COLOR } from './constants';
+import { BISON_NAME, HANDS_NAME, STORM_NAME, TIDE } from '../engine/game';
+
+/** États venus d'un événement d'arène : leur icône (src/assets/icons/arenes/). */
+const ARENA_SRC_ICON = { [BISON_NAME]: 'arenes/bison', [HANDS_NAME]: 'arenes/mains', [TIDE.souffle.nom]: 'arenes/souffle', [STORM_NAME]: 'arenes/tempete' };
 
 /** Code couleur des icônes (même code que docs/prompts-icones.md). */
 export const CATEGORY_STYLE = {
@@ -124,7 +128,7 @@ export const modIconKey = (stat, v) => {
 
 export function heroStatuses(h) {
   const out = h.conditions.map((c) => ({
-    key: `c-${c.nom}`, icon: CONDITION_STYLE[c.nom]?.icon ?? '●', iconKey: CONDITION_STYLE[c.nom]?.iconKey, tone: 'cond', name: c.nom, turns: c.turns,
+    key: `c-${c.nom}`, icon: CONDITION_STYLE[c.nom]?.icon ?? '●', iconKey: ARENA_SRC_ICON[c.src] ?? CONDITION_STYLE[c.nom]?.iconKey, tone: 'cond', name: c.nom, turns: c.turns,
     color: CONDITION_STYLE[c.nom]?.color, ring: POLARITY_COLOR.malus,
     label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: CONDITION_SHORT[c.nom] ?? c.nom,
     detail: [CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression'].filter(Boolean).join(' '),
@@ -140,7 +144,7 @@ export function heroStatuses(h) {
     const label = `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
     out.push({
       key: `m-${i}`, icon: m.v > 0 ? '▲' : '▼', tone: m.v > 0 ? 'buff' : 'debuff', ring: POLARITY_COLOR[m.v > 0 ? 'bonus' : 'malus'],
-      iconKey: modIconKey(m.stat, m.v), stat: m.stat, src: m.src, until: m.until,
+      iconKey: ARENA_SRC_ICON[m.src] ?? modIconKey(m.stat, m.v), stat: m.stat, src: m.src, until: m.until,
       label, short: label.replace(/ \((dist\.|CàC)\)$/, ''),
       detail: [m.src && `Source : ${m.src}`, UNTIL[m.until]].filter(Boolean).join(' · '),
     });

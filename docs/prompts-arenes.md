@@ -2004,7 +2004,518 @@ Plain flat solid bright magenta (#FF00FF) everywhere outside the island and the 
 No characters, no creatures, no text, no letters, no signature, no watermark, no frame.
 ```
 
+## Arène du bison (Kawap) : nouvelle arène circulaire, en préparation (11 décembre)
+
+**Remplace le Désert aride** (section suivante, gardée pour mémoire). Une arène de toréador dans une ambiance
+amérindienne de fantasy : une piste de sable **circulaire**, et au centre la grille classique de **18 × 18**. Le cercle
+est le même sous les quatre angles : **une seule image de plateau** suffit, la rotation se lit dans les décors posés.
+
+Principes (comme les Mines) : le sol reste **vierge de décors** (seuls ses détails à plat sont peints) ; autour, un
+rebord **minimaliste** ; tout ce qui se dresse est un **décor en quatre vues posé sur une case**, qui devient bloquante,
+et **jamais sur une case du bord**.
+
+Plan validé (11 décembre, à poser dans l'éditeur) :
+- départs face à face, au milieu des côtés gauche et droit (3 × 6 cases chacun) ;
+- **pas de bannière** : c'est une arène, on y vient pour la mise à mort ;
+- 4 **totems** (décor existant, `src/assets/tiles/kawap/totem`) en carré autour du centre ;
+- 2 **barrières basses** en bois, chacune **un seul décor de 2 × 1 cases** en longueur (abris du toréador : on ne passe
+  pas, on voit et on tire par-dessus), au milieu des deux côtés libres ;
+- 4 cases à orbes ; au centre, un **grand soleil peint à plat** sur le sable ;
+- **quatre portes du toril**, dans le mur, **dans l'axe du milieu de chaque bord** de la grille : aux extrémités des
+  deux lignes de charge, côté barrières et côté camps ;
+- sur le mur circulaire, des **peintures de style préhistorique** : bisons des plaines, chevaux et aigles.
+
+**Le bison sacré (règle de l'arène).** À **chaque tour**, un bison en forme d'**esprit** jaillit d'une des quatre
+portes du toril et traverse **toute l'arène en ligne droite, par le centre**, jusqu'à la porte d'en face :
+il frappe la **bande des 2 cases du milieu** (les colonnes 9-10 de haut en bas, ou les rangées 9-10 de gauche à
+droite). La charge gauche-droite traverse les deux camps ; la charge haut-bas passe sur les deux barrières basses.
+**C'est un esprit : il traverse tout** (barrières, totems, héros), rien ne l'arrête et rien ne protège dans la bande.
+Réglages validés (11 décembre) :
+- **quand** : au **début de chaque tour à partir du tour 2**, juste après la fermeture de la fenêtre de fin de tour ;
+- **où** : une des quatre portes, au hasard ; la charge part vers la porte d'en face ;
+- **impact** : chaque héros dans la bande perd **2 PV** et a son **mouvement divisé par 2, arrondi au supérieur,
+  pendant 1 tour** (MOUV 5 → 3). Rien d'autre : pas de recul, pas de jet de dés, pas de résistance.
+
+**Images : toutes faites et intégrées ✅** (plateau, barrière en 4 vues, illustration de l'annonce, planche du bison).
+Les totems (4 vues) existaient déjà.
+
+Pour les refaire :
+- plateau : le carré peint n'était pas un losange parfait (pointe du bas ~10 px trop basse). L'image est d'abord
+  redressée (transformation sur ses 4 coins vers un losange 2:1, OpenCV `getPerspectiveTransform`), puis
+  `python3 scripts/plateau-sheet.py --coins=<haut>,<gauche>,<droite> <image redressée> kawap`, converti en webp ;
+- barrière : la planche n'a pas suivi le gabarit (colonnes 1 et 3 de face). Les colonnes 2 et 4 (vues de côté) servent,
+  en miroir pour les vues 0 et 180 : `barriere.png` = miroir col. 4, `-90` = col. 2, `-180` = miroir col. 2, `-270` = col. 4 ;
+- bison : `python3 scripts/bison-sheet.py <planche> <illustration>` → `bison-galop.webp`, `bison-impact.webp`,
+  `bison-anim.json` (dessinés sur le plateau pendant la charge) et `bison-esprit.webp` (fenêtre d'annonce).
+
+### Prompt : plateau
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the round floor,
+   the wall ring and the four gates land on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt
+   anything. Color code of the guide (replace every color by the real painting): grey checker = the sand of the grid;
+   green and blue cells = where the game will place a totem or a low barrier (paint plain sand there); yellow rings =
+   the sun painted flat on the sand; light beige = the round sand floor around the grid; red-brown ring = the low
+   wall; dark brown blocks = the four gates; grey = the thickness of the floor and the sandstone mass below.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The playing grid is BARE GROUND ONLY. Paint the sand itself and its flat details (raked ochre sand, faint hoof
+   prints and wind ripples, a large sun disc painted flat in red ochre and turquoise in the very center), and nothing
+   that rises from it: no totems, no tents, no rocks, no cactus, no skulls, no barrels, no props of any kind. Those
+   are separate game pieces placed by the game on a cell, which then becomes blocking.
+4. NOTHING TALL IN THE FOREGROUND: the lower part of the picture (the two front edges and the front corner of the
+   arena) stays low and open, so that the front edge of the grid is never hidden. The wall and the four gates are LOW
+   (no higher than a character's waist), so even the front gate never covers the grid.
+
+A bullfighting arena of the plains tribes, for a fantasy tactics game, seen from the isometric game camera: a
+perfectly ROUND arena floating on a short mass of red sandstone. The square playing grid sits in the middle of a
+circular floor of the same raked ochre sand, which continues around the grid up to the wall. The wall is a low
+circular barrier of sun-bleached wooden planks set on a base of red adobe, simple and clean, the same all the way
+round (the arena must look the same from every side). On the inner face of the wall, paintings in a prehistoric cave
+art style, in red ochre, black charcoal and white clay: herds of plains bison, galloping horses and soaring eagles,
+with handprints and dots, simple and slightly naive like ancient rock art. Four plain wooden double gates (the bull pens),
+as low as the wall, are set in the wall exactly where the guide shows them, each one facing the gate opposite. Behind the wall, only a narrow
+ring of low red sandstone steps, nothing else: no tents, no crowd, no flags, no tall scenery.
+Below the arena, a short mass of layered red and orange sandstone with a few roots and small cacti on its sides.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, warm sunny desert palette (ochre, terracotta, sun-bleached wood, touches of turquoise), soft shading, light
+from the upper left, readable at a glance. The grid area is evenly lit, flat and clearly walkable, with no tiles, no
+flagstones and no grid lines (the game draws its own grid).
+Pure magenta (#FF00FF) background, flat and untouched around the floating arena: no shadow, glow, dust or clouds on it.
+Output: the largest resolution available (at least 3072 px wide), crisp and fully detailed, no text, no frame.
+```
+
+### Prompt : le bison esprit (planche d'animation)
+
+Une planche de 8 images de galop en boucle, puis 4 images d'impact. Le jeu la retourne en miroir pour les autres
+directions de charge et l'étire le long de la bande.
+
+```text
+Animation sheet for a fantasy tactics video game: a SPIRIT BISON charging. Two rows on a plain flat magenta (#FF00FF)
+background, every frame the same size, separated by wide magenta gutters, nothing touching.
+Row 1, 8 frames: a looping full gallop of a huge plains bison seen in three-quarter view from the isometric game
+camera, running towards the lower right of the picture, straight across the board: head lowered, horns forward, mane flying. The bison is a
+spirit: made of glowing turquoise and white light, semi-transparent at the edges, with ghostly flowing fur that trails
+behind it like smoke, faint red ochre markings on its body in a prehistoric rock art style (simple lines, dots and a
+spiral), glowing eyes. Same size and position in every frame, only the legs, head and flowing fur move.
+Row 2, 4 frames: the impact as the spirit hits: a burst of turquoise light and sand dust shaped like a horizontal
+shockwave, growing then fading into sparks.
+Style: hand-painted fantasy game art, same style and rendering as the game's heroes, large clean shapes, readable at
+a small size. No ground, no shadow, no text, no frame.
+```
+
+### Prompt : illustration de l'annonce (fenêtre « Charge du Bison-Esprit »)
+
+Une seule image, affichée dans la fenêtre épique ; fichier `src/assets/tiles/kawap/bison-esprit.png`.
+
+```text
+A single illustration for a fantasy tactics video game: a SPIRIT BISON charging, seen in three-quarter view, facing
+right, head lowered, horns forward, all four legs in full gallop, kicking up a cloud of sand. A huge plains bison made
+of glowing turquoise and white light, semi-transparent at the edges, its mane and fur flowing behind it like smoke,
+glowing eyes, faint red ochre markings on its body in a prehistoric rock art style (simple lines, dots and a spiral).
+Hand-painted fantasy game art, the same style as the game's heroes: large clean shapes, strong silhouette, readable
+at a small size, a soft turquoise glow around the body. Centered, the whole bison and its dust visible, nothing
+cropped. Plain flat magenta (#FF00FF) background, no ground, no shadow, no text, no frame.
+```
+
+### Prompt : barrière basse (décor en quatre vues)
+
+Planche de 4 vues. Joindre 1) `docs/gabarits/decor-2x1-vues.png`, 2) un héros Kawap (par ex. `src/assets/heroes/kawap/`),
+3) l'image du totem (`src/assets/tiles/kawap/totem.png`) pour le style.
+
+```text
+A low protective wooden barrier from a plains-tribe bullfighting arena, for a fantasy tactics game: a short wall of
+sun-bleached vertical planks bound with rawhide, set on a low base of red adobe, painted with a small red ochre
+bison and a few white dots in a prehistoric rock art style. It is LOW: about a third of a character's height, so
+characters can see and shoot over it, and LONG: one straight barrier covering exactly two floor cells side by side
+(a 2 x 1 footprint), seen lengthwise in the front view. Same hand-painted style, large clean shapes
+and warm desert palette as the attached Kawap hero and arena. Shown in the four columns of the FIRST attached image, one
+view per column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint
+(two cells long) and filling its green box, which is low.
+Opaque shapes with clean edges, no cast shadow, no glow, no ground tile. Plain flat magenta (#FF00FF) background, no
+green left anywhere.
+```
+
+## Nécropole (Nécro) : île carrée dans un enclos à dix côtés
+
+Plan tracé dans l'éditeur de carte (11 décembre, `NECROPOLE_PLAN` dans `src/engine/maps.js`, 18 × 18) : mausolée au
+centre, tombes, deux gibets, deux statues d'ange, ossements, bougies, deux orbes aux coins libres. Pas de bannière.
+Reflet face à face (joueur 1 en haut). Remplace l'Ossuaire des âmes (gardé dans le code, hors du tirage).
+
+Quatre **zones maudites** de 3 × 3 cases peintes au sol : A et B dans la moitié du joueur 1, C et D dans celle du
+joueur 2. **Étreinte des Trépassés** : dès le tour 2, au début de chaque tour (après la fenêtre de fin de tour, une
+annonce épique comme pour le bison), une zone de chaque moitié s'éveille au hasard ; des mains de morts-vivants sortent
+de terre et immobilisent jusqu'à la fin du tour les héros qui s'y tiennent (les insensibilités et les résistances de
+rôle jouent). La zone tremble et crépite tout le tour (dessiné par le jeu, sous les héros).
+
+Gabarit : `docs/gabarits/plateau-necro.png` (`python3 scripts/arene-decagone-gabarit.py`). La grille y est plus petite
+que sur les autres gabarits pour que l'enclos tienne : ses coins sont dans `plateau-necro.json`, et se remesurent sur
+l'image peinte (`plateau-sheet.py --coins=…`, après redressement si besoin, comme l'Arène du bison).
+
+Images : le plateau, la statue d'ange et la crypte en 4 vues (les tombes, les gibets et le mausolée existent),
+l'illustration de l'annonce (`src/assets/tiles/necro/mains-mortes.png`, affichée d'office) et la planche des mains.
+
+**Toutes faites et intégrées ✅ (11 décembre).** Pour les refaire :
+- plateau : `plateau-sheet.py --coins=627,219,137,462,1117,462 <image> necro` (coins mesurés sur l'île), puis les
+  pixels hors du fond (magenta relié au bord) sont remis opaques : sinon les runes violettes des zones, proches du
+  magenta, disparaissent avec le fond ;
+- `python3 scripts/necro-sheets.py vues <planche> ange` (et `crypte`), `annonce <image>`, `mains <planche>` : même
+  détourage qui garde les violets du dessin.
+
+### Prompt : plateau
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the black gap around
+   it, the ten-sided enclosure and its fence land on exactly the same pixels. Do not move, enlarge, shrink, re-frame or
+   tilt anything. Color code of the guide (replace every color by the real painting): grey checker = the ground of the
+   grid; purple 3 x 3 squares = four cursed patches painted flat on the ground; green and blue cells = where the game
+   will place a tomb, a gibbet, a statue or the mausoleum (paint plain ground there); black band = an empty gap all
+   around the square grid; beige = the decorative ground of the enclosure; orange line = the fence on its edge;
+   grey below = the thickness of the enclosure and the mass of earth under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The playing grid is BARE GROUND ONLY. Paint the ground itself and its flat details (old cracked flagstones mixed
+   with packed dark earth, a few dead grass tufts flat on the ground, faint ghostly green moss in the cracks), and
+   nothing that rises from it: no tombs, no statues, no crypts, no gibbets, no candles, no bones. Those are separate
+   game pieces placed by the game on a cell, which then becomes blocking.
+4. NOTHING TALL IN THE FOREGROUND: the fence is LOW (waist high), so even at the front of the picture it never hides
+   the grid.
+
+A haunted cemetery sanctuary of the undead, for a fantasy tactics game, seen from the isometric game camera: a square
+island of cemetery ground (the playing grid) standing in the middle of a TEN-SIDED enclosure, separated from it all
+around by a narrow empty gap: a dark trench with a faint green mist at the bottom, where we can see the stone edge of
+the square island going down. Four cursed patches of 3 x 3 cells are painted FLAT on the grid exactly where the guide
+shows them: cracked black earth with a thin glowing violet ring of runes and tiny skull marks, clearly readable as
+danger zones but completely flat. The ten-sided enclosure around the gap is a band of dark earth, gravel and dead
+grass with a few flat grave slabs lying in the ground, closed on its outer edge by a LOW fence of rusted wrought iron
+(spiked bars, scrolls, orange and brown rust), straight along each of the ten sides, with a small square iron post at
+each corner. Nothing else around: no trees, no buildings, no painted background, no crowd.
+Below the enclosure, a short mass of dark earth and old stones with roots, a few bones and faint green mist.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a cold night palette (blue-grey stone, dark earth, rusted iron) with ghostly green and violet glows, soft
+shading, moonlight from the upper left, readable at a glance. The grid area is evenly lit, flat and clearly walkable,
+with no grid lines (the game draws its own grid).
+Pure magenta (#FF00FF) background, flat and untouched around the floating enclosure: no shadow, glow, mist or clouds
+on it.
+Output: the largest resolution available (at least 3072 px wide), crisp and fully detailed, no text, no frame.
+```
+
+### Prompt : statue d'ange (décor en quatre vues)
+
+Joindre 1) `docs/gabarits/decor-1x1-vues.png`, 2) un héros nécro (`src/assets/heroes/necro/`), 3) le mausolée
+(`src/assets/tiles/necro/mausolee.png`) pour le style.
+
+```text
+A weeping angel statue from a haunted cemetery, for a fantasy tactics game: a cracked grey stone angel on a small
+square pedestal, wings folded, head bowed, hands over its face, moss and a few ghostly green cracks glowing faintly in
+the stone. About one and a half times a character's height. Same hand-painted style, large clean shapes and cold
+palette as the attached Necro hero and mausoleum. Shown in the four columns of the FIRST attached image, one view per
+column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint and filling
+its green box. Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background,
+no green left anywhere.
+```
+
+### Prompt : crypte (décor bas en quatre vues)
+
+Même pièces jointes que la statue.
+
+```text
+A low crypt entrance from a haunted cemetery, for a fantasy tactics game: a heavy stone slab frame set in the ground
+with a sloping iron trapdoor half open on a dark staircase going down, rusted chains, a faint green glow rising from
+below. It is LOW: below a character's knee, so characters can see and shoot over it, and it fills one floor cell.
+Same hand-painted style, large clean shapes and cold palette as the attached Necro hero and mausoleum. Shown in the
+four columns of the FIRST attached image, one view per column (front, quarter turn right, back, quarter turn left),
+each standing exactly on its green footprint, keeping only the lower part of its green box. Opaque shapes with clean
+edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background, no green left anywhere.
+```
+
+### Prompt : illustration de l'annonce
+
+Enregistrer sous `src/assets/tiles/necro/mains-mortes.png` (fond retiré).
+
+```text
+A single illustration for a fantasy tactics video game: several skeletal undead hands bursting out of cracked
+cemetery earth, reaching up and clawing, rotten bandage scraps around the wrists, clods of black earth flying, a
+glowing ghostly green light coming out of the cracks and a faint violet rune circle on the ground. Seen slightly from
+above, centered, the whole group visible, nothing cropped. Hand-painted fantasy game art, the same style as the game's
+heroes: large clean shapes, bone white and dark earth with green and violet glows, readable at a small size. Plain
+flat magenta (#FF00FF) background, no shadow, no text, no frame.
+```
+
+### Prompt : planche des mains (sortie sur le plateau)
+
+Une rangée de 6 images ; les mains sortent sous les héros pris (aujourd'hui dessinées par le jeu en attendant).
+
+```text
+Animation sheet for a fantasy tactics video game: ONE skeletal undead hand coming out of the ground, seen from the
+isometric game camera, in 6 frames on one row on a plain flat magenta (#FF00FF) background, every frame the same size,
+separated by wide magenta gutters, nothing touching: 1) the earth cracks with a green glow, 2) fingertips break out,
+3) the hand rises to the wrist, 4) the whole forearm is out, fingers open, 5) the fingers close into a claw grip,
+6) the hand sinks back into the ground. The hole in the ground stays at the same place in every frame. Bone white with
+rotten bandage scraps, black earth, ghostly green glow. Hand-painted fantasy game art, same style and rendering as the
+game's heroes, large clean shapes. No shadow, no text, no frame.
+```
+
+## Marécage des profondeurs (Nalga) : une île carrée, deux niveaux
+
+Plan tracé dans l'éditeur de carte (11 décembre, `MARAIS_PLAN` dans `src/engine/maps.js`, 18 × 18). Remplace
+l'ancien Marécage (`NALGA_PLAN`, gardé hors du tirage). Les deux niveaux gardent les mêmes cases : la **surface**
+(tours impairs, un marais) et les **profondeurs** (tours pairs, sous l'eau). Chaque décor a deux visages :
+
+| Plan | Surface (`<image>.png`) | Profondeurs (`<image>-bas.png`) |
+| --- | --- | --- |
+| `L` (L de 3 cases, cache la vue) | barrière haute en bois pourri (`colonnade-…`) | colonnes d'acropole engloutie (`colonnade-…-bas`) |
+| `R` | palétuvier (`paletuvier`) | corail branchu (`paletuvier-bas`) |
+| `A` | roseaux géants (`roseaux`) | algue géante (`roseaux-bas`) |
+| `S` (bas) | souche (`souche`, existe) | rocher de corail (`souche-bas`) |
+
+Les quatre L entourent le centre, la pointe tournée vers lui : on s'abrite dans leur creux en arrivant des côtés, et
+le passage libre entre eux dessine un +. Un décor en L a une image par **coin vide** de son carré de 2 × 2 à l'écran
+(`colonnade-haut`, `-droite`, `-bas`, `-gauche`), quelle que soit la vue : le jeu choisit la bonne.
+
+**La Grande Vague et le Souffle des Marais** (dès le tour 2, dans la fenêtre du changement de niveau) : en descendant,
+une vague part d'un côté au hasard et balaie le plateau (+1 PV à tous) ; en remontant, un souffle d'air repart du côté
+où la vague a fini, en sens inverse (+1 mouvement à tous jusqu'à la fin du tour). Dessinés par le jeu.
+
+**Installés (11 décembre) ✅** : les deux plateaux (le carré peint n'était pas un losange parfait : redressé sur ses
+4 coins, puis `plateau-sheet.py --coins=628.5,177,137.5,422.5,1119.5,422.5` (`--bas` pour les profondeurs) et
+`scripts/plateau-garde-couleurs.py`, qui garde les nénuphars mauves et les coraux roses), la barrière en L de surface
+(`python3 scripts/necro-sheets.py coins <planche> nalga colonnade`, `--bas` pour la planche des profondeurs).
+
+Gabarits : `docs/gabarits/plateau-nalga.png` (`scripts/arene-marais-gabarit.py`, le même pour les deux niveaux ; la
+grille y est plus petite, ses coins dans `plateau-nalga.json`), `docs/gabarits/decor-L-vues.png`
+(`scripts/decor-gabarit-L.py`) et `docs/gabarits/decor-1x1-vues.png`.
+
+### Prompt : plateau de la surface
+
+Joindre `plateau-nalga.png`.
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the black gap around
+   it, the round bank and its edge land on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt
+   anything. Color code of the guide (replace every color by the real painting): grey checker = the ground of the
+   grid; green and blue cells = where the game will place a tree, reeds, a stump or a tall L-shaped wall (paint plain
+   ground there); black band = a channel of dark water all around the square grid; beige = the round bank around it;
+   orange line = the low edge of the bank; grey below = the thickness of the bank and the mass under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The playing grid is BARE GROUND ONLY. Paint the ground itself and its flat details (dark wet mud, patches of moss,
+   shallow puddles reflecting the sky, a few flat lily pads at the very edge), and nothing that rises from it: no
+   trees, no reeds, no stumps, no walls, no huts. Those are separate game pieces placed by the game on a cell, which
+   then becomes blocking.
+4. NOTHING TALL IN THE FOREGROUND: the edge of the bank is LOW, so it never hides the grid.
+
+A haunted swamp for a fantasy tactics game, seen from the isometric game camera: a square island of firm dark mud and
+moss (the playing grid) in the middle of a ROUND bank, separated from it all around by a narrow channel of still dark
+green water with floating duckweed and a few lily pads. The round bank is a band of mud, mangrove roots creeping flat
+on the ground, moss and small puddles, edged by low tufts of reeds and cattails all around (knee high). Nothing tall
+around: no trees, no huts, no painted background.
+Below the bank, a short mass of mud, tangled roots and dripping water, with a few glowing green bubbles.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a murky green and brown palette with touches of teal and soft violet glow, soft shading, misty light from the
+upper left, readable at a glance. The grid area is evenly lit, flat and clearly walkable, with no grid lines.
+Pure magenta (#FF00FF) background, flat and untouched around the floating bank: no shadow, glow, mist or clouds on it.
+Output: the largest resolution available (at least 3072 px wide), crisp and fully detailed, no text, no frame.
+```
+
+### Prompt : plateau des profondeurs
+
+Joindre 1) `plateau-nalga.png`, 2) le plateau de la surface une fois peint (même cadrage).
+
+```text
+STRICT LAYOUT RULES: exactly the same framing, shape and pixel positions as the attached guide and as the attached
+surface board (second image): the square grid, the gap around it, the round bank and its edge all land on exactly the
+same pixels. Same color code as the guide. The playing grid is BARE GROUND ONLY: pale sand, scattered pebbles and flat
+ancient stone tiles half buried in the sand, faint light ripples (caustics) on the ground; nothing that rises from it
+(no coral, no algae, no columns: the game places them). The edge of the bank stays LOW.
+
+The SAME place deep underwater, as the second level of the arena: the square island is now a sandy seabed of a sunken
+ancient city, the channel around it is a dark abyss with faint blue light rising from below, the round bank is a ring
+of coral reef, sea anemones, shells and swaying seaweed (all LOW, knee high), and the mass under it is rock covered
+with coral and glowing plankton. Shafts of light come down from the surface, small bubbles rise. Same hand-painted
+style as the surface board and the game's heroes, a deep teal and turquoise palette with pink and violet coral
+accents. Pure magenta (#FF00FF) background, flat and untouched around the bank. At least 3072 px wide, no text, no frame.
+```
+
+### Prompt : décor en L, surface (barrière haute en bois pourri)
+
+Joindre 1) `docs/gabarits/decor-L-vues.png`, 2) un héros Nalga (`src/assets/heroes/nalga/`).
+
+```text
+A tall L-shaped wall from a haunted swamp, for a fantasy tactics game: a high barrier of rotten wooden planks and
+stakes, green with moss, bound with old ropes, leaning a little, with hanging weeds and a small lantern of swamp fire.
+It covers exactly THREE floor cells forming an L, and is taller than a character (about one and a half times a
+character's height), so it hides who stands behind it. Same hand-painted style, large clean shapes and murky green
+palette as the attached Nalga hero. Shown in the four columns of the FIRST attached image: in each column, the wall
+follows exactly the three green cells (the fourth cell of the square stays empty) and fills the green boxes above
+them. Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background, no
+green left anywhere.
+```
+
+### Prompt : décor en L, profondeurs (colonnes d'acropole engloutie)
+
+Joindre 1) `decor-L-vues.png`, 2) la planche de la barrière de surface une fois faite (même taille, même place).
+
+```text
+The same L-shaped piece deep underwater: a ruined colonnade of a sunken acropolis, white marble columns with broken
+capitals standing on a stepped stone base, linked by a fallen lintel, covered with coral, barnacles and swaying
+seaweed, small fish around it. Exactly the same footprint, size and place as in the second attached image, column by
+column (three cells forming an L, the fourth cell empty), taller than a character. Same hand-painted style, teal and
+white palette with pink coral accents. Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat
+magenta (#FF00FF) background, no green left anywhere.
+```
+
+### Prompts : décors d'une case en quatre vues (surface et profondeurs)
+
+Joindre 1) `docs/gabarits/decor-1x1-vues.png`, 2) un héros Nalga. Coller le bloc commun, puis la ligne de l'objet.
+
+```text
+An isometric game asset for a fantasy tactics game, in the same hand-painted style, large clean shapes and palette as
+the attached Nalga hero. Shown in the four columns of the FIRST attached image, one view per column (front, quarter
+turn right, back, quarter turn left), each standing exactly on its green footprint and filling its green box. Opaque
+shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta (#FF00FF) background, no green left
+anywhere. The object:
+```
+
+- `paletuvier` : *A twisted mangrove tree of a haunted swamp, arching stilt roots, dark leaves, hanging moss, a few
+  glowing green fireflies; about twice a character's height.*
+- `paletuvier-bas` : *A large branching coral tree on the seabed, pink and violet branches, small fish, a few bubbles;
+  about twice a character's height.*
+- `roseaux` : *A dense clump of giant reeds and cattails of a swamp, taller than a character, a dragonfly on one stem.*
+- `roseaux-bas` : *A tall kelp of giant seaweed swaying upward, ribbon leaves, small air bladders, taller than a
+  character.*
+- `souche-bas` : *A LOW rock of brain coral and anemones on the seabed, below a character's knee (keep only the lower
+  part of the green box).*
+
+### Prompts : la Grande Vague et le Souffle des Marais
+
+Illustrations de la fenêtre d'annonce (`src/assets/tiles/nalga/vague.png` et `souffle.png`, affichées d'office au
+centre du halo), et planches du passage sur le plateau (aujourd'hui dessiné par le jeu).
+
+```text
+A single illustration for a fantasy tactics video game: a huge curling wave of murky swamp water rising and breaking,
+dark green and teal water with white foam, lily pads, reeds and a few glowing green bubbles caught in it, seen in
+three-quarter view, the crest curling to the right. Hand-painted fantasy game art, the same style as the game's heroes:
+large clean shapes, readable at a small size. Centered, nothing cropped. Plain flat magenta (#FF00FF) background, no
+ground, no shadow, no text, no frame.
+```
+
+```text
+A single illustration for a fantasy tactics video game: a swirling gust of fresh swamp wind, pale turquoise and white
+spiralling air currents carrying reed seeds, small leaves, spores and a few fireflies, blowing from left to right, seen
+in three-quarter view. Hand-painted fantasy game art, the same style as the game's heroes: large clean shapes, readable
+at a small size, light and airy. Centered, nothing cropped. Plain flat magenta (#FF00FF) background, no ground, no
+shadow, no text, no frame.
+```
+
+Planche de la crête (`vague-crete.png`, 6 images) :
+
+```text
+Animation sheet for a fantasy tactics video game: a short segment of a rushing wave crest of murky green swamp water
+with white foam, about one floor cell wide, seen from the isometric game camera, moving toward the lower right. 6
+frames on one row, every frame the same size, separated by wide magenta gutters, nothing touching: the crest rises,
+curls, breaks into foam and spray, and falls back. Same place and size in every frame. Hand-painted fantasy game art,
+same style as the game's heroes. Plain flat magenta (#FF00FF) background, no ground, no shadow, no text, no frame.
+```
+
+Planche de la rafale (`souffle-rafale.png`, 6 images) :
+
+```text
+Animation sheet for a fantasy tactics video game: a small gust of swamp wind about one floor cell wide, seen from the
+isometric game camera, blowing toward the lower right: pale turquoise and white curling air streaks carrying a few reed
+seeds and leaves. 6 frames on one row, every frame the same size, separated by wide magenta gutters, nothing touching:
+the gust appears, swirls, stretches and fades. Same place and size in every frame. Hand-painted fantasy game art, same
+style as the game's heroes, light and translucent but with clean shapes. Plain flat magenta (#FF00FF) background, no
+ground, no shadow, no text, no frame.
+```
+
+## Lac givré (Dévian) : une seule peinture, rive en étoile à huit branches (11 décembre)
+
+La carte ne change pas (`DEVIAN_PLAN`). Le lac gelé devient une île carrée de glace, entourée d'une crevasse et d'une
+rive enneigée en étoile à huit branches (un flocon, une rose des vents viking) : identique d'un quart de tour à l'autre,
+une seule peinture sert aux quatre vues (elle remplace plateau, plateau-90, -180, -270). Tout ce qui se dresse est
+posé par le jeu, en 4 vues : l'épave du drakkar (2 × 2), la pierre runique, le bloc de glace, la congère. Les
+animations (glace qui se fissure, bulles sous la glace) et les petits décors (glaçons, tas de neige) restent.
+
+Gabarits : `docs/gabarits/plateau-devian.png` (`python3 scripts/arene-givre-gabarit.py`, coins dans
+`plateau-devian.json`), `decor-2x2-vues.png` (l'épave), `decor-1x1-vues.png` (les trois autres).
+
+### Prompt : plateau
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the square playing grid, the black gap around
+   it, the eight-pointed star-shaped shore and its edge land on exactly the same pixels. Do not move, enlarge, shrink,
+   re-frame or tilt anything. Color code of the guide (replace every color by the real painting): grey checker = the
+   frozen lake; green and blue cells = where the game will place a rune stone, an ice block, a snowdrift or the
+   wrecked longship (paint plain ice there); black band = a narrow crevasse all around the square lake; beige = the
+   snowy shore shaped like an eight-pointed star; orange line = its low edge; grey below = the thickness of the shore
+   and the mass under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The frozen lake is BARE GROUND ONLY: thick blue-white ice, clear in places with dark water and a few bubbles seen
+   beneath, white frost patches, fine cracks, a few flat snow drifts at the very edges. Nothing that rises from it: no
+   ship, no stones, no ice blocks, no snow mounds. Those are separate game pieces placed by the game.
+4. NOTHING TALL IN THE FOREGROUND: the edge of the shore is LOW, so it never hides the lake.
+
+The frozen lake of a Viking-like clan of the north, for a fantasy tactics game, seen from the isometric game camera:
+a square sheet of thick lake ice (the playing grid) floating in the middle of a snowy shore shaped like a big
+EIGHT-POINTED STAR (a snowflake, a viking compass rose), separated from it all around by a narrow crevasse of deep blue
+ice with a cold glow at the bottom. Each of the eight points of the star is a sharp spur of snow and dark rock; along
+the shore, packed snow, frozen pebbles, a few small carved runes glowing pale cyan on flat stones laid in the snow,
+and a low rim of icicles and snowdrifts (knee high). Nothing tall around: no trees, no huts, no painted background.
+Below the shore, a short mass of dark rock and blue glacier ice with hanging icicles.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a cold palette (white, ice blue, steel grey, deep navy shadows, a touch of pale cyan magic), soft shading,
+pale sunlight from the upper left, readable at a glance. The lake is evenly lit, flat and clearly walkable, with no
+grid lines. Pure magenta (#FF00FF) background, flat and untouched around the shore: no shadow, glow, snow or mist on
+it. Output: the largest resolution available (at least 3072 px wide), crisp, no text, no frame.
+```
+
+### Prompts : décors en quatre vues
+
+Joindre 1) le gabarit (`decor-2x2-vues.png` pour l'épave, `decor-1x1-vues.png` pour les autres), 2) un héros Dévian,
+3) le plateau une fois peint. Coller le bloc commun, puis la ligne de l'objet.
+
+```text
+An isometric game asset for a fantasy tactics game, in the same hand-painted style, large clean shapes and cold
+palette as the attached Devian hero and frozen lake board. Shown in the four columns of the FIRST attached image, one
+view per column (front, quarter turn right, back, quarter turn left), each standing exactly on its green footprint
+and filling its green box. Opaque shapes with clean edges, no cast shadow, no ground tile. Plain flat magenta
+(#FF00FF) background, no green left anywhere. The object:
+```
+
+- `epave` (gabarit 2 × 2) : *The wreck of a viking longship caught in the lake ice, tilted, its curved dragon-head prow
+  rising, broken mast, torn striped sail frozen stiff, shields along the hull, icicles hanging from it, half sunk in
+  the ice; it fills the two-by-two footprint.*
+- `rune` : *A tall standing rune stone of grey granite, carved with viking knotwork and runes glowing pale cyan, a cap
+  of snow on top, icicles; about one and a half times a character's height.*
+- `glace` : *A large jagged block of clear blue glacier ice, faceted, with frozen bubbles and a cold inner glow, about
+  a character's height.*
+- `monticule` : *A rounded snowdrift with a few dark rocks and a broken frozen spear sticking out, about knee to waist
+  high.*
+
+### Prompt : planche de la Tempête des glaces (pic qui tombe et se brise)
+
+Une rangée de 6 images (`devian/tempete-pic.png`), posées par le jeu sur les cases des deux zones frappées.
+
+```text
+Animation sheet for a fantasy tactics video game: ONE huge jagged ice spike falling from the sky onto a floor cell of a
+frozen lake, seen from the isometric game camera, in 6 frames on one row on a plain flat magenta (#FF00FF) background,
+every frame the same size, separated by wide magenta gutters, nothing touching: 1) the spike high above, falling
+straight down, a thin trail of frost behind it, 2) lower, about to hit, 3) the impact: the spike plunges into the ice,
+a burst of white frost and cracks spread on the ground, 4) the spike stuck in the cracked ice, shards flying outward,
+5) the spike shatters into pieces, 6) only small ice shards and a frosty crack remain, fading. The impact point stays
+at the same place in every frame. Ice blue, white and pale cyan, hand-painted fantasy game art, same style as the
+game's heroes, large clean shapes. No ground beyond the cell, no shadow, no text, no frame.
+```
+
 ## Désert aride (Kawap) : plateau à deux bras, vasque centrale et plaine du fond
+
+> Remplacé par l'Arène du bison (section précédente) ; gardé pour mémoire.
 
 Plan dessiné dans l'éditeur (9 décembre, `KAWAP_PLAN` dans `src/engine/maps.js`, grille de 25 × 25) : le carré de
 15 × 15 et deux bras de 5 × 5 sur deux côtés opposés (en haut à gauche et en bas à droite à l'écran), où les joueurs
@@ -2364,6 +2875,76 @@ décors découpée (`decor-cactus`, `decor-squelette`, `decor-herbe-1`, `decor-h
 maintenant les petits décors sur un plateau peint : ceux du plan (`c`, `k`) au milieu de leur case, taille réglée par
 `decor` dans le thème ; les touffes d'herbe et les cailloux semés au hasard (`scatter` dans le thème), seulement sur
 le sable libre.
+
+## Terres de lave (Drakko) : un champ de lave, une seule peinture pour les quatre vues (11 décembre)
+
+La carte ne change pas (`DRAKKO_PLAN`) : cinq plateformes de 5 × 5 comme le 5 d'un dé, les quatre croix qui relient
+chaque coin au centre, les deux longues passerelles, les portes, la couronne de pics du centre qui s'abaisse un tour
+sur deux. Ce qui change : les plateformes flottent sur un **champ de lave en ébullition** dans un cratère rond, et une
+seule peinture sert aux quatre vues. Tout ce qui y est peint est donc identique d'un quart de tour à l'autre (îles,
+croix, lave, cratère) ; les **deux longues passerelles**, qui ne le sont pas, deviennent un décor posé par le jeu case
+par case, comme les pics, les portes, la ferraille, les poteaux et les chaînes (images existantes).
+
+Gabarit : `docs/gabarits/plateau-drakko-lave.png` (`python3 scripts/arene-lave-gabarit.py`), coins dans
+`plateau-drakko-lave.json` (à remesurer sur l'image peinte).
+
+### Prompt : plateau (champ de lave)
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The attached image is the exact layout guide: same size and framing; the five square platforms, the four small
+   cross-shaped decks, the lava and the round crater land on exactly the same pixels. Do not move, enlarge, shrink,
+   re-frame or tilt anything. Color code of the guide (replace every color by the real painting): grey checker = the
+   flat top of the five platforms; cyan = four small flat cross-shaped iron decks, level with the platforms; green,
+   blue and violet cells = where the game will place scrap, posts, spikes and portal doors (paint plain platform
+   there); orange = boiling lava, everywhere else inside the crater (also between the platforms where the guide shows
+   no deck: the game adds the long walkways itself); brown ring = the low rim of the crater; grey below = the
+   thickness of the crater and the rock mass under it.
+2. Isometric game camera: the four corners of the square grid point straight UP, DOWN, LEFT and RIGHT.
+3. The platforms are BARE GROUND ONLY: one perfectly flat plane like a tabletop, scorched black basalt with large
+   rusty iron plates set flush into it, riveted, fine glowing red cracks, ash, soot, tiny embers. Nothing that rises
+   from them: no spikes, no posts, no chains, no crates, no doors, no banners, no walkways between the platforms. Those
+   are separate game pieces placed by the game.
+4. NOTHING TALL IN THE FOREGROUND: the crater rim is LOW, so it never hides the platforms.
+
+The volcanic forge-lands of a dragon clan, for a fantasy tactics game, seen from the isometric game camera: a round
+crater filled with a BOILING LAVA FIELD, bright orange and yellow, with dark crusted plates drifting on it, bubbles
+bursting, small jets of fire and wisps of smoke. Five square platforms of black basalt and riveted iron FLOAT above
+the lava: each one is a thick slab whose sides we can see, dark rock glowing red at the bottom where the lava licks
+it, a few chains and iron girders hanging under them into the lava. The four small cross-shaped decks are flat
+riveted iron plates, level with the platforms, with a thin glowing seam where they meet them. The crater rim is a
+low ring of jagged black volcanic rock with glowing cracks; nothing tall around it, no painted background.
+Below the crater, a short mass of dark volcanic rock with glowing veins of lava and dripping magma.
+
+Style: hand-painted fantasy game art, the same style and rendering as the game's heroes and boards: large clean
+shapes, a hot palette (black basalt, rust, glowing orange and yellow lava, dusky purple shadows), soft shading, the
+lava lighting everything from below, readable at a glance. The platform tops are evenly lit, flat and clearly
+walkable, with no grid lines. Pure magenta (#FF00FF) background, flat and untouched around the crater: no shadow,
+glow, smoke or embers on it. Output: the largest resolution available (at least 3072 px wide), crisp, no text, no frame.
+```
+
+**Installé (11 décembre) ✅** : le plateau (le gabarit tombait pile : `plateau-sheet.py
+--coins=627,269,169,498,1085,498`, puis `plateau-garde-couleurs.py`), les passerelles (`passerelle-droite`,
+`passerelle-gauche` : trois tronçons à la file par passerelle de 7 cases, voir IsoBoard), les pics levés et abaissés
+(nouvelle dalle de basalte, `plate` recalculé dans arenaThemes.js) et la porte des portails
+(`python3 scripts/portail-remplace.py <porte> drakko` : le tourbillon actuel est réincrusté dans la nouvelle ouverture).
+L'ancienne peinture des îles est rangée dans `docs/archives/plateaux/`.
+
+### Prompt : longue passerelle (posée par le jeu, une case à la fois)
+
+Joindre 1) la peinture du plateau une fois faite, pour le style et les matériaux.
+
+```text
+Isometric game asset for a fantasy tactics game, in exactly the same hand-painted style and materials as the attached
+lava board: ONE straight segment of a narrow iron walkway over lava, exactly one floor cell long and one cell wide
+(a floor cell is a diamond twice as wide as it is tall), flat riveted black iron plates on two rusty girders, a thin
+low railing of chains on both sides, glowing red underneath from the lava below. Two versions side by side in one
+row, with wide empty space between them: 1) the segment running along the diagonal that goes DOWN TO THE RIGHT,
+2) the same segment running along the diagonal that goes DOWN TO THE LEFT. Both ends are cut straight and open, so
+that several segments placed end to end join seamlessly into one long walkway. The walkway deck is flat, at the same
+height as the platforms of the board. No lava, no ground and no shadow under it. Plain flat magenta (#FF00FF)
+background, no text, no frame.
+```
 
 ## Terres de lave (Drakko) : cinq plateformes au-dessus de la lave
 

@@ -5,7 +5,12 @@
  * Elle reste SHOW_MS, puis s'efface en FADE_MS (un clic, Entrée ou Échap l'efface aussitôt) ; le plateau bascule ensuite.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { TIDE } from '../engine/game';
 import './level.css';
+
+/** Marécage : illustration de la vague ou du souffle, une fois générée (src/assets/tiles/nalga/vague.png, souffle.png). */
+const TIDE_ART = Object.fromEntries(Object.entries(import.meta.glob('../assets/tiles/nalga/{vague,souffle}.{png,webp}', { eager: true, query: '?url', import: 'default' }))
+  .map(([path, url]) => [path.split('/').pop().split('.')[0], url]));
 
 const SHOW_MS = 2000;
 const FADE_MS = 400;
@@ -23,8 +28,11 @@ const LIFT_TEXTS = {
   3: { title: 'Étage 3 · Le Toit', line: 'Tout le sommet de la tour, sous le ciel : les coins sont ouverts.' },
 };
 
-/** `lift` (Atelier) : { floor, from } ; sinon `level` (Nalga) : 0 surface, 1 profondeurs. */
-export default function LevelModal({ level, lift = null, tdj, onClose }) {
+/**
+ * `lift` (Atelier) : { floor, from } ; sinon `level` (Nalga) : 0 surface, 1 profondeurs. `tide` (Marécage) : 'vague' ou
+ * 'souffle', qui balaie le plateau à la fermeture : son nom et son effet sont annoncés.
+ */
+export default function LevelModal({ level, lift = null, tide = null, tdj, onClose }) {
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -52,7 +60,8 @@ export default function LevelModal({ level, lift = null, tdj, onClose }) {
       <div className="lv-stage">
         <span className="lv-rays" />
         <span className="lv-halo" />
-        {level && !lift ? <span className="lv-bubbles" /> : <span className="lv-motes" />}
+        {tide && TIDE_ART[tide] ? <img className="lv-art" src={TIDE_ART[tide]} alt="" />
+          : level && !lift ? <span className="lv-bubbles" /> : <span className="lv-motes" />}
       </div>
       <div className="lv-text">
         <small>Tour de jeu {tdj} · {text.kicker}</small>
@@ -66,6 +75,11 @@ export default function LevelModal({ level, lift = null, tdj, onClose }) {
           <h2 id="lv-title">{text.title}</h2>
         </div>
         <p>{text.line}</p>
+        {tide && (
+          <div className="sn-effect bonus lv-tide">
+            <b>{TIDE[tide].nom}</b> {TIDE[tide].effet}
+          </div>
+        )}
       </div>
     </div>
   );

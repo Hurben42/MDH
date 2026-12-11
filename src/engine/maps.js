@@ -121,7 +121,7 @@ export const DEPLOYMENTS = {
  * Décors bas : on ne les traverse pas, mais on voit et on tire par-dessus (ils ne coupent pas la ligne de vue des
  * tirs, des sorts, des soins ni des compétences). Les tas d'os de l'aire des augures, les souches noyées du marécage.
  */
-export const LOW_KINDS = new Set(['ossements', 'souche', 'buisson', 'tuyaux']);
+export const LOW_KINDS = new Set(['ossements', 'souche', 'buisson', 'tuyaux', 'barriere', 'crypte']);
 
 /** Cases à orbes par défaut : les quatre coins du plateau, sauf ceux qu'un décor occupe. */
 const cornerOrbCells = (obstacles) => [[0, 0], [SIZE - 1, 0], [0, SIZE - 1], [SIZE - 1, SIZE - 1]]
@@ -226,7 +226,7 @@ export const NALGA_PLAN = [
 ];
 const NALGA_KINDS = { A: 'algue', C: 'corail', S: 'souche' };
 const NALGA_DECOR = { n: 'decor-nenuphar', q: 'decor-coquillage' };
-function marecage() {
+export function marecage() {
   const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
   NALGA_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = NALGA_KINDS[ch];
@@ -273,7 +273,7 @@ export const NECRO_PLAN = [
 ];
 const NECRO_KINDS = { G: 'chaine', o: 'ossements', E: 'orbite' };
 const NECRO_DECOR = { d: 'decor-ossements', c: 'decor-bougies' };
-function ossuaire() {
+export function ossuaire() {
   const obstacles = [], orbCells = [], decor = [], souls = [], bases = [], startZones = { A: [], B: [] };
   NECRO_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = NECRO_KINDS[ch];
@@ -296,8 +296,140 @@ function ossuaire() {
 }
 
 /**
+ * Nécropole (Nécro), 18 × 18, tracée dans l'éditeur de carte : un cimetière clos de grilles rouillées, sur un enclos à
+ * dix côtés (plateau carré au centre, fossé tout autour, sol décoratif au-delà). Sans bannière : on s'y affronte à mort.
+ * Quatre zones de 3 × 3 cases marquées au sol (NECROPOLE_HANDS) : A et B dans la moitié du joueur 1, C et D dans celle
+ * du joueur 2. Dès le tour 2, une zone de chaque moitié s'éveille : des mains de morts-vivants sortent de terre et
+ * immobilisent pour le tour les héros qui s'y trouvent (Étreinte des Trépassés, voir game.js).
+ * Reflet face à face : (x, y) → (17 - y, 17 - x), le joueur 1 en haut. Vu de dessus, une chaîne par rangée :
+ *   `.` sol · `a` / `b` départ du joueur 1 / 2 · `O` orbe · `M` mausolée (2 × 2) · `T` tombe · `G` gibet ·
+ *   `S` statue d'ange · `C` crypte (basse) · `o` ossements (bas) · `c` bougies (petit décor franchissable).
+ */
+export const NECROPOLE_PLAN = [
+  'aaaaa............O',
+  'aaaaa.............',
+  'aaaa........T.....',
+  'aaac..T.......G...',
+  'aa................',
+  'a..............T..',
+  '...T..S...o.......',
+  '...........o......',
+  '........MM........',
+  '.....T..MM........',
+  '......o...........',
+  '.......o...S..T...',
+  '..T.....T.........',
+  '................bb',
+  '...G.......T..cbbb',
+  '.....T........bbbb',
+  '.............bbbbb',
+  'O...........bbbbbb',
+];
+/** Zones des mains : coin haut (x, y) de chaque carré de 3 × 3 ; A et B d'un côté, C et D de l'autre. */
+export const NECROPOLE_HANDS = { A: [2, 8], B: [8, 2], C: [13, 7], D: [7, 13] };
+/** Les deux moitiés : à chaque réveil, une zone de chacune. */
+export const HAND_PAIRS = [['A', 'B'], ['C', 'D']];
+const NECROPOLE_KINDS = { T: 'tombe', G: 'gibet', S: 'ange', C: 'crypte', o: 'ossements' };
+function necropole() {
+  const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
+  NECROPOLE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = NECROPOLE_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (ch === 'c') decor.push({ x, y, tile: 'decor-bougies' });
+  }));
+  // Mausolée : un décor de 2 × 2, posé sur le coin haut de son bloc de `M`.
+  const props = [];
+  NECROPOLE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== 'M' || NECROPOLE_PLAN[y - 1]?.[x] === 'M' || row[x - 1] === 'M') return;
+    props.push({ x, y, kind: 'mausolee', size: 2 });
+    for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) obstacles.push({ x: x + dx, y: y + dy, kind: 'mausolee', part: true });
+  }));
+  const hands = Object.fromEntries(Object.entries(NECROPOLE_HANDS).map(([z, [zx, zy]]) => [z,
+    Array.from({ length: 9 }, (_, i) => ({ x: zx + (i % 3), y: zy + Math.floor(i / 3) }))]));
+  return {
+    id: 'necro', nom: 'Nécropole', faction: 'Nécro', width: NECROPOLE_PLAN.length, height: NECROPOLE_PLAN.length,
+    // Reflet face à face (haut-bas à l'écran), comme l'Ossuaire.
+    obstacles, props, deploy: 'arene', startZones, orbCells, decor, hands, mirror: 'lr',
+    // Plateau peint (tiles/necro/plateau.webp) : île carrée dans l'enclos à dix côtés, un seul pour les quatre vues.
+  };
+}
+
+/**
+ * Marécage des profondeurs (Nalga), 18 × 18, tracé dans l'éditeur de carte (11 décembre) : une île carrée au milieu
+ * d'un chenal, sur deux niveaux qui alternent (la surface les tours impairs, les profondeurs les tours pairs, voir
+ * depthOf dans game.js). Mêmes cases aux deux niveaux ; chaque décor a deux visages (surface · profondeurs) :
+ *   `L` barrière haute en bois pourri · colonnes d'acropole engloutie : un décor en L de 3 cases, qui cache la vue ;
+ *   `R` palétuvier · corail branchu · `A` roseaux géants · algue géante · `S` souche · rocher de corail (bas) ;
+ *   `n` nénuphars · anémones, `q` coquillages (petits décors franchissables) ; `a` / `b` départs, `O` orbe.
+ * Les quatre L entourent le centre, la pointe tournée vers lui : on s'abrite dans leur creux en arrivant des côtés,
+ * et le passage libre entre eux dessine un +. Reflet face à face : (x, y) → (17 - y, 17 - x), le joueur 1 en haut.
+ */
+export const MARAIS_PLAN = [
+  'aaaaaaR....A.....O',
+  'aaaaa.............',
+  'aaaa......q....S..',
+  'aaaS..............',
+  'aa................',
+  'a.....L....L......',
+  'R....LL....LL....A',
+  '...............q..',
+  '..................',
+  '..................',
+  '..................',
+  'A....LL....LL....R',
+  '......L....L.....b',
+  '................bb',
+  '..............Sbbb',
+  '..S...........bbbb',
+  '.............bbbbb',
+  'O.....A....Rbbbbbb',
+];
+const MARAIS_KINDS = { R: 'paletuvier', A: 'roseaux', S: 'souche' };
+const MARAIS_DECOR = { n: 'decor-nenuphar', q: 'decor-coquillage' };
+/** Les L du plan : chaque groupe de 3 cases `L` voisines, rangé dans son carré de 2 × 2 (coin haut x, y). */
+function lShapes(plan) {
+  const seen = new Set(), out = [];
+  plan.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== 'L' || seen.has(`${x},${y}`)) return;
+    const cells = [], todo = [[x, y]];
+    while (todo.length) {
+      const [a, b] = todo.pop(), k = `${a},${b}`;
+      if (seen.has(k) || plan[b]?.[a] !== 'L') continue;
+      seen.add(k); cells.push({ x: a, y: b });
+      todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+    out.push({ x: Math.min(...cells.map((c) => c.x)), y: Math.min(...cells.map((c) => c.y)), cells });
+  }));
+  return out;
+}
+function maraisProfond() {
+  const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
+  MARAIS_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = MARAIS_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (MARAIS_DECOR[ch]) decor.push({ x, y, tile: MARAIS_DECOR[ch] });
+  }));
+  // Un L = un seul décor, dans son carré de 2 × 2 (la case vide du carré reste libre) ; il cache la vue.
+  const props = lShapes(MARAIS_PLAN).map(({ x, y, cells }) => {
+    for (const c of cells) obstacles.push({ ...c, kind: 'colonnade', part: true });
+    return { x, y, kind: 'colonnade', w: 2, h: 2, size: 2, shape: 'L' };
+  });
+  return {
+    id: 'nalga', nom: 'Marécage des profondeurs', faction: 'Nalga', width: MARAIS_PLAN.length, height: MARAIS_PLAN.length,
+    obstacles, props, deploy: 'arene', startZones, orbCells, decor, depths: true, mirror: 'lr',
+    // Plateaux peints : tiles/nalga/plateau.webp (surface) et plateau-bas.webp (profondeurs), un par niveau pour
+    // les quatre vues.
+  };
+}
+
+/**
  * Lac givré (Dévian), 18 × 18, dessiné à la main dans l'éditeur de carte : l'épave d'un drakkar prise dans la glace
- * au centre, quatre pierres runiques, deux blocs de glace, quatre congères. Symétrique par le centre ; le joueur 1
+ * au centre, quatre pierres runiques, deux blocs de glace, quatre congères. Disposition revue le 11 décembre : les pierres
+ * en carré autour du centre, les blocs de glace de part et d'autre de l'épave, les congères en anneau. Symétrique par le centre ; le joueur 1
  * a le bord gauche et le bas, le joueur 2 le coin d'en face. Une chaîne par rangée (y = 0 en premier) :
  *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `E` épave (2 × 2) · `R` pierre runique ·
  *   `G` bloc de glace · `N` congère · `k` glaçons et `n` tas de neige (petits décors franchissables) ·
@@ -306,20 +438,20 @@ function ossuaire() {
 export const DEVIAN_PLAN = [
   '.........kbbbbbbbb',
   '.........kbbbbbbbb',
-  '...R....gkO....Rbb',
+  '........gkO.....bb',
   'aa..............bb',
+  'aa..R........R..bb',
+  'aa......Nu......bb',
+  'aa.........G..bbbb',
+  'aa..........u.bbbb',
+  'aaO.....EE..N.bbbb',
+  'aaaa.N..EE.....Obb',
+  'aaaa.u..........bb',
+  'aaaa..G.........bb',
+  'aa......uN......bb',
+  'aa..R........R..bb',
   'aa..............bb',
-  'aa..N....u.....Gbb',
-  'aa............bbbb',
-  'aa.N........u.bbbb',
-  'aaO.....EE....bbbb',
-  'aaaa....EE.....Obb',
-  'aaaa.u........N.bb',
-  'aaaa............bb',
-  'aaG.....u....N..bb',
-  'aa..............bb',
-  'aa..............bb',
-  'aaR....Okg....R...',
+  'aa.....Okg........',
   'aaaaaaaak.........',
   'aaaaaaaak.........',
 ];
@@ -341,7 +473,8 @@ function lacGivre() {
   }
   return {
     id: 'devian', nom: 'Lac givré', faction: 'Dévian', width: DEVIAN_PLAN.length, height: DEVIAN_PLAN.length,
-    obstacles, props, deploy: 'lac', startZones, orbCells, decor,
+    // Tempête des glaces : dès le tour 2, des pics de glace s'abattent sur deux zones de 5 × 5 (voir game.js).
+    obstacles, props, deploy: 'lac', startZones, orbCells, decor, iceStorm: true,
   };
 }
 
@@ -442,7 +575,12 @@ function terresDeLave() {
   DRAKKO_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = DRAKKO_KINDS[ch];
     if (ch === ' ') obstacles.push({ x, y, kind: 'vide', low: true, void: true });
-    else if (ch === '=') bridges.push({ x, y });
+    else if (ch === '=') {
+      // Longue passerelle (7 cases d'une île à l'autre) : posée par le jeu sur le plateau peint ; les croix (3 cases au
+      // plus dans chaque sens) sont peintes.
+      const run = (dx, dy) => { let n = 0; for (let k = 1; DRAKKO_PLAN[y + k * dy]?.[x + k * dx] === '='; k++) n++; return n; };
+      bridges.push({ x, y, ...(run(1, 0) + run(-1, 0) >= 4 || run(0, 1) + run(0, -1) >= 4 ? { long: true } : {}) });
+    }
     // Pics du centre levés : hauts, ils coupent la vue (on ne vise pas un héros à l'intérieur).
     else if (ch === '^') { spikes.push({ x, y }); obstacles.push({ x, y, kind: 'pics', gate: true }); }
     // Pic isolé (sur une île) : il suit ceux du centre ; levé, il bloque comme eux.
@@ -517,7 +655,7 @@ function clairiere() {
 
 const KAWAP_KINDS = { T: 'tipi', M: 'totem', R: 'rocher' };
 const KAWAP_DECOR = { c: 'decor-cactus', k: 'decor-squelette' };
-function desertAride() {
+export function desertAride() {
   const obstacles = [], orbCells = [], decor = [], bases = [], props = [], startZones = { A: [], B: [] };
   KAWAP_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     if (ch === ' ' || ch === '~') obstacles.push({ x, y, kind: 'vide', low: true, void: true });
@@ -530,6 +668,71 @@ function desertAride() {
   return {
     id: 'kawap', nom: 'Désert aride', faction: 'Kawap', width: KAWAP_PLAN.length, height: KAWAP_PLAN.length,
     obstacles, props, deploy: 'croix', startZones, orbCells, bases, decor,
+  };
+}
+
+/**
+ * Arène du bison (Kawap), 18 × 18 : une arène ronde de toréador au cœur des plaines, la grille au centre de la piste.
+ * Pas de bannière : on y vient pour la mise à mort. Quatre totems en carré autour du centre, deux barrières basses
+ * (abris du toréador : on ne passe pas, on voit et on tire par-dessus) au milieu des deux côtés libres, les camps
+ * face à face à gauche et à droite.
+ * Quatre portes du toril, hors grille, au milieu de chaque bord : à chaque tour (dès le tour 2), le bison esprit
+ * jaillit de l'une d'elles et traverse l'arène par le centre jusqu'à la porte d'en face (voir bisonCharge, game.js).
+ * Une chaîne par rangée (y = 0 en premier) :
+ *   `.` sable · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `M` totem · `x` barrière basse (deux `x` côte à côte
+ *   font une seule barrière de 2 × 1).
+ */
+export const BISON_PLAN = [
+  '..................',
+  '..................',
+  '........xx........',
+  '...O..........O...',
+  '..................',
+  '.....M......M.....',
+  'aaa............bbb',
+  'aaa............bbb',
+  'aaa............bbb',
+  'aaa............bbb',
+  'aaa............bbb',
+  'aaa............bbb',
+  '.....M......M.....',
+  '..................',
+  '...O..........O...',
+  '........xx........',
+  '..................',
+  '..................',
+];
+const BISON_KINDS = { M: 'totem', x: 'barriere' };
+/** Portes du toril : le côté d'où part la charge, et le côté où elle finit. */
+export const BISON_GATES = { N: 'S', S: 'N', W: 'E', E: 'W' };
+/** Cases frappées par une charge partie de la porte `gate` : la bande des 2 cases du milieu, d'un bord à l'autre. */
+export function bisonBand(map, gate) {
+  const n = map.width, mid = [n / 2 - 1, n / 2], out = [];
+  for (let i = 0; i < n; i++) {
+    for (const m of mid) out.push(gate === 'N' || gate === 'S' ? { x: m, y: i } : { x: i, y: m });
+  }
+  return out;
+}
+function areneBison() {
+  const obstacles = [], props = [], orbCells = [], startZones = { A: [], B: [] };
+  BISON_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = BISON_KINDS[ch];
+    // Barrière basse : un seul décor de 2 × 1 cases (en longueur), posé sur ses deux cases.
+    if (kind === 'barriere') {
+      obstacles.push({ x, y, kind, low: true, part: true });
+      if (row[x - 1] !== ch) {
+        let w = 1;
+        while (row[x + w] === ch) w += 1;
+        props.push({ x, y, kind, w, h: 1, size: 1 });
+      }
+    } else if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+  }));
+  return {
+    id: 'kawap', nom: 'Arène du bison', faction: 'Kawap', width: BISON_PLAN.length, height: BISON_PLAN.length,
+    // Plateau peint rond (tiles/kawap/plateau.webp) : le même sous les quatre angles, un seul suffit.
+    obstacles, props, deploy: 'arene', startZones, orbCells, bison: true,
   };
 }
 
@@ -550,8 +753,8 @@ export const GNOME_PLAN = [
   '.................',
   '.O.........M...g.',
   '..p..............',
-  '...p.......bbb...',
-  '............bb...',
+  '...........bbb...',
+  '....p.......bb...',
   '.c....g..u...b...',
   '.c.......O.......',
   '.................',
@@ -559,8 +762,8 @@ export const GNOME_PLAN = [
   '.................',
   '.......O.......c.',
   '...a...u..g....c.',
-  '...aa............',
-  '...aaa.......p...',
+  '...aa.......p....',
+  '...aaa...........',
   '..............p..',
   '.g...M.........O.',
   '.................',
@@ -603,7 +806,7 @@ function atelier() {
  * Taille des arènes agrandies (côté en cases). Elles sont décrites en 12 × 12 plus haut (gabarits, plans), puis
  * agrandies par `enlarge`. L'aire des augures (16 × 16) garde son plan.
  */
-export const ARENA_SIZES = { nain: 15, kawap: 25, elfe: 18, gnome: 17, drakko: 17, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
+export const ARENA_SIZES = { nain: 15, kawap: 18, elfe: 18, gnome: 17, drakko: 17, hexapoda: 15, nalga: 18, devian: 18, necro: 18 };
 
 /**
  * Agrandit une arène décrite en 12 × 12 à `n` × `n` en insérant des rangées et des colonnes vides entre celles du
@@ -709,8 +912,9 @@ const BASE_ARENAS = [
     portals: [{ id: 'A', x: 0, y: 0, to: 'B' }, { id: 'B', x: 11, y: 11, to: 'A' }],
     orbCells: [{ x: 7, y: 4 }, { x: 4, y: 7 }],
   },
-  // Désert aride : la croix dessinée dans l'éditeur (voir KAWAP_PLAN).
-  desertAride(),
+  // Arène du bison : piste ronde, grille 18 × 18, le bison esprit charge à chaque tour (voir BISON_PLAN).
+  // Le Désert aride (KAWAP_PLAN, desertAride) reste dans le code, hors du tirage.
+  areneBison(),
   // Lac givré : dessiné à la main dans l'éditeur (voir DEVIAN_PLAN).
   lacGivre(),
   // Clairière des saisons : tracée dans l'éditeur (voir ELFE_PLAN), une saison par tour de jeu.
@@ -720,12 +924,14 @@ const BASE_ARENAS = [
   // Terres de lave : cinq plateformes au-dessus de la lave (voir DRAKKO_PLAN).
   terresDeLave(),
   // Marécage des profondeurs (12 bloquants) : dessiné à la main (voir NALGA_PLAN).
-  marecage(),
+  maraisProfond(),
   // Aire des augures (12) : cinq pitons reliés par des ponts au-dessus des nuages (voir aireDesAugures()).
   // Les tas d'os sont bas : infranchissables, mais ils ne coupent pas la ligne de vue.
   aireDesAugures(),
   // Ossuaire des âmes : relevé sur le plateau peint (voir NECRO_PLAN).
-  ossuaire(),
+  // Nécropole : tracée dans l'éditeur (voir NECROPOLE_PLAN). L'Ossuaire des âmes (NECRO_PLAN, ossuaire) reste dans le
+  // code, hors du tirage.
+  necropole(),
   // Ruche d'ambre (14) : une ruche dans deux coins opposés (4 cases chacune), un cocon dans les deux autres,
   // quatre obélisques brisés en carré autour du centre. Bases de drapeau au pied des ruches.
   {
@@ -738,7 +944,39 @@ const BASE_ARENAS = [
   },
 ];
 
-export const ARENAS = BASE_ARENAS.map((a) => (ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
+/**
+ * Rien de haut sur le bord du plateau : avec les quatre vues, chaque bord passe un jour au premier plan, et un
+ * portail ou un décor haut posé dessus cacherait le rebord. Un portail, ou un décor haut isolé (pas un mur de
+ * plusieurs cases), posé sur une case du bord recule d'une case vers le centre, si la case est libre.
+ * Les bases restent où elles sont (leur bannière s'efface au premier plan, voir IsoBoard).
+ */
+export function insetFromRim(a) {
+  if (a.lift) return a;
+  const k = (x, y) => `${x},${y}`;
+  const voids = new Set(a.obstacles.filter((o) => o.void).map((o) => k(o.x, o.y)));
+  const inside = (x, y) => x >= 0 && y >= 0 && x < a.width && y < a.height && !voids.has(k(x, y));
+  const onRim = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !inside(x + dx, y + dy));
+  const taken = new Set([...a.obstacles, ...(a.portals ?? []), ...(a.bases ?? []), ...(a.orbCells ?? []),
+    ...(a.startZones?.A ?? []), ...(a.startZones?.B ?? []), ...(a.decor ?? [])].map((c) => k(c.x, c.y)));
+  const cx = (a.width - 1) / 2, cy = (a.height - 1) / 2;
+  const step = (c) => {
+    if (!onRim(c.x, c.y)) return c;
+    const sx = Math.sign(Math.round(cx - c.x)), sy = Math.sign(Math.round(cy - c.y));
+    for (const [dx, dy] of [[sx, sy], [sx, 0], [0, sy]]) {
+      const x = c.x + dx, y = c.y + dy;
+      if ((dx || dy) && inside(x, y) && !onRim(x, y) && !taken.has(k(x, y))) {
+        taken.delete(k(c.x, c.y)); taken.add(k(x, y));
+        return { ...c, x, y };
+      }
+    }
+    return c;
+  };
+  const alone = (o) => !a.obstacles.some((p) => p !== o && p.kind === o.kind && Math.abs(p.x - o.x) <= 1 && Math.abs(p.y - o.y) <= 1);
+  const obstacles = a.obstacles.map((o) => (!o.low && !o.void && !o.part && alone(o) ? step(o) : o));
+  return { ...a, obstacles, ...(a.portals ? { portals: a.portals.map(step) } : {}) };
+}
+
+export const ARENAS = BASE_ARENAS.map((a) => insetFromRim(ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
 
 export const arenaById = (id) => ARENAS.find((a) => a.id === id);
 

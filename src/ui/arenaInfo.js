@@ -9,14 +9,14 @@ import { BANNER_MAX_MOVE, BANNER_BONUS, PICKUP_COST, PLANT_COST, PORTAL_COST, RE
 /** Le lieu de chaque arène, en une ou deux phrases. */
 const PLACES = {
   nain: 'Au cœur de la montagne, une galerie de mithril gardée par un colosse de pierre et ses statues.',
-  kawap: 'Une croix de grès au milieu des dunes, autour d\'une vasque gravée où les Kawap lisent le vent.',
+  kawap: 'Une arène ronde au cœur des plaines, ses murs peints de bisons, de chevaux et d\'aigles, où l\'esprit du bison sacré charge à chaque tour.',
   devian: 'Un lac pris par les glaces, où l\'épave d\'un drakkar dort au milieu des pierres runiques.',
   elfe: 'Une clairière sacrée bordée de forêt et de colonnes anciennes, où les saisons passent au rythme des combats.',
   gnome: 'Le monte-charge d\'une tour de fer riveté : quatre étages, et l\'arène grandit en montant.',
   drakko: 'Cinq plateformes de fer au-dessus d\'un océan de lave, reliées par des passerelles et des portes forgées.',
-  nalga: 'Un marécage à deux niveaux : la surface, et les profondeurs où le combat plonge un tour sur deux.',
+  nalga: 'Un marécage à deux niveaux : une île de vase à la surface, une cité engloutie dans les profondeurs, où le combat plonge un tour sur deux.',
   scribs: 'Le sommet d\'une montagne sacrée au-dessus des nuages : cinq pitons reliés par des ponts de cordes.',
-  necro: 'Un ossuaire autour d\'un mausolée, où des fosses à crâne et des chaînes scellées attendent les âmes.',
+  necro: 'Une nécropole close de grilles rouillées, où les morts tendent les mains vers les vivants qui s\'attardent sur les zones maudites.',
   hexapoda: 'Une ruche d\'ambre, ses cocons et ses obélisques brisés.',
 };
 
@@ -29,6 +29,38 @@ export function arenaInfo(map, tdj = 0) {
     rules.push({
       key: 'gate', kind: 'malus', glyph: '⚠', title: 'Pics qui remontent',
       text: 'Les pics du centre et des îles s\'abaissent un tour sur deux. Un héros qui se tient dessus quand ils remontent perd 2 PV et est repoussé (sur une île depuis le centre).',
+    });
+  }
+  if (map.bison) {
+    rules.push({
+      key: 'bison', kind: 'malus', glyph: '🐃', iconKey: 'arenes/bison', title: 'Charge du Bison-Esprit',
+      text: 'Dès le tour 2, au début de chaque tour, le bison esprit jaillit d\'une des quatre portes du toril (au hasard) et traverse l\'arène par le centre jusqu\'à la porte d\'en face. Chaque héros sur la bande des 2 cases du milieu perd 2 PV et a son mouvement divisé par 2 (arrondi au supérieur) jusqu\'à la fin du tour. C\'est un esprit : il traverse tout, rien n\'arrête la charge.',
+    });
+  }
+  if (map.hands) {
+    rules.push({
+      key: 'hands', kind: 'malus', glyph: '✋', iconKey: 'arenes/mains', title: 'Étreinte des Trépassés',
+      text: 'Quatre zones maudites de 3 × 3 cases sont marquées au sol : A et B d\'un côté, C et D de l\'autre. Dès le tour 2, au début de chaque tour, une zone de chaque côté s\'éveille au hasard : des mains de morts-vivants sortent de terre et immobilisent jusqu\'à la fin du tour les héros qui s\'y tiennent. La zone tremble et crépite le reste du tour.',
+    });
+  }
+  if (map.iceStorm) {
+    rules.push({
+      key: 'storm', kind: 'malus', glyph: '❄', iconKey: 'arenes/tempete', title: 'Tempête des glaces',
+      text: 'Dès le tour 2, au début de chaque tour, des pics de glace s\'abattent sur deux zones de 5 × 5 cases tirées au hasard (elles ne se chevauchent pas). Chaque héros qui s\'y tient perd 1 PV et 1 de mouvement jusqu\'à la fin du tour.',
+    });
+  }
+  if (map.depths) {
+    rules.push({
+      key: 'vague', kind: 'bonus', glyph: '🌊', iconKey: 'arenes/vague', title: 'La Grande Vague',
+      text: 'Le combat descend dans les profondeurs les tours pairs. À chaque descente (dès le tour 2), une vague part d\'un côté du plateau au hasard et le balaie jusqu\'au côté opposé : tous les héros regagnent 1 PV.',
+    });
+    rules.push({
+      key: 'souffle', kind: 'bonus', glyph: '🌬', iconKey: 'arenes/souffle', title: 'Le Souffle des Marais',
+      text: 'À chaque remontée à la surface (dès le tour 3), un souffle d\'air repart du côté où la vague a fini et traverse le plateau en sens inverse : +1 mouvement à tous les héros jusqu\'à la fin du tour.',
+    });
+    rules.push({
+      key: 'murs', kind: 'regle', glyph: '▟', title: 'Barrières et colonnes',
+      text: 'Quatre décors en L entourent le centre, la pointe tournée vers lui : barrières de bois pourri à la surface, colonnes d\'acropole dans les profondeurs. Ils bloquent le passage et la vue aux deux niveaux : on s\'abrite dans leur creux en arrivant des côtés.',
     });
   }
   if (map.lift) {

@@ -18,7 +18,7 @@
 
 import { roll, rollMany, resolveHeal, attackOdds } from './dice.js';
 import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, hasLineOfSight, isObstacle, inBounds } from './grid.js';
-import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone } from './maps.js';
+import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone, bisonBand, BISON_GATES, HAND_PAIRS } from './maps.js';
 import { emptyScore, scoreAdd,
   TEAM_PE, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
@@ -1033,6 +1033,154 @@ export function liftTo(s, floor) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Arène du bison : la Charge du Bison-Esprit
+// ---------------------------------------------------------------------------
+
+/** La charge commence au tour 2. */
+export const BISON_FROM_TDJ = 2;
+/** PV perdus par un héros sur la ligne de charge (l'armure ne protège pas d'un esprit). */
+export const BISON_DAMAGE = 2;
+export const BISON_NAME = 'Charge du Bison-Esprit';
+
+/**
+ * Le bison esprit jaillit d'une des quatre portes (au hasard) et traverse l'arène par le centre jusqu'à la porte d'en
+ * face : chaque héros sur la bande des 2 cases du milieu perd 2 PV et a son mouvement divisé par 2 (arrondi au
+ * supérieur) jusqu'à la fin du tour. C'est un esprit : il traverse tout, rien ne protège, rien ne recule.
+ */
+function bisonCharge(s, rng) {
+  delete s.bisonPending;
+  const gates = Object.keys(BISON_GATES);
+  const gate = gates[Math.min(gates.length - 1, Math.floor(rng() * gates.length))];
+  const band = bisonBand(s.map, gate);
+  const inBand = new Set(band.map((c) => `${c.x},${c.y}`));
+  const hits = s.heroes.filter((h) => h.alive && h.placed && inBand.has(`${h.x},${h.y}`));
+  const SIDE = { N: 'du nord', S: 'du sud', W: "de l'ouest", E: "de l'est" };
+  log(s, `${BISON_NAME} : le bison jaillit de la porte ${SIDE[gate]}${hits.length ? `, ${hits.map((h) => h.nom).join(', ')} sur son passage` : ', personne sur son passage'}.`, 'info');
+  emit(s, { type: 'bison', gate, to: BISON_GATES[gate], cells: band, hits: hits.map((h) => h.id) });
+  for (const h of hits) {
+    const mouv = effStat(h, 'MOUV');
+    damage(s, h, BISON_DAMAGE, 0, null);
+    if (!h.alive) continue;
+    const cut = mouv - Math.ceil(mouv / 2);
+    if (cut > 0) h.mods.push({ stat: 'MOUV', v: -cut, until: 'tdj', src: BISON_NAME });
+    emit(s, { type: 'text', heroId: h.id, text: 'Mouvement ÷ 2' });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Nécropole : l'Étreinte des Trépassés
+// ---------------------------------------------------------------------------
+
+/** Les mains sortent de terre à partir du tour 2. */
+export const HANDS_FROM_TDJ = 2;
+export const HANDS_NAME = 'Étreinte des Trépassés';
+
+/**
+ * Une zone de chaque moitié de la Nécropole (A ou B, C ou D, au hasard) s'éveille : des mains de morts-vivants sortent
+ * de terre et immobilisent jusqu'à la fin du tour les héros qui s'y tiennent (les insensibilités et les résistances
+ * de rôle jouent, comme pour toute immobilisation). La zone tremble et crépite le reste du tour (`handsActive`).
+ */
+function handsRise(s, rng) {
+  delete s.handsPending;
+  const zones = HAND_PAIRS.map((pair) => pair[Math.min(pair.length - 1, Math.floor(rng() * pair.length))]);
+  s.handsActive = zones;
+  const cells = zones.flatMap((z) => s.map.hands[z]);
+  const inZone = new Set(cells.map((c) => `${c.x},${c.y}`));
+  const hits = s.heroes.filter((h) => h.alive && h.placed && inZone.has(`${h.x},${h.y}`));
+  log(s, `${HANDS_NAME} : les zones ${zones.join(' et ')} s'éveillent${hits.length ? `, ${hits.map((h) => h.nom).join(', ')} pris(es) par les mains des morts` : ', personne ne s\'y tient'}.`, 'info');
+  emit(s, { type: 'hands', zones: Object.fromEntries(zones.map((z) => [z, s.map.hands[z]])), hits: hits.map((h) => h.id) });
+  for (const h of hits) {
+    addCondition(s, h, 'Immobilisation', 1, rng);
+    // Sa source, pour l'icône de l'état (sauf si l'immobilisation n'a pas pris).
+    const c = h.conditions.find((k) => k.nom === 'Immobilisation');
+    if (c && !c.src) c.src = HANDS_NAME;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Marécage (Nalga) : la vague et le souffle, entre la surface et les profondeurs
+// ---------------------------------------------------------------------------
+
+/** Niveau du marécage au tour `tdj` : la surface les tours impairs, les profondeurs les tours pairs. */
+export const depthOf = (tdj) => (tdj > 0 && tdj % 2 === 0 ? 1 : 0);
+export const TIDE = {
+  vague: { nom: 'La Grande Vague', effet: '+1 PV à tous les héros' },
+  souffle: { nom: 'Le Souffle des Marais', effet: '+1 mouvement à tous les héros jusqu\'à la fin du tour' },
+};
+/** Côté opposé : le souffle repart en sens inverse de la dernière vague. */
+const OPPOSITE = { N: 'S', S: 'N', W: 'E', E: 'W' };
+
+/**
+ * En descendant (tour pair), une vague part d'un côté du plateau (au hasard) et le balaie jusqu'au côté opposé : +1 PV
+ * à tous les héros. En remontant (tour impair, dès le tour 3), un souffle d'air part du côté où la vague a fini et
+ * revient en sens inverse : +1 mouvement à tous jusqu'à la fin du tour.
+ */
+function tideSweep(s, rng) {
+  const kind = s.tidePending;
+  delete s.tidePending;
+  const sides = Object.keys(OPPOSITE);
+  const from = kind === 'vague' || !s.tideFrom
+    ? sides[Math.min(sides.length - 1, Math.floor(rng() * sides.length))]
+    : OPPOSITE[s.tideFrom];
+  if (kind === 'vague') s.tideFrom = from;
+  const heroes = s.heroes.filter((h) => h.alive && h.placed && !h.decoy);
+  log(s, `${TIDE[kind].nom} : ${TIDE[kind].effet}.`, 'info');
+  emit(s, { type: 'tide', kind, from, to: OPPOSITE[from] });
+  for (const h of heroes) {
+    if (kind === 'vague') healHero(s, h, 1, null);
+    else {
+      h.mods.push({ stat: 'MOUV', v: 1, until: 'tdj', src: TIDE.souffle.nom });
+      emit(s, { type: 'text', heroId: h.id, text: '+1 MOUV' });
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lac givré : la Tempête des glaces
+// ---------------------------------------------------------------------------
+
+/** La tempête frappe à partir du tour 2. */
+export const STORM_FROM_TDJ = 2;
+export const STORM_NAME = 'Tempête des glaces';
+/** Côté des zones frappées, et leur nombre. */
+export const STORM_SIZE = 5, STORM_ZONES = 2;
+
+/** Deux zones de 5 × 5 tirées au hasard sur le plateau, sans se chevaucher (coins hauts x, y). */
+export function stormZones(map, rng) {
+  const span = (n) => Math.max(1, n - STORM_SIZE + 1);
+  const pick = () => ({ x: Math.min(span(map.width) - 1, Math.floor(rng() * span(map.width))), y: Math.min(span(map.height) - 1, Math.floor(rng() * span(map.height))) });
+  const apart = (a, b) => Math.abs(a.x - b.x) >= STORM_SIZE || Math.abs(a.y - b.y) >= STORM_SIZE;
+  const zones = [pick()];
+  for (let tries = 0; zones.length < STORM_ZONES && tries < 200; tries++) {
+    const z = pick();
+    if (zones.every((o) => apart(o, z))) zones.push(z);
+  }
+  // Repli (jamais atteint sur 18 × 18) : la zone du coin opposé.
+  if (zones.length < STORM_ZONES) zones.push({ x: map.width - STORM_SIZE - zones[0].x, y: map.height - STORM_SIZE - zones[0].y });
+  return zones;
+}
+
+/**
+ * Des pics de glace s'abattent sur deux zones de 5 × 5 tirées au hasard (sans chevauchement) : chaque héros qui s'y
+ * tient perd 1 PV et 1 de mouvement jusqu'à la fin du tour.
+ */
+function iceStorm(s, rng) {
+  delete s.stormPending;
+  const zones = stormZones(s.map, rng);
+  const cells = zones.map((z) => Array.from({ length: STORM_SIZE * STORM_SIZE }, (_, i) => ({ x: z.x + (i % STORM_SIZE), y: z.y + Math.floor(i / STORM_SIZE) })));
+  const inside = new Set(cells.flat().map((c) => `${c.x},${c.y}`));
+  const hits = s.heroes.filter((h) => h.alive && h.placed && inside.has(`${h.x},${h.y}`));
+  log(s, `${STORM_NAME} : les pics de glace s'abattent${hits.length ? ` sur ${hits.map((h) => h.nom).join(', ')}` : ', personne n\'est touché'}.`, 'info');
+  emit(s, { type: 'storm', zones: cells, hits: hits.map((h) => h.id) });
+  for (const h of hits) {
+    damage(s, h, 1, 0, null);
+    if (!h.alive) continue;
+    h.mods.push({ stat: 'MOUV', v: -1, until: 'tdj', src: STORM_NAME });
+    emit(s, { type: 'text', heroId: h.id, text: '-1 MOUV' });
+  }
+}
+
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
@@ -1066,6 +1214,16 @@ function startTdj(s) {
   }
   if (s.tdj === 1) initBanners(s);
   if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
+  // Arène du bison : dès le tour 2, le bison esprit attend la fin de l'annonce pour charger (BISON_CHARGE).
+  if (s.map.bison && s.tdj >= BISON_FROM_TDJ) s.bisonPending = true;
+  // Nécropole : les zones éveillées au tour d'avant se rendorment ; dès le tour 2, les mains attendent la fin de
+  // l'annonce pour sortir (HANDS_RISE).
+  delete s.handsActive;
+  if (s.map.hands && s.tdj >= HANDS_FROM_TDJ) s.handsPending = true;
+  // Marécage : au passage de la surface aux profondeurs (vague) et retour (souffle), dès le tour 2.
+  if (s.map.depths && s.tdj >= 2) s.tidePending = depthOf(s.tdj) ? 'vague' : 'souffle';
+  // Lac givré : dès le tour 2, la tempête attend la fin de l'annonce (ICE_STORM).
+  if (s.map.iceStorm && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
   if (s.map.lift) liftTo(s, liftFloor(s.tdj));
   spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
@@ -1237,6 +1395,22 @@ function requireActive(s, { pendingOk = false } = {}) {
 // ---------------------------------------------------------------------------
 
 const handlers = {
+  ICE_STORM(s, action, rng) {
+    if (!s.stormPending) fail('La tempête est déjà passée ce tour-ci.');
+    iceStorm(s, rng);
+  },
+  TIDE(s, action, rng) {
+    if (!s.tidePending) fail('La marée est déjà passée ce tour-ci.');
+    tideSweep(s, rng);
+  },
+  HANDS_RISE(s, action, rng) {
+    if (!s.handsPending) fail('Les morts se sont déjà éveillés ce tour-ci.');
+    handsRise(s, rng);
+  },
+  BISON_CHARGE(s, action, rng) {
+    if (!s.bisonPending) fail('Le bison a déjà chargé ce tour-ci.');
+    bisonCharge(s, rng);
+  },
   ROLL_INITIATIVE(s, _a, rng) {
     if (s.phase !== 'INITIATIVE') fail('L\'initiative a déjà été lancée.');
     // `ties` garde les lancers à égalité (rejoués), pour que l'écran puisse les montrer avant le lancer décisif.
@@ -1722,6 +1896,14 @@ export function applyAction(state, action, rng = Math.random) {
   s.events = [];
   // Pattes collantes (Shinzu) : tant que son joueur n'a pas dit si elle suit, rien d'autre ne se joue.
   if (state.sticky && action.type !== 'STICKY_FOLLOW') fail(`${getHero(state, state.sticky.heroId)?.nom ?? 'Shinzu'} : suit-elle l'ennemi ? Répondez d'abord.`);
+  // Arène du bison : une action jouée avant la fin de l'annonce déclenche d'abord la charge.
+  if (s.bisonPending && action.type !== 'BISON_CHARGE') bisonCharge(s, rng);
+  // Nécropole : de même, les mains sortent avant toute autre action.
+  if (s.handsPending && action.type !== 'HANDS_RISE') handsRise(s, rng);
+  // Marécage : de même, la vague ou le souffle passe avant toute autre action.
+  if (s.tidePending && action.type !== 'TIDE') tideSweep(s, rng);
+  // Lac givré : de même, la tempête frappe avant toute autre action.
+  if (s.stormPending && action.type !== 'ICE_STORM') iceStorm(s, rng);
   const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
   handler(s, action, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
