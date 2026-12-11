@@ -78,3 +78,31 @@ python3 scripts/slice-sheet.py <planche-B> src/assets/factions/emblems kawap gno
 ```
 
 Les emblèmes sont lus ligne par ligne, de gauche à droite (haut gauche, haut droite, bas gauche, bas droite).
+
+## Gnome, version mécanique (11 décembre)
+
+Même style que les autres emblèmes (objet-symbole facetté, peint à la main), mais mécanique et steampunk : un écrou
+hexagonal de laiton et d'acier, traversé par un boulon, autour du cristal bleu de la faction. Une seule image.
+
+```text
+A single faction emblem for a fantasy tactics video game, centered, alone in the image with wide empty space around it.
+A single stylized symbol object, hand-painted game art style: bold readable silhouette, large clean facets with soft
+painted shading inside each facet, bright light edges and a soft inner glow, subtle white highlights on the upper
+facets, light coming from the upper left; vivid saturated colors; readable even when shrunk to 32 pixels.
+
+Gnome (steampunk tinkerers): a thick HEXAGONAL NUT of polished brass, seen from the front, its six faces bevelled and
+faceted, a ring of small steel rivets on its face and a thin brass cog-tooth rim around it. Through its round center
+hole, a faceted bright blue crystal glows like an energy core. A heavy steel BOLT crosses the nut diagonally from
+lower left to upper right, its hexagonal head on one side and its threaded tip on the other, catching sharp white
+highlights. Two tiny copper pipes curl from the sides of the nut, and a small puff of white steam escapes from one of
+them. Palette: warm brass and gold, cool polished steel and silver, bright electric blue crystal, touches of copper.
+
+No frame, no border, no circle behind it, no base, no text, no letters, no labels, no signature, no watermark.
+Background: plain flat solid magenta (#FF00FF), no gradient, no shadow on the background.
+```
+
+Découpe (l'ancien est rangé dans `docs/archives/`) :
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/factions/emblems gnome
+```
