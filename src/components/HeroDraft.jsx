@@ -18,6 +18,8 @@ import GameIcon, { RoleIcon } from './GameIcon';
 import { HeroSheet } from './TeamPanel';
 import roueUrl from '../assets/ui/selection/roue.webp';
 import TalentTree from './TalentTree';
+import { Switch } from './GameMenu';
+import { setSettings, useSettings } from '../ui/settings';
 import { useIsMobile } from '../ui/useMobile';
 import './draft.css';
 import './initiative.css';
@@ -151,6 +153,7 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
   const start = useRef(onStart);
   useEffect(() => { start.current = onStart; });
   const both = ready.A && ready.B;
+  const { friendsTimer } = useSettings();
   useEffect(() => {
     if (!both) return undefined;
     const id = setTimeout(() => start.current(), READY_MS); // un compte à rebours visible avant de changer d'écran
@@ -201,6 +204,14 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
           })}
           <span className="dready-vs" aria-hidden="true">VS</span>
         </div>
+        {/* Entre amis : le chrono se décide ici, avant le combat (contre l'IA, il est toujours là). */}
+        {!aiTeam && (
+          <div className={`dready-rule ${friendsTimer ? 'on' : ''}`}>
+            <GameIcon name="ui/chrono" size={22} fallback="" />
+            <span><b>Chrono</b><small>{friendsTimer ? '30 s par activation, jusqu\'à la fin de la partie' : 'Sans limite de temps (activable en partie, sans retour)'}</small></span>
+            <Switch on={friendsTimer} onChange={(v) => setSettings({ friendsTimer: v })} label="Chrono" disabled={both} />
+          </div>
+        )}
         {both ? <ReadyCountdown /> : <button type="button" className="dready-undo" onClick={onUndo}>↶ Modifier mon équipe</button>}
       </div>
     </div>

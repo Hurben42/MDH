@@ -46,6 +46,13 @@ Le jeu propose la connexion par e-mail et mot de passe en plus de Google.
    *Authorized redirect URI* : l'adresse donnée par Supabase dans **Authentication → Providers → Google**
    (de la forme `https://xxxx.supabase.co/auth/v1/callback`).
 3. Recopier le *Client ID* et le *Client secret* dans **Authentication → Providers → Google**, puis activer.
+4. Dans `.env.local`, ajouter `VITE_AUTH_GOOGLE=on` : le bouton « Continuer avec Google » n'apparaît qu'avec ce réglage.
+
+> **Lovable Cloud** : les identifiants Google « gérés par Lovable » ne marchent que pour les applis hébergées par
+> Lovable. Le jeu, lui, appelle le service directement : sans vos propres identifiants, Google répond
+> « Unsupported provider: missing OAuth secret ». Dans Lovable, **Users → Auth settings → Google** : passer à vos
+> propres identifiants (étapes 1 à 3 ci-dessus ; l'adresse de retour à déclarer chez Google est celle qu'affiche
+> Lovable), puis seulement mettre `VITE_AUTH_GOOGLE=on`.
 
 ## 5. Brancher le jeu
 

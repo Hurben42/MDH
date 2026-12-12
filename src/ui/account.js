@@ -8,7 +8,7 @@
  *  - rien en temps réel, aucune boucle, aucune requête quand les comptes ne sont pas configurés.
  */
 import { useSyncExternalStore } from 'react';
-import { accountsEnabled, getSupabase } from '../net/supabase';
+import { accountsEnabled, getSupabase, restSelect } from '../net/supabase';
 import { guestProfile, setRemoteSink } from './profile';
 import { pseudoProblem } from './pseudoFilter';
 
@@ -21,9 +21,12 @@ export const PSEUDO_RE = /^[\p{L}\p{N} _-]{3,20}$/u;
 let state = {
   status: accountsEnabled ? 'loading' : 'off', // off | loading | guest | signed
   email: null,
+  providers: [], // moyens de connexion du compte : 'email', 'google'
+  lastSignIn: null, // date de la dernière connexion (ISO)
   profile: readCache()?.profile ?? null,
   needsPseudo: false, // connecté, mais pas encore de profil (choisir pseudo et avatar)
-  recovery: false, // retour d'un lien « mot de passe oublié » : choisir le nouveau mot de passe
+  recovery: false,
+  profileError: null, // connecté, mais le profil n'a pas pu être lu (message affiché dans la fenêtre) // retour d'un lien « mot de passe oublié » : choisir le nouveau mot de passe
 };
 const listeners = new Set();
 function set(patch) {
@@ -49,6 +52,7 @@ const OLD_COLS = 'pseudo, avatar, games, wins, created_at';
 // --- Démarrage ----------------------------------------------------------------------------------------------
 let started = false;
 let userId = null;
+let lastSession = null; // pour réessayer la lecture du profil
 
 /** À appeler une fois au lancement du jeu. Sans configuration, ne fait rien. */
 export async function initAccount() {
@@ -80,20 +84,33 @@ async function onSession(session) {
   userId = user?.id ?? null;
   if (!user) {
     writeCache(null, null);
-    set({ status: 'guest', email: null, profile: null, needsPseudo: false });
+    set({ status: 'guest', email: null, providers: [], lastSignIn: null, profile: null, needsPseudo: false });
     return;
   }
+  const who = { email: user.email, providers: user.app_metadata?.providers ?? [user.app_metadata?.provider].filter(Boolean), lastSignIn: user.last_sign_in_at ?? null };
   const cached = readCache();
-  if (cached?.userId === user.id) set({ status: 'signed', email: user.email, profile: cached.profile, needsPseudo: false });
+  if (cached?.userId === user.id) set({ status: 'signed', ...who, profile: cached.profile, needsPseudo: false });
   // Le profil n'est chargé qu'une fois par lancement (il peut avoir changé sur un autre appareil).
-  const sb = await getSupabase();
-  let { data, error } = await sb.from('profiles').select(PROFILE_COLS).eq('id', user.id).maybeSingle();
+  lastSession = session;
+  set({ profileError: null });
+  const read = (cols) => restSelect('profiles', `select=${encodeURIComponent(cols.replaceAll(' ', ''))}&id=eq.${user.id}`, session.access_token)
+    .then(({ data: rows, error: e }) => ({ data: rows?.[0] ?? null, error: e }));
+  let { data, error } = await read(PROFILE_COLS);
   // Base pas encore à jour (colonne des hauts faits absente, migration 003) : le profil sans eux.
-  if (error?.code === '42703') ({ data, error } = await sb.from('profiles').select(OLD_COLS).eq('id', user.id).maybeSingle());
-  if (error) { set({ status: 'signed', email: user.email }); return; }
-  if (!data) { writeCache(null, null); set({ status: 'signed', email: user.email, profile: null, needsPseudo: true }); return; }
+  if (error?.code === '42703') ({ data, error } = await read(OLD_COLS));
+  if (error) {
+    console.error('Profil : lecture impossible', error);
+    set({ status: 'signed', ...who, profileError: `${error.message} (${error.code})` });
+    return;
+  }
+  if (!data) { writeCache(null, null); set({ status: 'signed', ...who, profile: null, needsPseudo: true }); return; }
   writeCache(user.id, data);
-  set({ status: 'signed', email: user.email, profile: data, needsPseudo: false });
+  set({ status: 'signed', ...who, profile: data, needsPseudo: false });
+}
+
+/** Après un échec de lecture du profil : réessayer avec la même session. */
+export function retryProfile() {
+  if (lastSession) onSession(lastSession);
 }
 
 // --- Écritures du profil ------------------------------------------------------------------------------------
@@ -158,9 +175,10 @@ const back = () => window.location.origin + window.location.pathname;
 
 export async function signUp(email, password) {
   const sb = await getSupabase();
-  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } });
-  if (error) return { error: explain(error) };
-  return data.session ? {} : { sent: true };
+  const res = await timed(sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } }));
+  if (res.timeout) return SLOW;
+  if (res.error) return { error: explain(res.error) };
+  return res.data.session ? {} : { sent: true };
 }
 /** Renvoie l'e-mail de confirmation d'inscription (une requête, à la demande du joueur). */
 export async function resendConfirmation(email) {
@@ -168,10 +186,20 @@ export async function resendConfirmation(email) {
   const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: back() } });
   return error ? { error: explain(error) } : { info: 'E-mail renvoyé.' };
 }
+/** Une requête de connexion qui ne répond pas finit quand même : le joueur n'attend jamais sans fin. */
+const SLOW = { error: 'Le service des comptes ne répond pas. Vérifiez votre connexion, puis réessayez.' };
+function timed(promise, ms = 15000) {
+  return Promise.race([promise, new Promise((ok) => { setTimeout(() => ok({ timeout: true }), ms); })]);
+}
+
 export async function signIn(email, password) {
   const sb = await getSupabase();
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  return error ? { error: explain(error) } : {};
+  const res = await timed(sb.auth.signInWithPassword({ email, password }));
+  if (res.timeout) return SLOW;
+  if (res.error) return { error: explain(res.error) };
+  // Sans attendre l'événement du client : le profil se charge tout de suite avec la session reçue.
+  if (res.data?.session && res.data.session.user.id !== userId) onSession(res.data.session);
+  return {};
 }
 export async function signInWithGoogle() {
   const sb = await getSupabase();
@@ -180,8 +208,16 @@ export async function signInWithGoogle() {
 }
 export async function sendPasswordReset(email) {
   const sb = await getSupabase();
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back() });
-  return error ? { error: explain(error) } : { info: 'Si un compte existe avec cette adresse, un lien vient de lui être envoyé.' };
+  const res = await timed(sb.auth.resetPasswordForEmail(email, { redirectTo: back() }));
+  if (res.timeout) return SLOW;
+  return res.error ? { error: explain(res.error) } : { info: 'Si un compte existe avec cette adresse, un lien vient de lui être envoyé.' };
+}
+/** Vérifie le mot de passe actuel (avant d'en changer) : une connexion avec lui, sans rien changer d'autre. */
+export async function checkPassword(password) {
+  const sb = await getSupabase();
+  const res = await timed(sb.auth.signInWithPassword({ email: state.email, password }));
+  if (res.timeout) return SLOW;
+  return res.error ? { error: 'Mot de passe actuel incorrect.' } : {};
 }
 export async function setNewPassword(password) {
   const sb = await getSupabase();

@@ -21,6 +21,8 @@ import rulePlateau from '../assets/rules/plateau.webp';
 import LegalPage from './LegalPage';
 import AccountPage, { RankBadge } from './AccountPage';
 import AccountModal from './AccountModal';
+import { useSettings, setSettings } from '../ui/settings';
+import { Face } from './AccountForms';
 import { signOut, useAccount } from '../ui/account';
 import { LEGAL_PAGES } from '../data/legal';
 import './home.css';
@@ -61,6 +63,8 @@ function makeRotation() {
   };
 }
 const byName = (nom) => HEROES.find((h) => h.nom === nom);
+/** Portrait de l'invité : un de ces héros, tiré au hasard à l'ouverture de l'accueil. */
+const GUEST_FACES = ['Oka', 'Frym', 'Kraama'];
 
 /** Lettres d'ARENA et leurs factions, comme sur le logo (docs/prompts-logo.md). */
 const ARENA_LETTERS = [
@@ -84,26 +88,6 @@ function Logo() {
   );
 }
 
-/**
- * Portrait du profil : zoom sur la tête du héros choisi. `x`, `y` : position du visage dans l'image (0 à 1) ;
- * `size` : largeur de la tête rapportée à celle de l'image ; `ratio` : hauteur / largeur de l'image.
- */
-const AVATAR_FOCUS = { Bawal: { x: 0.71, y: 0.23, size: 0.36, ratio: 0.92 } };
-function avatarFace(hero) {
-  const img = hero && heroImageUrl(hero);
-  if (!img) return undefined;
-  const { x, y, size, ratio } = AVATAR_FOCUS[hero.nom] ?? { x: 0.5, y: 0.15, size: 0.4, ratio: 1 };
-  // L'image fait 1/size de la largeur du rond ; le visage (x, y) est amené au centre.
-  const w = 1 / size, h = w * ratio;
-  const at = (p, s) => `${((0.5 - p * s) / (1 - s)) * 100}%`;
-  const bg = factionBgUrl(hero);
-  return {
-    backgroundImage: `url("${img}")${bg ? `, url("${bg}")` : ''}`,
-    backgroundSize: `${w * 100}% auto${bg ? ', cover' : ''}`,
-    backgroundPosition: `${at(x, w)} ${at(y, h)}${bg ? ', center' : ''}`,
-    backgroundRepeat: 'no-repeat',
-  };
-}
 
 /** Niveaux de l'IA. */
 const AI_LEVELS = [
@@ -199,8 +183,8 @@ function VersusTile({ left, right, title, sub, onClick }) {
 
 /** `onPlay(ai)` : duel à deux sur cet écran (ai = null) ou contre l'IA (ai = niveau). */
 export default function HomeScreen({ onPlay, onRules, onTutorial }) {
-  const [level, setLevel] = useState(() => localStorage.getItem('mdh-ai-level') ?? 'normal');
-  const pickLevel = (l) => { setLevel(l); localStorage.setItem('mdh-ai-level', l); };
+  const { aiLevel: level } = useSettings();
+  const pickLevel = (l) => setSettings({ aiLevel: l });
   // Le profil suit le compte (connexion, pseudo, avatar) : relu à chaque changement, sans requête.
   const account = useAccount();
   const me = profile(); // relu à chaque rendu : suit le compte (useAccount) sans requête
@@ -231,6 +215,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
   const toFaction = (f) => { if (f !== hero.faction) setHero(rotation.of(f)); };
   const bg = factionBgUrl(hero);
   const avatar = byName(me.avatar) ?? byName('Bawal');
+  const [guestFace] = useState(() => byName(GUEST_FACES[Math.floor(Math.random() * GUEST_FACES.length)]) ?? avatar);
 
   return (
     <div className="home" style={{ '--fc': color(hero.faction) }}>
@@ -250,7 +235,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
               onClick={() => setMenu((m) => !m)}>
               {/* Portrait du compte : la tête du héros choisi par le joueur, sur le décor de sa faction (ne suit pas la vedette). */}
               <span className="hp-avatar">
-                <span className="hp-face" style={avatarFace(avatar)} />
+                <Face hero={avatar} />
               </span>
               <div className="hp-id">
                 <span className={`hp-name ${menu ? 'open' : ''}`}>{me.name}<i className="hp-caret" aria-hidden="true" /></span>
@@ -273,17 +258,9 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
         ) : (
           /* Invité : pas de niveau ni d'XP affichés ; un clic propose de se connecter. */
           <button type="button" className="hp-card guest" onClick={() => setSignIn(true)}>
-            {/* Pas encore de héros attitré : une silhouette encapuchonnée. */}
-            <span className="hp-avatar hp-hood" aria-hidden="true">
-              <svg viewBox="0 0 54 54">
-                <path className="cloak" d="M27 9c-8.5 0-14 7.5-14 17 0 5 1.2 9 3 12.5L11 50h32l-5-11.5c1.8-3.5 3-7.5 3-12.5 0-9.5-5.5-17-14-17z" />
-                <path className="shadow" d="M27 17c-5 0-8.5 4.6-8.5 10.5 0 4.2 1.6 7.6 3.6 9.8h9.8c2-2.2 3.6-5.6 3.6-9.8C35.5 21.6 32 17 27 17z" />
-                <circle className="eye" cx="23.2" cy="28.5" r="1.3" /><circle className="eye" cx="30.8" cy="28.5" r="1.3" />
-              </svg>
-            </span>
+            <span className="hp-avatar"><Face hero={guestFace} /></span>
             <div className="hp-id">
               <span className="hp-name">Invité</span>
-              <small className="hp-guest-hint">Progression gardée sur cet appareil</small>
             </div>
             <span className="hp-login">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8v-2h7V5H8z" /><path d="M3 10h8.2l-2.6-2.6L10 6l5 4-5 4-1.4-1.4 2.6-2.6H3z" /></svg>

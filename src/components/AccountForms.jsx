@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { faceFocus, factionEmblemUrl, heroImageUrl } from './sprites';
 import { pseudoProblem } from '../ui/pseudoFilter';
+import { googleEnabled } from '../net/supabase';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { DEFAULT_AVATAR, profile } from '../ui/profile';
 import {
@@ -53,6 +54,7 @@ export function AvatarPicker({ value, onPick }) {
           );
         })}
       </div>
+      <p className="ac-faction-name">{factionName(faction)} <small>· {HEROES.filter((h) => h.faction === faction).length} héros</small></p>
       <div className="ac-avatars" role="radiogroup" aria-label={`Avatar : héros ${factionName(faction)}`}>
         {HEROES.filter((h) => h.faction === faction).map((h) => (
           <button key={h.nom} type="button" role="radio" aria-checked={value === h.nom}
@@ -176,8 +178,14 @@ export function SignInForm() {
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState(''); // création : le mot de passe une seconde fois
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false); // connecté : on attend le profil (la fenêtre se fermera seule)
   const [msg, setMsg] = useState(null);
-  const run = async (fn) => { setBusy(true); setMsg(null); const r = await fn(); setBusy(false); setMsg(r); };
+  const run = async (fn, then) => {
+    setBusy(true); setMsg(null);
+    const r = await fn();
+    setBusy(false); setMsg(r);
+    if (!r.error && !r.info && !r.sent && then) then();
+  };
   if (msg?.sent) return <MailSent email={email} onSignIn={() => { setMode('in'); setPassword(''); setPassword2(''); setMsg(null); }} />;
   const submit = (e) => {
     e.preventDefault();
@@ -187,19 +195,31 @@ export function SignInForm() {
         : password !== password2 ? { error: 'Les deux mots de passe ne sont pas identiques.' }
           : signUp(email, password)));
     }
-    else run(() => signIn(email, password));
+    else run(() => signIn(email, password), () => setWaiting(true));
   };
+  if (busy || waiting) {
+    const label = waiting ? 'Ouverture de votre compte…' : mode === 'up' ? 'Création du compte…' : mode === 'lost' ? 'Envoi du lien…' : 'Connexion…';
+    return (
+      <div className="ac-sign ac-wait" role="status" aria-live="polite">
+        <span className="ac-spinner" aria-hidden="true" />
+        <p>{label}</p>
+        <small>{email}</small>
+      </div>
+    );
+  }
   return (
     <div className="ac-sign">
       <div className="ac-switch" role="tablist">
         <button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'on' : ''} onClick={() => { setMode('in'); setMsg(null); }}>Se connecter</button>
         <button type="button" role="tab" aria-selected={mode === 'up'} className={mode === 'up' ? 'on' : ''} onClick={() => { setMode('up'); setMsg(null); }}>Créer un compte</button>
       </div>
+      {googleEnabled && <>
       <button type="button" className="ac-google" disabled={busy} onClick={() => run(signInWithGoogle)}>
         <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>
         Continuer avec Google
       </button>
       <div className="ac-or"><span>ou avec votre e-mail</span></div>
+      </>}
       <form onSubmit={submit} className="ac-form">
         <label><span>E-mail</span><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         {mode !== 'lost' && (

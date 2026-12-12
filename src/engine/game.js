@@ -1204,6 +1204,16 @@ function startTdj(s) {
     activated: !h.alive, moved: false, ran: false, attacked: false, peSpent: 0, runRange: null,
     passiveUsed: [], skillsUsed: [], bonusMove: 0, stance: null, escape: null, portals: 0,
   }));
+  // Tapis dans l'ombre (Fenka) : un critique sur un ennemi au tour de jeu d'avant, +1D DEF pour tout ce tour.
+  s.heroes.forEach((h) => {
+    if (h.tapisTdj === undefined) return;
+    const earned = h.tapisTdj === s.tdj - 1;
+    delete h.tapisTdj;
+    if (!earned || !h.alive) return;
+    h.mods.push({ stat: 'DEF', v: 1, until: 'tdj', src: 'Tapis dans l\'ombre' });
+    emit(s, { type: 'buff', heroId: h.id, stat: 'DEF', v: 1 });
+    log(s, `${h.nom} : Tapis dans l'ombre (+1D DEF jusqu'à la fin du tour).`, 'skill', { heroId: h.id });
+  });
   // Rempart (Akito) : il protège jusqu'à la fin du tour de jeu où il a été lancé. Automne : premier critique à refaire.
   s.heroes.forEach((h) => { delete h.rempartBy; delete h.autumnCrit; });
   log(s, `— Tour de jeu ${s.tdj} —`, 'turn');

@@ -130,6 +130,39 @@ test('Fenka : Visée mécanique (moitié des dés, critique 3+) et Vol à la tir
   assert.deepEqual([s.pe.A, s.pe.B], [9, 9]);
 });
 
+test('Tapis dans l\'ombre : un critique sur un ennemi, +1D DEF tout le tour de jeu suivant (seulement le suivant)', () => {
+  const endTdj = (s0) => {
+    let s = s0;
+    for (const id of ['A:Fenka', 'B:E', 'A:X', 'B:F', 'A:Y', 'B:G']) {
+      if (getHero(s, id).activated) continue;
+      s = applyAction(act(s, id), { type: 'END_ACTIVATION' });
+    }
+    return s.phase === 'CLEANUP' ? applyAction(s, { type: 'END_TDJ' }) : s;
+  };
+  let s = battle([byName('Fenka'), ...friends()], foes(), { 'A:Fenka': [5, 5], 'B:E': [6, 5] });
+  const def0 = effStat(getHero(s, 'A:Fenka'), 'DEF');
+  s = act(s, 'A:Fenka');
+  s = use(s, 'Fenka', 'Visée mécanique', { targetId: 'B:E' }, dice(3));
+  assert.ok(s.lastEvent.crits > 0);
+  assert.equal(effStat(getHero(s, 'A:Fenka'), 'DEF'), def0, 'pas tout de suite');
+  s = applyAction(s, { type: 'END_ACTIVATION' });
+  s = endTdj(s);
+  assert.equal(s.tdj, 2);
+  assert.equal(effStat(getHero(s, 'A:Fenka'), 'DEF'), def0 + 1, 'au tour de jeu suivant');
+  assert.ok(getHero(s, 'A:Fenka').mods.some((m) => m.src === 'Tapis dans l\'ombre'));
+  s = endTdj(s);
+  assert.equal(effStat(getHero(s, 'A:Fenka'), 'DEF'), def0, 'et pas au-delà, sans nouveau critique');
+
+  // Sans critique : rien.
+  let r = battle([byName('Fenka'), ...friends()], foes(), { 'A:Fenka': [5, 5], 'B:E': [6, 5] });
+  r = act(r, 'A:Fenka');
+  r = applyAction(r, { type: 'MELEE', targetId: 'B:E' }, dice(4));
+  assert.equal(r.lastEvent.crits, 0);
+  r = applyAction(r, { type: 'END_ACTIVATION' });
+  r = endTdj(r);
+  assert.equal(effStat(getHero(r, 'A:Fenka'), 'DEF'), def0);
+});
+
 test('Fumigène à vapeur : Fenka traverse le décor de sa fumée', () => {
   let s = battle([byName('Fenka'), ...friends()], foes(), { 'A:Fenka': [2, 5] });
   s.map = { ...s.map, obstacles: [{ x: 3, y: 5 }, { x: 3, y: 4 }, { x: 3, y: 6 }, { x: 2, y: 4 }, { x: 2, y: 6 }, { x: 1, y: 4 }, { x: 1, y: 5 }, { x: 1, y: 6 }] };

@@ -366,6 +366,7 @@ export const SKILL_DEFS = {
   'Fenka|Visée mécanique': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 'HALF', critMin: 3 } }], note: 'Moitié de ses dés d\'ATT (arrondie au-dessus), critique sur 3+.' },
   'Fenka|Jet de vapeur': { target: 'enemy', range: 2, effects: [{ ...M('DEF', -1), until: 'tdj' }, { ...MOUV(-2), until: 'tdj' }] },
   'Fenka|Vol à la tire': { passive: 'volALaTire', note: '1 fois par tour de jeu, en blessant au CàC : vole 1 PE à l\'équipe adverse.' },
+  'Fenka|Tapis dans l\'ombre': { passive: 'tapisDansLOmbre', note: 'Un critique sur un ennemi durant un tour de jeu : +1D DEF pendant tout le tour de jeu suivant.' },
 
   // ---------------------------------------------------------------- Elfes
   'Malfuri|Don de mère nature': { passive: 'donMereNature', note: '+1 PV à la fin de chacune de ses activations.' },

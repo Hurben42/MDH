@@ -698,3 +698,5 @@
 .hm-awaken-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 @keyframes hm-awaken-btn { 50% { box-shadow: inset 0 0 0 1px #fff, 0 0 18px rgba(196, 161, 255, 1); } }
 @media (prefers-reduced-motion: reduce) { .hm-awaken-btn { animation: none; } }
+.qt-row.locked { cursor: default; }
+.qt-row.locked:hover { background: none; }

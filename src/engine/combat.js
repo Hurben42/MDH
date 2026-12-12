@@ -363,6 +363,12 @@ export function strike(s, h, t, opts, rng) {
     log(s, `${h.nom} : Vol à la tire, elle prend 1 PE à l'équipe de ${t.nom}.`, 'skill');
   }
 
+  // Tapis dans l'ombre (Fenka) : un critique sur un ennemi prépare +1D DEF pour le tour de jeu suivant (startTdj).
+  if (crits > 0 && t.team !== h.team && hasPassive(h, 'tapisDansLOmbre') && h.tapisTdj !== s.tdj) {
+    h.tapisTdj = s.tdj;
+    log(s, `${h.nom} : Tapis dans l'ombre, elle se tiendra à couvert au prochain tour (+1D DEF).`, 'skill');
+  }
+
   afterStrike(s, h, t, kind, result, rng);
   // Festin d'âmes : la cible tombe, le lanceur se soigne.
   if (healOnKill && !t.alive && h.alive) {

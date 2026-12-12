@@ -1,15 +1,20 @@
 /**
- * Page du compte (plein écran, joueur connecté) : à gauche la carte du joueur (portrait, pseudo définitif, rang,
- * niveau, bilan), à droite quatre rubriques — Profil (portrait), Hauts faits, Paramètres (son), Sécurité.
+ * Page du compte (plein écran, joueur connecté) : à gauche la carte du joueur (portrait à changer d'un clic sur le
+ * crayon, pseudo, rang, niveau, bilan), à droite trois rubriques — Profil (informations du compte, mot de passe,
+ * session), Hauts faits, Paramètres (les réglages du jeu, appliqués au lancement de chaque partie).
  */
 import { useEffect, useState } from 'react';
 import herosData from '../data/HerosData.json';
-import { factionBgUrl, heroImageUrl } from './sprites';
+import { factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
 import { MusicSliders } from './MusicControl';
+import { Switch } from './GameMenu';
+import { toggleSound, useSoundOff } from '../ui/sound';
+import { AI_LEVELS, AI_PACES, resetSettings, setSettings, useSettings } from '../ui/settings';
+import { FACTIONS_INFO } from '../data/factionsInfo';
 import GameIcon from './GameIcon';
 import { profile } from '../ui/profile';
 import { FEATS, FEAT_GROUPS, nextRank } from '../ui/feats';
-import { changeAvatar, deleteAccount, setNewPassword, signOut, useAccount } from '../ui/account';
+import { changeAvatar, checkPassword, deleteAccount, setNewPassword, signOut, useAccount } from '../ui/account';
 import { AvatarPicker, Face, Note, PasswordCheck } from './AccountForms';
 import './legal.css';
 import './account.css';
@@ -43,7 +48,7 @@ function WinRing({ rate }) {
 }
 
 /** Carte d'identité du joueur : portrait sur le décor de sa faction, pseudo (définitif), rang, niveau et bilan. */
-function IdCard({ pseudo, avatar, email, createdAt, games, wins }) {
+function IdCard({ pseudo, avatar, createdAt, games, wins, onEditAvatar }) {
   const hero = HEROES.find((h) => h.nom === avatar);
   const bg = hero && factionBgUrl(hero);
   const me = profile();
@@ -52,10 +57,13 @@ function IdCard({ pseudo, avatar, email, createdAt, games, wins }) {
   const featCount = FEATS.filter((f) => !f.soon).length;
   return (
     <section className="acp-id" style={bg ? { '--acp-bg': `url("${bg}")` } : undefined}>
-      <div className="acp-portrait">{hero && <Face hero={hero} />}</div>
+      <div className="acp-portrait">
+        {hero && <Face hero={hero} />}
+        <button type="button" className="acp-edit" onClick={onEditAvatar} title="Changer de portrait" aria-label="Changer de portrait">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 2.6a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L7.2 16.6 3 17.6l1-4.2zM12.2 5.4 5.8 11.8l-.5 2.1 2.1-.5 6.4-6.4z" /></svg>
+        </button>
+      </div>
       <h2>{pseudo}</h2>
-      <span className="acp-badge" title="Le pseudo est acquis à vie"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z" /></svg>Pseudo définitif</span>
-      {email && <small className="acp-mail">{email}</small>}
       {createdAt && <small className="acp-since">Membre depuis {since(createdAt)}</small>}
 
       <div className="acp-progress">
@@ -94,7 +102,7 @@ function FeatsBook({ unlocked }) {
             const xp = f.xp || f.lessonXp;
             return (
               <li key={f.id} className={on ? 'on' : f.soon ? 'soon' : ''}>
-                <span className="acp-feat-ico"><GameIcon name={`hauts-faits/${f.id}`} size={40} fallback={<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><path d="M20 9l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L20 25.5l-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1z" /></svg>} /></span>
+                <span className="acp-feat-ico"><GameIcon name={`hauts-faits/${f.id}`} size={40} fallback={f.faction && factionEmblemUrl(f.faction) ? <img className="acp-feat-emblem" src={factionEmblemUrl(f.faction)} alt="" draggable={false} /> : <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><path d="M20 9l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L20 25.5l-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1z" /></svg>} /></span>
                 <span className="acp-feat-text"><b>{f.name}</b><small>{f.desc}</small></span>
                 <span className="acp-feat-xp">{on ? 'Obtenu' : f.soon ? 'Bientôt' : xp ? `+${xp} XP` : ''}</span>
               </li>
@@ -118,18 +126,34 @@ function Panel({ title, hint, danger, children }) {
 }
 
 /** Mot de passe : en changer (compte connecté), avec la jauge et la confirmation. */
-function ChangePassword() {
+function ChangePassword({ needsCurrent }) {
+  const [current, setCurrent] = useState('');
+  const [ok, setOk] = useState(!needsCurrent); // mot de passe actuel vérifié
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+  const verify = async (e) => {
+    e.preventDefault();
+    setBusy(true); setMsg(null); const r = await checkPassword(current); setBusy(false);
+    if (r.error) setMsg(r); else { setOk(true); setCurrent(''); }
+  };
+  if (!ok) {
+    return (
+      <form className="ac-form" onSubmit={verify}>
+        <label><span>Mot de passe actuel</span><input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></label>
+        <button type="submit" className="ac-main acp-short" disabled={busy || !current}>{busy ? 'Vérification…' : 'Continuer'}</button>
+        <Note msg={msg} />
+      </form>
+    );
+  }
   const submit = async (e) => {
     e.preventDefault();
     if (pw.length < 8) { setMsg({ error: 'Mot de passe : 8 caractères au moins.' }); return; }
     if (pw !== pw2) { setMsg({ error: 'Les deux mots de passe ne sont pas identiques.' }); return; }
     setBusy(true); const r = await setNewPassword(pw); setBusy(false);
     setMsg(r.error ? r : { info: 'Mot de passe changé.' });
-    if (!r.error) { setPw(''); setPw2(''); }
+    if (!r.error) { setPw(''); setPw2(''); if (needsCurrent) setOk(false); }
   };
   return (
     <form className="ac-form" onSubmit={submit}>
@@ -164,51 +188,189 @@ function DeleteAccount({ pseudo }) {
   );
 }
 
+/**
+ * Choix du portrait, en fenêtre : à gauche l'aperçu du héros choisi (sur le décor de sa faction) et le tirage au
+ * hasard, à droite les héros par faction. Rien n'est enregistré avant « Valider » ; « Annuler » ou Échap gardent l'ancien.
+ */
+function AvatarModal({ value, onClose }) {
+  const [pick, setPick] = useState(value);
+  const [draw, setDraw] = useState(0); // chaque tirage rouvre la liste sur la faction du héros tiré
+  const hero = HEROES.find((h) => h.nom === pick);
+  const bg = hero && factionBgUrl(hero);
+  const random = () => {
+    const others = HEROES.filter((h) => h.nom !== pick);
+    setPick(others[Math.floor(Math.random() * others.length)].nom);
+    setDraw((d) => d + 1);
+  };
+  const save = () => { if (pick !== value) changeAvatar(pick); onClose(); };
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+      if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); save(); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+  return (
+    <div className="legal-back ac-back acp-modal-back" onClick={onClose}>
+      <div className="legal account acp-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="acp-av-title" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="legal-close" onClick={onClose} aria-label="Fermer">✕</button>
+        <h2 className="ac-title" id="acp-av-title">Votre portrait</h2>
+        <p className="acp-hint">Le héros qui vous représente : sur l'accueil, et bientôt face à vos adversaires.</p>
+        <div className="acp-av-layout">
+          <aside className="acp-av-preview" style={bg ? { '--acp-bg': `url("${bg}")` } : undefined}>
+            <div className="acp-av-face" key={pick}>{hero && <Face hero={hero} />}</div>
+            <b>{pick}</b>
+            <small>{hero ? factionName(hero.faction) : ''}</small>
+            <button type="button" className="ac-ghost acp-random" onClick={random}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM10 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" /></svg>
+              Au hasard
+            </button>
+          </aside>
+          <AvatarPicker key={draw} value={pick} onPick={setPick} />
+        </div>
+        <footer className="acp-av-actions">
+          <small>{pick === value ? 'Votre portrait actuel' : `Avant : ${value}`}</small>
+          <button type="button" className="ac-ghost" onClick={onClose}>Annuler</button>
+          <button type="button" className="ac-main acp-short" onClick={save} disabled={pick === value}>Valider</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/** Une information du compte : son nom à gauche, la valeur à droite. */
+function Info({ label, children }) {
+  return <div className="acp-info"><span>{label}</span><b>{children}</b></div>;
+}
+
+const factionName = (f) => FACTIONS_INFO[f]?.nom ?? f.charAt(0).toUpperCase() + f.slice(1);
+const dateTime = (iso) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const PROVIDERS = { email: 'E-mail et mot de passe', google: 'Google' };
+
+/** Rubrique Profil : informations du compte, mot de passe, session, suppression. */
+function ProfileSection({ account }) {
+  const p = account.profile;
+  const hero = HEROES.find((h) => h.nom === p.avatar);
+  const hasPassword = account.providers.includes('email');
+  return (
+    <>
+      <Panel title="Informations du compte">
+        <div className="acp-infos">
+          <Info label="Pseudo">{p.pseudo} <small className="acp-lock">définitif</small></Info>
+          <Info label="Adresse e-mail">{account.email}</Info>
+          <Info label="Connexion">{account.providers.map((x) => PROVIDERS[x] ?? x).join(' · ') || '—'}</Info>
+          <Info label="Membre depuis">{since(p.created_at) ?? '—'}</Info>
+          <Info label="Dernière connexion">{dateTime(account.lastSignIn)}</Info>
+          <Info label="Portrait">{hero ? `${hero.nom} · ${factionName(hero.faction)}` : '—'}</Info>
+        </div>
+      </Panel>
+      <Panel title="Mot de passe" hint={hasPassword ? 'Pour en changer, confirmez d\'abord le mot de passe actuel.' : 'Vous vous connectez avec Google : vous pouvez aussi définir un mot de passe.'}>
+        <ChangePassword needsCurrent={hasPassword} />
+      </Panel>
+      <Panel title="Session" hint="Vous retrouverez votre compte en vous reconnectant, sur cet appareil ou un autre.">
+        <button type="button" className="ac-ghost acp-short" onClick={signOut}>Se déconnecter</button>
+      </Panel>
+      <Panel title="Zone de danger" hint="La suppression efface votre profil et votre progression, sans retour possible." danger>
+        <DeleteAccount pseudo={p.pseudo} />
+      </Panel>
+    </>
+  );
+}
+
+/** Choix parmi quelques valeurs, en boutons côte à côte. */
+function Choice({ options, value, onChange, label }) {
+  return (
+    <span className="acp-choice" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} className={value === o.id ? 'on' : ''}
+          onClick={() => onChange(o.id)}>{o.label}</button>
+      ))}
+    </span>
+  );
+}
+
+/** Une ligne de réglage : nom, explication, et la commande. */
+function Setting({ name, hint, children }) {
+  return (
+    <div className="acp-setting">
+      <span><b>{name}</b>{hint && <small>{hint}</small>}</span>
+      <span className="acp-ctl">{children}</span>
+    </div>
+  );
+}
+
+/** Rubrique Paramètres : les réglages avec lesquels chaque partie démarre (ceux du menu en jeu), et le son. */
+function SettingsSection() {
+  const s = useSettings();
+  const soundOff = useSoundOff();
+  return (
+    <>
+      <Panel title="Partie" hint="Appliqués au lancement de chaque duel ; ce que vous changez en partie est retenu ici.">
+        <Setting name="Niveau de l'IA" hint="Le niveau proposé sur l'accueil">
+          <Choice options={AI_LEVELS} value={s.aiLevel} onChange={(v) => setSettings({ aiLevel: v })} label="Niveau de l'IA" />
+        </Setting>
+        <Setting name="Rythme de l'IA" hint="Le temps laissé pour suivre chacun de ses gestes">
+          <Choice options={AI_PACES} value={s.aiPace} onChange={(v) => setSettings({ aiPace: v })} label="Rythme de l'IA" />
+        </Setting>
+        <Setting name="Chrono entre amis" hint="Proposé d'office avant chaque partie sur le même écran (30 s par activation). Contre l'IA, le chrono est toujours actif.">
+          <Switch on={s.friendsTimer} onChange={(v) => setSettings({ friendsTimer: v })} label="Chrono entre amis" />
+        </Setting>
+      </Panel>
+      <Panel title="Plateau">
+        <Setting name="Vue dégagée" hint="Décors et héros en silhouettes transparentes (ou maintenir Maj en partie)">
+          <Switch on={s.xray} onChange={(v) => setSettings({ xray: v })} label="Vue dégagée" />
+        </Setting>
+        <Setting name="Portées" hint="Contours du tir, du sort et des compétences depuis la case survolée">
+          <Switch on={s.ranges} onChange={(v) => setSettings({ ranges: v })} label="Portées" />
+        </Setting>
+        <Setting name="Zoom de départ" hint="Aussi à la molette en partie">
+          <input type="range" min="60" max="250" step="5" value={Math.round(s.zoom * 100)} aria-label="Zoom de départ"
+            onChange={(e) => setSettings({ zoom: Number(e.target.value) / 100 })} />
+          <b className="acp-num">{Math.round(s.zoom * 100)} %</b>
+        </Setting>
+      </Panel>
+      <Panel title="Son">
+        <Setting name="Son" hint="Tout couper ou remettre">
+          <Switch on={!soundOff} onChange={toggleSound} label="Son" />
+        </Setting>
+        <div className="acp-sliders"><MusicSliders /></div>
+      </Panel>
+      <p className="acp-reset">
+        <button type="button" className="ac-link" onClick={resetSettings}>Remettre les réglages d'origine</button>
+        <small>Gardés sur cet appareil.</small>
+      </p>
+    </>
+  );
+}
+
 const SECTIONS = [
   { id: 'profil', label: 'Profil' },
   { id: 'hauts-faits', label: 'Hauts faits' },
   { id: 'parametres', label: 'Paramètres' },
-  { id: 'securite', label: 'Sécurité' },
 ];
 
 /** `tab` : la rubrique ouverte au départ. Échap ou « Accueil » ferment la page ; elle se ferme seule à la déconnexion. */
 export default function AccountPage({ tab: startTab = 'profil', onClose }) {
   const account = useAccount();
   const [tab, setTab] = useState(SECTIONS.some((s) => s.id === startTab) ? startTab : 'profil');
+  const [editAvatar, setEditAvatar] = useState(false);
   const signed = account.status === 'signed' && account.profile && !account.needsPseudo;
   useEffect(() => {
+    if (editAvatar) return undefined; // Échap ferme d'abord la fenêtre du portrait
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  }, [onClose, editAvatar]);
   useEffect(() => { if (!signed && account.status !== 'loading') onClose(); }, [signed, account.status, onClose]);
   if (!signed) return null;
   const p = account.profile;
   const me = profile();
 
   let main;
-  if (tab === 'parametres') {
-    main = <Panel title="Son" hint="Volume de la musique et des effets, gardé sur cet appareil."><MusicSliders /></Panel>;
-  } else if (tab === 'securite') {
-    main = (
-      <>
-        <Panel title="Adresse e-mail" hint="L'adresse de connexion du compte."><p className="acp-value">{account.email}</p></Panel>
-        <Panel title="Mot de passe" hint="8 caractères au moins. Connecté avec Google ? Vous pouvez aussi en définir un."><ChangePassword /></Panel>
-        <Panel title="Session"><button type="button" className="ac-ghost acp-short" onClick={signOut}>Se déconnecter</button></Panel>
-        <Panel title="Zone de danger" hint="La suppression efface votre profil et votre progression, sans retour possible." danger>
-          <DeleteAccount pseudo={p.pseudo} />
-        </Panel>
-      </>
-    );
-  } else if (tab === 'hauts-faits') {
-    main = <FeatsBook unlocked={me.unlocked} />;
-  } else {
-    main = (
-      <Panel title="Portrait" hint="Le héros qui vous représente : sur l'accueil, et bientôt face à vos adversaires.">
-        <AvatarPicker value={p.avatar} onPick={(a) => { if (a !== p.avatar) changeAvatar(a); }} />
-      </Panel>
-    );
-  }
+  if (tab === 'parametres') main = <SettingsSection />;
+  else if (tab === 'hauts-faits') main = <FeatsBook unlocked={me.unlocked} />;
+  else main = <ProfileSection account={account} />;
 
   return (
     <div className="acp" role="dialog" aria-modal="true" aria-label="Mon compte">
@@ -223,9 +385,11 @@ export default function AccountPage({ tab: startTab = 'profil', onClose }) {
         </nav>
       </header>
       <div className="acp-body">
-        <IdCard pseudo={p.pseudo} avatar={p.avatar} email={account.email} createdAt={p.created_at} games={p.games} wins={p.wins} />
+        <IdCard pseudo={p.pseudo} avatar={p.avatar} createdAt={p.created_at} games={p.games} wins={p.wins}
+          onEditAvatar={() => setEditAvatar(true)} />
         <div className="acp-main" key={tab}>{main}</div>
       </div>
+      {editAvatar && <AvatarModal value={p.avatar} onClose={() => setEditAvatar(false)} />}
     </div>
   );
 }

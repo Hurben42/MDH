@@ -1235,6 +1235,11 @@
           "nom": "Vol à la tire",
           "pe": "Passif",
           "description": "Une fois par tour de jeu, quand elle blesse un ennemi au corps à corps, l'équipe adverse perd **1 PE** et la sienne en gagne **1**."
+        },
+        {
+          "nom": "Tapis dans l'ombre",
+          "pe": "Passif",
+          "description": "Si elle a fait au moins un **critique** en attaquant un ennemi (corps à corps, Lame à ressort, Visée mécanique) durant un tour de jeu, elle se tapit dans l'ombre : **+1D DEF** pendant tout le tour de jeu suivant."
         }
       ]
     },

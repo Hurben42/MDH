@@ -447,6 +447,36 @@ Découpe :
 python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/devian honur-1 honur-2 honur-3 honur-4 honur-5 virgil-1 virgil-2 virgil-3 virgil-4 virgil-5 frigg-1 frigg-2 frigg-3 frigg-4
 ```
 
+## Planche complémentaire : icônes manquantes (2 icônes)
+
+Point fait le 12 décembre 2026 sur tous les héros jouables : seules ces deux compétences n'ont pas encore d'icône.
+Joindre la planche **Gnomes** et la planche **Dévian** comme références de style.
+
+```text
+Game ability icon sheet: exactly 2 square icons side by side in a single row, all the same size,
+separated by a wide pure black (#000000) gutter, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black. Same style as the attached reference sheets.
+
+1) Fenka – Tapis dans l'ombre (passive: after a critical hit, she hides in the shadows and gains an extra defense die next round): a hooded gnome thief crouching in a deep shadow, only two glowing amber goggle lenses visible, a small round brass buckler raised in front of her; charcoal slate background with a thin gold frame.
+2) Ymir – Poings de glace (his fists are covered in ice: every melee critical hit deals much more damage): a huge clenched fist encased in jagged pale-blue ice crystals, with a small sharp starburst of frost cracking off the knuckles; mustard ochre background.
+```
+
+Fichiers : `src/assets/icons/gnome/fenka-6.png` et `src/assets/icons/devian/ymir-5.png`. Découpe, puis rangement de la seconde :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/gnome fenka-6 ymir-5
+```
+
+```bash
+mv src/assets/icons/gnome/ymir-5.png src/assets/icons/devian/ymir-5.png
+```
+
 ## Planche Statistiques (10 icônes — fiche héros en jeu)
 
 Petites icônes **sans fond** (symbole seul, comme les emblèmes de faction), pour la grille de statistiques

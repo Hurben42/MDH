@@ -52,6 +52,7 @@ import { playMusic } from '../ui/music';
 import { playSfx, playTick, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
 import { recordDuel } from '../ui/profile';
+import { settings, setSettings, aiPaceFactor } from '../ui/settings';
 import { duelFeats } from '../ui/feats';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
 import './gameui.css';
@@ -653,7 +654,7 @@ function QuickTools({ open, onOpen, items }) {
           {items.map((it) => (
             <li key={it.id} role="none">
               <button type="button" role={it.action ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.action ? undefined : it.on}
-                className={`qt-row ${it.on ? 'on' : ''}`} onClick={it.onClick}>
+                className={`qt-row ${it.on ? 'on' : ''} ${it.locked ? 'locked' : ''}`} aria-disabled={it.locked || undefined} onClick={it.onClick}>
                 <span className="qt-ico">{it.icon}</span>
                 <span className="qt-label"><b>{it.label}</b><small>{it.hint}</small></span>
                 {it.action ? <em className="qt-action">{it.action}</em> : <i className={`qt-switch ${it.on ? 'on' : ''}`} aria-hidden="true" />}
@@ -688,7 +689,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const [obstacleAt, setObstacleAt] = useState(null);
   // Aperçu d'un héros qu'on ne peut pas activer (déjà joué, ou du camp adverse) : sa barre d'action, grisée.
   const [peekId, setPeekId] = useState(null);
-  const [zoom, setZoom] = useState(1);
+  // Réglages de départ (page du compte) ; ce qu'on change en partie est retenu pour la suivante.
+  const [zoom, setZoom] = useState(() => settings().zoom);
   const [toolsOpen, setToolsOpen] = useState(false); // menu des réglages rapides (barre du haut)
   const soundOff = useSoundOff();
   const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [], heroFx: [] });
@@ -703,15 +705,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const shown = useMemo(() => heldView(game, holds), [game, holds]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mapInfoOpen, setMapInfoOpen] = useState(false);
-  const [timerOn, setTimerOn] = useState(false);
+  // Chrono : imposé contre l'IA ; entre amis, choisi avant le combat, et une fois lancé il reste jusqu'à la fin.
+  const [timerOn, setTimerOn] = useState(() => Boolean(ai) || settings().friendsTimer);
   const [deadline, setDeadline] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [journalOpen, setJournalOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false); // informations légales, ouvertes depuis le menu du jeu
   const [previewSlot, setPreviewSlot] = useState(null);
-  const [xrayOn, setXrayOn] = useState(false); // vue dégagée permanente (bouton)
-  const [rangesOn, setRangesOn] = useState(true); // aperçu des portées depuis la case survolée (bouton)
+  const [xrayOn, setXrayOn] = useState(() => settings().xray); // vue dégagée permanente (bouton)
+  const [rangesOn, setRangesOn] = useState(() => settings().ranges); // aperçu des portées depuis la case survolée (bouton)
+  useEffect(() => { setSettings({ xray: xrayOn, ranges: rangesOn, zoom }); }, [xrayOn, rangesOn, zoom]);
   const [boardTurn, setBoardTurn] = useState(0); // angle de vue du plateau : 0 (de face), 90, 180 ou 270
   const [turning, setTurning] = useState(false); // courte transition du plateau quand on le tourne
   /** Tourne le plateau d'un quart de tour (sens horaire ; `back` : l'autre sens). */
@@ -880,7 +884,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     let acts = aiStep(game, team, ai.level);
     if (!acts && ai.team === 'both' && game.phase === 'CLEANUP') acts = aiStep(game, team === 'A' ? 'B' : 'A', ai.level) ?? [{ type: 'END_TDJ' }];
     if (!acts) return undefined;
-    const seen = Math.max(AI_PACE[aiLast.current] ?? 600, fxUntil.current - performance.now() + AI_AFTER_FX_MS);
+    const seen = Math.max((AI_PACE[aiLast.current] ?? 600) * aiPaceFactor(), fxUntil.current - performance.now() + AI_AFTER_FX_MS);
     const delay = game.phase === 'CHOOSE_FIRST'
       // Initiative gagnée par l'IA : le temps de voir les dés et le verdict, puis 5 s avant qu'elle choisisse.
       ? initiativeRevealMs(game.initiative) + AI_CHOOSE_FIRST_MS
@@ -1541,10 +1545,14 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
 
   // Outils, en icônes, en haut à droite : chrono, vue dégagée, portées, vue opposée, zoom, son, journal, et la roue
   // dentée du menu de jeu (tous ces réglages expliqués, les volumes, quitter la partie).
+  // Le chrono s'active en cours de partie (entre amis), mais ne se coupe plus : la partie reste rythmée.
+  const timerLocked = timerOn;
+  const timerHint = ai ? `${TURN_SECONDS} s par activation · toujours actif contre l'IA` : timerOn ? `${TURN_SECONDS} s par activation · actif jusqu'à la fin` : `${TURN_SECONDS} s par activation · ne se coupe plus une fois lancé`;
   const toggleTimer = () => {
+    if (timerLocked) return;
     setDeadline(Date.now() + TURN_SECONDS * 1000);
     setNow(Date.now());
-    setTimerOn((t) => !t);
+    setTimerOn(true);
   };
   // Tant que les héros ne sont pas tous placés, seule la roue dentée (menu de jeu, pour quitter la partie) est là.
   const preparing = PREPARATION_PHASES.includes(game.phase);
@@ -1576,7 +1584,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
             <ToolIcon name="turnLeft" /></button>
         </span>
         <QuickTools open={toolsOpen} onOpen={setToolsOpen} items={[
-          { id: 'chrono', icon: <GameIcon name="ui/chrono" size={18} fallback="⏱" />, label: 'Chrono', hint: `${TURN_SECONDS} s par activation`, on: timerOn, onClick: toggleTimer },
+          { id: 'chrono', icon: <GameIcon name="ui/chrono" size={18} fallback="⏱" />, label: 'Chrono', hint: timerHint, on: timerOn, locked: timerLocked, onClick: toggleTimer },
           { id: 'xray', icon: <ToolIcon name="xray" />, label: 'Vue dégagée', hint: 'ou maintenir Maj', on: xrayOn, onClick: () => setXrayOn((v) => !v) },
           { id: 'ranges', icon: <ToolIcon name="ranges" />, label: 'Portées', hint: 'depuis la case survolée', on: rangesOn, onClick: () => setRangesOn((v) => !v) },
           { id: 'sound', icon: <ToolIcon name={soundOff ? 'mute' : 'sound'} />, label: 'Son', hint: 'tout couper ou remettre', on: !soundOff, onClick: toggleSound },
@@ -1704,7 +1712,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       {legalOpen && <LegalPage onClose={() => setLegalOpen(false)} />}
       {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} onClose={closeMapInfo} />}
       {menuOpen && (
-        <GameMenu onClose={closeMenu} timer={timerOn} onTimer={toggleTimer} timerSeconds={TURN_SECONDS}
+        <GameMenu onClose={closeMenu} timer={timerOn} onTimer={toggleTimer} timerLocked={timerLocked} timerHint={timerHint}
           xray={xrayOn} onXray={setXrayOn} ranges={rangesOn} onRanges={setRangesOn} turned={!!boardTurn} onTurn={() => turnBoard()}
           zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }}
           onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onLegal={() => { setMenuOpen(false); setLegalOpen(true); }} onExit={onExit} />

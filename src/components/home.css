@@ -321,13 +321,6 @@ button.hp-card:hover .hp-name, button.hp-card.open .hp-name { color: var(--gold)
 /* Carte du profil : la ligne du niveau (emblème du rang, « Niv. 4 », nom du rang) ; l'invité et son bouton. */
 .hp-level-line { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #cdbb98; white-space: nowrap; }
 .hp-level-line b { font-family: var(--font-title); font-size: 13px; color: var(--gold); }
-.hp-hood { display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 30%, #3a2a18, #120b06 75%); box-shadow: 0 0 0 2px rgba(242, 196, 107, .55), inset 0 0 10px rgba(0, 0, 0, .8); }
-.hp-hood svg { width: 100%; height: 100%; }
-.hp-hood .cloak { fill: #4a3520; stroke: rgba(242, 196, 107, .35); stroke-width: 1; }
-.hp-hood .shadow { fill: #0d0805; }
-.hp-hood .eye { fill: #f2c46b; filter: drop-shadow(0 0 2px #f2c46b); animation: hp-blink 6s infinite; transform-origin: 50% 53%; }
-@keyframes hp-blink { 0%, 94%, 100% { scale: 1 1; } 96% { scale: 1 .1; } }
-.hp-guest-hint { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 /* « Se connecter » : même place et même séparation que le compteur de victoires d'un compte, en or. */
 .hp-login {
   display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding-left: 14px; border-left: 1px solid rgba(201, 162, 74, .3);
@@ -337,4 +330,11 @@ button.hp-card:hover .hp-name, button.hp-card.open .hp-name { color: var(--gold)
 button.hp-card.guest:hover .hp-login { color: #ffe9a6; text-shadow: 0 0 10px rgba(242, 196, 107, .6); }
 button.hp-card.guest:hover .hp-login svg { translate: 2px 0; }
 button.hp-card.guest:hover .hp-name { color: var(--gold); }
-@media (prefers-reduced-motion: reduce) { .hp-hood .eye { animation: none; } }
+/* Le portrait de la carte : recadré sur le visage (faceFocus), comme sur la page du compte. */
+.hp-avatar .ac-face.ac-face { position: absolute; inset: 0; width: 100%; height: 100%; background: radial-gradient(circle at 50% 35%, #3a2a18, #120b06 80%); }
+/* Invité : une carte compacte, juste le portrait, « Invité » et « Se connecter ». */
+.hp-card.guest { gap: 10px; padding-right: 14px; }
+.hp-card.guest .hp-avatar { width: 40px; height: 40px; }
+.hp-card.guest .hp-id { min-width: 0; }
+.hp-card.guest .hp-name { font-size: 17px; }
+.hp-card.guest .hp-login { margin-left: 2px; padding-left: 12px; font-size: 15px; }

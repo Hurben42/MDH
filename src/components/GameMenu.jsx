@@ -17,10 +17,10 @@ function Row({ icon, name, hint, children }) {
 }
 
 /** Interrupteur oui / non. */
-function Switch({ on, onChange, label }) {
+export function Switch({ on, onChange, label, disabled = false }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={`gm-switch ${on ? 'on' : ''}`}
-      onClick={() => onChange(!on)}><i /></button>
+      disabled={disabled} onClick={() => onChange(!on)}><i /></button>
   );
 }
 
@@ -29,7 +29,7 @@ function Switch({ on, onChange, label }) {
  * et ce qui ne tient pas dans la barre (volumes, zoom au curseur, quitter la partie). Échap le ferme.
  */
 export default function GameMenu({
-  onClose, timer, onTimer, timerSeconds, xray, onXray, ranges, onRanges, turned, onTurn, zoom, onZoom,
+  onClose, timer, onTimer, timerLocked, timerHint, xray, onXray, ranges, onRanges, turned, onTurn, zoom, onZoom,
   onJournal, onRules, onLegal, onExit,
 }) {
   const soundOff = useSoundOff();
@@ -80,8 +80,8 @@ export default function GameMenu({
 
         <section>
           <h3>Partie</h3>
-          <Row icon={<GameIcon name="ui/chrono" size={18} fallback="⏱" />} name="Chrono" hint={`${timerSeconds} secondes par activation`}>
-            <Switch on={timer} onChange={onTimer} label="Chrono" />
+          <Row icon={<GameIcon name="ui/chrono" size={18} fallback="⏱" />} name="Chrono" hint={timerHint}>
+            <Switch on={timer} onChange={onTimer} label="Chrono" disabled={timerLocked} />
           </Row>
           <Row icon={<ToolIcon name="journal" />} name="Journal" hint="Toute la partie, avec le détail des jets de dés">
             <button type="button" className="gm-btn" onClick={onJournal}>Ouvrir</button>

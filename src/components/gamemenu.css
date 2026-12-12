@@ -135,3 +135,4 @@
 .game-menu:not(.leave-guard) .gm-resume:hover { color: #2a1808; }
 .game-menu:not(.leave-guard) .gm-quit { color: #fca5a5; background: linear-gradient(180deg, rgba(60, 18, 14, .9), rgba(24, 8, 6, .95)); }
 .game-menu:not(.leave-guard) .gm-quit:hover { color: #ffc2c2; }
+.gm-switch:disabled { cursor: default; opacity: .7; }
