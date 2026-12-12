@@ -77,7 +77,7 @@ function augureValue(s, team) {
 }
 
 /** Pylônes encore allumés juste à côté d'une case. */
-const pylonsNear = (s, c) => (s.augure ? s.map.augure.pylons.filter((p) => diagDistance(p, c) <= 1 && !s.augure.used.includes(`${p.x},${p.y}`)) : []);
+const pylonsNear = (s, c) => (s.augure?.awake ? s.map.augure.pylons.filter((p) => diagDistance(p, c) <= 1 && !s.augure.used.includes(`${p.x},${p.y}`)) : []);
 
 /** Note de l'état pour l'équipe `team` (plus haut = mieux). */
 export function evaluate(s, team) {
@@ -194,7 +194,7 @@ function moveCandidates(s, h) {
     if (inReach.length) sc += 1 + Math.max(...inReach.map((e) => 1 - heroWorth(e)));
     if (isRanged(h) && foes.some((e) => diagDistance(c, e) <= 1)) sc -= 1;
     // Sanctuaire des augures : une case au pied d'un pylône allumé, pour tirer l'augure.
-    if (s.pe[h.team] > 0 && pylonsNear(s, c).length) sc += 0.8;
+    if (pylonsNear(s, c).length) sc += 0.8;
     return { c, sc: sc + Math.random() * 0.05 };
   }).sort((a, b) => b.sc - a.sc);
   return scored.slice(0, cfg.moves).map((x) => x.c);

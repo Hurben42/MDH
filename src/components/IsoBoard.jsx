@@ -1969,6 +1969,16 @@ export default function IsoBoard({
           ctx.fillStyle = `rgba(255, 213, 74, ${0.1 + 0.08 * pulse})`; ctx.fill();
           ctx.restore();
           if (!calm) busy = true;
+        } else if (!stoneBy && augure?.lit?.includes(`${o.x},${o.y}`)) {
+          // Les autres pylônes encore allumés (pierres, mâts à l'aigle, œuf) : un cercle doré pâle, fixe, à leur pied.
+          ctx.save();
+          ctx.lineWidth = Math.max(2, tw * 0.045);
+          ctx.strokeStyle = 'rgba(255, 220, 90, 0.95)';
+          ctx.shadowColor = '#ffd54a'; ctx.shadowBlur = tw * 0.12;
+          ctx.setLineDash([tw * 0.09, tw * 0.06]);
+          ctx.beginPath(); ctx.ellipse(px, py + th / 2, tw * 0.42, th * 0.42, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 213, 74, 0.2)'; ctx.fill(); ctx.stroke();
+          ctx.restore();
         }
         if (stoneBy) {
           ctx.save();
@@ -2097,8 +2107,9 @@ export default function IsoBoard({
     // bulle avec un doigt qui clique, par-dessus les décors et les héros (le cercle doré, lui, est au sol).
     for (const k of augure?.ready ?? []) {
       const [x, y] = k.split(',').map(Number), { px, py } = toScreen(x, y);
-      const egg = x === map.width >> 1 && y === map.height >> 1;
-      drawClickBadge(ctx, px, py + th / 2 - tw * (egg ? 1.45 : 1.85), tw, calm ? 0 : now, hover && hover.x === x && hover.y === y);
+      // Hauteur du décor : l'œuf est bas, les mâts à l'aigle hauts.
+      const kind = map.augure?.pylons.find((p) => p.x === x && p.y === y)?.kind;
+      drawClickBadge(ctx, px, py + th / 2 - tw * ({ oeuf: 1.45, mat: 2.55 }[kind] ?? 1.85), tw, calm ? 0 : now, hover && hover.x === x && hover.y === y);
       if (!calm) busy = true;
     }
 

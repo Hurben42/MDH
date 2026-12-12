@@ -63,6 +63,7 @@
 .tuto-quit { padding: 6px 12px; font-size: 13px; }
 
 /* --- Progression (liste) ------------------------------------------------------------ */
+.tuto-banner { display: block; width: min(760px, 100%); aspect-ratio: 10 / 3; object-fit: cover; margin: 0 0 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, .55); }
 .tuto-progress { width: min(760px, 100%); margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); }
 .tp-line { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; color: var(--parchment); font-size: 14px; }
 .tp-line b { color: var(--gold); }

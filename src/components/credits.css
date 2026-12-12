@@ -1,0 +1,28 @@
+/* Page « Crédits » : le cadre de la page Compte (account.css), en une colonne. */
+.cr-body { grid-template-columns: minmax(0, 860px); justify-content: center; gap: 16px; }
+.cr a { color: #f2c46b; text-decoration: none; }
+.cr a:hover { text-decoration: underline; }
+
+.cr-intro p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.6; color: #e6d7b8; }
+.cr-intro .cr-license { margin-top: 10px; font-size: 13px; color: #9c8a68; }
+
+.cr-author { padding: 18px 24px; }
+.cr-author-head { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+.cr-author-head h3 { margin: 0; }
+.cr-profile { margin-left: auto; font-size: 13px; }
+.cr-profile.off { color: #7d6c4e; font-size: 12px; }
+
+.cr-tracks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cr-tracks li { display: flex; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(242, 196, 107, .08); }
+.cr-type {
+  flex: none; width: 62px; padding: 1px 0; border-radius: 999px; text-align: center; font-size: 11px; letter-spacing: .04em;
+  color: #b9a47e; background: rgba(255, 255, 255, .05);
+}
+.cr-type.music { color: #f6d58c; background: rgba(201, 162, 74, .2); }
+.cr-title { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 14.5px; }
+.cr-title small { flex: none; max-width: 55%; text-align: right; font-size: 12.5px; color: #9c8a68; }
+
+@media (max-width: 860px) {
+  .cr-title { flex-direction: column; gap: 2px; }
+  .cr-title small { max-width: none; text-align: left; }
+}

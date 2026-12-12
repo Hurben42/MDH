@@ -236,6 +236,8 @@ export const AUGURES_PLAN = [
   'aaaaa............',
 ];
 const AUGURES_KINDS = { M: 'menhir', P: 'pylone', N: 'nid-totem', o: 'ossements' };
+/** Les pylônes du sanctuaire, ce qu'on active pour pousser l'augure : `pierre` levée, `mat` à l'aigle, `oeuf` du Grand nid. */
+const PYLON_KINDS = { M: 'pierre', P: 'mat', N: 'oeuf' };
 /** La voie des augures, du camp bleu (-3) au camp rouge (+3) : la case au-dessus de laquelle plane l'augure. */
 export const AUGURE_TRACK = [-3, -2, -1, 0, 1, 2, 3].map((k) => ({ pos: k, x: 8 + k, y: 8 - k }));
 export function sanctuaireDesAugures() {
@@ -248,9 +250,8 @@ export function sanctuaireDesAugures() {
     // -270, qui regarde à gauche ; les deux du haut, (4,8) et (8,4), de dos (-180), vers le fond.
     const face = ch === 'P' ? (x > 8 ? 1 : y > 8 ? 3 : 2) : undefined;
     if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}), ...(face ? { face } : {}) });
-    // Ce qu'on active pour pousser l'augure : les quatre pierres levées et l'œuf du Grand nid (les mâts à l'aigle
-    // ne sont qu'un décor).
-    if (ch === 'M' || ch === 'N') pylons.push({ x, y });
+    // Ce qu'on active pour pousser l'augure : les quatre pierres levées, les quatre mâts à l'aigle et l'œuf du Grand nid.
+    if (PYLON_KINDS[ch]) pylons.push({ x, y, kind: PYLON_KINDS[ch] });
     else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
   }));
   return {

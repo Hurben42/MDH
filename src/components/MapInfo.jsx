@@ -8,7 +8,7 @@ import {
 } from './sprites';
 import { arenaTheme } from '../ui/arenaThemes';
 import { AugureScroll } from './AugureScroll';
-import { OMENS, PYLON_COST } from '../engine/game';
+import { OMENS } from '../engine/game';
 import './mapinfo.css';
 
 const seasonAt = (map, tdj) => (map.seasons && tdj > 0 ? SEASONS[(tdj - 1) % SEASONS.length] : null);
@@ -18,7 +18,7 @@ const factionKey = (nom) => Object.keys(FACTIONS_INFO).find((k) => FACTIONS_INFO
  * Bouton de la carte, en haut à gauche : le nom du lieu et, sur la Clairière, la saison du tour avec son effet.
  * Un clic ouvre la fiche de l'arène (MapInfoModal).
  */
-export function MapBadge({ map, tdj, onOpen }) {
+export function MapBadge({ map, tdj, onOpen, children = null }) {
   const season = seasonAt(map, tdj);
   const fac = FACTIONS_INFO[factionKey(map.faction)];
   return (
@@ -28,6 +28,7 @@ export function MapBadge({ map, tdj, onOpen }) {
         <small>Arène</small>
         <b>{map.nom}</b>
       </span>
+      {children}
       {season && (
         <span className={`mb-season ${season.bonus ? 'bonus' : 'malus'}`}>
           <SeasonIcon season={season.id} size={20} />
@@ -62,14 +63,13 @@ export function MapInfoModal({ map, tdj, augure = null, onClose }) {
         {info.place && <p className="mi-place">{info.place}</p>}
         {augure && (
           <section className="mi-augure">
-            <h3>Rouleau des augures : en ce moment</h3>
-            <AugureScroll augure={augure} inline />
-            <p>
-              Au début du tour suivant, le présage <b>{OMENS[augure.omens[0]].nom}</b> frappe le camp du côté duquel plane l'augure, avec la
-              force de son cran (1 à 3) ; au centre, rien ne se passe. Puis l'augure revient au centre. Un héros au pied d'une pierre levée (ou de l'œuf du Grand
-              nid) la clique et, pour {PYLON_COST} PE, pousse l'augure d'un cran vers le camp de son choix : une fois par tour
-              et par pierre, qui s'éteint alors et garde la marque du camp qui l'a activée.
-            </p>
+            <h3>Rouleau des augures</h3>
+            <AugureScroll augure={augure} tdj={tdj} inline />
+            <ol className="mi-augure-how">
+              <li><b>Activez un pylône</b> : un héros juste à côté d'une pierre levée, d'un <b>mât à l'aigle</b> ou de l'œuf du Grand nid le clique. C'est gratuit.</li>
+              <li><b>Tirez ou poussez l'augure</b> d'un cran : un bonus vers votre camp, un malus vers l'adversaire. Plus il s'éloigne du centre, plus le présage est fort (cran 1 à 3).</li>
+              <li><b>Le présage frappe</b> au début du tour suivant le camp où plane l'augure, puis l'augure revient au centre et un nouveau présage est à disputer. Chaque pylône sert une fois par tour. L'augure s'éveille au tour 2 : le premier présage frappe au début du tour 3.</li>
+            </ol>
           </section>
         )}
         {info.seasons && (

@@ -10,6 +10,8 @@ import { LESSONS } from '../tutorial/lessons';
 import { lessonGame } from '../tutorial/setup';
 import { advance, autoAction, doneLessons, guard, markDone, next, rngFor, stepOf } from '../tutorial/runner';
 import bannerArt from '../assets/ui/victoire-2.webp';
+// Bannière de la liste des leçons (docs/prompts-didacticiel.md), affichée si elle existe.
+const TUTO_BANNER = Object.values(import.meta.glob('../assets/ui/didacticiel-banniere.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 import './draft.css';
 import './tutorial.css';
 
@@ -35,6 +37,7 @@ function LessonList({ done, onPick, onBack }) {
           <p>Des leçons courtes sur le terrain d'entraînement, avec Bawal, Kaliana et Gramdah, trois héros Kawap.</p>
         </div>
       </header>
+      {TUTO_BANNER && <img className="tuto-banner" src={TUTO_BANNER} alt="" draggable={false} />}
       <section className="tuto-progress" aria-label="Progression">
         <div className="tp-line">
           <b>{finished.length} / {LESSONS.length} leçons</b>

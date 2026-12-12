@@ -37,8 +37,8 @@ export function arenaInfo(map, tdj = 0) {
   if (map.augure) {
     rules.push({
       key: 'augure', kind: 'regle', glyph: '◈', title: 'Rouleau des augures',
-      text: 'Un tir à la corde : l\'augure plane sur la voie, du camp bleu au camp rouge. Au début de chaque tour (dès le 2), le présage annoncé frappe le camp de son côté, avec la force de son cran (1 à 3), puis l\'augure revient au centre.',
-      points: ['Héros au pied d\'une pierre levée ou de l\'œuf du Grand nid : cliquez-la, 1 PE pour pousser l\'augure d\'un cran vers le camp de son choix', 'Chaque pierre sert une fois par tour : elle s\'éteint et garde la marque du camp qui l\'a activée', 'Bonus : Ibis blanc (soin), Aigle royal (+MOUV)', 'Malus : Serpent d\'encre (−PV), Vautours (−PE)'],
+      text: 'Un tir à la corde : l\'augure plane sur la voie, du camp bleu au camp rouge. L\'augure s\'éveille au tour 2 et annonce un présage ; au début du tour suivant (dès le 3), il frappe le camp de son côté, avec la force de son cran (1 à 3), puis l\'augure revient au centre.',
+      points: ['Neuf pylônes : les 4 pierres levées, les 4 mâts à l\'aigle et l\'œuf du Grand nid', 'Héros juste à côté : cliquez le pylône pour pousser gratuitement l\'augure d\'un cran vers le camp de son choix', 'Chaque pylône sert une fois par tour : il s\'éteint et garde la marque du camp qui l\'a activé', 'Bonus : Ibis blanc (soin), Aigle royal (+MOUV)', 'Malus : Serpent d\'encre (−PV), Vautours (−PE)'],
     });
   }
   if (map.bison) {

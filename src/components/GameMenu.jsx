@@ -30,7 +30,7 @@ export function Switch({ on, onChange, label, disabled = false }) {
  */
 export default function GameMenu({
   onClose, timer, onTimer, timerLocked, timerHint, xray, onXray, ranges, onRanges, turned, onTurn, zoom, onZoom,
-  onJournal, onRules, onLegal, onExit,
+  onJournal, onRules, onLegal, onCredits, onExit,
 }) {
   const soundOff = useSoundOff();
   const [quitting, setQuitting] = useState(false); // « Quitter la partie ? » : la fenêtre du jeu, pas celle du navigateur
@@ -92,6 +92,11 @@ export default function GameMenu({
           {onLegal && (
             <Row icon={<GameIcon name="ui/regle" size={18} fallback="§" />} name="Informations légales" hint="Mentions légales, confidentialité, conditions, cookies">
               <button type="button" className="gm-btn" onClick={onLegal}>Ouvrir</button>
+            </Row>
+          )}
+          {onCredits && (
+            <Row icon={<ToolIcon name="sound" />} name="Crédits" hint="Les créateurs des musiques et des effets sonores">
+              <button type="button" className="gm-btn" onClick={onCredits}>Ouvrir</button>
             </Row>
           )}
         </section>

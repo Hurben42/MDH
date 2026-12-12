@@ -1119,7 +1119,7 @@ test('arène du bison : dès le tour 2, la charge attend la fin de l\'annonce ; 
   assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv);
 });
 
-test('sanctuaire des augures : un pylône pousse l\'augure d\'un cran (1 PE, une fois par tour), jusqu\'à ±3', () => {
+test('sanctuaire des augures : un pylône pousse l\'augure d\'un cran (gratuit, une fois par tour), jusqu\'à ±3', () => {
   const m = arenaById('scribs');
   let s = battle({ 'A:Cap': [5, 4] }, m, (id, i) => m.startZones[id[0]][i]);
   assert.deepEqual([s.augure.pos, s.augure.used, s.augure.usedBy], [0, [], {}]);
@@ -1127,15 +1127,20 @@ test('sanctuaire des augures : un pylône pousse l\'augure d\'un cran (1 PE, une
   assert.notEqual(s.augure.omens[0], s.augure.omens[1], 'jamais deux fois le même présage de suite');
   assert.ok(s.augure.omens.every((id) => OMENS[id]));
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  // Au tour 1, l'augure dort : les pylônes ne répondent pas.
+  assert.throws(() => applyAction(s, { type: 'PYLON', x: 4, y: 4, dir: 1 }), /tour 2/);
+  s.augure.awake = true;
   const pe = s.pe.A;
   // La pierre levée (4,4) est juste à côté ; on peut pousser vers n'importe quel camp, même l'adversaire.
   s = applyAction(s, { type: 'PYLON', x: 4, y: 4, dir: 1 });
-  assert.deepEqual([s.augure.pos, s.pe.A], [1, pe - 1]);
+  assert.deepEqual([s.augure.pos, s.pe.A], [1, pe], 'gratuit');
   assert.deepEqual(s.augure.usedBy, { '4,4': 'A' }, 'la pierre garde la marque du camp qui l\'a activée');
   assert.ok(s.events.some((e) => e.type === 'augure' && e.from === 0 && e.to === 1));
   assert.throws(() => applyAction(s, { type: 'PYLON', x: 4, y: 4, dir: -1 }), /éteint/);
   assert.throws(() => applyAction(s, { type: 'PYLON', x: 12, y: 12, dir: -1 }), /trop loin/);
-  assert.throws(() => applyAction(s, { type: 'PYLON', x: 8, y: 4, dir: -1 }), /pas de pylône/);
+  // Les mâts à l'aigle s'activent aussi.
+  assert.throws(() => applyAction(s, { type: 'PYLON', x: 8, y: 4, dir: -1 }), /trop loin : il faut être juste à côté du mât à l'aigle/);
+  assert.throws(() => applyAction(s, { type: 'PYLON', x: 6, y: 4, dir: -1 }), /pas de pylône/);
   // Au bout de la voie, on ne pousse plus plus loin.
   s.augure.pos = 3; s.augure.used = [];
   assert.throws(() => applyAction(s, { type: 'PYLON', x: 4, y: 4, dir: 1 }), /bout de la voie/);
@@ -1149,7 +1154,7 @@ test('sanctuaire des augures : dès le tour 2, le présage frappe le camp du cô
   const next = (omen, pos) => {
     let s = battle({}, m, (id, i) => m.startZones[id[0]][i]);
     assert.ok(!s.augurePending, 'rien au tour 1');
-    s.augure.pos = pos; s.augure.omens = [omen, 'ibis'];
+    s.augure.pos = pos; s.augure.omens = [omen, 'ibis']; s.augure.awake = true;
     for (const h of s.heroes) h.pv = h.stats.PV - 3;
     for (const id of order) s = pass(s, id);
     assert.ok(s.augurePending);
@@ -1181,11 +1186,25 @@ test('sanctuaire des augures : dès le tour 2, le présage frappe le camp du cô
   assert.ok(s.heroes.every((h) => h.pv === h.stats.PV - 3));
   // Une autre action avant la fin de l'annonce fait d'abord frapper le présage.
   let t = battle({}, m, (id, i) => m.startZones[id[0]][i]);
-  t.augure.pos = -1; t.augure.omens = ['vautours', 'ibis'];
+  t.augure.pos = -1; t.augure.omens = ['vautours', 'ibis']; t.augure.awake = true;
   for (const id of order) t = pass(t, id);
   t = applyAction(t, { type: 'ACTIVATE', heroId: 'A:Cap' });
   assert.ok(!t.augurePending);
   assert.equal(t.pe.A, TEAM_PE - 1);
+});
+
+test('sanctuaire des augures : l\'augure s\'éveille au début du tour 2 et annonce le présage du tour 3, sans frapper', () => {
+  const m = arenaById('scribs');
+  let s = battle({}, m, (id, i) => m.startZones[id[0]][i]);
+  assert.equal(s.augure.awake, false);
+  s.augure.pos = -2; s.augure.omens = ['serpent', 'ibis'];
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(s.tdj, 2);
+  assert.ok(s.augurePending);
+  s = applyAction(s, { type: 'AUGURE_OMEN' }, dice(1));
+  assert.equal(s.augure.awake, true);
+  assert.ok(s.heroes.every((h) => h.pv === h.stats.PV), 'rien ne frappe au tour 2');
+  assert.deepEqual(s.augure.omens, ['serpent', 'ibis'], 'le présage annoncé reste celui à disputer');
 });
 
 test('nécropole : dès le tour 2, une zone de chaque côté s\'éveille et immobilise pour le tour ceux qui s\'y tiennent', () => {

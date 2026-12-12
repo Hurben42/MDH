@@ -48,6 +48,21 @@ function WinRing({ rate }) {
   );
 }
 
+/** Anneau du bilan : l'arc doré des victoires, le rouge des défaites, le nombre de duels au centre. */
+function DuelRing({ wins, losses }) {
+  const r = 52, c = 2 * Math.PI * r, games = wins + losses, gap = games && wins && losses ? 4 : 0;
+  const w = games ? (c * wins) / games : 0;
+  return (
+    <svg className="acp-duel-ring" viewBox="0 0 130 130" role="img" aria-label={`${games} duels : ${wins} victoires, ${losses} défaites`}>
+      <circle cx="65" cy="65" r={r} className="track" />
+      {losses > 0 && <circle cx="65" cy="65" r={r} className="l" strokeDasharray={`${Math.max(0, c - w - gap)} ${c}`} transform={`rotate(${-90 + ((w + gap / 2) / c) * 360} 65 65)`} />}
+      {wins > 0 && <circle cx="65" cy="65" r={r} className="w" strokeDasharray={`${Math.max(0, w - gap)} ${c}`} transform={`rotate(${-90 + ((gap / 2) / c) * 360} 65 65)`} />}
+      <text x="65" y="66" textAnchor="middle">{games}</text>
+      <text x="65" y="86" textAnchor="middle" className="sub">{games > 1 ? 'duels' : 'duel'}</text>
+    </svg>
+  );
+}
+
 /** Carte d'identité du joueur : portrait sur le décor de sa faction, pseudo (définitif), rang, niveau et bilan. */
 function IdCard({ pseudo, avatar, createdAt, games, wins, onEditAvatar }) {
   const hero = HEROES.find((h) => h.nom === avatar);
@@ -153,16 +168,34 @@ function StatsSection({ me }) {
   return (
     <>
       <Panel title="Bilan" hint="Victoires et défaites des duels contre l'IA.">
-        <div className="acp-rates">
-          <div className="w"><b>{st.winRate} %</b><span>de victoires <small>· {st.wins}</small></span></div>
-          <div className="l"><b>{st.lossRate} %</b><span>de défaites <small>· {st.losses}</small></span></div>
+        <div className="acp-record">
+          <DuelRing wins={st.wins} losses={st.losses} />
+          <div className="acp-wl">
+            <div className="acp-wl-row w">
+              <b>{st.wins}</b>
+              <span>{st.wins > 1 ? 'victoires' : 'victoire'}</span>
+              <em>{st.winRate} %</em>
+            </div>
+            <div className="acp-wl-row l">
+              <b>{st.losses}</b>
+              <span>{st.losses > 1 ? 'défaites' : 'défaite'}</span>
+              <em>{st.lossRate} %</em>
+            </div>
+            <span className={`acp-wl-bar ${st.games ? '' : 'empty'}`} aria-hidden="true">
+              <i className="w" style={{ flexGrow: st.wins }} />
+              <i className="l" style={{ flexGrow: st.losses }} />
+            </span>
+          </div>
         </div>
-        {st.games > 0 && <span className="acp-split" aria-hidden="true"><i style={{ width: `${st.winRate}%` }} /></span>}
         <ul className="acp-tiles">
-          <li className="soon"><GameIcon name="ui/orbe" size={26} fallback="" /><b>{st.modes.ligne}</b><span>en ligne <small>bientôt</small></span></li>
-          <li><GameIcon name="ui/banniere" size={26} fallback="" /><b>{st.modes.amis}</b><span>entre amis</span></li>
-          <li><GameIcon name="ui/des" size={26} fallback="" /><b>{st.modes.ia}</b><span>contre l'IA</span></li>
-          <li><GameIcon name="ui/regle" size={26} fallback="" /><b>{me.unlocked.size}</b><span>hauts faits <small>sur {featCount}</small></span></li>
+          <li><span className="acp-medal-ico"><GameIcon name="ui/des" size={30} fallback="" /></span><b>{st.modes.ia}</b><span>contre l'IA</span></li>
+          <li><span className="acp-medal-ico"><GameIcon name="ui/banniere" size={30} fallback="" /></span><b>{st.modes.amis}</b><span>entre amis</span></li>
+          <li className="feats">
+            <span className="acp-medal-ico"><GameIcon name="hauts-faits/premiere-victoire" size={30} fallback="" /></span>
+            <b>{me.unlocked.size}<small> / {featCount}</small></b><span>hauts faits</span>
+            <span className="acp-tile-bar" aria-hidden="true"><i style={{ width: `${Math.round((me.unlocked.size / Math.max(1, featCount)) * 100)}%` }} /></span>
+          </li>
+          <li className="soon"><span className="acp-medal-ico"><GameIcon name="hauts-faits/en-ligne-1" size={30} fallback="" /></span><b>—</b><span>en ligne</span><i className="acp-soon">Bientôt</i></li>
         </ul>
       </Panel>
       <Panel title="Factions" hint="D'après les duels contre l'IA, où votre camp est connu.">

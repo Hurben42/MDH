@@ -222,7 +222,7 @@ test('nécropole : 18 × 18, sans bannière, en reflet face à face, quatre zone
   assert.deepEqual(a.hands.D.map(key).sort(), a.hands.A.map((c) => key(face(c))).sort(), 'D en face de A');
 });
 
-test('sanctuaire des augures : 17 × 17 en miroir, cinq pylônes en « 5 » de dé, la voie de l\'augure d\'un camp à l\'autre', () => {
+test('sanctuaire des augures : 17 × 17 en miroir, neuf pylônes (pierres, mâts à l\'aigle, œuf), la voie de l\'augure d\'un camp à l\'autre', () => {
   const a = arenaById('scribs');
   assert.deepEqual([a.width, a.height], [17, 17]);
   const k = (o) => `${o.kind}@${o.x},${o.y}`;
@@ -232,7 +232,7 @@ test('sanctuaire des augures : 17 × 17 en miroir, cinq pylônes en « 5 » de d
   assert.deepEqual([a.orbCells.length, a.portals?.length ?? 0, a.bases?.length ?? 0], [0, 0, 0]);
   // Ce qu'on active : l'œuf du Grand nid au centre et les quatre pierres levées autour (une près de chaque camp, une en
   // haut, une en bas).
-  assert.deepEqual(a.augure.pylons.map(key).sort(), ['12,12', '12,4', '4,12', '4,4', '8,8']);
+  assert.deepEqual(a.augure.pylons.map(key).sort(), ['12,12', '12,4', '12,8', '4,12', '4,4', '4,8', '8,12', '8,4', '8,8']);
   assert.ok(a.augure.pylons.every((p) => a.obstacles.some((o) => o.x === p.x && o.y === p.y)), 'pylônes bloquants');
   // La voie : 7 positions de -3 à +3 sur la diagonale d'un camp à l'autre, libres, le centre au Grand nid.
   assert.deepEqual(AUGURE_TRACK.map((c) => c.pos), [-3, -2, -1, 0, 1, 2, 3]);

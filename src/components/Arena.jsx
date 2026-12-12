@@ -24,9 +24,10 @@ import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
 import BisonModal from './BisonModal';
-import { AugureScroll, AugureModal, AugurePushModal } from './AugureScroll';
+import { AugureBadge, AugureScroll, AugureModal, AugurePushModal } from './AugureScroll';
 import HandsModal from './HandsModal';
 import LegalPage from './LegalPage';
+import CreditsPage from './CreditsPage';
 import StormModal from './StormModal';
 import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
@@ -39,8 +40,7 @@ import {
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
-  seasonOf, depthOf, HEAL_COST,
-  PYLON_COST,
+  seasonOf, depthOf, HEAL_COST, PYLON_NAMES,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -724,6 +724,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const [journalOpen, setJournalOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false); // informations légales, ouvertes depuis le menu du jeu
+  const [creditsOpen, setCreditsOpen] = useState(false); // crédits des musiques et des sons, depuis le menu du jeu
   const [previewSlot, setPreviewSlot] = useState(null);
   const [xrayOn, setXrayOn] = useState(() => settings().xray); // vue dégagée permanente (bouton)
   const [rangesOn, setRangesOn] = useState(() => settings().ranges); // aperçu des portées depuis la case survolée (bouton)
@@ -936,7 +937,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
 
   const active = activeHero(game);
   // Sanctuaire des augures : la pierre levée (ou l'œuf) allumée au pied duquel se tient le héros actif du joueur (pas pendant le tour de l'IA).
-  const pylonHere = game.augure && active && game.phase === 'BATTLE' && !mode && game.pe[active.team] >= PYLON_COST
+  const pylonHere = game.augure?.awake && active && game.phase === 'BATTLE' && !mode
     && !(ai && (ai.team === 'both' || ai.team === active.team))
     ? game.map.augure.pylons.find((p) => Math.max(Math.abs(p.x - active.x), Math.abs(p.y - active.y)) <= 1 && !game.augure.used.includes(`${p.x},${p.y}`))
     : null;
@@ -944,7 +945,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     if (pylonHere) dispatch({ type: 'PYLON', x: pylonHere.x, y: pylonHere.y, dir });
     setAugurePick(null);
   };
-  const isEgg = (p) => p && p.x === game.map.width >> 1 && p.y === game.map.height >> 1;
+  const pylonNames = (p) => PYLON_NAMES[p?.kind] ?? PYLON_NAMES.pierre;
+  // Tous les pylônes encore allumés, signalés d'un cercle doré pâle pendant le tour du joueur (le plus proche du héros actif brille).
+  const humanTurn = game.augure?.awake && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === game.currentPlayer));
+  const pylonsLit = humanTurn ? game.map.augure.pylons.filter((p) => !game.augure.used.includes(`${p.x},${p.y}`)).map((p) => `${p.x},${p.y}`) : [];
   // Le choix se ferme de lui-même si le héros actif change ou n'est plus au pied de la pierre.
   const pickOpen = augurePick && pylonHere && sameCell(augurePick, pylonHere) ? augurePick : null;
   const options = heroOptions(game);
@@ -1262,12 +1266,12 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       return;
     }
     // Sanctuaire des augures : un clic sur une pierre levée (ou l'œuf du Grand nid) ouvre le choix du camp.
-    const stone = !mode && !h && game.augure ? game.map.augure.pylons.find((p) => sameCell(p, cell)) : null;
+    const stone = !mode && !h && game.augure?.awake ? game.map.augure.pylons.find((p) => sameCell(p, cell)) : null;
     if (stone) {
-      const name = isEgg(stone) ? 'L\'œuf du Grand nid' : 'Cette pierre levée';
-      if (game.augure.used.includes(`${stone.x},${stone.y}`)) setError(`${name} a déjà servi ce tour.`);
-      else if (!active) setError('Activez d\'abord un héros, puis amenez-le au pied de la pierre.');
-      else if (!pylonHere || !sameCell(pylonHere, stone)) setError(game.pe[active.team] < PYLON_COST ? 'Plus assez de PE' : `${active.nom} doit se tenir juste à côté pour l'activer.`);
+      const n = pylonNames(stone);
+      if (game.augure.used.includes(`${stone.x},${stone.y}`)) setError(`${n.nom} : déjà activé${n.e} ce tour.`);
+      else if (!active) setError(`Activez d'abord un héros, puis amenez-le au pied ${n.de}.`);
+      else if (!pylonHere || !sameCell(pylonHere, stone)) setError(`${active.nom} doit se tenir juste à côté pour l'activer.`);
       else setAugurePick(stone);
       return;
     }
@@ -1535,7 +1539,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || augureModal || handsModal || stormModal || journalOpen || rulesOpen || legalOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || augureModal || handsModal || stormModal || journalOpen || rulesOpen || legalOpen || creditsOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
@@ -1675,7 +1679,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           view={boardTurn}
           // Arène à deux niveaux (Nalga) : le niveau bascule à la fermeture de son annonce.
           level={boardLevel}
-          augure={game.augure ? { ...game.augure, ready: pylonHere && !pickOpen ? [`${pylonHere.x},${pylonHere.y}`] : [], split: !!pickOpen } : null}
+          augure={game.augure ? { ...game.augure, ready: pylonHere && !pickOpen ? [`${pylonHere.x},${pylonHere.y}`] : [], lit: pickOpen ? [] : pylonsLit, split: !!pickOpen } : null}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
           banners={banners}
@@ -1694,13 +1698,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
 
       <div className="hud-top">
         {/* Le lieu, et sur la Clairière la saison du tour : un clic ouvre la fiche de l'arène. */}
-        {/* Sanctuaire des augures : le Rouleau des augures à côté du nom de l'arène. */}
+        {/* Sanctuaire des augures : le présage à disputer dans le badge de l'arène, le rouleau sous la frise des héros. */}
         <div className="hud-map">
-          <MapBadge map={game.map} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)} />
-          {game.augure && game.phase !== 'END' && <AugureScroll augure={game.augure} onOpen={() => setMapInfoOpen(true)} />}
+          <MapBadge map={game.map} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)}>
+            {game.augure?.awake && game.phase !== 'END' && <AugureBadge augure={game.augure} tdj={game.tdj} />}
+          </MapBadge>
         </div>
         <Timeline game={shown} onInspect={setInspectId}
-          onPick={pickHero} />
+          onPick={pickHero}
+          below={game.augure?.awake && game.phase !== 'END' ? <AugureScroll augure={game.augure} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)} /> : null} />
         {hudTools}
         {(xrayOn || xrayHold) && !preparing && <BlockLegend map={game.map} banners={Object.values(game.banners ?? {})} />}
       </div>
@@ -1782,12 +1788,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
       {legalOpen && <LegalPage onClose={() => setLegalOpen(false)} />}
+      {creditsOpen && <CreditsPage back="Retour" onClose={() => setCreditsOpen(false)} />}
       {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} augure={game.augure} onClose={closeMapInfo} />}
       {menuOpen && (
         <GameMenu onClose={closeMenu} timer={timerOn} onTimer={toggleTimer} timerLocked={timerLocked} timerHint={timerHint}
           xray={xrayOn} onXray={setXrayOn} ranges={rangesOn} onRanges={setRangesOn} turned={!!boardTurn} onTurn={() => turnBoard()}
           zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }}
-          onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onLegal={() => { setMenuOpen(false); setLegalOpen(true); }} onExit={onExit} />
+          onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onLegal={() => { setMenuOpen(false); setLegalOpen(true); }} onCredits={() => { setMenuOpen(false); setCreditsOpen(true); }} onExit={onExit} />
       )}
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
@@ -1796,7 +1803,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
       {bisonModal && !roundModal && !seasonModal && <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />}
       {pickOpen && game.augure && (
-        <AugurePushModal augure={game.augure} team={active.team} stone={isEgg(pickOpen) ? 'L\'œuf du Grand nid' : 'Pierre levée'}
+        <AugurePushModal augure={game.augure} team={active.team} tdj={game.tdj} stone={pylonNames(pickOpen).nom}
           onPush={pushAugure} onClose={() => setAugurePick(null)} />
       )}
       {augureModal && !roundModal && game.augure && <AugureModal key={`augure-${game.tdj}`} tdj={game.tdj} augure={game.augure} onClose={closeAugureModal} />}

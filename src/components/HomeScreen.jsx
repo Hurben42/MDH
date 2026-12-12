@@ -19,6 +19,7 @@ import ruleInitiative from '../assets/rules/initiative.webp';
 import ruleCapture from '../assets/rules/capture.webp';
 import rulePlateau from '../assets/rules/plateau.webp';
 import LegalPage from './LegalPage';
+import CreditsPage from './CreditsPage';
 import AccountPage, { RankBadge } from './AccountPage';
 import AccountModal from './AccountModal';
 import { useSettings, setSettings } from '../ui/settings';
@@ -330,8 +331,11 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
             <button type="button" onClick={() => setLegal(p.id)}>{p.title}</button>
           </span>
         ))}
+        <i aria-hidden="true" />
+        <button type="button" onClick={() => setLegal('credits')}>Crédits</button>
       </nav>
-      {legal && <LegalPage page={legal} onClose={() => setLegal(null)} />}
+      {legal === 'credits' && <CreditsPage onClose={() => setLegal(null)} />}
+      {legal && legal !== 'credits' && <LegalPage page={legal} onClose={() => setLegal(null)} />}
       {accountTab && signed && <AccountPage tab={accountTab} onClose={() => setAccountTab(null)} />}
       {showSignIn && !accountTab && <AccountModal onClose={() => { setSignIn(false); setLater(true); }} />}
 

@@ -2175,13 +2175,17 @@ haut de l'écran, montre sa position sur la voie (de la poignée bleue à la poi
 | Le Serpent d'encre | malus | chaque héros perd 1 / 2 / 3 PV |
 | Les Vautours | malus | le camp perd 1 / 2 / 3 PE |
 
-- **Qui est visé.** À la fin du tour, le présage frappe le camp du côté duquel plane l'augure ; sa force est la
+- **Le rythme.** L'augure dort au tour 1. Au début du tour 2, il s'éveille et annonce un présage, qu'on se dispute
+  pendant ce tour ; au début du tour 3, ce présage frappe et un nouveau est annoncé, et ainsi de suite (le tour N se
+  joue pour le début du tour N + 1). On n'affiche que le présage à disputer, jamais celui d'après.
+- **Qui est visé.** Au début du tour suivant, le présage frappe le camp du côté duquel plane l'augure ; sa force est la
   distance au centre (cran 1 à 3). Au centre (0), rien ne se passe.
-- **Les pierres levées.** Un héros à côté d'une des quatre pierres levées (ou de l'œuf du Grand nid) peut, pour
-  **1 PE**, la cliquer et **pousser
+- **Les neuf pylônes.** Les quatre pierres levées, les quatre **mâts à l'aigle** et l'œuf du Grand nid. Un héros
+  juste à côté de l'un d'eux peut, **gratuitement**, le cliquer et **pousser
   l'augure d'un cran vers le camp de son choix**, quel que soit le sien : on **tire** un bonus vers soi, on **pousse**
-  un malus vers l'adversaire. Chaque pierre sert **une fois par tour** (elle se grise jusqu'au tour suivant, avec un cercle à la couleur du camp
-  qui l'a activée) ; l'augure ne
+  un malus vers l'adversaire. Pendant son tour, chaque pylône encore allumé est cerclé d'or pâle au sol ; celui au pied
+  duquel se tient le héros actif brille, avec une bulle de clic. Chaque pylône sert **une fois par tour** (il se grise
+  jusqu'au tour suivant, avec un cercle à la couleur du camp qui l'a activé) ; l'augure ne
   dépasse pas ±3 et **revient au centre après chaque présage (début de tour)**.
 - **Lecture.** Comme on voit le présage du tour suivant, chaque camp prépare son tir à la corde à l'avance : garder un
   héros près de ses pylônes, couper l'accès de l'adversaire aux siens, se battre pour le Grand nid.

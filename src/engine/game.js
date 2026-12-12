@@ -1146,8 +1146,12 @@ function tideSweep(s, rng) {
 export const AUGURE_NAME = 'Rouleau des augures';
 /** L'augure ne dépasse pas ce cran, de chaque côté du centre. */
 export const AUGURE_MAX = 3;
-/** Coût d'un pylône. */
-export const PYLON_COST = 1;
+/** Les pylônes du Sanctuaire des augures (activés gratuitement) : leur nom (avec article, après « de », en titre). */
+export const PYLON_NAMES = {
+  pierre: { un: 'une pierre levée', de: 'de la pierre levée', nom: 'Pierre levée', e: 'e' },
+  mat: { un: 'un mât à l\'aigle', de: 'du mât à l\'aigle', nom: 'Mât à l\'aigle', e: '' },
+  oeuf: { un: 'l\'œuf du Grand nid', de: 'de l\'œuf du Grand nid', nom: 'Œuf du Grand nid', e: '' },
+};
 /** Les présages : deux bonus, deux malus. Leur force est le cran de l'augure (1 à 3). */
 export const OMENS = {
   ibis: { nom: 'L\'Ibis blanc', bonus: true, effet: (n) => `chaque héros soigne ${n} PV` },
@@ -1169,7 +1173,8 @@ function drawOmen(rng, prev) {
 function initAugure(s, rng) {
   const first = drawOmen(rng);
   // `used` : pierres déjà activées ce tour ; `usedBy` : le camp qui a activé chacune (sa marque sur le plateau).
-  s.augure = { pos: 0, omens: [first, drawOmen(rng, first)], used: [], usedBy: {} };
+  // `awake` : l'augure dort au tour 1 ; il s'éveille au début du tour 2 en annonçant le présage du tour 3.
+  s.augure = { pos: 0, omens: [first, drawOmen(rng, first)], used: [], usedBy: {}, awake: false };
 }
 
 /**
@@ -1179,11 +1184,18 @@ function initAugure(s, rng) {
 function augureOmen(s, rng) {
   delete s.augurePending;
   const a = s.augure, id = a.omens[0], omen = OMENS[id];
+  // Début du tour 2 : l'augure s'éveille et annonce le présage qui frappera au début du tour 3. Rien ne frappe encore.
+  if (!a.awake) {
+    a.awake = true;
+    log(s, `${AUGURE_NAME} : l'augure s'éveille. ${omen.nom} frappera au début du tour ${s.tdj + 1} le camp où il planera.`, 'info', { omen: id });
+    emit(s, { type: 'omen', omen: id, team: null, n: 0, pos: a.pos, hits: [], announce: true });
+    return;
+  }
   const team = augureSide(a.pos), n = Math.abs(a.pos);
   const heroes = team ? s.heroes.filter((h) => h.alive && h.placed && !h.decoy && h.team === team) : [];
   log(s, team
     ? `${AUGURE_NAME} : ${omen.nom}, au cran ${n} côté ${team === 'A' ? 'bleu' : 'rouge'} : ${omen.effet(n)}.`
-    : `${AUGURE_NAME} : ${omen.nom}, mais l'augure plane au centre : rien ne se passe.`, 'info');
+    : `${AUGURE_NAME} : ${omen.nom}, mais l'augure plane au centre : rien ne se passe.`, 'info', { omen: id });
   emit(s, { type: 'omen', omen: id, team, n, pos: a.pos, hits: heroes.map((h) => h.id) });
   for (const h of heroes) {
     if (id === 'ibis') healHero(s, h, n);
@@ -1194,6 +1206,8 @@ function augureOmen(s, rng) {
     }
   }
   if (team && id === 'vautours') s.pe[team] = Math.max(0, s.pe[team] - n);
+  // Le présage qui a frappé ce tour (son icône d'état chez le camp touché, jusqu'à la fin du tour).
+  a.last = team ? { id, team, n } : null;
   a.omens = [a.omens[1], drawOmen(rng, a.omens[1])];
   // Le présage a frappé : l'augure revient planer au-dessus du Grand nid, et tout se rejoue au tour suivant.
   a.pos = 0;
@@ -1492,17 +1506,18 @@ const handlers = {
   PYLON(s, { x, y, dir }) {
     const h = requireActive(s);
     const a = s.augure, pylon = s.map.augure?.pylons.find((p) => p.x === x && p.y === y);
-    if (!a || !pylon) fail('Il n\'y a pas de pylône ici : seules les pierres levées et l\'œuf du Grand nid s\'activent.');
+    if (a && !a.awake) fail('L\'augure dort encore : il s\'éveille au début du tour 2.');
+    if (!a || !pylon) fail('Il n\'y a pas de pylône ici : seuls les pierres levées, les mâts à l\'aigle et l\'œuf du Grand nid s\'activent.');
+    const names = PYLON_NAMES[pylon.kind] ?? PYLON_NAMES.pierre;
     if (dir !== 1 && dir !== -1) fail('Vers quel camp pousser l\'augure ?');
-    if (diagDistance(h, pylon) > 1) fail(`${h.nom} est trop loin : il faut être juste à côté de la pierre (ou de l'œuf).`);
-    if (a.used.includes(key(x, y))) fail('Cette pierre est éteinte jusqu\'au tour suivant.');
+    if (diagDistance(h, pylon) > 1) fail(`${h.nom} est trop loin : il faut être juste à côté ${names.de}.`);
+    if (a.used.includes(key(x, y))) fail(`${names.nom} : éteint${names.e} jusqu'au tour suivant.`);
     if (Math.abs(a.pos + dir) > AUGURE_MAX) fail(`L'augure est déjà au bout de la voie, côté ${dir < 0 ? 'bleu' : 'rouge'}.`);
-    spend(s, h, PYLON_COST);
     a.used.push(key(x, y));
     a.usedBy = { ...a.usedBy, [key(x, y)]: h.team };
     const from = a.pos;
     a.pos += dir;
-    log(s, `${h.nom} active ${pylon.x === s.map.width >> 1 && pylon.y === s.map.height >> 1 ? 'l\'œuf du Grand nid' : 'une pierre levée'} : l'augure glisse vers le camp ${dir < 0 ? 'bleu' : 'rouge'} (cran ${a.pos > 0 ? '+' : ''}${a.pos}).`, 'skill', { heroId: h.id });
+    log(s, `${h.nom} active ${names.un} : l'augure glisse vers le camp ${dir < 0 ? 'bleu' : 'rouge'} (cran ${a.pos > 0 ? '+' : ''}${a.pos}).`, 'skill', { heroId: h.id });
     emit(s, { type: 'augure', heroId: h.id, pylon: { x, y }, from, to: a.pos });
   },
   BISON_CHARGE(s, action, rng) {

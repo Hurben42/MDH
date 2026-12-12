@@ -606,7 +606,13 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                           {awaken.armed ? 'Confirmer l\'éveil' : 'Éveiller (point d\'éveil)'}
                         </button>
                       )}
-                      {!byXp || preview || !onAwaken ? <small>Verrouillée : {unlockHint(n.rank)}.</small> : null}
+                      {!byXp || preview || !onAwaken ? (
+                        // Encadré d'information (bleu ciel) : comment éveiller la compétence, distinct de sa description.
+                        <p className="sr-info" role="note">
+                          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" /><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" /></svg>
+                          <span><b>Verrouillée</b> · s'éveille au {unlockHint(n.rank)}.</span>
+                        </p>
+                      ) : null}
                     </div>
                   )}
                 </>

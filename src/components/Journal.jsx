@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BLIND_NEED, getHero, skillDef } from '../engine/game';
+import { BLIND_NEED, getHero, OMENS, skillDef } from '../engine/game';
 import { ACTION_CATEGORY, CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
 import { innatePassives } from '../engine/skillDefs';
 import { HeroCard } from './TeamPanel';
@@ -43,6 +43,8 @@ function EntryIcon({ game, entry, size }) {
   if (d?.action === 'move') return <span className="jl-ico"><StatIcon stat="mouv" size={size * 0.8} /></span>;
   if (d?.action === 'dodge') return <span className="jl-ico"><StatIcon stat="def" size={size * 0.8} /></span>;
   if (d?.action === 'blind') return <span className="jl-ico"><StateIcon name={CONDITION_STYLE.Aveuglement.iconKey} ring={POLARITY_COLOR.malus} size={size * 0.95} fallback={CONDITION_STYLE.Aveuglement.icon} /></span>;
+  // Sanctuaire des augures : l'icône du présage, bordée de vert (bonus) ou de rouge (malus).
+  if (d?.omen) return <span className="jl-ico"><StateIcon name={`arenes/${d.omen}`} ring={POLARITY_COLOR[OMENS[d.omen]?.bonus ? 'bonus' : 'malus']} size={size * 0.95} fallback="◈" /></span>;
   // Conditions : l'hexagone des états, bordé de rouge (ce sont des malus).
   const cond = entry.kind === 'condition' && conditionIcon(entry.text);
   if (cond) return <span className="jl-ico"><StateIcon name={cond} ring={POLARITY_COLOR.malus} size={size * 0.95} /></span>;
