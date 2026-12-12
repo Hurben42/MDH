@@ -231,7 +231,7 @@
 .rbp-menu button:hover { background: rgba(242, 196, 107, .08); }
 .rbp-menu button.on { background: linear-gradient(90deg, rgba(242, 196, 107, .2), rgba(242, 196, 107, .04)); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45); }
 .rbp-ico { flex: none; width: var(--s); height: var(--s); display: grid; place-items: center; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
-.rbp-ico img { width: 100%; height: 100%; object-fit: contain; }
+.rbp-ico img { width: var(--s); height: var(--s); object-fit: contain; } /* taille fixe : un emblème haut (Nécro, Drakko) ne déborde plus */
 .rbp-menu button:not(.on) .rbp-ico { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)) saturate(.7) brightness(.85); }
 .rbp-menu-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .rbp-menu-text small { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold, #f2c46b); }
@@ -331,3 +331,4 @@
 .rb-ar-glyph { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 15px; background: rgba(242, 196, 107, .15); color: var(--gold, #f2c46b); }
 .rb-ar-kind { margin-left: auto; padding: 1px 7px; border-radius: 8px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: #b8433f; }
 .ar-bonus .rb-ar-kind { background: #3f8f46; }
+

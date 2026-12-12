@@ -1,0 +1,31 @@
+/* Bandeau d'en-tête des pages plein écran : l'illustration en fond sur toute la largeur (PageHero.jsx). */
+
+/* La zone qui défile sous la barre de titre : le bandeau, puis le contenu de la page. */
+.pg-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
+.pg-scroll > .acp-body { flex: none; overflow: visible; padding-top: 22px; }
+
+.pg-hero {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end;
+  height: clamp(250px, 40vh, 430px);
+}
+.pg-hero.bare { height: auto; padding-top: 28px; }
+.pg-hero-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; animation: pg-hero-in .7s ease-out both; }
+.pg-hero-art { -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 98%); mask-image: linear-gradient(180deg, #000 50%, transparent 98%); } /* l'image se fond dans la page */
+.pg-hero:not(.bare)::after { /* un voile sombre sous la barre de titre et sous le texte, en bas à gauche */
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(21, 14, 8, .5), transparent 20%),
+    radial-gradient(ellipse 70% 75% at 12% 100%, rgba(21, 14, 8, .78), transparent 70%);
+}
+.pg-hero-in {
+  width: 100%; max-width: var(--pg-width, 1320px); margin: 0 auto; box-sizing: border-box; padding: 0 32px 6px;
+  display: flex; align-items: flex-end; gap: 20px;
+}
+.pg-hero-text { min-width: 0; animation: wl-rise .4s ease-out both; }
+.pg-hero-text small { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--gold, #f2c46b); text-shadow: 0 1px 6px #000; }
+.pg-hero-text h2 { margin: 2px 0 0; font: 400 clamp(32px, 4.4vw, 52px) / 1.05 var(--font-title); font-variant: small-caps; color: #fff3d6; text-shadow: 0 3px 14px #000, 0 0 2px #000; }
+.pg-hero-text p { margin: 6px 0 0; max-width: 62ch; font-size: 16px; color: #efe2c4; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+.pg-hero-lead { width: 104px; height: 104px; object-fit: contain; flex: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .8)); }
+@keyframes pg-hero-in { from { opacity: 0; transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .pg-hero-art, .pg-hero-text { animation: none; } .pg-scroll { scroll-behavior: auto; } }
+@media (max-width: 760px) { .pg-hero { height: clamp(190px, 30vh, 280px); } .pg-hero-in { padding: 0 16px 4px; } .pg-hero-lead { width: 64px; height: 64px; } }

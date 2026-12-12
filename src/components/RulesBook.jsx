@@ -26,7 +26,11 @@ import GameIcon from './GameIcon';
 import StateIcon from './StateIcon';
 import RulesFigure from './RulesFigures';
 import './journal.css';
+import PageHero from './PageHero';
 import './rules.css';
+
+// Bannière du Livre des règles (docs/prompts-accueil.md), en fond du bandeau de la page si elle existe.
+const RULES_BANNER = Object.values(import.meta.glob('../assets/ui/accueil-regles.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 
 /** Actions du livre pour les liens : ouvrir une fiche, aller à une section. */
 const BookCtx = createContext({ open: () => {}, go: () => {} });
@@ -338,6 +342,7 @@ function RulesBook({ onClose, page = false, section = null }) {
   const [zoom, setZoom] = useState(null);
   const [overlay, setOverlay] = useState(null); // { kind: 'hero' | 'skill', raw, index? }
   const body = useRef(null);
+  const grid = useRef(null); // page plein écran : le contenu, sous le bandeau illustré
   const input = useRef(null);
   const results = useMemo(() => searchRules(query), [query]);
   const words = useMemo(() => fold(query).split(/[\s,;.']+/).filter((w) => w.length > 1), [query]);
@@ -371,7 +376,8 @@ function RulesBook({ onClose, page = false, section = null }) {
     setQuery(''); setChapterId(id);
     requestAnimationFrame(() => {
       const el = sectionId && document.getElementById(`regle-${id}-${sectionId}`);
-      if (el) el.scrollIntoView({ block: 'start' }); else body.current?.scrollTo(0, 0);
+      // Sans section : en haut du chapitre (sous le bandeau, dans la page plein écran).
+      if (el) el.scrollIntoView({ block: 'start' }); else body.current?.scrollTo(0, grid.current?.offsetTop ?? 0);
     });
   };
 
@@ -463,7 +469,10 @@ function RulesBook({ onClose, page = false, section = null }) {
             <h1 id="rb-title">Livre des règles</h1>
             <span aria-hidden="true" />
           </header>
-          <div className="acp-body rbp-body rb-body" ref={body}>
+          <div className="pg-scroll" ref={body}>
+          <PageHero art={RULES_BANNER} pos="50% 38%" kicker={`${CHAPTERS.length} chapitres`} title="Livre des règles"
+            sub="Tout ce qu'il faut savoir pour jouer, de l'écran de jeu aux arènes." />
+          <div className="acp-body rbp-body rb-body" ref={grid}>
             <nav className="rbp-menu" aria-label="Chapitres">
               <label className="rb-search rbp-search">
                 <GameIcon name="ui/zoom" size={18} fallback="🔍" />
@@ -488,6 +497,7 @@ function RulesBook({ onClose, page = false, section = null }) {
               )}
               {content}
             </div>
+          </div>
           </div>
           {popups}
           {/* Dans la page (au-dessus du reste de l'écran) : sinon la fiche s'ouvrirait derrière elle. */}

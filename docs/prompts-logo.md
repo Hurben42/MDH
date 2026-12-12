@@ -8,6 +8,81 @@ gemmes violettes). Il est en place : `src/assets/ui/logo.png`, 1237 × 933.
 Le générateur n'a pas suivi le brief ci-dessous, qui demandait les factions **dans les lettres d'ARENA** ; le
 résultat a été gardé tel quel. Le brief reste ici comme piste, si le logo est refait un jour.
 
+## Nouveau logo : le titre seul, décoré par les sept classes (12 décembre 2026)
+
+But : une identité de marque dans le style des illustrations de l'accueil : **low-poly à facettes**, sans contour.
+
+Premier essai (bouclier, épée et marteau croisés, couronne) : le style est le bon, mais l'ensemble est **trop
+classique**. On garde les lettres d'or, le ruban « ARENA » et les deux tabards bleu et rouge. On enlève tout ce qui
+est derrière. À la place, **les lettres elles-mêmes sont décorées** : chacune des sept classes du jeu a laissé sa
+marque sur une lettre.
+
+| Classe | Marque | Lettre |
+|---|---|---|
+| Tank | Une plaque d'acier rivetée et un petit bouclier rond boulonnés sur la lettre | le M de MEDIEVAL |
+| Archer | Deux flèches plantées dans la lettre, empennage rouge | le D |
+| Soutien | Une pousse verte et un petit cristal de soin qui brillent dans le creux de la lettre | le A de MEDIEVAL |
+| Guerrier | Une grande hache plantée dans le haut de la lettre, qui l'a fendue | le H |
+| Chasseur | Trois griffures profondes en travers de la lettre, un croc et une plume pendus à une cordelette | le R |
+| Mage | La lettre est remplacée par un orbe violet qui flotte, entouré d'éclats | le O |
+| Assassin | Une dague plantée dans la lettre, un lambeau de capuche sombre accroché | le S final |
+
+| Point | Attendu |
+|---|---|
+| Format | Large, 2:1, environ 2048 × 1024, sur fond magenta uni (#FF00FF) |
+| Silhouette | Le titre seul : rien derrière, rien qui flotte autour |
+| Fichier | `src/assets/ui/logo.png` (remplace l'actuel ; garder une copie de l'ancien) |
+| Références à joindre | Le premier essai (les lettres, le ruban, les tabards, le style) et `src/assets/ui/duel.webp` (le style) |
+
+```text
+Game logo for a fantasy tactics video game: the title alone, "MEDIEVAL HEROES" with "ARENA" under it, in a flat
+low-poly faceted style. Use the attached logo as the reference for the golden letters, the crimson "ARENA" ribbon and
+the two small hanging banners, and keep exactly that art style. REMOVE everything that was behind the title: no
+shield, no crown, no sword, no hammer, no gems, no light rays. Nothing stands behind the letters.
+
+The title, on one line, very large: "MEDIEVAL HEROES" in massive, heavy, wide capital letters carved like blocks of
+golden stone, each letter built from flat facets in three tones of gold (pale gold on top, rich gold in front, dark
+bronze underneath), sharp chiseled edges, with real thickness. The line is slightly arched, the first M and the
+last S taller than the others.
+
+Under it, centered: "ARENA" in pale ivory faceted capitals, widely spaced, on a dark crimson ribbon with pointed
+ends. From the far left end of the title hangs a small torn deep blue war banner, from the far right end a small
+torn deep red one, each with a tiny golden crown.
+
+The letters themselves are decorated: each of the seven hero classes of the game has left its mark on one letter.
+Every mark is small, bold and sits ON its letter, without hiding its shape:
+- the first M (Tank): a riveted dark steel plate and a small round shield bolted onto the letter;
+- the D (Archer): two arrows stuck deep into the letter, with red feather fletching;
+- the A of MEDIEVAL (Support): a small green sprout and a glowing green healing crystal growing in the hollow of
+  the letter;
+- the H (Warrior): a big battle axe buried in the top of the letter, which is cracked and chipped around the blade;
+- the R (Hunter): three deep claw slashes across the letter, and a fang and a feather hanging from it on a thin cord;
+- the O (Mage): the letter is replaced by a floating violet arcane orb, the same size as the letter, with a few
+  small crystal shards orbiting around it;
+- the last S (Assassin): a dark dagger stuck into the letter, with a scrap of dark hooded cloth caught on it.
+The other letters stay plain gold, with only a few chips and notches from battle.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, every form built from large angular polygonal
+facets like geometric papercraft; no outlines, shapes defined only by color, 2 or 3 flat tones per material separated
+by hard edges; bold, heroic, highly readable at small size; one clean, compact silhouette.
+
+The text must read exactly "MEDIEVAL HEROES" and "ARENA", correctly spelled, with no other words.
+Isolated on a plain flat solid magenta (#FF00FF) background: no scenery, no ground, no smoke, no glow or halo
+spilling outside the silhouette, no drop shadow, no characters, no faces, no watermark, no signature, no frame.
+```
+
+Variantes utiles :
+
+- Si le bouclier ou les armes croisées reviennent : « only the letters, the ribbon and the two banners; the
+  background behind the letters is empty ».
+- Si les marques cachent les lettres : « the decorations are small accents, every letter stays perfectly readable ».
+- Si le texte est mal orthographié : « spell the title letter by letter: M-E-D-I-E-V-A-L H-E-R-O-E-S, A-R-E-N-A ».
+- Pour une version sur deux lignes (plus compacte) : « "MEDIEVAL" on the first line, "HEROES" larger on the second
+  line, "ARENA" on the ribbon below ».
+
+Découpe : `python3 scripts/slice-sheet.py --plein <image> src/assets/ui logo` (le violet de l'orbe est proche du
+magenta, voir ci-dessous).
+
 ## Découpe du logo retenu
 
 L'image contient du violet proche du fond magenta (gemmes, pointes des plumes) : la découpe ordinaire les perce.

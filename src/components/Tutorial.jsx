@@ -5,7 +5,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Arena from './Arena';
 import { RulesModal } from './RulesBook';
-import { factionBgUrl } from './sprites';
 import { LESSONS } from '../tutorial/lessons';
 import { lessonGame } from '../tutorial/setup';
 import { advance, autoAction, doneLessons, guard, markDone, next, rngFor, stepOf } from '../tutorial/runner';
@@ -13,6 +12,10 @@ import bannerArt from '../assets/ui/victoire-2.webp';
 // Bannière de la liste des leçons (docs/prompts-didacticiel.md), affichée si elle existe.
 const TUTO_BANNER = Object.values(import.meta.glob('../assets/ui/didacticiel-banniere.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 import './draft.css';
+import PageHero from './PageHero';
+import './account.css';
+import './rules.css';
+import './teams.css';
 import './tutorial.css';
 
 /** Texte de consigne : **gras** permis. */
@@ -20,49 +23,120 @@ function Rich({ text }) {
   return text.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : <Fragment key={i}>{part}</Fragment>));
 }
 
+/**
+ * Les étapes du didacticiel, dans le menu de gauche (docs/plan-didacticiel.md). `lessons` : les leçons jouables ;
+ * `soon` : celles qui restent à écrire, montrées grisées.
+ */
+const STAGES = [
+  { id: 'bases', title: 'Les bases', tagline: 'Se déplacer, frapper, jouer son tour', lessons: LESSONS.map((l) => l.id), soon: [] },
+  {
+    id: 'avance', title: 'Aller plus loin', tagline: 'États, orbes, combinaisons', lessons: [],
+    soon: [
+      { title: 'États et soin', summary: 'Empoisonner, aveugler, purifier, soigner.' },
+      { title: 'Orbes et éveil', summary: 'Ramasser un orbe, gagner de l\'XP, éveiller une compétence.' },
+      { title: 'Poser et combiner', summary: 'Poser des éléments au sol et enchaîner deux compétences.' },
+    ],
+  },
+  {
+    id: 'arenes', title: 'Les arènes', tagline: 'Chaque arène a sa règle', lessons: [],
+    soon: [{ title: 'Un tour complet', summary: 'Jouer un tour entier et voir l\'effet de l\'arène frapper au début du suivant.' }],
+  },
+  {
+    id: 'combat', title: 'Le grand combat', tagline: 'Une vraie partie, de bout en bout', lessons: [],
+    soon: [
+      { title: 'Préparer une partie', summary: 'Choisir sa faction et ses héros, se placer.' },
+      { title: 'Combat final', summary: 'Un 3 contre 3 complet, avec des conseils en cours de route.' },
+    ],
+  },
+];
+
+/** La page du didacticiel, sur le modèle des pages Les héros et Livre des règles : étapes à gauche, leçons à droite. */
 function LessonList({ done, onPick, onBack }) {
-  const bg = factionBgUrl({ faction: 'kawap' });
+  const [stageId, setStageId] = useState(STAGES[0].id);
+  const stage = STAGES.find((x) => x.id === stageId);
+  const stageNum = STAGES.indexOf(stage) + 1;
+  const lessonsOf = (st) => LESSONS.filter((l) => st.lessons.includes(l.id));
   const first = LESSONS.find((l) => !done.includes(l.id)) ?? LESSONS[0];
   const finished = LESSONS.filter((l) => done.includes(l.id));
   const xp = finished.reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
   const totalXp = LESSONS.reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
+  const shown = lessonsOf(stage);
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onBack(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onBack]);
+
   return (
-    <div className="tuto-list">
-      {bg && <div className="tuto-bg" style={{ backgroundImage: `url("${bg}")` }} aria-hidden="true" />}
-      <div className="tuto-veil" aria-hidden="true" />
-      <header className="tuto-head">
-        <button type="button" className="btn" onClick={onBack}>← Accueil</button>
-        <div>
-          <h1>🎓 Didacticiel</h1>
-          <p>Des leçons courtes sur le terrain d'entraînement, avec Bawal, Kaliana et Gramdah, trois héros Kawap.</p>
-        </div>
+    <div className="acp rbp tutop" role="dialog" aria-modal="true" aria-labelledby="tutop-title">
+      <header className="acp-top">
+        <button type="button" className="acp-back" onClick={onBack}><span aria-hidden="true">‹</span> Accueil</button>
+        <h1 id="tutop-title">Didacticiel</h1>
+        <span aria-hidden="true" />
       </header>
-      {TUTO_BANNER && <img className="tuto-banner" src={TUTO_BANNER} alt="" draggable={false} />}
-      <section className="tuto-progress" aria-label="Progression">
-        <div className="tp-line">
-          <b>{finished.length} / {LESSONS.length} leçons</b>
-          <span>✦ {xp} / {totalXp} XP · 🏆 {finished.length} haut{finished.length > 1 ? 's' : ''} fait{finished.length > 1 ? 's' : ''}</span>
+      <div className="pg-scroll" style={{ '--pg-width': '1320px' }}>
+        <PageHero art={TUTO_BANNER} pos="50% 30%" kicker={`${LESSONS.length} leçons · ${STAGES.length} étapes`} title="Apprendre en jouant"
+          sub="Des leçons courtes : les règles, les héros de chaque faction et les arènes." />
+        <div className="acp-body rbp-body">
+          <nav className="rbp-menu" aria-label="Étapes">
+            {STAGES.map((st, i) => {
+              const all = lessonsOf(st), ok = all.filter((l) => done.includes(l.id)).length;
+              const state = !all.length ? 'Bientôt' : ok === all.length ? 'Terminée' : `${ok} / ${all.length} leçons`;
+              return (
+                <button key={st.id} type="button" className={`${st.id === stageId ? 'on' : ''} ${all.length ? '' : 'soon'}`}
+                  aria-current={st.id === stageId ? 'page' : undefined} onClick={() => setStageId(st.id)}>
+                  <span className={`tutop-num ${all.length && ok === all.length ? 'done' : ''}`}>{all.length && ok === all.length ? '✓' : i + 1}</span>
+                  <span className="rbp-menu-text"><small>Étape {i + 1} · {state}</small><b>{st.title}</b><em>{st.tagline}</em></span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="rbp-main" key={stageId}>
+            <header className="rbp-chapter">
+              <span className="tutop-num big">{stageNum}</span>
+              <div><small>Étape {stageNum}</small><h2>{stage.title}</h2><p>{stage.tagline}</p></div>
+            </header>
+            {shown.length > 0 && (
+              <section className="tuto-progress" aria-label="Progression">
+                <div className="tp-line">
+                  <b>{finished.length} / {LESSONS.length} leçons</b>
+                  <span>{xp} / {totalXp} XP · {finished.length} haut{finished.length > 1 ? 's' : ''} fait{finished.length > 1 ? 's' : ''}</span>
+                </div>
+                <div className="tp-bar"><i style={{ width: `${(finished.length / LESSONS.length) * 100}%` }} /></div>
+              </section>
+            )}
+            {shown.length === 0 && <p className="sr-info" role="note"><b>Bientôt</b> · ces leçons arrivent dans une prochaine version.</p>}
+            <ol className="tuto-lessons">
+              {shown.map((l) => {
+                const ok = done.includes(l.id);
+                return (
+                  <li key={l.id}>
+                    <button type="button" className={`tuto-card ${ok ? 'done' : ''} ${l === first ? 'next' : ''}`} onClick={() => onPick(l.id)}>
+                      <span className="tc-num">{ok ? '✓' : l.num}</span>
+                      <span className="tc-text"><b>{l.title}</b><small>{l.summary}</small></span>
+                      <span className="tc-side">
+                        <span className="tc-state">{ok ? 'Validée' : l === first ? 'À suivre' : ''}</span>
+                        {l.reward && <span className="tc-reward" title={`Haut fait : ${l.reward.feat}`}>{l.reward.xp} XP</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+              {stage.soon.map((l) => (
+                <li key={l.title}>
+                  <div className="tuto-card soon">
+                    <span className="tc-num">…</span>
+                    <span className="tc-text"><b>{l.title}</b><small>{l.summary}</small></span>
+                    <span className="tc-side"><span className="tc-state">Bientôt</span></span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
-        <div className="tp-bar"><i style={{ width: `${(finished.length / LESSONS.length) * 100}%` }} /></div>
-      </section>
-      <ol className="tuto-lessons">
-        {LESSONS.map((l) => {
-          const ok = done.includes(l.id);
-          return (
-            <li key={l.id}>
-              <button type="button" className={`tuto-card ${ok ? 'done' : ''} ${l === first ? 'next' : ''}`} onClick={() => onPick(l.id)}>
-                <span className="tc-num">{ok ? '✓' : l.num}</span>
-                <span className="tc-text"><b>{l.title}</b><small>{l.summary}</small></span>
-                <span className="tc-side">
-                  <span className="tc-state">{ok ? 'Validée' : l === first ? 'À suivre' : ''}</span>
-                  {l.reward && <span className="tc-reward" title={`Haut fait : ${l.reward.feat}`}>{ok ? '🏆' : '✦'} {l.reward.xp} XP</span>}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="tuto-soon">Bientôt : états et soin, orbes et éveil, poser et combiner avec Séí, combat final.</p>
+      </div>
     </div>
   );
 }

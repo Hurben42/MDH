@@ -14,6 +14,7 @@ import { factionEmblemUrl, heroImageUrl, factionBgUrl } from './sprites';
 import { HeroSheet } from './TeamPanel';
 import GameIcon from './GameIcon';
 import './account.css';
+import PageHero from './PageHero';
 import './rules.css';
 import './gallery.css';
 
@@ -21,6 +22,9 @@ const HEROES = herosData.HerosData.filter((h) => !h.bientot);
 const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
 const isCaptain = (h) => h.stats.PE === 5;
 const countOf = (f) => HEROES.filter((h) => h.faction === f).length;
+
+// Bannière de la galerie (docs/prompts-accueil.md), au-dessus de « Tous les héros » si elle existe.
+const HEROES_BANNER = Object.values(import.meta.glob('../assets/ui/accueil-heros.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 
 export default function HeroGallery({ onClose, faction: initial = null }) {
   const [faction, setFaction] = useState(initial);
@@ -44,6 +48,15 @@ export default function HeroGallery({ onClose, faction: initial = null }) {
         <h1 id="galp-title">Les héros</h1>
         <span className="galp-count">{HEROES.length} héros · {FACTIONS.length} factions</span>
       </header>
+      <div className="pg-scroll" style={{ '--pg-width': '1400px' }}>
+      {/* Bandeau : les héros réunis, ou la faction choisie sur son décor. */}
+      <PageHero key={faction ?? 'all'} art={faction ? bg : HEROES_BANNER} pos={faction ? '50% 30%' : '50% 22%'}
+        kicker={faction ? `${countOf(faction)} héros` : `${HEROES.length} héros · ${FACTIONS.length} factions`}
+        title={faction ? info?.nom ?? faction : 'Tous les héros'}
+        sub={faction ? lore?.tagline ?? info?.orientation : 'Choisissez une faction à gauche, ou ouvrez la fiche d\'un héros.'}
+        lead={faction && factionEmblemUrl(faction) && <img className="pg-hero-lead" src={factionEmblemUrl(faction)} alt="" draggable={false} />}>
+        {lore?.strengths?.length > 0 && <ul className="galp-tags">{lore.strengths.map((x) => <li key={x}>{x}</li>)}</ul>}
+      </PageHero>
       <div className="acp-body galp-body">
         <nav className="rbp-menu galp-menu" aria-label="Factions">
           <button type="button" className={!faction ? 'on' : ''} aria-current={!faction ? 'page' : undefined} onClick={() => setFaction(null)}>
@@ -60,16 +73,6 @@ export default function HeroGallery({ onClose, faction: initial = null }) {
         </nav>
 
         <div className="galp-main" key={faction ?? 'all'}>
-          {/* En-tête : la faction sur son décor (ou tous les héros). */}
-          <header className="galp-head" style={{ '--fc': info?.color ?? '#c9a24a', ...(bg ? { '--galp-bg': `url("${bg}")` } : {}) }}>
-            {faction && factionEmblemUrl(faction) && <img className="galp-emblem" src={factionEmblemUrl(faction)} alt="" draggable={false} />}
-            <div>
-              <h2>{faction ? info?.nom ?? faction : 'Tous les héros'}</h2>
-              <p>{faction ? lore?.tagline ?? info?.orientation : 'Choisissez une faction à gauche, ou ouvrez la fiche d\'un héros.'}</p>
-              {lore?.strengths?.length > 0 && <ul className="galp-tags">{lore.strengths.map((s) => <li key={s}>{s}</li>)}</ul>}
-            </div>
-          </header>
-
           <ul className="galp-grid">
             {shown.map((h) => {
               const card = factionBgUrl({ faction: h.faction });
@@ -91,6 +94,7 @@ export default function HeroGallery({ onClose, faction: initial = null }) {
             })}
           </ul>
         </div>
+      </div>
       </div>
       {sheet && <HeroSheet hero={sheet} preview showTeam={false} onClose={() => setOpen(null)} />}
     </div>

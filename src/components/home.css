@@ -66,14 +66,9 @@
 .hv-hero {
   position: absolute; left: 50%; bottom: 13vh; height: min(70vh, 92%); max-width: 115%; object-fit: contain; transform: translateX(-50%);
   filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .75)) drop-shadow(0 0 40px color-mix(in srgb, var(--fc) 45%, transparent));
-  animation: hv-in .55s cubic-bezier(.2, .8, .3, 1.15) both, hv-float 5s ease-in-out .6s infinite;
+  animation: hv-in .55s cubic-bezier(.2, .8, .3, 1.15) both; /* le héros est posé : ni flottement, ni ombre au sol */
 }
 @keyframes hv-in { from { opacity: 0; transform: translateX(-62%) scale(.94); } }
-@keyframes hv-float { 50% { transform: translateX(-50%) translateY(-8px); } }
-.home-stage::after { /* ombre et lueur au sol, sous les pieds */
-  content: ''; position: absolute; left: 50%; bottom: calc(13vh - 18px); width: min(44vh, 80%); height: 40px; transform: translateX(-50%); z-index: -1;
-  border-radius: 50%; background: radial-gradient(ellipse, color-mix(in srgb, var(--fc) 55%, transparent), rgba(0, 0, 0, .65) 45%, transparent 72%);
-}
 .hv-factions { position: absolute; left: 50%; bottom: 1.2vh; transform: translateX(-50%); display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; z-index: 2; }
 .hv-factions button {
   width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
@@ -86,8 +81,11 @@
 /* --- Logo et modes (à droite) ---------------------------------------------------- */
 .home-play { grid-column: 2; grid-row: 2; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 1.5vh 3vw 4vh 1vw; }
 .home-logo { display: block; margin: 0; }
+/* Le logo trône en haut, au centre de l'écran ; le profil reste à droite. */
+.home-top { position: relative; justify-content: flex-end; min-height: clamp(84px, 14vh, 140px); }
+.home-top .home-logo { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); }
 img.home-logo {
-  width: auto; height: auto; max-width: min(340px, 40vw); max-height: 17vh;
+  width: auto; height: auto; max-width: min(440px, calc(100vw - 700px)); max-height: 14vh; /* centré : la place du profil, à droite, est réservée des deux côtés */
   filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .7)) drop-shadow(0 0 30px rgba(242, 196, 107, .2));
 }
 .home-logo.text { font-family: var(--font-title); text-align: center; line-height: 1; user-select: none; }
@@ -196,7 +194,13 @@ img.home-logo {
 .home-version { position: absolute; right: 14px; bottom: 6px; font-size: 11px; color: rgba(217, 200, 160, .5); }
 
 /* « Didacticiel » : une vraie leçon, une flèche dorée qui rebondit au-dessus de Bawal et la bulle de la leçon. */
-.hm-tile.tuto .ht-video { object-position: 44% 0; }
+.hm-tile.tuto .ht-video { object-position: 52% 30%; }
+.hm-tile.friends .ht-video { object-position: 47% 6%; }
+.hm-tile.big .ht-video { object-position: 48% 22%; }
+.hm-tile.campaign .ht-video { object-position: 50% 30%; }
+.hm-tile.small .ht-video { object-position: 50% 12%; }
+.hm-tile.small.rules .ht-video { object-position: 62% 38%; }
+.hm-tile.small.account .ht-video { object-position: 58% 30%; }
 .ht-tuto-arrow { /* au-dessus du nom de Bawal (44 % de la largeur de la capture, son nom vers 19 % de sa hauteur) */
   position: absolute; z-index: 2; left: 44%; top: 0; height: 17cqh; width: auto; aspect-ratio: 40 / 50; translate: -50% 0;
   pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)) drop-shadow(0 0 8px rgba(242, 196, 107, .7));
@@ -267,6 +271,15 @@ img.home-logo {
 @container (max-height: 115px) {
   .ht-tuto-arrow { display: none; }
 }
+/* Tablette et fenêtre étroite : plus de héros en vedette ; les cartes au centre, le logo à gauche. */
+@media (max-width: 1200px), (max-aspect-ratio: 1/1) {
+  .home-stage { display: none; }
+  .home-play { grid-column: 1 / -1; padding: 1.5vh 3vw 6vh; }
+  .hm-tiles { width: min(900px, calc(100% - 40px)); }
+  .home-top { justify-content: space-between; min-height: 0; }
+  .home-top .home-logo { position: static; transform: none; }
+  img.home-logo { max-width: min(420px, calc(100vw - 420px)); max-height: 14vh; }
+}
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
   .home { grid-template-columns: 1fr; grid-template-rows: auto auto auto; overflow-y: auto; height: auto; min-height: 100vh; }
   .home-top { padding: 10px 72px 0 14px; }
@@ -274,13 +287,10 @@ img.home-logo {
   .hp-wins { display: none; }
   .hp-card { gap: 8px; padding-right: 12px; }
   .hp-id { min-width: 90px; }
-  .home-stage { grid-column: 1; grid-row: 2; height: 38vh; }
-  .hv-hero { bottom: 70px; height: calc(100% - 80px); }
-  .home-stage::after { bottom: 56px; }
-    .hv-factions { display: none; }
-    .home-play { grid-column: 1; grid-row: 3; padding: 0 14px 20px; }
+  .home-play { grid-column: 1; grid-row: 2; padding: 0 14px 20px; }
   .hm-tiles { height: auto; width: calc(100% - 24px); --skew: -6deg; --tan: .105; grid-template-columns: 1fr 1fr; grid-template-rows: 300px repeat(2, 140px) 90px; }
   .hm-tile.big { grid-row: auto; grid-column: 1 / -1; }
+  .hm-tile.big .ht-video { object-position: 50% 33%; } /* carte large : on garde les deux visages */
 }
 @keyframes hm-sheen { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
 
