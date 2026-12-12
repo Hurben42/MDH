@@ -569,8 +569,6 @@ const arenaBackdrop = (map, tdj) => {
   return painted ? `center / cover no-repeat url("${painted}"), ${gradient}` : gradient;
 };
 
-/** Bas du bandeau de dés quand il est rangé en haut de l'écran (px) : sous la frise, environ 200 px de haut. */
-const DICE_TOP_BAND = 330;
 /** Nécropole : aucune zone éveillée (référence stable). */
 const NO_ZONES = [];
 /** Délai avant la fenêtre « Éveil » : un instant après l'action, ou après l'impact quand l'éveil vient d'une attaque. */
@@ -604,20 +602,9 @@ const PREPARATION_PHASES = ['INITIATIVE', 'CHOOSE_FIRST', 'PLACEMENT'];
 /** Délai entre l'imputation des dégâts et l'annonce de l'XP gagnée sur le héros. */
 const XP_AFTER_HIT_MS = 650;
 
-/**
- * Bord où ranger le jet d'attaque : en haut, sauf si l'attaquant ou sa cible s'y trouvent (le duel doit rester
- * visible sur le plateau) ; il passe alors en bas, au-dessus de la barre d'actions.
- */
 /** Nom de chaque vue du plateau (quarts de tour). */
 const VIEW_NAMES = ['Vue de face', 'Vue de droite', 'Vue opposée', 'Vue de gauche'];
 
-function diceDock(game, view) {
-  const ev = game.lastEvent;
-  if (!['attack', 'blind'].includes(ev?.type) || !view) return 'top';
-  const tops = [ev.heroId, ev.targetId].map((id) => getHero(game, id)).filter((h) => h?.placed)
-    .map((h) => view.oy + ((h.x + h.y) * view.tw) / 4 - view.tw * 1.3); // haut du héros : image et barres de vie
-  return tops.length && Math.min(...tops) < DICE_TOP_BAND ? 'bottom' : 'top';
-}
 
 /** Délai entre le geste (la bannière plantée, ses textes flottants) et l'annonce de la capture. */
 const BANNER_MODAL_DELAY_MS = 900;
@@ -651,7 +638,6 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // Aperçu d'un héros qu'on ne peut pas activer (déjà joué, ou du camp adverse) : sa barre d'action, grisée.
   const [peekId, setPeekId] = useState(null);
   const [zoom, setZoom] = useState(1);
-  const [boardView, setBoardView] = useState(null); // origine et taille des cases à l'écran (suit le zoom et la caméra)
   const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [], heroFx: [] });
   // Dégâts, K.O. et XP déjà décidés par le moteur mais pas encore montrés (les dés roulent encore).
   const [holds, setHolds] = useState([]);
@@ -1531,7 +1517,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           revealTeam={ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.phase === 'BATTLE' ? game.currentPlayer : null}
           highlights={highlights} hover={hover} zoom={zoom}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
-          onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}
+          onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} sidePanels xray={xrayOn || xrayHold}
           view={boardTurn}
           // Arène à deux niveaux (Nalga) : le niveau bascule à la fermeture de son annonce.
           level={boardLevel}
@@ -1573,7 +1559,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       </>}
       <AttackPreview preview={preview} target={hovered} />
 
-      <DicePanel game={game} dock={diceDock(game, boardView)} />
+      {/* Résultats de combat toujours en haut : la frise des héros s'efface le temps de les lire (gameui.css). */}
+      <DicePanel game={game} dock="top" />
       {spritsOpen ? (
         <SpritPanel name={skill.comp.nom} cost={skill.comp.pe} iconUrl={skillIconUrl(active, mode.index)}
           total={skill.sprits} placed={mode.sprits ?? []} kind={mode.spritKind ?? 'feu'} onKind={setSpritKind}

@@ -273,6 +273,20 @@ function VsDuel({ game, ev, resultOn }) {
  * Les dés du soigneur roulent sous lui ; chaque dé à partir du seuil rend 1 PV (un 6 compte double). Puis les PV
  * rendus jaillissent en vert sur l'allié, dont la barre de vie remonte.
  */
+/** Soin critique (6) : une pousse de deux feuilles qui scintille, à la place du chiffre. */
+function HealSprout() {
+  return (
+    <svg className="heal-sprout" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 22 C12 17 12 14 12 11" stroke="#166534" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d="M12 13 C7 13 4.5 10 4 5.5 C8.5 5.5 12 8 12 13 Z" fill="#22c55e" stroke="#14532d" strokeWidth="1" />
+      <path d="M12 11 C12.5 6.5 15.5 3.5 20.5 3 C20.5 8 17 11 12 11 Z" fill="#4ade80" stroke="#14532d" strokeWidth="1" />
+      <path d="M6.5 7.5 C8.5 8.5 10 10 11 12" stroke="#bbf7d0" strokeWidth=".8" fill="none" />
+      <path d="M18.5 5 C16.5 6.5 14.5 8.5 13 10.5" stroke="#dcfce7" strokeWidth=".8" fill="none" />
+      <path d="M19 15 l.8 1.8 1.8.8 -1.8.8 -.8 1.8 -.8 -1.8 -1.8 -.8 1.8 -.8 Z" fill="#fef9c3" />
+    </svg>
+  );
+}
+
 const HEAL_LAND = 700, HEAL_RESULT = 1250;
 function HealRoll({ game, ev }) {
   const t = useElapsed(HEAL_RESULT + 50);
@@ -295,7 +309,9 @@ function HealRoll({ game, ev }) {
         <div className="dr-row">
           <div className="dr-dice">
             {ev.casterDice.map((v, i) => landed
-              ? <Num key={i} v={v} cls={v === 6 ? 'f-crit' : v >= th ? 'f-def' : 'f-miss'} />
+              ? (v === 6
+                ? <span key={i} className="d3 num landed f-heal-crit" title="6 · soin critique"><HealSprout /></span>
+                : <Num key={i} v={v} cls={v >= th ? 'f-def' : 'f-miss'} />)
               : <span key={i} className="d3 rolling num" style={{ '--spin': `${(i % 2 ? -1 : 1) * (300 + i * 40)}deg` }}>{1 + ((Math.floor(t / 75) + i * 2) % 6)}</span>)}
           </div>
         </div>
@@ -387,7 +403,7 @@ function passiveInfo(hero, id) {
  * Sert à l'esquive (Insaisissable) comme aux passives qui suivent une attaque ou un déplacement (Venin, Fuite…).
  * `compact` : une ligne dans un autre panneau (jet d'attaque).
  */
-function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success, done, ok, ko, origin = 'Passif', compact = false, equation = null }) {
+function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success, done, ok, ko, origin = 'Passif', compact = false, equation = null, need = null }) {
   if (!compact) {
     // Carte de jet : bandeau (compétence, qui la lance, la règle en pastille), puis le jet en grand (le dé et son
     // verdict, ou l'équation de la course), et enfin l'explication, en petit.
@@ -413,6 +429,28 @@ function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success,
           )}
         </div>
         {description && <p className="dg-desc"><RichText text={description} /></p>}
+      </div>
+    );
+  }
+  if (compact && need) {
+    // Jet de rôle dans le panneau d'attaque : une pastille par héros, côte à côte. Le dé et le seuil à atteindre au
+    // centre ; une fois posé, la pastille s'allume (réussi : couleur et effet) ou s'éteint (raté, grisée).
+    const state = !done ? 'rolling' : success ? 'ok' : 'ko';
+    return (
+      <div className={`chance-chip team-${hero.team} ${state}`}>
+        <SkillIcon url={icon} glyph={glyph} category="passive" size={34} title="" />
+        <div className="cc-id">
+          <b>{name}</b>
+          <small><span className={`team-${hero.team}`}>{hero.nom}</span></small>
+        </div>
+        <div className="cc-die">
+          <PipDie value={die} size={34} />
+          <em>{need}+</em>
+        </div>
+        <span className="cc-verdict">
+          {done ? (success ? (ok?.text ?? 'Réussi') : 'Raté') : ''}
+          {done && success && ok?.detail && <small>{ok.detail}</small>}
+        </span>
       </div>
     );
   }
@@ -465,7 +503,7 @@ function ChanceRows({ game, ev, t, after = 0, compact = false }) {
     if (!hero || t < tl.start(i)) return null;
     const info = passiveInfo(hero, c.passive);
     return (
-      <ChanceBlock key={i} hero={hero} compact={compact} {...info} rule={`1D6, réussi sur ${c.need}+`}
+      <ChanceBlock key={i} hero={hero} compact={compact} {...info} rule={`1D6, réussi sur ${c.need}+`} need={c.need}
         die={c.die} success={c.success} done={t >= tl.verdict(i)} ok={c.ok} ko={c.ko} />
     );
   });

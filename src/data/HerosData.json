@@ -2062,7 +2062,7 @@
         {
           "nom": "Croc de chaîne",
           "pe": "2 PE",
-          "description": "Herni lance sa chaîne sur un ennemi à **4 cases** ou moins, **en ignorant les éléments bloquants** (décors, héros), et le **tire au contact**, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps. La chaîne lui ouvre la chair : la cible subit **saignement**."
+          "description": "Harponne un ennemi à **4 cases** ou moins, **à travers les obstacles**, et le **tire au contact** (de face ou en diagonale). La cible subit **saignement**."
         },
         {
           "nom": "Ventre spectral",
@@ -2182,7 +2182,7 @@
         {
           "nom": "Fosse",
           "pe": "2 PE",
-          "description": "Oktav creuse **jusqu'à 3 fosses d'un coup**, sur des cases libres à **2 cases** ou moins, **où il veut** : elles n'ont pas à se toucher. Chaque fosse est **bloquante** : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. **5 fosses** en jeu au plus : au-delà, les plus anciennes se comblent. **Oktav et ses alliés** traversent ses fosses à pied (sans s'y arrêter) ; les ennemis non. Oktav gagne **+1 XP** à chaque Fosse lancée."
+          "description": "Creuse **jusqu'à 3 fosses**, où il veut à **2 cases** ou moins. Une fosse **bloque le passage**, pas la vue ni le vol. **5 au plus** : les plus anciennes se comblent. **Oktav et ses alliés** les traversent, pas les ennemis. **+1 XP** par lancer."
         },
         {
           "nom": "Coup de pelle",

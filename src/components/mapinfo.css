@@ -192,3 +192,5 @@
 .mi-rules .mi-band { align-self: stretch; border-radius: 2px; }
 .mi-body { grid-template-columns: 64px 1fr; align-items: center; padding: 8px 12px 10px 8px; }
 .map-info h3 { color: var(--gold); font-weight: 800; letter-spacing: .16em; }
+/* Texte des particularités : décollé de l'illustration. */
+.mi-body { grid-template-columns: 74px 1fr; column-gap: 16px; padding: 10px 14px 12px 10px; }

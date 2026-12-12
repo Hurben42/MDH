@@ -236,8 +236,8 @@ const STATS = [
   ['TIR', 'Tir', 'à distance', true, '#b9824a'],
   ['SORT', 'Sort', 'attaque magique', true, '#35c6d6'],
   ['DEF', 'Défense', 'contre les attaques', true, '#3f8fe0'],
-  ['MOUV', 'Mouvement', 'par déplacement', false, '#4fbf6a'],
-  ['CAC', 'Allonge', 'au corps à corps', false, '#d6b043'],
+  ['MOUV', 'Mouvement', 'nombre de cases', false, '#4fbf6a'],
+  ['CAC', 'Allonge', 'nombre de cases', false, '#d6b043'],
   ['DIST', 'Portée', 'des tirs et sorts', false, '#a36ee0'],
 ];
 
@@ -327,7 +327,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
             <div className="sheet-head-main">
               {/* Plaque du héros, comme sur l'écran des factions : lame penchée, rôle en médaillon, nom, puis rôle,
                   faction et camp. */}
-              <div className="sheet-plate" style={{ '--fc': FACTIONS_INFO[hero.faction]?.color ?? '#a77a3e' }}>
+              <div className="sheet-plate" style={{ '--fc': FACTIONS_INFO[hero.faction]?.color ?? '#a77a3e', ...(factionBgUrl(hero) ? { '--fbg': `url("${factionBgUrl(hero)}")` } : {}) }}>
                 <span className="sp-in">
                   <span className="sp-role"><GameIcon name={roleIconName(hero.role)} size={28} fallback={roleIcon(hero.role)} /></span>
                   <span className="sp-id">
@@ -344,6 +344,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
 
           {fold('stats', 'Caractéristiques')}
           {shows('stats') && <section className="sheet-left">
+            {!mobile && <h3 className="sheet-col-title">Caractéristiques</h3>}
             <div className="sheet-vitals">
               <VitalBars hero={hero} className="sheet-vbars" />
             </div>
@@ -354,7 +355,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                 const v = effStat(hero, k), base = baseStat(hero, k);
                 const unit = dice ? `dé${v > 1 ? 's' : ''}` : `case${v > 1 ? 's' : ''}`;
                 return (
-                  <li key={k} className={`sheet-stat ${v > base ? 'bonus' : v < base ? 'malus' : ''}`} style={{ '--c': color }}>
+                  <li key={k} className={`sheet-stat ${v > base ? 'bonus' : v < base ? 'malus' : ''}`} style={{ '--c': color }} title={`${label} : ${hint}`}>
                     <span className="ss-medal"><StatIcon stat={k} size={26} /></span>
                     <span className="ss-label"><b>{label}</b><small>{hint}</small></span>
                     <span className="ss-val" title={`${v} ${unit}`}>

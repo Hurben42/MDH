@@ -218,3 +218,10 @@
 @media (min-width: 1px) { .arena .block-legend.wide { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
 /* Le bouton du passif n'a pas de fond : seul le rond de l'icône se voit (plus de rectangle sombre derrière). */
 .arena .ab-passives .slot, .arena .ab-passives .slot:hover, .arena .ab-passives .slot.selected { background: none; box-shadow: none; border: 0; }
+
+/* Résultats de combat (jets d'attaque, de soin, de course…) : toujours en haut, à la place de la frise des héros, qui
+   s'efface le temps de l'affichage puis revient. Le regard reste toujours au même endroit. */
+.arena .timeline { transition: opacity .3s ease, transform .35s ease; }
+.arena:has(.dice-panel.dice-roll) .timeline { opacity: 0; transform: translateY(-110%); pointer-events: none; }
+.arena .dice-panel.dice-roll.vs-roll:not(.small) { top: 38px; }
+.arena .dice-panel.dice-roll:not(.vs-roll) { top: 14px; }

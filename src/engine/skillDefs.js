@@ -539,7 +539,7 @@ export const SKILL_DEFS = {
   'Herni|Grognement': { passive: 'grognement', note: 'Après sa première attaque au CàC du tour : +1D DEF jusqu\'à la fin du tour de jeu.' },
   'Herni|Croc de chaîne': {
     target: 'enemy', range: 4, los: false, blindCheck: true, effects: [{ pull: 'around' }, { engage: 'contact' }, { cond: 'Saignement' }],
-    note: 'À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d\'Herni la plus proche d\'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale. Elle subit Saignement.',
+    note: 'Sans ligne de vue. La cible arrive sur la case libre la plus proche autour d\'Herni ; les deux sont engagés.',
   },
   'Herni|Ventre spectral': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
@@ -574,7 +574,7 @@ export const SKILL_DEFS = {
   'Philipp|Clouage d\'âme': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { cond: 'Immobilisation', turns: 1 }] },
 
   'Oktav|Lanterne du veilleur': { passive: 'lanterneVeilleur', note: 'Alliés à 1 case (diagonales comprises), Oktav exclu : +3 PV au maximum et au compteur, Aveuglement ignoré. Les 3 PV repartent quand l\'allié sort de la zone (jamais sous 1 PV).' },
-  'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, xp: 1, note: 'Jusqu\'à 3 fosses d\'un coup, sur des cases libres à 2 cases ou moins, où il veut (pas forcément voisines). Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav et ses alliés traversent ses fosses à pied (sans s\'y arrêter), pas les ennemis ; Oktav gagne 1 XP par lancer.' },
+  'Oktav|Fosse': { target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, xp: 1, note: 'Cases libres, pas forcément voisines. Obstacles bas, indestructibles.' },
   'Oktav|Coup de pelle': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
   'Oktav|Mise en terre': { target: 'enemy', range: 3, los: false, bury: true, effects: [{ dmg: 4 }, { cond: 'Immobilisation' }], note: 'La cible doit être voisine d\'une fosse (diagonales comprises) ; la fosse la plus proche d\'elle est comblée.' },
   // ---------------------------------------------------------------- Hexapoda

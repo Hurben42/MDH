@@ -167,7 +167,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
   const bg = faction ? factionBgUrl({ faction }) : null;
 
   return (
-    <section className={`sel-side side-${team} team-${team} ${faction ? 'chosen' : ''} ${previewing ? 'previewing' : ''}`}
+    <section className={`sel-side side-${team} team-${team} ${faction ? 'chosen' : ''} ${previewing ? 'previewing' : ''} ${cine && cine.faction === faction ? 'cine-playing' : ''}`}
       style={{ '--fc': info?.color ?? '#a77a3e', '--side-bg': bg ? `url("${bg}")` : 'none' }}>
       {cine && cine.faction === faction && (
         <HeroCinematic key={cine.nom} hero={cine}

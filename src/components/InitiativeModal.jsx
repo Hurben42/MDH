@@ -103,16 +103,18 @@ const ARENA_TITLES = Object.fromEntries(Object.entries(
 function ArenaTitle({ map, label = 'Arène tirée au sort', mode }) {
   const emblem = map && factionEmblemUrl(map.faction);
   return (
-    <div className={`vx-arena ${mode ?? ''}`}>
-      <small>{label}</small>
-      {/* Titre peint de l'arène (src/assets/arena-titles/<nom-en-slug>.webp, ex. terres-de-lave.webp) s'il existe,
-          sinon son nom en lettres dorées. Le nom et non l'id : deux arènes d'une même faction partagent leur id. */}
-      {map && ARENA_TITLES[slug(map.nom)]
-        ? <img key={map.nom} className="vx-arena-title" src={ARENA_TITLES[slug(map.nom)]} alt={map.nom} draggable={false} />
-        : <h3 key={map?.id}>{map?.nom}</h3>}
-      {map?.faction && (
-        <p className="vx-domain">{emblem && <img src={emblem} alt="" draggable={false} />}<span>Domaine des <b>{map.faction}</b></span></p>
-      )}
+    // Plaque de l'arène, comme l'en-tête d'une fiche de héros : l'emblème de la faction dans un médaillon, le nom de
+    // l'arène, puis « Arène tirée au sort · Domaine des X ». Sobre, pour ne pas concurrencer le titre « Initiative ».
+    <div className={`vx-arena vx-plaque ${mode ?? ''}`}>
+      <span className="vx-plaque-medal">{emblem && <img src={emblem} alt="" draggable={false} />}</span>
+      <span className="vx-plaque-id">
+        {/* Titre peint de l'arène (src/assets/arena-titles/<nom-en-slug>.webp) s'il existe, sinon son nom. Le nom et
+            non l'id : deux arènes d'une même faction partagent leur id. */}
+        {map && ARENA_TITLES[slug(map.nom)]
+          ? <img key={map.nom} className="vx-arena-title" src={ARENA_TITLES[slug(map.nom)]} alt={map.nom} draggable={false} />
+          : <h3 key={map?.id}>{map?.nom}</h3>}
+        <small>{label}{map?.faction && <> · Domaine des <b>{map.faction}</b></>}</small>
+      </span>
     </div>
   );
 }

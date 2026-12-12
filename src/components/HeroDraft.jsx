@@ -20,6 +20,7 @@ import roueUrl from '../assets/ui/selection/roue.webp';
 import TalentTree from './TalentTree';
 import { useIsMobile } from '../ui/useMobile';
 import './draft.css';
+import './initiative.css';
 import './mobile.css';
 
 const HEROES = herosData.HerosData;
@@ -156,20 +157,27 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
                   <b>{PLAYER[team]}</b>
                   <small>{FACTIONS_INFO[factions[team]]?.nom ?? factions[team]}</small>
                 </header>
-                <ul className="dready-heroes">
-                  {roster(team).map((h) => (
-                    <li key={h.nom} className="dready-hero">
-                      <span className="dready-face"><span>{heroImageUrl(h) && <img {...faceFocus(h, '', true)} src={heroImageUrl(h)} alt="" draggable={false} />}</span></span>
-                      <span className="dready-name"><b>{h.nom}</b><small>{h.role}</small></span>
+                {/* Mêmes cartes de héros que l'écran d'initiative (décor de faction, portrait, nom, classe). */}
+                <ul className="vx-cards dready-cards">
+                  {roster(team).map((h, i) => (
+                    <li key={h.nom} className="vx-card" style={{ '--row': i, '--fc': FACTIONS_INFO[h.faction]?.color }}>
+                      {factionBgUrl(h) && <span className="vx-card-bg" style={{ backgroundImage: `url("${factionBgUrl(h)}")` }} aria-hidden="true" />}
+                      <span className="vx-portrait"><span className="vx-face">{heroImageUrl(h) && <img {...faceFocus(h, '', true)} src={heroImageUrl(h)} alt="" draggable={false} />}</span></span>
+                      <span className="vx-name"><b>{h.nom}</b><small>{h.role}</small></span>
                     </li>
                   ))}
                 </ul>
-                {team === aiTeam
-                  ? <span className="dready-state on">Prête</span>
+                {/* « Je suis prêt » : lame dorée à cliquer. Validé : un sceau vert « Prêt » (cliquable pour annuler). */}
+                {ready[team]
+                  ? (
+                    <button type="button" className="dready-seal" disabled={team === aiTeam}
+                      onClick={() => setReady((r) => ({ ...r, [team]: false }))} title={team === aiTeam ? undefined : 'Annuler'}>
+                      <span className="dready-check" aria-hidden="true">✓</span>Prêt
+                    </button>
+                  )
                   : (
-                    <button type="button" className={`dready-btn ${ready[team] ? 'on' : ''}`}
-                      onClick={() => setReady((r) => ({ ...r, [team]: !r[team] }))}>
-                      {ready[team] ? '✓ Prêt' : 'Je suis prêt'}
+                    <button type="button" className="dready-btn" onClick={() => setReady((r) => ({ ...r, [team]: true }))}>
+                      Je suis prêt
                     </button>
                   )}
               </section>

@@ -920,3 +920,112 @@ img.face-focus.face-focus {
   border-bottom: 1px solid rgba(0, 0, 0, .4);
 }
 .hero-sheet .tt-head b { font-family: var(--font-title); font-variant: small-caps; font-size: 18px; color: #fff8e8; text-shadow: 0 1px 3px #000; }
+
+
+/* --- Fiche du héros, grand écran : présentation épurée en trois colonnes, façon profil de jeu vidéo.
+   En haut, la plaque du héros et ses états. Puis : à gauche les caractéristiques (PV en tête, une ligne nette par
+   caractéristique), au centre le héros en grand sur son socle, à droite l'arbre des talents et, juste dessous, la
+   compétence choisie. Pas de cadres penchés ni de défilement : des titres de section fins et des bandes sobres. */
+.sheet-back:not(.mobile) .hero-sheet {
+  grid-template-columns: 290px minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'head head head' 'stats stage right'; gap: 12px 22px; padding: 18px 26px 22px;
+}
+.sheet-back:not(.mobile) .hero-sheet .sheet-side { display: contents; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-head { grid-area: head; flex-direction: row; align-items: center; gap: 18px; position: relative; z-index: 3; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-head-main { order: 0; flex: none; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-plate { width: 440px; max-width: none; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-head-states { order: 1; flex: 1; min-width: 0; background: none; border: 0; box-shadow: none; padding: 0; margin: 0; }
+/* Titres de section : petites capitales dorées entre deux filets (comme « Arbre des talents »). */
+.sheet-back:not(.mobile) .hero-sheet .sheet-col-title, .sheet-back:not(.mobile) .hero-sheet .sheet-tree-title { margin: 2px 0 12px; }
+/* Colonne gauche. */
+.sheet-back:not(.mobile) .hero-sheet .sheet-left {
+  grid-area: stats; overflow: visible; display: flex; flex-direction: column; padding: 0; margin: 0;
+  background: none; box-shadow: none; backdrop-filter: none; outline: 0; border-radius: 0;
+}
+.sheet-back:not(.mobile) .hero-sheet .sheet-vbars { padding: 0 4px 6px; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-stats { gap: 6px; padding: 0; margin-top: 12px; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat { padding: 6px 10px 6px 8px; gap: 10px; border-radius: 3px; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat::before {
+  transform: none; border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, rgba(10, 7, 5, .82)), rgba(10, 7, 5, .7) 70%);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--c) 80%, #f2c46b), inset 0 0 0 1px rgba(242, 196, 107, .14);
+}
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat.bonus::before { box-shadow: inset 3px 0 0 #4ade80, inset 0 0 0 1px rgba(74, 222, 128, .5); }
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat.malus::before { box-shadow: inset 3px 0 0 #f87171, inset 0 0 0 1px rgba(248, 113, 113, .5); }
+.sheet-back:not(.mobile) .hero-sheet .ss-legend { margin-top: 10px; }
+/* Centre : le héros, grand, sur son socle et un halo au sol. */
+.sheet-back:not(.mobile) .hero-sheet .sheet-center { grid-area: stage; }
+/* Droite : l'arbre à sa hauteur naturelle, la compétence choisie juste dessous (sa hauteur suit son texte). */
+.sheet-back:not(.mobile) .hero-sheet .sheet-right {
+  grid-area: right; overflow: visible; padding: 0; background: none; box-shadow: none; backdrop-filter: none; outline: 0; border-radius: 0;
+}
+.sheet-back:not(.mobile) .hero-sheet .sheet-tree { display: flex; flex-direction: column; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-tree .tt-rows { flex: none; justify-content: flex-start; gap: 18px; padding: 6px 0 16px; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-tree .tt-detail {
+  flex: none; height: auto; min-height: 0; max-height: none; overflow: visible; border-radius: 3px;
+  background: rgba(10, 7, 5, .78);
+  box-shadow: inset 3px 0 0 var(--cat), inset 0 0 0 1px color-mix(in srgb, var(--cat) 40%, rgba(242, 196, 107, .2)), 0 10px 22px rgba(0, 0, 0, .45);
+}
+.sheet-back:not(.mobile) .hero-sheet .sheet-tree .tt-head {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 55%, transparent), transparent 85%); border-bottom: 1px solid rgba(242, 196, 107, .12);
+}
+
+/* Plaque du héros : le décor de sa faction incrusté à gauche, qui se fond dans le dégradé sombre vers la droite. */
+.sp-in { overflow: hidden; isolation: isolate; }
+.sp-in::before {
+  content: ''; position: absolute; inset: 0 auto 0 -12%; width: 70%; z-index: -1; pointer-events: none;
+  background: var(--fbg, none) center 40% / cover no-repeat; transform: skewX(9deg); opacity: .75; filter: saturate(1.1);
+  -webkit-mask-image: linear-gradient(90deg, #000 20%, transparent 100%); mask-image: linear-gradient(90deg, #000 20%, transparent 100%);
+}
+/* Retouche : décor plus discret, en noir et blanc sombre, teinté seulement par le dégradé de la plaque (fusion en
+   luminosité) ; plus de médaillon de rôle dans la fiche (le rôle est écrit juste dessous). */
+.sp-in::before {
+  inset: 0 auto 0 -8%; width: 48%; opacity: .45; filter: grayscale(1) brightness(.75) contrast(1.15); mix-blend-mode: luminosity;
+  -webkit-mask-image: linear-gradient(90deg, #000 10%, transparent 100%); mask-image: linear-gradient(90deg, #000 10%, transparent 100%);
+}
+.hero-sheet .sheet-plate .sp-role { display: none; }
+.hero-sheet .sheet-plate .sp-in { padding-left: 22px; }
+/* Caractéristiques : sans bordure ni liseré, le dégradé seul ; médaillons un peu plus petits. */
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat::before,
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat.bonus::before,
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat.malus::before { box-shadow: none; }
+.sheet-back:not(.mobile) .hero-sheet .ss-medal { width: 30px; height: 30px; }
+.sheet-back:not(.mobile) .hero-sheet .ss-medal .stat-ico { width: 20px; height: 20px; }
+/* Le dégradé des caractéristiques s'éteint complètement vers la droite (fondu dans le décor). */
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, rgba(10, 7, 5, .82)), rgba(10, 7, 5, .55) 55%, transparent);
+}
+/* Arbre des talents plus aéré : plus d'espace entre les rangs. */
+.sheet-back:not(.mobile) .hero-sheet .sheet-tree .tt-rows { gap: 30px; padding: 14px 0 24px; }
+/* L'arbre des talents occupe toute la hauteur à droite : son titre s'aligne sur le haut de la plaque du héros. */
+.sheet-back:not(.mobile) .hero-sheet { grid-template-areas: 'head head right' 'stats stage right'; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-tree-title { margin-top: 0; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-tree .tt-rows { padding-top: 10px; }
+/* Le socle s'enfonce sous le bas de la scène, qui le rognait net (un trait d'ombre horizontal) : le bas de la scène
+   s'efface désormais en fondu. */
+.sheet-back:not(.mobile) .hero-sheet .sheet-center.has-socle {
+  -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent); mask-image: linear-gradient(180deg, #000 88%, transparent);
+}
+/* Voile noir sur le décor, du bas (noir) vers le haut (transparent) : le héros ressort, le décor reste visible. */
+.sheet-back:not(.mobile) .hero-sheet { isolation: isolate; }
+.sheet-back:not(.mobile) .hero-sheet::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(0deg, rgba(4, 3, 2, .95) 0%, rgba(4, 3, 2, .7) 30%, rgba(4, 3, 2, .25) 65%, transparent 100%);
+}
+/* Héros un peu remonté sur son socle, avec une ombre portée gaussienne noire à ses pieds (entre le socle et lui). */
+.sheet-back:not(.mobile) .hero-sheet .has-socle .sheet-socle { z-index: 0; }
+.sheet-back:not(.mobile) .hero-sheet .has-socle .sheet-art { z-index: 2; translate: 0 -6px; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-center.has-socle::after {
+  content: ''; position: absolute; z-index: 1; pointer-events: none; left: 50%; bottom: calc(var(--lift) - var(--stw) * .035);
+  width: calc(var(--stw) * .46); height: calc(var(--stw) * .1); translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, .8) 0%, rgba(0, 0, 0, .45) 45%, transparent 72%); filter: blur(6px);
+}
+/* Héros remonté vers le milieu de la fiche (il était posé trop bas). */
+.sheet-back:not(.mobile) .hero-sheet .sheet-center { translate: 0 calc(-14% + 20px); }
+/* Caractéristiques centrées verticalement dans leur colonne, avec de l'air sous la plaque du héros. */
+.sheet-back:not(.mobile) .hero-sheet .sheet-left { justify-content: center; padding-top: 24px; padding-bottom: 40px; }
+/* Retouche : moitié moins d'espace sous la plaque (calé en haut, au lieu d'être centré). */
+.sheet-back:not(.mobile) .hero-sheet .sheet-left { justify-content: flex-start; padding-top: 62px; padding-bottom: 0; }
+/* La plaque du héros déborde du haut de la fiche (sortie vers le haut seulement). */
+.sheet-back:not(.mobile) .hero-sheet { overflow: visible; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-plate { translate: 0 -38px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .6)); }

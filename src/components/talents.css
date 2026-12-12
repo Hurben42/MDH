@@ -140,3 +140,13 @@
   box-shadow: inset 0 0 0 3px rgba(12, 8, 4, .9), inset 0 0 0 4px rgba(242, 196, 107, .22), 0 8px 20px rgba(0, 0, 0, .45);
 }
 .tt-detail.with-art .tt-head { margin: 4px 4px 0; border-radius: 2px; }
+
+/* Coût en PE : plus de pilule arrondie. Étiquette à angles coupés, or mat, chiffre en grand, « PE » en petit. */
+.tt-pe {
+  gap: 5px; padding: 3px 12px 3px 9px; border: 0; border-radius: 0;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  background: linear-gradient(180deg, #f5cf6a, #d49a2c); box-shadow: none;
+  font-size: 10px; letter-spacing: .12em;
+}
+.tt-pe .game-icon, .tt-pe img { width: 13px; height: 13px; filter: brightness(.25) sepia(1) saturate(3) hue-rotate(5deg); }
+.tt-pe .tt-pe-n { font-family: var(--font-title); font-size: 17px; font-weight: 800; }

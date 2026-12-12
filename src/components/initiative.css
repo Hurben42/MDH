@@ -618,3 +618,45 @@
   background: linear-gradient(180deg, #fffbe6, #ffd66b 45%, #c8891f); -webkit-background-clip: text; background-clip: text; color: transparent;
   text-shadow: none; filter: drop-shadow(0 4px 0 #2a1506) drop-shadow(0 0 22px rgba(255, 190, 90, .55));
 }
+
+/* Portraits des bannières (initiative, « Prêts au combat ? ») : le cadre est large et bas, l'image est donc mise à
+   l'échelle sur sa HAUTEUR (comme un cadre carré) et non sur sa largeur, sinon on ne voit qu'une bande du crâne. */
+.vx-face { container-type: size; }
+.vx-face img.face-focus.face-focus { width: max(calc(var(--fz) * 135cqh), 100cqw); top: 46%; }
+
+/* Perdant de l'initiative : ses dés et son total s'éteignent (grisés), le gagnant reste seul en couleur. */
+.vx-roll { transition: filter .4s, opacity .4s; }
+.vx-roll.lost .is-tray, .vx-roll.lost .is-score { filter: grayscale(1) brightness(.55); opacity: .7; }
+
+/* Diagonales du fond (coupe des camps et leurs filets dorés) : même inclinaison que les bannières des héros (18°),
+   soit un décalage de 100vh × tan 18° ≈ 32.5vh du haut au bas de l'écran, centré où passaient les anciennes. */
+@media (min-width: 901px) and (min-aspect-ratio: 1/1) {
+  .vx-panel.team-A { clip-path: polygon(0 0, calc(39.5% + 16.25vh) 0, calc(39.5% - 16.25vh) 100%, 0 100%); }
+  .vx-panel.team-B { clip-path: polygon(calc(60.5% + 16.25vh) 0, 100% 0, 100% 100%, calc(60.5% - 16.25vh) 100%); }
+  .vx-panel.team-A::after { clip-path: polygon(calc(39.5% + 16.25vh - 3px) 0, calc(39.5% + 16.25vh + 3px) 0, calc(39.5% - 16.25vh + 3px) 100%, calc(39.5% - 16.25vh - 3px) 100%); }
+  .vx-panel.team-B::after { clip-path: polygon(calc(60.5% + 16.25vh - 3px) 0, calc(60.5% + 16.25vh + 3px) 0, calc(60.5% - 16.25vh + 3px) 100%, calc(60.5% - 16.25vh - 3px) 100%); }
+}
+
+/* Arène en plaque (comme l'en-tête des fiches de héros) : biseau sombre, filet doré discret, médaillon de l'emblème,
+   nom en petites capitales claires (pas de dégradé doré : le grand titre doré reste « Initiative »). */
+.vx-arena.vx-plaque {
+  display: flex; align-items: center; gap: 14px; flex-direction: row; text-align: left; margin-top: .6vh;
+  padding: 7px 34px 7px 9px; transform: skewX(-12deg); border-radius: 4px;
+  background: linear-gradient(90deg, rgba(14, 10, 7, .92), rgba(14, 10, 7, .72));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45), 0 8px 20px rgba(0, 0, 0, .5);
+}
+.vx-plaque > * { transform: skewX(12deg); }
+.vx-plaque-medal {
+  flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #2a1f14, #0c0805); box-shadow: inset 0 0 0 2px rgba(242, 196, 107, .6), 0 0 0 1px #000;
+}
+.vx-plaque-medal img { width: 36px; height: 36px; object-fit: contain; }
+.vx-plaque-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vx-plaque h3 {
+  margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: clamp(20px, 3.2vh, 30px); line-height: 1.05;
+  color: #fff3d6; background: none; -webkit-text-fill-color: currentColor; filter: none; text-shadow: 0 2px 3px #000; letter-spacing: .02em;
+}
+.vx-plaque .vx-arena-title { height: clamp(26px, 4.4vh, 42px); width: auto; }
+.vx-plaque small { font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; font-style: italic; color: #cdbb98; }
+.vx-plaque small b { font-style: normal; font-weight: 800; color: #f3e5c4; }
+.vx-top .vx-arena.vx-plaque { width: fit-content; max-width: min(90vw, 720px); margin-inline: auto; }
