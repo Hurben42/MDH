@@ -1,15 +1,15 @@
--- Medieval Heroes Arena — schéma des comptes joueurs (Supabase).
--- À coller une fois dans le projet Supabase : SQL Editor → New query → Run.
+-- Medieval Heroes Arena — schéma des comptes joueurs (Supabase / Lovable Cloud).
+-- À coller une fois dans le projet : SQL Editor → New query → Run.
+-- Version appliquée sur Lovable Cloud : sans l'extension citext (indisponible), le pseudo est un texte simple,
+-- unique sans tenir compte des majuscules grâce à un index sur lower(pseudo) ; droits d'accès à la table explicites.
 --
 -- Une ligne par joueur : pseudo unique (sans tenir compte des majuscules), avatar (nom d'un héros), bilan des
 -- duels contre l'IA. Chaque joueur ne voit et ne modifie que sa propre ligne (Row Level Security).
 -- Le jeu n'écrit qu'à la création du profil, au changement de pseudo ou d'avatar, et une fois en fin de partie.
 
-create extension if not exists citext;
-
 create table if not exists public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
-  pseudo      citext not null unique
+  pseudo      text not null
               check (char_length(pseudo) between 3 and 20 and pseudo ~ '^[[:alnum:] _-]+$'),
   avatar      text not null default 'Bawal' check (char_length(avatar) <= 40),
   games       integer not null default 0 check (games >= 0),
@@ -18,7 +18,13 @@ create table if not exists public.profiles (
   updated_at  timestamptz not null default now()
 );
 
+-- Pseudo unique, majuscules comprises (« Alfred » et « alfred » sont le même pseudo).
+create unique index if not exists profiles_pseudo_lower on public.profiles (lower(pseudo));
+
 alter table public.profiles enable row level security;
+
+-- Droits de base sur la table (les règles ci-dessous limitent ensuite chacun à sa propre ligne).
+grant select, insert, update on public.profiles to authenticated;
 
 drop policy if exists "profil : lecture du sien" on public.profiles;
 create policy "profil : lecture du sien" on public.profiles
@@ -42,7 +48,7 @@ create trigger profiles_touch before update on public.profiles
 -- Un pseudo est-il libre ? (sans révéler à qui appartiennent les autres)
 create or replace function public.pseudo_available(p text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select not exists (select 1 from public.profiles where pseudo = p::citext);
+  select not exists (select 1 from public.profiles where lower(pseudo) = lower(trim(p)));
 $$;
 grant execute on function public.pseudo_available(text) to anon, authenticated;
 

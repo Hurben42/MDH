@@ -3,13 +3,14 @@
  *
  * L'adresse du projet et sa clé publique « anon » viennent de `.env.local` (jamais commité) :
  *   VITE_SUPABASE_URL=https://xxxx.supabase.co
- *   VITE_SUPABASE_ANON_KEY=eyJ…
+ *   VITE_SUPABASE_PUBLISHABLE_KEY=…   (ou VITE_SUPABASE_ANON_KEY, l'ancien nom)
  * Sans elles, les comptes restent désactivés et le jeu se joue en invité, sans aucune requête.
  *
  * La bibliothèque n'est chargée qu'à la première utilisation (import dynamique) : l'accueil n'en paie pas le poids.
  */
 const URL = import.meta.env?.VITE_SUPABASE_URL;
-const KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY;
+// Clé publique : « anon » (ancien nom) ou « publishable » (nom actuel chez Supabase et Lovable Cloud).
+const KEY = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env?.VITE_SUPABASE_ANON_KEY;
 
 /** Les comptes sont-ils configurés ? */
 export const accountsEnabled = Boolean(URL && KEY);

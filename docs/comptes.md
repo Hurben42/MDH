@@ -1,5 +1,9 @@
 # Comptes joueurs — mise en route (Supabase, offre gratuite)
 
+> **État actuel** : le projet est sur **Lovable Cloud** (Supabase), schéma appliqué, Google activé avec les
+> identifiants gérés par Lovable. Restent : l'adresse de retour `http://127.0.0.1:5173/**`, la connexion par
+> e-mail (désactivée par défaut, à activer), et les deux clés dans `.env.local`.
+
 Le code des comptes est prêt. Tant que les deux clés ci-dessous ne sont pas renseignées, le jeu reste en mode
 invité et ne fait **aucune** requête.
 
@@ -19,9 +23,11 @@ et deux fonctions : `pseudo_available` et `delete_my_account`.
 
 **Authentication → URL Configuration**
 - *Site URL* : l'adresse du jeu en ligne (ou `http://localhost:5173` pour l'instant).
-- *Redirect URLs* : ajouter `http://localhost:5173` et, plus tard, l'adresse en ligne.
+- *Redirect URLs* : ajouter `http://127.0.0.1:5173/**` (Lovable Cloud refuse `localhost` ; le serveur de
+  développement est servi sur 127.0.0.1) et, plus tard, l'adresse en ligne.
 
-**Authentication → Providers → Email** : laisser activé, avec « Confirm email ».
+**Authentication → Providers → Email** : **activer** (désactivé par défaut sur Lovable Cloud), avec « Confirm email ».
+Le jeu propose la connexion par e-mail et mot de passe en plus de Google.
 
 > ⚠️ Limite d'e-mails : le serveur d'e-mails intégré de Supabase n'envoie que **quelques e-mails par heure**
 > (confirmation d'inscription, mot de passe oublié). Suffisant pour tester ; avant l'ouverture au public,
@@ -44,10 +50,11 @@ fichier `.env.local` (il n'est jamais commité) :
 
 ```
 VITE_SUPABASE_URL=https://xxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJ...
+VITE_SUPABASE_PUBLISHABLE_KEY=...
 ```
 
-Relancer le serveur de développement. La clé *anon* est publique par nature : la sécurité vient des règles
+(`VITE_SUPABASE_ANON_KEY` est aussi accepté.) Sur Lovable Cloud, ces deux valeurs sont dans le fichier `.env` du
+projet Lovable. Relancer le serveur de développement, puis ouvrir le jeu sur `http://127.0.0.1:5173`. La clé *anon* est publique par nature : la sécurité vient des règles
 d'accès de la table (étape 2). Ne jamais mettre la clé *service_role* dans le jeu.
 
 ## Ce que le jeu consomme
