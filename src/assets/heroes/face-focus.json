@@ -1,0 +1,242 @@
+{
+  "devian\/frigg" : {
+    "x" : 52,
+    "y" : 23
+  },
+  "devian\/honur" : {
+    "x" : 60,
+    "y" : 35
+  },
+  "devian\/stig" : {
+    "x" : 32,
+    "y" : 40
+  },
+  "devian\/ulf" : {
+    "x" : 65,
+    "y" : 20
+  },
+  "devian\/virgil" : {
+    "x" : 46,
+    "y" : 13
+  },
+  "devian\/ymir" : {
+    "x" : 51,
+    "y" : 38
+  },
+  "drakko\/brakkar" : {
+    "x" : 61,
+    "y" : 24
+  },
+  "drakko\/flink" : {
+    "x" : 55,
+    "y" : 40
+  },
+  "drakko\/jikh" : {
+    "x" : 45,
+    "y" : 42
+  },
+  "drakko\/kalha" : {
+    "x" : 54,
+    "y" : 36
+  },
+  "drakko\/mouza" : {
+    "x" : 68,
+    "y" : 38
+  },
+  "drakko\/trakna" : {
+    "x" : 46,
+    "y" : 14
+  },
+  "elfe\/elowen" : {
+    "x" : 49,
+    "y" : 26
+  },
+  "elfe\/galmir" : {
+    "x" : 49,
+    "y" : 20
+  },
+  "elfe\/malfuri" : {
+    "x" : 60,
+    "y" : 18
+  },
+  "elfe\/nerdael" : {
+    "x" : 46,
+    "y" : 17
+  },
+  "elfe\/vivecorce" : {
+    "x" : 51,
+    "y" : 15
+  },
+  "elfe\/wyrn" : {
+    "x" : 63,
+    "y" : 35
+  },
+  "gnome\/berim" : {
+    "x" : 54,
+    "y" : 18
+  },
+  "gnome\/brumin" : {
+    "x" : 57,
+    "y" : 39
+  },
+  "gnome\/duna" : {
+    "x" : 46,
+    "y" : 32
+  },
+  "gnome\/fenka" : {
+    "x" : 74,
+    "y" : 35
+  },
+  "gnome\/groum" : {
+    "x" : 60,
+    "y" : 29
+  },
+  "gnome\/muryn" : {
+    "x" : 51,
+    "y" : 27
+  },
+  "hexapoda\/akito" : {
+    "x" : 54,
+    "y" : 33
+  },
+  "hexapoda\/hotaru" : {
+    "x" : 55,
+    "y" : 35
+  },
+  "hexapoda\/jindo" : {
+    "x" : 54,
+    "y" : 32
+  },
+  "hexapoda\/shinzu" : {
+    "x" : 42,
+    "y" : 21
+  },
+  "hexapoda\/sono" : {
+    "x" : 60,
+    "y" : 26
+  },
+  "hexapoda\/wagu" : {
+    "x" : 57,
+    "y" : 36
+  },
+  "kawap\/bawal" : {
+    "x" : 49,
+    "y" : 45
+  },
+  "kawap\/gramdah" : {
+    "x" : 43,
+    "y" : 24
+  },
+  "kawap\/kaliana" : {
+    "x" : 60,
+    "y" : 20
+  },
+  "kawap\/krimah" : {
+    "x" : 64,
+    "y" : 17
+  },
+  "kawap\/nahuk" : {
+    "x" : 64,
+    "y" : 23
+  },
+  "kawap\/sei" : {
+    "x" : 64,
+    "y" : 36
+  },
+  "nain\/baldur" : {
+    "x" : 55,
+    "y" : 17
+  },
+  "nain\/bromm" : {
+    "x" : 55,
+    "y" : 24
+  },
+  "nain\/faria" : {
+    "x" : 55,
+    "y" : 17
+  },
+  "nain\/frym" : {
+    "x" : 46,
+    "y" : 39
+  },
+  "nain\/merlo" : {
+    "x" : 49,
+    "y" : 27
+  },
+  "nain\/thorak" : {
+    "x" : 51,
+    "y" : 35
+  },
+  "nalga\/aata" : {
+    "x" : 48,
+    "y" : 52
+  },
+  "nalga\/hunapo" : {
+    "x" : 57,
+    "y" : 18
+  },
+  "nalga\/kraama" : {
+    "x" : 74,
+    "y" : 21
+  },
+  "nalga\/marama" : {
+    "x" : 67,
+    "y" : 15
+  },
+  "nalga\/tavake" : {
+    "x" : 57,
+    "y" : 21
+  },
+  "nalga\/vanatu" : {
+    "x" : 49,
+    "y" : 30
+  },
+  "necro\/alfred" : {
+    "x" : 51,
+    "y" : 43
+  },
+  "necro\/ernest" : {
+    "x" : 80,
+    "y" : 24
+  },
+  "necro\/herni" : {
+    "x" : 61,
+    "y" : 11
+  },
+  "necro\/oktav" : {
+    "x" : 42,
+    "y" : 38
+  },
+  "necro\/philipp" : {
+    "x" : 51,
+    "y" : 51
+  },
+  "necro\/slam" : {
+    "x" : 60,
+    "y" : 18
+  },
+  "scribs\/blac" : {
+    "x" : 70,
+    "y" : 40
+  },
+  "scribs\/koav" : {
+    "x" : 77,
+    "y" : 30
+  },
+  "scribs\/kujom" : {
+    "x" : 57,
+    "y" : 23
+  },
+  "scribs\/maboa" : {
+    "x" : 60,
+    "y" : 17
+  },
+  "scribs\/oka" : {
+    "x" : 70,
+    "y" : 20
+  },
+  "scribs\/sukel" : {
+    "x" : 52,
+    "y" : 45
+  }
+}

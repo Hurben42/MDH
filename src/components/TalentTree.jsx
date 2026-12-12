@@ -114,7 +114,8 @@ export default function TalentTree({
         ))}
       </div>
       {cur && (
-        <div className="tt-detail" key={cur.key} aria-live="polite">
+        <div className="tt-detail with-art" key={cur.key} aria-live="polite" style={{ '--cat': cur.color ?? '#946a0c' }}>
+          <div className="tt-body">
           <div className="tt-head">
             <SkillIcon url={cur.url} category={cur.category} glyph={cur.glyph} size={46} title="" />
             <div>
@@ -143,6 +144,7 @@ export default function TalentTree({
           </div>
           <p><RichText text={cur.text} /></p>
           {extra?.(cur, awakenable(cur) ? { armed: armed === cur.key, click: () => awaken(cur) } : null)}
+          </div>
         </div>
       )}
     </div>

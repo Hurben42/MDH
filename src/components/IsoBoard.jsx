@@ -297,8 +297,6 @@ function drawBisonShape(ctx, x, y, tw, flip, ang, now) {
   }
 }
 
-const NO_QUAKE = [];
-
 /**
  * Nécropole : coins à l'écran d'une zone de 3 × 3 cases (les quatre coins extérieurs de ses cases), pour la tracer.
  * `corner(x, y)` donne le point écran du coin haut de la case (x, y) dans la vue courante.
@@ -825,10 +823,12 @@ const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 /** Objet haut sur le bord de devant (il cacherait le rebord) : à demi effacé. */
 const RIM_ALPHA = 0.5;
 
+const NO_ZONES = [];
+
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0, quakeZones = NO_QUAKE,
+  level = 0, handZones = NO_ZONES,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -901,6 +901,8 @@ export default function IsoBoard({
   const originY = size.h / 2 - ((extent.v0 + extent.v1) * th) / 4 + th * 0.5 - lift + pan.y;
   const project = (x, y) => ({ px: originX + ((x - y) * tw) / 2, py: originY + ((x + y) * th) / 2 });
   const toScreen = (x, y) => { const v = toView(x, y); return project(v.x, v.y); };
+  // Démo (?demo) : la bande-annonce retrouve où se passe chaque geste à l'écran (Arena.jsx, demoLog).
+  if (canvasRef.current) canvasRef.current.__toScreen = toScreen;
   const depth = (x, y) => { const v = toView(x, y); return v.x + v.y; };
   /** Direction du héros à l'écran (se = vers +x, sw = vers +y) : un quart de tour fait voir +x comme +y, etc. */
   const screenDir = (d) => (turn && d ? SCREEN_DIRS[turn][d] : d);
@@ -1605,8 +1607,8 @@ export default function IsoBoard({
       ctx.restore();
     }
 
-    // --- 3 ter. Nécropole : les quatre zones maudites tracées au sol (tant que le plateau n'est pas peint), et les
-    // zones éveillées qui tremblent et crépitent jusqu'à la fin du tour, sous les décors et les héros.
+    // --- 3 ter. Nécropole : les quatre zones maudites tracées au sol (tant que le plateau n'est pas peint). Leur
+    // réveil ne se montre qu'entre les tours, par l'animation des mains (HandsModal).
     if (map.hands && !painted) {
       ctx.save();
       for (const [z, cells] of Object.entries(map.hands)) {
@@ -1620,44 +1622,17 @@ export default function IsoBoard({
       }
       ctx.restore();
     }
-    for (const cells of quakeZones) {
+    // --- 3 quater. Nécropole : zones éveillées par l'Étreinte des Trépassés, délimitées au sol jusqu'à la fin du tour
+    // (voile vert et contour lumineux qui respire), comme les zones des autres arènes.
+    for (const cells of handZones) {
       busy = true;
-      const seed = cells[0].x * 31 + cells[0].y;
+      const pulse = 0.5 + 0.5 * Math.sin(now / 420);
       ctx.save();
-      // Tremblement : la zone entière frémit de quelques pixels.
-      ctx.translate(Math.sin(now / 37 + seed) * tw * 0.02, Math.cos(now / 29 + seed) * th * 0.02);
       zonePath(ctx, cells, toScreen, tw, th);
-      const pulse = 0.5 + 0.5 * Math.sin(now / 240 + seed);
-      ctx.fillStyle = `rgba(30, 10, 40, ${0.3 + 0.12 * pulse})`; ctx.fill();
-      ctx.clip();
-      // Crevasses : des lignes brisées qui partent du centre, lueur verte qui bat.
-      const c = toScreen(cells[4].x, cells[4].y), cx = c.px, cy = c.py + th / 2;
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      for (const pass of [0, 1]) {
-        ctx.strokeStyle = pass ? `rgba(190, 255, 200, ${0.55 + 0.4 * pulse})` : `rgba(74, 222, 128, ${0.25 + 0.25 * pulse})`;
-        ctx.lineWidth = pass ? Math.max(1, tw * 0.025) : Math.max(3, tw * 0.09);
-        ctx.beginPath();
-        for (let i = 0; i < 7; i++) {
-          const a = (i / 7) * Math.PI * 2 + hash(seed, i, 3);
-          let x = cx, y = cy;
-          ctx.moveTo(x, y);
-          for (let k = 1; k <= 4; k++) {
-            const r = (tw * 1.5 * k) / 4, j = (hash(seed + k, i, 5) - 0.5) * 0.7;
-            x = cx + Math.cos(a + j) * r; y = cy + Math.sin(a + j) * r * 0.5;
-            ctx.lineTo(x, y);
-          }
-        }
-        ctx.stroke();
-      }
-      // Crépitements : étincelles et mottes de terre qui sautent au hasard.
-      for (let i = 0; i < 14; i++) {
-        const t = ((now / 900 + hash(seed, i, 7)) % 1), a = hash(seed, i, 8) * Math.PI * 2, r = hash(seed, i, 9) * tw * 1.4;
-        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5 - Math.sin(t * Math.PI) * tw * 0.25;
-        ctx.globalAlpha = 1 - t;
-        ctx.fillStyle = i % 3 ? 'rgba(190, 255, 200, 0.9)' : 'rgba(70, 52, 40, 0.95)';
-        ctx.beginPath(); ctx.arc(x, y, Math.max(1, tw * (i % 3 ? 0.025 : 0.04)), 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgba(34, 197, 94, ${0.16 + 0.08 * pulse})`; ctx.fill();
+      ctx.shadowColor = 'rgba(74, 222, 128, 0.9)'; ctx.shadowBlur = tw * (0.25 + 0.2 * pulse);
+      ctx.strokeStyle = `rgba(134, 239, 172, ${0.75 + 0.25 * pulse})`; ctx.lineWidth = Math.max(2, tw * 0.05); ctx.lineJoin = 'round';
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -2993,6 +2968,7 @@ function drawHero(ctx, h, cx, cy, tw, {
     ctx.fillStyle = 'rgba(10,12,16,0.85)';
     ctx.fillRect(cx - lw / 2, ly - 8, lw, 16);
     ctx.fillStyle = active ? C.gold : '#fff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; // sinon le nom sort de son cadre (alignement laissé par les états)
     ctx.fillText(label, cx, ly);
     top = ly - 8;
   }

@@ -1,6 +1,6 @@
 /**
- * Initiative : l'arène tirée au sort au centre, les deux camps de part et d'autre (décor, emblème et héros de leur
- * faction), et un duel de dés joué tout seul : les deux joueurs lancent leurs 2D6 en même temps (dés 3D qui tombent,
+ * Initiative, en écran de versus plein écran : le décor de l'arène tirée au sort en fond et son plateau peint au
+ * centre derrière le VS, les deux camps de part et d'autre (leurs héros en cartes coupées en biais), et un duel de dés joué tout seul : les deux joueurs lancent leurs 2D6 en même temps (dés 3D qui tombent,
  * rebondissent et se posent), égalité (on relance) ou vainqueur, qui choisit : commencer, ou changer d'arène (une
  * autre est tirée au sort, les arènes défilent jusqu'à elle) et laisser le perdant du jet commencer.
  *
@@ -12,7 +12,8 @@ import { teamHeroes } from '../engine/game';
 import { ARENAS, pickOtherArena } from '../engine/maps';
 import { TEAM_LABEL } from '../ui/constants';
 import { playSfx } from '../ui/sfx';
-import { factionBgUrl, factionEmblemUrl, heroImageUrl, plateauUrl } from './sprites';
+import { FACTIONS_INFO } from '../data/factionsInfo';
+import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, plateauUrl, slug } from './sprites';
 import GameIcon from './GameIcon';
 import Die3D from './Die3D';
 import './initiative.css';
@@ -21,6 +22,12 @@ import './initiative.css';
 const INTRO_MS = 1600, ROLL_MS = 1700, TIE_MS = 2200, JUDGE_MS = 1100;
 
 const sum = (d) => d[0] + d[1];
+
+/** Braises qui montent du centre de l'écran : position, durée, retard et dérive (fixes, tirées une fois). */
+const EMBERS = Array.from({ length: 18 }, (_, i) => {
+  const r = (k) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
+  return { l: 30 + r(1) * 40, d: 5 + r(2) * 5, w: -r(3) * 10, x: (r(4) - .5) * 160 };
+});
 
 /** Changement d'arène : nombre d'arènes qui défilent avant la nouvelle, et temps d'annonce avant le placement. */
 const SHUFFLE_STEPS = 11, SWAPPED_MS = 2600;
@@ -39,30 +46,41 @@ function shuffleReel(fromId, target) {
   return [...reel, target.id];
 }
 
-/** Camp d'un joueur, sur le décor de sa faction : emblème, héros, plateau de dés et score. */
-function Side({ game, team, state, dice, round, outcome }) {
+/**
+ * Camp d'un joueur, façon écran de versus : son nom et son emblème, ses trois héros en cartes coupées en biais
+ * (le décor de leur faction en fond, portrait, nom, rôle).
+ */
+function Side({ game, team, state, outcome }) {
   const heroes = teamHeroes(game, team);
-  // Le capitaine au centre, devant ses deux compagnons.
-  const cap = heroes.find((h) => h.isCaptain) ?? heroes[0];
-  const others = heroes.filter((h) => h !== cap);
-  const lineup = [others[0], cap, others[1]].filter(Boolean);
   const faction = heroes[0]?.faction;
-  const emblem = factionEmblemUrl(faction), bg = heroes[0] && factionBgUrl(heroes[0]);
-  const cls = ['init-side', `team-${team}`, state, outcome, bg && 'has-bg'].filter(Boolean).join(' ');
+  const emblem = factionEmblemUrl(faction);
+  const cls = ['vx-side', `team-${team}`, state, outcome].filter(Boolean).join(' ');
   return (
-    <div className={cls} style={bg ? { '--faction-bg': `url("${bg}")` } : undefined}>
-      <span className="is-rays" aria-hidden="true" />
-      <div className="is-head">
-        {emblem && <img className="is-emblem" src={emblem} alt="" draggable={false} />}
-        <b>{TEAM_LABEL[team]}</b>
-        <small>{faction}</small>
-        {outcome === 'won' && <span className="is-crown"><GameIcon name="ui/capitaine" size={34} fallback="👑" /></span>}
+    <div className={cls}>
+      <div className="vx-head">
+        {emblem && <img className="vx-emblem" src={emblem} alt="" draggable={false} />}
+        <span><b>{TEAM_LABEL[team]}</b><small>{faction}</small></span>
       </div>
-      <div className="is-heroes" aria-hidden="true">
-        {lineup.map((h) => (heroImageUrl(h)
-          ? <img key={h.id} className={h === cap ? 'cap' : ''} src={heroImageUrl(h)} alt="" draggable={false} />
-          : null))}
-      </div>
+      <ul className="vx-cards">
+        {heroes.map((h, i) => (
+          <li key={h.id} className="vx-card" style={{ '--row': i, '--fc': FACTIONS_INFO[h.faction]?.color }}>
+            {factionBgUrl(h) && <span className="vx-card-bg" style={{ backgroundImage: `url("${factionBgUrl(h)}")` }} aria-hidden="true" />}
+            <span className="vx-portrait"><span className="vx-face">{heroImageUrl(h) && <img {...faceFocus(h, '', true)} src={heroImageUrl(h)} alt="" draggable={false} />}</span></span>
+            <span className="vx-name">
+              <b>{h.nom}</b>
+              <small>{h.role}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Les dés d'un camp et leur total, dans la barre des scores. */
+function Roll({ team, state, dice, round, outcome }) {
+  return (
+    <div className={['vx-roll', `team-${team}`, state, outcome].filter(Boolean).join(' ')}>
       <div className={`is-tray ${state}`}>
         {state === 'idle'
           ? [0, 1].map((i) => <span key={i} className="idie-ghost" style={{ '--i': i }}>?</span>)
@@ -70,40 +88,31 @@ function Side({ game, team, state, dice, round, outcome }) {
       </div>
       <div className="is-score" aria-live="polite">
         {state === 'done' && dice
-          ? <><small>{dice[0]} + {dice[1]}</small><b key={round}>{sum(dice)}</b></>
-          : state === 'rolling'
-            ? <span className="is-wait">Les dés roulent<i>.</i><i>.</i><i>.</i></span>
-            : <span className="is-wait muted">Prêt…</span>}
+          ? <><b key={round}>{sum(dice)}</b><small>{dice[0]} + {dice[1]}</small></>
+          : <b className="muted">–</b>}
       </div>
     </div>
   );
 }
 
-/** L'arène de la partie, au centre : son plateau peint, son nom et la faction qui y règne. */
-function ArenaCard({ map, label = 'Arène tirée au sort', mode }) {
-  const art = map && plateauUrl(map.id);
-  const emblem = map && factionEmblemUrl(map.faction), bg = map && factionBgUrl({ faction: map.faction });
+const ARENA_TITLES = Object.fromEntries(Object.entries(
+  import.meta.glob('../assets/arena-titles/*.{png,webp}', { eager: true, query: '?url', import: 'default' }),
+).map(([path, url]) => [path.split('/').pop().replace(/\.\w+$/, ''), url]));
+
+/** L'arène, au centre : son plateau peint derrière le VS, son nom et la faction qui y règne au-dessus. */
+function ArenaTitle({ map, label = 'Arène tirée au sort', mode }) {
+  const emblem = map && factionEmblemUrl(map.faction);
   return (
-    <div className={`init-arena-card ${mode ?? ''}`} style={bg ? { '--arena-bg': `url("${bg}")` } : undefined}>
-      <small className="ia-label">{label}</small>
-      <div className="ia-art">
-        <span className="ia-glow" aria-hidden="true" />
-        {art && <img key={map.id} src={art} alt="" draggable={false} />}
-      </div>
-      <h3>{map?.nom}</h3>
+    <div className={`vx-arena ${mode ?? ''}`}>
+      <small>{label}</small>
+      {/* Titre peint de l'arène (src/assets/arena-titles/<nom-en-slug>.webp, ex. terres-de-lave.webp) s'il existe,
+          sinon son nom en lettres dorées. Le nom et non l'id : deux arènes d'une même faction partagent leur id. */}
+      {map && ARENA_TITLES[slug(map.nom)]
+        ? <img key={map.nom} className="vx-arena-title" src={ARENA_TITLES[slug(map.nom)]} alt={map.nom} draggable={false} />
+        : <h3 key={map?.id}>{map?.nom}</h3>}
       {map?.faction && (
-        <p className="ia-faction">
-          {emblem && <img src={emblem} alt="" draggable={false} />}
-          Domaine de la faction <b>{map.faction}</b>
-        </p>
+        <p className="vx-domain">{emblem && <img src={emblem} alt="" draggable={false} />}<span>Domaine des <b>{map.faction}</b></span></p>
       )}
-      {mode === 'swapped' && (
-        <span className="ia-burst" aria-hidden="true">
-          <i className="ia-ring" />
-          {Array.from({ length: 14 }, (_, k) => <i key={k} className="ia-spark" style={{ '--a': `${k * (360 / 14)}deg`, '--d': `${(k % 3) * 60}ms` }} />)}
-        </span>
-      )}
-      <div className="init-vs" aria-hidden="true"><span>VS</span></div>
     </div>
   );
 }
@@ -158,23 +167,50 @@ export default function InitiativeModal({ game, dispatch }) {
   };
   const shownMap = swap ? ARENAS.find((a) => a.id === swap.reel[swap.step]) : game.map;
 
+  const art = shownMap && plateauUrl(shownMap.id);
+  const scene = art ?? (shownMap && factionBgUrl({ faction: shownMap.faction }));
+
   return (
-    <div className={`init-back stage-${stage}`}>
+    <div className={`init-back vx stage-${stage}`}>
+      {/* Fond : le plateau peint de l'arène, agrandi et flouté (à défaut, le décor de sa faction) ; il défile au
+          changement d'arène. Puis les deux panneaux en biais, l'ombre de caverne sur les bords et des braises. */}
+      {scene && <div key={`bg-${shownMap.id}`} className="vx-bg" style={{ backgroundImage: `url("${scene}")` }} aria-hidden="true" />}
+      <span className="vx-panel team-A" aria-hidden="true" />
+      <span className="vx-panel team-B" aria-hidden="true" />
+      <span className="vx-cave" aria-hidden="true" />
+      <span className="vx-embers" aria-hidden="true">
+        {EMBERS.map((e, i) => <i key={i} style={{ left: `${e.l}%`, '--d': `${e.d}s`, '--w': `${e.w}s`, '--x': `${e.x}px` }} />)}
+      </span>
       {stage === 'verdict' && <span className={`init-flash team-${winner}`} aria-hidden="true" />}
-      <div className="init-stage" role="dialog" aria-modal="true" aria-labelledby="init-title">
-        <h2 id="init-title">Initiative</h2>
-        <p className="init-rule">
-          {round > 0 ? <b>Relance n° {round} · </b> : null}
-          Chaque joueur lance 2D6 : le plus haut score commence, ou change d'arène et laisse l'autre commencer.
-        </p>
-        <div className="init-duel">
-          <Side game={game} team="A" state={sideState} dice={current?.A} round={round} outcome={outcome('A')} />
-          <ArenaCard
+      <div className="init-stage vx-stage" role="dialog" aria-modal="true" aria-labelledby="init-title">
+        <header className="vx-top">
+          <h2 id="init-title">Initiative</h2>
+        <ArenaTitle
             map={shownMap}
             mode={stage === 'shuffle' ? 'shuffling' : stage === 'swapped' ? 'swapped' : undefined}
             label={stage === 'shuffle' ? 'Changement d\'arène…' : stage === 'swapped' ? 'Nouvelle arène' : undefined}
           />
-          <Side game={game} team="B" state={sideState} dice={current?.B} round={round} outcome={outcome('B')} />
+        </header>
+        {/* La règle, à titre indicatif : un badge dans le coin. */}
+        <aside className="init-rule vx-rule">
+          {round > 0 && <b className="vx-rule-round">Relance n° {round}</b>}
+          <span><b>2D6</b> pour chaque joueur</span>
+          <small>Le plus haut score commence, ou change d'arène et laisse l'autre commencer.</small>
+        </aside>
+        <div className="vx-center">
+          {/* Ellipses tournantes derrière le plateau (dans le DOM avant lui : elles passent dessous). */}
+          <span className="vx-ring wave" aria-hidden="true" />
+          <span className="vx-ring" aria-hidden="true" />
+          {art && <img key={`art-${shownMap.id}`} className="vx-map" src={art} alt="" draggable={false} />}
+        </div>
+        <Side game={game} team="A" state={sideState} outcome={outcome('A')} />
+        <Side game={game} team="B" state={sideState} outcome={outcome('B')} />
+        {/* Barre des scores, au centre sous le plateau : chaque camp lance ses deux dés de son côté. */}
+        <div className="vx-dice">
+          <Roll team="A" state={sideState} dice={current?.A} round={round} outcome={outcome('A')} />
+          {/* Le VS, entre les dés des deux camps (les ellipses dorées tournent toujours derrière le plateau). */}
+          <span className="vx-dice-sep vx-vs-bar" aria-hidden="true">VS</span>
+          <Roll team="B" state={sideState} dice={current?.B} round={round} outcome={outcome('B')} />
         </div>
         <div className="init-foot" aria-live="assertive">
           {stage === 'intro' && <p className="init-call">Les deux camps prennent les dés…</p>}
@@ -184,14 +220,15 @@ export default function InitiativeModal({ game, dispatch }) {
           {stage === 'verdict' && winner && (
             <>
               <p className={`init-winner team-${winner}`}><b>{TEAM_LABEL[winner]}</b> remporte l'initiative !</p>
-              <p className="init-ask">
-                {TEAM_LABEL[winner]}, à toi de choisir : commencer (placer le premier héros et jouer en premier),
-                ou changer d'arène et laisser {TEAM_LABEL[loser]} commencer.
-              </p>
-              <div className="modal-actions">
-                <button type="button" className="btn primary" onClick={() => choose(true)} autoFocus>Je commence</button>
-                <button type="button" className="btn init-swap-btn" onClick={changeArena}>
-                  Changer d'arène <small>({TEAM_LABEL[loser]} commence)</small>
+              <p className="init-ask">À toi de choisir.</p>
+              <div className="modal-actions vx-actions">
+                <span className="drr-glow">
+                  <button type="button" className="drr-start vx-go" onClick={() => choose(true)} autoFocus>
+                    <span className="drr-sword l" aria-hidden="true">⚔</span>Je commence<span className="drr-sword r" aria-hidden="true">⚔</span>
+                  </button>
+                </span>
+                <button type="button" className="vx-swap" onClick={changeArena}>
+                  <span>Changer d'arène</span><small>{TEAM_LABEL[loser]} commence</small>
                 </button>
               </div>
             </>

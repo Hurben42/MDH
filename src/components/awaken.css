@@ -126,3 +126,47 @@
 
 /* Décompte de fermeture automatique (même barre que l'annonce du tour). */
 .aw-progress { z-index: 5; border-radius: 0 0 16px 16px; overflow: hidden; }
+
+/* --- Nouveau style, comme la fin de tour : vitre sombre et filet doré à équerres, héros sur une colonne au décor de
+   sa faction, compétence en carte vitrée à liseré doré, « Continuer » en lame dorée, décompte rentré. --- */
+.aw-modal {
+  --eq: rgba(242, 196, 107, .9);
+  border: 0; outline: 0; border-radius: 6px; gap: 0;
+  background:
+    linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 2px 18px no-repeat,
+    radial-gradient(ellipse 50% 40% at 65% 0%, color-mix(in srgb, var(--glow) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(22, 15, 10, .97), rgba(9, 6, 4, .98));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 4px rgba(12, 8, 4, .9), inset 0 0 0 5px rgba(242, 196, 107, .16),
+    0 0 50px color-mix(in srgb, var(--glow) 35%, transparent), 0 30px 80px rgba(0, 0, 0, .8);
+}
+.aw-modal.rank-3 { box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .7), inset 0 0 0 4px rgba(12, 8, 4, .9), inset 0 0 0 5px rgba(242, 196, 107, .2), 0 0 60px rgba(242, 196, 107, .45), 0 30px 80px rgba(0, 0, 0, .8); }
+/* Colonne du héros : rentrée dans le cadre, filet doré, comme le héros du tour. */
+.aw-stage, .aw-modal.has-bg .aw-stage {
+  margin: 16px 0 16px 16px; border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .6), 0 6px 16px rgba(0, 0, 0, .5);
+}
+.aw-modal.has-bg .aw-stage { background: linear-gradient(180deg, color-mix(in srgb, var(--team, #c4a1ff) 22%, rgba(10, 6, 16, .2)), rgba(10, 6, 16, .85)), var(--faction-bg) center / cover; }
+.aw-body { padding: 26px 30px 30px 24px; }
+.aw-kicker { font-weight: 800; letter-spacing: .2em; font-size: 11.5px; }
+/* Carte de la compétence : vitre sombre, bande de la catégorie en tête, liseré doré. */
+.aw-skill {
+  border-radius: 4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cat, #4a1f86) 45%, rgba(8, 5, 3, .6)) 0, rgba(8, 5, 3, .72) 55%);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .6), inset 0 0 0 3px rgba(10, 7, 4, .85), 0 8px 22px rgba(0, 0, 0, .5);
+}
+.aw-icon .skill-icon { box-shadow: 0 0 0 3px #150d08, 0 0 0 5px var(--gold, #f2c46b), 0 0 26px color-mix(in srgb, var(--glow) 70%, transparent); }
+.aw-tags span { border-radius: 2px; }
+.aw-auto { font-style: italic; }
+.aw-modal .aw-ok {
+  min-width: 190px; padding: 10px 36px; border: 0; border-radius: 0;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 20px; font-weight: 700; letter-spacing: .06em; color: #2a1808;
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+  background: linear-gradient(180deg, #ffe9a6 0%, #e7b54a 48%, #b9802a 52%, #d9a441 100%); text-shadow: 0 1px 0 rgba(255, 240, 200, .6);
+  box-shadow: none;
+}
+.aw-modal .aw-ok:hover { filter: brightness(1.08); }
+.aw-modal > .aw-progress { left: 36px; right: 36px; bottom: 12px; height: 3px; border-radius: 2px; }
+@media (max-width: 700px) { .aw-stage, .aw-modal.has-bg .aw-stage { margin: 12px 12px 0; } }

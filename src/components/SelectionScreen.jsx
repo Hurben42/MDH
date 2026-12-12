@@ -7,14 +7,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { FACTIONS_LORE } from '../data/factionsLore';
-import { roleIcon, TEAM_LABEL } from '../ui/constants';
-import { skillCategory } from '../ui/heroUi';
+import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
+import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
-import { factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroStandBoost, skillIconUrl } from './sprites';
+import { faceFocus, hasCinematic, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroStandBoost, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import { HeroSheet } from './TeamPanel';
+import { RichText } from './Hud';
+import { CinePlayer } from './HeroCinematic';
+import './rpg.css';
 import './selection.css';
 import GameIcon from './GameIcon';
+import StatIcon from './StatIcon';
 import HeroDraft from './HeroDraft';
 import { useIsMobile } from '../ui/useMobile';
 import './mobile.css';
@@ -152,6 +156,8 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
   // Survol d'un emblème : tant qu'aucune faction n'est choisie, elle s'affiche en aperçu.
   // Une fois une faction choisie, le survol ne change plus l'affichage.
   const [hovered, setHovered] = useState(null);
+  // Héros en focus depuis 2 s : sa cinématique passe en fond du camp.
+  const [cine, setCine] = useState(null);
   const faction = picked ?? hovered;
   const previewing = !picked && !!hovered;
   const info = faction ? FACTIONS_INFO[faction] : null;
@@ -163,6 +169,10 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
   return (
     <section className={`sel-side side-${team} team-${team} ${faction ? 'chosen' : ''} ${previewing ? 'previewing' : ''}`}
       style={{ '--fc': info?.color ?? '#a77a3e', '--side-bg': bg ? `url("${bg}")` : 'none' }}>
+      {cine && cine.faction === faction && (
+        <HeroCinematic key={cine.nom} hero={cine}
+          first={(() => { const s = lore?.skills.find((sk) => sk.hero === cine.nom); return s && cine.competences[s.index]?.nom; })()} />
+      )}
       {/* Les factions en colonne sur le bord extérieur du camp ; le nom apparaît au survol. Sur mobile, en bande
           avec des flèches de part et d'autre. */}
       <RailFrame mobile={mobile}>
@@ -190,7 +200,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
               <Emblem faction={faction} size={58} />
               <div>
                 <h3>{info?.nom ?? faction}{previewing && <span className="preview-tag">Aperçu</span>}</h3>
-                <p>{lore?.tagline ?? info?.orientation}</p>
+                {lore?.tagline && <p>{lore.tagline}</p>}
               </div>
             </div>
           )}
@@ -198,29 +208,13 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
 
         {faction ? (
           <>
-            <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} />
+            <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} onCine={previewing ? undefined : setCine} />
 
-            {lore && (
-              <div className="faction-details">
-                <div className="fd-col">
-                  <h4>Forces</h4>
-                  <ul className="fd-list">{lore.strengths.map((s) => <li key={s} className="plus">{s}</li>)}</ul>
-                </div>
-                <div className="fd-col">
-                  <h4>Faiblesses</h4>
-                  <ul className="fd-list">{lore.weaknesses.map((s) => <li key={s} className="minus">{s}</li>)}</ul>
-                </div>
-                <div className="fd-col fd-sigs">
-                  <h4>Compétences signatures</h4>
-                  <ul className="sig-list">
-                    {lore.skills.map((sk) => <SignatureSkill key={`${sk.hero}-${sk.index}`} {...sk} />)}
-                  </ul>
-                </div>
-              </div>
-            )}
+            {lore && <FactionTiles key={`tiles-${faction}`} faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />}
           </>
         ) : (
           <div className="side-empty">
+            <GhostFaction team={team} />
             <p>{mobile ? '' : team === 'A' ? '‹ ' : ''}Choisissez une faction{!mobile && team === 'B' ? ' ›' : ''}</p>
             <small>Trois héros par équipe, à choisir à l'étape suivante.</small>
           </div>
@@ -274,7 +268,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
  * l'anneau d'un cran, dans un sens ou dans l'autre ; un clic sur un héros de côté l'amène au centre, un clic sur le
  * héros du centre ouvre sa fiche. Au départ, le capitaine est au centre.
  */
-function HeroRing({ lineup, onOpenHero }) {
+function HeroRing({ lineup, onOpenHero, onCine }) {
   const n = lineup.length;
   const start = Math.max(0, lineup.findIndex(isCaptain));
   // `target` : le cran visé (entier, sans modulo, pour tourner toujours dans le bon sens) ; `rot` : l'angle affiché.
@@ -297,8 +291,23 @@ function HeroRing({ lineup, onOpenHero }) {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [target]);
+  const active = n ? ((target % n) + n) % n : 0;
+  // Au bout de 2 s sur un même héros (sans bouger la souris sur la scène), il s'efface et sa cinématique prend le
+  // fond du camp ; le moindre mouvement ou changement de héros la coupe et relance l'attente.
+  const [wake, setWake] = useState(0);
+  const cineKey = `${target}:${wake}`;
+  const [litKey, setLitKey] = useState(null);
+  useEffect(() => {
+    if (!onCine) return undefined;
+    const t = setTimeout(() => setLitKey(cineKey), 2000);
+    return () => clearTimeout(t);
+  }, [cineKey, onCine]);
+  const cineOn = !!onCine && litKey === cineKey;
+  const focus = lineup[active];
+  useEffect(() => { onCine?.(cineOn ? focus : null); }, [cineOn, focus, onCine]);
+  useEffect(() => () => onCine?.(null), [onCine]);
+  const lastMove = useRef(0);
   if (!n) return null;
-  const active = ((target % n) + n) % n;
   const turn = (d) => setTarget((t) => t + d);
   /** Amène le héros `i` au centre par le plus court chemin. */
   const bring = (i) => setTarget((t) => {
@@ -308,7 +317,11 @@ function HeroRing({ lineup, onOpenHero }) {
   const hero = lineup[active];
 
   return (
-    <div className="lineup ring" tabIndex={-1}
+    <div className={`lineup ring ${cineOn ? 'cine-on' : ''}`} tabIndex={-1}
+      onPointerMove={() => {
+        const now = performance.now();
+        if (now - lastMove.current > 150) { lastMove.current = now; setWake((w) => w + 1); }
+      }}
       onKeyDown={(e) => { if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); }}
       onPointerDown={(e) => { swipe.current = e.clientX; }}
       onPointerUp={(e) => {
@@ -320,9 +333,13 @@ function HeroRing({ lineup, onOpenHero }) {
         const a = ((i - rot) / n) * 2 * Math.PI;
         const depth = Math.cos(a); // 1 devant au centre, -1 tout au fond
         const near = (depth + 1) / 2;
-        const light = near ** 4; // pleine lumière au centre seulement
-        const url = heroImageUrl(h), ratio = heroSheetRatio(h), boost = ringBoost(heroStandBoost(h));
-        const center = i === active && Math.abs(rot - target) < 0.02;
+        // La lumière suit le cran visé, pas l'angle affiché : dès le clic, le nouveau héros du centre est éclairé
+        // (sans passer par l'ombre) et l'ancien s'assombrit.
+        const aim = (((i - target) / n) * 2 * Math.PI);
+        const light = ((Math.cos(aim) + 1) / 2) ** 6;
+        // Écart de taille entre héros resserré (racine) : le héros au centre domine toujours, même petit face à un colosse.
+        const url = heroImageUrl(h), ratio = heroSheetRatio(h) ** 0.4, boost = ringBoost(heroStandBoost(h));
+        const center = i === active;
         return (
           <button key={h.nom} type="button" className={`hero-stand ring-stand ${center ? 'center' : ''}`}
             onClick={() => (i === active ? onOpenHero(h) : bring(i))}
@@ -331,10 +348,12 @@ function HeroRing({ lineup, onOpenHero }) {
             style={{
               left: `${50 + Math.sin(a) * 34}%`,
               zIndex: Math.round(near * 100),
-              '--ring-scale': 0.5 + 0.5 * near,
+              // Seuls le héros du centre et ses deux voisins se voient ; ceux de derrière s'effacent.
+              opacity: Math.min(1, Math.max(0, (depth - 0.05) / 0.35)) * (0.4 + 0.6 * light),
+              '--ring-scale': 0.4 + 0.6 * near ** 1.5,
               '--ring-lift': `${(1 - near) * 15}%`,
-              '--ring-light': 0.16 + 0.84 * light,
-              '--ring-sat': 0.25 + 0.75 * light,
+              '--ring-light': 0.06 + 0.94 * light,
+              '--ring-sat': 0.15 + 0.85 * light,
             }}>
             <span className="hs-art">
               {url
@@ -347,26 +366,169 @@ function HeroRing({ lineup, onOpenHero }) {
       })}
       <button type="button" className="ring-arrow prev" onClick={() => turn(-1)} aria-label="Héros précédent">‹</button>
       <button type="button" className="ring-arrow next" onClick={() => turn(1)} aria-label="Héros suivant">›</button>
-      <button type="button" className={`hs-plate ring-plate ${isCaptain(hero) ? 'cap' : ''}`} onClick={() => onOpenHero(hero)}
+      <button type="button" className="hs-plate ring-plate" onClick={() => onOpenHero(hero)}
         title={`Fiche de ${hero.nom} : statistiques et compétences`}>
-        <b>{hero.nom}</b>
-        <span className="hs-role">{hero.role}{isCaptain(hero) ? ' · capitaine' : ''}{hero.bientot ? ' · bientôt' : ''}</span>
+        <span className="rp-in">
+          <span className="rp-role"><GameIcon name={roleIconName(hero.role)} size={30} fallback={roleIcon(hero.role)} /></span>
+          <span className="rp-id">
+            <b>{hero.nom}</b>
+            <span className="hs-role">
+              {hero.role}{hero.bientot ? ' · bientôt' : ''}
+            </span>
+          </span>
+          <span className="rp-more" aria-hidden="true">Fiche ›</span>
+        </span>
       </button>
     </div>
   );
 }
 
-function SignatureSkill({ hero: nom, index, text }) {
+/**
+ * Bas du camp, en blocs coupés en biais comme sur l'accueil : le profil de la faction (accroche et jauges de ses
+ * statistiques face aux autres), ses atouts et ses faiblesses, puis trois sorts signatures illustrés par leur icône.
+ */
+function FactionTiles({ faction, lore, info, onOpenHero }) {
+  // Sort signature ouvert en grand, par-dessus le camp.
+  const [open, setOpen] = useState(null);
+  const losange = talentFrames({ faction }).losange;
+  return (
+    <>
+    <div className="fd-tiles" style={{ '--fc': info?.color }}>
+      <section className="fd-tile fd-traits">
+        <div className="fd-in">
+          <div className="fd-half up">
+            <h4>Atouts</h4>
+            <ul>{lore.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
+          </div>
+          <div className="fd-half down">
+            <h4>Faiblesses</h4>
+            <ul>{lore.weaknesses.map((s) => <li key={s}>{s}</li>)}</ul>
+          </div>
+        </div>
+      </section>
+      {lore.skills.map((sk) => (
+        <SignatureSkill key={`${sk.hero}-${sk.index}`} {...sk} losange={losange} onOpen={() => setOpen(sk)} />
+      ))}
+    </div>
+    {open && <SkillSpotlight {...open} onClose={() => setOpen(null)} onOpenHero={onOpenHero} />}
+    </>
+  );
+}
+
+/** Sort signature : son icône dans le cadre en losange de la faction (comme l'arbre de talents), son nom, son effet
+ * et son lanceur. Un clic l'ouvre en grand. */
+function SignatureSkill({ hero: nom, index, losange, onOpen }) {
   const hero = heroByName(nom);
   if (!hero) return null;
   const comp = hero.competences[index];
+  const def = skillDef(hero, index);
+  const category = skillCategory(def);
+  const cat = CATEGORY_STYLE[category] ?? CATEGORY_STYLE.buff;
   return (
-    <li className="sig-skill" title={comp?.description?.replace(/\*\*/g, '')}>
-      <SkillIcon url={skillIconUrl(hero, index)} category={skillCategory(skillDef(hero, index))} size={38} title="" />
-      <div>
-        <b>{comp?.nom}</b>
-        <span>{text}</span>
+    <button type="button" className="fd-tile fd-sig" onClick={onOpen} title={`${comp?.nom} : voir le détail`}
+      style={{ '--cat': cat.bg, ...(losange && { '--frame-losange': `url("${losange}")` }) }}>
+      <span className="fd-in">
+        <span className="fs-head">
+          <span className="fs-gem"><SkillIcon url={skillIconUrl(hero, index)} category={category} size={38} title="" /></span>
+          <span className="fs-id">
+            <b>{comp?.nom}</b>
+            <span className="tip-tags">
+              <span className="tip-cat">{cat.label}</span>
+              {def?.cost != null && <span className="tip-cost">{def.cost} PE</span>}
+            </span>
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Sort signature en grand, par-dessus le camp : le héros qui le lance, debout sur le décor de sa faction, et la carte
+ * du sort façon infobulle de la barre d'actions (catégorie, coût, description, précision de règle).
+ */
+function SkillSpotlight({ hero: nom, index, onClose, onOpenHero }) {
+  const hero = heroByName(nom);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  if (!hero) return null;
+  const comp = hero.competences[index];
+  const def = skillDef(hero, index);
+  const cat = CATEGORY_STYLE[skillCategory(def)] ?? CATEGORY_STYLE.buff;
+  const bg = factionBgUrl(hero);
+  const losange = talentFrames(hero).losange;
+  return (
+    <div className="sk-spot-back" onClick={onClose}>
+      <div className="sk-spot" role="dialog" aria-label={comp?.nom} onClick={(e) => e.stopPropagation()}
+        style={{ '--cat': cat.bg, ...(losange && { '--frame-losange': `url("${losange}")` }) }}>
+        <button type="button" className="sk-close" onClick={onClose} aria-label="Fermer">×</button>
+        <div className="sk-hero" style={bg ? { backgroundImage: `url("${bg}")` } : undefined}>
+          {/* L'animation de ce sort, en boucle, si elle est dessinée ; sinon l'illustration du héros. */}
+          {hasCinematic(hero, comp?.nom)
+            ? <div className="sk-cine"><CinePlayer hero={hero} first={comp.nom} max={1} viewBox="-0.76 -1.04 1.52 1.08" /></div>
+            : heroImageUrl(hero) && <img src={heroImageUrl(hero)} alt="" draggable={false} />}
+        </div>
+        <div className="sk-card">
+          <div className="tip-head">
+            <span className="fs-gem big"><SkillIcon url={skillIconUrl(hero, index)} category={skillCategory(def)} size={52} title="" /></span>
+            <div>
+              <div className="tip-name">{comp?.nom}</div>
+              <div className="tip-tags">
+                <span className="tip-cat">{cat.label}</span>
+                {def?.cost != null && <span className="tip-cost">{def.cost} PE</span>}
+              </div>
+            </div>
+          </div>
+          <p className="tip-desc"><b className="sk-by">{hero.nom}</b><RichText text={comp?.description ?? ''} /></p>
+          {def?.note && <p className="tip-note"><GameIcon name="ui/regle" size={14} fallback="" /> {def.note}</p>}
+          <button type="button" className="sk-sheet" onClick={() => { onClose(); onOpenHero?.(hero); }}>
+            <span className="sk-face" style={bg ? { backgroundImage: `url("${bg}")` } : undefined} aria-hidden="true">
+              {heroImageUrl(hero) && <img {...faceFocus(hero, '')} src={heroImageUrl(hero)} alt="" draggable={false} />}
+            </span>
+            <span>Voir la fiche de <b>{hero.nom}</b></span><i aria-hidden="true">›</i>
+          </button>
+        </div>
       </div>
-    </li>
+    </div>
+  );
+}
+
+/**
+ * Cinématique du héros en focus, en fond du camp : le décor de sa faction s'approche lentement, et le héros enchaîne
+ * ses compétences (son sort signature d'abord). Une vidéo du héros (src/assets/heroes/<faction>/videos/<nom>.mp4),
+ * si elle existe, la remplace.
+ */
+function HeroCinematic({ hero, first }) {
+  const video = heroVideoUrl(hero);
+  const bg = factionBgUrl(hero);
+  return (
+    <div className="cine" aria-hidden="true">
+      {bg && <span className="cine-bg" style={{ backgroundImage: `url("${bg}")` }} />}
+      {video ? <video className="cine-video" src={video} autoPlay muted loop playsInline /> : <CinePlayer hero={hero} first={first} />}
+    </div>
+  );
+}
+
+/**
+ * Camp sans faction : une faction tirée au hasard, à peine visible (décor et héros en grisaille), pour habiller
+ * le vide. Chaque camp a la sienne.
+ */
+function GhostFaction({ team }) {
+  const [faction] = useState(() => {
+    const r = Math.floor(Math.random() * FACTIONS.length);
+    return FACTIONS[(r + (team === 'B' ? Math.ceil(FACTIONS.length / 2) : 0)) % FACTIONS.length];
+  });
+  const bg = factionBgUrl({ faction });
+  const heroes = lineupOf(teamOf(faction)).slice(0, 5);
+  return (
+    <div className="side-ghost" aria-hidden="true">
+      {bg && <span className="sg-bg" style={{ backgroundImage: `url("${bg}")` }} />}
+      <div className="sg-heroes">
+        {heroes.map((h) => heroImageUrl(h) && <img key={h.nom} src={heroImageUrl(h)} alt="" draggable={false} />)}
+      </div>
+    </div>
   );
 }

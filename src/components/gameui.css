@@ -1,0 +1,220 @@
+/*
+ * Interface de jeu, retouchée dans le style des écrans d'avant-partie (factions, héros, initiative) :
+ * vitres fumées bordées d'un filet doré, angles penchés, bandeaux en dégradé, lame dorée pour l'action principale.
+ * Chargé en dernier (Arena.jsx) : ne change ni la place ni le rôle des éléments, seulement leur apparence.
+ */
+
+/* --- Matière commune : vitre sombre, filet doré, double liseré intérieur ----------------------------------------- */
+.arena .timeline, .arena .action-bar, .arena .team-block, .arena .block-legend, .arena .hud-bottom > .hud-hint, .arena .map-badge {
+  --glass: linear-gradient(180deg, rgba(24, 17, 11, .9), rgba(10, 7, 5, .92));
+}
+
+/* --- Outils (haut droite) : en ligne, au-dessus de la colonne du joueur 2, en médaillons vitrés ------------------- */
+.arena .hud-top .hud-tools {
+  flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 6px;
+  background: linear-gradient(180deg, rgba(24, 17, 11, .82), rgba(10, 7, 5, .86));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45), 0 6px 16px rgba(0, 0, 0, .45);
+}
+.arena .hud-tools .tool.ico, .arena .hud-tools .music-control .tool {
+  width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #3a2a1a, #140d08);
+  border: 1px solid rgba(242, 196, 107, .45); box-shadow: 0 2px 5px rgba(0, 0, 0, .5);
+}
+.arena .hud-tools .tool.ico:hover, .arena .hud-tools .music-control .tool:hover { border-color: var(--gold); box-shadow: 0 0 10px rgba(242, 196, 107, .45); }
+.arena .hud-tools .tool.ico.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 12px rgba(242, 196, 107, .55); }
+.arena .hud-tools .view-group { margin: 0 4px; border-radius: 16px; height: 32px; }
+.arena .hud-tools .view-group .tool { height: 30px; }
+/* La colonne du joueur 2 commence sous la ligne d'outils. */
+.arena .team-panel { top: 58px; }
+
+/* --- Frise des héros : bandeau vitré penché, portraits cerclés de la couleur du camp ------------------------------ */
+.arena .timeline {
+  position: relative; gap: 6px; padding: 6px 22px 6px 10px; border: 0; border-radius: 0; outline: 0; overflow: visible;
+  background: none; box-shadow: none; isolation: isolate;
+}
+.arena .timeline::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); border-radius: 4px;
+  background:
+    linear-gradient(90deg, rgba(59, 130, 246, .18), transparent 30% 70%, rgba(239, 68, 68, .18)),
+    linear-gradient(180deg, rgba(24, 17, 11, .9), rgba(10, 7, 5, .92));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 3px rgba(12, 8, 4, .9), inset 0 0 0 4px rgba(242, 196, 107, .18),
+    0 8px 20px rgba(0, 0, 0, .5);
+}
+.arena .tl-item { position: relative; width: 56px; gap: 3px; }
+.arena .tl-item.active { width: 70px; }
+.arena .tl-item .portrait { box-shadow: 0 0 0 2px #120c07, 0 0 0 4px var(--team), 0 3px 8px rgba(0, 0, 0, .6); }
+.arena .tl-item.active .portrait {
+  box-shadow: 0 0 0 2px #120c07, 0 0 0 4px var(--gold), 0 0 0 6px color-mix(in srgb, var(--team) 80%, transparent), 0 0 22px rgba(242, 196, 107, .7);
+}
+/* Héros actif : une ellipse dorée tourne à ses pieds. */
+.arena .tl-item.active::after {
+  content: ''; position: absolute; left: 50%; top: 52px; width: 76px; height: 18px; translate: -50% -50%; z-index: -1; border-radius: 50%;
+  background: conic-gradient(from var(--tl-a, 0deg), rgba(255, 214, 120, .1), #ffe8a0 20%, rgba(255, 214, 120, .1) 45%, rgba(255, 214, 120, .1) 55%, #ffe8a0 75%, rgba(255, 214, 120, .1));
+  -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%, #000 98%, transparent);
+  mask: radial-gradient(closest-side, transparent 78%, #000 80%, #000 98%, transparent);
+  animation: tl-spin 2.6s linear infinite;
+}
+@property --tl-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes tl-spin { to { --tl-a: 360deg; } }
+.arena .tl-item.next .portrait { outline: 0; }
+.arena .tl-item.done { opacity: .5; }
+.arena .tl-item.done .portrait { filter: grayscale(.6); }
+.arena .tl-name { font-size: 10px; color: #e5d6b8; text-shadow: 0 1px 2px #000; }
+.arena .tl-item.active .tl-name { font-size: 11px; color: var(--gold); }
+/* Barre de vie sous chaque portrait. */
+.tl-pv { display: block; width: 36px; height: 3px; border-radius: 2px; background: rgba(0, 0, 0, .65); overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+.tl-pv b { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #86efac); }
+.tl-item.dead .tl-pv { display: none; }
+
+/* --- Tour : médaillon à part, chiffre en grand, anneau de progression sur les 14 tours ------------------------------ */
+.arena .timeline-tdj {
+  position: relative; width: 58px; height: 58px; margin-right: 8px; border-radius: 50%; clip-path: none; color: #fff3d6;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  background:
+    radial-gradient(circle, #2a1c10 0 58%, transparent 60%),
+    conic-gradient(#f2c46b var(--tdj-p, 0deg), rgba(242, 196, 107, .16) 0);
+  box-shadow: 0 0 0 2px #120c07, 0 0 0 3px rgba(242, 196, 107, .6), 0 6px 14px rgba(0, 0, 0, .6);
+}
+.arena .timeline-tdj span { color: #d9c7a0; font-size: 8.5px; letter-spacing: .14em; line-height: 1; }
+.arena .timeline-tdj b { color: var(--gold); font-family: var(--font-title); font-size: 24px; line-height: .95; text-shadow: 0 0 10px rgba(242, 196, 107, .55); }
+.arena .timeline-tdj small { font-size: 9px; line-height: 1; color: #a89670; }
+.arena .timeline-tdj.warn { background: radial-gradient(circle, #2a1c10 0 58%, transparent 60%), conic-gradient(#ffb347 var(--tdj-p, 0deg), rgba(255, 179, 71, .16) 0); }
+.arena .timeline-tdj.last { background: radial-gradient(circle, #2a1210 0 58%, transparent 60%), conic-gradient(#ff6a4a var(--tdj-p, 0deg), rgba(255, 106, 74, .16) 0); }
+
+/* --- Blocs des joueurs : vitre fumée, bandeau du camp derrière « Joueur n » ------------------------------------- */
+.arena .team-block {
+  border: 0; border-radius: 6px;
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--team) 24%, transparent), transparent 60%),
+    linear-gradient(180deg, rgba(22, 16, 11, .9), rgba(9, 6, 4, .92));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5), inset 0 0 0 3px rgba(12, 8, 4, .9), inset 0 0 0 4px rgba(242, 196, 107, .16),
+    0 10px 28px rgba(0, 0, 0, .55);
+}
+.arena .team-block .tg-name {
+  margin: 0 -2px 4px; padding: 3px 8px; transform: skewX(-10deg);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--team) 55%, rgba(10, 7, 5, .6)) 30% 70%, transparent);
+  color: #fff; text-shadow: 0 1px 3px #000;
+}
+.arena .team-block .tg-name > * { transform: skewX(10deg); }
+/* Cartes des héros : angles nets, vitre teintée du camp, filet doré. */
+.arena .team-block .hero-card {
+  border-radius: 4px; border: 0;
+  background: linear-gradient(var(--hc-dir, 90deg), color-mix(in srgb, var(--team) 20%, rgba(14, 10, 7, .92)), rgba(14, 10, 7, .9) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 40%, rgba(242, 196, 107, .35)), 0 4px 12px rgba(0, 0, 0, .45);
+}
+.arena .team-block .hero-card.right { --hc-dir: 270deg; }
+.arena .team-block .hero-card:hover { box-shadow: inset 0 0 0 1px var(--gold), 0 6px 16px rgba(0, 0, 0, .55); }
+.arena .team-block .hero-card.hovered { box-shadow: inset 0 0 0 2px #fff, 0 6px 16px rgba(0, 0, 0, .55); }
+
+/* --- Barre d'actions : vitre, groupes en bandeaux penchés, coûts lisibles ------------------------------------------- */
+.arena .action-bar:not(.framed) {
+  border: 0; outline: 0; border-radius: 6px; background: linear-gradient(180deg, rgba(24, 17, 11, .92), rgba(10, 7, 5, .94));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 3px rgba(12, 8, 4, .9), inset 0 0 0 4px rgba(242, 196, 107, .16),
+    0 10px 26px rgba(0, 0, 0, .55);
+}
+.arena .action-bar.framed { border-radius: 6px; border-color: rgba(242, 196, 107, .55); outline: 0; }
+.arena .action-bar.framed .ab-frame { border-radius: 4px; }
+.arena .ab-group-title {
+  margin: 0 4px; padding: 1px 6px; transform: skewX(-14deg); border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(242, 196, 107, .22) 25% 75%, transparent);
+}
+.arena .ab-group.rank-2 .ab-group-title { background: linear-gradient(90deg, transparent, rgba(155, 92, 246, .32) 25% 75%, transparent); }
+.arena .ab-group.rank-3 .ab-group-title { background: linear-gradient(90deg, transparent, rgba(242, 160, 60, .32) 25% 75%, transparent); }
+/* Coût et état de chaque action : une pastille sombre, toujours lisible (même sur une action indisponible). */
+.arena .slot-cost {
+  position: relative; z-index: 1; padding: 1px 7px; border-radius: 8px; font-size: 10.5px; font-weight: 800; line-height: 15px; white-space: nowrap;
+  background: rgba(8, 5, 3, .88); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5); text-shadow: none;
+}
+.arena .slot:not(.used, .exhausted, .locked, .awakenable, .selected, .passive) .slot-cost { color: #ffe08a; }
+.arena .slot.off { opacity: 1; }
+.arena .slot.off .skill-icon { filter: grayscale(.85) brightness(.6); }
+.arena .slot.off .slot-cost { color: #cdbb98; box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .25); }
+.arena .slot.used .slot-cost { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .6); }
+.arena .slot.exhausted .slot-cost { box-shadow: inset 0 0 0 1px rgba(250, 204, 21, .6); }
+.arena .slot.locked .slot-cost { box-shadow: inset 0 0 0 1px rgba(196, 161, 255, .55); }
+
+/* « Fin d'activation » : la lame dorée de « Je commence » / « Lancer le combat ». */
+.arena .end-btn:not(.peek-btn) {
+  position: relative; overflow: hidden; isolation: isolate; padding: 10px 26px; border: 0;
+  font-size: 16px; color: #2a1808; text-shadow: 0 1px 0 rgba(255, 240, 200, .6);
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+  background: linear-gradient(180deg, #ffe9a6 0%, #e7b54a 48%, #b9802a 52%, #d9a441 100%);
+}
+.arena .end-btn:not(.peek-btn)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .7) 48%, transparent 60%);
+  transform: translateX(-120%); animation: gu-sheen 3.2s ease-in-out infinite;
+}
+.arena .end-btn:not(.peek-btn) small { color: #5a3d14; }
+.arena .end-btn:not(.peek-btn):hover { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)) brightness(1.08); }
+
+/* --- Indications, légendes, carte de l'arène : même vitre, équerres dorées aux coins --------------------------------- */
+.arena .block-legend, .arena .hud-bottom > .hud-hint.range-legend {
+  border: 0; border-radius: 4px; clip-path: none;
+  background:
+    linear-gradient(rgba(242, 196, 107, .9), rgba(242, 196, 107, .9)) left 4px top 4px / 12px 2px,
+    linear-gradient(rgba(242, 196, 107, .9), rgba(242, 196, 107, .9)) left 4px top 4px / 2px 12px,
+    linear-gradient(rgba(242, 196, 107, .9), rgba(242, 196, 107, .9)) right 4px top 4px / 12px 2px,
+    linear-gradient(rgba(242, 196, 107, .9), rgba(242, 196, 107, .9)) right 4px top 4px / 2px 12px,
+    linear-gradient(rgba(242, 196, 107, .9), rgba(242, 196, 107, .9)) left 4px bottom 4px / 12px 2px,
+    linear-gradient(rgba(242, 196, 107, .9), rgba(242, 196, 107, .9)) left 4px bottom 4px / 2px 12px,
+    linear-gradient(rgba(242, 196, 107, .9), rgba(242, 196, 107, .9)) right 4px bottom 4px / 12px 2px,
+    linear-gradient(rgba(242, 196, 107, .9), rgba(242, 196, 107, .9)) right 4px bottom 4px / 2px 12px,
+    linear-gradient(180deg, rgba(24, 17, 11, .92), rgba(10, 7, 5, .94));
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5), 0 8px 20px rgba(0, 0, 0, .5);
+}
+.arena .block-legend { padding: 12px 14px; }
+.arena .hud-bottom > .hud-hint.range-legend { padding: 7px 20px; }
+.arena .map-badge {
+  border: 0; border-radius: 4px; background: linear-gradient(180deg, rgba(24, 17, 11, .9), rgba(10, 7, 5, .92));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), 0 4px 12px rgba(0, 0, 0, .5);
+}
+.arena .map-badge:hover { box-shadow: inset 0 0 0 1px var(--gold), 0 0 12px rgba(242, 196, 107, .4); }
+
+@media (prefers-reduced-motion: reduce) { .arena .tl-item.active::after, .arena .end-btn::before { animation: none; } }
+@keyframes gu-sheen { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
+/* Tour : « Tour » puis le chiffre, centrés un peu plus bas dans l'anneau (le total se lit à l'anneau). */
+.arena .timeline-tdj { justify-content: center; padding-top: 4px; gap: 1px; }
+.arena .timeline-tdj span { font-size: 9.5px; letter-spacing: .12em; color: #e5d6b8; }
+.arena .timeline-tdj b { font-size: 27px; line-height: .9; }
+
+/* Passifs : même taille que les états (44 px), image recadrée au centre pour remplir le rond (son cadre carré peint
+   ne déborde plus), anneau bronze terne : un passif se déclenche seul, il ne se joue pas. */
+.arena .ab-passives .slot { width: 48px; }
+.arena .ab-passives .slot .skill-icon, .arena .ab-passives .slot .skill-icon.framed {
+  border-radius: 50%; background: #1a120b;
+  box-shadow: 0 0 0 2px #120c07, 0 0 0 4px #7d705f, 0 0 0 5px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .6);
+}
+.arena .ab-passives .slot .skill-icon img { transform: scale(1.32); filter: saturate(.85); }
+.arena .ab-passives .slot:hover .skill-icon { box-shadow: 0 0 0 2px #120c07, 0 0 0 4px #b9a98f, 0 0 12px rgba(220, 205, 180, .35); }
+.arena .ab-passives .abp-title { color: #d9cdb8; background: rgba(16, 12, 9, .85); box-shadow: inset 0 0 0 1px rgba(185, 169, 143, .45); }
+.arena .slot.passive .slot-cost { color: #d9cdb8; }
+
+/* « Espace » dessiné comme la barre d'espace d'un clavier : touche longue, claire, bord bas en relief. */
+.arena .end-btn .key-space {
+  display: block; width: 92px; margin: 3px auto 0; padding: 1px 0 2px; border-radius: 4px;
+  font: 800 9.5px/1.3 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #3a2610;
+  background: linear-gradient(180deg, #fff6dc, #e9d5a4);
+  box-shadow: inset 0 -2px 0 #b38a45, 0 0 0 1px #6b4a1c, 0 1px 2px rgba(0, 0, 0, .45);
+  text-shadow: none;
+}
+
+/* Action utilisée : tout le bouton passe au gris (icône, couleurs, anneau, pastille), sans voile rouge. */
+.arena .slot.used { filter: grayscale(1) brightness(.75); }
+.arena .slot.used .skill-icon, .arena .slot.used .skill-icon.framed {
+  box-shadow: 0 0 0 2px #120c07, 0 0 0 4px #5f5a54, 0 0 0 5px rgba(0, 0, 0, .6);
+}
+.arena .slot.used .skill-icon::after { background: rgba(20, 20, 20, .45); color: #e5e5e5; }
+.arena .slot.used .slot-cost { color: #d4d4d4; box-shadow: inset 0 0 0 1px rgba(200, 200, 200, .4); }
+
+/* Le faisceau qui parcourt le bloc de l'équipe active passe sous les héros et leurs icônes d'état. */
+.arena .team-block .hero-card { position: relative; z-index: 2; }
+
+/* Légende de la vue dégagée en largeur, à gauche de la barre d'action (comme la fiche d'une compétence) : titre en
+   tête, les codes côte à côte. */
+.arena .block-legend.wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); column-gap: 18px; row-gap: 6px; padding: 10px 16px 12px; }
+.arena .block-legend.wide > b { grid-column: 1 / -1; }
+.arena .block-legend.wide { max-width: none; }
+@media (min-width: 1px) { .arena .block-legend.wide { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+/* Le bouton du passif n'a pas de fond : seul le rond de l'icône se voit (plus de rectangle sombre derrière). */
+.arena .ab-passives .slot, .arena .ab-passives .slot:hover, .arena .ab-passives .slot.selected { background: none; box-shadow: none; border: 0; }

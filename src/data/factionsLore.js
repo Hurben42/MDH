@@ -1,107 +1,108 @@
 /**
  * Présentation des factions pour l'écran de sélection : accroche, forces, faiblesses et compétences signatures.
- * Forces et faiblesses tirées des statistiques moyennes des 3 héros (moyenne générale entre parenthèses
- * dans les commentaires) et de leurs compétences. `skills` : { hero, index } dans HerosData, avec une phrase courte.
+ * Atouts et faiblesses : trois au plus, courts (une ligne chacun), tirés des statistiques moyennes des 3 héros (moyenne générale entre parenthèses
+ * dans les commentaires) et de leurs compétences. `skills` : { hero, index } dans HerosData, avec une phrase courte : les sorts
+ * les plus spectaculaires, ceux qui racontent la faction.
  */
 export const FACTIONS_LORE = {
   scribs: {
     tagline: 'Sorciers vaudous des marais : encre, poison et harcèlement à distance.',
-    strengths: ['Portée la plus longue du jeu', 'Poison et contrôle en zone', 'Bonne défense'],
-    weaknesses: ['Presque aucune armure', 'Fragiles au corps à corps'],
+    strengths: ['La plus longue portée', 'Poison et contrôle', 'Très mobiles'],
+    weaknesses: ['Presque sans armure', 'Attaque faible', 'Fragiles au contact'],
     skills: [
-      { hero: 'Sukel', index: 1, text: 'Pluie empoisonnée qui ralentit tout autour' },
-      { hero: 'Kujom', index: 2, text: 'Son faucon frappe qui s\'approche' },
-      { hero: 'Koav', index: 4, text: 'Nid de vipères : dégâts et poison en zone' },
+      { hero: 'Sukel', index: 1, text: 'Poison et -2 MOUV à tous autour de lui' },
+      { hero: 'Kujom', index: 4, text: 'Le faucon fond sur la cible : -3 PV, -3 MOUV' },
+      { hero: 'Blac', index: 3, text: 'Met KO un ennemi à 4 PV ou moins' },
     ],
   },
   nalga: {
     tagline: 'Guerriers des abysses : allonge démesurée et regain de vie sur les coups critiques.',
-    strengths: ['Armure massive', 'Allonge au corps à corps', 'Se soignent sur un critique'],
-    weaknesses: ['Aucune attaque à distance', 'Les plus lents du jeu'],
+    strengths: ['Armure massive', 'Grande allonge', 'Soin sur critique'],
+    weaknesses: ['Presque aucun tir', 'Les plus lents', 'Peu de magie'],
     skills: [
-      { hero: 'Aata', index: 1, text: '+1 PV à chaque coup critique' },
-      { hero: 'Aata', index: 4, text: 'Trois coups de tranchoir au choix, gratuits' },
-      { hero: 'Marama', index: 0, text: 'Devient invisible et plus rapide' },
+      { hero: 'Kraama', index: 4, text: 'Se téléporte sur chaque ennemi de la zone et frappe' },
+      { hero: 'Hunapo', index: 3, text: 'Bain de sang : -2 PV et saignement autour' },
+      { hero: 'Aata', index: 4, text: 'Jusqu\'à 5D ATT en un coup de tranchoir' },
     ],
   },
   nain: {
     tagline: 'Clans des montagnes : bagarreurs robustes, au contact comme à moyenne portée.',
-    strengths: ['Beaucoup de points de vie', 'Forte attaque', 'Pièges et saignements'],
-    weaknesses: ['Armure légère pour des combattants de mêlée', 'Aucun soin'],
+    strengths: ['Beaucoup de PV', 'Forte attaque', 'Pièges et saignements'],
+    weaknesses: ['Armure moyenne', 'Aucun soin', 'Aucune magie'],
     skills: [
-      { hero: 'Faria', index: 0, text: 'Contre-attaque qui ose entrer au contact' },
-      { hero: 'Baldur', index: 4, text: 'Pétarade : explosion et brûlure en zone' },
-      { hero: 'Thorak', index: 3, text: '+1D ATT pour tous les alliés proches' },
+      { hero: 'Frym', index: 4, text: 'Ligne de feu : -3 PV et brûlure' },
+      { hero: 'Baldur', index: 4, text: 'Explosion : -2 PV et brûlure en zone' },
+      { hero: 'Merlo', index: 3, text: 'Saigne l\'ennemi et lui vole 3 PV' },
     ],
   },
   kawap: {
     tagline: 'Chamans du vent et de la foudre : magie puissante et contrôle des ennemis.',
-    strengths: ['Longue portée', 'Bonne défense', 'Grosse magie de zone'],
-    weaknesses: ['Presque aucune armure', 'Un seul vrai combattant de mêlée'],
+    strengths: ['Meilleure défense', 'Magie de zone', 'Bonne portée'],
+    weaknesses: ['Presque sans armure', 'Fragiles au contact'],
     skills: [
-      { hero: 'Gramdah', index: 4, text: 'Colère des dieux : explosion et brûlure' },
-      { hero: 'Gramdah', index: 3, text: 'Purifie un allié de tous ses malus' },
-      { hero: 'Bawal', index: 3, text: 'Charge électrique qui épuise la cible' },
+      { hero: 'Gramdah', index: 4, text: 'Explosion : -3 PV et brûlure sur 3 pouces' },
+      { hero: 'Bawal', index: 3, text: 'Charge électrique gratuite qui épuise' },
+      { hero: 'Nahuk', index: 3, text: 'Rafale qui repousse toute une ligne' },
     ],
   },
   gnome: {
     tagline: 'Artificiers tenaces : défense tactique, explosifs et terrain piégé.',
-    strengths: ['Très résistants (PV et armure)', 'Explosifs de zone', 'Attirent et immobilisent'],
-    weaknesses: ['Lents', 'Défense faible aux dés', 'Portée courte'],
+    strengths: ['PV et armure solides', 'Explosifs de zone', 'Attirent et figent'],
+    weaknesses: ['Lents', 'Défense faible', 'Aucune magie'],
     skills: [
-      { hero: 'Muryn', index: 0, text: 'Force l\'ennemi à relancer un dé réussi' },
-      { hero: 'Muryn', index: 4, text: 'Pluie explosive : -3 PV et brûlure' },
-      { hero: 'Berim', index: 0, text: 'Grappin : attire un ennemi au contact' },
+      { hero: 'Muryn', index: 4, text: 'Pluie d\'obus : -2 PV et brûlure en zone' },
+      { hero: 'Berim', index: 4, text: 'Séisme : -2 PV et immobilisation' },
+      { hero: 'Groum', index: 4, text: 'Jet de gaz : poison sur 4 cases' },
     ],
   },
   'elfe': {
     tagline: 'Esprits de la forêt : mobilité, régénération et contrôle de zone.',
-    strengths: ['Très mobiles', 'Seul soigneur dédié du jeu (Nerdaël)', 'Régénération et purification'],
-    weaknesses: ['Attaque faible', 'Peu d\'armure'],
+    strengths: ['Très mobiles', 'Soins et régénération', 'Contrôle de zone'],
+    weaknesses: ['Attaque faible', 'Peu de points de vie'],
     skills: [
-      { hero: 'Malfuri', index: 0, text: 'Régénère 1 PV à chaque activation' },
-      { hero: 'Nerdaël', index: 0, text: 'Retire tous les malus d\'un allié' },
-      { hero: 'Galmir', index: 1, text: 'Poussière qui immobilise et vide les PE' },
+      { hero: 'Wyrn', index: 4, text: 'Frappe tous les ennemis au contact' },
+      { hero: 'Elowen', index: 3, text: 'Le loup bondit : -3 PV et immobilisation' },
+      { hero: 'Galmir', index: 4, text: 'Volée de flèches en zone, puis repli' },
     ],
   },
   drakko: {
     tagline: 'Dragonniers ailés : frappe exceptionnelle et feu, pour finir vite le combat.',
-    strengths: ['Meilleure attaque du jeu', 'Les plus mobiles', 'Immunisés aux coups critiques'],
-    weaknesses: ['Défense la plus basse', 'Presque aucune armure', 'Peu de points de vie'],
+    strengths: ['Meilleure attaque', 'Les plus rapides', 'Immunisés aux critiques'],
+    weaknesses: ['Défense très basse', 'Presque sans armure', 'Aucune magie'],
     skills: [
-      { hero: 'Trakna', index: 1, text: 'Aucun critique ne peut les toucher' },
+      { hero: 'Kalha', index: 3, text: 'La lave jaillit : -2 PV, brûlure, recul' },
       { hero: 'Trakna', index: 3, text: 'Souffle de feu qui aveugle en ligne' },
-      { hero: 'Jikh', index: 2, text: 'Bombes : brûlure et immobilisation' },
+      { hero: 'Brakkar', index: 3, text: 'Fumée : aveugle et fige tout autour' },
     ],
   },
   'dévian': {
     tagline: 'Colosses du grand Nord : massifs, ils enlisent l\'ennemi sous le givre.',
-    strengths: ['Beaucoup de points de vie', 'Malus de déplacement en série', 'Se sacrifient pour frapper fort'],
-    weaknesses: ['Attaque de base faible', 'Presque aucune portée'],
+    strengths: ['Le plus de PV du jeu', 'Ralentissent l\'ennemi', 'Gel et immobilisation'],
+    weaknesses: ['Presque aucun tir', 'Attaque moyenne'],
     skills: [
-      { hero: 'Hönur', index: 0, text: '-4 MOUV aux ennemis qu\'il frôle' },
-      { hero: 'Virgil', index: 0, text: 'Perd 2 PV pour +3 DMG et un saignement' },
+      { hero: 'Ulf', index: 3, text: 'Gèle une zone 3×3 : -3 PV et immobilisation' },
+      { hero: 'Virgil', index: 4, text: 'Bond qui écrase : -2 PV, -4 MOUV autour' },
       { hero: 'Frigg', index: 3, text: 'Prend le contrôle du déplacement adverse' },
     ],
   },
   'nécro': {
     tagline: 'Nécromants et revenants : esprits invoqués, contrôle du terrain et corps à corps tranchant.',
-    strengths: ['Résistent à la magie (5+ pour l\'ignorer)', 'Invocations qui soignent ou blessent en zone', 'Frappes lourdes au corps à corps'],
-    weaknesses: ['Peu d\'attaque à distance', 'Alfred et Slam sans armure', 'Alfred, le capitaine, n\'a que 10 PV'],
+    strengths: ['Résistent à la magie', 'Invocations de zone', 'Frappes lourdes'],
+    weaknesses: ['Peu de points de vie', 'Peu de tir', 'Peu d\'armure'],
     skills: [
-      { hero: 'Alfred', index: 4, text: '3 Sprits de feu ou d\'air qui explosent' },
-      { hero: 'Herni', index: 1, text: 'Sa chaîne tire l\'ennemi au contact' },
-      { hero: 'Slam', index: 0, text: 'Un critique immobilise en 3×3' },
+      { hero: 'Alfred', index: 4, text: 'Invoque 3 Sprits de feu ou d\'air' },
+      { hero: 'Oktav', index: 3, text: 'Jette l\'ennemi dans une fosse : -4 PV' },
+      { hero: 'Slam', index: 3, text: '+3D ATT, critique sur 5+' },
     ],
   },
   hexapoda: {
     tagline: 'Insectes samouraïs de la Ruche d\'ambre : ils frappent en essaim et ne lâchent jamais leur proie.',
-    strengths: ['Essaim : +1D ATT à deux sur le même ennemi', 'Akito, un mur de 10 d\'armure qui protège un allié', 'Shinzu colle aux basques, Jindo achève les blessés'],
-    weaknesses: ['Presque aucune attaque à distance', 'Sono, le seul mage, n\'a que 10 PV', 'Akito très lent (2 MOUV)'],
+    strengths: ['Frappent en essaim', 'Bonne armure', 'Achèvent les blessés'],
+    weaknesses: ['Presque aucun tir', 'Mages fragiles', 'Akito très lent'],
     skills: [
-      { hero: 'Akito', index: 1, text: 'Prend pour lui l\'attaque visant un allié' },
-      { hero: 'Shinzu', index: 0, text: 'Suit l\'ennemi qui s\'éloigne d\'elle' },
-      { hero: 'Jindo', index: 3, text: 'KO d\'un ennemi à 4 PV ou moins' },
+      { hero: 'Jindo', index: 3, text: 'KO immédiat d\'un ennemi à 4 PV ou moins' },
+      { hero: 'Sono', index: 3, text: 'Zone 3×3 : -3 PV et épuisement' },
+      { hero: 'Akito', index: 3, text: 'Poussée de sumo : recul de 3 cases, -2 PV' },
     ],
   },
 };

@@ -661,3 +661,13 @@
 @media (prefers-reduced-motion: reduce) { .xp-tier.next > i { animation: none; } }
 .xp-tier small { left: 50%; transform: translateX(-50%); }
 .xp-tier:last-child small { left: auto; right: -4px; transform: none; }
+
+
+/* Héros hors combat dans sa fiche : étendu sur son socle (pose « ko »), assombri, et une petite plaque « K.O. ». */
+.sheet-art.ko-pose { object-position: bottom center; height: calc((100% - 28px) * var(--ko-k, .5)); top: auto; bottom: 28px; filter: grayscale(.45) brightness(.8) drop-shadow(0 6px 10px rgba(0, 0, 0, .7)); }
+.has-socle .sheet-art.ko-pose { height: calc(var(--hh) * var(--ko-k, .5)); bottom: calc(var(--lift) - var(--hh) * .04); }
+.sheet-center .sheet-ko {
+  top: 14px; left: 50%; translate: -50% 0; transform: none; padding: 3px 14px; border-radius: 3px;
+  font-size: 13px; font-weight: 800; letter-spacing: .18em; color: #fecaca; text-shadow: none;
+  background: linear-gradient(90deg, transparent, rgba(127, 29, 29, .9) 20% 80%, transparent);
+}

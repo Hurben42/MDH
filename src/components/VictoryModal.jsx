@@ -90,8 +90,9 @@ export default function VictoryModal({ game, onExit }) {
   const champion = sides.find((sd) => sd.team === game.winner);
   const emblem = champion && factionEmblemUrl(champion.faction);
   const label = TEAM_LABEL[game.winner] ?? '';
-  // « Victoire du Joueur 1 », mais « Victoire de l'IA » en partie contre l'IA.
-  const title = game.winner ? `Victoire ${label.startsWith('IA') ? 'de l\'' : 'du '}${label} !` : 'Égalité';
+  // « Victoire du Joueur 1 », « Victoire de l'IA », « Victoire de <pseudo> ».
+  const of = label.startsWith('IA') ? 'de l\'' : /^Joueur\b/.test(label) ? 'du ' : /^[AEIOUYÉÈÊH]/i.test(label) ? 'd\'' : 'de ';
+  const title = game.winner ? `Victoire ${of}${label} !` : 'Égalité';
 
   return (
     <div className="modal-back">

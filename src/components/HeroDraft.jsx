@@ -5,15 +5,14 @@
  * à droite, ses compétences. Un clic sur un portrait le montre, « Confirmer » le prend dans l'équipe.
  * Une faction de trois héros n'a rien à choisir : son équipe est complète d'office et son tour est sauté.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
-import { makeHero } from '../engine/game';
 import { aiDraftPick } from '../ai/duel';
 import { useHeroStage } from './heroStage';
-import { factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl, talentFrames } from './sprites';
+import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl, talentFrames } from './sprites';
 import SkillIcon from './SkillIcon';
 import GameIcon, { RoleIcon } from './GameIcon';
 import { HeroSheet } from './TeamPanel';
@@ -114,7 +113,7 @@ function Portrait({ hero, size }) {
 }
 
 /** Le héros sur le socle de sa faction, à sa taille (heroStage.js). */
-function HeroStage({ hero }) {
+export function HeroStage({ hero }) {
   const { socle, style } = useHeroStage(hero);
   return (
     <div className="dr-figure" style={style}>
@@ -125,67 +124,65 @@ function HeroStage({ hero }) {
   );
 }
 
-/** Les deux équipes choisies, face à face, sur le décor de leur faction ; « Lancer le combat » en dessous. */
-function TeamsReady({ factions, teams, canUndo, onUndo, onBack, onStart }) {
-  const mobile = useIsMobile();
-  const [sheet, setSheet] = useState(null); // { team, hero }
-  const sheetHero = useMemo(() => (sheet ? makeHero(sheet.hero, sheet.team) : null), [sheet]);
-  // Capitaine au centre de son équipe.
-  const lineup = (list) => {
-    const cap = list.find(isCaptain);
-    if (!cap) return list;
-    const others = list.filter((h) => h !== cap);
-    return [others[0], cap, ...others.slice(1)].filter(Boolean);
-  };
+/**
+ * Équipes complètes : les deux camps face à face (héros sur des plaques penchées, décor de la faction), et pour
+ * chacun un bouton « Prêt ». Le combat se lance quand les deux ont validé ; l'IA est prête d'office. « Modifier »
+ * retire le dernier choix et rouvre la sélection.
+ */
+function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
+  const [ready, setReady] = useState(() => ({ A: aiTeam === 'A', B: aiTeam === 'B' }));
+  const start = useRef(onStart);
+  useEffect(() => { start.current = onStart; });
+  const both = ready.A && ready.B;
+  useEffect(() => {
+    if (!both) return undefined;
+    const id = setTimeout(() => start.current(), 650); // le temps de voir les deux camps prêts
+    return () => clearTimeout(id);
+  }, [both]);
   return (
-    <div className={`draft-ready ${mobile ? 'mobile' : ''}`}>
-      <button type="button" className="sel-back" onClick={onBack}>‹ Factions</button>
-      <header className="dr-header">
-        <h1>Les équipes sont prêtes</h1>
-        <p className="dr-turn done">Vérifiez vos héros, puis lancez le combat.</p>
-      </header>
-      <div className="drr-versus">
-        {TEAMS.map((team) => {
-          const info = FACTIONS_INFO[factions[team]];
-          const bg = factionBgUrl({ faction: factions[team] });
-          return (
-            <section key={team} className={`drr-side team-${team}`}
-              style={{ '--fc': info?.color ?? '#a77a3e', '--side-bg': bg ? `url("${bg}")` : 'none' }}>
-              <div className="drr-head">
-                {factionEmblemUrl(factions[team]) && <img className="dr-emblem" src={factionEmblemUrl(factions[team])} alt="" draggable={false} />}
-                <div><b>{PLAYER[team]}</b><span>{info?.nom ?? factions[team]}</span></div>
-              </div>
-              <div className="drr-heroes">
-                {lineup(teams[team]).map((h) => (
-                  <button key={h.nom} type="button" className="drr-hero"
-                    onClick={() => setSheet({ team, hero: h })} title={`Voir la fiche de ${h.nom}`}>
-                    <span className="drr-art"><Portrait hero={h} /></span>
-                    <span className="drr-name">
-                      {h.nom}
-                    </span>
-                    <span className="drr-role"><RoleIcon role={h.role} size={14} />{h.role}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-        <div className="drr-vs" aria-hidden="true"><span>VS</span></div>
+    <div className="dready-back">
+      <div className="dready" role="dialog" aria-modal="true" aria-labelledby="dready-title">
+        <small className="dready-kicker">Équipes complètes</small>
+        <h2 id="dready-title">Prêts au combat ?</h2>
+        <div className="dready-versus">
+          {TEAMS.map((team) => {
+            const bg = factionBgUrl({ faction: factions[team] });
+            const emblem = factionEmblemUrl(factions[team]);
+            return (
+              <section key={team} className={`dready-side team-${team} ${ready[team] ? 'is-ready' : ''}`}
+                style={bg ? { '--faction-bg': `url("${bg}")` } : undefined}>
+                <header className="dready-head">
+                  {emblem && <img src={emblem} alt="" draggable={false} />}
+                  <b>{PLAYER[team]}</b>
+                  <small>{FACTIONS_INFO[factions[team]]?.nom ?? factions[team]}</small>
+                </header>
+                <ul className="dready-heroes">
+                  {roster(team).map((h) => (
+                    <li key={h.nom} className="dready-hero">
+                      <span className="dready-face"><span>{heroImageUrl(h) && <img {...faceFocus(h, '', true)} src={heroImageUrl(h)} alt="" draggable={false} />}</span></span>
+                      <span className="dready-name"><b>{h.nom}</b><small>{h.role}</small></span>
+                    </li>
+                  ))}
+                </ul>
+                {team === aiTeam
+                  ? <span className="dready-state on">Prête</span>
+                  : (
+                    <button type="button" className={`dready-btn ${ready[team] ? 'on' : ''}`}
+                      onClick={() => setReady((r) => ({ ...r, [team]: !r[team] }))}>
+                      {ready[team] ? '✓ Prêt' : 'Je suis prêt'}
+                    </button>
+                  )}
+              </section>
+            );
+          })}
+          <span className="dready-vs" aria-hidden="true">VS</span>
+        </div>
+        <button type="button" className="dready-undo" onClick={onUndo}>↶ Modifier mon équipe</button>
       </div>
-      <footer className="drr-footer">
-        <span className="drr-glow">
-          <button type="button" className="drr-start" onClick={onStart}>
-            <span className="drr-sword l" aria-hidden="true">⚔</span>Lancer le combat<span className="drr-sword r" aria-hidden="true">⚔</span>
-          </button>
-        </span>
-        {canUndo && <button type="button" className="dr-undo" onClick={onUndo}>↶ Annuler le dernier choix</button>}
-      </footer>
-      {sheetHero && <HeroSheet hero={sheetHero} preview onClose={() => { setSheet(null); document.activeElement?.blur(); }} />}
     </div>
   );
 }
 
-/** `aiTeam` (partie contre l'IA) : ce camp choisit ses héros tout seul (src/ai/duel.js), à son tour. */
 export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) {
   const mobile = useIsMobile();
   const pools = useMemo(() => ({ A: teamOf(factions.A), B: teamOf(factions.B) }), [factions.A, factions.B]);
@@ -240,10 +237,11 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
   const info = FACTIONS_INFO[factions[viewTeam]];
   const bg = factionBgUrl({ faction: factions[viewTeam] });
 
-  // Les deux équipes sont complètes : on quitte le choix pour un écran à part, les deux équipes face à face
-  // et le bouton pour lancer le combat en dessous.
-  if (done) return <TeamsReady factions={factions} teams={{ A: roster('A'), B: roster('B') }} canUndo={picks.length > 0}
-    onUndo={undo} onBack={onBack} onStart={() => onStart(roster('A'), roster('B'))} />;
+  // Les deux équipes sont complètes : chaque joueur valide la sienne (« Prêt »), puis on passe à l'initiative.
+  if (done) {
+    return <DraftReady factions={factions} roster={roster} aiTeam={aiTeam}
+      onStart={() => onStart(roster('A'), roster('B'))} onUndo={undo} />;
+  }
 
   if (mobile) {
     return (
@@ -286,7 +284,7 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
                   return h ? (
                     <button key={i} type="button" className="dr-slot filled" onClick={() => setLooked({ team, nom: h.nom })}
                       disabled={!done && turn !== team} title={h.nom}>
-                      <Portrait hero={h} />
+                      <span className="dr-face">{heroImageUrl(h) ? <img {...faceFocus(h, '', true)} src={heroImageUrl(h)} alt="" draggable={false} /> : <Portrait hero={h} />}</span>
                       <small>{h.nom}</small>
                     </button>
                   ) : (

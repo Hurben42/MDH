@@ -7,20 +7,37 @@ import { RulesPage } from './components/RulesBook';
 import Tutorial from './components/Tutorial';
 import { hasMusic, playMusic } from './ui/music';
 import { setTeamLabels } from './ui/constants';
+import { profile } from './ui/profile';
+import ToolIcon from './components/ToolIcons';
+import herosData from './data/HerosData.json';
 import { LEVEL_LABEL } from './ai/duel';
+
+const DEMO = new URLSearchParams(window.location.search).get('demo');
+
+function demoTeams() {
+  if (DEMO == null) return null;
+  const all = herosData.HerosData.filter((h) => !h.bientot);
+  const named = DEMO.split('/').map((side) => side.split(',').map((n) => all.find((h) => h.nom === n.trim())).filter(Boolean));
+  const factions = [...new Set(all.map((h) => h.faction))].sort(() => Math.random() - 0.5);
+  const team = (i) => (named[i]?.length === 3 ? named[i]
+    : all.filter((h) => h.faction === factions[i]).sort(() => Math.random() - 0.5).slice(0, 3));
+  return { a: { heroes: team(0) }, b: { heroes: team(1) } };
+}
 
 function App() {
   // Accueil, puis choix des factions (`picking`), puis l'arène (`players`).
   const [picking, setPicking] = useState(false);
   // Duel contre l'IA : son niveau (null : deux joueurs sur cet écran). L'IA joue le camp B, à droite.
   const [aiLevel, setAiLevel] = useState(null);
-  const ai = aiLevel ? { team: 'B', level: aiLevel } : null;
+  const ai = DEMO != null ? { team: 'both', level: 'difficile', demo: true } : aiLevel ? { team: 'B', level: aiLevel } : null;
   const play = (level) => {
     setAiLevel(level);
-    setTeamLabels(level ? { A: 'Joueur', B: `IA · ${LEVEL_LABEL[level]}` } : null);
+    setTeamLabels(level ? { A: profile().name, B: `IA · ${LEVEL_LABEL[level]}` } : null);
     setPicking(true);
   };
-  const [players, setPlayers] = useState(null);
+  // Démo (« ?demo », enregistrement de la bande-annonce, scripts/trailer) : deux équipes tirées au sort, l'IA joue
+  // les deux camps. « ?demo=Bawal,Kaliana,Gramdah/Alfred,Slam,Oktav » impose les héros.
+  const [players, setPlayers] = useState(demoTeams);
   const [rules, setRules] = useState(false);
   const [tutorial, setTutorial] = useState(false);
   // Accueil et choix des factions : musique du menu (l'arène lance la sienne).
@@ -39,7 +56,7 @@ function App() {
             ? <SelectionScreen aiTeam={ai?.team} onStartGame={(a, b) => setPlayers({ a, b })} onBack={() => setPicking(false)} />
             : <HomeScreen onPlay={play} onRules={() => setRules(true)} onTutorial={() => { setTeamLabels(null); setTutorial(true); }} />}
           {rules && <RulesPage onBack={() => setRules(false)} />}
-          {hasMusic('menu') && <div className="music-corner"><MusicControl /></div>}
+          {hasMusic('menu') && <div className="music-corner"><MusicControl className="tool ico round" icon={(off) => <ToolIcon name={off ? 'mute' : 'sound'} size={22} />} /></div>}
         </>
       )}
     </div>

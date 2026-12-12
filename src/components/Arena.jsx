@@ -7,7 +7,7 @@ import { JournalModal } from './Journal';
 import { RulesModal } from './RulesBook';
 import BlockLegend from './BlockLegend';
 import { DicePanel } from './DicePanel';
-import { DODGE_TIMING, chanceVerdictMs, diceRevealMs } from '../ui/dice';
+import { DODGE_TIMING, chanceVerdictMs, diceRevealMs, preRollMs } from '../ui/dice';
 import { FX, SKILL_PEAK_MS, attackStart, fxEnd, moveDuration, unitDir } from '../ui/heroAnim';
 import { FX_DELAY_MS, FX_MAX_CELLS, SPRIT_HOLD_MS, SPRIT_STEP_MS, BUFF_SFX, COND_SFX, MAGIC_SFX, MELEE_SFX, PASSIVE_ATTACK_SFX, factionSfx, hurtSfx, koSfx, RANGED_HERO_SFX, RANGED_SFX, TEXT_SFX, auraSfx, fxSfx, skillFx, skillSfx } from '../ui/skillFx';
 import { heldView } from '../ui/heldView';
@@ -50,6 +50,8 @@ import LeaveGuard from './LeaveGuard';
 import { playMusic } from '../ui/music';
 import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
+import { recordDuel } from '../ui/profile';
+import './gameui.css';
 
 /** Malus annoncé sur la cible (« −1 ATT », « −2 MOUV »…) : en grand, orange vif. */
 const MALUS_COLOR = '#fb923c';
@@ -69,8 +71,27 @@ function aiTurnRefusal(g, a, aiTeam) {
   if ((a.type === 'CLEANSE' || a.type === 'AWAKEN') && getHero(g, a.heroId)?.team === aiTeam) return 'Ce héros est à l\'IA.';
   return null;
 }
+/**
+ * Démo (enregistrement d'une bande-annonce, ?demo) : chaque geste marquant de l'IA est noté dans `window.__demoLog`,
+ * avec l'heure et la position à l'écran du héros et de sa cible (scripts/trailer).
+ */
+function demoLog(actions, game) {
+  const canvas = document.querySelector('.arena canvas');
+  const at = (x, y) => canvas?.__toScreen?.(x, y);
+  const h = game.activeHeroId && getHero(game, game.activeHeroId);
+  for (const a of actions) {
+    if (!['MELEE', 'RANGED', 'USE_SKILL', 'HEAL', 'MOVE', 'ATTACK_DUNE'].includes(a.type)) continue;
+    const target = a.targetId ? getHero(game, a.targetId) : a.cell ?? (a.x != null ? a : null);
+    (window.__demoLog ??= []).push({
+      t: performance.now(), type: a.type, hero: h?.nom, from: h && at(h.x, h.y), to: target && at(target.x, target.y),
+    });
+  }
+}
+
 /** Temps laissé pour voir chaque geste de l'IA avant le suivant (ms). */
-const AI_PACE = { PLACE: 450, ACTIVATE: 700, MOVE: 950, MELEE: 1900, RANGED: 1900, USE_SKILL: 1900, HEAL: 1500, END_ACTIVATION: 900 };
+const AI_PACE = { PLACE: 900, ACTIVATE: 900, MOVE: 1100, MELEE: 2400, RANGED: 2400, USE_SKILL: 2400, HEAL: 2200, END_ACTIVATION: 1100 };
+/** L'IA attend en plus la fin des animations de son geste : jet de dés posé, résultat affiché un instant, textes lus. */
+const AI_ROLL_MS = 900, AI_RESULT_MS = 1600, AI_FLOATER_MS = 1100, AI_AFTER_FX_MS = 450;
 
 const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}`;
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
@@ -548,11 +569,12 @@ const arenaBackdrop = (map, tdj) => {
   return painted ? `center / cover no-repeat url("${painted}"), ${gradient}` : gradient;
 };
 
-/** Bas du bandeau de dés quand il est rangé en haut de l'écran (px) : sous la frise, environ 170 px de haut. */
-const DICE_TOP_BAND = 270;
+/** Bas du bandeau de dés quand il est rangé en haut de l'écran (px) : sous la frise, environ 200 px de haut. */
+const DICE_TOP_BAND = 330;
+/** Nécropole : aucune zone éveillée (référence stable). */
+const NO_ZONES = [];
 /** Délai avant la fenêtre « Éveil » : un instant après l'action, ou après l'impact quand l'éveil vient d'une attaque. */
 /** Charge du Bison-Esprit : durée de la traversée, et moment où il frappe (les dégâts tombent alors). */
-const NO_QUAKE = [];
 /** Marécage : durée de la traversée de la vague ou du souffle. */
 const TIDE_MS = 1800;
 /** Lac givré : durée de la chute des pics de glace, et moment où ils touchent le sol. */
@@ -685,6 +707,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   /** Lance des animations (textes flottants, déplacements, éclats, poses des héros, jauges retenues, sons). */
   // Animation d'arène en cours (bison, mains, tempête, vague, souffle) : la fenêtre d'éveil attend qu'elle finisse.
   const [arenaBusy, setArenaBusy] = useState(false);
+  const fxUntil = useRef(0); // fin des animations du dernier geste joué : l'IA attend jusque-là (performance.now())
   const arenaTimer = useRef(null);
   useEffect(() => () => clearTimeout(arenaTimer.current), []);
   const playVisuals = useCallback((all, t0) => {
@@ -739,6 +762,18 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         all.heroFx.push(...v.heroFx); all.holds.push(...v.holds); all.sounds.push(...v.sounds);
       }
       playVisuals(all, t0);
+      // L'IA attend que ce geste se voie en entier (déplacements, poses, textes, jet de dés et son résultat).
+      const shown = Math.max(
+        t0,
+        ...all.anims.map((x) => x.start + moveDuration(x)),
+        ...all.heroFx.map(fxEnd),
+        ...all.holds.map((x) => x.until),
+        ...all.flashes.map((x) => x.until ?? x.start),
+        ...all.floaters.map((x) => x.start + AI_FLOATER_MS),
+        ['attack', 'heal', 'run', 'dodge', 'blind'].includes(next.lastEvent?.type) && next.lastEvent !== game.lastEvent
+          ? t0 + preRollMs(next.lastEvent) + Math.max(diceRevealMs(next.lastEvent), AI_ROLL_MS) + AI_RESULT_MS : t0,
+      );
+      fxUntil.current = Math.max(fxUntil.current, shown);
       deferred.current = later;
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
       // Didacticiel : pas de bilan entre deux tours (le bandeau de la leçon annonce le nouveau tour).
@@ -785,15 +820,29 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // (nouveau tour, annonces d'arène, éveil) soient fermées. Un geste refusé termine son activation : la partie
   // ne reste jamais bloquée.
   const aiBusy = !!(roundModal || levelModal != null || seasonModal || bannerModal || stormModal || handsModal || bisonModal || awakened.length);
+  // Duel contre l'IA terminé : il compte dans le profil (accueil), une seule fois.
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (!ai || ai.team === 'both' || game.phase !== 'END' || recorded.current) return;
+    recorded.current = true;
+    recordDuel(game.winner && game.winner !== ai.team);
+  }, [ai, game.phase, game.winner]);
   const aiLast = useRef(null); // dernier geste de l'IA : le suivant attend le temps de le voir (AI_PACE)
   useEffect(() => {
     if (!ai || aiBusy || game.phase === 'END') return undefined;
+    // Démo avec « &hold » : on reste sur l'écran d'initiative (captures, essais de l'écran de versus).
+    if (ai.demo && game.phase === 'CHOOSE_FIRST' && new URLSearchParams(window.location.search).has('hold')) return undefined;
     const t = setTimeout(() => {
-      const acts = aiStep(game, ai.team, ai.level);
+      // Démo (`ai.team === 'both'`) : l'IA joue le camp dont c'est le tour, et valide elle-même la fin du tour.
+      const team = ai.team !== 'both' ? ai.team
+        : (game.activeHeroId && getHero(game, game.activeHeroId)?.team) || game.currentPlayer;
+      let acts = aiStep(game, team, ai.level);
+      if (!acts && ai.team === 'both' && game.phase === 'CLEANUP') acts = aiStep(game, team === 'A' ? 'B' : 'A', ai.level) ?? [{ type: 'END_TDJ' }];
       aiLast.current = acts?.at(-1)?.type ?? null;
       if (!acts) return;
-      if (!run(acts, true) && game.activeHeroId && getHero(game, game.activeHeroId)?.team === ai.team) run([{ type: 'END_ACTIVATION' }], true);
-    }, AI_PACE[aiLast.current] ?? 600);
+      if (ai.demo) demoLog(acts, game);
+      if (!run(acts, true) && game.activeHeroId && getHero(game, game.activeHeroId)?.team === team) run([{ type: 'END_ACTIVATION' }], true);
+    }, Math.max(AI_PACE[aiLast.current] ?? 600, fxUntil.current - performance.now() + AI_AFTER_FX_MS));
     return () => clearTimeout(t);
   }, [game, ai, aiBusy, run]);
 
@@ -1285,6 +1334,18 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [levelModal, game.tidePending, dispatch]);
 
+  // Démo : les fenêtres se ferment seules, après le temps de les voir.
+  useEffect(() => {
+    if (!ai?.demo) return undefined;
+    const close = roundModal ? closeRoundModal : stormModal ? closeStormModal : handsModal ? closeHandsModal
+      : bisonModal ? closeBisonModal : seasonModal ? closeSeasonModal : levelModal != null ? closeLevelModal
+        : bannerModal ? () => setBannerModal(null) : awakened.length ? () => setAwakened((q) => q.slice(1)) : null;
+    if (!close) return undefined;
+    const t = setTimeout(close, 1400);
+    return () => clearTimeout(t);
+  }, [ai, roundModal, stormModal, handsModal, bisonModal, seasonModal, levelModal, bannerModal, awakened, closeRoundModal,
+    closeStormModal, closeHandsModal, closeBisonModal, closeSeasonModal, closeLevelModal]);
+
   const closeJournal = useCallback(() => setJournalOpen(false), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeMapInfo = useCallback(() => setMapInfoOpen(false), []);
@@ -1467,18 +1528,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         <IsoBoard
           map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}
           // Contre l'IA, l'écran est celui du joueur : ce que l'IA cache (vrai corps de Wyrn…) reste caché, même à son tour.
-          revealTeam={ai ? (ai.team === 'A' ? 'B' : 'A') : game.phase === 'BATTLE' ? game.currentPlayer : null}
+          revealTeam={ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.phase === 'BATTLE' ? game.currentPlayer : null}
           highlights={highlights} hover={hover} zoom={zoom}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} onView={setBoardView} sidePanels xray={xrayOn || xrayHold}
           view={boardTurn}
           // Arène à deux niveaux (Nalga) : le niveau bascule à la fermeture de son annonce.
           level={boardLevel}
+          handZones={handsModal ? NO_ZONES : (game.handsActive ?? NO_ZONES).map((z) => game.map.hands[z]).filter(Boolean)}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
           banners={banners}
-          // Nécropole : les zones éveillées tremblent et crépitent jusqu'à la fin du tour (sous les héros).
-          quakeZones={handsModal ? NO_QUAKE : (game.handsActive ?? NO_QUAKE).map((z) => game.map.hands[z])}
         />
       </div>
       {/* Arène à deux niveaux : au niveau -1, le dessous du marais pend en haut de l'écran. */}

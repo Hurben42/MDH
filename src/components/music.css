@@ -16,3 +16,11 @@
 .mv-row b { text-align: right; font-variant-numeric: tabular-nums; color: #e2b45a; }
 /* Écran de choix des factions : en haut à droite, au-dessus du décor. */
 .music-corner { position: fixed; top: 14px; right: 16px; z-index: 50; }
+/* Accueil et choix des factions : le son en simple icône ronde, liserée d'or comme le profil. */
+.music-corner .tool.round {
+  width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--gold);
+  background: linear-gradient(180deg, rgba(40, 27, 17, .9), rgba(18, 12, 7, .92)); border: 1px solid var(--line);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .45);
+}
+.music-corner .tool.round:hover { border-color: var(--gold); }
+.music-corner .tool.round:not(.on) { color: #b9a27a; }

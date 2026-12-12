@@ -82,10 +82,6 @@
 .selection.mobile .hs-plate b { font-size: 13.5px; }
 .selection.mobile .hs-role { font-size: 10px; }
 .selection.mobile .hs-profile { display: none; }
-.selection.mobile .faction-details { grid-template-columns: 1fr; gap: 10px; }
-.selection.mobile .fd-sigs { grid-column: auto; grid-row: auto; }
-.selection.mobile .fd-col { padding: 10px 12px 12px; }
-.selection.mobile .fd-list { font-size: 14px; }
 .selection.mobile .side-empty { flex: 1; padding: 40px 10px; }
 .selection.mobile .side-empty p { font-size: 24px; }
 

@@ -209,6 +209,14 @@ export function heroPoseSprite(hero, frame, dir, onReady) {
   return found;
 }
 
+/** Pose « ko » du héros (étendu au sol) pour sa fiche, avec la hauteur de référence de sa planche, ou null. */
+export function heroKoPose(hero) {
+  const f = slug(hero.faction), n = slug(hero.nom);
+  const meta = POSE_META[`../assets/heroes/${f}/poses/poses.json`]?.[n];
+  const url = POSE_URLS[`${f}/${n}-ko`];
+  return meta && url ? { url, ref: meta.ref * (meta.scale ?? 1) } : null;
+}
+
 // Animations de compétence (docs/prompts-animations-competences.md, découpées et calées par scripts/skill-sheet.py) :
 // src/assets/heroes/<faction>/skills/<nom>-<compétence>-1…5.png et skills.json
 // ({ <nom>: { <compétence>: { ref, scale?, frames: [{ ax, ay } × 5] } } }).
@@ -450,10 +458,22 @@ const FACE_FOCUS = {
   'nain/merlo': { x: 52, y: 26, zoom: 2.4 },
   'necro/philipp': { x: 52, y: 11, zoom: 2 },
   'necro/oktav': { x: 31, y: 43, zoom: 2.6 },
+  // Ratés de la détection automatique (scripts/face-focus.swift), repris à la main.
+  'devian/honur': { x: 64, y: 30, zoom: 2.2 }, 'devian/ymir': { x: 67, y: 14, zoom: 2.4 },
+  'drakko/jikh': { x: 69, y: 19, zoom: 2.4 }, 'kawap/bawal': { x: 72, y: 18, zoom: 2.4 },
+  'nalga/aata': { x: 30, y: 19, zoom: 2.2 }, 'necro/alfred': { x: 52, y: 29, zoom: 2.2 },
 };
-/** Props à poser sur l'<img> d'un portrait recadré (classe `face-focus` et variables CSS), ou {} pour le cadrage par défaut. */
-export function faceFocus(hero, className = '') {
-  const f = FACE_FOCUS[`${slug(hero.faction)}/${slug(hero.nom)}`];
+/** Visage repéré automatiquement (scripts/face-focus.swift) : { "<faction>/<nom>": { x, y } }. */
+const FACE_AUTO = import.meta.glob('../assets/heroes/face-focus.json', { eager: true, import: 'default' })['../assets/heroes/face-focus.json'] ?? {};
+const AUTO_ZOOM = 2.2;
+/**
+ * Props à poser sur l'<img> d'un portrait recadré (classe `face-focus` et variables CSS), ou {} pour le cadrage par
+ * défaut. `auto` : à défaut de réglage manuel, centre sur le visage repéré par scripts/face-focus.swift.
+ */
+export function faceFocus(hero, className = '', auto = false) {
+  const key = `${slug(hero.faction)}/${slug(hero.nom)}`;
+  const a = auto && FACE_AUTO[key];
+  const f = FACE_FOCUS[key] ?? (a ? { ...a, zoom: AUTO_ZOOM } : null);
   if (!f) return { className };
   return { className: `${className} face-focus`.trim(), style: { '--fx': `${f.x}%`, '--fy': `${f.y}%`, '--fz': f.zoom } };
 }
@@ -809,3 +829,34 @@ export function presentScale(hero) {
   if (PRESENT_SCALE[k]) return PRESENT_SCALE[k];
   return Math.max(0.62, Math.min(1, Math.sqrt(heroSize(hero).body)));
 }
+
+/**
+ * Images d'une cinématique de héros (écran des factions) : ses poses de combat et ses animations de compétence,
+ * chacune avec son point d'appui (ax, ay) et sa hauteur de référence (ref), pour les caler sur un même sol.
+ * { poses: { idle, prep, strike }, skills: [{ name, ref, frames: [{ url, ax, ay }] }] }.
+ */
+export function heroCinematic(hero) {
+  const f = slug(hero.faction), n = slug(hero.nom);
+  const pm = POSE_META[`../assets/heroes/${f}/poses/poses.json`]?.[n];
+  const poses = {};
+  for (const name of ['idle', 'prep', 'strike']) {
+    const url = POSE_URLS[`${f}/${n}-${name}`], at = pm?.frames?.[name];
+    if (url && at) poses[name] = { url, ax: at.ax, ay: at.ay, ref: pm.ref };
+  }
+  const all = SKILL_META[`../assets/heroes/${f}/skills/skills.json`]?.[n] ?? {};
+  const skills = Object.entries(all).map(([name, m]) => ({
+    name, ref: m.ref,
+    frames: m.frames.map((at, i) => ({ url: SKILL_URLS[`${f}/${n}-${slug(name)}-${i + 1}`], ax: at.ax, ay: at.ay })).filter((fr) => fr.url),
+  })).filter((s) => s.frames.length === 5);
+  return { poses, skills };
+}
+
+/** Le héros a-t-il une animation pour cette compétence (nom tel que dans HerosData) ? */
+export const hasCinematic = (hero, name) => !!hero && heroCinematic(hero).skills.some((s) => s.name === name);
+
+// Vidéo d'un héros (facultative) : src/assets/heroes/<faction>/videos/<nom>.mp4|webm. Elle remplace la cinématique.
+const VIDEO_FILES = import.meta.glob('../assets/heroes/*/videos/*.{mp4,webm}', { eager: true, query: '?url', import: 'default' });
+const VIDEO_URLS = Object.fromEntries(
+  Object.entries(VIDEO_FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace('/videos/', '/').replace(/\.\w+$/, ''), url]),
+);
+export const heroVideoUrl = (hero) => VIDEO_URLS[`${slug(hero.faction)}/${slug(hero.nom)}`];

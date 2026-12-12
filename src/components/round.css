@@ -218,3 +218,162 @@
   .rm-epic .rm-progress i { animation-duration: var(--ms) !important; }
   .rm-epic-rays { animation: none !important; }
 }
+
+/* --- Nouveau style (comme les écrans d'avant-partie) : vitre sombre et filet doré à équerres, bilans des camps en
+   plaques penchées sur le décor de la faction, score sur vitre, « OK » en lame dorée. --- */
+.round-modal {
+  --eq: rgba(242, 196, 107, .9);
+  border: 0; outline: 0; border-radius: 6px;
+  background:
+    linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 2px 18px no-repeat,
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(242, 196, 107, .12), transparent 70%),
+    linear-gradient(180deg, rgba(24, 17, 11, .97), rgba(10, 7, 5, .98));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 4px rgba(12, 8, 4, .9), inset 0 0 0 5px rgba(242, 196, 107, .16),
+    0 24px 70px rgba(0, 0, 0, .7);
+}
+.rm-head small { font-size: 11.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #cdbb98; }
+.rm-head h2 { margin-bottom: 16px; font-size: 38px; text-shadow: 0 2px 0 #000, 0 0 22px rgba(242, 196, 107, .45); }
+
+/* Bilans des camps : plaques penchées, la couleur du camp sur le décor de la faction. */
+.rm-recaps { gap: 26px; padding: 0 12px; }
+.rm-recap, .rm-recap.has-bg {
+  position: relative; overflow: hidden; isolation: isolate; padding: 10px 16px; border-radius: 3px; transform: skewX(-12deg);
+  background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 70%, rgba(242, 196, 107, .5)), 0 6px 16px rgba(0, 0, 0, .5);
+}
+.rm-recap::before {
+  content: ''; position: absolute; inset: 0 -14%; z-index: -1; transform: skewX(12deg);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--team) 55%, rgba(8, 6, 14, .85)), rgba(8, 6, 14, .88) 70%),
+    var(--faction-bg, none) center 35% / cover, #120c08;
+}
+.rm-recap.team-B::before { background: linear-gradient(270deg, color-mix(in srgb, var(--team) 55%, rgba(14, 6, 6, .85)), rgba(14, 6, 6, .88) 70%), var(--faction-bg, none) center 35% / cover, #120c08; }
+.rm-recap.team-B { flex-direction: row-reverse; text-align: right; }
+.rm-recap > * { transform: skewX(12deg); }
+.rm-recap b { font-family: var(--font-title); font-variant: small-caps; font-size: 17px; color: #fff; text-shadow: 0 1px 3px #000; }
+.rm-recap span { color: #e5d6b8; }
+
+/* Score : vitre, en-têtes aux couleurs des camps, total sur un bandeau doré. */
+.round-modal .score-board h3 { font-size: 22px; }
+.round-modal .score-board table {
+  border-radius: 4px; background: rgba(8, 5, 3, .55);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .4), 0 6px 16px rgba(0, 0, 0, .35);
+}
+.round-modal .score-board thead tr { background: linear-gradient(90deg, transparent 30%, rgba(59, 130, 246, .22) 65%, rgba(239, 68, 68, .22)); }
+.round-modal .score-board tfoot tr { background: linear-gradient(90deg, rgba(242, 196, 107, .2), rgba(242, 196, 107, .06)); box-shadow: inset 0 1px 0 rgba(242, 196, 107, .45); }
+
+/* Héros du tour : filet doré et angles nets. */
+.rm-mvp { border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .85), inset 0 0 0 3px rgba(12, 8, 4, .8), 0 0 22px rgba(242, 196, 107, .3), 0 6px 16px rgba(0, 0, 0, .55); }
+
+/* Boutons : « OK » en lame dorée, « Statistiques » en hexagone vitré. */
+.round-modal .rm-ok {
+  position: relative; min-width: 160px; padding: 10px 34px; border: 0; border-radius: 0;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 19px; font-weight: 700; letter-spacing: .06em; color: #2a1808;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+  background: linear-gradient(180deg, #ffe9a6 0%, #e7b54a 48%, #b9802a 52%, #d9a441 100%); text-shadow: 0 1px 0 rgba(255, 240, 200, .6);
+  box-shadow: none;
+}
+.round-modal .rm-ok:hover { filter: brightness(1.08); }
+.round-modal .rm-more {
+  border: 0; border-radius: 0; padding: 10px 22px; color: #f3e5c4;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+  background: linear-gradient(180deg, rgba(242, 196, 107, .9), rgba(150, 105, 40, .9));
+  box-shadow: none; position: relative; isolation: isolate;
+}
+.round-modal .rm-more::before {
+  content: ''; position: absolute; inset: 1.5px; z-index: -1;
+  clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%);
+  background: linear-gradient(180deg, #2a1d12, #140d08);
+}
+.round-modal .rm-more:hover::before { background: linear-gradient(180deg, #3a2816, #1c120a); }
+.rm-progress { left: 6px; right: 6px; bottom: 6px; height: 3px; }
+
+/* Fin de tour réorganisée : le score en colonne principale, le héros du tour dans une colonne sur toute la hauteur. */
+.round-modal:has(.rm-body.with-mvp) { width: min(900px, 95vw); }
+.rm-body.with-mvp { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 20px; align-items: stretch; text-align: left; }
+.rm-body .score-board { max-width: none; margin-top: 16px; }
+.rm-body .rm-recaps { padding: 0 8px; }
+.rm-side { display: flex; }
+.rm-side .rm-mvp {
+  flex: 1; max-width: none; margin: 0; padding: 0 14px 16px; min-height: 0;
+  flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; overflow: hidden;
+}
+.rm-side .rm-mvp.has-bg {
+  background: linear-gradient(180deg, rgba(14, 9, 6, .15) 0%, rgba(14, 9, 6, .55) 45%, rgba(14, 9, 6, .96) 72%), var(--faction-bg) center 30% / cover;
+}
+.rm-side .rm-mvp-art {
+  position: static; flex: 1; width: 100%; height: auto; min-height: 0; max-height: 250px; margin-top: 34px;
+  object-fit: contain; object-position: center bottom;
+}
+.rm-side .rm-mvp-body { align-items: center; gap: 4px; }
+.rm-side .rm-mvp-ribbon {
+  position: absolute; top: 12px; left: 50%; translate: -50% 0; white-space: nowrap; border-radius: 2px; padding: 2px 12px;
+}
+.rm-side .rm-mvp-name { font-size: 28px; }
+.rm-side .rm-mvp-stats { justify-content: center; }
+.rm-side .rm-mvp-chip { border-radius: 3px; }
+
+/* Croix de fermeture : à la place de l'équerre du coin (plus de coin doré qui la chevauche), vitre et filet doré. */
+.round-modal {
+  background:
+    linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 2px 18px no-repeat,
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(242, 196, 107, .12), transparent 70%),
+    linear-gradient(180deg, rgba(24, 17, 11, .97), rgba(10, 7, 5, .98));
+}
+.round-modal .sheet-close {
+  top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 3px; display: grid; place-items: center; padding: 0;
+  font-size: 14px; color: #f3e5c4; background: rgba(8, 5, 3, .8); border: 0;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .6);
+}
+.round-modal .sheet-close:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--gold), 0 0 10px rgba(242, 196, 107, .4); }
+@media (max-width: 760px) { .rm-body.with-mvp { grid-template-columns: 1fr; } .rm-side .rm-mvp-art { max-height: 140px; } }
+
+/* En-tête fixe : la fenêtre ne défile plus en entier, seul son contenu le fait (si besoin), boutons toujours visibles. */
+.round-modal { display: flex; flex-direction: column; max-height: 92vh; overflow: hidden; }
+.round-modal > .rm-head, .round-modal > .rm-foot { flex: none; }
+.rm-scroll { flex: 1 1 auto; min-height: 0; overflow: hidden auto; margin: 0 -10px; padding: 0 10px; scrollbar-width: thin; scrollbar-color: rgba(242, 196, 107, .5) transparent; }
+.rm-head h2 { margin-bottom: 12px; }
+/* Statistiques détaillées plus compactes, pour tenir sans défilement. */
+.round-modal.with-details .rm-details { margin-top: 10px; }
+.round-modal.with-details .rm-table th[scope='row'], .round-modal.with-details .rm-table td { padding-top: 1px; padding-bottom: 1px; font-size: 13px; }
+.round-modal.with-details .rm-table .rm-face { width: 20px; height: 20px; }
+.round-modal.with-details .rm-table thead th { padding-bottom: 3px; }
+.round-modal.with-details .score-board th, .round-modal.with-details .score-board td { padding-top: 2px; padding-bottom: 2px; }
+.round-modal.with-details .rm-side .rm-mvp-art { max-height: 190px; }
+.round-modal.with-details .rm-foot { margin-top: 10px; }
+
+/* --- Premier tour « VS » en parallélogramme, comme l'accueil : bords penchés, filet doré qui suit la diagonale,
+   bouton en lame dorée, bandeau penché pour l'accroche, croix vitrée. --- */
+.rm-epic { --slant: 6%; border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 30px rgba(242, 196, 107, .25)) drop-shadow(0 30px 50px rgba(0, 0, 0, .75)); }
+.rm-epic::after { /* filet doré : le parallélogramme entier, sous les deux camps légèrement rentrés */
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  background: linear-gradient(180deg, #ffe9a6, #c9a24a 50%, #8a6420);
+}
+.team-A .rm-epic-bg { clip-path: polygon(calc(var(--slant) + 2.5px) 2px, var(--seam-top) 2px, var(--seam-bot) calc(100% - 2px), 2.5px calc(100% - 2px)); }
+.team-B .rm-epic-bg { clip-path: polygon(var(--seam-top) 2px, calc(100% - 2.5px) 2px, calc(100% - var(--slant) - 2.5px) calc(100% - 2px), var(--seam-bot) calc(100% - 2px)); }
+.rm-epic > .rm-progress { left: 3%; right: calc(var(--slant) + 3%); bottom: 2px; border-radius: 0; }
+.rm-epic > .sheet-close {
+  top: 12px; right: 16px; width: 32px; height: 32px; border-radius: 3px; display: grid; place-items: center; padding: 0; font-size: 14px;
+  color: #f3e5c4; background: rgba(8, 5, 3, .8); border: 0; box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .6);
+}
+.rm-epic > .sheet-close:hover { color: #fff; box-shadow: inset 0 0 0 1px var(--gold), 0 0 10px rgba(242, 196, 107, .4); }
+.rm-epic-kicker {
+  border-radius: 0; padding: 3px 22px; color: #fff3d6; text-shadow: 0 1px 2px #000;
+  background: linear-gradient(90deg, transparent, rgba(12, 8, 4, .88) 18% 82%, transparent); box-shadow: none;
+}
+.rm-epic .rm-epic-ok {
+  min-width: 200px; padding: 11px 38px; border: 0; border-radius: 0;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 21px; font-weight: 700; letter-spacing: .06em; color: #2a1808;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  background: linear-gradient(180deg, #ffe9a6 0%, #e7b54a 48%, #b9802a 52%, #d9a441 100%); text-shadow: 0 1px 0 rgba(255, 240, 200, .6);
+  box-shadow: none;
+}
+.rm-epic .rm-epic-ok:hover { filter: brightness(1.08); }
+.rm-epic-flash { clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); border-radius: 0; }
+/* Décompte de fermeture : rentré entre les équerres du bas, pour ne pas se confondre avec elles. */
+.round-modal > .rm-progress { left: 36px; right: 36px; bottom: 12px; height: 3px; border-radius: 2px; overflow: hidden; }

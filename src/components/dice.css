@@ -231,3 +231,226 @@
 @keyframes d3-reroll-arrow { from { transform: translate(-50%, -2px); } to { transform: translate(-50%, 3px); } }
 @keyframes d3-reroll-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .d3.reroll-mark, .d3-reroll-arrow, .dr-reroll { animation: none; } }
+
+/* --- Carte de jet (course, esquive, chance) : bandeau, le jet en grand, puis l'explication en petit ------------- */
+.dodge-block.chance-card {
+  --k: color-mix(in srgb, var(--team) 70%, #6b4a9a);
+  display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; min-width: 330px; max-width: 420px; overflow: hidden; border-radius: 6px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--k) 10%, rgba(20, 13, 8, .94)), rgba(12, 8, 5, .95));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5), 0 10px 24px rgba(0, 0, 0, .5);
+}
+.chance-card .dg-band {
+  display: flex; align-items: center; gap: 10px; margin: 4px 4px 0; padding: 6px 10px 6px 6px; border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--k) 70%, #1b120c), color-mix(in srgb, var(--k) 18%, #1b120c));
+}
+.chance-card .dg-id { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; line-height: 1.1; }
+.chance-card .dg-id b { font-family: var(--font-title); font-variant: small-caps; font-size: 19px; color: #fff8e8; text-shadow: 0 1px 3px #000; }
+.chance-card .dg-id small { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #e5d6b8; }
+.chance-card .dg-id small span { color: #fff; font-weight: 800; }
+.chance-card .dg-rule {
+  flex: none; padding: 3px 9px; border-radius: 10px; font-style: normal; font-size: 11.5px; font-weight: 800; white-space: nowrap;
+  color: #ffe08a; background: rgba(8, 5, 3, .7); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55);
+}
+.chance-card .dg-main { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 74px; padding: 10px 14px 6px; --fx: -90px; --fy: -70px; }
+.chance-card .dg-verdict { font-size: 26px; }
+.chance-card .dg-desc {
+  margin: 0 12px; padding: 6px 0 9px; border-top: 1px solid rgba(242, 196, 107, .18);
+  font-size: 12px; line-height: 1.35; color: #cdbb98; text-align: center;
+}
+.chance-card .dg-desc b { color: #ffd66b; }
+.chance-card.is-ok { box-shadow: inset 0 0 0 1px rgba(134, 239, 172, .55), 0 0 18px rgba(134, 239, 172, .18), 0 10px 24px rgba(0, 0, 0, .5); }
+.chance-card.is-ko { box-shadow: inset 0 0 0 1px rgba(252, 165, 165, .55), 0 10px 24px rgba(0, 0, 0, .5); }
+/* Course : MOUV + dé = cases. */
+.dg-eq { display: flex; align-items: center; gap: 12px; }
+.dg-eq > i { font-style: normal; font-family: var(--font-title); font-size: 26px; color: #a89670; }
+.dg-term { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 54px; }
+.dg-term b { font-family: var(--font-title); font-size: 30px; line-height: 1; color: #fff3d6; text-shadow: 0 1px 3px #000; }
+.dg-term small { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #a89670; }
+.dg-term .stat-ico { position: absolute; top: -4px; left: -6px; }
+.dg-term .dg-gain {
+  position: absolute; bottom: -6px; right: -12px; padding: 1px 6px; border-radius: 8px; font-size: 12px; letter-spacing: 0; color: #0f2a17;
+  background: #86efac; animation: dg-verdict .45s cubic-bezier(.2, 1.7, .4, 1);
+}
+.dg-term.total { padding: 6px 12px; border-radius: 6px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .3); }
+.dg-term.total.on { box-shadow: inset 0 0 0 1px rgba(134, 239, 172, .7), 0 0 16px rgba(134, 239, 172, .35); animation: dg-verdict .45s cubic-bezier(.2, 1.7, .4, 1); }
+.dg-term.total.on b { color: #86efac; text-shadow: 0 0 14px rgba(134, 239, 172, .6); }
+.dg-term.total.on small { color: #bbf7d0; }
+
+/* --- Jet d'attaque en face-à-face (comme l'écran d'initiative) ------------------------------------------------- */
+.dice-panel.dice-roll.vs-roll:not(.small) {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 600px; max-width: calc(100vw - 24px);
+  padding: 12px 16px 12px; border: 0; outline: 0; border-radius: 6px;
+  background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(242, 196, 107, .1), transparent 70%), linear-gradient(180deg, rgba(24, 17, 11, .95), rgba(10, 7, 5, .96));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 4px rgba(12, 8, 4, .9), inset 0 0 0 5px rgba(242, 196, 107, .16), 0 16px 36px rgba(0, 0, 0, .6);
+}
+.vs-duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0; }
+.vs-side {
+  position: relative; height: 96px; display: flex; align-items: flex-end; gap: 8px; isolation: isolate;
+  animation: vs-in-l .45s cubic-bezier(.2, 1.1, .3, 1) both;
+}
+.vs-side.right { flex-direction: row-reverse; text-align: right; animation-name: vs-in-r; }
+@keyframes vs-in-l { from { opacity: 0; transform: translateX(-70px); } }
+@keyframes vs-in-r { from { opacity: 0; transform: translateX(70px); } }
+/* Plaque penchée : décor de la faction sous la couleur du camp. */
+.vs-plate {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 74px; z-index: -1; transform: skewX(-14deg); border-radius: 3px; overflow: hidden;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--team) 55%, rgba(8, 6, 14, .7)), rgba(8, 6, 14, .82) 75%),
+    var(--faction-bg, none) center 35% / cover, #120c08;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 75%, rgba(242, 196, 107, .5)), 0 6px 14px rgba(0, 0, 0, .5);
+}
+.vs-side.right .vs-plate {
+  background:
+    linear-gradient(270deg, color-mix(in srgb, var(--team) 55%, rgba(14, 6, 6, .7)), rgba(14, 6, 6, .82) 75%),
+    var(--faction-bg, none) center 35% / cover, #120c08;
+}
+.vs-art { position: relative; flex: none; width: 92px; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.vs-art img { max-width: 104px; max-height: 108px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .75)); }
+.vs-side.right .vs-art img { transform: scaleX(-1); }
+.vs-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 0 6px 10px; }
+.vs-side.right .vs-info { align-items: flex-end; }
+.vs-info b { font-family: var(--font-title); font-variant: small-caps; font-size: 19px; line-height: 1; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.vs-dice-n { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--team) 45%, #fff); }
+.vs-dice-n em { font-style: normal; font-size: 13px; color: #fff; }
+.vs-pv { display: inline-flex; align-items: center; gap: 4px; }
+.vs-pv i { display: block; width: 70px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, .6); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6); }
+.vs-pv s { display: block; height: 100%; background: linear-gradient(90deg, #16a34a, #86efac); transition: width .5s ease-out; }
+.vs-side.right .vs-pv { flex-direction: row-reverse; }
+.vs-pv small { font-size: 11px; font-weight: 800; color: #e5d6b8; }
+/* Coup reçu : la cible tremble, les PV perdus jaillissent au-dessus d'elle. */
+.vs-side.hit .vs-art { animation: vs-shake .4s ease-out; }
+.vs-side.hit .vs-art img { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .75)) drop-shadow(0 0 10px rgba(239, 68, 68, .8)); }
+@keyframes vs-shake { 20% { transform: translateX(6px); } 40% { transform: translateX(-5px); } 60% { transform: translateX(3px); } 80% { transform: translateX(-2px); } }
+.vs-dmg {
+  position: absolute; top: -4px; right: 24px; z-index: 2; display: flex; align-items: baseline; gap: 6px;
+  font-family: var(--font-title); font-size: 34px; font-weight: 900; line-height: 1; color: #ff8a78;
+  text-shadow: 0 2px 0 #000, 0 0 14px rgba(239, 68, 68, .7); animation: dr-pop .4s cubic-bezier(.2, 1.6, .4, 1);
+}
+.vs-dmg small { font-size: 14px; color: #fecaca; }
+.vs-dmg em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 15px; color: #cbd5e1; text-shadow: 0 1px 2px #000; }
+.vs-dmg.parried { color: #93c5fd; font-variant: small-caps; font-size: 28px; text-shadow: 0 2px 0 #000, 0 0 14px rgba(96, 165, 250, .7); }
+/* Centre : le choc (éclair), le médaillon de l'attaque ou de la compétence, son nom. */
+.vs-mid { position: relative; z-index: 2; width: 104px; display: flex; flex-direction: column; align-items: center; gap: 3px; align-self: center; }
+.vs-medal {
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle, #3a2614, #140b05); box-shadow: 0 0 0 2px #120c07, 0 0 0 3px var(--gold), 0 0 18px rgba(242, 196, 107, .55), 0 6px 14px rgba(0, 0, 0, .7);
+  animation: duel-skill-in .45s .3s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.vs-medal.skill .skill-icon { border-radius: 50%; }
+.vs-medal.passive { box-shadow: 0 0 0 2px #120c07, 0 0 0 3px #b46cf0, 0 0 18px rgba(180, 108, 240, .5), 0 6px 14px rgba(0, 0, 0, .7); }
+.vs-kind { max-width: 104px; text-align: center; font-family: var(--font-title); font-variant: small-caps; font-size: 13px; line-height: 1.1; color: var(--gold); text-shadow: 0 1px 2px #000; }
+.vs-clash {
+  position: absolute; left: 50%; top: 28px; width: 120px; height: 120px; translate: -50% -50%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 236, 170, .95), rgba(255, 190, 80, .4) 35%, transparent 65%);
+  animation: vs-clash .6s .28s ease-out both;
+}
+@keyframes vs-clash { 0% { opacity: 0; scale: .2; } 30% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.5; } }
+/* Les dés de chacun sous son héros. */
+.vs-roll .vs-dice { display: grid; grid-template-columns: 1fr 1fr; column-gap: 104px; padding: 4px 6px 0; }
+.vs-roll .vs-dice .dr-row { margin: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
+.vs-roll .vs-dice .dr-row + .dr-row { align-items: flex-end; }
+.vs-roll .vs-dice .dr-row + .dr-row .dr-dice { justify-content: flex-end; }
+.vs-roll .vs-dice .dr-label { width: auto; display: none; }
+.vs-roll .dr-sum { margin-top: 4px; }
+.vs-roll .dr-result { display: none; }
+.vs-roll .dr-mods { margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .vs-side, .vs-medal, .vs-clash, .vs-side.hit .vs-art, .vs-dmg { animation: none; } }
+@media (max-width: 700px) { .vs-roll .vs-dice { column-gap: 16px; } .vs-art { width: 64px; } .vs-art img { max-width: 72px; max-height: 80px; } }
+/* Le panneau n'est plus une grille : les anciennes zones nommées ne doivent plus placer les rangées de dés. */
+.vs-roll .vs-dice .dr-row, .vs-roll .vs-dice .dr-row + .dr-row, .vs-roll .dr-sum, .vs-roll .dr-mods { grid-area: auto; }
+.dice-panel.dice-roll.vs-roll:not(.small) { width: 660px; }
+.vs-roll .vs-dice { column-gap: 64px; }
+.vs-roll .vs-dice .d3 { width: 34px; height: 34px; border-radius: 8px; }
+.vs-roll .vs-dice .dr-dice { gap: 5px; min-height: 36px; }
+.vs-roll .vs-dice .dr-row + .dr-row .dr-dice { flex-direction: row-reverse; justify-content: flex-start; }
+.vs-roll .dr-sum { justify-content: center; }
+
+/* Face-à-face resserré : plaques plus larges, médaillon de l'action au centre, dés sur deux plateaux, décompte lisible. */
+.dice-panel.dice-roll.vs-roll:not(.small) { width: 640px; gap: 8px; padding: 10px 12px 12px; }
+.vs-roll .vs-side { height: 84px; }
+.vs-roll .vs-plate { height: 66px; }
+.vs-roll .vs-mid { width: 76px; margin: 0 -10px; }
+.vs-roll .vs-medal { width: 60px; height: 60px; }
+.vs-roll .vs-medal .skill-icon { border-radius: 50%; }
+.vs-roll .vs-kind { max-width: 90px; font-size: 12.5px; }
+.vs-roll .vs-info { padding-bottom: 8px; }
+.vs-roll .vs-dmg { top: -2px; right: 110px; }
+.vs-roll .vs-side.left .vs-dmg { right: auto; left: 110px; }
+/* Plateaux de dés : un par camp, sous sa plaque. */
+.vs-roll .vs-dice { grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 6px; padding: 0; }
+.vs-roll .vs-dice .dr-row {
+  padding: 8px 10px; border-radius: 3px; background: rgba(0, 0, 0, .4);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #3b82f6 45%, transparent), inset 0 10px 18px rgba(0, 0, 0, .35);
+}
+.vs-roll .vs-dice .dr-row + .dr-row { box-shadow: inset 0 0 0 1px color-mix(in srgb, #ef4444 45%, transparent), inset 0 10px 18px rgba(0, 0, 0, .35); }
+.vs-roll .vs-dice .d3 { width: 40px; height: 40px; border-radius: 9px; }
+.vs-roll .vs-dice .dr-dice { gap: 6px; min-height: 42px; }
+/* Décompte : grands chiffres, icône de la face, mot en petit. */
+.vs-tally { display: flex; gap: 14px; align-items: center; min-height: 26px; opacity: 0; transform: translateY(4px); transition: opacity .25s, transform .25s; }
+.vs-tally.on { opacity: 1; transform: none; }
+.vs-tally.right { justify-content: flex-end; }
+.vs-tally span { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #cdbb98; }
+.vs-tally b { font-size: 22px; line-height: 1; letter-spacing: 0; color: #fff; text-shadow: 0 1px 2px #000; }
+.vs-tally .crit b { color: #d9bcff; text-shadow: 0 0 8px rgba(167, 109, 250, .8); }
+.vs-tally .def b { color: #93c5fd; }
+.vs-tally .zero { opacity: .45; }
+.vs-tally .df-sym.glyph { font-size: 16px !important; }
+.vs-roll .dr-sum { display: none; }
+
+/* Plaques des héros : elles montent jusqu'en haut et débordent du cadre. */
+.dice-panel.dice-roll.vs-roll:not(.small) { overflow: visible; padding-top: 0; }
+.vs-roll .vs-duel { margin-top: -26px; }
+.vs-roll .vs-side { height: 112px; }
+.vs-roll .vs-plate { height: auto; top: 18px; bottom: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 80%, rgba(242, 196, 107, .6)), 0 10px 22px rgba(0, 0, 0, .65); }
+.vs-roll .vs-art img { max-height: 128px; max-width: 118px; }
+.vs-roll .vs-mid { margin-top: 26px; }
+/* PV perdus : grosse pastille rouge, en plein sur la cible. */
+.vs-roll .vs-dmg, .vs-roll .vs-side.left .vs-dmg {
+  top: 34px; right: 14px; left: auto; padding: 4px 12px 5px; border-radius: 4px; transform: rotate(-4deg);
+  font-size: 40px; color: #fff; text-shadow: 0 2px 0 #4a0505;
+  background: linear-gradient(180deg, #ef4444, #991b1b); box-shadow: 0 0 0 2px #1a0606, 0 0 0 3px #fca5a5, 0 0 26px rgba(239, 68, 68, .85), 0 6px 14px rgba(0, 0, 0, .6);
+}
+.vs-roll .vs-dmg small { font-size: 16px; color: #fee2e2; }
+.vs-roll .vs-dmg em { color: #e2e8f0; }
+.vs-roll .vs-dmg.parried { background: linear-gradient(180deg, #3b82f6, #1e3a8a); box-shadow: 0 0 0 2px #050a1a, 0 0 0 3px #93c5fd, 0 0 26px rgba(59, 130, 246, .8); color: #fff; font-size: 28px; }
+/* Passifs qui modifient le jet : comme les états actifs, un dégradé sombre qui s'efface, sans bordure. */
+.vs-roll .dr-mod, .dr-mod {
+  padding: 3px 18px 3px 3px; border-radius: 3px; box-shadow: none; color: #efe4cf; font-size: 12.5px;
+  background: linear-gradient(90deg, rgba(70, 48, 26, .95), rgba(40, 28, 16, .55) 70%, transparent);
+}
+.dr-mod .skill-icon { border-radius: 3px; }
+
+/* Soin : même face-à-face, les PV rendus en vert sur l'allié. */
+.vs-roll .vs-dmg.heal {
+  background: linear-gradient(180deg, #22c55e, #166534); color: #fff; text-shadow: 0 2px 0 #052e16;
+  box-shadow: 0 0 0 2px #04140a, 0 0 0 3px #86efac, 0 0 26px rgba(34, 197, 94, .85), 0 6px 14px rgba(0, 0, 0, .6);
+}
+.vs-roll .vs-dmg.heal small { color: #dcfce7; }
+.vs-roll .vs-dmg.heal.none { background: linear-gradient(180deg, #57534e, #292524); box-shadow: 0 0 0 2px #0c0a09, 0 0 0 3px #a8a29e; font-size: 26px; font-variant: small-caps; }
+.vs-side.healed .vs-art img { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .75)) drop-shadow(0 0 12px rgba(74, 222, 128, .85)); animation: vs-heal-glow .6s ease-out; }
+@keyframes vs-heal-glow { 40% { scale: 1.06; } }
+.vs-medal.heal { box-shadow: 0 0 0 2px #120c07, 0 0 0 3px #4ade80, 0 0 18px rgba(74, 222, 128, .55), 0 6px 14px rgba(0, 0, 0, .7); }
+.vs-heal .vs-clash { background: radial-gradient(circle, rgba(220, 255, 220, .95), rgba(74, 222, 128, .4) 35%, transparent 65%); }
+.vs-heal .vs-kind { max-width: 110px; }
+.vs-heal .vs-pv s { transition: width .7s ease-out; }
+.vs-heal .vs-side.right .vs-dice-n { display: none; }
+.vs-roll .vs-dice.heal { grid-template-columns: 1fr; }
+.vs-roll .vs-dice.heal .dr-row { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .45), inset 0 10px 18px rgba(0, 0, 0, .35); flex-direction: row; justify-content: center; }
+.vs-roll .vs-dice.heal .vs-tally { justify-content: center; }
+.vs-tally .heal b { color: #86efac; }
+.vs-tally .rule { text-transform: none; letter-spacing: 0; font-weight: 600; color: #a89670; }
+
+/* Rangé en haut, le face-à-face descend sous la frise des héros : ses plaques qui débordent n'empiètent plus dessus. */
+.dice-panel.dice-roll.vs-roll:not(.small):not(.dock-bottom) { top: 132px; }
+/* PV perdus / rendus : sur l'illustration de la cible, sans couvrir son nom. */
+.vs-roll .vs-dmg, .vs-roll .vs-side.left .vs-dmg { top: 10px; right: 2px; font-size: 32px; padding: 2px 10px 4px; }
+
+/* Pertes du coup : une pastille par ressource perdue, empilées sur la cible (PV en rouge, armure en acier). */
+.vs-dmg-stack { position: absolute; top: 6px; right: 2px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.vs-roll .vs-dmg-stack .vs-dmg { position: static; }
+.vs-roll .vs-dmg-stack .vs-dmg + .vs-dmg { font-size: 24px; }
+.vs-roll .vs-dmg.armor {
+  background: linear-gradient(180deg, #94a3b8, #334155); text-shadow: 0 2px 0 #0f172a;
+  box-shadow: 0 0 0 2px #0b1220, 0 0 0 3px #cbd5e1, 0 0 22px rgba(148, 163, 184, .7), 0 6px 14px rgba(0, 0, 0, .6);
+}
+.vs-roll .vs-dmg.armor small { color: #e2e8f0; }

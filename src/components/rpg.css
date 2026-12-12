@@ -863,3 +863,60 @@ img.face-focus.face-focus {
 .action-bar.peek .slot { cursor: help; }
 .action-bar.peek .slot:hover:not(.off) { transform: none; }
 .end-btn.peek-btn { filter: saturate(.4); font-size: 15px; }
+
+/* --- Fiche : plaque du héros (remplace le parchemin), comme la plaque de l'écran des factions ---------------- */
+.sheet-plate { position: relative; align-self: stretch; height: 58px; margin: 0 6px; }
+.sp-in {
+  position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 10px; border-radius: 8px;
+  transform: skewX(-9deg);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fc) 34%, rgba(10, 7, 5, .86)), rgba(10, 7, 5, .86) 55%);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .4), inset 0 2px 0 color-mix(in srgb, var(--fc) 80%, #fff 10%), 0 10px 22px rgba(0, 0, 0, .55);
+}
+.sp-in > * { transform: skewX(9deg); }
+.sheet-plate.cap .sp-in { box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .6), inset 0 2px 0 var(--gold), 0 10px 22px rgba(0, 0, 0, .55); }
+.sp-role {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--fc) 60%, #3a2614), #160e08 75%);
+  box-shadow: 0 0 0 2px #1b120c, 0 0 0 3px #c9a24a;
+}
+.sp-id { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.hero-sheet .sp-id h2 {
+  margin: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 23px; font-weight: 700; line-height: 1.05; color: #f8ecd2; text-shadow: 0 1px 3px #000;
+}
+.sheet-plate.cap .sp-id h2 { color: var(--gold); }
+.hero-sheet .sp-id .sheet-sub { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-style: italic; color: #d9ccb2; text-transform: none; text-shadow: 0 1px 2px #000; }
+.hero-sheet .sp-id .sheet-sub .game-icon, .hero-sheet .sp-id .sheet-sub img { vertical-align: -2px; margin-right: 3px; }
+.sp-id { flex: 1; }
+
+/* --- Fiche du héros au dessin des tuiles de l'écran des factions ----------------------------------------------
+   Panneaux en vitre fumée bordés d'or, caractéristiques en bandes penchées teintées de leur couleur, fiche de la
+   compétence avec un bandeau en dégradé de la couleur de sa catégorie. */
+.hero-sheet .sheet-side { position: relative; z-index: 3; }
+.hero-sheet .sheet-plate { width: calc(100% + 300px); max-width: 62vw; margin: 0; }
+.hero-sheet .sheet-left, .hero-sheet .sheet-right {
+  border: 0; border-radius: 10px; background: rgba(14, 9, 6, .74); backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .26), 0 10px 22px rgba(0, 0, 0, .55);
+}
+.hero-sheet .sheet-stats { gap: 6px; padding: 0 6px; }
+.hero-sheet .sheet-stat { position: relative; isolation: isolate; background: none; box-shadow: none; }
+.hero-sheet .sheet-stat::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 6px; transform: skewX(-9deg);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, rgba(10, 7, 5, .86)), rgba(10, 7, 5, .82) 62%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, rgba(242, 196, 107, .28)), inset 0 2px 0 color-mix(in srgb, var(--c) 70%, transparent);
+}
+.hero-sheet .sheet-stat.bonus::before { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .7), inset 0 2px 0 rgba(74, 222, 128, .8); }
+.hero-sheet .sheet-stat.malus::before { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .7), inset 0 2px 0 rgba(248, 113, 113, .8); }
+.hero-sheet .ss-val { background: rgba(0, 0, 0, .45); }
+/* Fiche de la compétence : bandeau de catégorie, puis le texte sur la vitre. */
+.hero-sheet .tt-detail {
+  padding: 0; border: 0; border-radius: 10px; overflow: hidden auto;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cat) 12%, rgba(20, 13, 8, .9)), rgba(14, 9, 6, .9));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat) 55%, rgba(242, 196, 107, .3)), 0 10px 22px rgba(0, 0, 0, .5);
+}
+.hero-sheet .tt-head {
+  padding: 10px 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 78%, #1b120c), color-mix(in srgb, var(--cat) 22%, #1b120c));
+  border-bottom: 1px solid rgba(0, 0, 0, .4);
+}
+.hero-sheet .tt-head b { font-family: var(--font-title); font-variant: small-caps; font-size: 18px; color: #fff8e8; text-shadow: 0 1px 3px #000; }

@@ -235,3 +235,86 @@ button.tg-orbs-btn:disabled { cursor: not-allowed; filter: saturate(.35) brightn
 .os-hero:hover .os-hero-art img { transform: translateX(-50%) scale(1.06); }
 .os-hero.on { border-color: #c4a1ff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 2px #c4a1ff, 0 0 24px rgba(155, 92, 246, .65); }
 .os-hero.on .os-hero-art img { transform: translateX(-50%) scale(1.1); }
+
+/* --- Nouveau style (comme le reste de l'interface) : vitre sombre et filet doré à équerres, illustration recadrée sous
+   le ruban peint, titre doré sur un voile, échoppes en cartes vitrées, prix en lame, confirmation assortie. --- */
+.orb-shop, .os-confirm {
+  --eq: rgba(242, 196, 107, .9);
+  border: 0; outline: 0; border-radius: 6px;
+  background:
+    linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 2px 18px no-repeat,
+    radial-gradient(ellipse 60% 35% at 50% 0%, rgba(155, 92, 246, .14), transparent 70%),
+    linear-gradient(180deg, rgba(22, 15, 10, .97), rgba(9, 6, 4, .98));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 4px rgba(12, 8, 4, .9), inset 0 0 0 5px rgba(242, 196, 107, .16),
+    0 0 50px rgba(155, 92, 246, .25), 0 30px 80px rgba(0, 0, 0, .8);
+}
+/* Illustration : on garde les héros et l'orbe, sans le ruban peint du haut ; fondu dans la vitre en bas. */
+.os-art.has-art {
+  aspect-ratio: 800 / 245; margin: 5px 5px 0; border-radius: 2px;
+  background: var(--orb-art) center bottom / 100% auto no-repeat;
+}
+.os-art::after, .os-art.has-art::after { height: 40%; background: linear-gradient(180deg, transparent, rgba(14, 10, 7, .98)); }
+.os-art::before { /* voile du titre */
+  content: ''; position: absolute; inset: 0 0 auto; height: 38%; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 5, 3, .85), transparent);
+}
+.os-banner, .os-art.has-art .os-banner, .os-art:not(.has-art) .os-banner {
+  top: 13%; padding: 0; background: none; clip-path: none; filter: none;
+}
+.os-banner h2, .os-art.has-art .os-banner h2 {
+  font-size: 34px; color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 22px rgba(242, 196, 107, .5);
+}
+.orb-close { top: 14px; right: 16px; background: rgba(8, 5, 3, .75); border-color: rgba(242, 196, 107, .6); }
+/* Bourse : pastille vitrée. */
+.orb-purse {
+  width: max-content; margin: -16px auto 14px; padding: 4px 18px; border-radius: 3px; font-size: 14px; color: #e5d6ff;
+  background: linear-gradient(90deg, transparent, rgba(60, 26, 102, .85) 20% 80%, transparent);
+}
+/* Échoppes : cartes vitrées, liseré doré, bande de couleur en tête à la place de l'auvent rayé. */
+.os-stall {
+  border: 0; border-radius: 3px; padding: 0 10px 12px;
+  background: linear-gradient(180deg, rgba(60, 30, 96, .35), rgba(8, 5, 3, .7) 45%);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45), inset 0 0 0 3px rgba(10, 7, 4, .85), 0 6px 14px rgba(0, 0, 0, .45);
+}
+.os-awning {
+  height: 4px; margin: 0 -10px 10px; -webkit-mask: none; mask: none; filter: none;
+  background: linear-gradient(90deg, transparent, #b57cff 30% 70%, transparent);
+}
+.os-stall.off .os-awning { background: linear-gradient(90deg, transparent, #6b6257 30% 70%, transparent); }
+.os-label { font-size: 18px; }
+.os-price {
+  border: 0; border-radius: 0; padding: 5px 20px; font-size: 18px;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  background: linear-gradient(180deg, #8a4fd6, #4c2286); box-shadow: none;
+}
+.os-stall.off .os-price { background: linear-gradient(180deg, #4a4540, #2a2622); }
+.os-stall:not(:disabled):hover, .os-stall:not(:disabled):focus-visible {
+  box-shadow: inset 0 0 0 1px #c4a1ff, inset 0 0 0 3px rgba(10, 7, 4, .85), 0 10px 24px rgba(0, 0, 0, .5), 0 0 22px rgba(155, 92, 246, .45);
+}
+.orb-note { margin: 14px 26px 20px; }
+
+/* Confirmation. */
+.os-confirm { padding: 22px 28px 24px; }
+.os-kicker { font-weight: 800; letter-spacing: .2em; font-size: 11.5px; color: #c4a1ff; }
+.os-hero, .orb-hero, .orb-stat {
+  border: 0; border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45), 0 6px 14px rgba(0, 0, 0, .5);
+}
+.orb-hero, .orb-stat { background: rgba(8, 5, 3, .6); }
+.os-hero.on, .orb-hero.on, .orb-stat.on { box-shadow: inset 0 0 0 1px #c4a1ff, 0 0 0 2px #c4a1ff, 0 0 24px rgba(155, 92, 246, .65); }
+.os-hero-art { box-shadow: inset 0 -1px 0 rgba(242, 196, 107, .5); }
+.os-bill { padding: 4px 16px; background: linear-gradient(90deg, transparent, rgba(60, 26, 102, .7) 20% 80%, transparent); }
+.os-back, .os-pay {
+  border: 0; border-radius: 0; padding: 10px 26px; position: relative; isolation: isolate;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+}
+.os-back { background: linear-gradient(180deg, rgba(242, 196, 107, .9), rgba(150, 105, 40, .9)); color: #f3e5c4; }
+.os-back::before {
+  content: ''; position: absolute; inset: 1.5px; z-index: -1; background: linear-gradient(180deg, #2a1d12, #140d08);
+  clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%);
+}
+.os-pay { box-shadow: none; font-family: var(--font-title); font-variant: small-caps; font-size: 18px; letter-spacing: .04em; }
+.os-pay:disabled { background: linear-gradient(180deg, #4a4540, #2a2622); color: #bdb4a8; opacity: 1; }

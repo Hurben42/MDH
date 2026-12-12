@@ -443,3 +443,163 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 }
 .m-pick .dc-soon { left: 50%; bottom: auto; top: 4px; font-size: 10.5px; padding: 1px 5px; }
 @media (max-width: 1150px) { .dr-card .dc-soon { left: 28px; } }
+
+/* Les six héros de la faction tiennent toujours dans la colonne : les cartes se partagent la hauteur, sans
+   défilement (ni vertical ni horizontal). */
+.dr-cards { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.dr-card { flex: 1 1 0; min-height: 0; max-height: 92px; align-items: stretch; }
+.dr-card .dc-art { height: auto; min-height: 0; }
+.dr-card .dc-text { align-self: center; }
+
+/* --- Bandeau des équipes en face-à-face, comme l'écran d'initiative ------------------------------------------
+   Deux panneaux coupés en biais sur le décor de leur faction, voilés aux couleurs du camp et bordés d'or ; les
+   places des héros en cartes inclinées ; un VS doré au centre. */
+.dr-teams { --sk: -16deg; gap: 110px; padding: 0 26px; }
+.dr-team, .dr-team.framed {
+  height: 96px; padding: 0 26px; border-radius: 4px; overflow: hidden; transform: skewX(var(--sk));
+  border: 1px solid color-mix(in srgb, var(--team) 55%, rgba(242, 196, 107, .6)); border-top-width: 1px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+  transition: box-shadow .25s, filter .25s;
+}
+.dr-team.framed .ab-frame { display: none; }
+.dr-team.framed::before, .dr-team.framed::after { display: block; }
+.dr-team::before { inset: 0 -12%; transform: skewX(calc(-1 * var(--sk))); background-position: center 40%; filter: saturate(1.1) brightness(.95); }
+.dr-team::after { background: linear-gradient(90deg, rgba(8, 10, 22, .86), color-mix(in srgb, var(--team) 34%, rgba(8, 10, 22, .55)) 55%, rgba(8, 10, 22, .25)); }
+.dr-team.team-B::after { background: linear-gradient(270deg, rgba(22, 8, 8, .86), color-mix(in srgb, var(--team) 34%, rgba(22, 8, 8, .55)) 55%, rgba(22, 8, 8, .25)); }
+/* Le camp dont c'est le tour s'allume ; l'autre garde ses couleurs (sans lueur). */
+.dr-team.current { box-shadow: 0 0 0 2px var(--team), 0 0 26px color-mix(in srgb, var(--team) 55%, transparent), 0 10px 22px rgba(0, 0, 0, .55); }
+.dr-team:not(.current) { filter: none; }
+.dr-team:not(.current) > * { opacity: 1; }
+.dr-team-head, .dr-slot > * { transform: skewX(calc(-1 * var(--sk))); }
+.dr-team-head b { font-size: 26px; line-height: 1; color: #fff; text-shadow: 0 2px 3px #000; }
+.dr-team-head span { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--team) 55%, #fff); }
+.dr-emblem { width: 56px; height: 56px; filter: drop-shadow(0 0 10px var(--team)); }
+/* Places : cartes inclinées (elles suivent le biais du panneau). */
+.dr-slots { gap: 10px; }
+.dr-slot, .dr-team.framed .dr-slot.empty {
+  width: 78px; height: 80px; border-radius: 3px; overflow: hidden;
+  background: rgba(6, 5, 10, .55); border: 1px solid rgba(242, 196, 107, .35);
+}
+.dr-slot.filled {
+  border: 1px solid color-mix(in srgb, var(--team) 60%, rgba(242, 196, 107, .7));
+  background: radial-gradient(ellipse 70% 55% at 50% 75%, color-mix(in srgb, var(--team) 45%, transparent), rgba(6, 5, 10, .5) 80%);
+  animation: dr-slot-in .35s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes dr-slot-in { from { opacity: 0; transform: translateY(-14px) scale(.9); } }
+.dr-slot.filled small { margin: 0 -6px; background: rgba(6, 5, 10, .85); }
+.dr-slot.empty.next { border: 1px solid var(--team); background: color-mix(in srgb, var(--team) 22%, rgba(6, 5, 10, .6)); }
+/* VS doré, comme l'initiative. */
+.dr-vs {
+  font-style: italic; font-weight: 900; font-size: 52px; letter-spacing: -.04em; line-height: 1;
+  background: linear-gradient(180deg, #fffbe6, #ffd66b 45%, #c8891f); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 #3b2307) drop-shadow(0 0 18px rgba(255, 214, 107, .65)); text-shadow: none;
+  animation: dr-vs-pulse 3s ease-in-out infinite;
+}
+@keyframes dr-vs-pulse { 50% { transform: translate(-50%, -50%) scale(1.05); } }
+
+/* Liste des héros et héros regardé dans un seul espace, sans bordures : un voile sombre commun, le halo de la
+   faction derrière le héros, et la liste qui se fond dans la scène. */
+.dr-main {
+  gap: 10px; padding: 12px 14px; border-radius: 16px; isolation: isolate;
+  background:
+    radial-gradient(ellipse 30% 62% at 58% 52%, color-mix(in srgb, var(--fc) 26%, transparent), transparent 72%),
+    linear-gradient(90deg, rgba(14, 9, 6, .72), rgba(14, 9, 6, .5) 30%, rgba(14, 9, 6, .5) 70%, rgba(14, 9, 6, .66));
+}
+.dr-grid { padding: 0 4px; border: 0; border-radius: 0; background: none; }
+.dr-scene { padding: 0 6px; border: 0; border-radius: 0; background: none; overflow: visible; }
+.dr-scene::before, .dr-scene::after { display: none; }
+
+/* Vignettes des héros choisis : cadrées sur le visage, sur toute la case (le cadre redressé déborde de la case
+   penchée, qui le rogne). */
+.dr-slot.filled { position: relative; align-content: end; }
+.dr-slot .dr-face { position: absolute; inset: 0 -14px; overflow: hidden; }
+.dr-slot .dr-face img:not(.face-focus) { position: absolute; left: 0; top: 0; width: 100%; height: 175%; min-height: 0; object-fit: cover; object-position: center 6%; }
+.dr-slot.filled small { position: relative; z-index: 1; align-self: end; }
+/* La case « à choisir » pulse par l'opacité d'un liseré (animé sur le GPU) et non par son ombre : une ombre animée
+   repeint tout le bandeau à chaque image, et Chrome dessine alors les portraits voisins en basse qualité (flous). */
+.dr-slot.empty.next { animation: none; position: relative; }
+.dr-slot.empty.next::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; transform: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--team) 70%, transparent), inset 0 0 14px color-mix(in srgb, var(--team) 50%, transparent);
+  animation: dr-next 1.2s ease-in-out infinite;
+}
+@keyframes dr-next { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dr-slot.empty.next::after { animation: none; } }
+
+/* --- Équipes complètes : « Prêts au combat ? » (DraftReady). Vitre sombre à équerres dorées, deux camps sur leur
+   décor, héros en plaques penchées, bouton « Prêt » par joueur, VS au milieu. --- */
+.dready-back {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(ellipse at 50% 40%, rgba(40, 24, 10, .75), rgba(4, 3, 2, .94)); animation: fade .25s ease-out;
+}
+.dready {
+  --eq: rgba(242, 196, 107, .9);
+  position: relative; width: min(1000px, 96vw); padding: 26px 30px 24px; border-radius: 6px; text-align: center; color: #efe4cf;
+  background:
+    linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px top 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px top 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 8px bottom 8px / 2px 18px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 18px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 8px bottom 8px / 2px 18px no-repeat,
+    radial-gradient(ellipse 60% 35% at 50% 0%, rgba(242, 196, 107, .14), transparent 70%),
+    linear-gradient(180deg, rgba(22, 15, 10, .97), rgba(9, 6, 4, .98));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 4px rgba(12, 8, 4, .9), inset 0 0 0 5px rgba(242, 196, 107, .16), 0 30px 80px rgba(0, 0, 0, .8);
+  animation: rm-in .35s cubic-bezier(.2, .9, .3, 1.2);
+}
+.dready-kicker { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #cdbb98; }
+.dready h2 {
+  margin: 2px 0 18px; font-family: var(--font-title); font-variant: small-caps; font-size: 40px; line-height: 1; letter-spacing: .06em;
+  background: linear-gradient(180deg, #fffbe6, #ffd66b 45%, #c8891f); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 #2a1506) drop-shadow(0 0 18px rgba(255, 190, 90, .45));
+}
+.dready-versus { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.dready-side {
+  --team: #3b82f6; position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  padding: 16px 16px 18px; border-radius: 3px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 70%, rgba(242, 196, 107, .5)), 0 8px 22px rgba(0, 0, 0, .5);
+  transition: box-shadow .25s;
+}
+.dready-side.team-B { --team: #ef4444; }
+.dready-side::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 40%, rgba(8, 6, 12, .55)), rgba(8, 6, 10, .9) 60%), var(--faction-bg, none) center 30% / cover, #120c08;
+}
+.dready-side.is-ready { box-shadow: inset 0 0 0 2px var(--gold), 0 0 26px rgba(242, 196, 107, .45), 0 8px 22px rgba(0, 0, 0, .5); }
+.dready-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.dready-head img { width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 2px 3px #000); }
+.dready-head b { font-family: var(--font-title); font-variant: small-caps; font-size: 24px; color: #fff; text-shadow: 0 2px 3px #000; }
+.dready-head small { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--team) 45%, #fff); }
+.dready-heroes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dready-hero {
+  position: relative; display: flex; align-items: center; gap: 12px; height: 64px; padding-right: 14px; overflow: hidden; transform: skewX(-12deg);
+  background: linear-gradient(90deg, rgba(8, 6, 10, .85), color-mix(in srgb, var(--team) 28%, rgba(8, 6, 10, .8)));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .35);
+}
+.team-B .dready-hero { flex-direction: row-reverse; padding: 0 0 0 14px; background: linear-gradient(270deg, rgba(8, 6, 10, .85), color-mix(in srgb, var(--team) 28%, rgba(8, 6, 10, .8))); }
+.dready-face { position: relative; flex: none; width: 84px; height: 100%; overflow: hidden; border-right: 2px solid var(--team); }
+.team-B .dready-face { border-right: 0; border-left: 2px solid var(--team); }
+.dready-name { display: flex; flex-direction: column; transform: skewX(12deg); text-align: left; }
+.team-B .dready-name { text-align: right; }
+.dready-name b { font-family: var(--font-title); font-variant: small-caps; font-size: 20px; line-height: 1; color: #fff; }
+.dready-name small { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #e5d6b8; }
+.dready-btn, .dready-state {
+  align-self: center; margin-top: 4px; min-width: 190px; padding: 10px 30px; border: 0; border-radius: 0; cursor: pointer;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 19px; font-weight: 700; letter-spacing: .06em;
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+  color: #f3e5c4; background: linear-gradient(180deg, rgba(60, 42, 24, .95), rgba(24, 16, 9, .95));
+}
+.dready-btn:hover { filter: brightness(1.2); }
+.dready-btn.on, .dready-state.on { color: #2a1808; background: linear-gradient(180deg, #ffe9a6 0%, #e7b54a 48%, #b9802a 52%, #d9a441 100%); }
+.dready-state { cursor: default; }
+.dready-vs {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 2;
+  font-family: var(--font-title); font-style: italic; font-weight: 900; font-size: 46px; line-height: 1; letter-spacing: -.04em;
+  background: linear-gradient(180deg, #fffbe6, #ffd66b 45%, #c8891f); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 #3b2307) drop-shadow(0 0 16px rgba(255, 214, 107, .7));
+}
+.dready-undo { margin-top: 16px; padding: 4px 12px; border: 0; background: none; color: #cdbb98; font: inherit; font-size: 13px; cursor: pointer; }
+.dready-undo:hover { color: var(--gold); }
+@media (max-width: 760px) {
+  .dready-versus { grid-template-columns: 1fr; gap: 26px; }
+  .dready h2 { font-size: 30px; }
+}
+.dready-face > span { position: absolute; inset: 0 -22%; overflow: hidden; transform: skewX(12deg); }

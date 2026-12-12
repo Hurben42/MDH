@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { getHero, skillDef } from '../engine/game';
 import { DICE_TIMING, DODGE_TIMING, REROLL_TIMING, chanceTimeline, diceTimeline, preRollMs, readAttackRoll } from '../ui/dice';
-import { actionIconUrl, diceIconUrl, heroImageUrl, iconUrl, innateIconUrl, skillIconUrl } from './sprites';
+import { actionIconUrl, diceIconUrl, factionBgUrl, heroImageUrl, iconUrl, innateIconUrl, skillIconUrl } from './sprites';
 import { innatePassives, passiveIndex } from '../engine/skillDefs';
 import { skillCategory } from '../ui/heroUi';
 import { CONDITION_STYLE, roleIcon } from '../ui/constants';
@@ -158,10 +158,8 @@ function RollOutcome({ ev, sumOn = true, resultOn = true }) {
         ) : (
           <>
             <b className="dr-big">{ev.damage}<small>dégât{ev.damage > 1 ? 's' : ''}</small></b>
-            {ev.absorbed > 0 && <span className="dr-arm"><StatIcon stat="armure" size={18} />−{ev.absorbed}</span>}
-            {ev.pvLoss > 0
-              ? <span className="dr-pv"><StatIcon stat="pv" size={18} />−{ev.pvLoss} PV</span>
-              : <span className="dr-pv safe"><StatIcon stat="pv" size={18} />PV intacts</span>}
+            {ev.pvLoss > 0 && <span className="dr-pv"><StatIcon stat="pv" size={18} />−{ev.pvLoss} PV</span>}
+            {ev.absorbed > 0 && <span className="dr-arm"><StatIcon stat="armure" size={18} />−{ev.absorbed} armure</span>}
             {ev.ignoreArmor && <em className="dr-note">armure ignorée</em>}
           </>
         )}
@@ -205,6 +203,127 @@ function Duel({ game, ev }) {
       </div>
       <DuelSide hero={target} side="right" />
     </div>
+  );
+}
+
+/**
+ * Face-à-face du jet d'attaque, comme l'écran d'initiative : chaque héros sur une plaque penchée (décor de sa faction,
+ * couleur de son camp), qui glissent l'un vers l'autre ; au centre, le type d'attaque ou la compétence. Sur chaque
+ * plaque, ce qu'il lance (dés d'attaque, dés de défense) ; sur la cible, sa vie, puis les PV perdus quand le résultat tombe.
+ */
+function VsSide({ hero, side, label, dice, ev = null, resultOn = false }) {
+  const url = heroImageUrl(hero), bg = factionBgUrl(hero);
+  const healing = ev?.type === 'heal';
+  const hit = side === 'right' && ev && resultOn && !healing && ev.damage > 0;
+  const healed = side === 'right' && ev && resultOn && healing;
+  // PV avant et après le coup ou le soin (l'état du jeu est déjà à jour quand le panneau s'affiche).
+  const max = hero.stats.PV, after = hero.pv;
+  const before = healing ? Math.max(0, after - (ev.healed ?? 0)) : Math.min(max, after + (ev?.pvLoss ?? 0));
+  const shownPv = side === 'right' && ev ? (resultOn ? after : before) : hero.pv;
+  return (
+    <div className={`vs-side ${side} team-${hero.team} ${hit ? 'hit' : ''} ${healed ? 'healed' : ''}`} style={bg ? { '--faction-bg': `url("${bg}")` } : undefined}>
+      <div className="vs-plate" aria-hidden="true" />
+      <div className="vs-art">{url ? <img src={url} alt="" draggable={false} /> : <span>{roleIcon(hero.role)}</span>}</div>
+      <div className="vs-info">
+        <b>{hero.nom}</b>
+        <span className="vs-dice-n">{label} · <em>{dice}</em> dé{dice > 1 ? 's' : ''}</span>
+        <span className="vs-pv" title={`${shownPv}/${max} PV`}>
+          <StatIcon stat="pv" size={14} /><i><s style={{ width: `${(shownPv / max) * 100}%` }} /></i><small>{shownPv}/{max}</small>
+        </span>
+      </div>
+      {/* Coup reçu : ce qui a été perdu, PV et/ou armure, chacun dans sa pastille (« −4 armure », « −2 PV »). */}
+      {hit && (
+        <span className="vs-dmg-stack">
+          {ev.pvLoss > 0 && <span className="vs-dmg">−{ev.pvLoss}<small>PV</small></span>}
+          {ev.absorbed > 0 && <span className="vs-dmg armor">−{ev.absorbed}<small>armure</small></span>}
+        </span>
+      )}
+      {side === 'right' && ev && resultOn && !healing && ev.damage === 0 && <span className="vs-dmg parried">Paré !</span>}
+      {healed && <span className={`vs-dmg heal ${ev.healed ? '' : 'none'}`}>{ev.healed ? <>+{ev.healed}<small>PV</small></> : 'Raté'}</span>}
+    </div>
+  );
+}
+
+function VsDuel({ game, ev, resultOn }) {
+  const who = getHero(game, ev.heroId), target = getHero(game, ev.targetId);
+  const comp = ev.skill != null && ev.skill >= 0 ? who.competences[ev.skill] : null;
+  return (
+    <div className="vs-duel">
+      <VsSide hero={who} side="left" label="Attaque" dice={ev.atkDice.length} />
+      <div className="vs-mid">
+        <span className="vs-clash" aria-hidden="true" />
+        {comp ? (
+          <div className={`vs-medal skill ${ev.passive ? 'passive' : ''}`}>
+            <SkillIcon url={skillIconUrl(who, ev.skill)} category={skillCategory(skillDef(who, ev.skill))} size={50} title="" />
+          </div>
+        ) : (
+          <div className="vs-medal skill">
+            <SkillIcon url={actionIconUrl(ev.magic ? 'magic' : ev.kind === 'ranged' ? 'ranged' : 'melee')} category="attack" size={50} title="" />
+          </div>
+        )}
+        <small className="vs-kind">{comp ? comp.nom : ev.magic ? 'Attaque magique' : ev.kind === 'ranged' ? 'Tir' : 'Corps à corps'}</small>
+      </div>
+      <VsSide hero={target} side="right" label="Défense" dice={ev.defDice.length} ev={ev} resultOn={resultOn} />
+    </div>
+  );
+}
+
+/**
+ * Soin en face-à-face, comme l'attaque : le soigneur à gauche, l'allié soigné à droite, l'icône du soin au centre.
+ * Les dés du soigneur roulent sous lui ; chaque dé à partir du seuil rend 1 PV (un 6 compte double). Puis les PV
+ * rendus jaillissent en vert sur l'allié, dont la barre de vie remonte.
+ */
+const HEAL_LAND = 700, HEAL_RESULT = 1250;
+function HealRoll({ game, ev }) {
+  const t = useElapsed(HEAL_RESULT + 50);
+  const who = getHero(game, ev.heroId), target = getHero(game, ev.targetId);
+  const th = who.heal?.threshold ?? 4;
+  const landed = t >= HEAL_LAND, resultOn = t >= HEAL_RESULT;
+  const ok = ev.casterDice.filter((v) => v >= th).length;
+  return (
+    <div className="dice-panel dice-roll vs-roll vs-heal dock-top" style={{ '--vanish-at': '4.6s' }}>
+      <div className="vs-duel">
+        <VsSide hero={who} side="left" label="Soin" dice={ev.casterDice.length} />
+        <div className="vs-mid">
+          <span className="vs-clash" aria-hidden="true" />
+          <div className="vs-medal skill heal"><SkillIcon url={actionIconUrl('heal')} category="support" size={50} title="" /></div>
+          <small className="vs-kind">{who.nom} soigne {target.nom}</small>
+        </div>
+        <VsSide hero={target} side="right" label="Reçoit" dice={0} ev={ev} resultOn={resultOn} />
+      </div>
+      <div className="vs-dice heal">
+        <div className="dr-row">
+          <div className="dr-dice">
+            {ev.casterDice.map((v, i) => landed
+              ? <Num key={i} v={v} cls={v === 6 ? 'f-crit' : v >= th ? 'f-def' : 'f-miss'} />
+              : <span key={i} className="d3 rolling num" style={{ '--spin': `${(i % 2 ? -1 : 1) * (300 + i * 40)}deg` }}>{1 + ((Math.floor(t / 75) + i * 2) % 6)}</span>)}
+          </div>
+        </div>
+        <div className={`vs-tally left ${landed ? 'on' : ''}`}>
+          <span className={ok ? 'heal' : 'zero'}><b>{ok}</b>{ok > 1 ? 'réussites' : 'réussite'}</span>
+          <span className="rule">{th}+ : 1 PV · 6 : critique</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Décompte lisible sous les dés de chacun : ce qui touche et ce qui pare, en grands chiffres. */
+function VsTally({ ev, on }) {
+  const { cancelled } = readAttackRoll(ev);
+  const hitFace = ev.kind === 'ranged' ? 'hit-ranged' : 'hit-melee';
+  const pl = (n, w) => `${w}${n > 1 ? 's' : ''}`;
+  return (
+    <>
+      <div className={`vs-tally left ${on ? 'on' : ''}`}>
+        <span className={ev.hits ? '' : 'zero'}><FaceSymbol face={hitFace} size={20} /><b>{ev.hits}</b>{pl(ev.hits, 'touche')}</span>
+        {ev.crits > 0 && <span className="crit"><FaceSymbol face="crit" size={20} /><b>{ev.crits}</b>{pl(ev.crits, 'critique')}</span>}
+        {ev.bonus > 0 && <span><b>+{ev.bonus}</b>bonus</span>}
+      </div>
+      <div className={`vs-tally right ${on ? 'on' : ''}`}>
+        <span className={cancelled ? 'def' : 'zero'}><FaceSymbol face="def" size={20} /><b>{cancelled}</b>{pl(cancelled, 'parade')}</span>
+      </div>
+    </>
   );
 }
 
@@ -268,7 +387,35 @@ function passiveInfo(hero, id) {
  * Sert à l'esquive (Insaisissable) comme aux passives qui suivent une attaque ou un déplacement (Venin, Fuite…).
  * `compact` : une ligne dans un autre panneau (jet d'attaque).
  */
-function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success, done, ok, ko, origin = 'Passif', compact = false }) {
+function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success, done, ok, ko, origin = 'Passif', compact = false, equation = null }) {
+  if (!compact) {
+    // Carte de jet : bandeau (compétence, qui la lance, la règle en pastille), puis le jet en grand (le dé et son
+    // verdict, ou l'équation de la course), et enfin l'explication, en petit.
+    const verdict = success ? ok : ko;
+    return (
+      <div className={`dodge-block chance-card team-${hero.team} ${done ? (success ? 'is-ok' : 'is-ko') : ''}`}>
+        <div className="dg-band">
+          <SkillIcon url={icon} glyph={glyph} category="passive" size={40} title="" />
+          <div className="dg-id">
+            <b>{name}</b>
+            <small>{origin} · <span className={`team-${hero.team}`}>{hero.nom}</span></small>
+          </div>
+          {rule && <em className="dg-rule">{rule}</em>}
+        </div>
+        <div className="dg-main">
+          {equation ? equation(<PipDie value={die} size={50} />, done) : (
+            <>
+              <PipDie value={die} size={50} />
+              {done && verdict && (
+                <span className={`dg-verdict ${success ? 'ok' : 'ko'}`}>{verdict.text}<small>{verdict.detail}</small></span>
+              )}
+            </>
+          )}
+        </div>
+        {description && <p className="dg-desc"><RichText text={description} /></p>}
+      </div>
+    );
+  }
   return (
     <div className={`dodge-block team-${hero.team} ${compact ? 'compact' : ''}`}>
       <div className="dg-skill">
@@ -344,9 +491,18 @@ function RunRoll({ game, ev }) {
   return (
     <div className="dice-panel dice-roll dodge-roll chance-roll run-roll dock-top" style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
       <ChanceBlock hero={hero} origin="Action" name="Course" icon={actionIconUrl('run')} glyph="🏃" rule="MOUV + 1D6"
-        description={`${hero.nom} lance **1D6** : le résultat s'ajoute à son **MOUV** (${mouv}) pour cette course.`}
+        description="Le dé s'ajoute au **MOUV** pour cette course."
         die={ev.die} success done={t >= DODGE_TIMING.verdict}
-        ok={{ text: `+${ev.die} case${ev.die > 1 ? 's' : ''}`, detail: `MOUV ${mouv} + ${ev.die} = ${mouv + ev.die} cases` }} />
+        equation={(dieEl, done) => (
+          // MOUV + dé = cases de la course, lisible d'un coup d'œil.
+          <span className="dg-eq">
+            <span className="dg-term"><StatIcon stat="mouv" size={20} /><b>{mouv}</b><small>MOUV</small></span>
+            <i>+</i>
+            <span className="dg-term die">{dieEl}{done && <small className="dg-gain">+{ev.die}</small>}</span>
+            <i>=</i>
+            <span className={`dg-term total ${done ? 'on' : ''}`}><b>{done ? mouv + ev.die : '?'}</b><small>cases</small></span>
+          </span>
+        )} />
     </div>
   );
 }
@@ -382,8 +538,8 @@ function AttackRoll({ game, ev, dock }) {
   const resolved = t >= tl.resolve, showResult = t >= tl.result;
   const pre = preRollMs(ev);
   return (
-    <div className={`dice-panel dice-roll dock-${side} ${showResult ? 'done' : ''} ${ev.dodge || ev.blind ? 'has-dodge' : ''}`} style={{ '--vanish-at': `${tl.end}ms` }}>
-      <Duel game={game} ev={ev} />
+    <div className={`dice-panel dice-roll vs-roll dock-${side} ${showResult ? 'done' : ''} ${ev.dodge || ev.blind ? 'has-dodge' : ''}`} style={{ '--vanish-at': `${tl.end}ms` }}>
+      <VsDuel game={game} ev={ev} resultOn={showResult} />
       {/* Jets passés avant l'attaque, dans l'ordre : Aveuglement (réussi), puis esquive (ratée). */}
       {(ev.dodge || ev.blind) && (
         <div className="dr-pre">
@@ -391,9 +547,9 @@ function AttackRoll({ game, ev, dock }) {
           {ev.dodge && t >= pre && <DodgeBlock game={game} dodge={ev.dodge} attackerId={ev.heroId} t={t} from={pre} compact />}
         </div>
       )}
-      <RollRows ev={ev} t={t} tl={tl} resolved={resolved} />
+      {/* Les dés de chacun sous son héros : attaque à gauche, défense à droite. */}
+      <div className="vs-dice"><RollRows ev={ev} t={t} tl={tl} resolved={resolved} /><VsTally ev={ev} on={resolved} /></div>
       {resolved && <RollModifiers game={game} mods={ev.modifiers} />}
-      <RollOutcome ev={ev} sumOn={resolved} resultOn={showResult} />
       {ev.chances?.length > 0 && (
         <div className="dr-chances"><ChanceRows game={game} ev={ev} t={t} after={tl.result} compact /></div>
       )}
@@ -421,12 +577,12 @@ export function DicePanel({ game, dock = 'top' }) {
   const ev = game.lastEvent;
   if (!ev || (!['attack', 'heal', 'run', 'dodge', 'escape', 'blind'].includes(ev.type) && !ev.chances?.length)) return null;
   if (ev.type === 'attack') return <AttackRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
+  if (ev.type === 'heal') return <HealRoll key={game.log.length} game={game} ev={ev} />;
   if (ev.type === 'run') return <RunRoll key={game.log.length} game={game} ev={ev} />;
   if (ev.type === 'dodge') return <DodgeRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.type === 'blind') return <BlindRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.chances?.length) return <ChanceRoll key={game.log.length} game={game} ev={ev} />;
   const who = getHero(game, ev.heroId);
-  const target = ev.targetId && getHero(game, ev.targetId);
   return (
     <div className="dice-panel dice-roll small" key={game.log.length}>
       {ev.type === 'escape' && (
@@ -434,14 +590,6 @@ export function DicePanel({ game, dock = 'top' }) {
           <b className={`team-${who.team}`}>{who.nom}</b> · {ev.name} · 1D{ev.max} <Num v={ev.die} cls="f-hit" />
           <em>fuite de {ev.die} case{ev.die > 1 ? 's' : ''}</em>
         </div>
-      )}
-      {ev.type === 'heal' && (
-        <>
-          <div className="dr-title"><b className={`team-${who.team}`}>{who.nom}</b> soigne <b className={`team-${target.team}`}>{target.nom}</b></div>
-          <div className="dr-row"><span className="dr-label">Lanceur</span><div className="dr-dice">
-            {ev.casterDice.map((v, i) => <Num key={i} v={v} cls={v === 6 ? 'f-crit' : v >= who.heal.threshold ? 'f-def' : 'f-miss'} />)}</div></div>
-          <div className="dr-result on"><b className="dr-big heal">+{ev.healed}<small>PV</small></b></div>
-        </>
       )}
     </div>
   );

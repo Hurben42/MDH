@@ -71,7 +71,7 @@ export function Portrait({ hero, size = 44, onClick, title }) {
     <button type="button" className={`portrait team-${hero.team} ${hero.alive ? '' : 'dead'}`}
       style={{ '--size': `${size}px`, '--pv': `${pct}%`, '--pv-color': hpTier(hero.pv, hero.stats.PV).mid }} onClick={onClick} title={title ?? hero.nom}>
       {heroImageUrl(hero)
-        ? <span className="portrait-face"><img {...faceFocus(hero)} src={heroImageUrl(hero)} alt="" draggable={false} /></span>
+        ? <span className="portrait-face"><img {...faceFocus(hero, '', true)} src={heroImageUrl(hero)} alt="" draggable={false} /></span>
         : <span className="portrait-icon">{hero.alive ? roleIcon(hero.role) : <GameIcon name="ui/ko" size={size * 0.55} fallback="☠" />}</span>}
     </button>
   );
@@ -109,14 +109,17 @@ export function Timeline({ game, onPick, onInspect }) {
   return (
     <div className="timeline">
       <div className={`timeline-tdj ${game.tdj === LAST_TDJ ? 'last' : game.tdj === LAST_TDJ - 1 ? 'warn' : ''}`}
+        style={{ '--tdj-p': `${((game.tdj || 0) / LAST_TDJ) * 360}deg` }}
         title={`La partie se joue aux points à la fin du tour ${LAST_TDJ}`}>
-        <span>Tour</span><b>{game.tdj || '–'}</b><small>/ {LAST_TDJ}</small>
+        <span>Tour</span><b>{game.tdj || '–'}</b>
       </div>
       {timeline(game).map(({ h, state }) => (
         <div key={h.id} className={`tl-item ${state}`} data-hero={h.id} onMouseEnter={() => onInspect(h.id)} onMouseLeave={() => onInspect(null)}>
           <Portrait hero={h} size={state === 'active' ? 54 : 42} onClick={() => onPick(h)}
             title={`${h.nom} — ${h.pv}/${h.stats.PV} PV${state === 'done' ? ' (activé)' : ''}`} />
           <span className="tl-name">{h.nom}</span>
+          {/* Vie restante, sous le nom. */}
+          <i className="tl-pv" aria-hidden="true"><b style={{ width: `${Math.max(0, (h.pv / h.stats.PV) * 100)}%` }} /></i>
         </div>
       ))}
     </div>
@@ -330,7 +333,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         onMouseEnter={() => { showTip(s); onPreview?.(s); }}
         onMouseLeave={() => { setTip(null); setArmed(null); onPreview?.(null); }}>
         {key != null && <span className="slot-key">{key}</span>}
-        <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={s.passive ? 38 : 46} title="" />
+        <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={s.passive ? 44 : 46} title="" />
         {s.locked && !s.awaken && <LockIcon size={s.passive ? 16 : 20} className="slot-lock" />}
         {s.awaken && <span className="slot-awaken" aria-hidden="true">✦</span>}
         {s.selected && <span className="slot-armed" aria-hidden="true" />}
@@ -338,7 +341,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         {(!s.passive || s.awaken || s.locked) && (
           <span className="slot-cost">
             {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')
-              : s.locked ? 'Verrouillée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.selected ? 'Ciblez' : s.cost}
+              : s.locked ? 'Bloquée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.selected ? 'Ciblez' : s.cost}
           </span>
         )}
       </button>
@@ -515,7 +518,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             <button type="button" className="end-btn peek-btn" onClick={peek.onClose}>
               {peek.back ? `Revenir à ${peek.back}` : 'Fermer'}<small>{peek.activated ? 'Déjà joué · Échap' : 'Aperçu · Échap'}</small>
             </button>
-          ) : !pending && <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<small>Espace</small></button>}
+          ) : !pending && <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<kbd className="key-space">Espace</kbd></button>}
         </div>
       )}
     </div>

@@ -4,13 +4,14 @@
 import { useEffect, useState } from 'react';
 import TalentTree from './TalentTree';
 import { useHeroStage } from './heroStage';
-import { roleIcon, TEAM_LABEL } from '../ui/constants';
+import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { heroStatuses, MOD_STAT, UNTIL_SHORT } from '../ui/heroUi';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
-import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
+import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
 import { TeamGauge } from './Hud';
 import StatIcon from './StatIcon';
+import { FACTIONS_INFO } from '../data/factionsInfo';
 import './teams.css';
 import './mobile.css';
 import { useIsMobile } from '../ui/useMobile';
@@ -35,12 +36,19 @@ function HeroPortrait({ hero, big = false }) {
 /** Le héros sur le socle de sa faction, à sa taille (heroStage.js). */
 function SheetStage({ hero }) {
   const { socle, style } = useHeroStage(hero);
+  const ko = !hero.alive ? heroKoPose(hero) : null;
+  const [koK, setKoK] = useState(null);
   return (
     <section className={`sheet-center ${socle ? 'has-socle' : ''}`} style={socle ? style : undefined}>
       <div className="sheet-glow" />
       {socle ? <img className="sheet-socle" src={socle.url} alt="" draggable={false} /> : <div className="sheet-pedestal" />}
-      <HeroPortrait hero={hero} big />
-      {!hero.alive && <div className="sheet-ko">Hors combat</div>}
+      {ko ? (
+        // Hors combat : le héros gît sur son socle (sa pose « ko » du plateau, à la même échelle).
+        <img className="sheet-art ko-pose" src={ko.url} alt={`${hero.nom}, hors combat`} draggable={false}
+          style={koK ? { '--ko-k': koK } : undefined}
+          onLoad={(e) => setKoK(e.currentTarget.naturalHeight / ko.ref)} />
+      ) : <HeroPortrait hero={hero} big />}
+      {!hero.alive && <span className="sheet-ko">K.O.</span>}
     </section>
   );
 }
@@ -262,7 +270,8 @@ function XpPath({ xp, next }) {
  * `nav` (facultatif) : { prev, next } avec { nom, go } pour passer au héros voisin (flèches à côté du nom,
  * et touches ← → du clavier).
  */
-export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav = null }) {
+/** `showTeam` : le camp sous le nom (pas dans la galerie de l'accueil, hors partie). */
+export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav = null, showTeam = true }) {
   const mobile = useIsMobile();
   // Vue mobile : caractéristiques et arbre des talents en blocs repliables, fermés à l'ouverture (la fiche tient sans
   // défiler). L'arbre s'ouvre d'office quand un éveil attend le joueur.
@@ -316,11 +325,19 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
               </div>
             )}
             <div className="sheet-head-main">
-              <div className="sheet-banner">
-                <h2>{hero.nom}</h2>
-              </div>
-              <div className="sheet-sub">
-                {hero.role} · {hero.faction} · <span className="sheet-team">{TEAM_LABEL[hero.team]}</span>
+              {/* Plaque du héros, comme sur l'écran des factions : lame penchée, rôle en médaillon, nom, puis rôle,
+                  faction et camp. */}
+              <div className="sheet-plate" style={{ '--fc': FACTIONS_INFO[hero.faction]?.color ?? '#a77a3e' }}>
+                <span className="sp-in">
+                  <span className="sp-role"><GameIcon name={roleIconName(hero.role)} size={28} fallback={roleIcon(hero.role)} /></span>
+                  <span className="sp-id">
+                    <h2>{hero.nom}</h2>
+                    <span className="sheet-sub">
+                      {hero.role} · {FACTIONS_INFO[hero.faction]?.nom ?? hero.faction}
+                      {showTeam && <> · <span className="sheet-team">{TEAM_LABEL[hero.team]}</span></>}
+                    </span>
+                  </span>
+                </span>
               </div>
             </div>
           </header>

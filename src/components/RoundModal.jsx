@@ -206,14 +206,21 @@ export default function RoundModal({ game, tdj, onClose }) {
           {tdj === LAST_TDJ && <p className="rm-alert last">Dernier tour : les points sont comptés à la fin de ce tour</p>}
         </header>
 
+        {/* Seul le contenu défile (s'il le faut) : l'en-tête et les boutons restent en place. */}
+        <div className="rm-scroll">
         {recap && (
           <>
-            <div className="rm-recaps">
-              <TeamRecap team="A" faction={factionOf('A')} totals={recap.teams.A} />
-              <TeamRecap team="B" faction={factionOf('B')} totals={recap.teams.B} />
+            {/* Le score d'abord (colonne principale) ; le héros du tour à côté, sur toute la hauteur. */}
+            <div className={`rm-body ${best ? 'with-mvp' : ''}`}>
+              <div className="rm-main">
+                <div className="rm-recaps">
+                  <TeamRecap team="A" faction={factionOf('A')} totals={recap.teams.A} />
+                  <TeamRecap team="B" faction={factionOf('B')} totals={recap.teams.B} />
+                </div>
+                <ScoreBoard game={game} />
+              </div>
+              {best && <aside className="rm-side"><BestHero hero={best.hero} stats={best.stats} /></aside>}
             </div>
-            <ScoreBoard game={game} />
-            {best && <BestHero hero={best.hero} stats={best.stats} />}
           </>
         )}
 
@@ -228,6 +235,8 @@ export default function RoundModal({ game, tdj, onClose }) {
             <StatsTable game={game} summary={shown} />
           </div>
         )}
+
+        </div>
 
         <footer className="rm-foot">
           {prev && !details && (
