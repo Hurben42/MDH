@@ -19,7 +19,8 @@ import ruleInitiative from '../assets/rules/initiative.webp';
 import ruleCapture from '../assets/rules/capture.webp';
 import rulePlateau from '../assets/rules/plateau.webp';
 import LegalPage from './LegalPage';
-import AccountPage from './AccountPage';
+import AccountPage, { RankBadge } from './AccountPage';
+import AccountModal from './AccountModal';
 import { signOut, useAccount } from '../ui/account';
 import { LEGAL_PAGES } from '../data/legal';
 import './home.css';
@@ -203,7 +204,14 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
   // Le profil suit le compte (connexion, pseudo, avatar) : relu à chaque changement, sans requête.
   const account = useAccount();
   const me = profile(); // relu à chaque rendu : suit le compte (useAccount) sans requête
-  const [accountTab, setAccountTab] = useState(null); // fenêtre du compte : null fermée, sinon « compte » ou « parametres »
+  const [accountTab, setAccountTab] = useState(null); // page du compte (connecté) : null fermée, sinon la rubrique ouverte
+  const [signIn, setSignIn] = useState(false); // fenêtre de connexion (invité, choix du pseudo, nouveau mot de passe)
+  const signed = account.status === 'signed' && !!account.profile && !account.needsPseudo;
+  // Retour d'un lien (connexion Google, mot de passe oublié) : la fenêtre s'ouvre seule pour finir (pseudo, mot de passe).
+  const pending = (account.status === 'signed' && account.needsPseudo) || account.recovery;
+  const [later, setLater] = useState(false); // fenêtre refermée par le joueur : elle ne se rouvre plus seule
+  const showSignIn = signIn || (pending && !later);
+  const openAccount = (tab = 'profil') => { if (signed) setAccountTab(tab); else setSignIn(true); };
   const [menu, setMenu] = useState(false); // menu du compte (Compte, Paramètres, Se déconnecter)
   useEffect(() => {
     if (!menu) return undefined;
@@ -235,31 +243,53 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
       <header className="home-top">
         <Logo />
         <div className="hp-wrap">
-        {/* Toute la carte du profil ouvre le menu du compte. */}
-        <button type="button" className={`hp-card ${menu ? 'open' : ''}`} aria-haspopup="menu" aria-expanded={menu}
-          onClick={() => setMenu((m) => !m)}>
-          {/* Portrait du compte : la tête du héros choisi par le joueur, sur le décor de sa faction (ne suit pas la vedette). */}
-          <span className="hp-avatar">
-            <span className="hp-face" style={avatarFace(avatar)} />
-            <b className="hp-level" title="Niveau">{me.level}</b>
-          </span>
-          <div className="hp-id">
-            {/* Le pseudo ouvre le menu du compte (le pseudo ne se change pas d'ici). */}
-            <span className={`hp-name ${menu ? 'open' : ''}`}>{me.name}<i className="hp-caret" aria-hidden="true" /></span>
-            <span className="hp-xp"><i style={{ width: `${Math.round(me.progress * 100)}%` }} /></span>
-          </div>
-          <span className="hp-wins" title="Victoires contre l'IA"><GameIcon name="ui/victoire" size={22} fallback="" /> {me.wins}</span>
-        </button>
-        {menu && (
-          <ul className="hp-menu" role="menu">
-            <li role="none"><button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('compte'); }}>Compte</button></li>
-            <li role="none"><button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('parametres'); }}>Paramètres</button></li>
-            <li role="none">
-              {account.status === 'signed'
-                ? <button type="button" role="menuitem" className="out" onClick={() => { setMenu(false); signOut(); }}>Se déconnecter</button>
-                : <button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('compte'); }}>Se connecter</button>}
-            </li>
-          </ul>
+        {signed ? (
+          <>
+            {/* Connecté : toute la carte ouvre le menu du compte. */}
+            <button type="button" className={`hp-card ${menu ? 'open' : ''}`} aria-haspopup="menu" aria-expanded={menu}
+              onClick={() => setMenu((m) => !m)}>
+              {/* Portrait du compte : la tête du héros choisi par le joueur, sur le décor de sa faction (ne suit pas la vedette). */}
+              <span className="hp-avatar">
+                <span className="hp-face" style={avatarFace(avatar)} />
+              </span>
+              <div className="hp-id">
+                <span className={`hp-name ${menu ? 'open' : ''}`}>{me.name}<i className="hp-caret" aria-hidden="true" /></span>
+                <span className="hp-level-line" title={`${me.xpInLevel} / ${me.xpPerLevel} XP`}>
+                  <RankBadge rank={me.rank} level={me.level} size={22} /><b>Niv. {me.level}</b> {me.rank.name}
+                </span>
+                <span className="hp-xp"><i style={{ width: `${Math.round(me.progress * 100)}%` }} /></span>
+              </div>
+              <span className="hp-wins" title="Victoires contre l'IA"><GameIcon name="ui/victoire" size={22} fallback="" /> {me.wins}</span>
+            </button>
+            {menu && (
+              <ul className="hp-menu" role="menu">
+                <li role="none"><button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('profil'); }}>Mon compte</button></li>
+                <li role="none"><button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('hauts-faits'); }}>Hauts faits</button></li>
+                <li role="none"><button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('parametres'); }}>Paramètres</button></li>
+                <li role="none"><button type="button" role="menuitem" className="out" onClick={() => { setMenu(false); signOut(); }}>Se déconnecter</button></li>
+              </ul>
+            )}
+          </>
+        ) : (
+          /* Invité : pas de niveau ni d'XP affichés ; un clic propose de se connecter. */
+          <button type="button" className="hp-card guest" onClick={() => setSignIn(true)}>
+            {/* Pas encore de héros attitré : une silhouette encapuchonnée. */}
+            <span className="hp-avatar hp-hood" aria-hidden="true">
+              <svg viewBox="0 0 54 54">
+                <path className="cloak" d="M27 9c-8.5 0-14 7.5-14 17 0 5 1.2 9 3 12.5L11 50h32l-5-11.5c1.8-3.5 3-7.5 3-12.5 0-9.5-5.5-17-14-17z" />
+                <path className="shadow" d="M27 17c-5 0-8.5 4.6-8.5 10.5 0 4.2 1.6 7.6 3.6 9.8h9.8c2-2.2 3.6-5.6 3.6-9.8C35.5 21.6 32 17 27 17z" />
+                <circle className="eye" cx="23.2" cy="28.5" r="1.3" /><circle className="eye" cx="30.8" cy="28.5" r="1.3" />
+              </svg>
+            </span>
+            <div className="hp-id">
+              <span className="hp-name">Invité</span>
+              <small className="hp-guest-hint">Progression gardée sur cet appareil</small>
+            </div>
+            <span className="hp-login">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8v-2h7V5H8z" /><path d="M3 10h8.2l-2.6-2.6L10 6l5 4-5 4-1.4-1.4 2.6-2.6H3z" /></svg>
+              Se connecter
+            </span>
+          </button>
         )}
         </div>
       </header>
@@ -308,7 +338,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
           <div className="hm-small">
             <MontageTile className="small" layers={HEROES_MONTAGE} title="Héros" onClick={() => setGallery({ faction: null })} />
             <MontageTile className="small" layers={RULES_MONTAGE} title="Règles" onClick={onRules} />
-            <MontageTile className="small" layers={ACCOUNT_MONTAGE} title="Compte" onClick={() => setAccountTab('compte')} />
+            <MontageTile className="small" layers={ACCOUNT_MONTAGE} title="Compte" onClick={() => openAccount()} />
           </div>
         </div>
       </main>
@@ -323,7 +353,8 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
         ))}
       </nav>
       {legal && <LegalPage page={legal} onClose={() => setLegal(null)} />}
-      {accountTab && <AccountPage tab={accountTab} onClose={() => setAccountTab(null)} />}
+      {accountTab && signed && <AccountPage tab={accountTab} onClose={() => setAccountTab(null)} />}
+      {showSignIn && !accountTab && <AccountModal onClose={() => { setSignIn(false); setLater(true); }} />}
 
       {gallery && <HeroGallery faction={gallery.faction} onClose={() => setGallery(null)} />}
     </div>

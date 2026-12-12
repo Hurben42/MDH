@@ -52,6 +52,7 @@ import { playMusic } from '../ui/music';
 import { playSfx, playTick, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
 import { recordDuel } from '../ui/profile';
+import { duelFeats } from '../ui/feats';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
 import './gameui.css';
 
@@ -864,8 +865,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   useEffect(() => {
     if (!ai || ai.team === 'both' || game.phase !== 'END' || recorded.current) return;
     recorded.current = true;
-    recordDuel(game.winner && game.winner !== ai.team);
-  }, [ai, game.phase, game.winner]);
+    const me = ai.team === 'A' ? 'B' : 'A';
+    recordDuel(game.winner === me, (totals, owned) => duelFeats(game, { me, level: ai.level, totals, owned }));
+  }, [ai, game]);
   const aiLast = useRef(null); // dernier geste de l'IA : le suivant attend le temps de le voir (AI_PACE)
   useEffect(() => {
     if (!ai || aiBusy || game.phase === 'END') return undefined;

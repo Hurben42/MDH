@@ -43,7 +43,8 @@ function writeCache(userId, profile) {
     else localStorage.removeItem(CACHE);
   } catch { /* stockage indisponible */ }
 }
-const PROFILE_COLS = 'pseudo, avatar, games, wins, created_at';
+const PROFILE_COLS = 'pseudo, avatar, games, wins, feats, created_at';
+const OLD_COLS = 'pseudo, avatar, games, wins, created_at';
 
 // --- Démarrage ----------------------------------------------------------------------------------------------
 let started = false;
@@ -53,15 +54,25 @@ let userId = null;
 export async function initAccount() {
   if (started || !accountsEnabled) return;
   started = true;
-  const sb = await getSupabase();
+  let sb;
+  try { sb = await getSupabase(); } catch { set({ status: 'guest' }); return; } // bibliothèque introuvable (hors ligne)
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') set({ recovery: true });
     // Les changements de session après le démarrage (connexion, déconnexion) ; le jeton rafraîchi ne recharge rien.
     if (event === 'SIGNED_IN' && session?.user?.id !== userId) setTimeout(() => onSession(session), 0);
     if (event === 'SIGNED_OUT') onSession(null);
   });
-  const { data } = await sb.auth.getSession();
-  await onSession(data.session);
+  // Jamais bloqué sur « Chargement… » : sans réponse (réseau, session abîmée dans le navigateur), on passe en invité.
+  const giveUp = setTimeout(() => { if (state.status === 'loading') set({ status: 'guest' }); }, 8000);
+  try {
+    const { data, error } = await sb.auth.getSession();
+    if (error) throw error;
+    await onSession(data.session);
+  } catch {
+    if (state.status === 'loading') set({ status: 'guest', email: null, profile: null });
+  } finally {
+    clearTimeout(giveUp);
+  }
 }
 
 async function onSession(session) {
@@ -76,7 +87,9 @@ async function onSession(session) {
   if (cached?.userId === user.id) set({ status: 'signed', email: user.email, profile: cached.profile, needsPseudo: false });
   // Le profil n'est chargé qu'une fois par lancement (il peut avoir changé sur un autre appareil).
   const sb = await getSupabase();
-  const { data, error } = await sb.from('profiles').select(PROFILE_COLS).eq('id', user.id).maybeSingle();
+  let { data, error } = await sb.from('profiles').select(PROFILE_COLS).eq('id', user.id).maybeSingle();
+  // Base pas encore à jour (colonne des hauts faits absente, migration 003) : le profil sans eux.
+  if (error?.code === '42703') ({ data, error } = await sb.from('profiles').select(OLD_COLS).eq('id', user.id).maybeSingle());
   if (error) { set({ status: 'signed', email: user.email }); return; }
   if (!data) { writeCache(null, null); set({ status: 'signed', email: user.email, profile: null, needsPseudo: true }); return; }
   writeCache(user.id, data);
@@ -114,7 +127,7 @@ export async function createProfile(pseudo, avatar) {
   const banned = pseudoProblem(p);
   if (banned) return { error: banned };
   const guest = guestProfile();
-  const row = { id: userId, pseudo: p, avatar, games: guest.games, wins: Math.min(guest.wins, guest.games) };
+  const row = { id: userId, pseudo: p, avatar, games: guest.games, wins: Math.min(guest.wins, guest.games), feats: guest.feats ?? [] };
   const sb = await getSupabase();
   const { error } = await sb.from('profiles').insert(row);
   if (error) {
@@ -122,7 +135,7 @@ export async function createProfile(pseudo, avatar) {
     if (error.code === 'P0002') return { error: 'Ce pseudo contient un mot interdit.' };
     return { error: 'Création impossible, réessayez plus tard.' };
   }
-  const profile = { pseudo: p, avatar, games: row.games, wins: row.wins, created_at: new Date().toISOString() };
+  const profile = { pseudo: p, avatar, games: row.games, wins: row.wins, feats: row.feats, created_at: new Date().toISOString() };
   writeCache(userId, profile);
   set({ profile, needsPseudo: false });
   return {};

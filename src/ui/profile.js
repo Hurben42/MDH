@@ -8,6 +8,7 @@
  */
 import { LESSONS } from '../tutorial/lessons.js';
 import { doneLessons } from '../tutorial/runner.js';
+import { featsXp, rankOf, unlockedFeats } from './feats.js';
 
 const STORE = 'mdh-profil';
 const XP_PER_LEVEL = 100;
@@ -15,7 +16,7 @@ const XP_GAME = 10, XP_WIN = 25; // par duel contre l'IA joué, en plus pour une
 
 /** Portrait du profil : un héros choisi par le joueur (pour l'instant, celui par défaut). */
 export const DEFAULT_AVATAR = 'Bawal';
-const BLANK = { name: 'Joueur', games: 0, wins: 0, avatar: DEFAULT_AVATAR };
+const BLANK = { name: 'Joueur', games: 0, wins: 0, avatar: DEFAULT_AVATAR, feats: [] };
 
 const REMOTE = 'mdh-compte';
 
@@ -35,11 +36,11 @@ export function setRemoteSink(fn) { remoteSink = fn; }
 
 function load() {
   const r = remote();
-  if (r) return { ...BLANK, name: r.pseudo, avatar: r.avatar, games: r.games, wins: r.wins, account: true };
+  if (r) return { ...BLANK, name: r.pseudo, avatar: r.avatar, games: r.games, wins: r.wins, feats: r.feats ?? [], account: true };
   return guestProfile();
 }
 function save(p) {
-  try { localStorage.setItem(STORE, JSON.stringify({ name: p.name, games: p.games, wins: p.wins, avatar: p.avatar })); } catch { /* stockage indisponible */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ name: p.name, games: p.games, wins: p.wins, avatar: p.avatar, feats: p.feats ?? [] })); } catch { /* stockage indisponible */ }
 }
 
 /** Change le héros du portrait. */
@@ -48,23 +49,37 @@ export function setAvatar(nom) {
   else save({ ...guestProfile(), avatar: nom });
 }
 
-/** Le profil, avec son expérience et son niveau calculés. */
+/**
+ * Le profil, avec son expérience, son niveau, son rang et ses hauts faits (ensemble d'identifiants, src/ui/feats.js).
+ * XP : leçons terminées, duels joués et gagnés, hauts faits.
+ */
 export function profile() {
   const p = load();
   const done = doneLessons();
+  const unlocked = unlockedFeats(p.feats ?? [], done);
   const lessonXp = LESSONS.filter((l) => done.includes(l.id)).reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
-  const xp = lessonXp + p.games * XP_GAME + p.wins * XP_WIN;
-  return { ...p, xp, level: Math.floor(xp / XP_PER_LEVEL) + 1, progress: (xp % XP_PER_LEVEL) / XP_PER_LEVEL };
+  const xp = lessonXp + p.games * XP_GAME + p.wins * XP_WIN + featsXp(unlocked);
+  const level = Math.floor(xp / XP_PER_LEVEL) + 1;
+  return { ...p, xp, level, rank: rankOf(level), unlocked, xpInLevel: xp % XP_PER_LEVEL, xpPerLevel: XP_PER_LEVEL, progress: (xp % XP_PER_LEVEL) / XP_PER_LEVEL };
 }
 
 export function setName(name) {
   save({ ...guestProfile(), name: name.trim().slice(0, 20) || 'Joueur' });
 }
 
-/** Un duel contre l'IA terminé : une seule écriture pour un compte, en fin de partie. */
-export function recordDuel(won) {
+/**
+ * Un duel contre l'IA terminé : bilan et hauts faits, en une seule écriture pour un compte.
+ * `featsFor(totals, owned)` : les hauts faits gagnés dans ce duel (duelFeats, src/ui/feats.js), d'après le bilan
+ * après ce duel et ceux déjà acquis. Renvoie les identifiants nouvellement débloqués.
+ */
+export function recordDuel(won, featsFor = null) {
   const r = remote();
-  if (r && remoteSink) { remoteSink({ games: r.games + 1, wins: r.wins + (won ? 1 : 0) }); return; }
-  const p = guestProfile();
-  save({ ...p, games: p.games + 1, wins: p.wins + (won ? 1 : 0) });
+  const p = r ? { games: r.games, wins: r.wins, feats: r.feats ?? [] } : guestProfile();
+  const totals = { games: p.games + 1, wins: p.wins + (won ? 1 : 0) };
+  const owned = unlockedFeats(p.feats ?? [], doneLessons());
+  const fresh = featsFor ? featsFor(totals, owned) : [];
+  const feats = fresh.length ? [...new Set([...(p.feats ?? []), ...fresh])] : p.feats ?? [];
+  if (r && remoteSink) remoteSink({ ...totals, ...(fresh.length ? { feats } : {}) });
+  else save({ ...p, ...totals, feats });
+  return fresh;
 }
