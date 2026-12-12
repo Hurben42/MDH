@@ -303,13 +303,12 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
     );
   }
   if (!hero) {
-    const fr = framing(game.heroes.find((h) => h.team === game.currentPlayer));
+    // Invitation à choisir un héros : texte seul, sans cadre ni décor, lisible sur le plateau (ombre portée).
     return (
-      <div className={`action-bar idle-bar ${fr.cls}`} style={fr.style}>
-        {fr.layer}
+      <div className={`action-bar idle-bar plain team-${game.currentPlayer}`}>
         <div className="ab-hero">
           <div className="ab-title">{TEAM_LABEL[game.currentPlayer]}</div>
-          <div className="muted small">Choisissez un héros à activer (sur la carte ou dans la frise).</div>
+          <div className="idle-hint">Choisissez un héros à activer, sur la carte ou dans la frise.</div>
         </div>
         {timer}
       </div>

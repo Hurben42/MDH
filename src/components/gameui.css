@@ -225,3 +225,22 @@
 .arena:has(.dice-panel.dice-roll) .timeline { opacity: 0; transform: translateY(-110%); pointer-events: none; }
 .arena .dice-panel.dice-roll.vs-roll:not(.small) { top: 38px; }
 .arena .dice-panel.dice-roll:not(.vs-roll) { top: 14px; }
+
+/* Barre d'attente (aucun héros activé) : texte seul, sans fond ni cadre, centré, ombré pour rester lisible. */
+.arena .action-bar.idle-bar.plain {
+  background: none; border: 0; box-shadow: none; outline: 0; backdrop-filter: none; justify-content: center; text-align: center;
+}
+.arena .action-bar.idle-bar.plain::before, .arena .action-bar.idle-bar.plain::after { display: none; }
+.arena .idle-bar.plain .ab-hero { align-items: center; }
+.arena .idle-bar.plain .ab-title {
+  font-family: var(--font-title); font-variant: small-caps; font-size: 24px; color: #fff; letter-spacing: .04em;
+  text-shadow: 0 2px 3px #000, 0 0 14px rgba(0, 0, 0, .9);
+}
+.arena .idle-bar.plain.team-A .ab-title { color: #93c5fd; }
+.arena .idle-bar.plain.team-B .ab-title { color: #fca5a5; }
+.arena .idle-bar.plain .idle-hint {
+  font-size: 15px; font-weight: 600; color: #fff4dc;
+  text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, .95), 0 0 20px rgba(0, 0, 0, .8);
+}
+/* Sur un plateau clair, un halo sombre diffus (sans bord) derrière le texte. */
+.arena .action-bar.idle-bar.plain { background: radial-gradient(ellipse 60% 75% at 50% 55%, rgba(6, 4, 2, .82), rgba(6, 4, 2, .5) 55%, transparent 78%); }

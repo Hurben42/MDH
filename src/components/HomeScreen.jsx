@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { bannerArtUrl, factionBgUrl, factionEmblemUrl, heroImageUrl, logoUrl } from './sprites';
-import { profile, setName } from '../ui/profile';
+import { profile } from '../ui/profile';
 import GameIcon from './GameIcon';
 import HeroGallery from './HeroGallery';
 import trailerUrl from '../assets/home/bande-annonce.mp4';
@@ -25,15 +25,13 @@ const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
 const SHOWCASE = HEROES.filter((h) => heroImageUrl(h));
 const SHOW_MS = 8000;
 const SHOW_FACTIONS = FACTIONS.filter((f) => SHOWCASE.some((h) => h.faction === f));
-const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
 /**
- * Rotation du héros en vedette : une faction différente à chaque fois (toutes passent, dans un ordre tiré au sort à
- * chaque tour), et dans chaque faction un héros au hasard, jamais deux fois le même tant qu'elle n'a pas tout montré.
+ * Rotation du héros en vedette : les factions dans l'ordre des emblèmes, et dans chaque faction un héros au hasard,
+ * jamais deux fois le même tant qu'elle n'a pas tout montré.
  */
 function makeRotation() {
   const seen = new Set();
-  let order = [];
   let last = null;
   const heroOf = (f) => {
     let pool = SHOWCASE.filter((h) => h.faction === f && !seen.has(h.nom));
@@ -46,15 +44,15 @@ function makeRotation() {
     last = f;
     return h;
   };
+  // Les factions défilent dans l'ordre des emblèmes (de gauche à droite), en boucle ; le héros de chaque faction est
+  // tiré au hasard (sans revoir le même avant d'avoir vu les autres). Un clic sur un emblème reprend la suite depuis lui.
+  const ring = FACTIONS.filter((f) => SHOW_FACTIONS.includes(f));
   return {
     next() {
-      if (!order.length) {
-        order = shuffle(SHOW_FACTIONS);
-        if (order[0] === last && order.length > 1) order.push(order.shift()); // pas deux fois de suite la même
-      }
-      return heroOf(order.shift());
+      const i = last == null ? -1 : ring.indexOf(last);
+      return heroOf(ring[(i + 1) % ring.length]);
     },
-    of(f) { order = order.filter((x) => x !== f); return heroOf(f); },
+    of(f) { return heroOf(f); },
   };
 }
 const byName = (nom) => HEROES.find((h) => h.nom === nom);
@@ -198,8 +196,14 @@ function VersusTile({ left, right, title, sub, onClick }) {
 export default function HomeScreen({ onPlay, onRules, onTutorial }) {
   const [level, setLevel] = useState(() => localStorage.getItem('mdh-ai-level') ?? 'normal');
   const pickLevel = (l) => { setLevel(l); localStorage.setItem('mdh-ai-level', l); };
-  const [me, setMe] = useState(profile);
-  const [editing, setEditing] = useState(false);
+  const [me] = useState(profile);
+  const [menu, setMenu] = useState(false); // menu du compte (Compte, Paramètres, Se déconnecter)
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest?.('.hp-wrap')) setMenu(false); };
+    window.addEventListener('pointerdown', close); window.addEventListener('keydown', close);
+    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', close); };
+  }, [menu]);
   const [gallery, setGallery] = useState(null); // null fermée, sinon { faction }
   // Héros en vedette : il change seul toutes les SHOW_MS (makeRotation) ; un emblème montre un héros de sa faction.
   const [rotation] = useState(makeRotation);
@@ -211,7 +215,6 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
   const toFaction = (f) => { if (f !== hero.faction) setHero(rotation.of(f)); };
   const bg = factionBgUrl(hero);
   const avatar = byName(me.avatar) ?? byName('Bawal');
-  const rename = (name) => { setName(name); setMe(profile()); setEditing(false); };
 
   return (
     <div className="home" style={{ '--fc': color(hero.faction) }}>
@@ -223,22 +226,34 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
       {/* Le logo à gauche ; le profil (local, en attendant les comptes) à droite, avant le bouton du son. */}
       <header className="home-top">
         <Logo />
-        <div className="hp-card">
+        <div className="hp-wrap">
+        {/* Toute la carte du profil ouvre le menu du compte. */}
+        <button type="button" className={`hp-card ${menu ? 'open' : ''}`} aria-haspopup="menu" aria-expanded={menu}
+          onClick={() => setMenu((m) => !m)}>
           {/* Portrait du compte : la tête du héros choisi par le joueur, sur le décor de sa faction (ne suit pas la vedette). */}
           <span className="hp-avatar">
             <span className="hp-face" style={avatarFace(avatar)} />
             <b className="hp-level" title="Niveau">{me.level}</b>
           </span>
           <div className="hp-id">
-            {editing ? (
-              <input className="hp-name-input" autoFocus defaultValue={me.name} maxLength={20} aria-label="Pseudo"
-                onBlur={(e) => rename(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') rename(e.target.value); if (e.key === 'Escape') setEditing(false); }} />
-            ) : (
-              <button type="button" className="hp-name" onClick={() => setEditing(true)} title="Changer de pseudo">{me.name}</button>
-            )}
-            <span className="hp-xp" title={`${me.xp} XP`}><i style={{ width: `${Math.round(me.progress * 100)}%` }} /></span>
+            {/* Le pseudo ouvre le menu du compte (le pseudo ne se change pas d'ici). */}
+            <span className={`hp-name ${menu ? 'open' : ''}`}>{me.name}<i className="hp-caret" aria-hidden="true" /></span>
+            <span className="hp-xp"><i style={{ width: `${Math.round(me.progress * 100)}%` }} /></span>
           </div>
           <span className="hp-wins" title="Victoires contre l'IA"><GameIcon name="ui/victoire" size={22} fallback="" /> {me.wins}</span>
+        </button>
+        {menu && (
+          <ul className="hp-menu" role="menu">
+            {/* Les comptes n'existent pas encore : entrées annoncées, inactives. */}
+            {['Compte', 'Paramètres', 'Se déconnecter'].map((label) => (
+              <li key={label} role="none">
+                <button type="button" role="menuitem" disabled className={label === 'Se déconnecter' ? 'out' : ''}>
+                  {label}<small>Bientôt</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         </div>
       </header>
 

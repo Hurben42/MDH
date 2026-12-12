@@ -286,3 +286,34 @@ img.home-logo {
 
 /* Le bouton du son (App.jsx, .music-corner), à la hauteur du milieu du profil. */
 .home ~ .music-corner { top: 22px; right: 22px; }
+
+/* Profil aligné en haut sur le bouton du son ; le pseudo ouvre un menu déroulant (Compte, Paramètres, Se déconnecter). */
+.home-top .hp-wrap { position: relative; align-self: flex-start; margin-top: 10px; }
+.hp-name { display: inline-flex; align-items: center; gap: 8px; }
+.hp-caret { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg; translate: 0 -2px; opacity: .8; transition: rotate .15s, translate .15s; }
+.hp-name.open .hp-caret { rotate: 225deg; translate: 0 2px; }
+.hp-menu {
+  --eq: rgba(242, 196, 107, .9);
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; min-width: 230px; list-style: none; margin: 0; padding: 8px;
+  border-radius: 4px; animation: fade .15s ease-out;
+  background:
+    linear-gradient(var(--eq), var(--eq)) left 6px top 6px / 12px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 6px top 6px / 2px 12px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 6px bottom 6px / 12px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 6px bottom 6px / 2px 12px no-repeat,
+    linear-gradient(180deg, rgba(22, 15, 10, .97), rgba(9, 6, 4, .98));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5), 0 18px 40px rgba(0, 0, 0, .7);
+}
+.hp-menu button {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 0; border-radius: 2px;
+  background: none; cursor: pointer; text-align: left;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 16px; letter-spacing: .04em; color: #f3e5c4;
+}
+.hp-menu button:hover:not(:disabled) { background: linear-gradient(90deg, rgba(242, 196, 107, .18), transparent); color: var(--gold); }
+.hp-menu button:disabled { cursor: default; opacity: .6; }
+.hp-menu button.out { color: #fca5a5; }
+.hp-menu li + li { border-top: 1px solid rgba(242, 196, 107, .12); }
+.hp-menu small { font-family: system-ui, sans-serif; font-variant: normal; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #9a8a6c; }
+/* La carte entière est le bouton du menu ; le menu prend toute sa largeur, du portrait aux victoires. */
+button.hp-card { font: inherit; color: inherit; cursor: pointer; text-align: left; }
+button.hp-card:hover, button.hp-card.open { border-color: rgba(242, 196, 107, .7); }
+button.hp-card:hover .hp-name, button.hp-card.open .hp-name { color: var(--gold); }
+.hp-menu { left: 0; right: 0; min-width: 0; }
