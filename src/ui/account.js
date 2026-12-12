@@ -146,7 +146,13 @@ export async function signUp(email, password) {
   const sb = await getSupabase();
   const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } });
   if (error) return { error: explain(error) };
-  return { info: data.session ? null : 'Compte créé : confirmez votre adresse grâce à l\'e-mail reçu, puis connectez-vous.' };
+  return data.session ? {} : { sent: true };
+}
+/** Renvoie l'e-mail de confirmation d'inscription (une requête, à la demande du joueur). */
+export async function resendConfirmation(email) {
+  const sb = await getSupabase();
+  const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: back() } });
+  return error ? { error: explain(error) } : { info: 'E-mail renvoyé.' };
 }
 export async function signIn(email, password) {
   const sb = await getSupabase();

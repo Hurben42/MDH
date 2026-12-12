@@ -1,0 +1,61 @@
+<!--
+  Medieval Heroes Arena — e-mail de confirmation d'inscription.
+  Objet : ⚔️ Confirmez votre compte Medieval Heroes Arena
+  Variables Supabase : {{ .ConfirmationURL }} (lien de confirmation), {{ .Email }} (adresse du joueur).
+  Styles en ligne et mise en page en tableaux : c'est ce que les messageries (Gmail, Outlook…) affichent correctement.
+-->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Confirmez votre compte</title>
+</head>
+<body style="margin:0;padding:0;background:#0f0a06;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f0a06;">
+    <tr>
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#1c140c;border:1px solid #b8862f;border-radius:4px;">
+          <tr>
+            <td align="center" style="padding:30px 32px 8px;">
+              <div style="font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:4px;color:#b8862f;text-transform:uppercase;">Medieval Heroes Arena</div>
+              <div style="height:1px;width:120px;background:#b8862f;margin:12px auto 0;opacity:.6;"></div>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:18px 32px 4px;">
+              <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:normal;color:#f6ead0;">Bienvenue dans l'arène&nbsp;!</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:14px 36px 6px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#dccaa6;text-align:center;">
+              Vos héros vous attendent. Il ne reste qu'à confirmer votre adresse
+              <strong style="color:#f2c46b;">{{ .Email }}</strong> pour activer votre compte.
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:22px 32px 10px;">
+              <a href="{{ .ConfirmationURL }}"
+                 style="display:inline-block;padding:14px 34px;background:#e7b54a;background-image:linear-gradient(180deg,#ffe9a6,#e7b54a 48%,#b9802a 52%,#d9a441);color:#2a1808;font-family:Georgia,'Times New Roman',serif;font-size:18px;text-decoration:none;border-radius:3px;font-variant:small-caps;letter-spacing:1px;">
+                Confirmer mon compte
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:12px 36px 4px;font-family:Arial,Helvetica,sans-serif;font-size:12.5px;line-height:1.5;color:#9c8a68;text-align:center;">
+              Le bouton ne marche pas&nbsp;? Copiez ce lien dans votre navigateur&nbsp;:<br>
+              <a href="{{ .ConfirmationURL }}" style="color:#c9a45a;word-break:break-all;">{{ .ConfirmationURL }}</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:22px 36px 28px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#7d6c4e;text-align:center;border-top:1px solid #3a2a17;">
+              Vous n'avez pas créé de compte&nbsp;? Ignorez simplement cet e-mail&nbsp;: aucun compte ne sera activé.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

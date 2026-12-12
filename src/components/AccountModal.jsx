@@ -4,7 +4,7 @@ import { faceFocus, heroImageUrl } from './sprites';
 import { MusicSliders } from './MusicControl';
 import { profile } from '../ui/profile';
 import {
-  PSEUDO_RE, changeAvatar, changePseudo, createProfile, deleteAccount, isPseudoFree, sendPasswordReset, setNewPassword,
+  PSEUDO_RE, changeAvatar, resendConfirmation, changePseudo, createProfile, deleteAccount, isPseudoFree, sendPasswordReset, setNewPassword,
   signIn, signInWithGoogle, signOut, signUp, useAccount,
 } from '../ui/account';
 import './legal.css';
@@ -39,18 +39,91 @@ function AvatarPicker({ value, onPick }) {
   );
 }
 
+/** Force d'un mot de passe, de 0 à 4 (longueur, majuscules et minuscules, chiffres, signes). */
+function strength(pw) {
+  if (!pw) return 0;
+  let s = pw.length >= 8 ? 1 : 0;
+  if (pw.length >= 12) s += 1;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s += 1;
+  if (/\d/.test(pw) && /[^\w]/.test(pw)) s += 1;
+  else if (/\d/.test(pw) || /[^\w]/.test(pw)) s += 0.5;
+  return Math.min(4, Math.floor(s));
+}
+const STRENGTH = ['Trop court', 'Faible', 'Correct', 'Solide', 'Excellent'];
+
+/** Jauge de force du mot de passe et accord des deux saisies, mis à jour à la frappe. */
+function PasswordCheck({ pw, pw2 }) {
+  const s = pw.length < 8 ? 0 : Math.max(1, strength(pw));
+  return (
+    <div className="ac-pwcheck" aria-live="polite">
+      <span className={`ac-meter s${s}`}>{[1, 2, 3, 4].map((i) => <i key={i} className={i <= s ? 'on' : ''} />)}</span>
+      <span className={`ac-meter-label s${s}`}>{pw ? STRENGTH[s] : '8 caractères au moins'}</span>
+      {pw2 && <span className={`ac-match ${pw2 === pw ? 'ok' : 'ko'}`}>{pw2 === pw ? '✓ Identiques' : '✗ Différents'}</span>}
+    </div>
+  );
+}
+
+/** Inscription envoyée : l'enveloppe scellée, l'adresse, et de quoi renvoyer l'e-mail ou passer à la connexion. */
+function MailSent({ email, onSignIn }) {
+  const [wait, setWait] = useState(60); // on ne renvoie pas plus d'une fois par minute (limite d'e-mails)
+  const [msg, setMsg] = useState(null);
+  useEffect(() => {
+    if (wait <= 0) return undefined;
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
+  return (
+    <div className="ac-sent" role="status">
+      <svg className="ac-env" viewBox="0 0 120 96" aria-hidden="true">
+        <defs>
+          <linearGradient id="ac-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f6e7c4" /><stop offset="1" stopColor="#d9bd86" /></linearGradient>
+          <radialGradient id="ac-wax" cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#e0483a" /><stop offset="1" stopColor="#7a1410" /></radialGradient>
+        </defs>
+        <rect className="ac-env-back" x="8" y="22" width="104" height="66" rx="4" fill="url(#ac-paper)" stroke="#8a6a3a" strokeWidth="2" />
+        <path className="ac-env-letter" d="M20 40h80v40H20z" fill="#fffaf0" stroke="#c9a45a" strokeWidth="1.5" />
+        <path className="ac-env-lines" d="M30 52h60M30 60h48M30 68h54" stroke="#b9a47e" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M8 88l52-34 52 34" fill="url(#ac-paper)" stroke="#8a6a3a" strokeWidth="2" strokeLinejoin="round" />
+        <path className="ac-env-flap" d="M8 22l52 38 52-38z" fill="#e8d3a2" stroke="#8a6a3a" strokeWidth="2" strokeLinejoin="round" />
+        <g className="ac-env-seal">
+          <circle cx="60" cy="58" r="12" fill="url(#ac-wax)" stroke="#5a0e0a" strokeWidth="1.5" />
+          <path d="M54 58l4 4 8-9" fill="none" stroke="#ffe9c4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      </svg>
+      <h3>Plus qu'une étape !</h3>
+      <p>Un e-mail de confirmation vient de partir vers<br /><b>{email}</b></p>
+      <ol className="ac-steps">
+        <li><i>1</i>Ouvrez l'e-mail (pensez aux indésirables)</li>
+        <li><i>2</i>Cliquez sur le lien de confirmation</li>
+        <li><i>3</i>Revenez ici et connectez-vous</li>
+      </ol>
+      <button type="button" className="ac-main" onClick={onSignIn}>J'ai confirmé, me connecter</button>
+      <button type="button" className="ac-link" disabled={wait > 0}
+        onClick={async () => { setMsg(await resendConfirmation(email)); setWait(60); }}>
+        {wait > 0 ? `Renvoyer l'e-mail (${wait} s)` : 'Renvoyer l\'e-mail'}
+      </button>
+      <Note msg={msg} />
+    </div>
+  );
+}
+
 /** Connexion / création de compte (e-mail et mot de passe, ou Google) et mot de passe oublié. */
 function SignInForm() {
   const [mode, setMode] = useState('in'); // in | up | lost
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [password2, setPassword2] = useState(''); // création : le mot de passe une seconde fois
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const run = async (fn) => { setBusy(true); setMsg(null); const r = await fn(); setBusy(false); setMsg(r); };
+  if (msg?.sent) return <MailSent email={email} onSignIn={() => { setMode('in'); setPassword(''); setPassword2(''); setMsg(null); }} />;
   const submit = (e) => {
     e.preventDefault();
     if (mode === 'lost') run(() => sendPasswordReset(email));
-    else if (mode === 'up') run(() => (password.length < 8 ? { error: 'Mot de passe : 8 caractères au moins.' } : signUp(email, password)));
+    else if (mode === 'up') {
+      run(() => (password.length < 8 ? { error: 'Mot de passe : 8 caractères au moins.' }
+        : password !== password2 ? { error: 'Les deux mots de passe ne sont pas identiques.' }
+          : signUp(email, password)));
+    }
     else run(() => signIn(email, password));
   };
   return (
@@ -72,6 +145,13 @@ function SignInForm() {
               value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
         )}
+        {mode === 'up' && (
+          <label><span>Confirmer le mot de passe</span>
+            <input type="password" required minLength={8} autoComplete="new-password" value={password2}
+              onChange={(e) => setPassword2(e.target.value)} aria-invalid={password2 !== '' && password2 !== password} />
+          </label>
+        )}
+        {mode === 'up' && <PasswordCheck pw={password} pw2={password2} />}
         <button type="submit" className="ac-main" disabled={busy}>
           {mode === 'lost' ? 'Recevoir un lien' : mode === 'up' ? 'Créer mon compte' : 'Se connecter'}
         </button>

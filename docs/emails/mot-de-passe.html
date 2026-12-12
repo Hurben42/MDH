@@ -1,0 +1,60 @@
+<!--
+  Medieval Heroes Arena — e-mail « mot de passe oublié ».
+  Objet : 🔑 Réinitialisez votre mot de passe Medieval Heroes Arena
+  Variables Supabase : {{ .ConfirmationURL }} (lien de réinitialisation), {{ .Email }} (adresse du joueur).
+-->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Nouveau mot de passe</title>
+</head>
+<body style="margin:0;padding:0;background:#0f0a06;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f0a06;">
+    <tr>
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#1c140c;border:1px solid #b8862f;border-radius:4px;">
+          <tr>
+            <td align="center" style="padding:30px 32px 8px;">
+              <div style="font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:4px;color:#b8862f;text-transform:uppercase;">Medieval Heroes Arena</div>
+              <div style="height:1px;width:120px;background:#b8862f;margin:12px auto 0;opacity:.6;"></div>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:18px 32px 4px;">
+              <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:normal;color:#f6ead0;">Un nouveau mot de passe&nbsp;?</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:14px 36px 6px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#dccaa6;text-align:center;">
+              Une demande de nouveau mot de passe a été faite pour le compte
+              <strong style="color:#f2c46b;">{{ .Email }}</strong>. Cliquez ci-dessous pour en choisir un autre.
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:22px 32px 10px;">
+              <a href="{{ .ConfirmationURL }}"
+                 style="display:inline-block;padding:14px 34px;background:#e7b54a;background-image:linear-gradient(180deg,#ffe9a6,#e7b54a 48%,#b9802a 52%,#d9a441);color:#2a1808;font-family:Georgia,'Times New Roman',serif;font-size:18px;text-decoration:none;border-radius:3px;font-variant:small-caps;letter-spacing:1px;">
+                Choisir un nouveau mot de passe
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:12px 36px 4px;font-family:Arial,Helvetica,sans-serif;font-size:12.5px;line-height:1.5;color:#9c8a68;text-align:center;">
+              Le bouton ne marche pas&nbsp;? Copiez ce lien dans votre navigateur&nbsp;:<br>
+              <a href="{{ .ConfirmationURL }}" style="color:#c9a45a;word-break:break-all;">{{ .ConfirmationURL }}</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:22px 36px 28px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#7d6c4e;text-align:center;border-top:1px solid #3a2a17;">
+              Vous n'êtes pas à l'origine de cette demande&nbsp;? Ignorez cet e-mail&nbsp;: votre mot de passe actuel reste valable.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
