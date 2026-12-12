@@ -44,3 +44,26 @@ export function preloadSfx() {
     if (!loaded[name]) { loaded[name] = new Audio(url); loaded[name].preload = 'auto'; }
   }
 }
+
+/**
+ * Tic du chrono (5 dernières secondes) : un clic de bois synthétisé (Web Audio), sans fichier. `last` : la dernière
+ * seconde, plus aiguë et plus longue. Mêmes réglages de volume et de coupure que les autres effets.
+ */
+let tickCtx = null;
+export function playTick(last = false) {
+  const { muted, sfxVolume } = musicSettings();
+  if (muted || !sfxVolume) return;
+  try {
+    tickCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = tickCtx, t = ctx.currentTime;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(last ? 1320 : 880, t);
+    osc.frequency.exponentialRampToValueAtTime(last ? 880 : 520, t + (last ? 0.22 : 0.09));
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.35 * sfxVolume, t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + (last ? 0.3 : 0.12));
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.32);
+  } catch { /* audio indisponible : rien */ }
+}

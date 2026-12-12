@@ -244,3 +244,256 @@
 }
 /* Sur un plateau clair, un halo sombre diffus (sans bord) derrière le texte. */
 .arena .action-bar.idle-bar.plain { background: radial-gradient(ellipse 60% 75% at 50% 55%, rgba(6, 4, 2, .82), rgba(6, 4, 2, .5) 55%, transparent 78%); }
+
+/* Chrono d'activation sous 10 s : anneau rouge, battement à chaque seconde (le composant est remonté à chaque
+   seconde, l'animation repart), halo qui clignote ; sous 5 s, battement plus fort et chiffre blanc sur rouge. */
+@keyframes tt-beat { 0% { transform: scale(1.28); } 35% { transform: scale(.96); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes tt-halo { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .0), 0 0 6px rgba(239, 68, 68, .4); } 30% { box-shadow: 0 0 0 7px rgba(239, 68, 68, .28), 0 0 22px rgba(239, 68, 68, .85); } }
+@keyframes tt-flash { 0%, 45% { background: #3a0b0b; color: #fff; } 46%, 100% { background: #0c0f14; color: #fca5a5; } }
+.turn-timer.low { animation: tt-beat .55s ease-out, tt-halo 1s ease-out; }
+.turn-timer.low span { font-size: 18px; }
+.turn-timer.urgent { animation: tt-beat .6s cubic-bezier(.2, 1.6, .4, 1), tt-halo 1s ease-out; }
+.turn-timer.urgent span { font-size: 20px; animation: tt-flash 1s steps(1) both; }
+@media (prefers-reduced-motion: reduce) { .turn-timer.low, .turn-timer.urgent { animation: none; } }
+
+/* --- Capsule de vue (tourner · − 100 % + · tourner) : verre sombre, filet doré, boutons ronds aux bouts ------------ */
+.arena .hud-tools .view-cap {
+  display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 2px; margin: 0 2px; border-radius: 17px;
+  background: linear-gradient(180deg, rgba(36, 26, 16, .95), rgba(12, 8, 5, .95));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5), inset 0 1px 0 rgba(255, 230, 170, .12), 0 2px 6px rgba(0, 0, 0, .5);
+}
+.view-cap .vc-btn {
+  display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: transparent; color: #e6cf9a; transition: background .15s, color .15s;
+}
+.view-cap .vc-btn.round {
+  width: 30px; height: 30px; background: radial-gradient(circle at 50% 35%, #3a2a1a, #140d08); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45);
+}
+.view-cap .vc-btn:hover:not(:disabled) { color: #fff3c4; background: rgba(242, 196, 107, .16); }
+.view-cap .vc-btn.round:hover { box-shadow: inset 0 0 0 1px var(--gold), 0 0 10px rgba(242, 196, 107, .4); }
+.view-cap .vc-btn:disabled { opacity: .35; cursor: default; }
+.view-cap .vc-zoom { display: inline-flex; align-items: center; gap: 0; padding: 0 4px; border-inline: 1px solid rgba(242, 196, 107, .18); }
+.view-cap .vc-pct {
+  min-width: 50px; height: 26px; padding: 0 4px; border: 0; border-radius: 4px; background: none; cursor: pointer;
+  font-family: var(--font-title); font-size: 16px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 #000;
+}
+.view-cap .vc-pct small { font-size: 11px; margin-left: 1px; color: #c9a25a; }
+.view-cap .vc-pct.off { color: #fff3c4; }
+.view-cap .vc-pct:hover { background: rgba(242, 196, 107, .12); }
+
+/* --- Outils rapides : bouton « Outils » et son menu sous lui ---------------------------------------------------- */
+.quick-tools { position: relative; }
+.quick-tools .qt-toggle { position: relative; }
+.qt-menu {
+  --eq: rgba(242, 196, 107, .9);
+  position: absolute; top: calc(100% + 10px); right: -6px; z-index: 60; width: 270px; list-style: none; margin: 0; padding: 8px;
+  border-radius: 4px; animation: fade .15s ease-out;
+  background:
+    linear-gradient(var(--eq), var(--eq)) left 6px top 6px / 12px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 6px top 6px / 2px 12px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 6px bottom 6px / 12px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 6px bottom 6px / 2px 12px no-repeat,
+    linear-gradient(180deg, rgba(22, 15, 10, .97), rgba(9, 6, 4, .98));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5), 0 18px 40px rgba(0, 0, 0, .7);
+}
+.qt-menu li + li { border-top: 1px solid rgba(242, 196, 107, .1); }
+.qt-row {
+  width: 100%; display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; padding: 8px 8px; border: 0; border-radius: 2px;
+  background: none; cursor: pointer; text-align: left; color: #e6cf9a;
+}
+.qt-row:hover { background: linear-gradient(90deg, rgba(242, 196, 107, .12), transparent); }
+.qt-ico { display: grid; place-items: center; }
+.qt-label b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 15px; letter-spacing: .03em; color: #f3e5c4; }
+.qt-label small { display: block; font-size: 11px; color: #9a8a6c; }
+.qt-row.on .qt-label b { color: var(--gold); }
+.qt-switch { position: relative; width: 34px; height: 18px; border-radius: 9px; background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 1px #5a4126; }
+.qt-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #8a7a62; transition: transform .15s, background .15s; }
+.qt-switch.on { background: rgba(226, 180, 90, .3); box-shadow: inset 0 0 0 1px var(--gold); }
+.qt-switch.on::after { transform: translateX(16px); background: var(--gold); }
+.qt-action { font-style: normal; font-family: var(--font-title); font-variant: small-caps; font-size: 13px; color: var(--gold); }
+
+/* --- Frise : le héros actif ne grossit plus ; un faisceau de la couleur de son camp tourne autour de son portrait.
+   Chaque nom sur une petite plaque teintée de son camp ; un filet sépare les héros déjà joués de la suite ; le prochain
+   à jouer porte un chevron. ------------------------------------------------------------------------------------- */
+.arena .tl-item.team-A { --team: #3b82f6; }
+.arena .tl-item.team-B { --team: #ef4444; }
+.arena .tl-item.active { width: 56px; }
+.arena .tl-item.active::after { content: none; animation: none; }
+.arena .tl-item.active .portrait { box-shadow: 0 0 0 2px #120c07, 0 0 0 4px var(--team), 0 0 16px color-mix(in srgb, var(--team) 70%, transparent); }
+@property --tl-beam { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes tl-beam { to { --tl-beam: 360deg; } }
+.arena .tl-item.active::before {
+  content: ''; position: absolute; left: 50%; top: 21px; width: 60px; height: 60px; translate: -50% -50%; z-index: 2; border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from var(--tl-beam), transparent 0 55%, color-mix(in srgb, var(--team) 40%, #fff) 72%, #fff 76%, transparent 80%,
+    transparent 0 5%, var(--team) 22%, color-mix(in srgb, var(--team) 40%, #fff) 25%, transparent 30%);
+  -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 83%, #000 96%, transparent);
+  mask: radial-gradient(closest-side, transparent 80%, #000 83%, #000 96%, transparent);
+  filter: drop-shadow(0 0 4px var(--team)); animation: tl-beam 2.4s linear infinite;
+}
+.arena .tl-item.active .tl-name { font-size: 10px; color: #fff; }
+.arena .tl-name {
+  max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--team) 35%, rgba(10, 7, 5, .8)) 20% 80%, transparent);
+}
+.arena .tl-item.after-done { margin-left: 8px; }
+.arena .tl-item.after-done::marker { content: none; }
+.arena .tl-item.after-done > .portrait { position: relative; }
+.arena .timeline .tl-item.after-done { box-shadow: -8px 0 0 -7px rgba(242, 196, 107, .45); }
+.arena .tl-item.first-next .portrait::after {
+  content: ''; position: absolute; left: 50%; top: -9px; translate: -50% 0; width: 0; height: 0;
+  border: 5px solid transparent; border-top: 6px solid var(--gold); filter: drop-shadow(0 1px 1px #000);
+}
+@media (prefers-reduced-motion: reduce) { .arena .tl-item.active::before { animation: none; } }
+/* Zoom plus discret au centre de la capsule ; les boutons de rotation gardent leur taille. */
+.view-cap .vc-zoom .vc-btn { width: 20px; height: 20px; }
+.view-cap .vc-zoom .vc-btn svg { width: 11px; height: 11px; }
+.view-cap .vc-pct { min-width: 40px; height: 22px; font-size: 13.5px; }
+.view-cap .vc-pct small { font-size: 9.5px; }
+
+/* --- Colonnes d'équipe en médaillons (variante A) : plus étroites ; chaque héros dans un médaillon rond cerné de
+   l'anneau PV + armure ; PE en gemmes ; bouton d'orbes plus discret. ------------------------------------------------ */
+.arena .team-panel.medals { width: 236px; }
+.arena .team-panel.medals .team-block { gap: 4px; }
+/* Gemmes de PE : losanges dorés, éteints une fois dépensés. */
+.tg-pe-gems { flex: 1; display: flex; justify-content: space-between; align-items: center; height: 14px; padding: 0 2px; }
+.tg-pe-gems i {
+  width: 9px; height: 9px; rotate: 45deg; border-radius: 1px; background: #2a1f12; box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .28);
+  transition: background .25s, box-shadow .25s;
+}
+.tg-pe-gems i.on { background: linear-gradient(135deg, #fff3c4, #f2c46b 45%, #b8862f); box-shadow: 0 0 5px rgba(242, 196, 107, .6), inset 0 0 0 1px rgba(255, 245, 210, .5); }
+.arena .team-panel.medals .tg-pe-row .tg-pe { font-size: 13px; }
+/* Bouton d'orbes : pastille violette sobre, à droite des points. */
+.arena .team-panel.medals .tg-orbs-btn {
+  width: auto; margin: 6px auto 2px; padding: 4px 12px; border-radius: 3px; border: 0; font-size: 12px; gap: 6px;
+  background: linear-gradient(180deg, #3b2766, #241640); box-shadow: inset 0 0 0 1px rgba(196, 161, 255, .6), 0 2px 6px rgba(0, 0, 0, .5);
+}
+.arena .team-panel.medals .tg-orbs-btn b { font-size: 13px; }
+.arena .team-panel.medals .tg-orbs-btn span { font-size: 10.5px; }
+
+.hero-medal { position: relative; }
+.hero-medal .hm-main {
+  width: 100%; display: flex; align-items: center; gap: 9px; padding: 5px 8px 5px 6px; border: 0; border-radius: 4px; cursor: pointer;
+  font: inherit; color: inherit; text-align: left;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 16%, rgba(14, 10, 7, .9)), rgba(14, 10, 7, .86) 75%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 30%, rgba(242, 196, 107, .25));
+  transition: box-shadow .15s;
+}
+.hero-medal.right .hm-main { flex-direction: row-reverse; text-align: right; background: linear-gradient(270deg, color-mix(in srgb, var(--team) 16%, rgba(14, 10, 7, .9)), rgba(14, 10, 7, .86) 75%); }
+.hero-medal .hm-main:hover { box-shadow: inset 0 0 0 1px var(--gold); }
+.hero-medal.hovered .hm-main { box-shadow: inset 0 0 0 1px #fff; }
+.hero-medal.done .hm-main { opacity: .55; }
+.hero-medal.done .hm-face { filter: grayscale(.6); }
+.hero-medal.dead .hm-main { opacity: .4; }
+.hero-medal.dead .hm-face { filter: grayscale(1); }
+
+.hm-medal { position: relative; flex: none; width: 62px; height: 62px; }
+.hm-medal .vr { position: absolute; inset: 0; overflow: visible; }
+.vr circle { stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray .35s ease-out; }
+.vr .vr-track { stroke: rgba(0, 0, 0, .6); }
+.vr .vr-pv { stroke: #22c55e; }
+.vr .vr-arm { stroke: #60a5fa; }
+.hm-face {
+  position: absolute; inset: 8px; border-radius: 50%; overflow: hidden; background: #1a120b;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--team) 80%, #000);
+}
+.hm-face img:not(.face-focus) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.7); transform-origin: 50% 6%; }
+.hm-face .hc-emoji { display: grid; place-items: center; height: 100%; font-size: 20px; }
+/* Héros actif : le faisceau de la couleur du camp tourne autour du médaillon (comme dans la frise). */
+.hero-medal.active .hm-medal::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from var(--tl-beam), transparent 0 55%, color-mix(in srgb, var(--team) 40%, #fff) 72%, #fff 76%, transparent 80%,
+    transparent 0 5%, var(--team) 22%, color-mix(in srgb, var(--team) 40%, #fff) 25%, transparent 30%);
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 89%, #000 98%, transparent);
+  mask: radial-gradient(closest-side, transparent 86%, #000 89%, #000 98%, transparent);
+  filter: drop-shadow(0 0 4px var(--team)); animation: tl-beam 2.4s linear infinite;
+}
+.hero-medal.active .hm-main { box-shadow: inset 0 0 0 1px var(--team), 0 0 14px color-mix(in srgb, var(--team) 45%, transparent); }
+
+.hm-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.hero-medal.right .hm-body { align-items: flex-end; }
+.hm-name { font-family: var(--font-title); font-variant: small-caps; font-size: 15px; line-height: 1.05; color: #f3e5c4; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.hero-medal.active .hm-name { color: #fff; }
+.hm-nums { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 800; }
+.hm-nums b { display: inline-flex; align-items: center; gap: 2px; }
+.hm-nums small { font-size: 9.5px; font-weight: 700; opacity: .7; }
+.hm-nums .pv { color: #86efac; }
+.hm-nums .arm { color: #93c5fd; }
+.hm-nums .xp { color: #c4a1ff; }
+/* États : petite rangée sous les chiffres (plus de colonne à cheval sur le bord). */
+.hero-medal .hc-states { position: static; transform: none; flex-direction: row; gap: 2px; margin-top: 1px; }
+.hero-medal .hc-states .state-hex, .hero-medal .hc-states svg, .hero-medal .hc-states img { width: 18px !important; height: 18px !important; }
+
+/* Fiche : petit bouton au survol, dans le coin côté plateau. */
+.hm-sheet {
+  position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+  cursor: pointer; background: rgba(8, 5, 3, .85); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .6); opacity: 0; transition: opacity .15s;
+}
+.hero-medal.right .hm-sheet { right: auto; left: 4px; }
+.hero-medal:hover .hm-sheet, .hm-sheet:focus-visible { opacity: 1; }
+.hm-cta { display: block; width: 100%; margin-top: 3px; border: 0; cursor: pointer; font: inherit; }
+@media (prefers-reduced-motion: reduce) { .hero-medal.active .hm-medal::after { animation: none; } }
+
+/* --- Frise en deux camps : bleu à gauche, rouge à droite, le tour au centre ; fond partagé teinté de chaque camp,
+   plus de liseré d'équipe autour des portraits ni de barre de vie dessous (l'anneau du portrait suffit). ----------- */
+.arena .timeline.split { display: flex; align-items: center; gap: 10px; padding: 6px 18px; }
+.arena .timeline.split::before {
+  background:
+    linear-gradient(90deg, rgba(37, 99, 235, .34), rgba(37, 99, 235, .12) 44%, transparent 49% 51%, rgba(220, 38, 38, .12) 56%, rgba(220, 38, 38, .34)),
+    linear-gradient(180deg, rgba(24, 17, 11, .92), rgba(10, 7, 5, .94));
+}
+.arena .timeline.split .tl-side { display: flex; align-items: flex-start; gap: 6px; }
+.arena .timeline.split .tl-side.team-A { justify-content: flex-end; }
+.arena .timeline.split .timeline-tdj { flex: none; margin: 0 4px; }
+.arena .timeline.split .tl-item .portrait { box-shadow: 0 0 0 1.5px #0c0805, 0 3px 8px rgba(0, 0, 0, .6); }
+.arena .timeline.split .tl-item .portrait::before { inset: 4px; }
+.arena .timeline.split .tl-item.active .portrait { box-shadow: 0 0 0 1.5px #0c0805, 0 0 16px color-mix(in srgb, var(--team) 70%, transparent); }
+.arena .timeline.split .tl-pv { display: none; }
+.arena .timeline.split .tl-name { background: none; padding: 0; }
+.arena .timeline.split .tl-item.team-A .tl-name { color: #cfe0ff; }
+.arena .timeline.split .tl-item.team-B .tl-name { color: #ffd6d6; }
+.arena .timeline.split .tl-item.active .tl-name { color: #fff; }
+/* Retouches de la variante A : héros actif sans faisceau (son liseré suffit), textes plus grands. */
+.hero-medal.active .hm-medal::after { content: none; animation: none; }
+.hm-name { font-size: 17px; }
+.hm-nums { font-size: 13px; gap: 9px; }
+.hm-nums small { font-size: 10.5px; }
+.hero-medal .hm-main { padding: 6px 10px 6px 7px; gap: 11px; }
+/* Points de la partie : petit encart à droite de l'emblème, sans étoile. */
+.arena .team-panel.medals .tg-score {
+  position: absolute; top: -12px; right: 10px; z-index: 3; padding: 3px 10px; border-radius: 3px; gap: 4px; font-size: 11px;
+  background: linear-gradient(180deg, rgba(36, 26, 16, .96), rgba(12, 8, 5, .96)); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), 0 3px 8px rgba(0, 0, 0, .5);
+  color: #cdbb98; text-transform: uppercase; letter-spacing: .06em;
+}
+.arena .team-panel.medals .tg-score b { font-family: var(--font-title); font-size: 16px; letter-spacing: 0; }
+.arena .team-panel.right.medals .tg-score { right: auto; left: 10px; }
+/* Bouton d'orbes : la lame violette des boutons de l'échange d'orbes. */
+.arena .team-panel.medals .tg-orbs-btn {
+  width: auto; margin: 8px auto 2px; padding: 7px 22px; border: 0; border-radius: 0; gap: 7px; box-shadow: none; animation: none;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  background: linear-gradient(180deg, #8a4fd6, #4c2286); color: #fff;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 15px; letter-spacing: .04em;
+}
+.arena .team-panel.medals .tg-orbs-btn span { font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: .04em; }
+.arena .team-panel.medals .tg-orbs-btn b { font-family: var(--font-title); font-size: 16px; }
+.arena .team-panel.medals button.tg-orbs-btn:hover:not(:disabled) { filter: brightness(1.15); transform: none; box-shadow: none; }
+.arena .team-panel.medals .tg-orbs-btn:disabled, .arena .team-panel.medals .tg-orbs-btn.idle { background: linear-gradient(180deg, #4a4540, #2a2622); color: #bdb4a8; filter: none; }
+/* Panneau d'attaque : les héros du face-à-face débordent au-dessus du cadre ; le cadre descend pour que leur tête
+   s'aligne sur le haut de la frise (10 px), au lieu de sortir de l'écran. */
+.arena .dice-panel.dice-roll.vs-roll:not(.small) { top: 54px; }
+
+/* Variante A, retouches : visage cadré comme la frise, vie colorée selon son état, K.O. centré, états lisibles. */
+.vr .vr-pv { stroke: var(--pv-color, #22c55e); }
+.hm-face.portrait-face { position: absolute; inset: 8px; }
+.hm-face.portrait-face img:not(.face-focus) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.7); transform-origin: 50% 6%; }
+.hero-medal .hc-ko { display: none; }
+.hm-ko {
+  position: absolute; inset: 8px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  background: rgba(8, 5, 3, .55); color: #fff; z-index: 2;
+}
+.hm-ko b { font-size: 11px; font-weight: 900; letter-spacing: .08em; line-height: 1; text-shadow: 0 1px 2px #000; }
+.hm-ko .game-icon, .hm-ko img { filter: drop-shadow(0 1px 2px #000); }
+.hm-nums { flex-wrap: wrap; row-gap: 1px; max-width: 100%; }
+.hm-states { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.hero-medal.right .hm-states { justify-content: flex-end; }
+.hm-st { position: relative; display: grid; place-items: center; }
+.hm-st .st-turns { right: -4px; bottom: -3px; }

@@ -1104,3 +1104,66 @@ Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on t
 ```bash
 python3 scripts/slice-sheet.py <planche> src/assets/icons/ui ramasser planter
 ```
+
+## Charte des petites icônes du jeu
+
+Toutes les petites icônes d'interface (statistiques, partie, outils) suivent **un seul style**, celui des planches
+« Statistiques » et « Planche B » : symbole seul sans fond ni cadre, peint en grosses facettes (2 ou 3 tons, facette
+claire en haut à gauche, sombre en bas à droite), **fin contour brun foncé** pour rester lisible sur le bois sombre,
+petit reflet blanc, couleurs vives, lisible à **20 px**. Matières récurrentes : **laiton et or** pour les outils,
+**ivoire** pour les dés et parchemins, **acier** pour les armes. À chaque nouvelle planche, joindre la planche
+Statistiques comme **référence de style**.
+
+## Planche Outils (12 icônes — barre du haut en jeu) — fond vert
+
+Remplace les tracés SVG de la barre d'outils (`src/components/ToolIcons.jsx`) : chaque fichier
+`src/assets/icons/outils/<nom>.png` est pris dès qu'il existe. Aucune icône n'utilise de vert.
+
+| Fichier | Rôle | Symbole |
+|---|---|---|
+| `settings` | Menu du jeu | roue dentée en laiton |
+| `menu` | Réglages rapides | trois barres horizontales en laiton |
+| `turnRight` | Tourner la vue (bouton de gauche) | flèche en laiton qui part en bas à droite, vire vers l'intérieur et monte à gauche |
+| `turnLeft` | Tourner la vue (bouton de droite) | la même en miroir : part en bas à gauche, vire et monte à droite |
+| `minus` | Dézoomer | loupe en laiton, signe moins |
+| `plus` | Zoomer | loupe en laiton, signe plus |
+| `xray` | Vue dégagée | œil ouvert à l'iris bleu pâle, translucide |
+| `ranges` | Portées | cible à trois anneaux rouges et ivoire |
+| `sound` | Son | cor de chasse en laiton avec ondes |
+| `mute` | Son coupé | le même cor, barré d'une croix rouge |
+| `journal` | Journal | livre relié de cuir rouge, fermoir doré |
+| `exit` | Quitter | porte en bois cloutée, entrouverte |
+
+```text
+Icon sheet for a fantasy tactics video game: exactly twelve small game interface symbols arranged in a grid of 6 columns and 2 rows,
+with very wide empty gaps, all the same size, each icon centered in its own cell, nothing touching or overlapping.
+Each icon is one single bold symbol, no background shape, no frame, no circle, no badge, no text, no letters, no numbers.
+Style: hand-painted game UI icon, chunky simplified shapes with large clean facets, 2 or 3 flat tones per material,
+a light upper-left facet and a darker lower-right facet, a thin dark brown outline around the whole symbol to stay readable
+on dark wood, small white highlight; vivid saturated colors; extremely simple silhouette, readable when shrunk to 20 pixels.
+Same style as the attached stat icon sheet. No green anywhere in the icons.
+
+Row 1, left to right:
+1) a brass cogwheel with eight teeth and a dark round hole in the center (settings)
+2) three thick horizontal brass bars stacked with even gaps, like a menu icon (quick settings menu)
+3) a thick brass arrow that starts at the lower right, runs left along the bottom, then curves up and ends pointing straight up on the left side, like a road bending around a corner (turn the view, left button)
+4) the mirror of icon 3: starts at the lower left, runs right, curves up and ends pointing straight up on the right side (turn the view, right button)
+5) a brass magnifying glass with a pale blue lens showing a bold ivory minus sign (zoom out)
+6) a brass magnifying glass with a pale blue lens showing a bold ivory plus sign (zoom in)
+
+Row 2, left to right:
+7) a wide open ivory eye with a pale blue iris, slightly translucent, with two small sparkles (see-through view)
+8) a round target with three concentric rings, red and ivory, with a small arrow stuck in the center (ranges)
+9) a curved brass hunting horn with two small sound waves coming out of its bell (sound on)
+10) the same brass hunting horn with a bold red X beside its bell, no sound waves (sound off)
+11) a thick closed book bound in red leather with a golden clasp and golden corners (game journal)
+12) a heavy wooden door with iron studs, slightly open, warm light in the gap (leave the game)
+
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```
+
+Découpe (mode transparent) :
+
+```bash
+python3 scripts/slice-sheet.py <planche-outils> src/assets/icons/outils settings menu turnRight turnLeft minus plus xray ranges sound mute journal exit
+```

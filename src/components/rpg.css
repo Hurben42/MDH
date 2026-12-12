@@ -1034,3 +1034,15 @@ img.face-focus.face-focus {
 .sheet-back:not(.mobile) .hero-sheet .sheet-head-states { order: 1; flex: none; width: 290px; margin-top: -20px; text-align: left; }
 .sheet-back:not(.mobile) .hero-sheet .sheet-head-states h4 { text-align: left; }
 .sheet-back:not(.mobile) .hero-sheet .sheet-left { padding-top: 18px; }
+
+/* Fiche (desktop) : même cadre que les autres fenêtres (filet doré, liseré sombre, filet doré pâle), sans bordure
+   ni contour décalé (leurs coins ne suivaient pas l'arrondi et dépassaient). */
+.sheet-back:not(.mobile) .hero-sheet {
+  border: 0; outline: 0; border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 4px rgba(12, 8, 4, .9), inset 0 0 0 5px rgba(242, 196, 107, .16), 0 30px 80px rgba(0, 0, 0, .75);
+}
+/* Plaque du nom : plus de teinte de faction en haut à gauche ; le même or que le cadre de la fiche. */
+.sheet-back:not(.mobile) .hero-sheet .sheet-plate .sp-in {
+  background: linear-gradient(90deg, rgba(36, 26, 16, .96), rgba(10, 7, 5, .94) 60%);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 2px 0 rgba(242, 196, 107, .85), 0 10px 22px rgba(0, 0, 0, .55);
+}

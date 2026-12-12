@@ -106,22 +106,28 @@ function timeline(game) {
 }
 
 export function Timeline({ game, onPick, onInspect }) {
+  // Deux camps de part et d'autre du compteur de tour : le joueur 1 (bleu) à gauche, le joueur 2 (rouge) à droite.
+  // Dans chaque camp, l'ordre reste celui du tour (déjà joués, actif, à venir, hors combat). La vie se lit sur
+  // l'anneau de chaque portrait ; le prochain à jouer porte un chevron.
+  const list = timeline(game);
+  const firstNext = list.find((x) => x.state === 'next')?.h.id;
+  const item = ({ h, state }) => (
+    <div key={h.id} data-hero={h.id} onMouseEnter={() => onInspect(h.id)} onMouseLeave={() => onInspect(null)}
+      className={`tl-item ${state} team-${h.team} ${h.id === firstNext ? 'first-next' : ''}`}>
+      <Portrait hero={h} size={42} onClick={() => onPick(h)}
+        title={`${h.nom} — ${h.pv}/${h.stats.PV} PV${state === 'done' ? ' (activé)' : ''}`} />
+      <span className="tl-name">{h.nom}</span>
+    </div>
+  );
   return (
-    <div className="timeline">
+    <div className="timeline split">
+      <div className="tl-side team-A">{list.filter((x) => x.h.team === 'A').map(item)}</div>
       <div className={`timeline-tdj ${game.tdj === LAST_TDJ ? 'last' : game.tdj === LAST_TDJ - 1 ? 'warn' : ''}`}
         style={{ '--tdj-p': `${((game.tdj || 0) / LAST_TDJ) * 360}deg` }}
         title={`La partie se joue aux points à la fin du tour ${LAST_TDJ}`}>
         <span>Tour</span><b>{game.tdj || '–'}</b>
       </div>
-      {timeline(game).map(({ h, state }) => (
-        <div key={h.id} className={`tl-item ${state}`} data-hero={h.id} onMouseEnter={() => onInspect(h.id)} onMouseLeave={() => onInspect(null)}>
-          <Portrait hero={h} size={state === 'active' ? 54 : 42} onClick={() => onPick(h)}
-            title={`${h.nom} — ${h.pv}/${h.stats.PV} PV${state === 'done' ? ' (activé)' : ''}`} />
-          <span className="tl-name">{h.nom}</span>
-          {/* Vie restante, sous le nom. */}
-          <i className="tl-pv" aria-hidden="true"><b style={{ width: `${Math.max(0, (h.pv / h.stats.PV) * 100)}%` }} /></i>
-        </div>
-      ))}
+      <div className="tl-side team-B">{list.filter((x) => x.h.team === 'B').map(item)}</div>
     </div>
   );
 }
@@ -139,14 +145,15 @@ export function TeamGauge({ game, team, onOrbs = null }) {
     <div className={`team-gauge team-${team} ${current ? 'current' : ''}`}>
       <div className="tg-name">{TEAM_LABEL[team]}{current && <span className="tg-turn">Actif</span>}</div>
       <div className="tg-pe-row">
-        <div className="tg-pe-bar" style={{ '--seg': TEAM_PE }} role="meter" aria-valuemin={0} aria-valuemax={TEAM_PE}
+        {/* Une gemme par PE de l'équipe : pleine (disponible) ou éteinte (dépensée). */}
+        <div className="tg-pe-gems" role="meter" aria-valuemin={0} aria-valuemax={TEAM_PE}
           aria-valuenow={game.pe[team]} aria-label="Points d'énergie de l'équipe" title="Points d'énergie de l'équipe pour ce tour">
-          <i style={{ width: `${(game.pe[team] / TEAM_PE) * 100}%` }} />
+          {Array.from({ length: TEAM_PE }, (_, i) => <i key={i} className={i < game.pe[team] ? 'on' : ''} />)}
         </div>
         <span className="tg-pe">{game.pe[team]} PE</span>
       </div>
       <div className="tg-score" title="Points de la partie (décompte à la fin du dernier tour)">
-        <span>★</span><b>{scoreBoard(game)[team].total}</b><span>pts</span>
+<b>{scoreBoard(game)[team].total}</b><span>{scoreBoard(game)[team].total > 1 ? 'pts' : 'pt'}</span>
       </div>
       {shop
         ? (

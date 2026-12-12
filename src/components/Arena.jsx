@@ -43,12 +43,12 @@ import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
 import './rpg.css';
 import GameIcon from './GameIcon';
-import MusicControl from './MusicControl';
+import { toggleSound, useSoundOff } from '../ui/sound';
 import ToolIcon from './ToolIcons';
 import GameMenu from './GameMenu';
 import LeaveGuard from './LeaveGuard';
 import { playMusic } from '../ui/music';
-import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
+import { playSfx, playTick, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
 import { recordDuel } from '../ui/profile';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
@@ -57,7 +57,7 @@ import './gameui.css';
 /** Malus annoncé sur la cible (« −1 ATT », « −2 MOUV »…) : en grand, orange vif. */
 const MALUS_COLOR = '#fb923c';
 
-const TURN_SECONDS = 60;
+const TURN_SECONDS = 30;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
 /** Niveau d'une arène à deux niveaux (Nalga) au tour `tdj` : surface aux tours impairs, profondeurs (1) aux tours pairs. */
 // Marécage (carte `depths`) : la règle du moteur (depthOf), peint ou non.
@@ -93,6 +93,17 @@ function demoLog(actions, game) {
 const AI_PACE = { PLACE: 900, ACTIVATE: 900, MOVE: 1100, MELEE: 2400, RANGED: 2400, USE_SKILL: 2400, HEAL: 2200, END_ACTIVATION: 1100 };
 /** L'IA attend en plus la fin des animations de son geste : jet de dés posé, résultat affiché un instant, textes lus. */
 const AI_CHOOSE_FIRST_MS = 5000;
+/**
+ * Temps de réflexion de l'IA avant un geste de décision (ms, entre deux bornes, tiré au hasard) : elle « regarde » le
+ * plateau avant de choisir un héros, de finir son activation ou de dépenser ses orbes, comme un joueur en face.
+ * Les autres gestes (déplacement, attaque d'un héros déjà choisi) ne prennent qu'un court instant en plus.
+ */
+const AI_THINK = {
+  ACTIVATE: [1800, 3400], END_ACTIVATION: [1600, 3000], SPEND_ORBS: [1500, 2800], AWAKEN: [1500, 2600],
+  PLACE: [1000, 2200], END_TDJ: [1400, 2400], CLEANSE: [1000, 1800], CHOOSE_STANCE: [1200, 2200], CHOOSE_REAL: [1200, 2200],
+};
+const AI_THINK_DEFAULT = [250, 800];
+const thinkMs = (type) => { const [lo, hi] = AI_THINK[type] ?? AI_THINK_DEFAULT; return lo + Math.random() * (hi - lo); };
 const AI_ROLL_MS = 900, AI_RESULT_MS = 1600, AI_FLOATER_MS = 1100, AI_AFTER_FX_MS = 450;
 
 const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}`;
@@ -617,6 +628,42 @@ const BANNER_MODAL_DELAY_MS = 900;
  * `ai` (partie contre l'IA) : { team: 'B', level: 'facile' | 'normal' | 'difficile' } : l'IA joue ce camp (src/ai/duel.js),
  * le joueur l'autre, et l'écran reste de son côté.
  */
+/**
+ * Réglages rapides de la barre du haut : un bouton « Outils » ; au clic, un petit menu sous lui (chrono, vue dégagée,
+ * portées, son, journal), chaque ligne avec son état. Échap ou un clic à côté le ferme. Le menu complet reste sur la
+ * roue dentée.
+ */
+function QuickTools({ open, onOpen, items }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest?.('.quick-tools')) onOpen(false); };
+    window.addEventListener('pointerdown', close); window.addEventListener('keydown', close);
+    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', close); };
+  }, [open, onOpen]);
+  return (
+    <div className="quick-tools">
+      <button type="button" className={`tool ico qt-toggle ${open ? 'on' : ''}`} aria-haspopup="menu" aria-expanded={open}
+        aria-label="Outils" title="Outils : chrono, vue dégagée, portées, son, journal" onClick={() => onOpen(!open)}>
+        <ToolIcon name="menu" />
+      </button>
+      {open && (
+        <ul className="qt-menu" role="menu">
+          {items.map((it) => (
+            <li key={it.id} role="none">
+              <button type="button" role={it.action ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.action ? undefined : it.on}
+                className={`qt-row ${it.on ? 'on' : ''}`} onClick={it.onClick}>
+                <span className="qt-ico">{it.icon}</span>
+                <span className="qt-label"><b>{it.label}</b><small>{it.hint}</small></span>
+                {it.action ? <em className="qt-action">{it.action}</em> : <i className={`qt-switch ${it.on ? 'on' : ''}`} aria-hidden="true" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function Arena({ teamA, teamB, onExit, guide = null, ai = null }) {
   // `?orbes` dans l'adresse (essais) : des orbes apparaissent sur toutes les cases à orbes, à chaque tour de jeu.
   const [game, setGame] = useState(() => guide?.initialGame ?? createGame({
@@ -640,6 +687,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // Aperçu d'un héros qu'on ne peut pas activer (déjà joué, ou du camp adverse) : sa barre d'action, grisée.
   const [peekId, setPeekId] = useState(null);
   const [zoom, setZoom] = useState(1);
+  const [toolsOpen, setToolsOpen] = useState(false); // menu des réglages rapides (barre du haut)
+  const soundOff = useSoundOff();
   const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [], heroFx: [] });
   // Dégâts, K.O. et XP déjà décidés par le moteur mais pas encore montrés (les dés roulent encore).
   const [holds, setHolds] = useState([]);
@@ -820,20 +869,23 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     if (!ai || aiBusy || game.phase === 'END') return undefined;
     // Démo avec « &hold » : on reste sur l'écran d'initiative (captures, essais de l'écran de versus).
     if (ai.demo && game.phase === 'CHOOSE_FIRST' && new URLSearchParams(window.location.search).has('hold')) return undefined;
-    const t = setTimeout(() => {
-      // Démo (`ai.team === 'both'`) : l'IA joue le camp dont c'est le tour, et valide elle-même la fin du tour.
-      const team = ai.team !== 'both' ? ai.team
-        : (game.activeHeroId && getHero(game, game.activeHeroId)?.team) || game.currentPlayer;
-      let acts = aiStep(game, team, ai.level);
-      if (!acts && ai.team === 'both' && game.phase === 'CLEANUP') acts = aiStep(game, team === 'A' ? 'B' : 'A', ai.level) ?? [{ type: 'END_TDJ' }];
-      aiLast.current = acts?.at(-1)?.type ?? null;
-      if (!acts) return;
-      if (ai.demo) demoLog(acts, game);
-      if (!run(acts, true) && game.activeHeroId && getHero(game, game.activeHeroId)?.team === team) run([{ type: 'END_ACTIVATION' }], true);
-    }, game.phase === 'CHOOSE_FIRST'
+    // Démo (`ai.team === 'both'`) : l'IA joue le camp dont c'est le tour, et valide elle-même la fin du tour.
+    const team = ai.team !== 'both' ? ai.team
+      : (game.activeHeroId && getHero(game, game.activeHeroId)?.team) || game.currentPlayer;
+    // Le geste est choisi tout de suite ; il part après le temps de voir le précédent, plus le temps d'y « réfléchir ».
+    let acts = aiStep(game, team, ai.level);
+    if (!acts && ai.team === 'both' && game.phase === 'CLEANUP') acts = aiStep(game, team === 'A' ? 'B' : 'A', ai.level) ?? [{ type: 'END_TDJ' }];
+    if (!acts) return undefined;
+    const seen = Math.max(AI_PACE[aiLast.current] ?? 600, fxUntil.current - performance.now() + AI_AFTER_FX_MS);
+    const delay = game.phase === 'CHOOSE_FIRST'
       // Initiative gagnée par l'IA : le temps de voir les dés et le verdict, puis 5 s avant qu'elle choisisse.
       ? initiativeRevealMs(game.initiative) + AI_CHOOSE_FIRST_MS
-      : Math.max(AI_PACE[aiLast.current] ?? 600, fxUntil.current - performance.now() + AI_AFTER_FX_MS));
+      : seen + thinkMs(acts.at(-1)?.type);
+    const t = setTimeout(() => {
+      aiLast.current = acts.at(-1)?.type ?? null;
+      if (ai.demo) demoLog(acts, game);
+      if (!run(acts, true) && game.activeHeroId && getHero(game, game.activeHeroId)?.team === team) run([{ type: 'END_ACTIVATION' }], true);
+    }, delay);
     return () => clearTimeout(t);
   }, [game, ai, aiBusy, run]);
 
@@ -1381,8 +1433,21 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   }, [timerOn, game.phase, deadline]);
   const remaining = Math.max(0, Math.ceil(((deadline ?? now) - now) / 1000));
 
+  // Les 5 dernières secondes d'un joueur humain : un tic par seconde (pas pendant les tours de l'IA).
+  const timerTeam = active?.team ?? game.currentPlayer;
+  const humanClock = timerOn && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === timerTeam));
+  const lastTick = useRef(null);
+  useEffect(() => {
+    if (!humanClock || remaining > 5 || remaining < 1 || lastTick.current === `${deadline}-${remaining}`) return;
+    lastTick.current = `${deadline}-${remaining}`;
+    playTick(remaining === 1);
+  }, [humanClock, remaining, deadline]);
+
+  // Sous 10 s, le chrono passe au rouge et bat (pulsation, halo, chiffre qui grossit) ; sous 5 s, il bat plus vite.
   const timer = timerOn && game.phase === 'BATTLE' ? (
-    <div className={`turn-timer ${remaining <= 10 ? 'low' : ''}`} style={{ '--p': `${(remaining / TURN_SECONDS) * 100}%` }}>
+    <div key={remaining <= 10 ? `t${remaining}` : 'timer'}
+      className={`turn-timer ${remaining <= 10 ? 'low' : ''} ${remaining <= 5 ? 'urgent' : ''}`}
+      style={{ '--p': `${(remaining / TURN_SECONDS) * 100}%` }} role="timer" aria-label={`${remaining} secondes`}>
       <span>{remaining}</span>
     </div>
   ) : null;
@@ -1479,33 +1544,40 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   };
   // Tant que les héros ne sont pas tous placés, seule la roue dentée (menu de jeu, pour quitter la partie) est là.
   const preparing = PREPARATION_PHASES.includes(game.phase);
+  // Clic sur un héros (frise ou colonne d'équipe) : l'activer s'il peut jouer ; sinon montrer sa barre d'action en
+  // aperçu, grisée ; au placement, le choisir pour le poser.
+  const pickHero = (h) => {
+    if (game.phase === 'BATTLE' && activatable(game).some((x) => x.id === h.id)) { setPeekId(null); dispatch({ type: 'ACTIVATE', heroId: h.id }); }
+    else if (game.phase === 'BATTLE') setPeekId((id) => (id === h.id ? null : h.id));
+    else if (game.phase === 'PLACEMENT' && h.team === game.currentPlayer && !h.placed) setPlacingId(h.id);
+  };
+  const zoomBy = (f) => setZoom((z) => Math.min(2.5, Math.max(0.6, Math.round(z * f * 10) / 10)));
   const hudTools = (
     <div className="hud-tools">
       {!preparing && <>
-        <button type="button" className={`tool ico ${timerOn ? 'on' : ''}`} onClick={toggleTimer} aria-pressed={timerOn}
-          aria-label="Chrono" title={`Chrono : ${TURN_SECONDS} s par activation (${timerOn ? 'activé' : 'désactivé'})`}>
-          <GameIcon name="ui/chrono" size={18} fallback="⏱" /></button>
-        <button type="button" className={`tool ico ${xrayOn ? 'on' : ''}`} onClick={() => setXrayOn((v) => !v)} aria-pressed={xrayOn}
-          aria-label="Vue dégagée" title="Vue dégagée : décors et héros en silhouettes transparentes (ou maintenir Maj)">
-          <ToolIcon name="xray" /></button>
-        <button type="button" className={`tool ico ${rangesOn ? 'on' : ''}`} onClick={() => setRangesOn((v) => !v)} aria-pressed={rangesOn}
-          aria-label="Portées" title="Portées : contours du tir, du sort et des compétences depuis la case survolée">
-          <ToolIcon name="ranges" /></button>
-        {/* Vue : tourner à gauche, zoom, tourner à droite, groupés en un bloc à part. */}
-        <span className="tool-group view-group" role="group" aria-label="Vue du plateau">
-          <button type="button" className="tool ico" onClick={() => turnBoard(true)}
+        {/* Vue du plateau : tourner, zoom (− / 100 % / +), tourner, dans une même capsule. */}
+        <span className="tool-group view-cap" role="group" aria-label="Vue du plateau">
+          <button type="button" className="vc-btn round" onClick={() => turnBoard(true)}
             aria-label="Tourner la vue vers la gauche" title={`${VIEW_NAMES[boardTurn / 90]} : tourner la vue d'un quart de tour vers la gauche (Maj+R)`}>
             <ToolIcon name="turnRight" /></button>
-          <button type="button" className="tool" onClick={() => setZoom(1)} title="Zoom : cliquer pour revenir à 100 % · molette : zoom · glisser : déplacer la vue">
-            <GameIcon name="ui/zoom" size={16} fallback="🔍" /> {Math.round(zoom * 100)} %</button>
-          <button type="button" className="tool ico" onClick={() => turnBoard()}
+          <span className="vc-zoom">
+            <button type="button" className="vc-btn" onClick={() => zoomBy(1 / 1.1)} disabled={zoom <= 0.6} aria-label="Dézoomer"><ToolIcon name="minus" size={14} /></button>
+            <button type="button" className={`vc-pct ${Math.abs(zoom - 1) < 0.01 ? '' : 'off'}`} onClick={() => setZoom(1)}
+              aria-label={`Zoom ${Math.round(zoom * 100)} %, revenir à 100 %`} title="Revenir à 100 % · molette : zoom · glisser : déplacer la vue">
+              {Math.round(zoom * 100)}<small>%</small></button>
+            <button type="button" className="vc-btn" onClick={() => zoomBy(1.1)} disabled={zoom >= 2.5} aria-label="Zoomer"><ToolIcon name="plus" size={14} /></button>
+          </span>
+          <button type="button" className="vc-btn round" onClick={() => turnBoard()}
             aria-label="Tourner la vue vers la droite" title={`${VIEW_NAMES[boardTurn / 90]} : tourner la vue d'un quart de tour vers la droite (R)`}>
             <ToolIcon name="turnLeft" /></button>
         </span>
-        <MusicControl icon={(off) => <ToolIcon name={off ? 'mute' : 'sound'} />} />
-        <button type="button" className={`tool ico ${journalOpen ? 'on' : ''}`} onClick={() => setJournalOpen(true)}
-          aria-label="Journal" title="Journal de la partie, avec le détail des jets de dés"><ToolIcon name="journal" /></button>
-        <span className="tool-sep" aria-hidden="true" />
+        <QuickTools open={toolsOpen} onOpen={setToolsOpen} items={[
+          { id: 'chrono', icon: <GameIcon name="ui/chrono" size={18} fallback="⏱" />, label: 'Chrono', hint: `${TURN_SECONDS} s par activation`, on: timerOn, onClick: toggleTimer },
+          { id: 'xray', icon: <ToolIcon name="xray" />, label: 'Vue dégagée', hint: 'ou maintenir Maj', on: xrayOn, onClick: () => setXrayOn((v) => !v) },
+          { id: 'ranges', icon: <ToolIcon name="ranges" />, label: 'Portées', hint: 'depuis la case survolée', on: rangesOn, onClick: () => setRangesOn((v) => !v) },
+          { id: 'sound', icon: <ToolIcon name={soundOff ? 'mute' : 'sound'} />, label: 'Son', hint: 'tout couper ou remettre', on: !soundOff, onClick: toggleSound },
+          { id: 'journal', icon: <ToolIcon name="journal" />, label: 'Journal', hint: 'la partie et ses jets de dés', action: 'Ouvrir', onClick: () => { setToolsOpen(false); setJournalOpen(true); } },
+        ]} />
       </>}
       <button type="button" className={`tool ico ${menuOpen ? 'on' : ''}`} onClick={() => setMenuOpen(true)}
         aria-label="Menu du jeu" title="Menu du jeu : tous les réglages, le son, quitter la partie">
@@ -1547,20 +1619,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         {/* Le lieu, et sur la Clairière la saison du tour : un clic ouvre la fiche de l'arène. */}
         <MapBadge map={game.map} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)} />
         <Timeline game={shown} onInspect={setInspectId}
-          onPick={(h) => {
-            if (game.phase === 'BATTLE' && activatable(game).some((x) => x.id === h.id)) { setPeekId(null); dispatch({ type: 'ACTIVATE', heroId: h.id }); }
-            // Héros déjà joué (ou adverse) : sa barre d'action en aperçu, grisée.
-            else if (game.phase === 'BATTLE') setPeekId((id) => (id === h.id ? null : h.id));
-            else if (game.phase === 'PLACEMENT' && h.team === game.currentPlayer && !h.placed) setPlacingId(h.id);
-          }} />
+          onPick={pickHero} />
         {hudTools}
         {(xrayOn || xrayHold) && !preparing && <BlockLegend map={game.map} banners={Object.values(game.banners ?? {})} />}
       </div>
 
       {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}
       {!PREPARATION_PHASES.includes(game.phase) && <>
-        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('A')} />
-        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onOrbs={() => setOrbShop('B')} />
+        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} />
+        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} />
       </>}
       <AttackPreview preview={preview} target={hovered} />
 

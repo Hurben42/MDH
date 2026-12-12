@@ -6,6 +6,7 @@ import TalentTree from './TalentTree';
 import { useHeroStage } from './heroStage';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { heroStatuses, MOD_STAT, UNTIL_SHORT } from '../ui/heroUi';
+import { hpTier } from '../ui/health';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
@@ -41,14 +42,16 @@ function SheetStage({ hero }) {
   return (
     <section className={`sheet-center ${socle ? 'has-socle' : ''}`} style={socle ? style : undefined}>
       <div className="sheet-glow" />
-      {socle ? <img className="sheet-socle" src={socle.url} alt="" draggable={false} /> : <div className="sheet-pedestal" />}
+      {/* Hors combat : le héros gît au sol, sans socle (son ombre reste). */}
+      {ko ? null : socle ? <img className="sheet-socle" src={socle.url} alt="" draggable={false} /> : <div className="sheet-pedestal" />}
       {ko ? (
         // Hors combat : le héros gît sur son socle (sa pose « ko » du plateau, à la même échelle).
         <img className="sheet-art ko-pose" src={ko.url} alt={`${hero.nom}, hors combat`} draggable={false}
           style={koK ? { '--ko-k': koK } : undefined}
           onLoad={(e) => setKoK(e.currentTarget.naturalHeight / ko.ref)} />
       ) : <HeroPortrait hero={hero} big />}
-      {!hero.alive && <span className="sheet-ko">K.O.</span>}
+      {/* Hors combat : la même tête de mort et le même « K.O. » blanc que la colonne d'équipe, en sceau au-dessus du corps. */}
+      {!hero.alive && <span className="sheet-ko"><GameIcon name="ui/ko" size={44} fallback="☠" /><b>K.O.</b><small>Hors combat</small></span>}
     </section>
   );
 }
@@ -150,6 +153,94 @@ export function HeroCard({ hero, active, hovered, side, onOpen }) {
 }
 
 /**
+ * Anneau de vie autour du médaillon : un seul arc ouvert en bas, la vie (vert) puis l'armure (bleu) à sa suite,
+ * chacune à la longueur de son maximum ; la part perdue reste sombre.
+ */
+function VitalRing({ hero, size = 62 }) {
+  const r = size / 2 - 3.5, C = 2 * Math.PI * r, SPAN = 0.8, GAP = hero.stats.ARM > 0 ? 0.025 : 0;
+  const pvMax = hero.stats.PV, armMax = Math.max(0, hero.stats.ARM), total = pvMax + armMax;
+  const pvLen = C * (SPAN - GAP) * (pvMax / total), armLen = C * (SPAN - GAP) * (armMax / total);
+  const pvOn = pvLen * Math.max(0, hero.pv) / pvMax, armOn = armMax ? armLen * Math.max(0, hero.arm) / armMax : 0;
+  const arc = (len, from, cls) => (len > 0.5 ? (
+    <circle className={cls} cx={size / 2} cy={size / 2} r={r} fill="none" strokeDasharray={`${len} ${C}`} strokeDashoffset={-from} />
+  ) : null);
+  const armFrom = pvLen + C * GAP;
+  // La vie prend la couleur de son état, comme l'anneau des portraits de la frise (vert, jaune, orange, rouge).
+  const pvColor = hpTier(hero.pv, pvMax).mid;
+  return (
+    <svg className="vr" style={{ '--pv-color': pvColor, transform: `rotate(${90 + (1 - SPAN) * 180}deg)` }} width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      {arc(pvLen, 0, 'vr-track')}{arc(pvOn, 0, 'vr-pv')}
+      {armMax > 0 && <>{arc(armLen, armFrom, 'vr-track')}{arc(armOn, armFrom, 'vr-arm')}</>}
+    </svg>
+  );
+}
+
+/**
+ * États d'un héros de la colonne d'équipe : tous visibles, en petites icônes alignées (sur deux lignes au besoin),
+ * chacune avec son nom et son effet au survol. Bonus d'abord, puis malus.
+ */
+function StateRow({ hero }) {
+  const list = heroStatuses(hero);
+  if (!list.length) return null;
+  const rank = (s) => (s.tone === 'buff' ? 0 : s.tone === 'debuff' ? 2 : 1);
+  return (
+    <span className="hm-states" aria-label={`États : ${list.map((s) => s.label).join(', ')}`}>
+      {[...list].sort((a, b) => rank(a) - rank(b)).map((s) => (
+        <span key={s.key} className={`hm-st st-${s.tone}`} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
+          <StateIcon name={s.iconKey} ring={s.ring} size={20} fallback={s.icon} />
+          {s.turns > 1 ? <small className="st-turns">{s.turns}</small> : null}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Carte d'équipe en médaillon (variante A) : le portrait rond cerné de l'anneau PV + armure, le nom, les chiffres,
+ * l'XP et les états. Un clic sélectionne le héros (comme dans la frise) ; la fiche s'ouvre par le petit bouton
+ * qui apparaît au survol, par un clic droit, ou par l'appel « Éveiller ».
+ */
+export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
+  const awakenXp = awakenOptions(hero).length > 0;
+  const next = nextXpTier(hero.xp);
+  const cls = [
+    'hero-medal', `team-${hero.team}`, side,
+    active && 'active', hovered && 'hovered', hero.activated && !active && 'done', !hero.alive && 'dead', awakenXp && 'can-awaken',
+  ].filter(Boolean).join(' ');
+  return (
+    <div className={cls} data-hero={hero.id}>
+      <button type="button" className="hm-main" onClick={() => (onPick ? onPick(hero) : onOpen(hero.id))}
+        onContextMenu={(e) => { e.preventDefault(); onOpen(hero.id); }}
+        title={`${hero.nom} — ${hero.pv}/${hero.stats.PV} PV${hero.stats.ARM > 0 ? `, ${hero.arm}/${hero.stats.ARM} armure` : ''} · clic droit : fiche`}>
+        <span className="hm-medal">
+          <VitalRing hero={hero} />
+          {/* Le visage cadré exactement comme les portraits de la frise. */}
+          <span className="hm-face portrait-face">
+            {heroImageUrl(hero) ? <img {...faceFocus(hero, '', true)} src={heroImageUrl(hero)} alt="" draggable={false} /> : <span className="hc-emoji">{roleIcon(hero.role)}</span>}
+          </span>
+          {/* Hors combat : une tête de mort et « K.O. » en blanc, centrés sur le visage. */}
+          {!hero.alive && <span className="hm-ko"><GameIcon name="ui/ko" size={22} fallback="☠" /><b>K.O.</b></span>}
+        </span>
+        <span className="hm-body">
+          <span className="hm-name">{hero.nom}</span>
+          <span className="hm-nums">
+            {/* Chaque valeur avec son icône et son maximum, aux couleurs de l'anneau (vie verte, armure bleue). */}
+            <b className="pv" title="Points de vie"><StatIcon stat="pv" size={13} />{Math.max(0, hero.pv)}<small>/{hero.stats.PV}</small></b>
+            {hero.stats.ARM > 0 && <b className="arm" title="Armure"><StatIcon stat="armure" size={13} />{hero.arm}<small>/{hero.stats.ARM}</small></b>}
+            <b className="xp" title={xpTitle(hero)}><StatIcon stat="xp" size={13} />{hero.xp}{next ? <small>/{next}</small> : null}</b>
+          </span>
+          <StateRow hero={hero} />
+        </span>
+      </button>
+      <button type="button" className="hm-sheet" onClick={() => onOpen(hero.id)} aria-label={`Fiche de ${hero.nom}`} title={`Fiche de ${hero.nom}`}>
+        <GameIcon name="ui/stats" size={16} fallback="i" />
+      </button>
+      {awakenXp && <button type="button" className="hc-cta hm-cta" onClick={() => onOpen(hero.id)}>✦ Éveiller une compétence</button>}
+    </div>
+  );
+}
+
+/**
  * Colonne d'équipe : un seul bloc par faction, centré verticalement — emblème de la faction en haut au milieu,
  * joueur, PE et orbes, puis les cartes des héros. `children` se range en bas de colonne (le journal, côté droit).
  */
@@ -163,11 +254,12 @@ function SkillRule({ note }) {
   );
 }
 
-export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, children }) {
+export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick, children }) {
   const heroes = teamHeroes(game, team);
+  const mobile = useIsMobile();
   const emblem = factionEmblemUrl(heroes[0]?.faction);
   return (
-    <div className={`team-panel ${side} team-${team} ${game.currentPlayer === team ? 'current' : ''}`}>
+    <div className={`team-panel ${side} team-${team} ${game.currentPlayer === team ? 'current' : ''} ${mobile ? '' : 'medals'}`}>
       <div className="tp-center">
         <section className={`team-block ${emblem ? 'has-emblem' : ''}`} aria-label={TEAM_LABEL[team]}>
           <span className="tb-beam" aria-hidden />
@@ -178,9 +270,9 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, childre
             </span>
           )}
           <TeamGauge game={game} team={team} onOrbs={onOrbs} />
-          {heroes.map((h) => (
-            <HeroCard key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} />
-          ))}
+          {heroes.map((h) => (mobile
+            ? <HeroCard key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} />
+            : <HeroMedal key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} onPick={onPick} />))}
         </section>
       </div>
       {children}

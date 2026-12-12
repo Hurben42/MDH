@@ -2,6 +2,8 @@
  * Icônes des outils de la barre du haut (traits, couleur du texte) : tourner la vue, vue dégagée, portées, journal,
  * réglages, son. Dessinées ici, en SVG, pour rester nettes à toutes les tailles.
  */
+import { iconUrl } from './sprites';
+
 const PATHS = {
   // Œil et flèche qui tourne autour : vue depuis le coin opposé.
   turn: (
@@ -68,6 +70,30 @@ const PATHS = {
       <path d="M3 9l4-4 4 4" />
     </>
   ),
+  // Réglages rapides : trois curseurs (bouton « Outils » de la barre du haut).
+  tools: (
+    <>
+      <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
+      <circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
+    </>
+  ),
+  // Menu : trois barres (réglages rapides de la barre du haut).
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  minus: <path d="M6 12h12" />,
+  plus: <path d="M12 6v12M6 12h12" />,
+  // Tourner la vue : flèche circulaire, dans un sens puis dans l'autre.
+  rotateLeft: (
+    <>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+      <path d="M4 3.5v4h4" />
+    </>
+  ),
+  rotateRight: (
+    <>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+      <path d="M20 3.5v4h-4" />
+    </>
+  ),
   exit: (
     <>
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
@@ -76,7 +102,11 @@ const PATHS = {
   ),
 };
 
+/** Icône peinte du même nom (src/assets/icons/outils/<nom>.png, planche « Outils » de docs/prompts-icones.md) :
+ *  prise dès qu'elle existe, sinon le tracé SVG ci-dessus. */
 export default function ToolIcon({ name, size = 18 }) {
+  const painted = iconUrl(`outils/${name}`);
+  if (painted) return <img className="tool-icon-img" src={painted} width={size + 4} height={size + 4} alt="" aria-hidden="true" draggable={false} />;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
