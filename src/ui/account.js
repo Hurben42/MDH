@@ -1,0 +1,184 @@
+/**
+ * Compte du joueur (Supabase) : session, profil (pseudo unique, avatar, bilan), et toutes les actions du compte.
+ *
+ * Économie de requêtes (offre gratuite) :
+ *  - au lancement, la session est relue dans le navigateur (pas de requête), puis le profil est chargé UNE fois ;
+ *  - le profil est gardé en cache local (`mdh-compte`) : l'accueil et le jeu le lisent sans réseau ;
+ *  - on n'écrit qu'à la création du profil, au changement de pseudo ou d'avatar, et une fois par partie terminée ;
+ *  - rien en temps réel, aucune boucle, aucune requête quand les comptes ne sont pas configurés.
+ */
+import { useSyncExternalStore } from 'react';
+import { accountsEnabled, getSupabase } from '../net/supabase';
+import { guestProfile, setRemoteSink } from './profile';
+
+const CACHE = 'mdh-compte';
+
+/** Pseudo : 3 à 20 caractères, lettres (accents compris), chiffres, espace, tiret, souligné. */
+export const PSEUDO_RE = /^[\p{L}\p{N} _-]{3,20}$/u;
+
+// --- État partagé, lu par les composants avec useAccount() -----------------------------------------------------
+let state = {
+  status: accountsEnabled ? 'loading' : 'off', // off | loading | guest | signed
+  email: null,
+  profile: readCache()?.profile ?? null,
+  needsPseudo: false, // connecté, mais pas encore de profil (choisir pseudo et avatar)
+  recovery: false, // retour d'un lien « mot de passe oublié » : choisir le nouveau mot de passe
+};
+const listeners = new Set();
+function set(patch) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+export function useAccount() {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
+}
+
+function readCache() {
+  try { return JSON.parse(localStorage.getItem(CACHE)); } catch { return null; }
+}
+function writeCache(userId, profile) {
+  try {
+    if (profile) localStorage.setItem(CACHE, JSON.stringify({ userId, profile }));
+    else localStorage.removeItem(CACHE);
+  } catch { /* stockage indisponible */ }
+}
+const PROFILE_COLS = 'pseudo, avatar, games, wins';
+
+// --- Démarrage ----------------------------------------------------------------------------------------------
+let started = false;
+let userId = null;
+
+/** À appeler une fois au lancement du jeu. Sans configuration, ne fait rien. */
+export async function initAccount() {
+  if (started || !accountsEnabled) return;
+  started = true;
+  const sb = await getSupabase();
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') set({ recovery: true });
+    // Les changements de session après le démarrage (connexion, déconnexion) ; le jeton rafraîchi ne recharge rien.
+    if (event === 'SIGNED_IN' && session?.user?.id !== userId) setTimeout(() => onSession(session), 0);
+    if (event === 'SIGNED_OUT') onSession(null);
+  });
+  const { data } = await sb.auth.getSession();
+  await onSession(data.session);
+}
+
+async function onSession(session) {
+  const user = session?.user ?? null;
+  userId = user?.id ?? null;
+  if (!user) {
+    writeCache(null, null);
+    set({ status: 'guest', email: null, profile: null, needsPseudo: false });
+    return;
+  }
+  const cached = readCache();
+  if (cached?.userId === user.id) set({ status: 'signed', email: user.email, profile: cached.profile, needsPseudo: false });
+  // Le profil n'est chargé qu'une fois par lancement (il peut avoir changé sur un autre appareil).
+  const sb = await getSupabase();
+  const { data, error } = await sb.from('profiles').select(PROFILE_COLS).eq('id', user.id).maybeSingle();
+  if (error) { set({ status: 'signed', email: user.email }); return; }
+  if (!data) { writeCache(null, null); set({ status: 'signed', email: user.email, profile: null, needsPseudo: true }); return; }
+  writeCache(user.id, data);
+  set({ status: 'signed', email: user.email, profile: data, needsPseudo: false });
+}
+
+// --- Écritures du profil ------------------------------------------------------------------------------------
+async function updateProfile(patch) {
+  if (!userId || !state.profile) return { error: 'Pas connecté.' };
+  const before = state.profile;
+  const next = { ...before, ...patch };
+  writeCache(userId, next); set({ profile: next }); // tout de suite à l'écran
+  const sb = await getSupabase();
+  const { error } = await sb.from('profiles').update(patch).eq('id', userId);
+  if (error) {
+    writeCache(userId, before); set({ profile: before });
+    return { error: error.code === '23505' ? 'Ce pseudo est déjà pris.' : 'Enregistrement impossible, réessayez plus tard.' };
+  }
+  return {};
+}
+// Avatar choisi ou duel terminé (profile.js) : une seule écriture.
+setRemoteSink((patch) => { updateProfile(patch); });
+
+/** Le pseudo est-il libre ? (une requête, seulement à la validation du formulaire) */
+export async function isPseudoFree(pseudo) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.rpc('pseudo_available', { p: pseudo.trim() });
+  return error ? null : data;
+}
+
+/** Premier profil du compte : pseudo et avatar ; le bilan d'invité de ce navigateur est repris. */
+export async function createProfile(pseudo, avatar) {
+  const p = pseudo.trim();
+  if (!PSEUDO_RE.test(p)) return { error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, espace, - ou _).' };
+  const guest = guestProfile();
+  const row = { id: userId, pseudo: p, avatar, games: guest.games, wins: Math.min(guest.wins, guest.games) };
+  const sb = await getSupabase();
+  const { error } = await sb.from('profiles').insert(row);
+  if (error) return { error: error.code === '23505' ? 'Ce pseudo est déjà pris.' : 'Création impossible, réessayez plus tard.' };
+  const profile = { pseudo: p, avatar, games: row.games, wins: row.wins };
+  writeCache(userId, profile);
+  set({ profile, needsPseudo: false });
+  return {};
+}
+
+export async function changePseudo(pseudo) {
+  const p = pseudo.trim();
+  if (!PSEUDO_RE.test(p)) return { error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, espace, - ou _).' };
+  if (p === state.profile?.pseudo) return {};
+  return updateProfile({ pseudo: p });
+}
+export const changeAvatar = (avatar) => updateProfile({ avatar });
+
+// --- Connexion ----------------------------------------------------------------------------------------------
+/** Messages d'erreur de Supabase, en clair. */
+function explain(error) {
+  const m = (error?.message ?? '').toLowerCase();
+  if (m.includes('invalid login')) return 'E-mail ou mot de passe incorrect.';
+  if (m.includes('email not confirmed')) return 'Confirmez d\'abord votre adresse : un e-mail vous a été envoyé.';
+  if (m.includes('already registered')) return 'Un compte existe déjà avec cette adresse.';
+  if (m.includes('password')) return 'Mot de passe trop faible : 8 caractères au moins.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Trop de tentatives : réessayez dans quelques minutes.';
+  return 'Une erreur est survenue, réessayez plus tard.';
+}
+const back = () => window.location.origin + window.location.pathname;
+
+export async function signUp(email, password) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } });
+  if (error) return { error: explain(error) };
+  return { info: data.session ? null : 'Compte créé : confirmez votre adresse grâce à l\'e-mail reçu, puis connectez-vous.' };
+}
+export async function signIn(email, password) {
+  const sb = await getSupabase();
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  return error ? { error: explain(error) } : {};
+}
+export async function signInWithGoogle() {
+  const sb = await getSupabase();
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back() } });
+  return error ? { error: explain(error) } : {};
+}
+export async function sendPasswordReset(email) {
+  const sb = await getSupabase();
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back() });
+  return error ? { error: explain(error) } : { info: 'Si un compte existe avec cette adresse, un lien vient de lui être envoyé.' };
+}
+export async function setNewPassword(password) {
+  const sb = await getSupabase();
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) return { error: explain(error) };
+  set({ recovery: false });
+  return { info: 'Mot de passe changé.' };
+}
+export async function signOut() {
+  const sb = await getSupabase();
+  await sb?.auth.signOut();
+}
+/** Supprime le compte et toutes ses données (définitif). */
+export async function deleteAccount() {
+  const sb = await getSupabase();
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) return { error: 'Suppression impossible, réessayez plus tard.' };
+  await sb.auth.signOut({ scope: 'local' }); // l'utilisateur n'existe plus : on oublie seulement la session ici
+  return {};
+}

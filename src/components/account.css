@@ -1,0 +1,65 @@
+/* Fenêtre du compte : même cadre que les informations légales, plus étroite ; formulaires au style du jeu. */
+.legal.account { width: min(560px, 100%); }
+.ac-body { padding: 20px 34px 28px; }
+.ac-body h3 { margin: 0 0 12px; justify-content: center; }
+.ac-body h3::before { content: none; }
+.ac-hint { margin: 12px 0 0; font-size: 13px; color: #a8966f; text-align: center; }
+.ac-label { display: block; margin: 14px 0 6px; font-variant: small-caps; letter-spacing: .05em; font-size: 14px; color: #cdbb98; }
+
+.ac-switch { display: flex; justify-content: center; gap: 6px; margin-bottom: 16px; }
+.ac-switch button {
+  flex: 1; padding: 8px 10px; border: 0; border-radius: 3px; cursor: pointer; font: inherit; font-variant: small-caps; font-size: 15px;
+  color: #b9a47e; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .2);
+}
+.ac-switch button.on { color: #1a1205; background: linear-gradient(180deg, #ffe9a6, #e7b54a 50%, #b9802a); box-shadow: none; font-weight: 700; }
+
+.ac-google {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px; border: 0; border-radius: 3px; cursor: pointer;
+  font: inherit; font-weight: 700; color: #1f1f1f; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+}
+.ac-google svg { width: 20px; height: 20px; }
+.ac-google:hover:not(:disabled) { filter: brightness(.95); }
+.ac-or { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; font-size: 12px; color: #9c8a68; }
+.ac-or::before, .ac-or::after { content: ''; flex: 1; height: 1px; background: rgba(242, 196, 107, .25); }
+
+.ac-form { display: flex; flex-direction: column; gap: 10px; }
+.ac-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #cdbb98; }
+.ac-form input, .ac-confirm input {
+  padding: 9px 12px; border: 0; border-radius: 3px; font: inherit; font-size: 15px; color: #f6ead0; background: rgba(0, 0, 0, .45);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .35); outline: 0;
+}
+.ac-form input:focus, .ac-confirm input:focus { box-shadow: inset 0 0 0 1.5px var(--gold, #f2c46b); }
+.ac-inline { flex-direction: row; align-items: flex-end; }
+.ac-inline label { flex: 1; }
+
+.ac-main, .ac-ghost, .ac-danger {
+  padding: 10px 22px; border: 0; cursor: pointer; font-family: var(--font-title); font-variant: small-caps; font-size: 17px; letter-spacing: .04em;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+}
+.ac-main { color: #2a1808; background: linear-gradient(180deg, #ffe9a6 0%, #e7b54a 48%, #b9802a 52%, #d9a441 100%); }
+.ac-ghost { color: #f3e5c4; background: linear-gradient(180deg, #3a2a1a, #1e140c); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5); }
+.ac-danger { color: #fff; background: linear-gradient(180deg, #b42318, #6d130d); }
+.ac-main:disabled, .ac-danger:disabled { filter: saturate(.3) brightness(.7); cursor: not-allowed; }
+.ac-main:hover:not(:disabled), .ac-ghost:hover, .ac-danger:hover:not(:disabled) { filter: brightness(1.12); }
+.ac-link { align-self: center; padding: 2px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; color: #cdbb98; text-decoration: underline; }
+
+.ac-note { margin: 10px 0 0; padding: 8px 12px; border-radius: 3px; font-size: 13.5px; }
+.ac-note.err { color: #fecaca; background: rgba(127, 29, 29, .35); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .5); }
+.ac-note.ok { color: #bbf7d0; background: rgba(20, 83, 45, .35); box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .45); }
+
+.ac-face { position: relative; display: block; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: #1a120b; }
+.ac-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; max-height: 172px; overflow-y: auto; padding: 4px; }
+.ac-avatars button { padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: none; box-shadow: 0 0 0 1.5px rgba(242, 196, 107, .25); transition: box-shadow .15s, scale .15s; }
+.ac-avatars button:hover { scale: 1.06; box-shadow: 0 0 0 1.5px rgba(242, 196, 107, .7); }
+.ac-avatars button.on { box-shadow: 0 0 0 2.5px var(--gold, #f2c46b), 0 0 12px rgba(242, 196, 107, .6); }
+
+.ac-id { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.ac-id .ac-face { width: 64px; height: 64px; box-shadow: 0 0 0 2px var(--gold, #f2c46b); }
+.ac-id b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 24px; color: #f6ead0; font-weight: 400; }
+.ac-id small { display: block; font-size: 12.5px; color: #9c8a68; }
+.ac-stats { display: block; margin-top: 2px; font-size: 13px; color: var(--gold, #f2c46b); }
+.ac-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; }
+.ac-confirm { margin-top: 16px; padding: 14px 16px; border-radius: 3px; background: rgba(127, 29, 29, .2); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .5); }
+.ac-confirm p { font-size: 13.5px; }
+.ac-confirm input { width: 100%; box-sizing: border-box; }
+.ac-settings .mv-row { margin: 8px 0; }

@@ -11,6 +11,7 @@ import { profile } from './ui/profile';
 import ToolIcon from './components/ToolIcons';
 import herosData from './data/HerosData.json';
 import { LEVEL_LABEL } from './ai/duel';
+import { initAccount } from './ui/account';
 
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 
@@ -42,6 +43,8 @@ function App() {
   const [tutorial, setTutorial] = useState(false);
   // Accueil et choix des factions : musique du menu (l'arène lance la sienne).
   useEffect(() => { if (!players && !tutorial) playMusic('menu'); }, [players, tutorial]);
+  // Compte : session relue dans le navigateur, puis profil chargé une fois (rien sans configuration).
+  useEffect(() => { initAccount(); }, []);
 
   return (
     <div className="App">

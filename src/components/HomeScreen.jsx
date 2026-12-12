@@ -19,6 +19,8 @@ import ruleInitiative from '../assets/rules/initiative.webp';
 import ruleCapture from '../assets/rules/capture.webp';
 import rulePlateau from '../assets/rules/plateau.webp';
 import LegalPage from './LegalPage';
+import AccountModal from './AccountModal';
+import { signOut, useAccount } from '../ui/account';
 import { LEGAL_PAGES } from '../data/legal';
 import './home.css';
 
@@ -198,7 +200,10 @@ function VersusTile({ left, right, title, sub, onClick }) {
 export default function HomeScreen({ onPlay, onRules, onTutorial }) {
   const [level, setLevel] = useState(() => localStorage.getItem('mdh-ai-level') ?? 'normal');
   const pickLevel = (l) => { setLevel(l); localStorage.setItem('mdh-ai-level', l); };
-  const [me] = useState(profile);
+  // Le profil suit le compte (connexion, pseudo, avatar) : relu à chaque changement, sans requête.
+  const account = useAccount();
+  const me = profile(); // relu à chaque rendu : suit le compte (useAccount) sans requête
+  const [accountTab, setAccountTab] = useState(null); // fenêtre du compte : null fermée, sinon « compte » ou « parametres »
   const [menu, setMenu] = useState(false); // menu du compte (Compte, Paramètres, Se déconnecter)
   useEffect(() => {
     if (!menu) return undefined;
@@ -247,14 +252,13 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
         </button>
         {menu && (
           <ul className="hp-menu" role="menu">
-            {/* Les comptes n'existent pas encore : entrées annoncées, inactives. */}
-            {['Compte', 'Paramètres', 'Se déconnecter'].map((label) => (
-              <li key={label} role="none">
-                <button type="button" role="menuitem" disabled className={label === 'Se déconnecter' ? 'out' : ''}>
-                  {label}<small>Bientôt</small>
-                </button>
-              </li>
-            ))}
+            <li role="none"><button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('compte'); }}>Compte</button></li>
+            <li role="none"><button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('parametres'); }}>Paramètres</button></li>
+            <li role="none">
+              {account.status === 'signed'
+                ? <button type="button" role="menuitem" className="out" onClick={() => { setMenu(false); signOut(); }}>Se déconnecter</button>
+                : <button type="button" role="menuitem" onClick={() => { setMenu(false); setAccountTab('compte'); }}>Se connecter</button>}
+            </li>
           </ul>
         )}
         </div>
@@ -304,7 +308,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
           <div className="hm-small">
             <MontageTile className="small" layers={HEROES_MONTAGE} title="Héros" onClick={() => setGallery({ faction: null })} />
             <MontageTile className="small" layers={RULES_MONTAGE} title="Règles" onClick={onRules} />
-            <MontageTile className="small" layers={ACCOUNT_MONTAGE} title="Compte" soon />
+            <MontageTile className="small" layers={ACCOUNT_MONTAGE} title="Compte" onClick={() => setAccountTab('compte')} />
           </div>
         </div>
       </main>
@@ -319,6 +323,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
         ))}
       </nav>
       {legal && <LegalPage page={legal} onClose={() => setLegal(null)} />}
+      {accountTab && <AccountModal tab={accountTab} onClose={() => setAccountTab(null)} />}
 
       {gallery && <HeroGallery faction={gallery.faction} onClose={() => setGallery(null)} />}
     </div>
