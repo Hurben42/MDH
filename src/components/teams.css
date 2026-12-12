@@ -386,6 +386,14 @@
 .skill-row.locked .sr-head b, .skill-row.locked p { opacity: .62; }
 .sr-unlock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .sr-unlock small { font-size: 11px; font-style: italic; color: #cdbb98; }
+/* Verrou d'une compétence : bandeau violet (la couleur de l'XP), cadenas en tête, pour qu'on sente le verrou. */
+.sr-unlock small.sr-locked {
+  flex: 1; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px;
+  font-size: 11.5px; font-style: normal; color: #d9c8ff;
+  background: rgba(106, 63, 176, .2); border: 1px solid rgba(180, 140, 240, .5); border-left: 3px solid #b48cf0;
+}
+.sr-locked b { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10.5px; color: #f3e8ff; margin-right: 4px; }
+.sr-locked svg, .sr-locked .lock-icon { flex: none; color: #c9a8ff; }
 .awaken-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
 /* Éveil = violet, comme les points d'éveil et l'XP. */
 .btn.primary.awaken-btn {

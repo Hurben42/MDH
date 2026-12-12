@@ -24,6 +24,7 @@ Les images m'arrivent dans l'ordre que tu veux ; dis-moi juste de quel héros et
 | [Elyth](#elyth) (2ᵉ série, jour et nuit) | Elfe | Assassin (esprit du renard) | comme Wyrn | [wyrn-se.png](../src/assets/heroes/elfe/wyrn-se.png) |
 | [Kumado](#kumado) (2ᵉ série) | Hexapoda | Chasseur (punaise, kabuki) | trapu, de la hauteur de Jindo | [wagu-se.png](../src/assets/heroes/hexapoda/wagu-se.png) |
 | [Korso](#korso) (2ᵉ série) | Nain | Chasseur (pirate) | celle de Merlo | [merlo-se.png](../src/assets/heroes/nain/merlo-se.png) |
+| [Amanda](#amanda) (2ᵉ série) | Nécro | Chasseuse (tireuse d'élite) | celle d'Alfred | [alfred-se.png](../src/assets/heroes/necro/alfred-se.png) |
 
 Les liens pointent directement vers les images du jeu (`src/assets/heroes/`) : clique sur un lien pour l'afficher, puis glisse-la dans le générateur.
 
@@ -2421,4 +2422,286 @@ Isolated on a plain flat solid magenta (#FF00FF) background: no floor, no ground
 no contact shadow, no scenery, no text, no labels, no names, no signature, no watermark, no frame.
 ```
 
-Les poses, l'animation de sélection, les icônes et les animations viendront une fois cette image installée.
+### 16.2 Poses de combat (une ligne de 5)
+
+Joindre [korso-se.png](../src/assets/heroes/nain/korso-se.png).
+
+```bash
+python3 scripts/pose-sheet.py <planche> nain korso
+```
+
+```text
+Animation pose sheet for a fantasy tactics video game: one character, five poses, a single row.
+Use the attached image as the exact character reference: Korso, a stout dwarf corsair: a huge white beard in chunky shards with three gold-ringed braids, a big white moustache, a black eyepatch, a wide grin; a large brown tricorn hat with a black feather and a gold rune coin; a sleeveless olive green corsair coat over a sand tunic printed with a skull, a brown chest strap, a wide belt with a big square steel buckle, a gold rune medallion and a leather pouch; bare upper arms each with a dark skull tattoo; long brown leather gauntlets; a wide boarding sabre with a gold guard in his right hand, a flintlock pistol in his left hand; a small turquoise parakeet on his shoulder; brown ankle boots with gold buckles. No hook, no wooden leg.
+
+Layout: one single horizontal row of five figures. Image format: wide landscape with a 4:1 aspect ratio.
+From left to right: 1) idle, 2) attack wind-up, 3) attack release, 4) hurt, 5) knocked out.
+1) Idle: exactly the pose of the reference image.
+2) Strike wind-up: he pulls the sabre far back over his right shoulder, body twisted, knees bent, the pistol lowered beside his hip, the parakeet flapping its wings to keep its balance on his shoulder.
+3) Strike release: a wide sabre slash swung down toward the bottom-right, body leaning forward behind the blade, the coat tails flying back, the pistol arm thrown back for balance, the parakeet clinging on.
+4) Hurt: knocked backward toward the upper-left, head thrown back, the tricorn tilting off his head, one boot lifting off the ground, the parakeet taking off just above his shoulder.
+5) Knocked out: fallen flat on his back, arms spread, the sabre and the pistol lying beside him, the tricorn fallen next to his head, the parakeet standing on his belly.
+
+Rules for the whole sheet. It must be exactly the same character in all five poses: same face, same body proportions,
+same outfit, same colors, same weapon and accessories as the reference, nothing added, nothing removed. Same art style
+as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+Spacing: wide empty magenta gaps between the figures; no figure touches or overlaps another. All five poses drawn at
+exactly the same scale, resting on the same invisible horizontal ground line, the standing poses filling most of the
+height of the image. Every figure entirely visible, with a margin, nothing cropped by the edges of the image.
+Same camera for all five: 3/4 view seen from slightly above, turned toward the right and bottom-right of the image,
+never mirrored toward the left, never seen from behind.
+
+No visual effects at all: no sparks, no slashes of light, no smoke, no blood splashes, no motion lines, no speed
+streaks, no impact stars, no dust, no floating symbols (effects are added later by the game engine). Keep only the
+glows that are part of the character in the reference.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### 16.3 Animation de sélection
+
+Joindre [korso-se.png](../src/assets/heroes/nain/korso-se.png).
+
+```bash
+node scripts/signature-sheet.mjs <planche> nain korso --images 5 --ms 150 --tenir 3:3
+```
+
+```text
+Signature animation sheet for a fantasy tactics video game. Use the attached image as the exact character reference:
+Korso, a stout dwarf corsair: a huge white beard in chunky shards with three gold-ringed braids, a big white moustache, a black eyepatch, a wide grin; a large brown tricorn hat with a black feather and a gold rune coin; a sleeveless olive green corsair coat over a sand tunic printed with a skull, a brown chest strap, a wide belt with a big square steel buckle, a gold rune medallion and a leather pouch; bare upper arms each with a dark skull tattoo; long brown leather gauntlets; a wide boarding sabre with a gold guard in his right hand, a flintlock pistol in his left hand; a small turquoise parakeet on his shoulder; brown ankle boots with gold buckles. No hook, no wooden leg.
+Five poses of the same character in a single row, from left to right:
+1) Exactly the pose of the reference image, unchanged.
+2) He spins the pistol around his finger and lowers it toward his belt, while the sabre starts to rise, his grin widening.
+3) Climax: the sabre raised high above his head, pointing at the sky, the pistol tucked into his belt, his free gloved fist on his hip, chest out, head thrown back in a roaring laugh, the parakeet with both wings spread wide on his shoulder.
+4) The sabre comes back down to his side, he draws the pistol from his belt again, the parakeet folding its wings.
+5) Almost the reference pose again.
+
+Rules for the whole sheet. It must be exactly the same character in all five poses: same face, same body proportions
+and size, same outfit, same colors, same weapon and accessories as the attached reference, nothing added, nothing
+removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3
+flat tones per material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+Crisp sharp edges, no blur, no motion blur, no painterly softening.
+
+The five poses are the keyframes of one short looping showcase animation: pose 1 is exactly the reference, pose 5 is
+almost the reference again so that the loop returns smoothly to pose 1. The feet stay planted on the same spot
+(the character does not walk away): if a foot lifts in one pose, it comes back to the same place.
+
+Layout: the five poses in a single horizontal row, evenly spaced, with wide empty gaps between them so that nothing
+touches or overlaps, not even a weapon, wings, hair or fur; all five drawn at exactly the same scale and as large as
+possible; all of them resting on the same invisible horizontal ground line; every pose entirely visible, nothing
+cropped by the edges of the image. Same camera for all five: the 3/4 view of the reference, seen from slightly above,
+the character always turned toward the bottom-right of the image.
+
+No visual effects at all: no motion lines, no speed streaks, no sparks, no magic, no lightning, no smoke, no dust,
+no flames that are not part of the character, no floating symbols (effects are added later by the game engine). Keep
+only the glows that are part of the character in the reference (eyes, runes, a flame or a lantern it wears).
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no scenery, no
+text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest resolution available.
+```
+
+### 16.4 Icônes des compétences (6 icônes)
+
+Joindre [icones-style-scribs.png](references-icones/icones-style-scribs.png) comme **référence de style**.
+Les icônes sont numérotées dans l'ordre des compétences du jeu : Sabre et pistolet, Pied marin, Pillage,
+Supplice de la planche, Abordage, Barre toute !
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/nain korso-1 korso-2 korso-3 korso-4 korso-5 korso-6
+```
+
+```text
+Game ability icon sheet: exactly 6 square icons arranged in a single row of 6 columns, read left to right,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping. Image format: wide landscape 6:1.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Korso – Sabre et pistolet (passive: after a shot, his next sabre blow is stronger, and the other way round): a boarding sabre and a flintlock pistol crossed in an X, a small spark where they cross; charcoal slate background with a thin gold frame.
+2) Korso – Pied marin (passive: he cannot be pushed back): two sturdy leather boots with gold buckles planted wide apart on a tilted ship deck, a wave breaking against them without moving them; deep navy blue background with a thin gold frame.
+3) Korso – Pillage (he steals an ability from an enemy and uses it): a gloved hand snatching a glowing golden star out of an open treasure chest; rich purple background.
+4) Korso – Supplice de la planche (the point of his sabre forces an enemy backward): a wooden plank sticking out over waves, the tip of a sabre pushing a small silhouette toward its end; dark sea teal background.
+5) Korso – Abordage (he leaps onto an enemy and strikes): a grappling hook on a taut rope with a boarding sabre swinging along it in a wide arc; deep crimson red background.
+6) Korso – Barre toute ! (he spins the ship's wheel: every enemy around is hurt and thrown back): a wooden ship's wheel with gold fittings spinning, curved shock waves bursting outward all around it; dark ocean blue background.
+```
+
+---
+
+## 17. Amanda — Nécro, Chasseuse (tireuse d'élite), deuxième série <a id="amanda"></a>
+
+### 17.1 Image du héros
+
+Joindre [alfred-se.png](../src/assets/heroes/necro/alfred-se.png) en précisant : « use the attached image only as a reference
+for the art style and the faction look, not for the character ». Taille voulue : celle d'Alfred. Tes deux images
+d'inspiration sont l'œuvre d'autres artistes : le prompt décrit notre propre personnage ; si tu les joins, précise
+« only a loose inspiration for the outfit and the weapon, not for the style, not to be copied ».
+
+**Fond vert, pas magenta** : Amanda porte du rose vif, que le fond magenta habituel mangerait à la découpe. Envoie-moi
+l'image telle quelle, j'adapterai la découpe.
+
+```text
+Single character illustration for a fantasy tactics video game: exactly one full-body character, entirely visible
+from head to feet, nothing cropped, in a 3/4 view seen from slightly above, body and face turned toward the
+bottom-right of the image. Image format: square 1:1.
+
+Art style, to follow exactly (same as the attached reference): flat 2D vector illustration in a low-poly faceted
+style, every form built from large angular polygonal facets like geometric papercraft; no outlines at all, no line
+art, shapes defined only by color; each material painted with only 2 or 3 flat tones (a light facet, a mid tone, a
+darker shadow facet) separated by hard straight edges; no gradients, no texture, no noise, no painterly brushwork, no
+glow halos; soft light from the upper left, planes facing left are lighter; exaggerated chunky cartoon proportions,
+a simple bold readable silhouette with few large shapes; fur, hair, feathers and leaves drawn as jagged triangular
+shards; eyes as bright flat shapes; muted slightly desaturated palette for the body, with a few saturated accents: the hot pink of her hair tips, her eyes and the candle flame.
+
+Faction look (Necro, necromancers and undead revenants): pale, sickly, cold tones (ashen blue-grey, pale teal,
+bone white); dark charcoal iron and dark cloth, rusty, tattered and old. For this character the only saturated accent
+is hot pink (#FF3D9A), used for her hair tips, the glint of her eyes, the candle flame and its smoke.
+
+Amanda, the vampire sharpshooter, a cold-blooded sniper huntress: a tall, slender woman with a narrow waist and
+round hips, ashen blue-grey skin. A huge pointed witch hat in dark charcoal violet, its tip bent backward, the wide
+brim pulled low so that the upper half of her face is hidden in flat shadow: of her face we only see two small hot
+pink glints where her eyes are, and below the brim a pale chin and a thin confident smile showing two pointed white
+vampire fangs. A belt of brass machine-gun cartridges is wrapped twice around the base of the hat. Very long, thick,
+wavy hair falling down to her hips in big faceted curls, bone white at the roots and turning hot pink at the tips.
+She wears a long double-breasted trench raincoat in dark, dull, greyish bottle green (a muted dark tone, far from the bright background green), buttoned up to a high collar, tightly belted at
+the waist, the skirt of the coat flaring down to her ankles, with two rows of dull pewter buttons; long sleeves,
+thin pale clawed hands. Black lace-up ankle boots with small heels. She holds in both hands, diagonally across her
+body with the muzzle pointing down toward the bottom-right, a very long old sniper rifle of dark wood and charcoal
+iron with a long brass telescopic sight on top. Fixed under the end of the barrel like a bayonet, held by two iron
+bands: a thick bone-white wax candle, long drips of melted wax hanging from it, burning with a small hot pink flame
+and one thin ribbon of hot pink smoke drawn as a solid faceted shape. She stands still and poised, weight on one hip,
+calm and dangerous. No wings, no horns, no cigarette. Never any bright or saturated green on the character.
+
+Isolated on a plain flat solid pure green (#00FF00) background: no floor, no ground line drawn, no cast shadow,
+no contact shadow, no scenery, no text, no labels, no names, no signature, no watermark, no frame.
+```
+
+### 17.2 Poses de combat (une ligne de 5)
+
+Joindre [amanda-se.png](../src/assets/heroes/necro/amanda-se.png). **Fond vert**, comme pour son image : envoie-moi la
+planche telle quelle.
+
+```bash
+python3 scripts/fond-vert.py <planche> <planche-bleu.png> --bleu
+```
+
+```bash
+python3 scripts/pose-sheet.py --avec-rose <planche-bleu.png> necro amanda
+```
+
+```text
+Animation pose sheet for a fantasy tactics video game: one character, five poses, a single row.
+Use the attached image as the exact character reference: Amanda, a slender vampire sharpshooter: ashen blue-grey skin; a huge pointed dark violet witch hat with a bent tip and two rows of brass cartridges around it, the brim hiding her eyes, which show only as two hot pink glints; a thin smile with two white fangs; very long wavy hair, bone white at the roots and hot pink at the tips; a long dark grey-green double-breasted trench coat with pewter buttons, a high collar and a brown belt with a brass buckle; black lace-up heeled ankle boots; a very long sniper rifle of brown wood and dark iron with a big brass scope, and a dripping bone-white candle fixed at the end of the barrel like a bayonet, burning with a hot pink flame and a ribbon of hot pink smoke.
+She is a diva: every gesture is big, graceful and theatrical, a little coquettish, never stiff; her long hair and the long skirt of her coat always swirl and fan out with the movement.
+
+Layout: one single horizontal row of five figures. Image format: wide landscape with a 4:1 aspect ratio.
+From left to right: 1) idle, 2) attack wind-up, 3) attack release, 4) hurt, 5) knocked out.
+1) Idle: exactly the pose of the reference image.
+2) Shot wind-up: she swings the long rifle up to her shoulder in one sweeping arc, cheek against the stock, eye to the brass scope, one heel lifted, hip tilted, her hair and coat skirt whipping around her, the candle flame streaming back.
+3) Shot release: the rifle fired toward the bottom-right, her shoulders rocked back by the recoil, the brim of the hat lifted just enough to show a wide fanged grin, the hair thrown out behind her like a pink and white banner, the coat skirt flared open in a bell.
+4) Hurt: knocked backward toward the upper-left, one hand clutching her hat to keep it on, the rifle swung up and away in the other hand, one heel off the ground, mouth open in an offended gasp showing her fangs, hair tossed forward over her shoulder.
+5) Knocked out: fainted like a stage actress, lying on her side on the ground, the back of one hand on her forehead, the huge hat fallen over her face, her long hair spread around her in a fan of white and pink curls, the rifle lying beside her with its candle gone out, one thin curl of grey smoke shape above the wick.
+
+Rules for the whole sheet. It must be exactly the same character in all five poses: same face, same body proportions,
+same outfit, same colors, same weapon and accessories as the reference, nothing added, nothing removed. Same art style
+as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+Spacing: wide empty green gaps between the figures; no figure touches or overlaps another. All five poses drawn at
+exactly the same scale, resting on the same invisible horizontal ground line, the standing poses filling most of the
+height of the image. Every figure entirely visible, with a margin, nothing cropped by the edges of the image.
+Same camera for all five: 3/4 view seen from slightly above, turned toward the right and bottom-right of the image,
+never mirrored toward the left, never seen from behind.
+
+No visual effects at all: no sparks, no slashes of light, no smoke, no blood splashes, no motion lines, no speed
+streaks, no impact stars, no dust, no floating symbols (effects are added later by the game engine). Keep only the
+glows that are part of the character in the reference.
+
+On a plain flat solid pure green (#00FF00) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### 17.3 Animation de sélection
+
+Joindre [amanda-se.png](../src/assets/heroes/necro/amanda-se.png). **Fond vert**.
+
+```bash
+python3 scripts/fond-vert.py <planche> <planche-t.png>
+```
+
+```bash
+node scripts/signature-sheet.mjs <planche-t.png> necro amanda --avec-rose --images 5 --ms 150 --tenir 3:3
+```
+
+```text
+Signature animation sheet for a fantasy tactics video game. Use the attached image as the exact character reference:
+Amanda, a slender vampire sharpshooter: ashen blue-grey skin; a huge pointed dark violet witch hat with a bent tip and two rows of brass cartridges around it, the brim hiding her eyes, which show only as two hot pink glints; a thin smile with two white fangs; very long wavy hair, bone white at the roots and hot pink at the tips; a long dark grey-green double-breasted trench coat with pewter buttons, a high collar and a brown belt with a brass buckle; black lace-up heeled ankle boots; a very long sniper rifle of brown wood and dark iron with a big brass scope, and a dripping bone-white candle fixed at the end of the barrel like a bayonet, burning with a hot pink flame and a ribbon of hot pink smoke.
+She is a diva: every gesture is big, graceful and theatrical, a little coquettish, never stiff; her long hair and the long skirt of her coat always swirl and fan out with the movement.
+Five poses of the same character in a single row, from left to right:
+1) Exactly the pose of the reference image, unchanged.
+2) She twirls on her heel, the long coat skirt opening like a flower, the rifle swung upright against her shoulder, her free hand lifting toward the brim of her hat, the hair starting to sweep around her.
+3) Climax: she leans her head back and tips the brim of the hat up with two fingers, showing for once her two hot pink eyes and a wide fanged smile; she holds the rifle upright in front of her and blows a kiss toward its candle, whose pink flame leaps up tall; her hair flies out in a wide pink and white spiral around her, the coat skirt fully flared.
+4) She lets the brim fall back over her eyes with a small shrug, the rifle coming back down across her body, the hair and the coat settling.
+5) Almost the reference pose again.
+
+Rules for the whole sheet. It must be exactly the same character in all five poses: same face, same body proportions
+and size, same outfit, same colors, same weapon and accessories as the attached reference, nothing added, nothing
+removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3
+flat tones per material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+Crisp sharp edges, no blur, no motion blur, no painterly softening.
+
+The five poses are the keyframes of one short looping showcase animation: pose 1 is exactly the reference, pose 5 is
+almost the reference again so that the loop returns smoothly to pose 1. The feet stay planted on the same spot
+(the character does not walk away): if a foot lifts in one pose, it comes back to the same place.
+
+Layout: the five poses in a single horizontal row, evenly spaced, with wide empty gaps between them so that nothing
+touches or overlaps, not even a weapon, wings, hair or fur; all five drawn at exactly the same scale and as large as
+possible; all of them resting on the same invisible horizontal ground line; every pose entirely visible, nothing
+cropped by the edges of the image. Same camera for all five: the 3/4 view of the reference, seen from slightly above,
+the character always turned toward the bottom-right of the image.
+
+No visual effects at all: no motion lines, no speed streaks, no sparks, no magic, no lightning, no smoke, no dust,
+no flames that are not part of the character, no floating symbols (effects are added later by the game engine). Keep
+only the glows that are part of the character in the reference (eyes, runes, a flame or a lantern it wears).
+
+On a plain flat solid pure green (#00FF00) background: no floor, no ground line drawn, no cast shadow, no scenery, no
+text, no labels, no numbers, no frame, no watermark. Image format 3:1, highest resolution available.
+```
+
+### 17.4 Icônes des compétences (7 icônes)
+
+Joindre [icones-style-scribs.png](references-icones/icones-style-scribs.png) comme **référence de style**. Fond noir
+habituel : pas de fond vert ici. Les icônes sont numérotées dans l'ordre des compétences du jeu : Ligne de mire,
+Sang-froid, Mèche courte, Flamme témoin, Pluie de cire, Souffle retenu, Veillée funèbre.
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/necro amanda-1 amanda-2 amanda-3 amanda-4 amanda-5 amanda-6 amanda-7
+```
+
+```text
+Game ability icon sheet: exactly 7 square icons arranged in a single row of 7 columns, read left to right,
+all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping. Image format: wide landscape 7:1.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+Shared palette for this sheet: hot pink (#FF3D9A) flames, smoke and glints, bone-white wax, brass, on dark backgrounds.
+
+1) Amanda – Ligne de mire (passive: she cannot shoot an enemy who is too close): a round brass rifle scope seen from the front with a thin crosshair, a small silhouette far away in its center, and a hot pink forbidden ring drawn close around the scope's edge; charcoal slate background with a thin gold frame.
+2) Amanda – Sang-froid (passive: when no enemy is near, her shots are deadlier): a single hot pink eye, half closed and perfectly calm, under the dark brim of a witch hat, one tiny white fang below it; deep midnight violet background with a thin gold frame.
+3) Amanda – Mèche courte (she steps back out of reach): a short candle stub with a long curl of hot pink smoke trailing behind a heeled black ankle boot stepping backward, two small backward arrows; dark plum background.
+4) Amanda – Flamme témoin (she lights up an enemy: everyone hits him more easily): a tall hot pink candle flame floating above a dark silhouette's head like a marker, thin pink rays pointing down at it; dark wine background.
+5) Amanda – Pluie de cire (wax rains on three zones: damage and slowed movement): three bone-white candles falling upside down from the sky with hot pink flames, fat drops of melted wax splashing on the ground into a white puddle; deep magenta-violet background.
+6) Amanda – Souffle retenu (a steady shot if she has not moved): a long rifle barrel perfectly horizontal with its dripping candle bayonet, the hot pink flame standing perfectly straight and still, a tiny frozen breath cloud beside it; cold dark teal background.
+7) Amanda – Veillée funèbre (the vampire's shot: critical hits heal her): a bone-white candle whose hot pink flame has the shape of a heart, two white vampire fangs biting into the wax, one drop of pink falling; black cherry red background.
+```

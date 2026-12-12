@@ -6,6 +6,7 @@ Découpe la planche de poses d'animation d'un héros (docs/prompts-personnages.m
     ex. python3 scripts/pose-sheet.py virgil-poses.webp devian virgil
         python3 scripts/pose-sheet.py kawap-poses.webp kawap gramdah kaliana bawal   (une ligne par héros)
         python3 scripts/pose-sheet.py --sans-rose scribs-poses.png scribs sukel kujom koav
+    --avec-rose : le héros porte du rose vif (Amanda) ; planche sur fond vert passée d'abord par fond-vert.py --gris.
     --sans-rose : la faction n'a ni rose ni violet ; toute teinte rosée laissée par le fond magenta est neutralisée.
     --marche : planche de marche (5 images de pas par héros, docs/prompts-personnages.md § 6 bis), écrite en
                <héros>-walk1…5.png et ajoutée aux poses du héros dans poses.json, sans toucher aux autres poses.
@@ -162,6 +163,10 @@ def despill(slicer, path, strong=False):
     `strong` (option --sans-rose, pour une faction sans rose ni violet) : en plus, toute teinte rosée restante
     (plumes blanches mêlées au fond) est ramenée à une couleur neutre.
     """
+    # --avec-rose : héros qui porte du rose vif (Amanda), dessiné sur fond vert et passé par fond-vert.py --gris :
+    # il n'y a pas de magenta à retirer, et ce nettoyage mangerait ses cheveux.
+    if '--avec-rose' in sys.argv:
+        return 0
     w, h, px = slicer.read_rgba(path)
     hit = 0
     for i in range(0, w * h * 4, 4):
@@ -182,7 +187,7 @@ def despill(slicer, path, strong=False):
 def main():
     if len(sys.argv) < 4:
         sys.exit(__doc__)
-    args = [a for a in sys.argv[1:] if a not in ('--sans-rose', '--marche')]
+    args = [a for a in sys.argv[1:] if a not in ('--sans-rose', '--marche', '--avec-rose')]
     strong = '--sans-rose' in sys.argv
     if '--marche' in sys.argv:
         return walk_main(args, strong)

@@ -50,6 +50,8 @@ const opts = { tenir: [], echelle: [], decale: [] };
 for (let i = 0; i < args.length;) {
   if (!args[i].startsWith('--')) { i++; continue; }
   if (args[i] === '--sans-rose') { opts.sansRose = true; args.splice(i, 1); continue; }
+  // --avec-rose : héros au rose vif (Amanda), planche sur fond vert déjà détourée par fond-vert.py : pas de nettoyage du magenta.
+  if (args[i] === '--avec-rose') { opts.avecRose = true; args.splice(i, 1); continue; }
   if (args[i] === '--competence') { opts.competence = args[i + 1]; args.splice(i, 2); continue; }
   const name = args[i].slice(2), value = args[i + 1];
   if (value === undefined) { console.error(`${args[i]} : valeur manquante.\n${USAGE}`); process.exit(1); }
@@ -268,7 +270,7 @@ const detoured = poses.map(removeMagenta).filter(Boolean).length;
  * personnage (il devient transparent) ; avec --sans-rose, une teinte rosée restante est ramenée au neutre.
  */
 let despilled = 0;
-for (const { data: d } of poses) {
+for (const { data: d } of opts.avecRose ? [] : poses) {
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     const low = Math.min(d[i], d[i + 2]);

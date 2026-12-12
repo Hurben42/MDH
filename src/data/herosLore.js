@@ -64,6 +64,7 @@ export const HEROS_LORE = {
   Stig: 'Faucheur du grand Nord qui porte la rage des dieux et la morsure du gel jusqu\'à la mort blanche.',
   Ymir: 'Viking taillé dans la glace, couvert de runes qui brillent : il s\'enferme derrière ses stalagmites et fait pleuvoir les stalactites.',
   // Nécro
+  Amanda: 'Vampire tireuse d\'élite, le visage caché sous un chapeau de sorcière : elle tue de très loin, à la lueur rose de la bougie fixée à son fusil, et ne laisse jamais personne l\'approcher.',
   Alfred: 'Nécromant spectral qui ne marche pas mais se téléporte, et fait danser ses ennemis comme des marionnettes.',
   Herni: 'Ogre revenant à la chaîne et au hachoir, qui se repaît des âmes de ses victimes.',
   Slam: 'Brute rouillée qui fonce dans la mêlée, tourbillonne et achève les blessés.',

@@ -351,7 +351,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         {(!s.passive || s.awaken || s.locked) && (
           <span className="slot-cost">
             {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')
-              : s.locked ? 'Bloquée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.selected ? 'Ciblez' : s.cost}
+              : s.locked ? 'Bloquée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.unmet ? 'Manquée' : s.selected ? 'Ciblez' : s.cost}
           </span>
         )}
       </button>

@@ -38,7 +38,7 @@ export {
 export { SEASONS } from './core.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, lootOptions, lootHero,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, lootOptions, lootHero, rainCells,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -422,7 +422,9 @@ export function rangedTargets(s) {
   if (dist <= 0 || effStat(h, rangedStat(h)) <= 0) return [];
   // Les héros gênent le tir, pas l'attaque magique.
   const blockers = sightBlockers(s, { heroes: !castsMagic(h) });
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
+  // Ligne de mire (Amanda) : pas de tir sur un ennemi à 2 cases ou moins.
+  const tooClose = (e) => hasPassive(h, 'ligneDeMire') && diagDistance(h, e) <= 2;
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && !tooClose(e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
 }
 
 /**

@@ -46,6 +46,17 @@
 }
 .tt-lock { position: absolute; top: 30px; left: 6px; filter: drop-shadow(0 1px 2px #000); }
 
+/* Choix de l'auteur : pas de cadre peint autour des icônes, on voit l'icône entière. Rangs I à III : carré aux coins
+   arrondis, non tourné. (Les règles de cadre au-dessus ne servent plus ; ce bloc les neutralise.) */
+.tt-node:not(.passive) .tt-gem::after { display: none; }
+.tt-node:not(.passive) .tt-gem { transform: none; width: 54px; height: 54px; border-radius: 10px; margin-top: 0; }
+.tt-node:not(.passive) .tt-gem .skill-icon { transform: none; border-radius: 8px; --size: 50px !important; }
+.tt-node:not(.passive):hover .tt-gem, .tt-node:not(.passive):focus-visible .tt-gem { transform: scale(1.08); }
+/* Passifs : sans cadre non plus, en rond pour les distinguer des compétences, icône agrandie. */
+.tt-node.passive .tt-gem::after { display: none; }
+.tt-node.passive .tt-gem { width: 50px; height: 50px; margin-top: 0; }
+.tt-node.passive .tt-gem .skill-icon { --size: 46px !important; }
+
 /* La fiche de la compétence survolée : un cadre fixe au bas de la colonne. */
 .tt-detail {
   flex: none; height: 138px; overflow-y: auto; padding: 10px 12px; border-radius: 10px; animation: tt-fade .15s ease-out;
@@ -141,15 +152,16 @@
 }
 .tt-detail.with-art .tt-head { margin: 4px 4px 0; border-radius: 2px; }
 
-/* Coût en PE : plus de pilule arrondie. Étiquette à angles coupés, or mat, chiffre en grand, « PE » en petit. */
+/* Coût en PE : étiquette nette. Jaune plein (celui de la barre de PE), sans dégradé ni ombre ni image réduite :
+   éclair vectoriel, chiffre en grand, « PE » en petit. */
 .tt-pe {
-  gap: 5px; padding: 3px 12px 3px 9px; border: 0; border-radius: 0;
-  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
-  background: linear-gradient(180deg, #f5cf6a, #d49a2c); box-shadow: none;
-  font-size: 10px; letter-spacing: .12em;
+  gap: 5px; padding: 3px 9px 3px 7px; border: 1px solid #8a5f10; border-radius: 5px; clip-path: none;
+  background: #f4c531; box-shadow: none; color: #241703;
+  font-size: 10px; letter-spacing: .1em;
 }
-.tt-pe .game-icon, .tt-pe img { width: 13px; height: 13px; filter: brightness(.25) sepia(1) saturate(3) hue-rotate(5deg); }
-.tt-pe .tt-pe-n { font-family: var(--font-title); font-size: 17px; font-weight: 800; }
+.tt-pe-bolt { flex: none; color: #241703; }
+.tt-pe .tt-pe-n { font-family: var(--font-title); font-size: 17px; font-weight: 800; line-height: 1; color: #241703; }
+.tt-pe-u { font-weight: 800; color: #4a3206; }
 
 /* --- Héros à deux faces (Elyth) : bascule Jour / Nuit, deux médaillons reliés par un fil d'or ---------------- */
 .tt-faces { position: relative; display: flex; align-items: flex-start; gap: 22px; padding: 0; align-self: center; }

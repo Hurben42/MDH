@@ -214,7 +214,7 @@ export const SKILL_DEFS = {
   'Toa|Peau neuve': { passive: 'peauNeuve', note: '+1 PV au début de chaque tour de jeu.' },
   'Toa|Barrière de corail': {
     target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, coral: true,
-    note: 'Cases libres, pas forcément voisines. Obstacles bas comme les fosses d\'Oktav, que Toa et ses alliés traversent. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
+    note: 'Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
   },
   'Toa|Remous': { target: 'enemy', range: 3, effects: [{ push: 2 }] },
   'Toa|Chant de la conque': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('DEF', 1), { cleanse: 1 }] },
@@ -572,6 +572,18 @@ export const SKILL_DEFS = {
   'Ymir|Poings de glace': { target: 'self', self: [{ ...M('CRIT_DMG', 2, 'melee'), until: 'tdj' }], note: '+2 DMG par critique au corps à corps, jusqu\'à la fin du tour de jeu.' },
 
   // ---------------------------------------------------------------- Nécro
+  // Amanda (vampire tireuse d'élite).
+  'Amanda|Ligne de mire': { passive: 'ligneDeMire', note: 'Vaut pour son attaque à distance et ses compétences de tir (Souffle retenu, Veillée funèbre). Flamme témoin et Pluie de cire ne sont pas des tirs.' },
+  'Amanda|Sang-froid': { passive: 'sangFroid', note: 'Distance comptée diagonales comprises, au moment du tir.' },
+  'Amanda|Mèche courte': { target: 'freeCell', range: 2, los: false, leap: 'cell', note: 'Compte comme un déplacement pour Souffle retenu.' },
+  'Amanda|Flamme témoin': { target: 'enemy', range: 'DIST', effects: [{ mark: true }] },
+  'Amanda|Pluie de cire': {
+    target: 'cell', range: 6, los: false, pits: 3, rain: 2,
+    effects: [{ dmg: 1 }, { ...MOUV(-2), until: 'tdj+1' }],
+    note: 'De 1 à 3 zones : on choisit la case du coin de chaque zone, qui couvre 2 × 2 cases. Les zones peuvent se chevaucher.',
+  },
+  'Amanda|Souffle retenu': { target: 'enemy', range: 'DIST', still: true, effects: [{ strike: { kind: 'ranged', plantedDice: 2 } }], note: 'Ne se lance que si elle ne s\'est pas déplacée (ni marche ni Mèche courte) pendant son activation.' },
+  'Amanda|Veillée funèbre': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', critMin: 4, healPerCrit: 1 } }] },
   'Alfred|Pas spectral': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases, distance de déplacement) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
   'Alfred|Sprit errant': {
     target: 'freeCell', range: 1, los: false, sprits: 1,
@@ -759,6 +771,7 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
   }],
   Alfred: [VOILE_NECROTIQUE],
+  Amanda: [VOILE_NECROTIQUE],
   Philipp: [VOILE_NECROTIQUE, {
     id: 'aiguillonsEntravants', nom: 'Aiguillons entravants', glyph: '📌',
     description: 'Après chacune de ses attaques, lance **1D6** : sur **5+**, la cible subit la condition **immobilisation**. Dard spectral fait le même jet.',
@@ -812,7 +825,7 @@ export const ROLE_PASSIVES = {
 };
 const ROLE_KEYS = {
   Guerrier: 'guerrier', 'Guerrière': 'guerrier', Mage: 'mage', Tank: 'tank',
-  Archer: 'tireur', Chasseur: 'tireur', Assassin: 'assassin', Soutien: 'soutien',
+  Archer: 'tireur', Chasseur: 'tireur', Chasseuse: 'tireur', Assassin: 'assassin', Soutien: 'soutien',
 };
 /** Passif de rôle d'un héros (son `role` : « Archer », « Tank »…), ou null. */
 export const rolePassive = (role) => ROLE_PASSIVES[ROLE_KEYS[role]] ?? null;

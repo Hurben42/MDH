@@ -7,7 +7,7 @@ import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
   log, emit, getHero, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
-  alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, doubleOf, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
+  alliesOf, enemiesOf, onField, breakEngagements, autoRetreat, dispelDouble, doubleOf, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
 } from './core.js';
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 
@@ -92,7 +92,7 @@ export function damageBonus(s, h, kind, t = null) {
 /** Rage des dieux (Stig) : enragé dès qu'il a perdu 5 PV ou plus. */
 export const enraged = (h) => hasPassive(h, 'rageDesDieux') && h.pv <= h.stats.PV - 5;
 
-export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee' } = {}) {
+export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee', plantedDice = 0 } = {}) {
   const base = dice ?? effStat(h, kind === 'ranged' ? rangedStat(h) : 'ATT') + (h.nextAttack?.att ?? 0);
   // Sang bouillant (Frym) : +2D au corps à corps à 7 PV ou moins.
   const boil = kind !== 'ranged' && dice == null && hasPassive(h, 'sangBouillant') && h.pv <= 7 ? 2 : 0;
@@ -104,6 +104,8 @@ export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee' } = {}) {
   // Charognard (Maboa) : +1D contre un ennemi à la moitié de ses PV ou moins. Signal (Hotaru) : +1D contre l'ennemi
   // marqué par son équipe. Traqueur (Nahuk) : +1D en attaquant invisible.
   const carrion = t && t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV ? 1 : 0;
+  // Souffle retenu (Amanda) : `plantedDice` dés de plus si elle ne s'est pas déplacée pendant l'activation.
+  const still = plantedDice && !h.moved && !h.leapt ? plantedDice : 0;
   const marked = t && t.markedBy === h.team && t.team !== h.team ? 1 : 0;
   const stalk = h.invisible && hasPassive(h, 'traqueur') ? 1 : 0;
   // Aragoto (Kumado) : +1D à distance s'il n'a pas bougé (ni marche ni Trappe de scène) pendant son activation.
@@ -111,7 +113,7 @@ export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee' } = {}) {
   const other = kind === 'ranged' ? 'melee' : 'ranged';
   const twoArms = dice == null && hasPassive(h, 'sabreEtPistolet') && h.struck?.[other] && !h.struck?.[kind] ? 1 : 0;
   const planted = kind === 'ranged' && dice == null && hasPassive(h, 'aragoto') && !h.moved && !h.leapt ? 1 : 0;
-  return Math.max(0, base + boil + twin + rage + combo + carrion + marked + stalk + planted + twoArms + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
+  return Math.max(0, base + boil + twin + rage + combo + carrion + marked + stalk + planted + twoArms + still + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
 }
 
 // Les mages lancent des sorts et ne tirent pas : plus de « tir magique qui ignore l'armure ».
@@ -166,7 +168,9 @@ export function strike(s, h, t, opts, rng) {
   }
   // Œil du chasseur (Elowen) : critique sur 5+ (bonus CRIT).
   // Hache embrasée (Frym) : la prochaine attaque critique sur 5+ (`nextAttack.critMin`).
-  const critMin = Math.min(opts.critMin ?? 6, critFace(h), (consumeNext && h.nextAttack?.critMin) || 6);
+  // Sang-froid (Amanda) : aucun ennemi à 3 cases ou moins d'elle, son tir critique sur 5+.
+  const cold = kind === 'ranged' && hasPassive(h, 'sangFroid') && !enemiesOf(s, h).some((e) => diagDistance(h, e) <= 3) ? 5 : 6;
+  const critMin = Math.min(opts.critMin ?? 6, critFace(h), cold, (consumeNext && h.nextAttack?.critMin) || 6);
   // Passives qui ont modifié ce jet (affichées avec les dés) : { heroId, skill }.
   const modifiers = [];
   const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
@@ -404,6 +408,11 @@ export function strike(s, h, t, opts, rng) {
     if (n) log(s, `${h.nom} : la lumière du coup soigne ${who.nom} (+${n} PV).`, 'heal', { heroId: who.id });
   }
   // Festin d'âmes (Herni) : au moins un critique sur la cible, et il se soigne d'un montant fixe.
+  // Veillée funèbre (Amanda) : 1 PV par critique.
+  if (opts.healPerCrit && result.crits > 0 && h.alive) {
+    const n = healHero(s, h, opts.healPerCrit * result.crits);
+    if (n > 0) log(s, `${h.nom} se repaît : +${n} PV.`, 'heal', { heroId: h.id });
+  }
   if (healOnCrit && result.crits > 0 && h.alive) {
     const n = healHero(s, h, healOnCrit);
     if (n) log(s, `${h.nom} se repaît de l'âme de ${t.nom} : +${n} PV.`, 'heal');

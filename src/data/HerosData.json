@@ -846,7 +846,6 @@
       "nom": "Korso",
       "faction": "nain",
       "role": "Chasseur",
-      "bientot": true,
       "stats": {
         "PV": 15,
         "ARMURE": 0,
@@ -2437,6 +2436,60 @@
           "nom": "Ronge-os",
           "pe": "3 PE",
           "description": "Attaque au corps à corps avec **+1D ATT**, qui ignore l'armure."
+        }
+      ]
+    },
+    {
+      "nom": "Amanda",
+      "faction": "nécro",
+      "role": "Chasseuse",
+            "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 2,
+        "TIR": 6,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Ligne de mire",
+          "pe": "Passif",
+          "description": "Tireuse d'élite : elle **ne peut pas tirer** sur un ennemi à **2 cases ou moins** d'elle. Il lui faut reculer."
+        },
+        {
+          "nom": "Sang-froid",
+          "pe": "Passif",
+          "description": "Si **aucun ennemi** n'est à **3 cases ou moins** d'elle quand elle tire, son tir fait un critique sur **5 ou 6**."
+        },
+        {
+          "nom": "Mèche courte",
+          "pe": "1 PE",
+          "description": "Elle **recule** : elle se déplace de **2 cases**, même engagée au corps à corps, sans subir d'attaque."
+        },
+        {
+          "nom": "Flamme témoin",
+          "pe": "2 PE",
+          "description": "Elle allume un ennemi à portée : jusqu'à la fin du tour de jeu, elle et ses alliés l'attaquent avec **+1D**, et il ne peut plus être invisible."
+        },
+        {
+          "nom": "Pluie de cire",
+          "pe": "3 PE",
+          "description": "La cire pleut sur **3 zones de 2 × 2 cases**, à **6 cases** ou moins : chaque ennemi touché perd **-1 PV** et **-2 MOUV** jusqu'à la fin du prochain tour de jeu. Un ennemi sous plusieurs zones n'est touché qu'une fois."
+        },
+        {
+          "nom": "Souffle retenu",
+          "pe": "3 PE",
+          "description": "Un tir posé, avec **+2D**. Elle ne peut le lancer que si elle **ne s'est pas déplacée** pendant cette activation."
+        },
+        {
+          "nom": "Veillée funèbre",
+          "pe": "4 PE",
+          "description": "Le tir de la vampire : un tir qui fait un critique sur **4, 5 ou 6**, et elle **récupère 1 PV par critique**."
         }
       ]
     },

@@ -167,6 +167,10 @@
     "x" : 46,
     "y" : 39
   },
+  "nain\/korso" : {
+    "x" : 52,
+    "y" : 25
+  },
   "nain\/merlo" : {
     "x" : 49,
     "y" : 27
@@ -202,6 +206,10 @@
   "nalga\/vanatu" : {
     "x" : 49,
     "y" : 30
+  },
+  "necro\/amanda" : {
+    "x" : 40,
+    "y" : 23
   },
   "necro\/alfred" : {
     "x" : 51,

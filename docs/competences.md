@@ -140,7 +140,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Peau neuve | Passif | L'axolotl se régénère : au début de chaque tour de jeu, Toa récupère +1 PV. | ✦ Passive automatique | +1 PV au début de chaque tour de jeu. |
-| Barrière de corail | 2 PE | Toa fait pousser jusqu'à 3 coraux d'un coup, sur des cases libres à 2 cases ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste 2 tours de jeu : au second, il éclate dès qu'un ennemi est sur une case voisine, -1 PV à chaque ennemi voisin et +1 PV à chaque allié voisin. 5 coraux en jeu au plus : au-delà, les plus anciens tombent. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas comme les fosses d'Oktav, que Toa et ses alliés traversent. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1. |
+| Barrière de corail | 2 PE | Toa fait pousser jusqu'à 3 coraux d'un coup, sur des cases libres à 2 cases ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste 2 tours de jeu : au second, il éclate dès qu'un ennemi est sur une case voisine, -1 PV à chaque ennemi voisin et +1 PV à chaque allié voisin. 5 coraux en jeu au plus : au-delà, les plus anciens tombent. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1. |
 | Remous | 2 PE | Un coup de conque : un ennemi à 3 cases ou moins est repoussé de 2 cases. | un ennemi · 3 case(s) → repousse de 2 |  |
 | Chant de la conque | 3 PE | Toa souffle dans sa conque : chaque allié à 3 cases ou moins gagne +1D DEF jusqu'à la fin du tour de jeu et perd 1 état. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 DEF, retire 1 condition(s) |  |
 | Marée de corail | 4 PE | Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : -2 PV à chaque ennemi voisin d'un corail, +2 PV à chaque allié voisin. | sur soi | Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin). |
@@ -584,6 +584,18 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Galopade | 2 PE | Il quitte le corps à corps et gagne +3 MOUV. | sur soi · lanceur : {"disengage":true}, +3 MOUV |  |
 | Galerie d'os | 3 PE | Il se faufile sous terre et ressort sur une case libre à 4 cases au plus, même engagé au corps à corps. | une case libre · 4 case(s) · sans ligne de vue · bond sur la case | Ressort sur une case libre à 4 cases au plus, même engagé. |
 | Ronge-os | 3 PE | Attaque au corps à corps avec +1D ATT, qui ignore l'armure. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+
+### Amanda (Chasseuse)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Ligne de mire | Passif | Tireuse d'élite : elle ne peut pas tirer sur un ennemi à 2 cases ou moins d'elle. Il lui faut reculer. | ✦ Passive automatique | Vaut pour son attaque à distance et ses compétences de tir (Souffle retenu, Veillée funèbre). Flamme témoin et Pluie de cire ne sont pas des tirs. |
+| Sang-froid | Passif | Si aucun ennemi n'est à 3 cases ou moins d'elle quand elle tire, son tir fait un critique sur 5 ou 6. | ✦ Passive automatique | Distance comptée diagonales comprises, au moment du tir. |
+| Mèche courte | 1 PE | Elle recule : elle se déplace de 2 cases, même engagée au corps à corps, sans subir d'attaque. | une case libre · 2 case(s) · sans ligne de vue · bond sur la case | Compte comme un déplacement pour Souffle retenu. |
+| Flamme témoin | 2 PE | Elle allume un ennemi à portée : jusqu'à la fin du tour de jeu, elle et ses alliés l'attaquent avec +1D, et il ne peut plus être invisible. | un ennemi · portée DIST → {"mark":true} |  |
+| Pluie de cire | 3 PE | La cire pleut sur 3 zones de 2 × 2 cases, à 6 cases ou moins : chaque ennemi touché perd -1 PV et -2 MOUV jusqu'à la fin du prochain tour de jeu. Un ennemi sous plusieurs zones n'est touché qu'une fois. | une case · 6 case(s) · sans ligne de vue → -1 PV, -2 MOUV | De 1 à 3 zones : on choisit la case du coin de chaque zone, qui couvre 2 × 2 cases. Les zones peuvent se chevaucher. |
+| Souffle retenu | 3 PE | Un tir posé, avec +2D. Elle ne peut le lancer que si elle ne s'est pas déplacée pendant cette activation. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) | Ne se lance que si elle ne s'est pas déplacée (ni marche ni Mèche courte) pendant son activation. |
+| Veillée funèbre | 4 PE | Le tir de la vampire : un tir qui fait un critique sur 4, 5 ou 6, et elle récupère 1 PV par critique. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) |  |
 
 ## Hexapoda
 

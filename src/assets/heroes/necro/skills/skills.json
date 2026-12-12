@@ -53,6 +53,138 @@
       "sheet": "necro-competences-B.png"
     }
   },
+  "amanda": {
+    "Flamme témoin": {
+      "frames": [
+        {
+          "ax": 63,
+          "ay": 191
+        },
+        {
+          "ax": 85,
+          "ay": 188
+        },
+        {
+          "ax": 127,
+          "ay": 190
+        },
+        {
+          "ax": 99,
+          "ay": 187
+        },
+        {
+          "ax": 105,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "anim-bleu2.png"
+    },
+    "Mèche courte": {
+      "frames": [
+        {
+          "ax": 63,
+          "ay": 191
+        },
+        {
+          "ax": 92,
+          "ay": 180
+        },
+        {
+          "ax": 119,
+          "ay": 196
+        },
+        {
+          "ax": 127,
+          "ay": 185
+        },
+        {
+          "ax": 105,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "anim-bleu2.png"
+    },
+    "Pluie de cire": {
+      "frames": [
+        {
+          "ax": 64,
+          "ay": 191
+        },
+        {
+          "ax": 94,
+          "ay": 178
+        },
+        {
+          "ax": 128,
+          "ay": 195
+        },
+        {
+          "ax": 121,
+          "ay": 189
+        },
+        {
+          "ax": 105,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "anim-bleu2.png"
+    },
+    "Souffle retenu": {
+      "frames": [
+        {
+          "ax": 63,
+          "ay": 191
+        },
+        {
+          "ax": 109,
+          "ay": 172
+        },
+        {
+          "ax": 157,
+          "ay": 175
+        },
+        {
+          "ax": 131,
+          "ay": 184
+        },
+        {
+          "ax": 105,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "anim-bleu2.png"
+    },
+    "Veillée funèbre": {
+      "frames": [
+        {
+          "ax": 63,
+          "ay": 191
+        },
+        {
+          "ax": 115,
+          "ay": 188
+        },
+        {
+          "ax": 149,
+          "ay": 188
+        },
+        {
+          "ax": 116,
+          "ay": 191
+        },
+        {
+          "ax": 105,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "anim-bleu2.png"
+    }
+  },
   "ernest": {
     "Galerie d'os": {
       "frames": [

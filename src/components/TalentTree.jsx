@@ -100,7 +100,8 @@ export default function TalentTree({
     return {
       key: `s${i}`, i, def, c, nom: c.nom, text: c.description, url: skillIconUrl(hero, i), category, color: style.bg, passive,
       rank: passive ? 0 : skillRank(c), cost: passive || label ? null : parseInt(c.pe, 10) || null, costLabel: label, open,
-      tags: passive ? [{ label: 'Passif', cls: 'rank' }, { label: style.label, color: style.bg }] : [
+      // Passif sans autre catégorie (Sang-froid) : un seul badge « Passif », pas deux.
+      tags: passive ? [{ label: 'Passif', cls: 'rank' }, ...(style.label === 'Passif' ? [] : [{ label: style.label, color: style.bg }])] : [
         { label: `Rang ${RANK_LABEL[skillRank(c) - 1]}`, cls: 'rank' }, { label: style.label, color: style.bg },
         open ? { label: openTag, cls: 'open' } : { label: lockTag, cls: 'lock' },
       ],
@@ -177,7 +178,8 @@ export default function TalentTree({
                 {cur.nom}
                 {cur.cost != null && (
                   <em className="tt-pe" title={`Coûte ${cur.cost} point${cur.cost > 1 ? 's' : ''} d'énergie (PE) à chaque utilisation`}>
-                    <GameIcon name="stats/pe" size={16} fallback="⚡" /><span className="tt-pe-n">{cur.cost}</span> PE
+                    <svg className="tt-pe-bolt" viewBox="0 0 12 16" width="10" height="14" aria-hidden="true"><path d="M7.500 0 0 9h4.500L3.500 16 12 6.500H7z" fill="currentColor" /></svg>
+                    <span className="tt-pe-n">{cur.cost}</span><span className="tt-pe-u">PE</span>
                   </em>
                 )}
                 {cur.costLabel && <em className="tt-price label">{cur.costLabel}</em>}

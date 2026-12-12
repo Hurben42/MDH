@@ -36,7 +36,7 @@ import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
-  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootHero, skillRangeCells, areaCells, clipToRange,
+  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootHero, rainCells, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
   seasonOf, depthOf, HEAL_COST,
 } from '../engine/game';
@@ -218,6 +218,8 @@ function buildSlots(game, hero, options, mode, veiled = []) {
       cost: passive ? 'Passif' : def.activePassive ? 'Passif · actif' : c.pe,
       desc: c.description,
       note: def.note,
+      // Condition de lancement non remplie pendant cette activation (Souffle retenu après un déplacement).
+      unmet: !!def.still && (hero.moved || hero.leapt),
       // Pied de l'infobulle d'une posture : l'effet choisi pour ce tour.
       foot: !def.stance ? undefined
         : stance?.index === i ? `Ce tour : ${stance.label}. ${stance.detail}` : 'Se choisit au début de l\'activation.',
@@ -1072,6 +1074,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         const over = (n) => Math.max(0, Math.min(mine.length, mine.length + n - skill.pit));
         const sure = over(placed.length), maybe = over(pitMarks.length);
         const doomed = mine.slice(0, maybe).map((o, i) => ({ x: o.x, y: o.y, doomed: true, preview: i >= sure }));
+        // Pluie de cire (Amanda) : chaque case choisie est le coin d'une zone, dont on montre toutes les cases.
+        if (skill.rain) return { traps, range, cellTargets: free, pitMarks, area: rainCells(game, pitMarks, skill.rain), tone: rgbOf(skillGroundColor(skill)) };
         return { traps, range, cellTargets: free, pitMarks: [...doomed, ...pitMarks], tone: rgbOf(skillGroundColor(skill)) };
       }
       // Plusieurs cibles (Venin du boa, Chute de stalactites) : les cibles déjà choisies portent leur numéro.
@@ -1211,7 +1215,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         // Un clic sur une case déjà choisie la retire.
         if (placed.some((p) => sameCell(p, cell))) { setMode({ ...mode, pits: placed.filter((p) => !sameCell(p, cell)) }); return; }
         if (!skillCellTargets.some((c) => sameCell(c, cell))) {
-          setError(`${skill.coral ? 'Un corail se plante' : 'Une fosse se creuse'} sur une case libre, à portée (Échap pour annuler).`); return;
+          setError(`${skill.rain ? 'Une zone part d\'une case' : skill.coral ? 'Un corail se plante sur une case libre,' : 'Une fosse se creuse sur une case libre,'} à portée (Échap pour annuler).`); return;
         }
         const pits = [...placed, { x, y }];
         if (pits.length >= skill.pits) castSkill({ cells: pits });

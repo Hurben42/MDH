@@ -512,6 +512,42 @@ Supplice de la planche, et l'effet de Barre toute !.
 
 **À coder** : Sabre et pistolet, et surtout le Pillage (lancer la compétence d'un autre héros). Le reste existe déjà.
 
+## Nécro — Amanda, Chasseuse (tireuse d'élite à la bougie) ✍️ fiche de l'auteur — deuxième série
+
+*Vampire tireuse d'élite des Nécros. Elle tue de très loin, au fusil à lunette, une bougie à flamme rose fixée sous le
+canon en guise de baïonnette. De près, elle ne vaut plus rien : elle ne peut pas tirer sur un ennemi trop proche et
+doit reculer sans cesse. Tout son jeu est le sang-froid du tireur embusqué.*
+
+PV 12 · ARMURE 0 · DEF 3 · MOUV 4 · ATT 2 · TIR 6 · CAC 1 · DIST 6 · SORT 0 · PE 3. Taille : celle d'Alfred.
+
+**Apparence** : femme vampire mince aux hanches marquées. Grand chapeau de sorcière pointu qui cache le haut de son
+visage, une bande de cartouches de mitrailleuse enroulée autour ; on ne voit que deux reflets rose vif à la place des
+yeux et un sourire aux canines de vampire. Très longue chevelure ondulée, blanche à la racine et rose vif aux pointes.
+Long imperméable croisé à boutons, ceinturé, vert-gris sombre. Bottines noires à lacets. Long fusil à lunette, avec
+une bougie de cire qui coule fixée sous le bout du canon, à la flamme et à la fumée rose vif.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Ligne de mire | Passif | — | Elle **ne peut pas tirer** sur un ennemi à **2 cases ou moins** d'elle (attaque à distance et compétences de tir). 🆕 moteur |
+| Sang-froid | Passif | — | Si **aucun ennemi** n'est à **3 cases ou moins** d'elle quand elle tire, son tir fait un critique sur **5 ou 6**. 🆕 moteur |
+| Mèche courte | I | 1 PE | Elle **recule** : elle se déplace de **2 cases**, même engagée au corps à corps, sans subir d'attaque. |
+| Flamme témoin | I | 2 PE | Elle allume un ennemi à portée : jusqu'à la fin du tour de jeu, **ses tirs contre lui gagnent +1D**. |
+| Pluie de cire | II | 3 PE | Elle fait pleuvoir la cire sur **3 zones de 2 × 2 cases**, à **6 cases** ou moins : chaque ennemi touché perd **-1 PV** et **-2 MOUV** jusqu'à la fin du prochain tour de jeu (la cire fige). Un ennemi sous plusieurs zones n'est touché qu'une fois. 🆕 moteur |
+| Souffle retenu | II | 3 PE | Un tir posé, avec **+2D**. Elle ne peut le lancer que si elle **ne s'est pas déplacée** pendant cette activation. |
+| Veillée funèbre | III | 4 PE | Le tir de la vampire : un tir qui fait un critique sur **4, 5 ou 6**, et elle **récupère 1 PV par critique**. 🆕 moteur |
+
+**Décidé par l'auteur** : Nécro, femme, Amanda, chasseuse tireuse d'élite, apparence (chapeau de sorcière à bande de
+cartouches, visage caché, yeux et cheveux rose vif, canines de vampire, imperméable, bottines noires, fusil à lunette,
+bougie-baïonnette à fumée rose), impossible de tirer sur un ennemi à 2 cases ou moins, pluie de cire sur 3 zones de
+2 × 2 cases à 6 cases, PV 12, ARMURE 0, ATT 2, TIR 6, DEF 3, MOUV 4, allonge 1, portée 6, noms autour des bougies.
+
+**Ce que j'ai fixé et que tu peux changer** : PE 3, tous les noms, les coûts et les rangs, le passif Sang-froid, Mèche
+courte, Flamme témoin, Souffle retenu, Veillée funèbre, et l'effet exact de la Pluie de cire (-1 PV et -2 MOUV).
+Comme tous les Nécros, elle a aussi le passif d'armée Voile nécrotique.
+
+**À coder** : Ligne de mire, Sang-froid, les trois zones de la Pluie de cire, et le soin par critique de Veillée
+funèbre. Le reste existe déjà.
+
 ## Ce que chaque héros demande ensuite
 
 1. **Jeu** : la fiche dans `HerosData.json`, la présentation dans `herosLore.js`, les compétences dans

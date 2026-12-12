@@ -8,11 +8,11 @@ export function setTeamLabels(labels) { Object.assign(TEAM_LABEL, { A: 'Joueur 1
 
 const ROLE_ICON = {
   Guerrier: '⚔️', 'Guerrière': '⚔️', Tank: '🛡️', Archer: '🏹', Mage: '🔮',
-  Soutien: '🌿', Chasseur: '🐾', Assassin: '🗡️',
+  Soutien: '🌿', Chasseur: '🐾', Chasseuse: '🐾', Assassin: '🗡️',
 };
 export const roleIcon = (role) => ROLE_ICON[role] ?? '◆';
 /** Icône dessinée d'un rôle (src/assets/icons/roles) : les tireurs (Archer, Chasseur) partagent la leur. */
-const ROLE_FILE = { Archer: 'tireur', Chasseur: 'tireur', 'Guerrière': 'guerrier' };
+const ROLE_FILE = { Archer: 'tireur', Chasseur: 'tireur', Chasseuse: 'tireur', 'Guerrière': 'guerrier' };
 export const roleIconName = (role) => `roles/${ROLE_FILE[role] ?? String(role).toLowerCase()}`;
 
 /**

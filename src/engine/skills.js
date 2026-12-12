@@ -125,6 +125,8 @@ export function skillBlocker(s, h, index) {
   if ((def.range === 'DIST' || def.range === 'DIST/2') && resolveRange(h, def.range) === 0) {
     return hasCondition(h, 'Aveuglement') ? 'Aveuglé : portée 0, rien ne se vise à distance.' : 'Portée 0 : rien ne se vise à distance.';
   }
+  // Souffle retenu (Amanda) : impossible après un déplacement, pour ne pas payer un tir sans son bonus.
+  if (def.still && (h.moved || h.leapt)) return 'Impossible après un déplacement pendant cette activation.';
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
   if (def.pillage && !skillTargets(s, h, index).some((id) => lootOptions(s, h, getHero(s, id)).length)) return 'Aucun butin à portée.';
   if (def.coralTide && !s.map.obstacles.some((o) => o.coral && o.owner === h.id)) return 'Aucun corail en jeu.';
@@ -166,6 +168,8 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   }
   return onField(s).filter((t) => {
     if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
+    // Ligne de mire (Amanda) : ses compétences de tir non plus ne visent pas un ennemi à 2 cases ou moins.
+    if (hasPassive(h, 'ligneDeMire') && def.effects?.some((e) => e.strike?.kind === 'ranged') && diagDistance(h, t) <= 2) return false;
     if (def.target === 'ally' && (t.team !== h.team || t.id === h.id)) return false;
     if (def.target === 'allyOrSelf' && t.team !== h.team) return false;
     if (def.target === 'other' && (t.id === h.id || !visibleTo(h, t))) return false;
@@ -351,7 +355,7 @@ export function applyEffects(s, h, t, effects, rng) {
       strike(s, h, t, {
         // `dice: 'HALF'` (Visée mécanique) : la moitié de son ATT, arrondie au-dessus.
         kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice,
-        extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, dmgOnce: e.strike.dmgOnce, critConds: e.strike.critConds,
+        extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, dmgOnce: e.strike.dmgOnce, critConds: e.strike.critConds, plantedDice: e.strike.plantedDice, healPerCrit: e.strike.healPerCrit,
         critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit, healAllyOnHit: e.strike.healAllyOnHit,
         label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
       }, rng);
@@ -615,6 +619,18 @@ function castLoot(s, h, args, rng) {
   if (!h.skillsUsed.includes(args.index)) h.skillsUsed.push(args.index);
 }
 
+/** Cases couvertes par des zones carrées de `size` de côté dont `corners` sont les coins (sans doublon, dans le plateau). */
+export function rainCells(s, corners, size) {
+  const seen = new Map();
+  for (const c of corners) {
+    for (let dx = 0; dx < size; dx++) for (let dy = 0; dy < size; dy++) {
+      const x = c.x + dx, y = c.y + dy;
+      if (inBounds(s.map, x, y)) seen.set(key(x, y), { x, y });
+    }
+  }
+  return [...seen.values()];
+}
+
 export function castSkill(s, args, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
@@ -654,8 +670,8 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     cells = cells ?? (cell ? [cell] : []);
     const allowed = skillTargets(s, h, index, variant);
     if (!Array.isArray(cells) || !cells.length || cells.length > def.pits) fail(`Choisissez de 1 à ${def.pits} case(s).`);
-    if (new Set(cells.map((c) => key(c.x, c.y))).size !== cells.length) fail('Deux fosses ne peuvent pas partager une case.');
-    if (cells.some((c) => !allowed.some((a) => a.x === c.x && a.y === c.y))) fail('Une fosse se creuse sur une case libre, à portée.');
+    if (new Set(cells.map((c) => key(c.x, c.y))).size !== cells.length) fail(def.rain ? 'Deux zones ne peuvent pas partir de la même case.' : 'Deux fosses ne peuvent pas partager une case.');
+    if (cells.some((c) => !allowed.some((a) => a.x === c.x && a.y === c.y))) fail(def.rain ? 'Une zone part d\'une case à portée.' : 'Une fosse se creuse sur une case libre, à portée.');
   } else if (def.target === 'cell' || def.target === 'freeCell') {
     if (!cell || !skillTargets(s, h, index, variant).some((c) => c.x === cell.x && c.y === cell.y)) fail('Case hors de portée.');
     at = cell;
@@ -748,6 +764,18 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   // Muraille de stalagmites (Ymir) : une stalagmite sur chaque case libre autour de lui.
   if (def.stalagmites) {
     raiseStalagmites(s, h, name);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Pluie de cire (Amanda) : chaque case choisie est le coin d'une zone de `rain` × `rain` cases ; un héros sous
+  // plusieurs zones n'est touché qu'une fois.
+  if (def.rain) {
+    const area = rainCells(s, cells, def.rain);
+    emit(s, { type: 'area', cells: area, heroId: h.id, name });
+    const hit = heroesIn(s, h, area, 'enemies');
+    if (!hit.length) log(s, 'La pluie ne touche personne.');
+    hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
     applyEffects(s, h, h, def.self, rng);
     return;
   }

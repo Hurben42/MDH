@@ -18,7 +18,7 @@ import './teams.css';
 import './mobile.css';
 import { useIsMobile } from '../ui/useMobile';
 import StateIcon from './StateIcon';
-import GameIcon, { CaseIcon } from './GameIcon';
+import GameIcon, { CaseIcon, LockIcon } from './GameIcon';
 import { awakenOptions, nextTier as nextXpTier, unlockHint, XP_TIERS, MASTERY_TIER } from '../engine/ranks';
 
 
@@ -353,9 +353,17 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
 function SkillRule({ note }) {
   if (!note) return null;
   return (
-    <p className="sk-rule">
-      <span className="sk-rule-tag"><GameIcon name="ui/regle" size={12} fallback="⚙" /> Règle</span> {note}
-    </p>
+    <aside className="sk-rule">
+      <span className="sk-rule-tag">
+        {/* Petit livre ouvert : une précision de règle, pas un effet de la compétence. */}
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500z" />
+          <path d="M12 6.500V19.500M6.500 9h2.500M6.500 12.500h2.500M15 9h2.500M15 12.500h2.500" />
+        </svg>
+        Règle
+      </span>
+      <span className="sk-rule-text">{note}</span>
+    </aside>
   );
 }
 
@@ -472,8 +480,7 @@ function XpPath({ xp, next }) {
  * `nav` (facultatif) : { prev, next } avec { nom, go } pour passer au héros voisin (flèches à côté du nom,
  * et touches ← → du clavier).
  */
-/** `showTeam` : le camp sous le nom (pas dans la galerie de l'accueil, hors partie). */
-export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav = null, showTeam = true }) {
+export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav = null }) {
   const mobile = useIsMobile();
   // Vue mobile : caractéristiques et arbre des talents en blocs repliables, fermés à l'ouverture (la fiche tient sans
   // défiler). L'arbre s'ouvre d'office quand un éveil attend le joueur.
@@ -540,9 +547,12 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                   <span className="sp-role"><GameIcon name={roleIconName(hero.role)} size={28} fallback={roleIcon(hero.role)} /></span>
                   <span className="sp-id">
                     <h2>{hero.nom}</h2>
-                    <span className="sheet-sub">
-                      {hero.role} · {FACTIONS_INFO[hero.faction]?.nom ?? hero.faction}
-                      {showTeam && <> · <span className="sheet-team">{TEAM_LABEL[hero.team]}</span></>}
+                    {/* À droite du nom, sur la même ligne : le rôle en tête, puis la faction (pas le camp : c'est la présentation du héros). */}
+                    <span className="sp-meta">
+                      <span className="sp-meta-role">{hero.role}</span>
+                      <span className="sheet-sub">
+                        {FACTIONS_INFO[hero.faction]?.nom ?? hero.faction}
+                      </span>
                     </span>
                   </span>
                 </span>
@@ -616,7 +626,12 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                           {awaken.armed ? 'Confirmer l\'éveil' : 'Éveiller (point d\'éveil)'}
                         </button>
                       )}
-                      {!byXp || preview || !onAwaken ? <small>Verrouillée : {unlockHint(n.rank)}.</small> : null}
+                      {!byXp || preview || !onAwaken ? (
+                        <small className="sr-locked">
+                          <LockIcon size={13} />
+                          <span><b>Verrouillée</b> jusqu'au {unlockHint(n.rank)}</span>
+                        </small>
+                      ) : null}
                     </div>
                   )}
                 </>

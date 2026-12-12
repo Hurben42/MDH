@@ -58,7 +58,7 @@ export default function HeroGallery({ onClose, faction: initial = null }) {
       </div>
       {sheet && (
         <div onClick={(e) => e.stopPropagation()}>
-          <HeroSheet hero={sheet} preview showTeam={false} onClose={() => setOpen(null)} />
+          <HeroSheet hero={sheet} preview onClose={() => setOpen(null)} />
         </div>
       )}
     </div>
