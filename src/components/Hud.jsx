@@ -279,6 +279,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             </div>
             <div className="pl-hint">Choisissez un héros, puis une case de votre zone.</div>
           </div>
+          {timer && <span className="pl-timer">{timer}</span>}
         </div>
         <div className="pl-heroes">
           {team.map((h) => {
@@ -566,11 +567,11 @@ export function VariantPicker({ def, onPick, onCancel, disabled = () => null }) 
 // Fenêtres de phase
 // ---------------------------------------------------------------------------
 
-export function PhaseOverlay({ game, dispatch, onExit }) {
+export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null }) {
   // Même composant pour le lancer et le choix : il garde le fil du duel de dés d'une phase à l'autre.
-  if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} />;
+  if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} aiTeam={aiTeam} />;
   if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} />;
-  if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} />;
+  if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} feats={feats} />;
   return null;
 }
 

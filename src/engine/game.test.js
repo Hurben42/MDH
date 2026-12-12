@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BISON_DAMAGE, STORM_SIZE, stormZones, scoreBoard, SCORE, LAST_TDJ,
+import { BISON_DAMAGE, STORM_SIZE, OMENS, augureSide, stormZones, scoreBoard, SCORE, LAST_TDJ,
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_BONUS, SHAKEN, PLANT_COST, RETURN_COST, returnCost,
@@ -330,30 +330,24 @@ test('victoire quand une équipe n\'a plus de héros', () => {
   assert.throws(() => applyAction(s, { type: 'END_ACTIVATION' }), /terminée/);
 });
 
-test('aire des augures : un tas d\'os barre le passage, pas la ligne de vue ; une pierre levée barre les deux ; on tire par-dessus les nuages', () => {
+test('sanctuaire des augures : un tas d\'os barre le passage, pas la ligne de vue ; un mât à l\'aigle barre les deux', () => {
   // Zones de départ élargies à tout le plateau, pour poser les héros où le test le veut.
   const aire0 = arenaById('scribs'), blocked = new Set(aire0.obstacles.map((o) => key(o.x, o.y)));
   const everywhere = [];
-  for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) if (!blocked.has(key(x, y))) everywhere.push({ x, y });
+  for (let x = 0; x < 17; x++) for (let y = 0; y < 17; y++) if (!blocked.has(key(x, y))) everywhere.push({ x, y });
   const aire = { ...aire0, startZones: { A: everywhere, B: everywhere } };
-  // Placement d'origine sur le piton central.
-  const battle = (pos, m) => battleOn(pos, m, (id, i) => ({ x: id.startsWith('A') ? 6 : 9, y: 6 + Math.floor(i / 2) }));
+  const battle = (pos, m) => battleOn(pos, m, (id, i) => ({ x: id.startsWith('A') ? 6 : 10, y: 1 + i }));
   const bones = aire.obstacles.filter((o) => o.kind === 'ossements').map((o) => `${o.x},${o.y}`).sort();
-  assert.deepEqual(bones, ['10,10', '5,5'], 'les deux tas d\'os');
-  // Tas d'os en (10,10), entre le tireur et sa cible.
-  let s = battle({ 'A:Tireur': [10, 9], 'B:Brute': [10, 11] }, aire);
+  assert.deepEqual(bones, ['13,9', '3,7', '7,3', '9,13'], 'les tas d\'os');
+  // Tas d'os en (7,3), entre le tireur et sa cible.
+  let s = battle({ 'A:Tireur': [6, 3], 'B:Brute': [8, 3] }, aire);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
   assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'il tire par-dessus le tas d\'os');
-  assert.ok(!moveOptions(s).has(key(10, 10)), 'mais ne marche pas dessus');
-  // Pierre levée en (2,13), dans le camp du joueur 1, entre le tireur et sa cible.
-  s = battle({ 'A:Tireur': [1, 13], 'B:Brute': [3, 13] }, aire);
+  assert.ok(!moveOptions(s).has(key(7, 3)), 'mais ne marche pas dessus');
+  // Mât à l'aigle en (8,4), entre le tireur et sa cible.
+  s = battle({ 'A:Tireur': [7, 4], 'B:Brute': [9, 4] }, aire);
   s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
-  assert.ok(!rangedTargets(s).some((t) => t.id === 'B:Brute'), 'la pierre levée coupe la vue');
-  // Nuages (3,6) et (4,6) entre la passerelle et le piton central : on tire au-dessus, mais on n'y marche pas.
-  s = battle({ 'A:Tireur': [2, 6], 'B:Brute': [5, 6] }, aire);
-  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Tireur' });
-  assert.ok(rangedTargets(s).some((t) => t.id === 'B:Brute'), 'on tire par-dessus les nuages');
-  assert.ok(!moveOptions(s).has(key(3, 6)) && !moveOptions(s).has(key(4, 6)), 'mais on n\'y marche pas');
+  assert.ok(!rangedTargets(s).some((t) => t.id === 'B:Brute'), 'le mât coupe la vue');
 });
 
 test('ligne de vue', () => {
@@ -1123,6 +1117,75 @@ test('arène du bison : dès le tour 2, la charge attend la fin de l\'annonce ; 
   // Le mouvement revient au tour suivant.
   for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
   assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv);
+});
+
+test('sanctuaire des augures : un pylône pousse l\'augure d\'un cran (1 PE, une fois par tour), jusqu\'à ±3', () => {
+  const m = arenaById('scribs');
+  let s = battle({ 'A:Cap': [5, 4] }, m, (id, i) => m.startZones[id[0]][i]);
+  assert.deepEqual([s.augure.pos, s.augure.used, s.augure.usedBy], [0, [], {}]);
+  assert.equal(s.augure.omens.length, 2);
+  assert.notEqual(s.augure.omens[0], s.augure.omens[1], 'jamais deux fois le même présage de suite');
+  assert.ok(s.augure.omens.every((id) => OMENS[id]));
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  const pe = s.pe.A;
+  // La pierre levée (4,4) est juste à côté ; on peut pousser vers n'importe quel camp, même l'adversaire.
+  s = applyAction(s, { type: 'PYLON', x: 4, y: 4, dir: 1 });
+  assert.deepEqual([s.augure.pos, s.pe.A], [1, pe - 1]);
+  assert.deepEqual(s.augure.usedBy, { '4,4': 'A' }, 'la pierre garde la marque du camp qui l\'a activée');
+  assert.ok(s.events.some((e) => e.type === 'augure' && e.from === 0 && e.to === 1));
+  assert.throws(() => applyAction(s, { type: 'PYLON', x: 4, y: 4, dir: -1 }), /éteint/);
+  assert.throws(() => applyAction(s, { type: 'PYLON', x: 12, y: 12, dir: -1 }), /trop loin/);
+  assert.throws(() => applyAction(s, { type: 'PYLON', x: 8, y: 4, dir: -1 }), /pas de pylône/);
+  // Au bout de la voie, on ne pousse plus plus loin.
+  s.augure.pos = 3; s.augure.used = [];
+  assert.throws(() => applyAction(s, { type: 'PYLON', x: 4, y: 4, dir: 1 }), /bout de la voie/);
+  s = applyAction(s, { type: 'PYLON', x: 4, y: 4, dir: -1 });
+  assert.equal(s.augure.pos, 2);
+});
+
+test('sanctuaire des augures : dès le tour 2, le présage frappe le camp du côté de l\'augure, avec la force de son cran', () => {
+  const m = arenaById('scribs');
+  const order = ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer'];
+  const next = (omen, pos) => {
+    let s = battle({}, m, (id, i) => m.startZones[id[0]][i]);
+    assert.ok(!s.augurePending, 'rien au tour 1');
+    s.augure.pos = pos; s.augure.omens = [omen, 'ibis'];
+    for (const h of s.heroes) h.pv = h.stats.PV - 3;
+    for (const id of order) s = pass(s, id);
+    assert.ok(s.augurePending);
+    return applyAction(s, { type: 'AUGURE_OMEN' }, dice(1));
+  };
+  assert.deepEqual([augureSide(-2), augureSide(0), augureSide(3)], ['A', null, 'B']);
+  // Serpent d'encre au cran −2 : le camp bleu perd 2 PV, le rouge rien.
+  let s = next('serpent', -2);
+  assert.ok(s.heroes.filter((h) => h.team === 'A').every((h) => h.pv === h.stats.PV - 5));
+  assert.ok(s.heroes.filter((h) => h.team === 'B').every((h) => h.pv === h.stats.PV - 3));
+  assert.ok(s.events.some((e) => e.type === 'omen' && e.omen === 'serpent' && e.team === 'A' && e.n === 2));
+  // Le rouleau passe au présage suivant et en tire un nouveau ; l'augure revient au centre.
+  assert.equal(s.augure.omens[0], 'ibis');
+  assert.notEqual(s.augure.omens[1], 'ibis');
+  assert.equal(s.augure.pos, 0);
+  assert.throws(() => applyAction(s, { type: 'AUGURE_OMEN' }), /déjà frappé/);
+  // Ibis blanc au cran +3 : le camp rouge soigne 3 PV.
+  s = next('ibis', 3);
+  assert.ok(s.heroes.filter((h) => h.team === 'B').every((h) => h.pv === h.stats.PV));
+  // Aigle royal au cran +1 : +1 MOUV pour le tour, au rouge.
+  s = next('aigle', 1);
+  const chef = getHero(s, 'B:Chef');
+  assert.equal(effStat(chef, 'MOUV'), chef.stats.MOUV + 1);
+  // Vautours au cran −3 : le camp bleu perd 3 PE.
+  s = next('vautours', -3);
+  assert.deepEqual([s.pe.A, s.pe.B], [TEAM_PE - 3, TEAM_PE]);
+  // Au centre : rien.
+  s = next('serpent', 0);
+  assert.ok(s.heroes.every((h) => h.pv === h.stats.PV - 3));
+  // Une autre action avant la fin de l'annonce fait d'abord frapper le présage.
+  let t = battle({}, m, (id, i) => m.startZones[id[0]][i]);
+  t.augure.pos = -1; t.augure.omens = ['vautours', 'ibis'];
+  for (const id of order) t = pass(t, id);
+  t = applyAction(t, { type: 'ACTIVATE', heroId: 'A:Cap' });
+  assert.ok(!t.augurePending);
+  assert.equal(t.pe.A, TEAM_PE - 1);
 });
 
 test('nécropole : dès le tour 2, une zone de chaque côté s\'éveille et immobilise pour le tour ceux qui s\'y tiennent', () => {

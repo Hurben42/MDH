@@ -629,7 +629,13 @@ function measure(img) {
     }
   }
   if (x1 < 0) return { x: 0, y: 0, w: 1, h: 1 };
-  return { x: x0 / w, y: y0 / h, w: (x1 - x0 + 1) / w, h: (y1 - y0 + 1) / h };
+  // Socle : le bas du dessin (15 % de sa hauteur), son centre et sa largeur. Les décors posés sur un socle (pylône,
+  // pierre levée, nid) s'y calent plutôt que sur tout le dessin, que des ailes ou des rubans décentrent.
+  let fx0 = w, fx1 = -1;
+  for (let y = Math.round(y1 - (y1 - y0) * 0.15); y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) if (data[(y * w + x) * 4 + 3] > 24) { if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; }
+  }
+  return { x: x0 / w, y: y0 / h, w: (x1 - x0 + 1) / w, h: (y1 - y0 + 1) / h, foot: { cx: (fx0 + fx1 + 1) / 2 / w, w: (fx1 - fx0 + 1) / w } };
 }
 
 function load(url, onReady) {

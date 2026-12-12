@@ -58,16 +58,16 @@ ennemi différent par dé (un même ennemi n'a de toute façon qu'un poison).
 *Béluga des abysses à forme humaine : il lit les pensées, sonde les profondeurs de son chant et frappe aussi bien
 de l'esprit que de son front massif.*
 
-PV 15 · ARMURE 2 · DEF 3 · MOUV 3 · ATT 3 · CAC 1 · DIST 5 · SORT 4. Bon au corps à corps comme à distance, comme Ulf.
+PV 15 · ARMURE 2 · DEF 3 · MOUV 3 · ATT 3 · CAC 1 · DIST 5 · SORT 5 (relevé de 4 le 12 décembre). Bon au corps à corps comme à distance, comme Ulf.
 
 **Apparence** : béluga humanoïde, peau blanche nacrée, gros front bombé (le « melon »), petits yeux calmes ;
 parures de coquillages et de perles des abysses, symboles télépathiques qui luisent en bleu autour de sa tête.
 
 | Compétence | PE | Effet |
 |---|---|---|
-| Sonar | 2 PE | Il choisit une zone de **5 × 5 cases n'importe où sur le plateau**, sans ligne de vue : les ennemis invisibles qui s'y trouvent sont révélés et redeviennent visibles. 🆕 moteur |
+| Sonar | 2 PE | Il choisit une zone de **5 × 5 cases n'importe où sur le plateau**, sans ligne de vue : les ennemis invisibles qui s'y trouvent sont révélés et redeviennent visibles. **Rang II** (12 décembre, échangé avec Suggestion). 🆕 moteur |
 | Onde mentale | 3 PE | Zone de 2 × 2 cases à portée : **-2 PV** et **-1D ATT** durant ce tour de jeu. |
-| Suggestion | 3 PE | Il s'insinue dans l'esprit d'un ennemi à portée et le déplace de **2 cases** où il veut. |
+| Suggestion | 3 PE | Il s'insinue dans l'esprit d'un ennemi à portée et le déplace de **2 cases** où il veut. **Rang I** (12 décembre). |
 | Coup de melon | 3 PE | Attaque au corps à corps avec **+1D ATT** ; si elle blesse, la cible recule d'**1 case** et subit **aveuglement**. |
 | Écholocation | Passif | Il ne peut pas être aveuglé, et il voit (et peut viser) les ennemis invisibles à **3 cases** ou moins. 🆕 moteur |
 
@@ -282,7 +282,7 @@ pétales de cerisier flottent autour d'elle. Son Faux signal est celui de la gei
 |---|---|---|
 | Signal | 2 PE | Elle marque un ennemi à portée jusqu'à la fin du tour de jeu : il ne peut plus être **invisible**, et les alliés gagnent **+1D ATT** contre lui. 🆕 moteur |
 | Faux signal | 3 PE | Un leurre lumineux attire un ennemi à portée de **3 cases** vers elle. |
-| Éclair | 3 PE | Un flash éclate autour d'elle : les ennemis à **2 cases** ou moins subissent **aveuglement**. |
+| Éclair | 2 PE | Un flash éclate autour d'elle : les ennemis à **2 cases** ou moins subissent **aveuglement**. |
 | Synchronie | 3 PE | Tout l'essaim clignote au même rythme : chaque allié à portée gagne **+1D DEF** jusqu'à la fin du tour de jeu, et **+1D ATT** en plus s'il y a au moins 2 alliés à portée. 🆕 moteur |
 | Toxines | Passif | Un ennemi qui la blesse au corps à corps subit **poison**. 🆕 moteur |
 

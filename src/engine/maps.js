@@ -180,7 +180,7 @@ export const AIRE_PLAN = [
   'Aaaaaaa======...',
 ];
 const AIRE_KINDS = { M: 'menhir', o: 'ossements', '#': 'vide' };
-function aireDesAugures() {
+export function aireDesAugures() {
   const N = AIRE_PLAN.length;
   const obstacles = [], bridges = [], orbCells = [], bases = [], startZones = { A: [], B: [] };
   AIRE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
@@ -202,6 +202,64 @@ function aireDesAugures() {
     deploy: 'aire', startZones, orbCells, bases, bridges,
   };
 }
+
+/**
+ * Le Sanctuaire des augures (Scribs), qui remplace l'Aire des augures
+ * (docs/prompts-arenes.md, « Sanctuaire des augures »). Un plateau carré de 17 × 17, flottant au-dessus des nuages,
+ * en miroir parfait : les camps dans les coins gauche et droit de l'écran, sans bannière ni orbe ni portail.
+ * L'enjeu, c'est l'AUGURE : un esprit d'aigle qui plane au-dessus de la voie des augures, la diagonale d'un camp à
+ * l'autre (7 positions, de -3 côté bleu à +3 côté rouge, 0 au Grand nid du centre). Cinq pylônes en « 5 » de dé : le
+ * Grand nid au centre, deux pylônes du côté de chaque camp (en X à l'écran, hors de la voie). En activer un
+ * pousse l'augure d'un cran vers le camp de son choix ; le présage du tour frappe le camp où il se trouve.
+ * Vu de dessus, une chaîne par rangée (y = 0 en premier) ; le joueur 1 (bleu) dans le coin (0, 16), à gauche à l'écran :
+ *   `.` grès · `a` / `b` camp du joueur 1 / 2 · `P` pylône · `N` Grand nid (pylône du centre, position 0 de l'augure) ·
+ *   `g` glyphe de la voie des augures (peint à plat sur le plateau, franchissable) · `M` pierre levée · `o` tas d'os (bas : on voit par-dessus).
+ * Le joueur 2 a le reflet de tout ce qu'a le joueur 1 : (x, y) → (16 - x, 16 - y).
+ */
+export const AUGURES_PLAN = [
+  '............bbbbb',
+  '.............bbbb',
+  '..............bbb',
+  '.......o.......bb',
+  '....M...P...M...b',
+  '...........g.....',
+  '..........g......',
+  '...o.....g.......',
+  '....P...N...P....',
+  '.......g.....o...',
+  '......g..........',
+  '.....g...........',
+  'a...M...P...M....',
+  'aa.......o.......',
+  'aaa..............',
+  'aaaa.............',
+  'aaaaa............',
+];
+const AUGURES_KINDS = { M: 'menhir', P: 'pylone', N: 'nid-totem', o: 'ossements' };
+/** La voie des augures, du camp bleu (-3) au camp rouge (+3) : la case au-dessus de laquelle plane l'augure. */
+export const AUGURE_TRACK = [-3, -2, -1, 0, 1, 2, 3].map((k) => ({ pos: k, x: 8 + k, y: 8 - k }));
+export function sanctuaireDesAugures() {
+  const N = AUGURES_PLAN.length;
+  const obstacles = [], pylons = [], startZones = { A: [], B: [] };
+  AUGURES_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = AUGURES_KINDS[ch];
+    // Pylônes : chaque aigle regarde vers l'extérieur du plateau, vu de face (`face`, en quarts de tour : la vue
+    // <image>-90, -180 ou -270). En bas à droite (12,8) la vue -90, qui regarde à droite ; en bas à gauche (8,12) la vue
+    // -270, qui regarde à gauche ; les deux du haut, (4,8) et (8,4), de dos (-180), vers le fond.
+    const face = ch === 'P' ? (x > 8 ? 1 : y > 8 ? 3 : 2) : undefined;
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}), ...(face ? { face } : {}) });
+    // Ce qu'on active pour pousser l'augure : les quatre pierres levées et l'œuf du Grand nid (les mâts à l'aigle
+    // ne sont qu'un décor).
+    if (ch === 'M' || ch === 'N') pylons.push({ x, y });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+  }));
+  return {
+    id: 'scribs', nom: 'Sanctuaire des augures', faction: 'Scribs', width: N, height: N, obstacles, props: [],
+    deploy: 'augures', startZones, orbCells: [], augure: { track: AUGURE_TRACK, pylons },
+  };
+}
+/** Arènes en préparation (gabarits de plateau peint), hors tirage au sort : nom de gabarit → arène. */
+export const DRAFT_ARENAS = {};
 
 /**
  * Marécage des profondeurs (Nalga), tracé en 12 × 12 dans l'éditeur de carte, agrandi en 18 × 18 (ARENA_SIZES). Vu de dessus, une chaîne par rangée
@@ -230,7 +288,11 @@ export function marecage() {
   const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
   NALGA_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = NALGA_KINDS[ch];
-    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    // Pylônes : chaque aigle regarde vers l'extérieur du plateau, vu de face (`face`, en quarts de tour : la vue
+    // <image>-90, -180 ou -270). En bas à droite (12,8) la vue -90, qui regarde à droite ; en bas à gauche (8,12) la vue
+    // -270, qui regarde à gauche ; les deux du haut, (4,8) et (8,4), de dos (-180), vers le fond.
+    const face = ch === 'P' ? (x > 8 ? 1 : y > 8 ? 3 : 2) : undefined;
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}), ...(face ? { face } : {}) });
     else if (ch === 'O') orbCells.push({ x, y });
     else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
     else if (NALGA_DECOR[ch]) decor.push({ x, y, tile: NALGA_DECOR[ch] });
@@ -334,7 +396,11 @@ function necropole() {
   const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
   NECROPOLE_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = NECROPOLE_KINDS[ch];
-    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    // Pylônes : chaque aigle regarde vers l'extérieur du plateau, vu de face (`face`, en quarts de tour : la vue
+    // <image>-90, -180 ou -270). En bas à droite (12,8) la vue -90, qui regarde à droite ; en bas à gauche (8,12) la vue
+    // -270, qui regarde à gauche ; les deux du haut, (4,8) et (8,4), de dos (-180), vers le fond.
+    const face = ch === 'P' ? (x > 8 ? 1 : y > 8 ? 3 : 2) : undefined;
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}), ...(face ? { face } : {}) });
     else if (ch === 'O') orbCells.push({ x, y });
     else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
     else if (ch === 'c') decor.push({ x, y, tile: 'decor-bougies' });
@@ -408,7 +474,11 @@ function maraisProfond() {
   const obstacles = [], orbCells = [], decor = [], startZones = { A: [], B: [] };
   MARAIS_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
     const kind = MARAIS_KINDS[ch];
-    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    // Pylônes : chaque aigle regarde vers l'extérieur du plateau, vu de face (`face`, en quarts de tour : la vue
+    // <image>-90, -180 ou -270). En bas à droite (12,8) la vue -90, qui regarde à droite ; en bas à gauche (8,12) la vue
+    // -270, qui regarde à gauche ; les deux du haut, (4,8) et (8,4), de dos (-180), vers le fond.
+    const face = ch === 'P' ? (x > 8 ? 1 : y > 8 ? 3 : 2) : undefined;
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}), ...(face ? { face } : {}) });
     else if (ch === 'O') orbCells.push({ x, y });
     else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
     else if (MARAIS_DECOR[ch]) decor.push({ x, y, tile: MARAIS_DECOR[ch] });
@@ -935,9 +1005,9 @@ const BASE_ARENAS = [
   terresDeLave(),
   // Marécage des profondeurs (12 bloquants) : dessiné à la main (voir NALGA_PLAN).
   maraisProfond(),
-  // Aire des augures (12) : cinq pitons reliés par des ponts au-dessus des nuages (voir aireDesAugures()).
-  // Les tas d'os sont bas : infranchissables, mais ils ne coupent pas la ligne de vue.
-  aireDesAugures(),
+  // Sanctuaire des augures : carré en miroir, cinq pylônes et la voie de l'augure (voir AUGURES_PLAN). L'ancienne
+  // Aire des augures (AIRE_PLAN, aireDesAugures) reste dans le code, hors du tirage.
+  sanctuaireDesAugures(),
   // Ossuaire des âmes : relevé sur le plateau peint (voir NECRO_PLAN).
   // Nécropole : tracée dans l'éditeur (voir NECROPOLE_PLAN). L'Ossuaire des âmes (NECRO_PLAN, ossuaire) reste dans le
   // code, hors du tirage.

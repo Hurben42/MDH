@@ -234,17 +234,19 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
             <button type="button" className={`hp-card ${menu ? 'open' : ''}`} aria-haspopup="menu" aria-expanded={menu}
               onClick={() => setMenu((m) => !m)}>
               {/* Portrait du compte : la tête du héros choisi par le joueur, sur le décor de sa faction (ne suit pas la vedette). */}
+              {/* L'emblème du rang pend sous le portrait, comme une médaille. */}
               <span className="hp-avatar">
                 <Face hero={avatar} />
+                <span className="hp-medal"><RankBadge rank={me.rank} level={me.level} size={30} /></span>
               </span>
               <div className="hp-id">
-                <span className={`hp-name ${menu ? 'open' : ''}`}>{me.name}<i className="hp-caret" aria-hidden="true" /></span>
+                <span className={`hp-name ${menu ? 'open' : ''}`}>{me.name}</span>
                 <span className="hp-level-line" title={`${me.xpInLevel} / ${me.xpPerLevel} XP`}>
-                  <RankBadge rank={me.rank} level={me.level} size={22} /><b>Niv. {me.level}</b> {me.rank.name}
+                  <b>Niv. {me.level}</b> {me.rank.name}
                 </span>
                 <span className="hp-xp"><i style={{ width: `${Math.round(me.progress * 100)}%` }} /></span>
               </div>
-              <span className="hp-wins" title="Victoires contre l'IA"><GameIcon name="ui/victoire" size={22} fallback="" /> {me.wins}</span>
+              <span className={`hp-drop ${menu ? 'open' : ''}`} aria-hidden="true"><i className="hp-caret" /></span>
             </button>
             {menu && (
               <ul className="hp-menu" role="menu">

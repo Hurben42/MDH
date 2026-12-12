@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENAS, ARENA_SIZES, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena, bisonBand } from './maps.js';
+import { ARENAS, ARENA_SIZES, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena, bisonBand, AUGURE_TRACK } from './maps.js';
 
 const key = (c) => `${c.x},${c.y}`;
 
@@ -11,9 +11,9 @@ test('il y a une arène par faction, chacune avec son nom', () => {
   assert.equal(DEFAULT_MAP, arenaById('drakko'));
 });
 
-test('arènes agrandies : 15 × 15 ou 18 × 18 (l\'aire des augures garde ses 16 × 16), camps et obstacles symétriques', () => {
+test('arènes agrandies : 15 × 15 ou 18 × 18 (le sanctuaire des augures fait 17 × 17), camps et obstacles symétriques', () => {
   for (const a of ARENAS) {
-    const n = ARENA_SIZES[a.id] ?? 16;
+    const n = ARENA_SIZES[a.id] ?? (a.id === 'scribs' ? 17 : 16);
     assert.equal(a.width, n, a.id);
     assert.equal(a.height, n, a.id);
     // En face : reflet par le centre, ou haut-bas à l'écran pour l'Ossuaire (crâne symétrique gauche-droite).
@@ -64,10 +64,10 @@ test('chaque disposition de déploiement sert à deux ou trois arènes, et le jo
     assert.equal(DEPLOYMENTS[d].A.length, n, d);
     assert.ok(DEPLOYMENTS[d].A.every((c) => c.zone == null), d);
   }
-  // Aire des augures : tout son camp (26 cases) ; le joueur 2 a son reflet sur le plateau 16 × 16.
+  // Sanctuaire des augures : un triangle de 15 cases dans le coin ; le joueur 2 a son reflet sur le plateau 17 × 17.
   const aire = arenaById('scribs');
-  assert.equal(aire.startZones.A.length, 26);
-  assert.deepEqual(aire.startZones.B.map(key).sort(), aire.startZones.A.map((c) => `${15 - c.x},${15 - c.y}`).sort());
+  assert.equal(aire.startZones.A.length, 15);
+  assert.deepEqual(aire.startZones.B.map(key).sort(), aire.startZones.A.map((c) => `${16 - c.x},${16 - c.y}`).sort());
 });
 
 for (const a of ARENAS) {
@@ -137,7 +137,8 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
   for (const a of ARENAS) {
     // Des cases à orbes partout, libres, et jamais deux fois la même.
     // Les Terres de lave n'ont qu'une case à orbes, au centre, derrière les pics (plan du 9 décembre).
-    if (a.id !== 'drakko') assert.ok(a.orbCells.length >= 2, `${a.id} : pas assez de cases à orbes`);
+    // Le Sanctuaire des augures n'en a aucune : son enjeu, c'est l'augure.
+    if (a.id !== 'drakko' && a.id !== 'scribs') assert.ok(a.orbCells.length >= 2, `${a.id} : pas assez de cases à orbes`);
     assert.equal(new Set(a.orbCells.map(key)).size, a.orbCells.length, a.id);
     // Atelier : les paliers absents à l'étage 0 (`lift`) reviennent en montant, leurs cases à orbes avec eux.
     const blocked = new Set(a.obstacles.filter((o) => !o.lift).map(key));
@@ -177,9 +178,10 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
     }
   }
   // Les Mines et la Clairière (une paire) et les Terres de lave (portes par paires) ont des portails (la Ruche d'ambre
-  // n'en a pas) ; Mines, Clairière, Aire des augures et Ruche ont des bases (ni l'Arène du bison ni la Nécropole).
+  // n'en a pas) ; Mines, Clairière et Ruche ont des bases (ni l'Arène du bison, ni la Nécropole, ni le Sanctuaire des
+  // augures).
   assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain', 'drakko']);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'elfe', 'scribs', 'hexapoda']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'elfe', 'hexapoda']);
 });
 
 test('arène du bison : 18 × 18, sans bannière, totems et barrières basses symétriques, bandes de charge par le centre', () => {
@@ -220,25 +222,27 @@ test('nécropole : 18 × 18, sans bannière, en reflet face à face, quatre zone
   assert.deepEqual(a.hands.D.map(key).sort(), a.hands.A.map((c) => key(face(c))).sort(), 'D en face de A');
 });
 
-test('aire des augures : 16 × 16, cinq pitons, passerelles extérieures de 3 cases, tout en miroir', () => {
+test('sanctuaire des augures : 17 × 17 en miroir, cinq pylônes en « 5 » de dé, la voie de l\'augure d\'un camp à l\'autre', () => {
   const a = arenaById('scribs');
-  assert.deepEqual([a.width, a.height], [16, 16]);
-  const voids = a.obstacles.filter((o) => o.void);
-  assert.ok(voids.every((o) => o.low && o.kind === 'vide'));
-  assert.equal(a.width * a.height - voids.length, 204);
-  const count = (kind) => a.obstacles.filter((o) => o.kind === kind).length;
-  assert.deepEqual([count('nid'), count('menhir'), count('perchoir'), count('ossements')], [4, 2, 0, 2]);
-  assert.ok(a.obstacles.filter((o) => o.kind === 'ossements').every((o) => o.low));
-  assert.equal(a.bridges.length, 94);
+  assert.deepEqual([a.width, a.height], [17, 17]);
   const k = (o) => `${o.kind}@${o.x},${o.y}`;
-  const flip = (c) => ({ ...c, x: 15 - c.x, y: 15 - c.y });
+  const flip = (c) => ({ ...c, x: 16 - c.x, y: 16 - c.y });
   assert.deepEqual(a.obstacles.map(k).sort(), a.obstacles.map((o) => k(flip(o))).sort());
-  assert.deepEqual(a.bridges.map(key).sort(), a.bridges.map((c) => key(flip(c))).sort());
-  assert.deepEqual(a.orbCells.map(key).sort(), ['1,1', '14,14']);
-  assert.deepEqual(a.bases.map((b) => `${b.team}@${key(b)}`).sort(), ['A@0,15', 'B@15,0']);
-  // Les ponts et les orbes sont sur des cases libres.
+  assert.ok(!a.obstacles.some((o) => o.void), 'd\'un seul tenant');
+  assert.deepEqual([a.orbCells.length, a.portals?.length ?? 0, a.bases?.length ?? 0], [0, 0, 0]);
+  // Ce qu'on active : l'œuf du Grand nid au centre et les quatre pierres levées autour (une près de chaque camp, une en
+  // haut, une en bas).
+  assert.deepEqual(a.augure.pylons.map(key).sort(), ['12,12', '12,4', '4,12', '4,4', '8,8']);
+  assert.ok(a.augure.pylons.every((p) => a.obstacles.some((o) => o.x === p.x && o.y === p.y)), 'pylônes bloquants');
+  // La voie : 7 positions de -3 à +3 sur la diagonale d'un camp à l'autre, libres, le centre au Grand nid.
+  assert.deepEqual(AUGURE_TRACK.map((c) => c.pos), [-3, -2, -1, 0, 1, 2, 3]);
+  assert.deepEqual(AUGURE_TRACK.find((c) => c.pos === 0), { pos: 0, x: 8, y: 8 });
   const blocked = new Set(a.obstacles.map(key));
-  assert.ok([...a.bridges, ...a.orbCells].every((c) => !blocked.has(key(c))));
+  assert.ok(AUGURE_TRACK.filter((c) => c.pos).every((c) => !blocked.has(key(c))));
+  // Les pylônes de chaque camp sont aussi proches de lui que ceux de l'autre camp le sont de l'autre.
+  const dist = (p, c) => Math.abs(p.x - c.x) + Math.abs(p.y - c.y);
+  const near = (team) => a.augure.pylons.map((p) => Math.min(...a.startZones[team].map((c) => dist(p, c)))).sort();
+  assert.deepEqual(near('A'), near('B'));
 });
 
 test('lac givré : 18 × 18, le plan de l\'éditeur, symétrique par le centre', () => {

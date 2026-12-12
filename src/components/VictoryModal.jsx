@@ -4,7 +4,8 @@
  *    son ruban, et l'emblème de la faction gagnante en médaillon par-dessus ;
  *  - le face-à-face des deux camps (vainqueur en avant) ;
  *  - le MVP de la partie et les distinctions (gameAwards du moteur) ;
- *  - les statistiques détaillées par héros, sur demande.
+ *  - les statistiques détaillées par héros, sur demande ;
+ *  - contre l'IA, les hauts faits que ce duel vient de débloquer (`feats` : leurs identifiants).
  * Égalité : pas d'illustration ni de médaillon.
  */
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import { gameAwards, roundSummary, teamHeroes } from '../engine/game';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { TEAM_LABEL } from '../ui/constants';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl } from './sprites';
+import { featById } from '../ui/feats';
 import { BestHero, StatsTable } from './RoundModal';
 import GameIcon from './GameIcon';
 import StatIcon from './StatIcon';
@@ -65,7 +67,7 @@ function TeamSide({ side, winner }) {
   );
 }
 
-export default function VictoryModal({ game, onExit }) {
+export default function VictoryModal({ game, onExit, feats = [] }) {
   // Tirée une fois à l'ouverture : l'image ne change pas tant que la fenêtre reste affichée.
   const [art] = useState(() => (game.winner && ARTS.length ? ARTS[Math.floor(Math.random() * ARTS.length)] : null));
   // Onglets du bilan : les points (ouvert d'abord), les héros (MVP, distinctions, camps), les statistiques détaillées.
@@ -162,9 +164,32 @@ export default function VictoryModal({ game, onExit }) {
         </div>
 
         <footer className="vic-foot">
+          <NewFeats ids={feats} />
           <button type="button" className="btn primary vic-again" onClick={onExit}>Terminé</button>
         </footer>
       </div>
     </div>
+  );
+}
+
+/** Hauts faits débloqués par ce duel : un bandeau par haut fait (icône peinte, nom, XP), qui apparaissent l'un après l'autre. */
+function NewFeats({ ids }) {
+  const list = ids.map(featById).filter(Boolean);
+  if (!list.length) return null;
+  return (
+    <ul className="vic-feats" aria-label="Hauts faits débloqués">
+      {list.map((f, i) => {
+        const emblem = f.faction && factionEmblemUrl(f.faction);
+        return (
+          <li key={f.id} style={{ '--i': i }}>
+            <span className="vf-ico">
+              <GameIcon name={`hauts-faits/${f.id}`} size={44} fallback={emblem ? <img src={emblem} alt="" draggable={false} /> : '★'} />
+            </span>
+            <span className="vf-text"><small>Haut fait débloqué</small><b>{f.name}</b><em>{f.desc}</em></span>
+            {f.xp > 0 && <span className="vf-xp">+{f.xp} XP</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

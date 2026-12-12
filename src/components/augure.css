@@ -1,0 +1,132 @@
+/* Sanctuaire des augures : le Rouleau des augures (AugureScroll) et l'annonce du présage (AugureModal). */
+/* En haut à gauche : à côté du nom de l'arène (MapBadge), sur la même ligne. */
+.hud-map { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.ag-scroll {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; pointer-events: none; flex: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55));
+}
+.ag-paper { position: relative; width: 190px; aspect-ratio: var(--ratio); }
+.ag-scroll.compact .ag-paper { width: 150px; margin-top: -2px; cursor: pointer; pointer-events: auto; }
+.ag-scroll.compact .ag-paper:hover { filter: brightness(1.12) drop-shadow(0 0 6px rgba(200, 255, 120, .6)); }
+.ag-scroll .ag-lit { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.ag-scroll .ag-omens { font-size: 10px; padding: 2px 6px; flex-wrap: wrap; justify-content: center; max-width: 230px; }
+/* Dans la fiche de l'arène : en grand. */
+.ag-scroll.inline { margin: 4px auto 8px; filter: none; }
+.ag-scroll.inline .ag-paper { width: min(420px, 90%); }
+.ag-scroll.inline .ag-lit { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+.ag-scroll.inline .ag-omens { font-size: 12px; max-width: none; }
+.mi-augure { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(200, 255, 120, .3); }
+.mi-augure h3 { margin: 0 0 4px; font-family: var(--font-title, serif); font-variant: small-caps; color: #e8ffc0; font-size: 17px; }
+.mi-augure p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: #e9dcc0; }
+.ag-bg { width: 100%; height: 100%; display: block; }
+/* Cercles déjà franchis du côté où plane l'augure : un halo à la couleur du camp. */
+.ag-lit {
+  position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  box-shadow: 0 0 8px 3px currentColor; opacity: .55;
+}
+.ag-lit.team-A { color: #4a90ff; }
+.ag-lit.team-B { color: #ff4a4a; }
+/* La croix à l'encre sur le cercle de l'augure, à la couleur du camp visé (vert au centre). */
+.ag-mark {
+  position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(-4deg); overflow: visible;
+  transition: left .6s cubic-bezier(.5, 0, .3, 1);
+}
+.ag-mark path { fill: none; stroke: #4f7a12; stroke-width: 3.2; stroke-linecap: round; filter: drop-shadow(0 0 1.5px rgba(200, 255, 120, .9)); }
+.ag-mark.team-A path { stroke: #1f4fb0; filter: drop-shadow(0 0 1.5px rgba(120, 170, 255, .9)); }
+.ag-mark.team-B path { stroke: #a8231a; filter: drop-shadow(0 0 1.5px rgba(255, 140, 120, .9)); }
+.ag-omens {
+  display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; font-size: 11px; color: #f3e6c8;
+  background: linear-gradient(180deg, rgba(24, 17, 11, .9), rgba(10, 7, 5, .92)); pointer-events: auto;
+}
+.ag-omen { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ag-omen img { width: 22px; height: 22px; object-fit: contain; }
+.ag-omen > i { width: 8px; height: 8px; border-radius: 50%; }
+.ag-omen.bonus > i { background: #3ccf6e; box-shadow: 0 0 6px #3ccf6e; }
+.ag-omen.malus > i { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.ag-omen.bonus b { color: #8ff0a8; }
+.ag-omen.malus b { color: #ff9a8a; }
+.ag-omen em { font-style: normal; opacity: .9; }
+.ag-omen.next { opacity: .55; }
+.ag-target { font-weight: 700; opacity: .9; }
+.ag-target.team-A { color: #8ab8ff; }
+.ag-target.team-B { color: #ff8a8a; }
+
+/* Annonce du présage : la mise en scène de level.css, verte (bonus) ou pourpre (malus). */
+.augure-modal .lv-rays { background: repeating-conic-gradient(from 0deg, rgba(200, 255, 120, .22) 0 8deg, transparent 8deg 22deg); }
+.augure-modal .lv-halo { background: radial-gradient(circle, rgba(200, 255, 120, .5), rgba(120, 160, 40, .15) 55%, transparent 70%); }
+.augure-modal.malus .lv-rays { background: repeating-conic-gradient(from 0deg, rgba(190, 90, 220, .22) 0 8deg, transparent 8deg 22deg); }
+.augure-modal.malus .lv-halo { background: radial-gradient(circle, rgba(190, 90, 220, .5), rgba(90, 30, 110, .18) 55%, transparent 70%); }
+.augure-modal h2 { color: #e8ffc0; text-shadow: 0 0 18px rgba(160, 230, 60, .7), 0 2px 0 #1a2606; }
+.augure-modal.malus h2 { color: #f0c8ff; text-shadow: 0 0 18px rgba(190, 90, 220, .7), 0 2px 0 #250a2e; }
+.augure-modal .lv-stage { flex-basis: 190px; height: 160px; }
+.ag-art { position: relative; z-index: 2; width: 190px; max-height: 170px; object-fit: contain; animation: ag-hover 2.4s ease-in-out infinite; }
+@keyframes ag-hover { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ag-art { animation: none; } }
+
+/* Choix au pied d'une pierre levée : un panneau en haut, qui laisse voir le plateau et le partage des camps. */
+.agp-panel {
+  --tone: 255, 120, 100;
+  position: absolute; top: 70px; left: 50%; transform: translateX(-50%); z-index: 40; width: min(620px, 94vw);
+  padding: 14px 16px 16px; border-radius: 12px; color: #f3e6c8; animation: agp-in .22s ease-out;
+  background:
+    radial-gradient(120% 90% at 12% 20%, rgba(var(--tone), .18), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M0 40h80M40 0v80' stroke='%23f2c46b' stroke-opacity='.04'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #2a1d12, #120c07);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .6), inset 0 0 0 4px rgba(0, 0, 0, .35), inset 0 0 0 5px rgba(242, 196, 107, .2), 0 14px 40px rgba(0, 0, 0, .7);
+}
+.agp-panel.bonus { --tone: 150, 240, 140; }
+@keyframes agp-in { from { opacity: 0; transform: translate(-50%, -8px) scale(.97); } }
+.agp-panel > .sheet-close { position: absolute; top: 10px; right: 10px; }
+.agp-head { display: flex; gap: 14px; align-items: center; }
+.agp-art {
+  flex: none; width: 150px; height: 140px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--tone), .35), rgba(var(--tone), .06) 55%, transparent 70%);
+}
+.agp-art img { max-width: 150px; max-height: 140px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(var(--tone), .55)); animation: agp-float 3.2s ease-in-out infinite; }
+@keyframes agp-float { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+.agp-info { flex: 1; min-width: 0; padding-right: 26px; }
+.agp-kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #c9b48a; }
+.agp-info h3 { margin: 2px 0 4px; font-family: var(--font-title, serif); font-size: 24px; color: var(--gold, #f2c46b); text-shadow: 0 2px 0 #000; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.agp-tag { font-family: inherit; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; text-shadow: none; }
+.agp-tag.bonus { background: #1f5a2a; color: #b8ffc4; box-shadow: inset 0 0 0 1px #6fdc83; }
+.agp-tag.malus { background: #5e1a14; color: #ffc0b4; box-shadow: inset 0 0 0 1px #ff7a66; }
+.agp-info p { margin: 0; font-size: 13px; line-height: 1.4; color: #e3d4b4; }
+.agp-info .agp-now { margin-top: 6px; font-size: 12.5px; color: #cdbd9c; }
+.camp.team-A { color: #8db8ff; }
+.camp.team-B { color: #ff8f80; }
+/* La voie de l'augure : sept cercles ; la croix marque sa place, le cercle qui s'allume celle qu'il prendra. */
+.agp-track { display: flex; align-items: center; gap: 7px; margin: 9px 0 2px; }
+.agp-track i {
+  position: relative; width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: #e9d6a6; box-shadow: inset 0 0 0 2px #8a6a3a, 0 1px 0 rgba(0, 0, 0, .5);
+}
+.agp-track i.mid { width: 26px; height: 26px; }
+.agp-track i.team-A { box-shadow: inset 0 0 0 2px #3768c4, 0 1px 0 rgba(0, 0, 0, .5); }
+.agp-track i.team-B { box-shadow: inset 0 0 0 2px #c4473a, 0 1px 0 rgba(0, 0, 0, .5); }
+.agp-track i svg { position: absolute; inset: -3px; overflow: visible; }
+.agp-track i svg path { fill: none; stroke: #4f7a12; stroke-width: 3.4; stroke-linecap: round; }
+.agp-track i.cur.team-A svg path { stroke: #1f4fb0; }
+.agp-track i.cur.team-B svg path { stroke: #a8231a; }
+.agp-track i.next { box-shadow: 0 0 0 3px #ffe08a, 0 0 14px 4px rgba(255, 220, 120, .8); animation: agp-pulse .8s ease-in-out infinite; }
+@keyframes agp-pulse { 50% { box-shadow: 0 0 0 3px #ffe08a, 0 0 6px 1px rgba(255, 220, 120, .5); } }
+.agp-end { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.agp-end.team-A { color: #8db8ff; }
+.agp-end.team-B { color: #ff8f80; }
+.agp-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.agp-btn {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: left;
+  color: #fff; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), inset 0 2px 0 rgba(255, 255, 255, .18), 0 3px 0 rgba(0, 0, 0, .45);
+  transition: transform .12s, filter .12s, box-shadow .12s;
+}
+.agp-btn.team-A { background: linear-gradient(180deg, #3a7be6, #1a3f86); }
+.agp-btn.team-B { background: linear-gradient(180deg, #e0463a, #7c1c12); flex-direction: row-reverse; text-align: right; }
+.agp-arrow { font-size: 22px; opacity: .9; text-shadow: 0 0 8px rgba(255, 255, 255, .6); }
+.agp-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.agp-btn b { font-family: var(--font-title, serif); font-size: 18px; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.agp-btn small { font-size: 11px; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
+.agp-btn em { font-style: normal; font-size: 12px; line-height: 1.3; color: #fff3d6; }
+.agp-btn em b { font-family: inherit; font-size: inherit; text-shadow: none; color: #fff; }
+.agp-btn em.good::before { content: '✔ '; color: #a6ffb5; }
+.agp-btn em.bad::before { content: '✖ '; color: #ffd0c8; }
+.agp-btn:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), 0 0 18px rgba(255, 240, 200, .45), 0 5px 0 rgba(0, 0, 0, .45); }
+.agp-btn:disabled { opacity: .4; cursor: not-allowed; }

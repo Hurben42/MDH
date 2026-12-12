@@ -123,7 +123,8 @@ function ArenaTitle({ map, label = 'Arène tirée au sort', mode }) {
   );
 }
 
-export default function InitiativeModal({ game, dispatch }) {
+/** `aiTeam` : camp joué par l'IA ('both' en démo). Quand elle gagne l'initiative, c'est elle qui choisit : pas de boutons. */
+export default function InitiativeModal({ game, dispatch, aiTeam = null }) {
   // 'intro' (présentation de l'arène) → 'rolling' → 'tie' (puis manche suivante) ou 'judging' → 'verdict'
   // → (changement d'arène) 'shuffle' (les arènes défilent) → 'swapped' (la nouvelle, et qui commence).
   const [stage, setStage] = useState('intro');
@@ -173,8 +174,10 @@ export default function InitiativeModal({ game, dispatch }) {
   };
   // 10 s pour choisir : sans réponse, la main passe à l'adversaire, qui commence (l'arène ne change pas).
   const [left, setLeft] = useState(CHOICE_S);
+  const aiDecides = !!aiTeam && (aiTeam === 'both' || aiTeam === game.initiative?.winner);
   useEffect(() => {
-    if (stage !== 'verdict') return undefined;
+    // L'IA qui a gagné choisit elle-même : pas de compte à rebours.
+    if (stage !== 'verdict' || aiDecides) return undefined;
     const t0 = Date.now();
     const id = setInterval(() => {
       const s = Math.max(0, CHOICE_S - Math.floor((Date.now() - t0) / 1000));
@@ -182,7 +185,7 @@ export default function InitiativeModal({ game, dispatch }) {
       if (s === 0) { clearInterval(id); dispatch({ type: 'CHOOSE_FIRST', startFirst: false }); }
     }, 250);
     return () => clearInterval(id);
-  }, [stage, dispatch]);
+  }, [stage, dispatch, aiDecides]);
   const shownMap = swap ? ARENAS.find((a) => a.id === swap.reel[swap.step]) : game.map;
 
   const art = shownMap && plateauUrl(shownMap.id);
@@ -240,6 +243,9 @@ export default function InitiativeModal({ game, dispatch }) {
           {stage === 'verdict' && winner && (
             <>
               <p className={`init-winner team-${winner}`}><b>{TEAM_LABEL[winner]}</b> remporte l'initiative !</p>
+              {aiDecides ? (
+                <p className="init-judging">{TEAM_LABEL[winner]} choisit<i>.</i><i>.</i><i>.</i></p>
+              ) : (<>
               <div className="init-ask-row">
                 <span className={`turn-timer init-timer ${left <= 3 ? 'low' : ''}`} style={{ '--p': `${(left / CHOICE_S) * 100}%` }}
                   role="timer" aria-label={`${left} secondes pour choisir`}><span>{left}</span></span>
@@ -255,6 +261,7 @@ export default function InitiativeModal({ game, dispatch }) {
                   <span>Changer d'arène</span><small>{TEAM_LABEL[loser]} commence</small>
                 </button>
               </div>
+              </>)}
             </>
           )}
           {stage === 'shuffle' && <p className="init-judging">Une nouvelle arène se dessine<i>.</i><i>.</i><i>.</i></p>}

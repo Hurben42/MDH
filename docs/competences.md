@@ -587,7 +587,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Poudre d'écailles | Passif | Quand un ennemi le blesse au corps à corps, 1D6 : sur 4+, cet ennemi reçoit aveuglement. | ✦ Passive automatique | Blessé au corps à corps : 1D6, sur 4+ l'attaquant est aveuglé. |
 | Lanterne | 2 PE | +2 DIST et +1D SORT durant ce tour. | sur soi · lanceur : +2 DIST, +1 SORT |  |
-| Poussière dorée | 3 PE | Zone de 2 × 2 cases à portée : -2 PV et aveuglement aux ennemis touchés. | une case · portée DIST · zone 2×2, ennemis → -2 PV, Aveuglement |  |
+| Poussière dorée | 3 PE | Un ennemi à portée : -2 PV et aveuglement. | un ennemi · portée DIST → -2 PV, Aveuglement |  |
 | Danse de la lune | 5 PE | Zone de 3 × 3 cases à portée : -3 PV et épuisement aux ennemis touchés. | une case · portée DIST · zone 3×3, ennemis → -3 PV, Epuisement |  |
 | Pluie d'écailles | 2 PE | Zone de 2 × 2 cases à portée : -1 PV à tous les héros touchés, alliés comme ennemis. | une case · portée DIST · zone 2×2, tous (alliés compris) → -1 PV | Zone 2×2 visée ; touche alliés comme ennemis (pas Sono lui-même). |
 
@@ -597,6 +597,6 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Signal | 2 PE | Elle marque un ennemi à portée jusqu'à la fin du tour de jeu : il ne peut plus être invisible, et ses alliés gagnent +1D ATT contre lui. | un ennemi · portée DIST → {"mark":true} | Jusqu'à la fin du tour de jeu : plus d'invisibilité, et +1D ATT pour ses alliés contre lui. |
 | Faux signal | 3 PE | Un leurre lumineux attire un ennemi à 3 cases ou moins de 3 cases vers elle. | un ennemi · 3 case(s) → {"pullBy":3} |  |
-| Éclair | 3 PE | Un flash éclate autour d'elle : les ennemis à 2 cases ou moins subissent la condition aveuglement. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
+| Éclair | 2 PE | Un flash éclate autour d'elle : les ennemis à 2 cases ou moins subissent la condition aveuglement. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
 | Synchronie | 3 PE | Chaque allié à portée gagne +1D DEF jusqu'à la fin du tour de jeu, et +1D ATT en plus s'il y a au moins 2 alliés à portée. | sur soi · zone : DIST case(s) autour du lanceur, alliés → +1 DEF | Alliés à portée (pas Hotaru) : +1D DEF, et +1D ATT s'ils sont au moins 2. |
 | Toxines | Passif | Un ennemi qui la blesse au corps à corps subit la condition poison. | ✦ Passive automatique | Un ennemi qui la blesse au corps à corps est empoisonné. |

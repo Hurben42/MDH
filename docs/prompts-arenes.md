@@ -699,6 +699,8 @@ no watermark.
 
 ## Aire des augures (Scribs) : `scribs`
 
+> Sera remplacée par le **Sanctuaire des augures** (section « Sanctuaire des augures », plus bas), en préparation.
+
 Remplace la Grande bibliothèque (rangée dans `docs/archives/scribs-bibliotheque/`). Les Scribs sont des chamanes à
 crâne d'oiseau, plumes, aigle, serpent, parchemins aux runes vertes griffonnées : leur arène est le sommet d'une
 montagne sacrée au-dessus des nuages, où ils lisent l'avenir dans le vol des oiseaux.
@@ -2136,6 +2138,214 @@ view per column (front, quarter turn right, back, quarter turn left), each stand
 Opaque shapes with clean edges, no cast shadow, no glow, no ground tile. Plain flat magenta (#FF00FF) background, no
 green left anywhere.
 ```
+
+## Sanctuaire des augures (Scribs) : nouvelle arène, en préparation (12 décembre)
+
+**Remplacera l'Aire des augures** (section plus haut, gardée tant que le nouveau plateau n'est pas peint). On garde son
+ambiance, validée : grès ocre et sable, glyphes vert acide griffonnés comme un dessin d'enfant, os et crânes
+d'oiseaux, plumes blanches et brunes, bois sombre, cordes, tissus rouge sombre, nuages sous le plateau. On y ajoute le
+papyrus et le chamanisme des augures : lire l'avenir dans le vol des aigles.
+
+### Plan (validé le 12 décembre)
+
+`AUGURES_PLAN` dans `src/engine/maps.js` (arène `sanctuaireDesAugures()`, encore hors tirage : `DRAFT_ARENAS`).
+Un plateau **carré de 17 × 17**, flottant, en **miroir parfait** (reflet (x, y) → (16 - x, 16 - y)) :
+- les deux camps dans les **coins gauche et droit** de l'écran (triangles de 15 cases), le bleu à gauche ;
+- **pas d'orbe, pas de portail, pas de bannière** : l'enjeu de l'arène, c'est l'augure ;
+- la **voie des augures** : la diagonale d'un camp à l'autre, horizontale à l'écran, 7 positions marquées par des
+  **glyphes peints à plat** (franchissables), de −3 côté bleu à +3 côté rouge ; le **Grand nid** au centre (position 0) ;
+- **cinq pylônes en « 5 » de dé** (en X à l'écran) : le Grand nid au centre, deux pylônes du côté de chaque camp ;
+- deux **pierres levées** aux deux bouts de la voie et deux en haut et en bas, deux **tas d'os** (bas) près des pylônes.
+
+Gabarit : `node scripts/plateau-gabarit.mjs scribs-augures` → `docs/gabarits/plateau-scribs-augures.png` · légende :
+**blanc** = pylônes, **violet** = Grand nid, **rose** = glyphes de la voie, **vert** = pierres levées, **bleu** = tas d'os.
+
+### La règle : le Rouleau des augures (tir à la corde)
+
+L'**augure** est un esprit d'aigle qui plane au-dessus de la voie. Le **Rouleau des augures**, un papyrus déroulé en
+haut de l'écran, montre sa position sur la voie (de la poignée bleue à la poignée rouge) et les **présages** à venir.
+
+- **Le présage.** Au début de chaque tour, le rouleau révèle le présage du tour, et le suivant en filigrane. Deux
+  bonus, deux malus :
+
+| Présage | Type | Effet sur le camp visé, au début du tour suivant (cran 1 / 2 / 3) |
+|---|---|---|
+| L'Ibis blanc | bonus | chaque héros soigne 1 / 2 / 3 PV |
+| L'Aigle royal | bonus | chaque héros a +1 / +2 / +3 MOUV pendant le tour |
+| Le Serpent d'encre | malus | chaque héros perd 1 / 2 / 3 PV |
+| Les Vautours | malus | le camp perd 1 / 2 / 3 PE |
+
+- **Qui est visé.** À la fin du tour, le présage frappe le camp du côté duquel plane l'augure ; sa force est la
+  distance au centre (cran 1 à 3). Au centre (0), rien ne se passe.
+- **Les pierres levées.** Un héros à côté d'une des quatre pierres levées (ou de l'œuf du Grand nid) peut, pour
+  **1 PE**, la cliquer et **pousser
+  l'augure d'un cran vers le camp de son choix**, quel que soit le sien : on **tire** un bonus vers soi, on **pousse**
+  un malus vers l'adversaire. Chaque pierre sert **une fois par tour** (elle se grise jusqu'au tour suivant, avec un cercle à la couleur du camp
+  qui l'a activée) ; l'augure ne
+  dépasse pas ±3 et **revient au centre après chaque présage (début de tour)**.
+- **Lecture.** Comme on voit le présage du tour suivant, chaque camp prépare son tir à la corde à l'avance : garder un
+  héros près de ses pylônes, couper l'accès de l'adversaire aux siens, se battre pour le Grand nid.
+
+### Images à générer
+
+Ordre : plateau, décors (pylône, Grand nid, glyphe), l'augure, le rouleau, les présages, l'icône. Style de toutes les
+images : celui des héros Scribs et de l'Aire des augures actuelle ; joindre **un héros Scribs** en référence de style
+(jamais l'ancien plateau : le générateur en recopierait la forme).
+
+#### Prompt : plateau
+
+Joindre **le gabarit** (`docs/gabarits/plateau-scribs-augures.png`) et **un héros Scribs**.
+
+**Intégré ✅ (12 décembre)**, image de 1254 × 1254 : la peinture est plus grande que le gabarit et a un rebord autour
+de la grille, donc découpée avec les coins intérieurs du rebord mesurés à la main :
+`python3 scripts/plateau-sheet.py --coins=627,62,127,348,1127,348 <image> scribs`, puis converti en webp. Les glyphes
+de la voie sont peints plus espacés que les cases : l'augure se calera sur les glyphes peints (positions fractionnaires),
+pas sur les cases. L'ancien plateau de l'Aire des augures est rangé dans `docs/archives/scribs-aire/`.
+Installation : `python3 scripts/plateau-sheet.py <image> scribs` (au besoin `--coins=<haut>,<gauche>,<droite>`).
+
+```text
+STRICT LAYOUT RULES (most important, check them before anything else):
+1. The first attached image is the exact layout guide: same size and framing; the square playing grid, its thickness
+   and the rock mass below land on exactly the same pixels. Do not move, enlarge, shrink, re-frame or tilt anything.
+   True orthographic isometric camera, no perspective: the four corners of the square grid point straight UP, DOWN,
+   LEFT and RIGHT. Color code of the guide (replace every color by the real painting): grey checker = the ground of
+   the grid; white, green and blue cells = where the game will place a pylon, a standing stone or a heap of bones
+   (paint plain ground there, with a slightly darker patch at the foot); the violet cell in the very center = where the
+   game will place the Great Nest (paint a small flat ring of twigs and feathers); the 6 pink cells in a horizontal
+   line through the center = the Path of Omens: paint on each one a flat glyph carved into the stone and glowing acid
+   green, a different bird glyph on each (eagle, feather, eye, wing, claw, egg), so that the 7 cells including the
+   center read as one straight line from the left corner to the right corner; grey = the thickness of the board and
+   the rock mass below.
+2. The playing grid is BARE GROUND ONLY: the ground and its flat details, and nothing that rises from it. No pylons,
+   no totems, no stones, no nests, no bones, no characters: they are separate game pieces placed by the game.
+3. Nothing tall in the foreground: the two front edges and the front corner stay low and open.
+
+The sacred mountain-top sanctuary of bird-skull shamans who read the future in the flight of eagles, floating high
+above a sea of clouds, seen from the isometric game camera. The square top is one continuous natural ground of
+weathered ochre and sand-coloured sandstone, with soft cracks, grit, a few small white and brown feathers and faint
+scratched glyphs, plus scraps of old papyrus scrolls covered in green scribbles lying flat here and there. Along the
+left and right corners, the ground is slightly worn where the two camps stand. The edges of the top are a clean sharp
+rock rim with tufts of dry grass and feathers caught on it, and long strips of papyrus and dark red cloth tied to
+small wooden pegs, fluttering over the edge.
+Below the board, the rock mass follows the guide's grey shape: layered ochre and grey sandstone tapering to a jagged
+point, carved with large scribbled glyphs glowing acid green, eagle nests tucked into ledges, strings of small bird
+skulls and long papyrus scrolls hanging from the rock, wisps of white cloud clinging to its lower part, two or three
+small rocks floating beside it, and a great eagle in flight circling below the board.
+
+Style: the same style and rendering as the attached Scribs character: high quality stylized game art, crisp faceted
+low-poly look, warm palette (ochre, sand, bone, dark wood, dark red cloth) with acid-green glowing glyphs, bright
+daylight from the upper left, soft shadows, readable at a glance. The grid area is evenly lit, flat and clearly
+walkable, with no tiles, no flagstones and no grid lines (the game draws its own grid).
+Pure magenta (#FF00FF) background, flat and untouched around the floating board: no cloud, shadow, glow or dust on it
+outside the rock mass. Output: the largest resolution available (at least 3072 px wide), no text, no frame.
+```
+
+#### Prompt : pylône et Grand nid (décors en quatre vues)
+
+Deux planches de 4 vues. Joindre 1) `docs/gabarits/decor-1x1-vues.png`, 2) un héros Scribs. Fichiers :
+`src/assets/tiles/scribs/pylone[-90|-180|-270].png` et `nid-totem[...]`. Le jeu les fait luire en bleu ou en rouge à
+l'activation, puis les éteint jusqu'au tour suivant : ils doivent être peints **éteints**, glyphes vert pâle.
+
+```text
+A sacred augury pylon for a fantasy tactics game: a tall carved pole of dark weathered wood on a base of stacked
+ochre sandstone, topped by a great eagle with half-open wings carved in bone and wood, holding a rolled papyrus scroll
+in its talons; the pole is wrapped in rope and dark red cloth, hung with bunches of white and brown feathers, small
+bird skulls and strips of papyrus covered in scribbled glyphs; the glyphs carved in the wood glow a faint pale green.
+About two characters tall, slim, standing on one floor cell.
+Shown in the four columns of the FIRST attached image, one view per column (front, quarter turn right, back, quarter
+turn left), each standing exactly on its green footprint and filling its green box. Same style and palette as the
+attached Scribs character: stylized game art, crisp faceted look, warm ochre, bone and dark wood, acid-green glyphs.
+Opaque shapes with clean edges, no cast shadow, no glow around the object, no ground tile. Plain flat magenta
+(#FF00FF) background, no green left anywhere.
+```
+
+Pour le Grand nid, même prompt en remplaçant le premier paragraphe :
+
+```text
+The Great Nest, heart of an augury sanctuary, for a fantasy tactics game: a round nest of woven dark branches on a
+low pedestal of ochre sandstone, its rim about half a character tall, lined with feathers, bones and scraps of papyrus,
+holding one big pale egg covered in glowing green scribbled glyphs; from its center rises a short totem pole topped
+by a carved bird skull with spread wings. Standing on one floor cell, a little wider than the cell.
+```
+
+#### Prompt : l'augure (planche d'animation)
+
+Joindre un héros Scribs. Le jeu fait planer l'augure au-dessus de sa case de la voie, et le fait glisser d'un cran
+quand on active un pylône. Fichiers : `augure-vol.webp`, `augure-cri.webp`, `augure-annonce.webp`.
+
+**Intégré ✅ (12 décembre)** : `node scripts/augure-sheet.mjs <planche>` découpe la planche (8 images de vol, 4 de cri,
+fond magenta retiré et bords décontaminés) et écrit aussi `augure-anim.json` ; l'annonce est l'apogée du cri.
+
+```text
+Animation sheet for a fantasy tactics video game: the AUGUR, a great spirit eagle. Two rows on a plain flat magenta
+(#FF00FF) background, every frame the same size, separated by wide magenta gutters, nothing touching.
+Row 1, 8 frames: a looping hover of a huge eagle seen in three-quarter view from the isometric game camera, wings
+spread wide, slowly beating, facing left. The eagle is a spirit: made of glowing acid-green and white light,
+semi-transparent at the edges, its feathers turning into strips of papyrus covered in scribbled glyphs that flutter
+behind it like smoke, a bird-skull mask on its head, glowing eyes. Same size and position in every frame, only the
+wings and the papyrus strips move.
+Row 2, 4 frames: the same eagle throwing its head back in a cry, wings raised, a burst of green glyphs and feathers
+around it, growing then fading.
+Style: the same style as the attached Scribs character, large clean shapes, readable at a small size. No ground, no
+shadow, no text, no frame.
+```
+
+#### Prompt : le Rouleau des augures (interface)
+
+Une bande de papyrus, posée en haut de l'écran ; le jeu y dessine lui-même les 7 positions, l'augure et les présages.
+Fichier : `src/assets/ui/rouleau-augures.png`.
+
+```text
+A user interface element for a fantasy tactics video game: a long horizontal papyrus scroll, unrolled, seen straight
+from the front, about eight times wider than tall. Old cream papyrus with fibers, a few stains and torn edges, faint
+scribbled green glyphs in the margins, a row of seven small empty circles drawn in brown ink evenly spaced along the
+middle, the middle one larger. Both ends are rolled around carved wooden handles topped by small bird skulls: the LEFT
+handle is wrapped in deep blue cloth with blue feathers, the RIGHT handle in deep red cloth with red feathers. The
+centre of the scroll stays clear and readable (the game draws on it). Stylized game art, crisp, warm palette, soft
+light from the upper left. Plain flat magenta (#FF00FF) background, no shadow, no text, no letters, no frame.
+```
+
+#### Prompt : les quatre présages (illustrations et icônes)
+
+Une illustration par présage pour l'annonce (fenêtre épique, `src/assets/tiles/scribs/presage-<id>.png`), puis une
+planche de 4 icônes rondes pour le rouleau, le journal et les règles (`src/assets/icons/arenes/presage-<id>.png`).
+Gabarit commun, en remplaçant `<SUJET>` :
+
+```text
+A single illustration for a fantasy tactics video game: <SUJET>. A spirit drawn as if the shamans' scribbled ink
+and papyrus had come alive: glowing light, semi-transparent at the edges, strips of papyrus covered in scribbled
+glyphs trailing behind it like smoke, glowing eyes. Same style as the attached Scribs character: large clean shapes,
+strong silhouette, readable at a small size. Centered, nothing cropped. Plain flat magenta (#FF00FF) background, no
+ground, no shadow, no text, no frame.
+```
+
+- `ibis` (bonus) : `a WHITE IBIS spirit gliding with wings spread, in soft white and pale gold light, a few healing
+  sparks and feathers falling from its wings`
+- `aigle` (bonus) : `a ROYAL EAGLE spirit soaring upward, wings raised, in bright white and gold light, a gust of wind
+  and feathers swirling around it`
+- `serpent` (malus) : `an INK SERPENT spirit, a long snake made of dripping black ink and scribbled green glyphs,
+  coiled and striking, ink splashes around it`
+- `vautours` (malus) : `three VULTURE spirits circling in a ring, in dark violet and sickly green light, bald heads,
+  ragged wings, bone fragments falling`
+
+Icônes : la même planche que les icônes d'état (`docs/prompts-icones.md`, format rond peint), une ligne de 4 :
+ibis blanc, aigle royal, serpent d'encre, vautours, chacun en buste, cerclé d'or (bonus) ou de violet (malus).
+
+#### Prompt : icône de l'arène
+
+`src/assets/icons/arenes/augure.png`, même style que `arenes/bison.png` : la tête de l'aigle-esprit de face, masque de
+crâne d'oiseau, vert acide sur fond de papyrus, cerclée d'un liseré mi-bleu mi-rouge (le tir à la corde).
+
+
+### Installation (12 décembre)
+
+- **Grand nid** ✅ : `node scripts/vues-sheet.mjs <planche> scribs nid-totem --face` (4 vues), réglé dans
+  `src/ui/arenaThemes.js` (`nid-totem`).
+- **Rouleau** ✅ : détouré dans `augure-rouleau.webp` (1200 px de large). La place des 7 cercles (de −3 à +3, en
+  fraction de l'image, et leur rayon) est dans `augure-anim.json`, clé `rouleau`, pour y poser l'augure.
+- **Pylône** ✅ : `node scripts/vues-sheet.mjs <planche> scribs pylone --face` (4 vues), réglé dans `arenaThemes.js`.
+- **Présages** ✅ : `node scripts/presage-sheet.mjs <image> <ibis|aigle|serpent|vautours>` (détouré, recadré, 640 px au
+  plus) → `presage-<id>.webp`, montré par l'annonce du présage et la fiche de l'arène.
 
 ## Nécropole (Nécro) : île carrée dans un enclos à dix côtés
 

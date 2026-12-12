@@ -46,8 +46,11 @@ function writeCache(userId, profile) {
     else localStorage.removeItem(CACHE);
   } catch { /* stockage indisponible */ }
 }
-const PROFILE_COLS = 'pseudo, avatar, games, wins, feats, created_at';
-const OLD_COLS = 'pseudo, avatar, games, wins, created_at';
+const PROFILE_COLS = 'pseudo, avatar, games, wins, feats, stats, created_at';
+// Base pas encore à jour : sans les statistiques (migration 004), puis sans les hauts faits (migration 003).
+const FALLBACK_COLS = ['pseudo, avatar, games, wins, feats, created_at', 'pseudo, avatar, games, wins, created_at'];
+/** La colonne des statistiques existe-t-elle ? Sinon on ne l'écrit pas (l'écriture entière serait refusée). */
+let statsColumn = true;
 
 // --- Démarrage ----------------------------------------------------------------------------------------------
 let started = false;
@@ -96,8 +99,12 @@ async function onSession(session) {
   const read = (cols) => restSelect('profiles', `select=${encodeURIComponent(cols.replaceAll(' ', ''))}&id=eq.${user.id}`, session.access_token)
     .then(({ data: rows, error: e }) => ({ data: rows?.[0] ?? null, error: e }));
   let { data, error } = await read(PROFILE_COLS);
-  // Base pas encore à jour (colonne des hauts faits absente, migration 003) : le profil sans eux.
-  if (error?.code === '42703') ({ data, error } = await read(OLD_COLS));
+  // Base pas encore à jour (colonne absente) : le profil sans elle.
+  for (const cols of FALLBACK_COLS) {
+    if (error?.code !== '42703') break;
+    statsColumn = false;
+    ({ data, error } = await read(cols));
+  }
   if (error) {
     console.error('Profil : lecture impossible', error);
     set({ status: 'signed', ...who, profileError: `${error.message} (${error.code})` });
@@ -116,6 +123,11 @@ export function retryProfile() {
 // --- Écritures du profil ------------------------------------------------------------------------------------
 async function updateProfile(patch) {
   if (!userId || !state.profile) return { error: 'Pas connecté.' };
+  if (!statsColumn && 'stats' in patch) {
+    const { stats, ...rest } = patch; // eslint-disable-line no-unused-vars
+    patch = rest;
+    if (!Object.keys(patch).length) return {};
+  }
   const before = state.profile;
   const next = { ...before, ...patch };
   writeCache(userId, next); set({ profile: next }); // tout de suite à l'écran
@@ -144,15 +156,21 @@ export async function createProfile(pseudo, avatar) {
   const banned = pseudoProblem(p);
   if (banned) return { error: banned };
   const guest = guestProfile();
-  const row = { id: userId, pseudo: p, avatar, games: guest.games, wins: Math.min(guest.wins, guest.games), feats: guest.feats ?? [] };
+  const row = { id: userId, pseudo: p, avatar, games: guest.games, wins: Math.min(guest.wins, guest.games), feats: guest.feats ?? [], stats: guest.stats ?? {} };
   const sb = await getSupabase();
-  const { error } = await sb.from('profiles').insert(row);
+  let { error } = await sb.from('profiles').insert(row);
+  // Colonne des statistiques absente (migration 004 pas appliquée) : le profil sans elles.
+  if (error && (error.code === '42703' || error.code === 'PGRST204') && /stats/.test(error.message ?? '')) {
+    statsColumn = false;
+    delete row.stats;
+    ({ error } = await sb.from('profiles').insert(row));
+  }
   if (error) {
     if (error.code === '23505') return { error: 'Ce pseudo est déjà pris.' };
     if (error.code === 'P0002') return { error: 'Ce pseudo contient un mot interdit.' };
     return { error: 'Création impossible, réessayez plus tard.' };
   }
-  const profile = { pseudo: p, avatar, games: row.games, wins: row.wins, feats: row.feats, created_at: new Date().toISOString() };
+  const profile = { pseudo: p, avatar, games: row.games, wins: row.wins, feats: row.feats, stats: row.stats ?? null, created_at: new Date().toISOString() };
   writeCache(userId, profile);
   set({ profile, needsPseudo: false });
   return {};

@@ -474,13 +474,14 @@
         "ATT": 3,
         "CAC": 1,
         "DIST": 5,
-        "SORT": 4,
+        "SORT": 5,
         "PE": 3
       },
       "competences": [
         {
           "nom": "Sonar",
           "pe": "2 PE",
+          "rang": 2,
           "description": "Zone de **5 × 5 cases n'importe où sur le plateau**, sans ligne de vue : les ennemis invisibles qui s'y trouvent redeviennent visibles."
         },
         {
@@ -491,6 +492,7 @@
         {
           "nom": "Suggestion",
           "pe": "3 PE",
+          "rang": 1,
           "description": "Tavaké s'insinue dans l'esprit d'un ennemi à portée et le déplace de **2 cases** où il veut."
         },
         {
@@ -2437,7 +2439,7 @@
         {
           "nom": "Poussière dorée",
           "pe": "3 PE",
-          "description": "Zone de **2 × 2** cases à portée : **-2 PV** et **aveuglement** aux ennemis touchés."
+          "description": "Un ennemi à portée : **-2 PV** et **aveuglement**."
         },
         {
           "nom": "Danse de la lune",
@@ -2481,7 +2483,7 @@
         },
         {
           "nom": "Éclair",
-          "pe": "3 PE",
+          "pe": "2 PE",
           "description": "Un flash éclate autour d'elle : les ennemis à **2 cases** ou moins subissent la condition **aveuglement**."
         },
         {

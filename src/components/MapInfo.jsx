@@ -7,6 +7,8 @@ import {
   plateauUrl, talentFrames, tileUrl, seasonalTile, portalArt, bannerArtUrl, orbCellUrl, iconUrl, factionBgUrl, arenaIconUrl, hasArenaArt,
 } from './sprites';
 import { arenaTheme } from '../ui/arenaThemes';
+import { AugureScroll } from './AugureScroll';
+import { OMENS, PYLON_COST } from '../engine/game';
 import './mapinfo.css';
 
 const seasonAt = (map, tdj) => (map.seasons && tdj > 0 ? SEASONS[(tdj - 1) % SEASONS.length] : null);
@@ -37,7 +39,7 @@ export function MapBadge({ map, tdj, onOpen }) {
 }
 
 /** Fiche de l'arène : le lieu, sa taille, et toutes ses particularités (bonus en vert, malus en rouge). */
-export function MapInfoModal({ map, tdj, onClose }) {
+export function MapInfoModal({ map, tdj, augure = null, onClose }) {
   const info = useMemo(() => arenaInfo(map, tdj), [map, tdj]);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
@@ -58,6 +60,18 @@ export function MapInfoModal({ map, tdj, onClose }) {
           </div>
         </MapBanner>
         {info.place && <p className="mi-place">{info.place}</p>}
+        {augure && (
+          <section className="mi-augure">
+            <h3>Rouleau des augures : en ce moment</h3>
+            <AugureScroll augure={augure} inline />
+            <p>
+              Au début du tour suivant, le présage <b>{OMENS[augure.omens[0]].nom}</b> frappe le camp du côté duquel plane l'augure, avec la
+              force de son cran (1 à 3) ; au centre, rien ne se passe. Puis l'augure revient au centre. Un héros au pied d'une pierre levée (ou de l'œuf du Grand
+              nid) la clique et, pour {PYLON_COST} PE, pousse l'augure d'un cran vers le camp de son choix : une fois par tour
+              et par pierre, qui s'éteint alors et garde la marque du camp qui l'a activée.
+            </p>
+          </section>
+        )}
         {info.seasons && (
           <section className="mi-seasons" style={frame ? { '--frame-losange': `url("${frame}")` } : undefined}>
             <h3>Une saison par tour <small>· le même effet pour les deux camps, puis le cycle reprend</small></h3>

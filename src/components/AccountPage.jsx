@@ -1,7 +1,7 @@
 /**
  * Page du compte (plein écran, joueur connecté) : à gauche la carte du joueur (portrait à changer d'un clic sur le
- * crayon, pseudo, rang, niveau, bilan), à droite trois rubriques — Profil (informations du compte, mot de passe,
- * session), Hauts faits, Paramètres (les réglages du jeu, appliqués au lancement de chaque partie).
+ * crayon, pseudo, rang, niveau, bilan), à droite quatre rubriques — Profil (informations du compte, mot de passe,
+ * session), Statistiques, Hauts faits, Paramètres (les réglages du jeu, appliqués au lancement de chaque partie).
  */
 import { useEffect, useState } from 'react';
 import herosData from '../data/HerosData.json';
@@ -14,6 +14,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import GameIcon from './GameIcon';
 import { profile } from '../ui/profile';
 import { FEATS, FEAT_GROUPS, nextRank } from '../ui/feats';
+import { statsSummary } from '../ui/stats';
 import { changeAvatar, checkPassword, deleteAccount, setNewPassword, signOut, useAccount } from '../ui/account';
 import { AvatarPicker, Face, Note, PasswordCheck } from './AccountForms';
 import './legal.css';
@@ -62,12 +63,13 @@ function IdCard({ pseudo, avatar, createdAt, games, wins, onEditAvatar }) {
         <button type="button" className="acp-edit" onClick={onEditAvatar} title="Changer de portrait" aria-label="Changer de portrait">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 2.6a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L7.2 16.6 3 17.6l1-4.2zM12.2 5.4 5.8 11.8l-.5 2.1 2.1-.5 6.4-6.4z" /></svg>
         </button>
+        {/* Le grade, en médaille qui pend sous le portrait. */}
+        <span className="acp-medal"><RankBadge rank={me.rank} level={me.level} size={64} /></span>
       </div>
       <h2>{pseudo}</h2>
       {createdAt && <small className="acp-since">Membre depuis {since(createdAt)}</small>}
 
       <div className="acp-progress">
-        <RankBadge rank={me.rank} level={me.level} />
         <div>
           <span className="acp-rank-name">{me.rank.name} <small>· Niveau {me.level}</small></span>
           <span className="acp-xp"><i style={{ width: `${Math.round(me.progress * 100)}%` }} /></span>
@@ -112,6 +114,87 @@ function FeatsBook({ unlocked }) {
       </Panel>
     );
   });
+}
+
+const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
+
+/** Un podium de factions (les plus jouées, gagnées ou affrontées) : emblème, nom et nombre de duels. */
+function FactionTop({ title, list, unit }) {
+  return (
+    <div className="acp-top3">
+      <h4>{title}</h4>
+      {list.length ? (
+        <ol>
+          {list.map(({ key, count }, i) => (
+            <li key={key}>
+              <span className="acp-place">{i + 1}</span>
+              {factionEmblemUrl(key) ? <img className="acp-top3-emblem" src={factionEmblemUrl(key)} alt="" draggable={false} /> : <span className="acp-top3-emblem" />}
+              <b>{factionName(key)}</b>
+              <small>{plural(count, unit)}</small>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="acp-empty">Pas encore de duel détaillé.</p>}
+    </div>
+  );
+}
+
+/** Rubrique Statistiques : bilan, parties par mode, factions et héros favoris. */
+function StatsSection({ me }) {
+  const st = statsSummary(me);
+  const featCount = FEATS.filter((f) => !f.soon).length;
+  if (!st.games && !st.modes.amis) {
+    return (
+      <Panel title="Statistiques" hint="Aucune partie enregistrée pour l'instant.">
+        <p className="acp-empty">Jouez un duel contre l'IA ou entre amis : vos factions et vos héros favoris apparaîtront ici.</p>
+      </Panel>
+    );
+  }
+  return (
+    <>
+      <Panel title="Bilan" hint="Victoires et défaites des duels contre l'IA.">
+        <div className="acp-rates">
+          <div className="w"><b>{st.winRate} %</b><span>de victoires <small>· {st.wins}</small></span></div>
+          <div className="l"><b>{st.lossRate} %</b><span>de défaites <small>· {st.losses}</small></span></div>
+        </div>
+        {st.games > 0 && <span className="acp-split" aria-hidden="true"><i style={{ width: `${st.winRate}%` }} /></span>}
+        <ul className="acp-tiles">
+          <li className="soon"><GameIcon name="ui/orbe" size={26} fallback="" /><b>{st.modes.ligne}</b><span>en ligne <small>bientôt</small></span></li>
+          <li><GameIcon name="ui/banniere" size={26} fallback="" /><b>{st.modes.amis}</b><span>entre amis</span></li>
+          <li><GameIcon name="ui/des" size={26} fallback="" /><b>{st.modes.ia}</b><span>contre l'IA</span></li>
+          <li><GameIcon name="ui/regle" size={26} fallback="" /><b>{me.unlocked.size}</b><span>hauts faits <small>sur {featCount}</small></span></li>
+        </ul>
+      </Panel>
+      <Panel title="Factions" hint="D'après les duels contre l'IA, où votre camp est connu.">
+        <div className="acp-top3s">
+          <FactionTop title="Les plus jouées" list={st.played} unit="duel" />
+          <FactionTop title="Les plus victorieuses" list={st.won} unit="victoire" />
+          <FactionTop title="Les plus affrontées" list={st.faced} unit="duel" />
+        </div>
+      </Panel>
+      <Panel title="Héros les plus joués">
+        {st.heroes.length ? (
+          <ol className="acp-heroes">
+            {st.heroes.map(({ key, count }, i) => {
+              const hero = HEROES.find((h) => h.nom === key);
+              return (
+                <li key={key}>
+                  <span className="acp-place">{i + 1}</span>
+                  {hero && <Face hero={hero} />}
+                  <b>{key}</b>
+                  <small>{hero ? factionName(hero.faction) : ''}</small>
+                  <em>{plural(count, 'duel')}</em>
+                </li>
+              );
+            })}
+          </ol>
+        ) : <p className="acp-empty">Pas encore de duel détaillé contre l'IA.</p>}
+      </Panel>
+      {st.legacyGames > 0 && (
+        <p className="acp-legacy">{plural(st.legacyGames, 'duel joué', 'duels joués')} avant l'arrivée des statistiques {st.legacyGames > 1 ? 'comptent' : 'compte'} dans le bilan, sans le détail des factions et des héros.</p>
+      )}
+    </>
+  );
 }
 
 /** Bloc de la page : un titre, une phrase d'aide et son contenu. */
@@ -346,6 +429,7 @@ function SettingsSection() {
 
 const SECTIONS = [
   { id: 'profil', label: 'Profil' },
+  { id: 'statistiques', label: 'Statistiques' },
   { id: 'hauts-faits', label: 'Hauts faits' },
   { id: 'parametres', label: 'Paramètres' },
 ];
@@ -369,6 +453,7 @@ export default function AccountPage({ tab: startTab = 'profil', onClose }) {
 
   let main;
   if (tab === 'parametres') main = <SettingsSection />;
+  else if (tab === 'statistiques') main = <StatsSection me={me} />;
   else if (tab === 'hauts-faits') main = <FeatsBook unlocked={me.unlocked} />;
   else main = <ProfileSection account={account} />;
 

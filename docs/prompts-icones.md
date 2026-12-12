@@ -1067,6 +1067,46 @@ numbers, no border.
    cracked earth and gripping a chain around an ankle, a faint green glow — the dead hold the heroes in place.
 ```
 
+## Présages du Sanctuaire des augures (4 icônes — ibis, aigle, serpent, vautours)
+
+Une icône par présage du Rouleau des augures (arène Scribs) : pour les états de la barre d'action pendant le tour où
+le présage frappe, le journal, le rouleau et la fiche de l'arène. Même style que les saisons et les événements : fond
+**vert** pour un bonus (Ibis blanc, Aigle royal), **rouge** pour un malus (Serpent d'encre, Vautours). Le symbole reprend
+l'esprit des illustrations des présages (`src/assets/tiles/scribs/presage-*.webp`) : papier, encre et glyphes verts.
+
+Fichiers : `src/assets/icons/arenes/ibis.png`, `aigle.png`, `serpent.png`, `vautours.png`.
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/arenes ibis aigle serpent vautours
+```
+
+```text
+Game status icon sheet: exactly 4 square icons in a single row, read left to right, all the same size, separated by
+wide pure black (#000000) gutters, nothing touching or overlapping.
+
+Icon style, identical for every icon: modern flat vector game UI icon in a refined shamanic fantasy style (paper
+spirits, ink and sacred glyphs), a square with a solid rich colored background (the color given for each icon) with a
+subtle radial lighter glow behind the symbol, a slight darker vignette at the edges and a faint tone-on-tone pattern in
+the background (given for each icon); one single bold, simple, centered symbol with a strong readable silhouette, kept
+inside the central circle (70 % of the width), nothing important in the corners; flat shapes with 2 or 3 tones and
+crisp edges, a soft lime-green glow on the magical glyphs; the spirits look made of folded cream parchment and
+angular feathers; light, bright symbol on a darker background; readable when shrunk to 32 pixels; no text, no
+letters, no numbers, no border.
+
+1. THE WHITE IBIS (bonus, deep emerald green background #1E6B3C fading to #0F3D22 at the edges, tiny rising chevrons
+   and small feathers tone on tone): the head and long curved golden beak of a white paper ibis in profile, a small
+   glowing red heart with a green spiral glyph held at the tip of its beak — the ibis heals every hero.
+2. THE ROYAL EAGLE (bonus, deep emerald green background, same pattern as the ibis): a golden paper eagle seen from
+   the front, wings raised wide, with a small winged boot or a forward arrow of light under its talons — the eagle
+   gives every hero extra movement.
+3. THE INK SNAKE (malus, deep blood-red background #8E1C1C fading to #4A0D0D at the edges, fine cracks and downward
+   chevrons tone on tone): a black ink serpent coiled in an S, skull-like cream paper mask, mouth open with glowing
+   lime-green fangs, ink drops falling from it onto a small cracked red heart — the snake makes every hero lose life,
+   ignoring armor.
+4. THE VULTURES (malus, deep blood-red background, same pattern as the snake): two purple-and-green paper vultures
+   circling around a cracked, drained violet energy crystal, a small bone below — the vultures steal action points.
+```
+
 ## Bannière : 4 icônes (2 états + 2 symboles d'interface)
 
 Deux planches, chacune à coller telle quelle, **sans image à joindre**.
