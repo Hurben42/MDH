@@ -19,7 +19,7 @@ import ruleInitiative from '../assets/rules/initiative.webp';
 import ruleCapture from '../assets/rules/capture.webp';
 import rulePlateau from '../assets/rules/plateau.webp';
 import LegalPage from './LegalPage';
-import AccountModal from './AccountModal';
+import AccountPage from './AccountPage';
 import { signOut, useAccount } from '../ui/account';
 import { LEGAL_PAGES } from '../data/legal';
 import './home.css';
@@ -323,7 +323,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
         ))}
       </nav>
       {legal && <LegalPage page={legal} onClose={() => setLegal(null)} />}
-      {accountTab && <AccountModal tab={accountTab} onClose={() => setAccountTab(null)} />}
+      {accountTab && <AccountPage tab={accountTab} onClose={() => setAccountTab(null)} />}
 
       {gallery && <HeroGallery faction={gallery.faction} onClose={() => setGallery(null)} />}
     </div>

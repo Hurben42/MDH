@@ -19,6 +19,10 @@ invité et ne fait **aucune** requête.
 Cela crée la table `profiles` (pseudo unique, avatar, bilan), ses règles d'accès (chacun ne voit que sa ligne),
 et deux fonctions : `pseudo_available` et `delete_my_account`.
 
+Puis, de la même façon, [`supabase/migrations/002-pseudo-definitif.sql`](../supabase/migrations/002-pseudo-definitif.sql) :
+le pseudo devient définitif une fois choisi, et les pseudos grossiers, haineux ou réservés sont refusés par la base
+(même liste que `src/ui/pseudoFilter.js`, à tenir ensemble).
+
 ## 3. Réglages de connexion
 
 **Authentication → URL Configuration**

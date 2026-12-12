@@ -10,6 +10,7 @@
 import { useSyncExternalStore } from 'react';
 import { accountsEnabled, getSupabase } from '../net/supabase';
 import { guestProfile, setRemoteSink } from './profile';
+import { pseudoProblem } from './pseudoFilter';
 
 const CACHE = 'mdh-compte';
 
@@ -42,7 +43,7 @@ function writeCache(userId, profile) {
     else localStorage.removeItem(CACHE);
   } catch { /* stockage indisponible */ }
 }
-const PROFILE_COLS = 'pseudo, avatar, games, wins';
+const PROFILE_COLS = 'pseudo, avatar, games, wins, created_at';
 
 // --- Démarrage ----------------------------------------------------------------------------------------------
 let started = false;
@@ -99,7 +100,7 @@ async function updateProfile(patch) {
 // Avatar choisi ou duel terminé (profile.js) : une seule écriture.
 setRemoteSink((patch) => { updateProfile(patch); });
 
-/** Le pseudo est-il libre ? (une requête, seulement à la validation du formulaire) */
+/** Le pseudo est-il libre ? (une requête ; la base répond aussi « non » pour un pseudo interdit) */
 export async function isPseudoFree(pseudo) {
   const sb = await getSupabase();
   const { data, error } = await sb.rpc('pseudo_available', { p: pseudo.trim() });
@@ -110,23 +111,23 @@ export async function isPseudoFree(pseudo) {
 export async function createProfile(pseudo, avatar) {
   const p = pseudo.trim();
   if (!PSEUDO_RE.test(p)) return { error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, espace, - ou _).' };
+  const banned = pseudoProblem(p);
+  if (banned) return { error: banned };
   const guest = guestProfile();
   const row = { id: userId, pseudo: p, avatar, games: guest.games, wins: Math.min(guest.wins, guest.games) };
   const sb = await getSupabase();
   const { error } = await sb.from('profiles').insert(row);
-  if (error) return { error: error.code === '23505' ? 'Ce pseudo est déjà pris.' : 'Création impossible, réessayez plus tard.' };
-  const profile = { pseudo: p, avatar, games: row.games, wins: row.wins };
+  if (error) {
+    if (error.code === '23505') return { error: 'Ce pseudo est déjà pris.' };
+    if (error.code === 'P0002') return { error: 'Ce pseudo contient un mot interdit.' };
+    return { error: 'Création impossible, réessayez plus tard.' };
+  }
+  const profile = { pseudo: p, avatar, games: row.games, wins: row.wins, created_at: new Date().toISOString() };
   writeCache(userId, profile);
   set({ profile, needsPseudo: false });
   return {};
 }
 
-export async function changePseudo(pseudo) {
-  const p = pseudo.trim();
-  if (!PSEUDO_RE.test(p)) return { error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, espace, - ou _).' };
-  if (p === state.profile?.pseudo) return {};
-  return updateProfile({ pseudo: p });
-}
 export const changeAvatar = (avatar) => updateProfile({ avatar });
 
 // --- Connexion ----------------------------------------------------------------------------------------------

@@ -59,3 +59,5 @@ language sql security definer set search_path = public, auth as $$
 $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Pseudo définitif et mots interdits : voir supabase/migrations/002-pseudo-definitif.sql (à exécuter après ce fichier).

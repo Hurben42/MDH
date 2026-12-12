@@ -14,7 +14,7 @@ const XP_PER_LEVEL = 100;
 const XP_GAME = 10, XP_WIN = 25; // par duel contre l'IA joué, en plus pour une victoire
 
 /** Portrait du profil : un héros choisi par le joueur (pour l'instant, celui par défaut). */
-const DEFAULT_AVATAR = 'Bawal';
+export const DEFAULT_AVATAR = 'Bawal';
 const BLANK = { name: 'Joueur', games: 0, wins: 0, avatar: DEFAULT_AVATAR };
 
 const REMOTE = 'mdh-compte';
