@@ -176,12 +176,6 @@ export default function TalentTree({
             <div>
               <b>
                 {cur.nom}
-                {cur.cost != null && (
-                  <em className="tt-pe" title={`Coûte ${cur.cost} point${cur.cost > 1 ? 's' : ''} d'énergie (PE) à chaque utilisation`}>
-                    <svg className="tt-pe-bolt" viewBox="0 0 12 16" width="10" height="14" aria-hidden="true"><path d="M7.500 0 0 9h4.500L3.500 16 12 6.500H7z" fill="currentColor" /></svg>
-                    <span className="tt-pe-n">{cur.cost}</span><span className="tt-pe-u">PE</span>
-                  </em>
-                )}
                 {cur.costLabel && <em className="tt-price label">{cur.costLabel}</em>}
               </b>
               <span className="tt-tags">
@@ -190,9 +184,30 @@ export default function TalentTree({
                     {t.cls === 'lock' && <LockIcon size={11} />}{t.cls === 'lock' ? ` ${t.label}` : t.label}
                   </i>
                 ))}
+                {/* Coût : un badge comme les autres, à la couleur des PE (or), avec l'éclair. */}
+                {cur.cost != null && (
+                  <i className="pe" title={`Coûte ${cur.cost} point${cur.cost > 1 ? 's' : ''} d'énergie (PE) à chaque utilisation`}>
+                    <svg viewBox="0 0 12 16" width="8" height="11" aria-hidden="true"><path d="M7.500 0 0 9h4.500L3.500 16 12 6.500H7z" fill="currentColor" /></svg>
+                    {cur.cost} PE
+                  </i>
+                )}
                 {!cur.open && XP_FOR_RANK[cur.rank] && (
                   <i className="xp" title="Palier d'XP du héros qui donne le point d'éveil">
                     <StatIcon stat="xp" size={12} />{XP_FOR_RANK[cur.rank]} XP
+                  </i>
+                )}
+                {/* Précision de règle : un badge discret après les autres ; l'encadré s'ouvre au survol ou au focus. */}
+                {cur.def?.note && (
+                  <i className="rule" tabIndex={0} aria-label={`Règle : ${cur.def.note}`}>
+                    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500z" />
+                      <path d="M12 6.500V19.500M6.500 9h2.500M6.500 12.500h2.500M15 9h2.500M15 12.500h2.500" />
+                    </svg>
+                    Règle
+                    <span className="tt-rule-pop" role="tooltip">
+                      <b>Règle</b>
+                      {cur.def.note}
+                    </span>
                   </i>
                 )}
               </span>

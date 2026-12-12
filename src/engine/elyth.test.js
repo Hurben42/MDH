@@ -73,11 +73,12 @@ test('Compétences par face : celles de nuit sont bloquées de jour, et l\'inver
   assert.equal(skillBlocker(s, elyth(s), skill('Pas de velours')), null);
 });
 
-test('Frappe éclair : moitié des dés, critique sur 4+ ; Lames de belladone empoisonne sur critique', () => {
+test('Frappe éclair : 3 dés, critique sur 3+ ; Lames de belladone empoisonne sur critique', () => {
   let s = act(battle({ 'A:Elyth': [5, 5], 'B:E': [6, 5] }), 'A:Elyth');
-  s = use(s, 'Frappe éclair', { targetId: 'B:E' }, dice(4, 4));
-  assert.equal(s.lastEvent.atkDice.length, 2, 'moitié de 4 dés');
-  assert.equal(getHero(s, 'B:E').pv, 18, 'deux 4 : deux critiques');
+  s.pe.A = 9;
+  s = use(s, 'Frappe éclair', { targetId: 'B:E' }, dice(3, 3, 3));
+  assert.equal(s.lastEvent.atkDice.length, 3, 'toujours 3 dés');
+  assert.equal(s.lastEvent.crits, 3, 'trois 3 : trois critiques');
   assert.ok(hasCondition(getHero(s, 'B:E'), 'Poison'));
 });
 

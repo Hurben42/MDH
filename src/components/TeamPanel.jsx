@@ -349,23 +349,6 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
  * Colonne d'équipe : un seul bloc par faction, centré verticalement — emblème de la faction en haut au milieu,
  * joueur, PE et orbes, puis les cartes des héros. `children` se range en bas de colonne (le journal, côté droit).
  */
-/** Précision de règle d'une compétence (note du moteur) : écrite sous la description, avec une étiquette « Règle ». */
-function SkillRule({ note }) {
-  if (!note) return null;
-  return (
-    <aside className="sk-rule">
-      <span className="sk-rule-tag">
-        {/* Petit livre ouvert : une précision de règle, pas un effet de la compétence. */}
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500z" />
-          <path d="M12 6.500V19.500M6.500 9h2.500M6.500 12.500h2.500M15 9h2.500M15 12.500h2.500" />
-        </svg>
-        Règle
-      </span>
-      <span className="sk-rule-text">{note}</span>
-    </aside>
-  );
-}
 
 export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick, children }) {
   const heroes = teamHeroes(game, team);
@@ -618,7 +601,6 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
               return (
                 <>
                   {n.passive && <p className="tt-note">{n.def?.manual ? 'Non automatisé : à appliquer à la main.' : 'Se déclenche seul.'}</p>}
-                  <SkillRule note={n.def?.note} />
                   {!n.open && (
                     <div className="sr-unlock">
                       {awaken && (

@@ -12,6 +12,7 @@ import {
   triggerPassive, damage, healHero, addCondition, addMod, push, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
   hasCondition,
+  flushOut,
 } from './core.js';
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
@@ -127,6 +128,8 @@ export function skillBlocker(s, h, index) {
   }
   // Souffle retenu (Amanda) : impossible après un déplacement, pour ne pas payer un tir sans son bonus.
   if (def.still && (h.moved || h.leapt)) return 'Impossible après un déplacement pendant cette activation.';
+  // Débusqué par un effet de zone : pas d'invisibilité pendant cette activation (et aucun PE dépensé pour rien).
+  if (h.exposed && (def.self ?? []).some((e) => e.invisible)) return 'Débusqué : impossible de disparaître pendant cette activation.';
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
   if (def.pillage && !skillTargets(s, h, index).some((id) => lootOptions(s, h, getHero(s, id)).length)) return 'Aucun butin à portée.';
   if (def.coralTide && !s.map.obstacles.some((o) => o.coral && o.owner === h.id)) return 'Aucun corail en jeu.';
@@ -247,11 +250,18 @@ export function clipToRange(h, def, cells) {
   return cells.filter((c) => { const d = dist(h, c); return (d > 0 || ownCellOk(def)) && d <= r; });
 }
 
-/** Héros d'une zone filtrés selon `affects`, lanceur exclu. */
+/**
+ * Héros d'une zone filtrés selon `affects`, lanceur exclu. Une zone ne vise personne : elle touche aussi les
+ * invisibles. L'ennemi invisible pris dedans est débusqué (voir flushOut).
+ */
 function heroesIn(s, h, cells, affects) {
   const set = new Set(cells.map((c) => key(c.x, c.y)));
-  return onField(s).filter((t) => t.id !== h.id && set.has(key(t.x, t.y))
+  const hit = onField(s).filter((t) => t.id !== h.id && set.has(key(t.x, t.y))
     && (affects === 'all' || (affects === 'enemies' ? t.team !== h.team : t.team === h.team)));
+  // Une zone qui frappe le sol débusque tous ceux qu'elle touche, alliés compris (zone « tout le monde ») ; une zone
+  // réservée aux alliés (soin, bonus) ne débusque personne.
+  if (affects !== 'allies') for (const t of hit) flushOut(s, t);
+  return hit;
 }
 
 /** Bonus des sorts offensifs (élite, Afflux de mana, Gribouillage) : voir combat.js. */
@@ -775,6 +785,7 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     emit(s, { type: 'area', cells: area, heroId: h.id, name });
     const hit = heroesIn(s, h, area, 'enemies');
     if (!hit.length) log(s, 'La pluie ne touche personne.');
+    breakDunes(s, h, area, 'enemies', def.effects);
     hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
     applyEffects(s, h, h, def.self, rng);
     return;
@@ -803,6 +814,14 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   if (def.leap === 'cell') {
     relocate(s, h, at.x, at.y, def.teleport ? 'teleport' : 'leap');
     h.leapt = true;
+    // Pas de l'ombre (Kraama) : l'ennemi invisible à côté duquel elle surgit redevient visible.
+    if (def.unveil) {
+      for (const t of onField(s).filter((e) => e.team !== h.team && e.invisible && diagDistance(e, at) <= 1)) {
+        t.invisible = false;
+        emit(s, { type: 'text', heroId: t.id, text: 'Démasqué !' });
+        log(s, `${h.nom} surgit de l'ombre : ${t.nom} redevient visible.`);
+      }
+    }
     afterMove(s, h, [at], rng);
   } else if (def.leap === 'toTarget' && distance(h, target) > 1) {
     const spot = freeAdjacent(s, target, h, h.id)[0];
@@ -824,7 +843,7 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     const mine = s.map.obstacles.filter((o) => o.pit && o.owner === h.id);
     const filled = new Set(mine.slice(0, Math.max(0, mine.length + cells.length - def.pit)));
     const dug = cells.map((c) => (def.coral
-      ? { x: c.x, y: c.y, low: true, kind: 'corail', pit: true, coral: true, born: s.tdj, owner: h.id, team: h.team }
+      ? { x: c.x, y: c.y, low: true, kind: 'corail', pit: true, coral: true, dune: true, born: s.tdj, owner: h.id, team: h.team }
       : { x: c.x, y: c.y, low: true, kind: 'fosse', pit: true, owner: h.id, team: h.team }));
     s.map = { ...s.map, obstacles: [...s.map.obstacles.filter((o) => !filled.has(o)), ...dug] };
     emit(s, { type: 'area', cells: cells.map(({ x, y }) => ({ x, y })), heroId: h.id, name });
@@ -1050,16 +1069,17 @@ function duneStorm(s, h, hit, rng) {
 }
 
 /**
- * Dunes (Séí) et totems (Kaliana) ennemis pris dans une zone qui inflige des dégâts directs (`dmg`, sans jet) : ils
+ * Dunes (Séí), totems (Kaliana) et coraux (Toa, marqués `dune` eux aussi : 1 PV) ennemis pris dans une zone qui inflige des dégâts directs (`dmg`, sans jet) : ils
  * n'ont qu'1 PV, ils s'effondrent. Les dégâts lancés aux dés (`strike`) ne les touchent pas : on les attaque à part.
  */
 function breakDunes(s, h, cells, affects, effects) {
   if (affects === 'allies' || !effects?.some((e) => e.dmg > 0)) return;
   const set = new Set(cells.map((c) => key(c.x, c.y)));
-  const broken = s.map.obstacles.filter((o) => o.dune && o.team !== h.team && set.has(key(o.x, o.y)));
+  // Une zone qui blesse tout le monde (`affects: 'all'`, Saccageur) brise aussi ceux de son propre camp.
+  const broken = s.map.obstacles.filter((o) => o.dune && (affects === 'all' || o.team !== h.team) && set.has(key(o.x, o.y)));
   if (!broken.length) return;
   s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !broken.includes(o)) };
-  for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : 'La dune s\'effondre.', 'attack', { heroId: h.id });
+  for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : o.coral ? 'Le corail se brise.' : 'La dune s\'effondre.', 'attack', { heroId: h.id });
 }
 
 export const SPRIT_KINDS = {

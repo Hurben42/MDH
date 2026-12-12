@@ -599,10 +599,10 @@ export function LootPicker({ game, hero, victim, onPick, onCancel }) {
 // Fenêtres de phase
 // ---------------------------------------------------------------------------
 
-export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null }) {
+export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null, solo = false }) {
   // Même composant pour le lancer et le choix : il garde le fil du duel de dés d'une phase à l'autre.
   if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} aiTeam={aiTeam} />;
-  if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} />;
+  if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} aiTeam={aiTeam} solo={solo} />;
   if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} feats={feats} />;
   return null;
 }
@@ -620,14 +620,18 @@ const Modal = ({ title, children, className = '' }) => (
  * Fin du tour : chaque équipe peut dépenser ses PE restants pour retirer un malus (1 PE chacun).
  * Par équipe : PE restants, puis chaque héros touché avec ses malus (icône, effet, bouton « Retirer »).
  */
-function CleanupModal({ game, dispatch }) {
+function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
+  const ready = game.cleanupReady ?? {};
   const removable = (h) => heroStatuses(h).filter((st) => st.tone === 'cond' && CONDITIONS[st.name]?.removable);
   const dot = (h) => h.conditions.reduce((n, c) => n + dotOf(h, c.nom), 0);
   return (
-    <Modal title={`Fin du tour ${game.tdj}`} className="cleanup-modal">
+    <div className="modal-back">
+      <div className="cu-stack">
+      <div className="modal-box cleanup-modal">
+      <h2>{`Fin du tour ${game.tdj}`}</h2>
       <p className="cu-intro">
         Les malus de dégâts s'appliquent maintenant. Chaque équipe peut dépenser ses <b>PE restants</b> pour en retirer
-        (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.
+        (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.{!solo && <> Le tour reprend quand <b>les deux camps</b> sont prêts.</>}
       </p>
       <div className="cu-teams">
         {['A', 'B'].map((team) => {
@@ -659,7 +663,7 @@ function CleanupModal({ game, dispatch }) {
                       <li key={st.key} title={st.detail} style={{ '--tone': st.color ?? st.ring }}>
                         <StateIcon name={st.iconKey} ring={st.ring} size={38} fallback={st.icon} />
                         <span className="cu-txt"><b>{st.name}</b><small>{st.short}</small></span>
-                        <button type="button" className="btn cu-btn" disabled={pe < 1}
+                        <button type="button" className="btn cu-btn" disabled={pe < 1 || ready[team] || team === aiTeam || aiTeam === 'both'}
                           onClick={() => dispatch({ type: 'CLEANSE', heroId: h.id, condition: st.name })}>
                           Retirer · 1 <StatIcon stat="pe" size={14} />
                         </button>
@@ -672,7 +676,23 @@ function CleanupModal({ game, dispatch }) {
           );
         })}
       </div>
-      <button type="button" className="btn primary cu-go" onClick={() => dispatch({ type: 'END_TDJ' })}>Appliquer les malus et continuer</button>
-    </Modal>
+      {solo && <button type="button" className="btn primary cu-go" onClick={() => dispatch({ type: 'END_TDJ' })}>Appliquer les malus et continuer</button>}
+      </div>
+      {/* Sous la fenêtre : un bouton « Je suis prêt » par camp, comme avant le combat ; validé, un sceau vert « Prêt ». */}
+      {!solo && (
+        <div className="cu-ready-row">
+          {['A', 'B'].map((team) => (ready[team]
+            ? <span key={team} className={`cu-seal team-${team}`}><span className="cu-check" aria-hidden="true">✓</span>Prêt</span>
+            : team === aiTeam || aiTeam === 'both'
+              ? <span key={team} className={`cu-pending team-${team}`}>L'IA termine…</span>
+              : (
+                <button key={team} type="button" className={`cu-ready-btn team-${team}`} onClick={() => dispatch({ type: 'READY_TDJ', team })}>
+                  <small>{TEAM_LABEL[team]}</small>Je suis prêt
+                </button>
+              )))}
+        </div>
+      )}
+      </div>
+    </div>
   );
 }

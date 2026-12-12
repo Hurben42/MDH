@@ -81,7 +81,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Souffre douleur | 4 PE | Vous sélectionnez un ennemi se trouvant à portée de CàC et vous lui infligez -2 PV et la condition immobilisation. | un ennemi · allonge CàC → -2 PV, Immobilisation |  |
-| Regain victorieux | Passif | Lorsque vous réalisez un coup critique, vous régénérez +1 PV. | ✦ Passive automatique | +1 PV quand vous faites un critique. 1 fois par tour. |
+| Regain victorieux | Passif | Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez +1 PV (1 fois par tour). | ✦ Passive automatique | +1 PV quand vous faites un critique. 1 fois par tour. |
 | Saccageur | 2 PE | Tremblement de terre sur 2 pouces qui blesse l'intégralité des héros à distance de -2 PV. | sur soi · zone : 2 case(s) autour du lanceur, tous (alliés compris) → -2 PV | « L'intégralité des héros » à 2 cases : alliés compris. |
 | Hurlements anciens | 4 PE | Vous régénérez votre armure de +1 ARM et vous augmentez votre allonge de +1 pouce. | sur soi · lanceur : +1 ARM, +1 CAC |  |
 | Tranchoir courroucé | Passif | Au CàC : 1) Attaque gratuite à 3D ATT, 2) -2 MOUV et -1PV, ou 3) Attaque à 5D ATT pour 2 PE. | ✦ À choisir au début de l'activation, pour son attaque au CàC du tour : 1) Attaque gratuite — Son attaque au CàC ne coûte pas de PE et se lance à 3 dés. ; 2) -2 MOUV et -1 PV — Si son attaque au CàC passe, la cible subit aussi -2 MOUV et -1 PV. ; 3) Attaque à 5D ATT pour 2 PE — Son attaque au CàC se lance à 5 dés et coûte 2 PE au lieu de 1. | À choisir au début de l'activation d'Aata, gratuitement : vaut pour son attaque au CàC de ce tour, pas une attaque en plus. |
@@ -92,7 +92,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Saut brutal | 3 PE | Bond de 3 pouces et inflige la condition immobilisation. | une case libre · 3 case(s) · sans ligne de vue · zone : 1 case(s) autour du lanceur, ennemis · bond sur la case → Immobilisation | Bond (ignore les obstacles) ; les ennemis adjacents à l'arrivée sont immobilisés. |
 | Rage | 2 PE | Augmente le mouvement de +2 MOUV. | sur soi · lanceur : +2 MOUV |  |
-| Regain victorieux | Passif | Lorsque vous réalisez un coup critique, vous régénérez +1 PV. | ✦ Passive automatique |  |
+| Regain victorieux | Passif | Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez +1 PV (1 fois par tour). | ✦ Passive automatique |  |
 | Bain de sang | 3 PE | Zone CàC: -2 PV, -2 MOUV et saignement. Vous devenez immobilisé avec -1D DEF. | sur soi · zone : allonge autour du lanceur, ennemis → -2 PV, -2 MOUV, Saignement · lanceur : Immobilisation, -1 DEF |  |
 
 ### Marama (Assassin)
@@ -100,7 +100,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Tapi dans l'ombre | 2 PE | Vous devenez invisible et augmentez votre capacité de mouvement de +2 MOUV. | sur soi · lanceur : invisible, +2 MOUV | Invisible : ne peut pas être ciblée jusqu'à sa prochaine activation ou jusqu'à ce qu'elle attaque. |
-| Regain victorieux | Passif | Lorsque vous réalisez un coup critique, vous régénérez +1 PV. | ✦ Passive automatique |  |
+| Regain victorieux | Passif | Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez +1 PV (1 fois par tour). | ✦ Passive automatique |  |
 | Poudre d'escampette | 2 PE | Vous quittez le corps à corps et prenez la fuite : 1D3 cases, sur la case libre de votre choix. | sur soi · fuite : 1D3 cases, téléportation sur une case libre au choix | Quitte le corps à corps, puis 1D3 : Marama se téléporte sur la case libre de votre choix, à ce nombre de cases ou moins (diagonales comprises). |
 | Griffes acérées | 2 PE | Vous augmentez votre force de frappe de +2 DEG sur un dé réussi au CàC. | sur soi · lanceur : +2 DMG_ONCE (CàC) |  |
 | Sombre vengence | Passif | Action déclenchée chaque fois qu'un ennemi vous blesse. | ❌ **Non automatisée** | Effet non décrit sur la carte : non automatisé. |
@@ -109,8 +109,8 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Regain victorieux | Passif | Lorsque vous réalisez un coup critique, vous régénérez +1 PV. | ✦ Passive automatique |  |
-| Pas de l'ombre | 2 PE | Vous vous téléportez sur une case libre à 3 cases au plus, même engagé au corps à corps. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case | Téléportation : ignore les obstacles et quitte le corps à corps. |
+| Regain victorieux | Passif | Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez +1 PV (1 fois par tour). | ✦ Passive automatique |  |
+| Pas de l'ombre | 2 PE | Vous vous téléportez sur une case libre à 3 cases au plus, même engagé au corps à corps. Vous pouvez surgir à côté d'un ennemi invisible : il redevient aussitôt visible. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case | Téléportation : ignore les obstacles et quitte le corps à corps. Seul moment où Kraama perçoit l'invisible : les cases voisines d'un ennemi invisible à portée sont signalées, et cet ennemi redevient visible si elle s'y pose. |
 | Bombe d'encre | 2 PE | Petite bombe lancée à 2 cases au plus : -1 PV et la condition aveuglement. | un ennemi · 2 case(s) → -1 PV, Aveuglement |  |
 | Lacération | 3 PE | Au CàC : -1 PV et la condition saignement. | un ennemi · allonge CàC → -1 PV, Saignement |  |
 | Danse des abysses | 5 PE | Zone de 4 × 4 cases : vous vous téléportez sur chaque ennemi de la zone et le frappez, l'un après l'autre (-2 PV chacun), puis revenez à votre point de départ. | une case · 3 case(s) · zone 4×4, ennemis → -2 PV | Zone de 4 × 4 visée à 3 cases au plus ; Kraama revient à son point de départ, il ne change donc pas de case. |
@@ -140,7 +140,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Peau neuve | Passif | L'axolotl se régénère : au début de chaque tour de jeu, Toa récupère +1 PV. | ✦ Passive automatique | +1 PV au début de chaque tour de jeu. |
-| Barrière de corail | 2 PE | Toa fait pousser jusqu'à 3 coraux d'un coup, sur des cases libres à 2 cases ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste 2 tours de jeu : au second, il éclate dès qu'un ennemi est sur une case voisine, -1 PV à chaque ennemi voisin et +1 PV à chaque allié voisin. 5 coraux en jeu au plus : au-delà, les plus anciens tombent. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1. |
+| Barrière de corail | 2 PE | Toa fait pousser jusqu'à 3 coraux d'un coup, sur des cases libres à 2 cases ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste 2 tours de jeu : au second, il éclate dès qu'un ennemi est sur une case voisine, -1 PV à chaque ennemi voisin et +1 PV à chaque allié voisin. Il n'a que 1 PV : une attaque adverse réussie ou des dégâts de zone le brisent. 5 coraux en jeu au plus : au-delà, les plus anciens tombent. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1. |
 | Remous | 2 PE | Un coup de conque : un ennemi à 3 cases ou moins est repoussé de 2 cases. | un ennemi · 3 case(s) → repousse de 2 |  |
 | Chant de la conque | 3 PE | Toa souffle dans sa conque : chaque allié à 3 cases ou moins gagne +1D DEF jusqu'à la fin du tour de jeu et perd 1 état. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 DEF, retire 1 condition(s) |  |
 | Marée de corail | 4 PE | Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : -2 PV à chaque ennemi voisin d'un corail, +2 PV à chaque allié voisin. | sur soi | Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin). |
@@ -401,7 +401,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Esprit du renard | Passif | Elyth a deux faces, imposées par le tour de jeu : jour aux tours impairs, nuit aux tours pairs. De jour : +2 MOUV. De nuit : +2D DEF. Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit. | ✦ Passive automatique | Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu. |
 | Lames de belladone | Passif | Chaque attaque au corps à corps qui fait au moins un critique inflige la condition poison à sa cible. | ✦ Passive automatique | Au moins un dé critique sur une attaque au CàC (de base ou de compétence) : poison, même si l'attaque ne blesse pas. |
-| Frappe éclair | 2 PE | De jour. Une attaque au corps à corps à la moitié de ses dés d'attaque, critique sur 4+. | un ennemi · allonge CàC → attaque HALFD | Moitié de ses dés d'ATT (arrondie au-dessus), critique sur 4+. |
+| Frappe éclair | 3 PE | De jour. Une attaque au corps à corps à 3 dés, critique sur 3+. | un ennemi · allonge CàC → attaque 3D | Toujours 3 dés, quels que soient ses dés d'ATT ; chaque 3 ou plus est un critique. |
 | Bond du renard | 3 PE | De jour. Elyth bondit au contact d'un ennemi à 4 cases ou moins, sans se désengager, puis l'attaque au corps à corps. | un ennemi · 4 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible), engagés au CàC | Bondit au contact (ignore l'engagement), puis attaque au CàC. |
 | Pas de velours | 2 PE | De nuit. Elyth devient invisible : il ne peut plus être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque. | sur soi · lanceur : invisible | Invisible : ne peut pas être ciblé jusqu'à sa prochaine activation ou jusqu'à ce qu'il attaque. |
 | Lianes étrangleuses | 3 PE | De nuit. Ses lianes frappent un ennemi à 2 cases ou moins : -2 PV, conditions poison et immobilisation. | un ennemi · 2 case(s) → -2 PV, Poison, Immobilisation |  |

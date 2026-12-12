@@ -69,7 +69,11 @@ export function aiStep(s, team, level = 'normal', rng = Math.random) {
   setLevel(level);
   if (s.phase === 'CHOOSE_FIRST' && s.currentPlayer === team) return [{ type: 'CHOOSE_FIRST', startFirst: true }];
   if (s.phase === 'PLACEMENT' && s.currentPlayer === team) { const a = placeAction(s, team, rng); return a ? [a] : null; }
-  if (s.phase === 'CLEANUP') { const a = cleanseAction(s, team); return a ? [a] : null; }
+  // Fin de tour : elle retire ses malus, puis valide (le tour ne se termine que quand les deux camps ont validé).
+  if (s.phase === 'CLEANUP') {
+    if (s.cleanupReady?.[team]) return null;
+    return [cleanseAction(s, team) ?? { type: 'READY_TDJ', team }];
+  }
   if (s.phase !== 'BATTLE' || s.currentPlayer !== team) return null;
   // Événements d'arène en attente : l'écran les annonce, et ils partent quand le joueur ferme l'annonce.
   if (s.bisonPending || s.handsPending || s.stormPending || s.tidePending || s.augurePending) return null;

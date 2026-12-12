@@ -320,7 +320,7 @@
         {
           "nom": "Regain victorieux",
           "pe": "Passif",
-          "description": "Lorsque vous réalisez un coup critique, vous régénérez **+1 PV**."
+          "description": "Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez **+1 PV** (1 fois par tour)."
         },
         {
           "nom": "Saccageur",
@@ -368,7 +368,7 @@
         {
           "nom": "Regain victorieux",
           "pe": "Passif",
-          "description": "Lorsque vous réalisez un coup critique, vous régénérez **+1 PV**."
+          "description": "Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez **+1 PV** (1 fois par tour)."
         },
         {
           "nom": "Bain de sang",
@@ -401,7 +401,7 @@
         {
           "nom": "Regain victorieux",
           "pe": "Passif",
-          "description": "Lorsque vous réalisez un coup critique, vous régénérez **+1 PV**."
+          "description": "Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez **+1 PV** (1 fois par tour)."
         },
         {
           "nom": "Poudre d'escampette",
@@ -439,12 +439,12 @@
         {
           "nom": "Regain victorieux",
           "pe": "Passif",
-          "description": "Lorsque vous réalisez un coup critique, vous régénérez **+1 PV**."
+          "description": "Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez **+1 PV** (1 fois par tour)."
         },
         {
           "nom": "Pas de l'ombre",
           "pe": "2 PE",
-          "description": "Vous vous téléportez sur une case libre à **3 cases** au plus, même engagé au corps à corps."
+          "description": "Vous vous téléportez sur une case libre à **3 cases** au plus, même engagé au corps à corps. Vous pouvez surgir à côté d'un ennemi **invisible** : il redevient aussitôt **visible**."
         },
         {
           "nom": "Bombe d'encre",
@@ -576,7 +576,7 @@
         {
           "nom": "Barrière de corail",
           "pe": "2 PE",
-          "description": "Toa fait pousser jusqu'à **3 coraux** d'un coup, sur des cases libres à **2 cases** ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste **2 tours de jeu** : au second, il **éclate** dès qu'un ennemi est sur une case voisine, **-1 PV** à chaque ennemi voisin et **+1 PV** à chaque allié voisin. **5 coraux** en jeu au plus : au-delà, les plus anciens tombent."
+          "description": "Toa fait pousser jusqu'à **3 coraux** d'un coup, sur des cases libres à **2 cases** ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste **2 tours de jeu** : au second, il **éclate** dès qu'un ennemi est sur une case voisine, **-1 PV** à chaque ennemi voisin et **+1 PV** à chaque allié voisin. Il n'a que **1 PV** : une attaque adverse réussie ou des dégâts de zone le brisent. **5 coraux** en jeu au plus : au-delà, les plus anciens tombent."
         },
         {
           "nom": "Remous",
@@ -1674,9 +1674,10 @@
         },
         {
           "nom": "Frappe éclair",
-          "pe": "2 PE",
+          "pe": "3 PE",
+          "rang": 1,
           "face": "jour",
-          "description": "**De jour.** Une attaque au corps à corps à la **moitié de ses dés d'attaque**, **critique sur 4+**."
+          "description": "**De jour.** Une attaque au corps à corps à **3 dés**, **critique sur 3+**."
         },
         {
           "nom": "Bond du renard",

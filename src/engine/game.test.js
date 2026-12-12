@@ -299,7 +299,12 @@ test('activations alternées, PE max par héros, fin de TDJ et conditions', () =
     s = applyAction(s, { type: 'END_ACTIVATION' });
   }
   assert.equal(s.phase, 'CLEANUP', 'B a des PE et un malus supprimable');
-  s = applyAction(s, { type: 'END_TDJ' });
+  // Le tour ne reprend que lorsque les deux camps ont validé ; un camp prêt ne retire plus de malus.
+  s = applyAction(s, { type: 'READY_TDJ', team: 'A' });
+  assert.equal(s.phase, 'CLEANUP', 'A est prêt, B peut encore retirer ses malus');
+  assert.throws(() => applyAction(s, { type: 'READY_TDJ', team: 'A' }), /déjà validé/);
+  assert.throws(() => applyAction(s, { type: 'CLEANSE', heroId: 'A:Cap', condition: 'Immobilisation' }), /déjà validé/);
+  s = applyAction(s, { type: 'READY_TDJ', team: 'B' });
   assert.equal(s.tdj, 2);
   assert.equal(getHero(s, 'B:Chef').pv, 9, 'poison -1 PV');
   assert.deepEqual(getHero(s, 'A:Cap').conditions, [], 'immobilisation 1 TDJ');

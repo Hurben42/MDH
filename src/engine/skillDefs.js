@@ -177,7 +177,7 @@ export const SKILL_DEFS = {
   'Marama|Sombre vengence': { passive: 'sombreVengeance', manual: true, note: 'Effet non décrit sur la carte : non automatisé.' },
 
   'Kraama|Regain victorieux': { passive: 'regainVictorieux' },
-  'Kraama|Pas de l\'ombre': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps.' },
+  'Kraama|Pas de l\'ombre': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, unveil: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps. Seul moment où Kraama perçoit l\'invisible : les cases voisines d\'un ennemi invisible à portée sont signalées, et cet ennemi redevient visible si elle s\'y pose.' },
   'Kraama|Bombe d\'encre': { target: 'enemy', range: 2, effects: [{ dmg: 1 }, { cond: 'Aveuglement' }] },
   'Kraama|Lacération': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
   'Kraama|Danse des abysses': {
@@ -214,7 +214,7 @@ export const SKILL_DEFS = {
   'Toa|Peau neuve': { passive: 'peauNeuve', note: '+1 PV au début de chaque tour de jeu.' },
   'Toa|Barrière de corail': {
     target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, coral: true,
-    note: 'Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
+    note: 'Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
   },
   'Toa|Remous': { target: 'enemy', range: 3, effects: [{ push: 2 }] },
   'Toa|Chant de la conque': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('DEF', 1), { cleanse: 1 }] },
@@ -450,7 +450,7 @@ export const SKILL_DEFS = {
   // Elyth : l'esprit du renard, une face de jour et une face de nuit imposées par le tour de jeu.
   'Elyth|Esprit du renard': { passive: 'espritDuRenard', note: 'Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu.' },
   'Elyth|Lames de belladone': { passive: 'lamesDeBelladone', note: 'Au moins un dé critique sur une attaque au CàC (de base ou de compétence) : poison, même si l\'attaque ne blesse pas.' },
-  'Elyth|Frappe éclair': { face: 'jour', target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 'HALF', critMin: 4 } }], note: 'Moitié de ses dés d\'ATT (arrondie au-dessus), critique sur 4+.' },
+  'Elyth|Frappe éclair': { face: 'jour', target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 3, critMin: 3 } }], note: 'Toujours 3 dés, quels que soient ses dés d\'ATT ; chaque 3 ou plus est un critique.' },
   'Elyth|Bond du renard': {
     face: 'jour', target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
     note: 'Bondit au contact (ignore l\'engagement), puis attaque au CàC.',
@@ -725,6 +725,15 @@ const VOILE_NECROTIQUE = {
   description: 'Passif d\'armée. Chaque fois qu\'un effet **magique** ennemi le vise ou le prend dans sa zone, lance **1D6** : sur **5+**, il l\'ignore.',
 };
 
+/**
+ * Passif d'armée des Nalga : chaque héros de la faction l'a. Aata, Hunapo, Marama et Kraama le portent dans leurs
+ * compétences ; les autres (Vanatü, Tavaké, Toa) le reçoivent ici, avec la même icône.
+ */
+const REGAIN_VICTORIEUX = {
+  id: 'regainVictorieux', nom: 'Regain victorieux', glyph: '💚', icon: 'nalga/aata-2',
+  description: 'Passif d\'armée des Nalga : tous les Nalga l\'ont. Lorsqu\'il réalise un coup critique, il régénère **+1 PV** (1 fois par tour).',
+};
+
 /** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */
 const ESSAIM = {
   id: 'essaim', nom: 'Essaim', glyph: '🐝',
@@ -759,7 +768,7 @@ export const INNATE_PASSIVES = {
     id: 'sablierFele', nom: 'Sablier fêlé', glyph: '⏳',
     description: 'Défaut. **Une fois par tour de jeu**, quand un ennemi lui inflige un **critique**, son équipe **perd 1 orbe**.',
   }],
-  Vanatü: [{
+  Vanatü: [REGAIN_VICTORIEUX, {
     id: 'frappeDuSol', nom: 'Frappe du sol', glyph: '👊',
     description: 'Il attaque en frappant le sol : son attaque au corps à corps touche aussi **tous les autres ennemis à son allonge**, chacun avec son propre jet.',
   }],
@@ -767,6 +776,7 @@ export const INNATE_PASSIVES = {
     id: 'venin', nom: 'Venin', glyph: '🧪',
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
   }],
+  Tavaké: [REGAIN_VICTORIEUX], Toa: [REGAIN_VICTORIEUX],
   Alfred: [VOILE_NECROTIQUE],
   Amanda: [VOILE_NECROTIQUE],
   Philipp: [VOILE_NECROTIQUE, {

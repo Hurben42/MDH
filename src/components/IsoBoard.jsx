@@ -1091,7 +1091,7 @@ export default function IsoBoard({
     // Vue dégagée : chaque case bloquante selon ce qu'elle bloque (code couleur de BLOCK_CODES, légende en jeu).
     const blockKind = new Map();
     if (xray) {
-      for (const o of map.obstacles) blockKind.set(`${o.x},${o.y}`, o.void ? 'void' : o.low ? 'pass' : 'both');
+      for (const o of map.obstacles) blockKind.set(`${o.x},${o.y}`, o.kind === 'ruisseau' ? 'water' : o.void ? 'void' : o.low ? 'pass' : 'both');
       for (const p of map.portals ?? []) blockKind.set(`${p.x},${p.y}`, 'pass');
       for (const b of banners) if (b.state === 'base' || b.state === 'captured') blockKind.set(`${b.x},${b.y}`, 'pass');
     }
@@ -1407,6 +1407,22 @@ export default function IsoBoard({
       }
       diamond(px, py);
       ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
+    }
+    // Vue dégagée : le ruisseau (peint sur le plateau, sans case de sol) retrouve son quadrillage, en gris rayé,
+    // pour qu'on voie d'un coup d'œil qu'on ne le traverse qu'aux gués.
+    if (xray) {
+      const w = BLOCK_CODES.water;
+      for (const o of map.obstacles) {
+        if (o.kind !== 'ruisseau') continue;
+        const { px, py } = toScreen(o.x, o.y);
+        ctx.save();
+        diamond(px, py, 0, 1); ctx.fillStyle = w.fill; ctx.fill();
+        diamond(px, py, 0, 2); ctx.clip();
+        ctx.strokeStyle = w.hatch; ctx.lineWidth = 2;
+        for (let i = -tw; i < tw; i += 7) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
+        ctx.restore();
+        diamond(px, py); ctx.lineWidth = 1; ctx.strokeStyle = w.grid; ctx.stroke();
+      }
     }
 
     // Cibles d'atterrissage (saut sur une case voisine d'un ennemi) : anneaux jaune foncé, couleur des chevrons
@@ -1975,6 +1991,8 @@ export default function IsoBoard({
           ctx.drawImage(cs.img, frame * cs.w, 0, cs.w, cs.h, px - cs.ax * k, cy - cs.ay * k, cs.w * k, cs.h * k);
         } else drawCoral(ctx, px, cy, tw, hash(o.x, o.y, 23), armed, glow);
         ctx.restore();
+        // 1 PV, comme une dune : sa jauge au-dessus des branches.
+        drawObstacleHp(ctx, px, cy - (cs ? cs.ay * ((tw * 0.74) / (2 * cs.rx)) : tw * 0.7) - tw * 0.1, tw, o.team);
         continue;
       }
       if (o.layer === 'obstacle' && (o.kind === 'dune' || o.kind === 'fosse')) {

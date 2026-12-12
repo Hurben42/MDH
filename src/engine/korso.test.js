@@ -153,3 +153,96 @@ test('Pillage : chaque compétence volable de chaque héros se lance sans plante
   assert.deepEqual(errors, []);
   assert.ok(stolen > 60, `${stolen} compétences volées`);
 });
+
+test('Effet de zone : l\'ennemi invisible est débusqué et ne peut pas redevenir invisible à sa prochaine activation', () => {
+  let s = act(battle({ 'A:Korso': [5, 5], 'B:Mouza': [6, 5] }, {}, byName('Mouza')), 'A:Korso');
+  s.pe.A = 9; s.pe.B = 9;
+  const mouza = (g) => getHero(g, 'B:Mouza');
+  mouza(s).invisible = true;
+  s = use(s, 'Barre toute !');
+  assert.equal(mouza(s).invisible, false);
+  assert.equal(mouza(s).exposed, true);
+  s = act(end(s), 'B:Mouza');
+  const nuage = byName('Mouza').competences.findIndex((c) => c.nom === 'Nuage de poudre');
+  assert.match(skillBlocker(s, mouza(s), nuage), /Débusqué/);
+  s = end(s);
+  assert.equal(mouza(s).exposed, false);
+});
+
+test('Corail : 1 PV comme une dune, brisé par une attaque réussie ou par des dégâts de zone', () => {
+  const coral = (x, y) => ({ x, y, low: true, kind: 'corail', pit: true, coral: true, dune: true, born: 1, owner: 'B:E', team: 'B' });
+  const corals = (g) => g.map.obstacles.filter((o) => o.coral).length;
+  let s = act(battle({ 'A:Korso': [5, 5], 'B:E': [10, 10] }), 'A:Korso');
+  s.pe.A = 9;
+  s.map = { ...s.map, obstacles: [...s.map.obstacles, coral(6, 5), coral(5, 7)] };
+  s = applyAction(s, { type: 'ATTACK_DUNE', x: 6, y: 5 }, dice(6));
+  assert.equal(corals(s), 1, 'attaque réussie : le corail visé se brise');
+  s = use(s, 'Barre toute !');
+  assert.equal(corals(s), 0, 'dégâts de zone : le corail à 2 cases se brise');
+});
+
+test('Pas de l\'ombre (Kraama) : l\'ennemi invisible à côté duquel elle surgit redevient visible', () => {
+  const a = [byName('Kraama'), plain('X'), plain('Y')], b = [plain('E'), plain('F'), plain('G')];
+  let s = createGame({ teamA: a, teamB: b, map });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  for (let i = 0; i < 3; i++) {
+    s = applyAction(s, { type: 'PLACE', heroId: `A:${a[i].nom}`, x: 0, y: i });
+    s = applyAction(s, { type: 'PLACE', heroId: `B:${b[i].nom}`, x: 11, y: i });
+  }
+  Object.assign(getHero(s, 'A:Kraama'), { x: 5, y: 5 });
+  Object.assign(getHero(s, 'B:E'), { x: 8, y: 5, invisible: true });
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  s = act(s, 'A:Kraama');
+  s.pe.A = 9;
+  const index = byName('Kraama').competences.findIndex((c) => c.nom === 'Pas de l\'ombre');
+  s = applyAction(s, { type: 'USE_SKILL', index, cell: { x: 7, y: 5 } }, dice(6));
+  assert.equal(getHero(s, 'B:E').invisible, false);
+});
+
+test('Zone qui blesse tout le monde (Saccageur) : elle brise aussi le corail de son propre camp', () => {
+  const a = [byName('Aata'), plain('X'), plain('Y')], b = [plain('E'), plain('F'), plain('G')];
+  let s = createGame({ teamA: a, teamB: b, map });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  for (let i = 0; i < 3; i++) {
+    s = applyAction(s, { type: 'PLACE', heroId: `A:${a[i].nom}`, x: 0, y: i });
+    s = applyAction(s, { type: 'PLACE', heroId: `B:${b[i].nom}`, x: 11, y: i });
+  }
+  Object.assign(getHero(s, 'A:Aata'), { x: 5, y: 5 });
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  const coral = (x, y, team) => ({ x, y, low: true, kind: 'corail', pit: true, coral: true, dune: true, born: 1, owner: `${team}:X`, team });
+  s.map = { ...s.map, obstacles: [...s.map.obstacles, coral(6, 5, 'A'), coral(4, 5, 'B')] };
+  s = applyAction(act(s, 'A:Aata'), { type: 'CHOOSE_STANCE', variant: 0 });
+  s.pe.A = 9;
+  const index = byName('Aata').competences.findIndex((c) => c.nom === 'Saccageur');
+  s = applyAction(s, { type: 'USE_SKILL', index }, dice(6));
+  assert.equal(s.map.obstacles.filter((o) => o.coral).length, 0);
+});
+
+test('Zone qui blesse tout le monde : elle débusque aussi un allié invisible', () => {
+  const a = [byName('Aata'), plain('X'), plain('Y')], b = [plain('E'), plain('F'), plain('G')];
+  let s = createGame({ teamA: a, teamB: b, map });
+  s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  for (let i = 0; i < 3; i++) {
+    s = applyAction(s, { type: 'PLACE', heroId: `A:${a[i].nom}`, x: 0, y: i });
+    s = applyAction(s, { type: 'PLACE', heroId: `B:${b[i].nom}`, x: 11, y: i });
+  }
+  Object.assign(getHero(s, 'A:Aata'), { x: 5, y: 5 });
+  Object.assign(getHero(s, 'A:X'), { x: 6, y: 5, invisible: true });
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  s = applyAction(act(s, 'A:Aata'), { type: 'CHOOSE_STANCE', variant: 0 });
+  s.pe.A = 9;
+  const index = byName('Aata').competences.findIndex((c) => c.nom === 'Saccageur');
+  s = applyAction(s, { type: 'USE_SKILL', index }, dice(6));
+  assert.equal(getHero(s, 'A:X').invisible, false);
+  assert.equal(getHero(s, 'A:X').exposed, true);
+});
+
+test('Regain victorieux : passif d\'armée, tous les Nalga l\'ont', () => {
+  const nalgas = HEROS.filter((h) => h.faction.toLowerCase() === 'nalga');
+  const s = createGame({ teamA: nalgas.slice(0, 3), teamB: nalgas.slice(3, 6), map });
+  const t = createGame({ teamA: [nalgas[6], plain('X'), plain('Y')], teamB: [plain('E'), plain('F'), plain('G')], map });
+  for (const h of [...s.heroes, t.heroes[0]]) assert.ok(h.passives.includes('regainVictorieux'), h.nom);
+});

@@ -395,7 +395,7 @@ Elyth change de visuel et de compétences avec le tour.
 |---|---|---|---|
 | Les deux | Esprit du renard | Passif | **Jour** : **+2 MOUV**. **Nuit** : **+2D DEF** (3 → 5). Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit. 🆕 moteur |
 | Les deux | Lames de belladone | Passif | Chaque **critique** au corps à corps inflige **poison** à la cible. |
-| Jour | Frappe éclair | 2 PE | Une attaque à la **moitié des dés d'attaque** (2D), **critique sur 4+**. 🆕 moteur |
+| Jour | Frappe éclair | 3 PE | Une attaque à **3 dés**, **critique sur 3+**. 🆕 moteur |
 | Jour | Bond du renard | 3 PE | Il bondit au contact d'un ennemi à **4 cases** ou moins, sans se désengager, puis l'attaque au corps à corps. |
 | Nuit | Pas de velours | 2 PE | **Invisible** : il ne peut plus être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque (comme Marama). |
 | Nuit | Lianes étrangleuses | 3 PE | Ses lianes frappent un ennemi à **2 cases** : **-2 PV**, **poison** et **immobilisation**. |

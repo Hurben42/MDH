@@ -25,6 +25,7 @@ import { emptyScore, scoreAdd,
   damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
   chanceRoll,
+  flushOut,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
@@ -974,7 +975,7 @@ export function lavaGate(s, open) {
   for (const h of onField(s)) {
     if (!spikes.has(k(h))) continue;
     log(s, `Les pics remontent sous ${h.nom} : -${SPIKE_DAMAGE} PV.`, 'info');
-    damage(s, h, SPIKE_DAMAGE, 0, null);
+    flushOut(s, h); damage(s, h, SPIKE_DAMAGE, 0, null);
     if (!h.alive) continue;
     const land = landing(h);
     if (land) {
@@ -1036,7 +1037,7 @@ export function liftTo(s, floor) {
     taken.delete(k(h)); taken.add(k(to));
     relocate(s, h, to.x, to.y, 'push');
     log(s, `${h.nom} saute du palier sur le monte-charge : -${LIFT_JUMP_DAMAGE} PV.`, 'info');
-    if (!h.decoy) damage(s, h, LIFT_JUMP_DAMAGE, 0, null);
+    if (!h.decoy) flushOut(s, h); damage(s, h, LIFT_JUMP_DAMAGE, 0, null);
   }
 }
 
@@ -1067,7 +1068,7 @@ function bisonCharge(s, rng) {
   emit(s, { type: 'bison', gate, to: BISON_GATES[gate], cells: band, hits: hits.map((h) => h.id) });
   for (const h of hits) {
     const mouv = effStat(h, 'MOUV');
-    damage(s, h, BISON_DAMAGE, 0, null);
+    flushOut(s, h); damage(s, h, BISON_DAMAGE, 0, null);
     if (!h.alive) continue;
     const cut = mouv - Math.ceil(mouv / 2);
     if (cut > 0) h.mods.push({ stat: 'MOUV', v: -cut, until: 'tdj', src: BISON_NAME });
@@ -1203,7 +1204,7 @@ function augureOmen(s, rng) {
   emit(s, { type: 'omen', omen: id, team, n, pos: a.pos, hits: heroes.map((h) => h.id) });
   for (const h of heroes) {
     if (id === 'ibis') healHero(s, h, n);
-    else if (id === 'serpent') damage(s, h, n, 0, null);
+    else if (id === 'serpent') { flushOut(s, h); damage(s, h, n, 0, null); }
     else if (id === 'aigle') {
       h.mods.push({ stat: 'MOUV', v: n, until: 'tdj', src: omen.nom });
       emit(s, { type: 'text', heroId: h.id, text: `+${n} MOUV` });
@@ -1255,7 +1256,7 @@ function iceStorm(s, rng) {
   log(s, `${STORM_NAME} : les pics de glace s'abattent${hits.length ? ` sur ${hits.map((h) => h.nom).join(', ')}` : ', personne n\'est touché'}.`, 'info');
   emit(s, { type: 'storm', zones: cells, hits: hits.map((h) => h.id) });
   for (const h of hits) {
-    damage(s, h, 1, 0, null);
+    flushOut(s, h); damage(s, h, 1, 0, null);
     if (!h.alive) continue;
     h.mods.push({ stat: 'MOUV', v: -1, until: 'tdj', src: STORM_NAME });
     emit(s, { type: 'text', heroId: h.id, text: '-1 MOUV' });
@@ -1392,6 +1393,7 @@ function endOnPoints(s) {
 }
 
 function finishTdj(s) {
+  s.cleanupReady = null;
   // Repère pour l'interface : ce qui suit (malus de fin de tour, nouveau tour) s'anime après la fenêtre du tour.
   emit(s, { type: 'tdjEnd', tdj: s.tdj });
   // Atelier, étage 0 (les chaudières) : les grilles à vapeur soufflent sur qui s'y tient.
@@ -1400,7 +1402,7 @@ function finishTdj(s) {
       if (h.decoy || !(s.map.vents ?? []).some((v) => v.x === h.x && v.y === h.y)) continue;
       log(s, `La grille à vapeur souffle sous ${h.nom} : -${VENT_DAMAGE} PV.`, 'condition');
       emit(s, { type: 'text', heroId: h.id, text: 'Vapeur !' });
-      damage(s, h, VENT_DAMAGE, 0, null);
+      flushOut(s, h); damage(s, h, VENT_DAMAGE, 0, null);
     }
   }
   for (const h of s.heroes) {
@@ -1459,6 +1461,8 @@ function afterActivation(s) {
 
 function endActivation(s, h) {
   onActivationEnd(s, h);
+  // Débusqué par un effet de zone : l'interdit d'invisibilité tombe à la fin de cette activation.
+  h.exposed = false;
   h.moveBody = null;
   h.stance = null;
   h.escape = null;
@@ -1784,11 +1788,12 @@ const handlers = {
     h.attacked = true;
     const dice = rollMany(attackDice(h, null, dune.kind === 'melee' ? meleeStrike(h) : { kind: 'ranged' }), 6, rng);
     const hit = dice.some((d) => d >= 4);
-    const totem = s.map.obstacles.find((o) => o.dune && o.x === x && o.y === y)?.totem;
-    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: totem ? 'Totem' : 'Dune' });
+    const target = s.map.obstacles.find((o) => o.dune && o.x === x && o.y === y);
+    const totem = target?.totem, coral = !!target?.coral;
+    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: totem ? 'Totem' : coral ? 'Corail' : 'Dune' });
     if (hit) s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.dune && o.x === x && o.y === y)) };
-    emit(s, { type: 'text', heroId: h.id, text: hit ? (totem ? 'Totem abattu !' : 'Dune détruite !') : 'Raté !' });
-    log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
+    emit(s, { type: 'text', heroId: h.id, text: hit ? (totem ? 'Totem abattu !' : coral ? 'Corail brisé !' : 'Dune détruite !') : 'Raté !' });
+    log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : coral ? 'un corail' : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : coral ? 'il se brise' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
   },
 
   HEAL(s, { targetId }, rng) {
@@ -1924,6 +1929,7 @@ const handlers = {
     if (s.phase !== 'CLEANUP') fail('La suppression de malus se fait en fin de tour.');
     const h = getHero(s, heroId);
     if (!h?.alive || !hasCondition(h, condition)) fail('Condition absente.');
+    if (s.cleanupReady?.[h.team]) fail('Cette équipe a déjà validé la fin du tour.');
     if (!CONDITIONS[condition]?.removable) fail(`${condition} ne peut pas être supprimée.`);
     if (s.pe[h.team] < 1) fail('Plus de PE disponibles.');
     s.pe[h.team] -= 1;
@@ -1950,6 +1956,20 @@ const handlers = {
     awakenSkill(s, h, index);
   },
 
+  /**
+   * Fin du tour validée par une équipe (« Prêt ») : le tour ne se termine que lorsque les deux ont validé, pour
+   * que personne ne ferme la fenêtre avant que l'autre (ou l'IA) ait retiré ses malus. Une fois prête, une équipe
+   * ne retire plus de malus.
+   */
+  READY_TDJ(s, { team }) {
+    if (s.phase !== 'CLEANUP') fail('Le tour n\'est pas terminé.');
+    if (!['A', 'B'].includes(team)) fail('Équipe inconnue.');
+    if (s.cleanupReady?.[team]) fail('Cette équipe a déjà validé la fin du tour.');
+    s.cleanupReady = { ...s.cleanupReady, [team]: true };
+    if (s.cleanupReady.A && s.cleanupReady.B) finishTdj(s);
+  },
+
+  /** Fin du tour sans attendre (didacticiel, démo, tests, équipe adverse qui n'a rien à retirer). */
   END_TDJ(s) {
     if (s.phase !== 'CLEANUP') fail('Le tour n\'est pas terminé.');
     finishTdj(s);

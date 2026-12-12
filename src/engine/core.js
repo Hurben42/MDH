@@ -261,6 +261,18 @@ export function scoreAdd(s, team, field, n = 1) {
   sc[field] += n;
 }
 
+/**
+ * Un héros invisible pris dans un effet de zone ou blessé par le terrain (pics, bison, vapeur, orage, serpent,
+ * monte-charge) est débusqué : il redevient visible et ne pourra pas redevenir invisible avant la fin de sa
+ * prochaine activation (`exposed`), sans quoi l'invisibilité serait trop forte.
+ */
+export function flushOut(s, t) {
+  if (!t.invisible || !t.alive) return;
+  t.invisible = false; t.exposed = true;
+  emit(s, { type: 'text', heroId: t.id, text: 'Débusqué !' });
+  log(s, `${t.nom} est débusqué : il redevient visible et ne pourra pas disparaître à sa prochaine activation.`);
+}
+
 /** Retire `pvLoss` PV et `armorLoss` armure ; gère la mise hors combat (+3 XP au responsable). */
 export function damage(s, target, pvLoss, armorLoss, source) {
   if (!target.alive) return;
@@ -359,7 +371,7 @@ export function syncDoubles(s) {
     if (!o?.alive) { dispelDouble(s, d); continue; }
     Object.assign(d, {
       pv: o.pv, arm: o.arm, stats: { ...o.stats }, conditions: structuredClone(o.conditions), mods: structuredClone(o.mods),
-      activated: o.activated, xp: o.xp, unlocked: o.unlocked && [...o.unlocked], invisible: o.invisible, awaken: [],
+      activated: o.activated, xp: o.xp, unlocked: o.unlocked && [...o.unlocked], invisible: o.invisible, exposed: o.exposed, awaken: [],
     });
   }
 }

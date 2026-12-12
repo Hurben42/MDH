@@ -219,3 +219,24 @@
 @keyframes beam-breathe { 50% { opacity: .78; } }
 @keyframes beam-rays { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .face-beam, .face-beam i, .face-beam i::after, .face-beam b { animation: none; } }
+
+/* Badge « Règle » (petit livre), après les autres badges : la précision de règle ne s'affiche qu'au survol ou au
+   focus, dans un encadré terne posé au-dessus de la ligne des badges, pour ne pas alourdir la fiche. */
+.tt-tags { position: relative; }
+.tt-tags i.rule {
+  display: inline-flex; align-items: center; gap: 4px; cursor: help;
+  color: #cfc6b3; background: rgba(120, 112, 100, .22); box-shadow: inset 0 0 0 1px rgba(190, 180, 160, .5);
+}
+.tt-tags i.rule:hover, .tt-tags i.rule:focus-visible { color: #f1e9d6; box-shadow: inset 0 0 0 1px rgba(230, 220, 195, .85); outline: none; }
+.tt-rule-pop {
+  display: none; position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 30; width: max(100%, 290px); max-width: 340px;
+  padding: 9px 12px 10px; border-radius: 7px; pointer-events: none;
+  font-family: var(--font-body, inherit); font-size: 12px; line-height: 1.45; font-style: normal; font-weight: 400; letter-spacing: 0; text-transform: none; white-space: normal; text-align: left;
+  color: #d5cdbd; background: #23211e; border: 1px solid rgba(190, 180, 160, .45); border-left: 3px solid rgba(190, 180, 160, .8);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .6);
+}
+.tt-tags i.rule .tt-rule-pop b { display: block; margin-bottom: 4px; font-family: inherit; font-variant: normal; font-size: 10px !important; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #a89f8c; }
+.tt-tags i.rule:hover .tt-rule-pop, .tt-tags i.rule:focus-visible .tt-rule-pop { display: block; }
+
+/* Coût en PE : un badge fin dans la ligne des badges (plus de bloc jaune dans le titre), en or comme les PE en jeu. */
+.tt-tags i.pe { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--gold); background: rgba(0, 0, 0, .45); border-color: color-mix(in srgb, var(--gold) 65%, transparent); }

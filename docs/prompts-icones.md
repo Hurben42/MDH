@@ -898,6 +898,34 @@ python3 scripts/slice-sheet.py --opaque <planche-3> src/assets/icons/states prep
 Une fois les fichiers en place, le jeu affichera ces icônes à la place du couple « icône de statistique + flèche » pour
 les bonus et malus (à brancher : `MOD_STAT` dans src/ui/heroUi.js → `states/<stat>-bonus|malus`).
 
+### Débusqué (malus, 1 icône) — fond rouge
+
+État « Débusqué » : un héros invisible pris dans un effet de zone ou blessé par le terrain redevient visible et ne peut
+plus se rendre invisible avant la fin de sa prochaine activation. Même gabarit que la planche 2 (malus).
+Joindre [invisible.png](../src/assets/icons/states/invisible.png) (pour reprendre la même silhouette, cette fois révélée)
+et une icône de malus, par exemple [aveuglement.png](../src/assets/icons/states/aveuglement.png), comme référence de style.
+Fichier : `src/assets/icons/states/debusque.png` (le jeu le prend dès qu'il existe ; d'ici là, l'œil reste affiché).
+
+```bash
+python3 scripts/slice-sheet.py --opaque <image> src/assets/icons/states debusque
+```
+
+```text
+Single game status icon, square, matching the attached reference status icons exactly (same rendering, same symbol
+thickness, same kind of background): modern flat vector fantasy game UI status icon, a full square tile (no rounded
+corners, no frame, no border) filled with deep blood red, #8E1C1C at the center fading to #4A0D0D at the edges, with a
+faint tone-on-tone pattern of thin thorns, hairline cracks and small falling chevrons.
+One single bold, simple, centered symbol, kept inside the central circle (70 % of the tile width): the same hooded
+ghostly silhouette as the attached "invisible" icon, but caught and revealed: the left half of the figure is still a
+faint, pale, see-through outline, while the right half is solid and brightly lit, struck by a wide cone of warm white
+light coming down from the upper right; a few small sparks of torn smoke fly off the edge where the two halves meet,
+and one wide-open startled eye shines inside the hood. Clearly someone hidden who has just been exposed, NOT a ghost
+attack, NOT a lantern, NOT a plain eye.
+Flat shapes with 2 or 3 tones, crisp edges, thin dark outline around the symbol, small white highlight, soft glow only
+on the light cone; light bright symbol on the darker background; readable even when shrunk to 24 pixels;
+no text, no letters, no numbers, no arrows, no plus or minus signs. Pure black (#000000) outside the square.
+```
+
 ## Planche Passifs de rôle (6 icônes, communes à tous les héros d'un même rôle)
 
 Un passif par rôle, joué sur **1D6, réussi à 4+** (`ROLE_PASSIVES` dans src/engine/skillDefs.js) :

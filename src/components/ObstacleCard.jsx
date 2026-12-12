@@ -16,9 +16,28 @@ const TOTEM_EFFECT = {
   terre: '+1 DEF',
 };
 
+/** Pictogrammes des fiches d'obstacle (traits simples, à la couleur du ton de la ligne). */
+const FACT_ICONS = {
+  pass: <><circle cx="12" cy="12" r="8.5" /><path d="M6 18 18 6" /></>,
+  eye: <><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" /><circle cx="12" cy="12" r="2.800" /></>,
+  time: <><path d="M7 3.500h10M7 20.500h10M8 3.500c0 5 8 5.500 8 8.500s-8 3.500-8 8.500M16 3.500c0 5-8 5.500-8 8.500s8 3.500 8 8.500" /></>,
+  burst: <><path d="m12 2.500 2 5.500 5.500-2-2 5.500 4 2.500-5 2 1 5.500-5.500-3-5.500 3 1-5.500-5-2 4-2.500-2-5.500L10 8z" /></>,
+  stack: <><path d="m12 4 9 4.500-9 4.500-9-4.500z" /><path d="m3 13 9 4.500 9-4.500M3 16.500 12 21l9-4.500" /></>,
+  die: <><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="8.500" cy="8.500" r="1" /><circle cx="15.500" cy="8.500" r="1" /><circle cx="8.500" cy="15.500" r="1" /><circle cx="15.500" cy="15.500" r="1" /></>,
+  aura: <><circle cx="12" cy="12" r="2.500" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="9.500" strokeDasharray="2.500 3" /></>,
+};
+function Fact({ icon, tone = 'info', title, text }) {
+  return (
+    <li className={`oc-fact ${tone}`}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{FACT_ICONS[icon]}</svg>
+      <span><b>{title}</b><small>{text}</small></span>
+    </li>
+  );
+}
+
 /**
- * Fiche d'un obstacle posé par un héros (dune de Séí, totem de Kaliana, fosse d'Oktav) : son image, ses PV (1 / 1 ; la
- * fosse n'en a pas, elle est indestructible), qui l'a posé et ce qu'il fait. S'ouvre d'un clic sur sa case, pour que
+ * Fiche d'un obstacle posé par un héros (dune de Séí, totem de Kaliana, corail de Toa, fosse d'Oktav) : son image, ses
+ * PV (1 / 1 ; la fosse n'en a pas, elle est indestructible), qui l'a posé et ce qu'il fait. S'ouvre d'un clic sur sa case, pour que
  * l'adversaire sache ce qu'il a devant lui.
  */
 export default function ObstacleCard({ game, obstacle: o, onClose }) {
@@ -31,7 +50,8 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
   const owner = o.owner ? getHero(game, o.owner) : null;
   const totem = o.totem, coral = !!o.coral, pit = !!o.pit && !coral;
   const armed = coral && o.born < game.tdj;
-  const name = totem ? `Totem de ${totem}` : coral ? 'Corail' : pit ? 'Fosse' : 'Dune';
+  const spike = o.kind === 'stalagmite';
+  const name = totem ? `Totem de ${totem}` : coral ? 'Corail' : pit ? 'Fosse' : spike ? 'Stalagmite' : 'Dune';
   const by = owner ? `${totem || coral ? 'Planté' : pit ? 'Creusée' : 'Dressée'} par ${owner.nom}` : null;
   const img = totem ? TOTEM_URLS[`../assets/tiles/totems/totem-${totem}.png`] : null;
   return (
@@ -42,22 +62,14 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
           {totem
             ? img && <img src={img} alt="" draggable={false} />
             : coral ? <div className={`oc-coral ${armed ? 'armed' : ''}`} style={{ backgroundImage: `url("${coralSheet}")` }} />
+            : spike ? null
             : <div className={pit ? 'oc-pit' : 'oc-dune'} style={{ backgroundImage: `url("${pit ? pitSheet : duneSheet}")` }} />}
         </div>
         <h3>{name}</h3>
         <p className="oc-by">{by}{by && ' · '}<span className={`oc-team team-${o.team}`}>{TEAM_LABEL[o.team]}</span></p>
-        {coral && (
-          <>
-            <span className="oc-solid">{armed ? 'Armé : il éclate si un ennemi s\'approche' : 'Inerte jusqu\'au prochain tour de jeu'}</span>
-            <ul className="oc-desc">
-              <li>Bloque le passage, mais <b>pas la vue</b> ; on peut le <b>survoler</b>.</li>
-              <li><b>{owner?.nom ?? 'Toa'} et ses alliés</b> le traversent à pied, sans s'y arrêter ; les ennemis non.</li>
-              <li>Il reste <b>2 tours de jeu</b>. Au second, il <b>éclate</b> dès qu'un ennemi est sur une case voisine : <b>−1 PV</b> à chaque ennemi voisin, <b>+1 PV</b> à chaque allié voisin.</li>
-              <li><b>5 coraux</b> en jeu au plus : au-delà, les plus anciens tombent.</li>
-            </ul>
-          </>
-        )}
-        {coral ? null : pit ? <span className="oc-solid">Indestructible</span> : (
+        {coral && <span className="oc-solid">{armed ? 'Armé : éclate si un ennemi s\'approche' : 'Inerte jusqu\'au prochain tour'}</span>}
+        {pit && <span className="oc-solid">Indestructible</span>}
+        {!pit && (
           <span className="vbars oc-bars">
             <span className="vbar pv" role="meter" aria-label="Points de vie" aria-valuenow={1} aria-valuemin={0} aria-valuemax={1}>
               <i style={{ width: '100%' }} />
@@ -65,21 +77,19 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
             </span>
           </span>
         )}
-        {pit ? (
-          <ul className="oc-desc">
-            <li>Bloque le passage, mais <b>pas la vue</b> ; on peut la <b>survoler</b>.</li>
-            <li><b>Oktav et ses alliés</b> la traversent à pied, sans s'y arrêter ; les ennemis non.</li>
-            <li><b>Mise en terre</b> : un ennemi voisin d'une fosse peut y être précipité (<b>−4 PV</b> et <b>immobilisation</b>) ; la fosse est alors comblée.</li>
-            <li><b>5 fosses</b> en jeu au plus : au-delà, les plus anciennes se comblent.</li>
-          </ul>
-        ) : (
-          <ul className="oc-desc">
-            {totem && <li>Ses alliés à <b>2 cases</b> ou moins gagnent <b>{TOTEM_EFFECT[totem]}</b>.</li>}
-            <li>Bloque le passage, mais <b>pas la vue</b>.</li>
-            <li>Une attaque adverse réussie (<b>un dé à 4+</b>) {totem ? 'l\'abat' : 'la détruit'}.</li>
-            {!totem && <li>Une <b>Tempête de sable</b> de Séí la fait exploser : <b>−1 PV par dune</b> à chaque ennemi pris dans la tempête.</li>}
-          </ul>
-        )}
+        {/* L'essentiel en pictogrammes : un mot fort et une précision courte par ligne, plutôt que des phrases. */}
+        <ul className="oc-facts">
+          {totem && <Fact icon="aura" tone="good" title={TOTEM_EFFECT[totem]} text="alliés à 2 cases ou moins" />}
+          <Fact icon="pass" tone="bad" title="Passage bloqué"
+            text={coral || pit ? `sauf ${owner?.nom ?? (coral ? 'Toa' : 'Oktav')} et ses alliés` : spike ? `sauf ${owner?.nom ?? 'Ymir'}` : 'pour tout le monde'} />
+          <Fact icon="eye" tone="good" title="Vue libre" text={coral || pit ? 'on tire et on vole par-dessus' : 'on tire par-dessus'} />
+          {coral && <Fact icon="time" title="2 tours de jeu" text="inerte, puis armé" />}
+          {coral && <Fact icon="burst" tone="bad" title="Éclate près d'un ennemi" text={<><b className="bad">−1 PV</b> ennemis voisins · <b className="good">+1 PV</b> alliés voisins</>} />}
+          {pit && <Fact icon="burst" tone="bad" title="Mise en terre" text={<>ennemi voisin précipité : <b className="bad">−4 PV</b>, immobilisé ; la fosse se comble</>} />}
+          {(coral || pit) && <Fact icon="stack" title="5 en jeu au plus" text={coral ? 'les plus anciens tombent' : 'les plus anciennes se comblent'} />}
+          {!pit && <Fact icon="die" tone="bad" title="1 PV : détruit sur 4+" text="attaque adverse réussie ou dégâts de zone" />}
+          {!coral && !pit && !totem && !spike && <Fact icon="burst" tone="bad" title="Tempête de sable" text={<>Séí la fait exploser : <b className="bad">−1 PV</b> par dune</>} />}
+        </ul>
       </div>
     </div>
   );

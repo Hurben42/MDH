@@ -82,6 +82,8 @@ const TURN_ACTIONS = new Set(['CHOOSE_FIRST', 'CHANGE_ARENA', 'PLACE', 'ACTIVATE
 function aiTurnRefusal(g, a, aiTeam) {
   if (TURN_ACTIONS.has(a.type) && g.currentPlayer === aiTeam) return 'C\'est au tour de l\'IA.';
   if ((a.type === 'CLEANSE' || a.type === 'AWAKEN') && getHero(g, a.heroId)?.team === aiTeam) return 'Ce héros est à l\'IA.';
+  if (a.type === 'READY_TDJ' && a.team === aiTeam) return 'L\'IA valide elle-même.';
+  if (a.type === 'END_TDJ' && aiTeam !== 'both') return 'Les deux camps doivent valider la fin du tour.';
   return null;
 }
 /**
@@ -122,7 +124,7 @@ const AI_CHOOSE_FIRST_MS = 5000;
  */
 const AI_THINK = {
   ACTIVATE: [1800, 3400], END_ACTIVATION: [1600, 3000], SPEND_ORBS: [1500, 2800], AWAKEN: [1500, 2600],
-  PLACE: [1000, 2200], END_TDJ: [1400, 2400], CLEANSE: [1000, 1800], CHOOSE_STANCE: [1200, 2200], CHOOSE_REAL: [1200, 2200],
+  PLACE: [1000, 2200], END_TDJ: [1400, 2400], READY_TDJ: [900, 1600], CLEANSE: [1000, 1800], CHOOSE_STANCE: [1200, 2200], CHOOSE_REAL: [1200, 2200],
 };
 const AI_THINK_DEFAULT = [250, 800];
 const thinkMs = (type) => { const [lo, hi] = AI_THINK[type] ?? AI_THINK_DEFAULT; return lo + Math.random() * (hi - lo); };
@@ -228,7 +230,7 @@ function buildSlots(game, hero, options, mode, veiled = []) {
       desc: c.description,
       note: def.note,
       // Condition de lancement non remplie pendant cette activation (Souffle retenu après un déplacement).
-      unmet: !!def.still && (hero.moved || hero.leapt),
+      unmet: (!!def.still && (hero.moved || hero.leapt)) || (!!hero.exposed && (def.self ?? []).some((e) => e.invisible)),
       // Pied de l'infobulle d'une posture : l'effet choisi pour ce tour.
       foot: !def.stance ? undefined
         : stance?.index === i ? `Ce tour : ${stance.label}. ${stance.detail}` : 'Se choisit au début de l\'activation.',
@@ -800,6 +802,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // Ce qui arrive entre deux tours de jeu (malus de fin de tour, pics, héros projetés…) : joué à la fermeture de la
   // fenêtre du tour, sinon on ne le voit pas derrière elle.
   const deferred = useRef(null);
+  const deferredDue = useRef(false); // la fenêtre du nouveau tour est fermée : ces animations partent dès que les annonces le sont aussi
   const playDeferred = useCallback(() => {
     const later = deferred.current;
     deferred.current = null;
@@ -845,7 +848,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           ? t0 + preRollMs(next.lastEvent) + Math.max(diceRevealMs(next.lastEvent), AI_ROLL_MS) + AI_RESULT_MS : t0,
       );
       fxUntil.current = Math.max(fxUntil.current, shown);
-      deferred.current = later;
+      // Une annonce d'arène qui se ferme lance son propre geste : les effets encore en attente ne sont pas perdus.
+      deferred.current = later ?? deferred.current;
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + (next.phase === 'PLACEMENT' ? PLACE_SECONDS : TURN_SECONDS) * 1000);
       // Une action dans la même activation : 10 s de plus au chrono (plafonné à 30 s). Choisir ou changer de héros
       // (ACTIVATE, tant qu'il n'a rien fait) ou de posture n'est pas une action : le chrono continue de tourner.
@@ -926,7 +930,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       : (game.activeHeroId && getHero(game, game.activeHeroId)?.team) || game.currentPlayer;
     // Le geste est choisi tout de suite ; il part après le temps de voir le précédent, plus le temps d'y « réfléchir ».
     let acts = aiStep(game, team, ai.level);
-    if (!acts && ai.team === 'both' && game.phase === 'CLEANUP') acts = aiStep(game, team === 'A' ? 'B' : 'A', ai.level) ?? [{ type: 'END_TDJ' }];
+    if (!acts && ai.team === 'both' && game.phase === 'CLEANUP') acts = aiStep(game, team === 'A' ? 'B' : 'A', ai.level);
     if (!acts) return undefined;
     const seen = Math.max((AI_PACE[aiLast.current] ?? 600) * aiPaceFactor(), fxUntil.current - performance.now() + AI_AFTER_FX_MS);
     const delay = game.phase === 'CHOOSE_FIRST'
@@ -1149,7 +1153,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       const allyTargets = skillHeroTargets.filter((id) => getHero(game, id).team === active.team);
       // Saut sur une case (Pas de l'ombre, Vol silencieux…) : on vise une case, pas l'ennemi. Les cases d'arrivée
       // collées à un ennemi (diagonales comprises) portent une cible animée.
-      const foes = skill.leap === 'cell' ? game.heroes.filter((h) => h.alive && h.placed && h.team !== active.team) : [];
+      // Un ennemi invisible n'est signalé que par Pas de l'ombre (`unveil`), qui le démasque à l'arrivée.
+      const foes = skill.leap === 'cell' ? game.heroes.filter((h) => h.alive && h.placed && h.team !== active.team && (!h.invisible || skill.unveil)) : [];
       const landingMarks = foes.length ? skillCellTargets.filter((c) => foes.some((f) => Math.max(Math.abs(f.x - c.x), Math.abs(f.y - c.y)) === 1)) : [];
       // Drain mécanique, étape 1 : l'ennemi survolé montre la pastille rouge n° 1 en aperçu.
       const drainFoe = skill.drainTo && hovered && enemyTargets.includes(hovered.id) ? hovered : null;
@@ -1426,7 +1431,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // Arène à deux niveaux : si le tour change de niveau, l'annonce suit, et le plateau bascule quand elle se ferme.
   const closeRoundModal = useCallback(() => {
     setRoundModal(null);
-    playDeferred();
+    deferredDue.current = true;
     const next = levelOf(game.map, game.tdj);
     if (next !== boardLevel) setLevelModal(next);
     const floor = game.map.lift?.floor;
@@ -1443,7 +1448,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     // Sanctuaire des augures : le présage est annoncé ; il frappe quand l'annonce se ferme.
     if (game.augurePending) setAugureModal(true);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
-  }, [game, boardLevel, playDeferred]);
+  }, [game, boardLevel]);
+  // Effets du début de tour (coraux qui éclatent, malus de fin de tour…) : ils ne partent qu'une fois toutes les
+  // annonces d'entre-tours fermées (nouveau tour, niveau, monte-charge, saison, bison, mains, tempête, présage),
+  // sinon l'annonce de l'arène les masque.
+  useEffect(() => {
+    if (!deferredDue.current || roundModal || levelModal != null || liftModal || seasonModal || bisonModal || handsModal || stormModal || augureModal) return;
+    deferredDue.current = false;
+    playDeferred();
+  }, [roundModal, levelModal, liftModal, seasonModal, bisonModal, handsModal, stormModal, augureModal, playDeferred]);
   const closeStormModal = useCallback(() => {
     setStormModal(false);
     dispatch({ type: 'ICE_STORM' });
@@ -1804,7 +1817,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         />
       </div>
 
-      {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? null} />}
+      {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? null} solo={!!guide} />}
       <LeaveGuard onLeave={onExit} />
       {sheetId && (
         <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}
