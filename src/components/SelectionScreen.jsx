@@ -8,13 +8,14 @@ import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { FACTIONS_LORE } from '../data/factionsLore';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
-import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
+import { CATEGORY_STYLE, skillCategory, isTwoFaced } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
-import { faceFocus, hasCinematic, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroStandBoost, skillIconUrl } from './sprites';
+import { faceFocus, hasCinematic, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import { HeroSheet } from './TeamPanel';
 import { RichText } from './Hud';
 import { CinePlayer } from './HeroCinematic';
+import ghostDuelUrl from '../assets/ui/selection/fantome-duel.png';
 import './rpg.css';
 import './selection.css';
 import GameIcon from './GameIcon';
@@ -271,6 +272,13 @@ function RailFrame({ mobile, children }) {
   );
 }
 
+/**
+ * Écartement des héros de l'anneau, en % de la scène : chaque rang s'écarte moins que le précédent (RING_FALL), pour
+ * que les voisins du centre soient proches et que ceux de derrière tiennent à l'écran (7 héros par armée).
+ */
+const RING_SPREAD = 56, RING_FALL = 0.66;
+/** Rang signé d'un héros autour du centre, ramené entre -n/2 et n/2. */
+const wrapRank = (x, n) => { const k = ((x % n) + n) % n; return k > n / 2 ? k - n : k; };
 /** Durée d'un quart de tour… d'un cran de l'anneau, en millisecondes. */
 const RING_MS = 560;
 /**
@@ -286,6 +294,9 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
  * l'anneau d'un cran, dans un sens ou dans l'autre ; un clic sur un héros de côté l'amène au centre, un clic sur le
  * héros du centre ouvre sa fiche. Au départ, le capitaine est au centre.
  */
+/** Durée d'une face (jour, puis nuit) du héros à deux faces dans l'anneau, fondu compris. */
+const FACE_MS = 3500;
+
 function HeroRing({ lineup, onOpenHero, onCine }) {
   const n = lineup.length;
   const start = Math.max(0, lineup.findIndex(isCaptain));
@@ -294,6 +305,14 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
   const [rot, setRot] = useState(start);
   const rotRef = useRef(start);
   const swipe = useRef(null);
+  // Héros à deux faces (Elyth) : son illustration passe du jour à la nuit, en fondu, toutes les FACE_MS.
+  const [night, setNight] = useState(false);
+  const faced = lineup.some(isTwoFaced);
+  useEffect(() => {
+    if (!faced || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const id = setInterval(() => setNight((v) => !v), FACE_MS);
+    return () => clearInterval(id);
+  }, [faced]);
   useEffect(() => {
     const from = rotRef.current, to = target;
     if (from === to) return undefined;
@@ -313,13 +332,15 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
   // Au bout de 2 s sur un même héros (sans bouger la souris sur la scène), il s'efface et sa cinématique prend le
   // fond du camp ; le moindre mouvement ou changement de héros la coupe et relance l'attente.
   const [wake, setWake] = useState(0);
+  const twoFacedFocus = isTwoFaced(lineup[active]);
   const cineKey = `${target}:${wake}`;
   const [litKey, setLitKey] = useState(null);
   useEffect(() => {
     if (!onCine) return undefined;
-    const t = setTimeout(() => setLitKey(cineKey), 2000);
+    // Héros à deux faces : la cinématique attend qu'il ait montré son jour puis sa nuit.
+    const t = setTimeout(() => setLitKey(cineKey), twoFacedFocus ? 2 * FACE_MS + 1500 : 2000);
     return () => clearTimeout(t);
-  }, [cineKey, onCine]);
+  }, [cineKey, onCine, twoFacedFocus]);
   const cineOn = !!onCine && litKey === cineKey;
   const focus = lineup[active];
   useEffect(() => { onCine?.(cineOn ? focus : null); }, [cineOn, focus, onCine]);
@@ -348,35 +369,41 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
         if (Math.abs(dx) > 40) turn(dx < 0 ? 1 : -1);
       }}>
       {lineup.map((h, i) => {
-        const a = ((i - rot) / n) * 2 * Math.PI;
-        const depth = Math.cos(a); // 1 devant au centre, -1 tout au fond
-        const near = (depth + 1) / 2;
+        // Rang du héros par rapport au centre : 0 devant, ±1 ses voisins, ±2 ceux de derrière… (au plus près, par
+        // la gauche ou par la droite). Chaque rang est plus écarté, plus petit, plus haut et plus sombre que le précédent.
+        const k = wrapRank(i - rot, n), d = Math.abs(k);
         // La lumière suit le cran visé, pas l'angle affiché : dès le clic, le nouveau héros du centre est éclairé
         // (sans passer par l'ombre) et l'ancien s'assombrit.
-        const aim = (((i - target) / n) * 2 * Math.PI);
-        const light = ((Math.cos(aim) + 1) / 2) ** 6;
+        const dAim = Math.abs(wrapRank(i - target, n));
+        const light = dAim < 0.5 ? 1 : 0.2 * 0.55 ** (dAim - 1);
         // Écart de taille entre héros resserré (racine) : le héros au centre domine toujours, même petit face à un colosse.
         const url = heroImageUrl(h), ratio = heroSheetRatio(h) ** 0.4, boost = ringBoost(heroStandBoost(h));
         const center = i === active;
+        const nightHero = url && isTwoFaced(h) ? { ...h, face: 'nuit' } : null, nightUrl = nightHero && heroImageUrl(nightHero);
         return (
           <button key={h.nom} type="button" className={`hero-stand ring-stand ${center ? 'center' : ''}`}
             onClick={() => (i === active ? onOpenHero(h) : bring(i))}
             aria-label={i === active ? `Fiche de ${h.nom}` : `Amener ${h.nom} au centre`}
             title={i === active ? `Fiche de ${h.nom} : statistiques et compétences` : h.nom}
             style={{
-              left: `${50 + Math.sin(a) * 34}%`,
-              zIndex: Math.round(near * 100),
-              // Seuls le héros du centre et ses deux voisins se voient ; ceux de derrière s'effacent.
-              opacity: Math.min(1, Math.max(0, (depth - 0.05) / 0.35)) * (0.4 + 0.6 * light),
-              '--ring-scale': 0.4 + 0.6 * near ** 1.5,
-              '--ring-lift': `${(1 - near) * 15}%`,
-              '--ring-light': 0.06 + 0.94 * light,
+              left: `${50 + Math.sign(k) * RING_SPREAD * (1 - RING_FALL ** d)}%`,
+              zIndex: Math.round(100 - d * 10),
+              // Le héros du centre, ses voisins, puis ceux de derrière ; le plus lointain, au point où l'anneau se
+              // referme (n / 2), s'efface : c'est là qu'un héros passe d'un bord à l'autre.
+              opacity: Math.min(1, Math.max(0, n / 2 - d)) * (0.45 + 0.55 * light),
+              '--ring-scale': 0.42 + 0.58 * 0.6 ** d,
+              '--ring-lift': `${12 * (1 - 0.6 ** d)}%`,
+              '--ring-light': 0.1 + 0.9 * light,
               '--ring-sat': 0.15 + 0.85 * light,
             }}>
             <span className="hs-art">
               {url
-                ? <img src={url} alt={h.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%`, scale: boost === 1 ? undefined : `${boost}` }} />
+                ? <img className={nightUrl ? `face-day ${night ? 'off' : ''}` : undefined} src={url} alt={h.nom} draggable={false} style={{ height: `${Math.round(ratio * 100)}%`, scale: boost === 1 ? undefined : `${boost}` }} />
                 : <span className="hs-emoji">{roleIcon(h.role)}</span>}
+              {nightUrl && nightUrl !== url && (
+                <img className={`face-night ${night ? '' : 'off'}`} src={nightUrl} alt="" draggable={false}
+                  style={{ height: `${Math.round(ratio * (heroSize(nightHero).body / heroSize(h).body) * 100)}%`, scale: boost === 1 ? undefined : `${boost}` }} />
+              )}
               {center && <span className="hs-profile" aria-hidden="true">Voir le profil</span>}
             </span>
           </button>
@@ -531,22 +558,13 @@ function HeroCinematic({ hero, first }) {
 }
 
 /**
- * Camp sans faction : une faction tirée au hasard, à peine visible (décor et héros en grisaille), pour habiller
- * le vide. Chaque camp a la sienne.
+ * Camp sans faction : un duel de deux héros, sans décor, à peine visible et en grisaille, pour habiller le vide
+ * (docs/prompts-ecran-factions.md). Le vide entre les deux héros laisse la place au texte ; le camp B le voit en miroir.
  */
 function GhostFaction({ team }) {
-  const [faction] = useState(() => {
-    const r = Math.floor(Math.random() * FACTIONS.length);
-    return FACTIONS[(r + (team === 'B' ? Math.ceil(FACTIONS.length / 2) : 0)) % FACTIONS.length];
-  });
-  const bg = factionBgUrl({ faction });
-  const heroes = lineupOf(teamOf(faction)).slice(0, 5);
   return (
     <div className="side-ghost" aria-hidden="true">
-      {bg && <span className="sg-bg" style={{ backgroundImage: `url("${bg}")` }} />}
-      <div className="sg-heroes">
-        {heroes.map((h) => heroImageUrl(h) && <img key={h.nom} src={heroImageUrl(h)} alt="" draggable={false} />)}
-      </div>
+      <img className={`sg-duel ${team === 'B' ? 'flip' : ''}`} src={ghostDuelUrl} alt="" draggable={false} />
     </div>
   );
 }

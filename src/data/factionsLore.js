@@ -6,7 +6,7 @@
  */
 export const FACTIONS_LORE = {
   scribs: {
-    tagline: 'Sorciers vaudous des marais : encre, poison et harcèlement à distance.',
+    tagline: 'Sorciers vaudous : encre, poison et harcèlement à distance.',
     strengths: ['La plus longue portée', 'Poison et contrôle', 'Très mobiles'],
     weaknesses: ['Presque sans armure', 'Attaque faible', 'Fragiles au contact'],
     skills: [

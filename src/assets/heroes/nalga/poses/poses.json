@@ -145,6 +145,32 @@
     "ref": 475,
     "sheet": "tavake-poses.webp"
   },
+  "toa": {
+    "frames": {
+      "hurt": {
+        "ax": 209,
+        "ay": 391
+      },
+      "idle": {
+        "ax": 168,
+        "ay": 429
+      },
+      "ko": {
+        "ax": 236,
+        "ay": 140
+      },
+      "prep": {
+        "ax": 146,
+        "ay": 520
+      },
+      "strike": {
+        "ax": 272,
+        "ay": 399
+      }
+    },
+    "ref": 428,
+    "sheet": "toa-poses.png"
+  },
   "vanatu": {
     "frames": {
       "hurt": {

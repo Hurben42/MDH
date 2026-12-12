@@ -56,13 +56,16 @@ test('toutes les compétences actives se lancent sans planter', () => {
   for (const raw of HEROS) {
     raw.competences.forEach((c, index) => {
       const def = SKILL_DEFS[skillKey(raw.nom, c.nom)];
-      if (def.manual || def.stance || (def.passive && !def.activePassive)) return;
+      // Pillage (Korso) : il lui faut un butin, testé à part (korso.test.js).
+      if (def.manual || def.stance || def.pillage || (def.passive && !def.activePassive)) return;
       // Le héros au centre, un ennemi adjacent, un allié adjacent.
       let s = battle([raw, plain('Allie'), plain('Allie2')], [plain('E1'), plain('E2'), plain('E3')], {
         [`A:${raw.nom}`]: [5, 5], 'A:Allie': [5, 6], 'A:Allie2': [0, 11], 'B:E1': [6, 5], 'B:E2': [8, 5], 'B:E3': [11, 11],
       });
       // Mise en terre : il lui faut une fosse voisine de la cible.
       if (def.bury) s.map = { ...s.map, obstacles: [{ x: 6, y: 4, low: true, kind: 'fosse', pit: true }] };
+      // Marée de corail : il lui faut un corail de Toa en jeu.
+      if (def.coralTide) s.map = { ...s.map, obstacles: [{ x: 4, y: 4, low: true, kind: 'corail', pit: true, coral: true, born: 1, owner: `A:${raw.nom}`, team: 'A' }] };
       // Grand cru : il lui faut une cible qui saigne.
       if (def.needsCond) getHero(s, 'B:E1').conditions.push({ nom: def.needsCond });
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
@@ -76,6 +79,7 @@ test('toutes les compétences actives se lancent sans planter', () => {
       // Posture à choisir d'abord (Aata) : l'attaque gratuite, qui ne change rien au coût des compétences.
       if (stancePending(s)) s = applyAction(s, { type: 'CHOOSE_STANCE', variant: 0 });
       const h = getHero(s, `A:${raw.nom}`);
+      if (def.face) h.face = def.face;
       const variant = def.variants ? 0 : undefined;
       const blocker = skillBlocker(s, h, index);
       if (blocker) { errors.push(`${raw.nom}|${c.nom} : ${blocker}`); return; }

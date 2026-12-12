@@ -53,6 +53,320 @@
       "sheet": "elfe-competences-A.png"
     }
   },
+  "elyth": {
+    "Bond du renard": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 188,
+          "manual": true
+        },
+        {
+          "ax": 113,
+          "ay": 173,
+          "manual": true
+        },
+        {
+          "ax": 154,
+          "ay": 187,
+          "manual": true
+        },
+        {
+          "ax": 102,
+          "ay": 152,
+          "manual": true
+        },
+        {
+          "ax": 100,
+          "ay": 188,
+          "manual": true
+        }
+      ],
+      "ref": 187,
+      "sheet": "elyth-anim.png"
+    },
+    "Crépuscule": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 186,
+          "manual": true
+        },
+        {
+          "ax": 113,
+          "ay": 172,
+          "manual": true
+        },
+        {
+          "ax": 144,
+          "ay": 175,
+          "manual": true
+        },
+        {
+          "ax": 118,
+          "ay": 169,
+          "manual": true
+        },
+        {
+          "ax": 114,
+          "ay": 167,
+          "manual": true
+        }
+      ],
+      "ref": 185,
+      "sheet": "elyth-anim.png"
+    },
+    "Esprit du renard": {
+      "frames": [
+        {
+          "ax": 101,
+          "ay": 192,
+          "manual": true
+        },
+        {
+          "ax": 119,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 145,
+          "ay": 199,
+          "manual": true
+        },
+        {
+          "ax": 112,
+          "ay": 163,
+          "manual": true
+        },
+        {
+          "ax": 100,
+          "ay": 190,
+          "manual": true
+        }
+      ],
+      "ref": 191,
+      "sheet": "elyth-anim.png"
+    },
+    "Frappe éclair": {
+      "frames": [
+        {
+          "ax": 104,
+          "ay": 187,
+          "manual": true
+        },
+        {
+          "ax": 127,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 132,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 104,
+          "ay": 178,
+          "manual": true
+        },
+        {
+          "ax": 104,
+          "ay": 187,
+          "manual": true
+        }
+      ],
+      "ref": 186,
+      "sheet": "elyth-anim.png"
+    },
+    "Lames de belladone": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 187,
+          "manual": true
+        },
+        {
+          "ax": 99,
+          "ay": 185,
+          "manual": true
+        },
+        {
+          "ax": 104,
+          "ay": 185,
+          "manual": true
+        },
+        {
+          "ax": 110,
+          "ay": 185,
+          "manual": true
+        },
+        {
+          "ax": 100,
+          "ay": 187,
+          "manual": true
+        }
+      ],
+      "ref": 186,
+      "sheet": "elyth-anim.png"
+    }
+  },
+  "elyth-nuit": {
+    "Crépuscule": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 172,
+          "manual": true
+        },
+        {
+          "ax": 115,
+          "ay": 174,
+          "manual": true
+        },
+        {
+          "ax": 152,
+          "ay": 186,
+          "manual": true
+        },
+        {
+          "ax": 114,
+          "ay": 175,
+          "manual": true
+        },
+        {
+          "ax": 109,
+          "ay": 175,
+          "manual": true
+        }
+      ],
+      "ref": 171,
+      "sheet": "elyth-nuit-anim.png"
+    },
+    "Esprit du renard": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 176,
+          "manual": true
+        },
+        {
+          "ax": 114,
+          "ay": 156,
+          "manual": true
+        },
+        {
+          "ax": 133,
+          "ay": 199,
+          "manual": true
+        },
+        {
+          "ax": 139,
+          "ay": 145,
+          "manual": true
+        },
+        {
+          "ax": 108,
+          "ay": 176,
+          "manual": true
+        }
+      ],
+      "ref": 175,
+      "sheet": "elyth-nuit-anim.png"
+    },
+    "Lames de belladone": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 116,
+          "ay": 175,
+          "manual": true
+        },
+        {
+          "ax": 116,
+          "ay": 170,
+          "manual": true
+        },
+        {
+          "ax": 116,
+          "ay": 168,
+          "manual": true
+        },
+        {
+          "ax": 108,
+          "ay": 176,
+          "manual": true
+        }
+      ],
+      "ref": 178,
+      "sheet": "elyth-nuit-anim.png"
+    },
+    "Lianes étrangleuses": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 126,
+          "ay": 180,
+          "manual": true
+        },
+        {
+          "ax": 150,
+          "ay": 146,
+          "manual": true
+        },
+        {
+          "ax": 127,
+          "ay": 136,
+          "manual": true
+        },
+        {
+          "ax": 108,
+          "ay": 181,
+          "manual": true
+        }
+      ],
+      "ref": 178,
+      "sheet": "elyth-nuit-anim.png"
+    },
+    "Pas de velours": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 110,
+          "ay": 169,
+          "manual": true
+        },
+        {
+          "ax": 128,
+          "ay": 177,
+          "manual": true
+        },
+        {
+          "ax": 99,
+          "ay": 171,
+          "manual": true
+        },
+        {
+          "ax": 25,
+          "ay": 154,
+          "manual": true
+        }
+      ],
+      "ref": 178,
+      "sheet": "elyth-nuit-anim.png"
+    }
+  },
   "galmir": {
     "Flèche mortelle": {
       "frames": [

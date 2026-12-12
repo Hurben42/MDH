@@ -21,7 +21,8 @@ import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 export function skillDef(h, index, variant) {
   const comp = h.competences[index];
   if (!comp) return null;
-  const base = SKILL_DEFS[skillKey(h.nom, comp.nom)];
+  // `stolenFrom` : compétence volée par le Pillage de Korso, jouée avec la définition de son vrai propriétaire.
+  const base = SKILL_DEFS[skillKey(comp.stolenFrom ?? h.nom, comp.nom)];
   if (!base) return { manual: true, pending: true, comp, cost: 0, note: 'Pas encore traduite en effets.' };
   const cost = comp.pe === 'Passif' ? 0 : parseInt(comp.pe, 10) || 0;
   const v = base.variants && variant != null ? base.variants[variant] : null;
@@ -101,6 +102,7 @@ export function skillBlocker(s, h, index) {
   if (def.manual) return 'Effet non automatisé.';
   if (def.stance) return 'Se choisit au début de l\'activation.';
   if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
+  if (def.face && (h.face ?? 'jour') !== def.face) return def.face === 'jour' ? 'Seulement de jour.' : 'Seulement de nuit.';
   if (def.double === 'spawn' && doubleOf(s, h)) return 'Son double est déjà en jeu.';
   if ((def.double === 'guard' || def.double === 'burst' || def.double === 'swap') && !doubleOf(s, h)) return 'Aucun double en jeu.';
   if (def.double === 'guard' && h.mirrorGuard) return 'Son double le protège déjà ce tour.';
@@ -124,12 +126,14 @@ export function skillBlocker(s, h, index) {
     return hasCondition(h, 'Aveuglement') ? 'Aveuglé : portée 0, rien ne se vise à distance.' : 'Portée 0 : rien ne se vise à distance.';
   }
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
+  if (def.pillage && !skillTargets(s, h, index).some((id) => lootOptions(s, h, getHero(s, id)).length)) return 'Aucun butin à portée.';
+  if (def.coralTide && !s.map.obstacles.some((o) => o.coral && o.owner === h.id)) return 'Aucun corail en jeu.';
   if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return def.maxPv ? `Aucun ennemi à ${def.maxPv} PV ou moins à portée.` : 'Aucune cible à portée.';
   return null;
 }
 
 /** Fosse d'Oktav la plus proche de `t` parmi celles qui le touchent (diagonales comprises), ou undefined. */
-const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && diagDistance(o, t) <= 1).sort((a, b) => distance(a, t) - distance(b, t))[0];
+const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && !o.coral && diagDistance(o, t) <= 1).sort((a, b) => distance(a, t) - distance(b, t))[0];
 
 /** Écholocation (Tavaké) : il voit les ennemis invisibles à 3 cases ou moins. */
 const visibleTo = (h, t) => t.team === h.team || !t.invisible || (hasPassive(h, 'echolocation') && diagDistance(h, t) <= 3);
@@ -171,6 +175,8 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     if (def.leap === 'toTarget' && !freeAdjacent(s, t, h, h.id).length && distance(h, t) > 1) return false;
     if (def.bury && !pitNear(s, t)) return false;
     if (def.maxPv && t.pv > def.maxPv) return false;
+    // Scarification (Skara) : une seule par allié et par tour de jeu, et il doit lui rester au moins 1 PV.
+    if (def.scar && (t.scar || t.pv <= def.scar)) return false;
     if (def.needsCond && !t.conditions.some((c) => c.nom === def.needsCond)) return false;
     return sees(t);
   }).map((t) => t.id);
@@ -308,6 +314,12 @@ export function applyEffects(s, h, t, effects, rng) {
         emit(s, { type: 'text', heroId: t.id, text: 'Purifié' });
       }
     }
+    if (e.cleanseCond && t.conditions.some((c) => c.nom === e.cleanseCond)) {
+      t.conditions = t.conditions.filter((c) => c.nom !== e.cleanseCond);
+      log(s, `${t.nom} est libéré de : ${e.cleanseCond}.`, 'heal');
+      emit(s, { type: 'text', heroId: t.id, text: 'Purifié' });
+    }
+    if (e.scarify) scarify(s, h, t, e.scarify, rng);
     if (e.next) {
       const cur = t.nextAttack ?? {};
       t.nextAttack = {
@@ -339,7 +351,7 @@ export function applyEffects(s, h, t, effects, rng) {
       strike(s, h, t, {
         // `dice: 'HALF'` (Visée mécanique) : la moitié de son ATT, arrondie au-dessus.
         kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice,
-        extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, dmgOnce: e.strike.dmgOnce,
+        extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, dmgOnce: e.strike.dmgOnce, critConds: e.strike.critConds,
         critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit, healAllyOnHit: e.strike.healAllyOnHit,
         label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
       }, rng);
@@ -358,6 +370,8 @@ export function applyEffects(s, h, t, effects, rng) {
       if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
       if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
     }
+    // Crépuscule (Elyth) : l'autre face jusqu'à la fin du tour de jeu, et sa prochaine attaque de base est gratuite.
+    if (e.dusk) { setFace(s, t, t.face === 'nuit' ? 'jour' : 'nuit'); t.duskFree = true; }
     // Signal (Hotaru) : un héros marqué par l'adversaire ne peut plus devenir invisible ce tour de jeu.
     if (e.invisible && t.markedBy && t.markedBy !== t.team) { emit(s, { type: 'text', heroId: t.id, text: 'Signalé' }); log(s, `${t.nom} est signalé : il ne peut pas disparaître.`); }
     else if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
@@ -399,6 +413,72 @@ export function applyEffects(s, h, t, effects, rng) {
         log(s, `${h.nom} (${die}) : ${t.nom} ${foe ? 'perd' : 'gagne'} 1D DEF jusqu'à la fin de la partie.`, 'skill');
       } else log(s, `${h.nom} (${die}) : Précision chirurgicale ratée.`);
     }
+  }
+}
+
+/** Caractéristiques d'attaque que la Scarification renforce, selon le rôle de la cible. */
+export function scarStats(t) {
+  const has = (st) => typeof t.stats[st] === 'number' && t.stats[st] > 0;
+  const all = ['ATT', 'TIR', 'SORT'].filter(has);
+  const byRole = { Tank: 'ATT', Guerrier: 'ATT', Guerrière: 'ATT', Assassin: 'ATT', Archer: 'TIR', Mage: 'SORT' }[t.role];
+  // Chasseur et Soutien : chacune de leurs attaques. Un rôle sans sa caractéristique (cas limite) : pareil.
+  return byRole && has(byRole) ? [byRole] : all;
+}
+
+/**
+ * Scarification (Skara) : l'allié perd `n` PV (sans armure) et saigne ; il gagne 1 dé (1 PV), 1D3 dés (2 PV) ou
+ * 1D3+1 dés (3 PV) d'attaque jusqu'à la fin du tour de jeu. `t.scar` porte ce que le Pacte de sang peut lui rendre.
+ */
+function scarify(s, h, t, n, rng) {
+  const die = n > 1 ? roll(3, rng) : null;
+  const bonus = n === 1 ? 1 : die + (n === 3 ? 1 : 0);
+  log(s, `${h.nom} scarifie ${t.nom} : -${n} PV${die ? ` (1D3 : ${die})` : ''}, +${bonus} dé(s) d'attaque jusqu'à la fin du tour de jeu.`, 'skill', { heroId: h.id, targetId: t.id, die });
+  damage(s, t, n, 0, h);
+  if (!t.alive) return;
+  t.scar = { left: n, by: h.id };
+  addCondition(s, t, 'Saignement', undefined, rng, { self: true });
+  for (const stat of scarStats(t)) addMod(s, t, { stat, v: bonus, until: 'tdj', src: h.nom });
+  emit(s, { type: 'text', heroId: t.id, text: `+${bonus} dé${bonus > 1 ? 's' : ''}` });
+}
+
+const FACE_SRC = 'Esprit du renard';
+/**
+ * Face d'Elyth (Esprit du renard) : 'jour' (+2 MOUV) ou 'nuit' (+2D DEF), jusqu'à la fin du tour de jeu. Réglée au
+ * début de chaque tour de jeu (jour aux tours impairs), et retournée par Crépuscule.
+ */
+export function setFace(s, h, face) {
+  h.face = face;
+  h.mods = h.mods.filter((m) => m.src !== FACE_SRC);
+  if (!h.alive) return;
+  h.mods.push(face === 'jour' ? { stat: 'MOUV', v: 2, until: 'tdj', src: FACE_SRC } : { stat: 'DEF', v: 2, until: 'tdj', src: FACE_SRC });
+  emit(s, { type: 'text', heroId: h.id, text: face === 'jour' ? 'Jour' : 'Nuit' });
+  log(s, `${h.nom} : ${face === 'jour' ? 'face de jour (+2 MOUV)' : 'face de nuit (+2D DEF)'}.`, 'skill', { heroId: h.id });
+}
+
+/**
+ * Un corail de Toa éclate : il disparaît, chaque ennemi voisin (diagonales comprises) perd `dmg` PV et chaque allié
+ * voisin en récupère `heal`.
+ */
+export function burstCoral(s, o, { dmg = 1, heal = 1 } = {}) {
+  if (!s.map.obstacles.includes(o)) return;
+  s.map = { ...s.map, obstacles: s.map.obstacles.filter((c) => c !== o) };
+  const owner = getHero(s, o.owner);
+  emit(s, { type: 'area', cells: [{ x: o.x, y: o.y }], heroId: o.owner, name: 'Éclat de corail' });
+  log(s, 'Un corail éclate.', 'attack');
+  for (const t of onField(s).filter((x) => diagDistance(x, o) <= 1)) {
+    if (!t.alive) continue;
+    if (t.team !== o.team) { log(s, `${t.nom} perd ${dmg} PV.`, 'attack'); damage(s, t, dmg, 0, owner); }
+    else if (healHero(s, t, heal, owner ?? t) > 0) log(s, `${t.nom} récupère des PV.`, 'heal');
+  }
+}
+
+/**
+ * Coraux de Toa : posé au tour de jeu N, un corail est armé au tour N+1 et éclate dès qu'un ennemi est voisin. À
+ * appeler après chaque action (un déplacement, une poussée ou le début du tour peuvent le déclencher).
+ */
+export function syncCorals(s) {
+  for (const o of s.map.obstacles.filter((c) => c.coral && c.born < s.tdj)) {
+    if (onField(s).some((t) => t.team !== o.team && !t.decoy && diagDistance(t, o) <= 1)) burstCoral(s, o);
   }
 }
 
@@ -477,9 +557,68 @@ const fromEitherBody = (def) => !def.leap && !def.teleport && !def.escape && !de
  * Lance une compétence. Double de Wyrn : si la cible n'est à portée que de son double, la compétence part de la
  * case du double (portée, vue, poussées, zone).
  */
+/**
+ * Pillage (Korso) : ce qu'il peut voler à `victim`, en index de ses compétences. Une compétence active, éveillée,
+ * d'un rang au plus égal au plus haut rang que Korso a lui-même éveillé, et qui ne repose pas sur un état propre à
+ * son héros (double, Sprits, fosses, coraux, totems, faces, fuite, posture, options au choix).
+ */
+const LOOT_BARRED = ['passive', 'stance', 'manual', 'pillage', 'variants', 'double', 'sprits', 'pit', 'pits', 'coralTide', 'totems', 'face', 'escape', 'activePassive'];
+export function lootOptions(s, h, victim) {
+  if (!victim || victim.team === h.team) return [];
+  const mine = h.unlocked ?? h.competences.map((_, i) => i);
+  const maxRank = Math.max(1, ...mine.map((i) => skillRank(h.competences[i])));
+  return victim.competences.map((_, i) => i).filter((i) => {
+    if (victim.unlocked && !victim.unlocked.includes(i)) return false;
+    const def = skillDef(victim, i);
+    if (!def || LOOT_BARRED.some((k) => def[k]) || [...(def.self ?? []), ...(def.effects ?? [])].some((e) => e.dusk)) return false;
+    return skillRank(def.comp) <= maxRank;
+  });
+}
+
+/**
+ * Korso avec son butin en main : une copie du héros dont la dernière compétence est celle volée (`loot` :
+ * { heroId, index }), pour la viser et la lancer comme les siennes. Renvoie { hero, index } ou null.
+ */
+export function lootHero(s, h, loot) {
+  const victim = loot && getHero(s, loot.heroId);
+  if (!victim || !lootOptions(s, h, victim).includes(loot.index)) return null;
+  const index = h.competences.length;
+  return {
+    index,
+    hero: {
+      ...h, competences: [...h.competences, { ...victim.competences[loot.index], stolenFrom: victim.nom }],
+      unlocked: h.unlocked ? [...h.unlocked, index] : h.unlocked,
+    },
+  };
+}
+
+function castLoot(s, h, args, rng) {
+  const blocker = skillBlocker(s, h, args.index);
+  if (blocker) fail(blocker);
+  const victim = args.loot && getHero(s, args.loot.heroId);
+  if (!victim || !skillTargets(s, h, args.index).includes(victim.id)) fail('Choisissez un ennemi à portée à piller.');
+  const view = lootHero(s, h, args.loot);
+  if (!view) fail('Cette compétence ne se vole pas.');
+  const comp = view.hero.competences[view.index];
+  log(s, `${h.nom} pille ${victim.nom} : ${comp.nom}.`, 'skill', { heroId: h.id, targetId: victim.id });
+  emit(s, { type: 'text', heroId: h.id, text: 'Pillage' });
+  // Le butin est prêté le temps du lancer : la compétence s'ajoute à celles de Korso, se joue, puis disparaît.
+  h.competences.push(comp);
+  h.unlocked?.push(view.index);
+  try {
+    castSkillFrom(s, { ...args, index: view.index, loot: undefined }, rng);
+  } finally {
+    h.competences.pop();
+    if (h.unlocked) h.unlocked = h.unlocked.filter((i) => i !== view.index);
+    h.skillsUsed = h.skillsUsed.filter((i) => i !== view.index);
+  }
+  if (!h.skillsUsed.includes(args.index)) h.skillsUsed.push(args.index);
+}
+
 export function castSkill(s, args, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
+  if (skillDef(h, args.index)?.pillage) return castLoot(s, h, args, rng);
   const bodies = bodiesOf(s, h);
   const def = skillDef(h, args.index, args.variant);
   if (bodies.length < 2 || !def || def.target === 'self' || !fromEitherBody(def)) return castSkillFrom(s, args, rng);
@@ -599,6 +738,13 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     return;
   }
 
+  // Marée de corail (Toa) : tous ses coraux éclatent, armés ou non.
+  if (def.coralTide) {
+    for (const o of s.map.obstacles.filter((c) => c.coral && c.owner === h.id)) burstCoral(s, o, def.coralTide);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Muraille de stalagmites (Ymir) : une stalagmite sur chaque case libre autour de lui.
   if (def.stalagmites) {
     raiseStalagmites(s, h, name);
@@ -628,6 +774,7 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   // Bonds.
   if (def.leap === 'cell') {
     relocate(s, h, at.x, at.y, def.teleport ? 'teleport' : 'leap');
+    h.leapt = true;
     afterMove(s, h, [at], rng);
   } else if (def.leap === 'toTarget' && distance(h, target) > 1) {
     const spot = freeAdjacent(s, target, h, h.id)[0];
@@ -648,11 +795,14 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   if (def.pit) {
     const mine = s.map.obstacles.filter((o) => o.pit && o.owner === h.id);
     const filled = new Set(mine.slice(0, Math.max(0, mine.length + cells.length - def.pit)));
-    const dug = cells.map((c) => ({ x: c.x, y: c.y, low: true, kind: 'fosse', pit: true, owner: h.id, team: h.team }));
+    const dug = cells.map((c) => (def.coral
+      ? { x: c.x, y: c.y, low: true, kind: 'corail', pit: true, coral: true, born: s.tdj, owner: h.id, team: h.team }
+      : { x: c.x, y: c.y, low: true, kind: 'fosse', pit: true, owner: h.id, team: h.team }));
     s.map = { ...s.map, obstacles: [...s.map.obstacles.filter((o) => !filled.has(o)), ...dug] };
     emit(s, { type: 'area', cells: cells.map(({ x, y }) => ({ x, y })), heroId: h.id, name });
     const n = cells.length;
-    log(s, `${h.nom} creuse ${n > 1 ? `${n} fosses` : 'une fosse'}${filled.size ? ` ; ${filled.size > 1 ? `les ${filled.size} plus anciennes se comblent` : 'la plus ancienne se comble'}` : ''}.`, 'skill');
+    if (def.coral) log(s, `${h.nom} fait pousser ${n > 1 ? `${n} coraux` : 'un corail'}${filled.size ? ` ; ${filled.size > 1 ? `les ${filled.size} plus anciens tombent` : 'le plus ancien tombe'}` : ''}.`, 'skill');
+    else log(s, `${h.nom} creuse ${n > 1 ? `${n} fosses` : 'une fosse'}${filled.size ? ` ; ${filled.size > 1 ? `les ${filled.size} plus anciennes se comblent` : 'la plus ancienne se comble'}` : ''}.`, 'skill');
     grantXp(s, h, def.xp ?? 0);
     applyEffects(s, h, h, def.self, rng);
     return;

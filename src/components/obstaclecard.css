@@ -38,3 +38,7 @@
 .oc-desc li::before { content: '◆'; position: absolute; left: 0; top: 1px; font-size: 8px; color: #d6aa52; }
 .oc-desc b { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .oc-card { animation: none; } }
+
+/* Corail de Toa : image 3 de sa planche au repos, image 4 une fois armé. */
+.oc-coral { width: 120px; aspect-ratio: 265 / 384; background-size: 500% 100%; background-position: 50% 0; background-repeat: no-repeat; }
+.oc-coral.armed { background-position: 75% 0; }

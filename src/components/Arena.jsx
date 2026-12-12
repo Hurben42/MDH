@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import IsoBoard from './IsoBoard';
 import {
-  ActionBar, AttackPreview, PhaseOverlay, Timeline, VariantPicker,
+  ActionBar, AttackPreview, LootPicker, PhaseOverlay, Timeline, VariantPicker,
 } from './Hud';
 import { JournalModal } from './Journal';
 import { RulesModal } from './RulesBook';
@@ -36,7 +36,7 @@ import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
-  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, skillRangeCells, areaCells, clipToRange,
+  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootHero, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
   seasonOf, depthOf, HEAL_COST,
 } from '../engine/game';
@@ -96,6 +96,16 @@ function demoLog(actions, game) {
 }
 
 /** Temps laissé pour voir chaque geste de l'IA avant le suivant (ms). */
+/**
+ * À qui sont les effets visuels d'une compétence lancée : au lanceur, sauf si elle n'est pas à lui (butin du Pillage
+ * de Korso), auquel cas à l'ennemi qui la possède.
+ */
+function fxOwner(g, ev) {
+  const h = getHero(g, ev.heroId), mine = (o) => o.competences?.some((c) => c.nom === ev.name);
+  if (!h || mine(h)) return h?.nom;
+  return g.heroes.find((o) => o.team !== h.team && mine(o))?.nom ?? h.nom;
+}
+
 const AI_PACE = { PLACE: 900, ACTIVATE: 900, MOVE: 1100, MELEE: 2400, RANGED: 2400, USE_SKILL: 2400, HEAL: 2200, END_ACTIVATION: 1100 };
 /** L'IA attend en plus la fin des animations de son geste : jet de dés posé, résultat affiché un instant, textes lus. */
 const AI_CHOOSE_FIRST_MS = 5000;
@@ -486,7 +496,7 @@ function visualsFrom(next, t0) {
         } else pose(ev.heroId, 'cast', t0);
         // Compétence sans zone dotée d'un effet : il se joue sous la cible (sous le lanceur s'il se vise lui-même),
         // sauf si une zone suit.
-        const fx = skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx);
+        const fx = skillFx(fxOwner(next, ev), ev.name, hasFx);
         if (fx) soloFx = { fx, heroId: ev.heroId, targetId: ev.targetId ?? ev.heroId };
         const own = skillSfx(getHero(next, ev.heroId)?.nom, ev.name);
         // Une compétence qui a son propre son (Œil du faucon) le joue seul, sans celui de ses bonus.
@@ -524,11 +534,11 @@ function visualsFrom(next, t0) {
         // Piège déclenché : il se referme quand l'ennemi a fini son déplacement, pas quand il part.
         const fxStart = explodeAt ? at : Math.max(t0 + FX_DELAY_MS, moveEnds[ev.triggeredBy ?? ev.heroId] ?? 0);
         const sfx = skillSfx(getHero(next, ev.heroId)?.nom, ev.name)
-          ?? fxSfx(skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx), getHero(next, ev.heroId))
+          ?? fxSfx(skillFx(fxOwner(next, ev), ev.name, hasFx), getHero(next, ev.heroId))
           ?? offensiveAreaSfx(getHero(next, ev.heroId), ev);
         if (sfx) sounds.push({ name: sfx, at: fxStart });
         flashes.push({
-          cells: ev.cells, start: at, fx: skillFx(getHero(next, ev.heroId)?.nom, ev.name, hasFx),
+          cells: ev.cells, start: at, fx: skillFx(fxOwner(next, ev), ev.name, hasFx),
           fxCells: ev.cells.length > FX_MAX_CELLS && getHero(next, ev.heroId) ? [{ x: getHero(next, ev.heroId).x, y: getHero(next, ev.heroId).y }] : undefined,
           fxStart,
           tone: ev.name === "Sprit d'air" ? '94, 234, 212' : undefined,
@@ -947,21 +957,26 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     return shown.map((b) => ({ ...b, faction: teamHeroes(game, b.team)[0]?.faction }));
   }, [game]);
   const ranged = useMemo(() => rangedTargets(game), [game]);
-  const skill = mode?.kind === 'skill' && active ? skillDef(active, mode.index, mode.variant) : null;
+  // Pillage (Korso) : une fois le butin choisi (`mode.loot`), la compétence en cours est celle volée, jouée par
+  // Korso avec ses propres portées ; avant, c'est le Pillage lui-même, qui vise un ennemi à dépouiller.
+  const casting = (m) => (m?.loot && active && lootHero(game, active, m.loot)) || { hero: active, index: m?.index };
+  const modeIconUrl = (m) => (m.loot ? skillIconUrl(getHero(game, m.loot.heroId), m.loot.index) : skillIconUrl(active, m.index));
+  const pillable = (sk) => (id) => !sk.pillage || lootOptions(game, active, getHero(game, id)).length > 0;
+  const skill = mode?.kind === 'skill' && active ? skillDef(casting(mode).hero, casting(mode).index, mode.variant) : null;
   const previewMode = !mode && active && previewSlot?.heroId === active.id ? modeFromSlot(previewSlot) : null;
   // Calculs légers : refaits à chaque rendu (pas de mémoïsation nécessaire).
-  const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
-  const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
-  const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, active, mode.index, mode.targetId) : [];
-  const drainAllies = skill?.drainTo && mode.targetId ? drainAllyTargets(game, active, mode.index) : [];
+  const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant).filter(pillable(skill)) : [];
+  const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant) : [];
+  const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, casting(mode).hero, casting(mode).index, mode.targetId) : [];
+  const drainAllies = skill?.drainTo && mode.targetId ? drainAllyTargets(game, casting(mode).hero, casting(mode).index) : [];
 
   // Ce qui est surligné sur la carte pour un mode donné : le mode en cours, ou à défaut l'action survolée
   // dans la barre (aperçu de la portée et de la zone sans cliquer).
   const highlightsFor = (mode) => {
-    const skill = mode?.kind === 'skill' && active ? skillDef(active, mode.index, mode.variant) : null;
-    const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
-    const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, active, mode.index, mode.variant) : [];
-    const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, active, mode.index, mode.targetId) : [];
+    const skill = mode?.kind === 'skill' && active ? skillDef(casting(mode).hero, casting(mode).index, mode.variant) : null;
+    const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant).filter(pillable(skill)) : [];
+    const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant) : [];
+    const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, casting(mode).hero, casting(mode).index, mode.targetId) : [];
     // Zones posées : pièges, sceaux au sol (Bromm) et fumées (Fenka).
     const traps = [...game.traps, ...(game.glyphs ?? []), ...(game.smokes ?? [])]
       .map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects ?? [] }));
@@ -1010,7 +1025,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         // Étape 2 (Drain mécanique) : l'ennemi drainé porte la pastille rouge n° 1, les alliés qui peuvent recevoir
         // les PV sont en vert, et l'allié survolé montre la pastille verte n° 2 en aperçu.
         const foe = getHero(game, mode.targetId);
-        const allies = drainAllyTargets(game, active, mode.index);
+        const allies = drainAllyTargets(game, casting(mode).hero, casting(mode).index);
         const ally = hover && allies.map((id) => getHero(game, id)).find((t) => sameCell(t, hover));
         const pickMarks = [
           ...(foe ? [{ x: foe.x, y: foe.y, n: 1, side: 'foe' }] : []),
@@ -1018,7 +1033,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         ];
         return {
           traps, picked: mode.targetId, pickMarks, heal: new Set(allies), tone: rgbOf(GROUND_COLOR.support),
-          range: skillRangeCells(game, active, mode.index, mode.variant).map((c) => ({ ...c, los: true })),
+          range: skillRangeCells(game, casting(mode).hero, casting(mode).index, mode.variant).map((c) => ({ ...c, los: true })),
         };
       }
       if (mode.targetId) {
@@ -1029,7 +1044,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           move: new Set(moveTargetOptions.map((c) => `${c.x},${c.y}`)), path: hover && moveTargetOptions.some((c) => sameCell(c, hover)) ? [hover] : [],
         };
       }
-      const range = skillRangeCells(game, active, mode.index, mode.variant);
+      const range = skillRangeCells(game, casting(mode).hero, casting(mode).index, mode.variant);
       // Sprits d'Alfred : chaque case visée en reçoit un, qui explosera sur les 3 × 3 cases autour.
       if (skill.sprits) {
         const placed = mode.sprits ?? [];
@@ -1051,7 +1066,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         // Cases déjà creusées : sol grisé et hachuré, numérotées dans l'ordre (1, 2, 3) ; la case survolée montre la
         // fosse suivante, plus pâle.
         const pitMarks = [...placed.map((c, i) => ({ ...c, n: i + 1 })), ...(hoverOk && placed.length < skill.pits ? [{ ...hover, n: placed.length + 1, preview: true }] : [])];
-        return { traps, range, cellTargets: free, pitMarks, tone: rgbOf(skillGroundColor(skill)) };
+        // Au-delà de `pit` fosses en jeu, les plus anciennes se comblent : elles sont hachurées de rouge dès que le
+        // choix en cours (ou la case survolée, plus pâle) les condamne.
+        const mine = game.map.obstacles.filter((o) => o.pit && o.owner === active.id);
+        const over = (n) => Math.max(0, Math.min(mine.length, mine.length + n - skill.pit));
+        const sure = over(placed.length), maybe = over(pitMarks.length);
+        const doomed = mine.slice(0, maybe).map((o, i) => ({ x: o.x, y: o.y, doomed: true, preview: i >= sure }));
+        return { traps, range, cellTargets: free, pitMarks: [...doomed, ...pitMarks], tone: rgbOf(skillGroundColor(skill)) };
       }
       // Plusieurs cibles (Venin du boa, Chute de stalactites) : les cibles déjà choisies portent leur numéro.
       if (skill.multi) {
@@ -1131,7 +1152,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
 
   /** Sprits : le genre du prochain Sprit posé (feu ou air). */
   const setSpritKind = (spritKind) => setMode((m) => (m?.kind === 'skill' ? { ...m, spritKind } : m));
-  const castSkill = (extra) => dispatch({ type: 'USE_SKILL', index: mode.index, variant: mode.variant, ...extra });
+  const castSkill = (extra) => dispatch({ type: 'USE_SKILL', index: mode.index, variant: mode.variant, loot: mode.loot, ...extra });
 
   // Pourquoi ce héros n'est pas une cible de la compétence choisie : le dire, plutôt qu'un « Cible invalide » muet.
   const whyNotTarget = (h, skill) => {
@@ -1190,7 +1211,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         // Un clic sur une case déjà choisie la retire.
         if (placed.some((p) => sameCell(p, cell))) { setMode({ ...mode, pits: placed.filter((p) => !sameCell(p, cell)) }); return; }
         if (!skillCellTargets.some((c) => sameCell(c, cell))) {
-          setError('Une fosse se creuse sur une case libre, à portée (Échap pour annuler).'); return;
+          setError(`${skill.coral ? 'Un corail se plante' : 'Une fosse se creuse'} sur une case libre, à portée (Échap pour annuler).`); return;
         }
         const pits = [...placed, { x, y }];
         if (pits.length >= skill.pits) castSkill({ cells: pits });
@@ -1210,6 +1231,12 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       if (['cell', 'freeCell'].includes(skill.target)) {
         if (skillCellTargets.some((c) => sameCell(c, cell))) castSkill({ cell });
         else setError('Case hors de portée ou hors de vue (Échap pour annuler).');
+        return;
+      }
+      // Pillage (Korso) : l'ennemi visé ouvre la liste de ce qu'on peut lui voler.
+      if (skill.pillage) {
+        if (h && skillHeroTargets.includes(h.id)) setMode({ kind: 'skill', index: mode.index, lootFrom: h.id });
+        else setError(`${h && h.team !== active.team ? `Rien à voler à ${h.nom} d'ici` : whyNotTarget(h, skill)} (Échap pour annuler).`);
         return;
       }
       if (h && skillHeroTargets.includes(h.id)) {
@@ -1516,7 +1543,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     // Ciblage en cours : panneau avec l'icône, le nom, le coût et le bouton « Annuler · Échap » (TargetPanel).
     if (skill) {
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
-      const at = (count = null, extra = null) => ({ name: skill.comp.nom, cost: skill.comp.pe, iconUrl: skillIconUrl(active, mode.index), count, extra });
+      const at = (count = null, extra = null) => ({ name: mode.loot ? `Pillage · ${skill.comp.nom}` : skill.comp.nom, cost: skill.pillage ? null : skill.comp.pe, iconUrl: modeIconUrl(mode), count, extra });
       if (skill.pits) return at(`${mode.pits?.length ?? 0}/${skill.pits}`, mode.pits?.length ? 'Entrée' : null);
       if (skill.multi) {
         // Les cibles choisies, visage et numéro, à la place du compteur ; un clic sur un visage la retire.
@@ -1650,7 +1677,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       {/* Résultats de combat toujours en haut : la frise des héros s'efface le temps de les lire (gameui.css). */}
       <DicePanel game={game} dock="top" />
       {spritsOpen ? (
-        <SpritPanel name={skill.comp.nom} cost={skill.comp.pe} iconUrl={skillIconUrl(active, mode.index)}
+        <SpritPanel name={skill.comp.nom} cost={skill.comp.pe} iconUrl={modeIconUrl(mode)}
           total={skill.sprits} placed={mode.sprits ?? []} kind={mode.spritKind ?? 'feu'} onKind={setSpritKind}
           onRemove={(sp) => setMode((m) => ({ ...m, sprits: (m.sprits ?? []).filter((p) => !sameCell(p, sp)) }))}
           onCancel={() => setMode(null)} />
@@ -1675,6 +1702,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
             disabled={(v) => (v.totem && totemStanding(game, active, v.totem) ? 'Déjà en jeu' : null)}
             onPick={(v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); }}
             onCancel={() => setVariantPick(null)} />
+        )}
+        {skill?.pillage && mode.lootFrom && getHero(game, mode.lootFrom) && (
+          <LootPicker game={game} hero={active} victim={getHero(game, mode.lootFrom)}
+            onPick={(i) => {
+              const loot = { heroId: mode.lootFrom, index: i }, view = lootHero(game, active, loot);
+              if (!view) return;
+              // Butin qui ne vise personne (soi, zone autour de soi) : lancé aussitôt ; sinon il reste à le viser.
+              if (skillDef(view.hero, view.index).target === 'self') { dispatch({ type: 'USE_SKILL', index: mode.index, loot }); setMode(null); }
+              else setMode({ kind: 'skill', index: mode.index, loot });
+            }}
+            onCancel={() => setMode(null)} />
         )}
         <ActionBar
           game={game} hero={peekOptions ? peekHero : game.phase === 'BATTLE' ? active : null}

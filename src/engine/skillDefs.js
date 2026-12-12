@@ -20,12 +20,17 @@
  *  moveTarget  la cible est déplacée sur une case choisie (≤ n, ou 'MOUV' du lanceur)
  *  drainTo     les PV retirés à la cible vont à un allié choisi, à n cases du lanceur au plus (lui compris)
  *  teleport le bond est une téléportation (affichage)
+ *  pillage  Korso : vole une compétence active éveillée d'un ennemi à portée et la lance (skills.js, lootOptions)
  *  sprits   nombre de Sprits à poser (Alfred) : l'action porte `sprits: [{ x, y, kind: 'feu' | 'air' }]`
  *  pit      les cases choisies reçoivent une fosse (Oktav) : obstacle bas indestructible ; la valeur est le nombre maximal de
  *           fosses en jeu (les plus anciennes se comblent) ; `pits` : fosses par lancer, n'importe où à portée (action `cells`)
+ *  coral    avec `pit`/`pits` : les obstacles posés sont des coraux (Toa), qui durent 2 tours de jeu et éclatent au second
+ *  coralTide  { dmg, heal } : tous les coraux du lanceur éclatent aussitôt (Marée de corail)
+ *  face     'jour' | 'nuit' : compétence d'Elyth qui ne se lance que sous cette face
  *  maxPv    la cible doit avoir au plus ce nombre de PV (Point final de Blac)
  *  bury     la cible doit être voisine d'une fosse, qui est comblée (Mise en terre)
  *  needsCond  la cible doit subir cette condition (Grand cru : Saignement)
+ *  scar     Scarification (Skara) : PV que l'allié va perdre ; il doit lui en rester au moins 1, et il ne doit pas déjà être scarifié ce tour de jeu
  *  dune     la case visée reçoit une dune : obstacle bas (bloque le passage, pas la vue), détruit par une attaque
  *  trap     à la pose, les ennemis dans la zone prennent tous les effets ; puis la zone reste un piège qui
  *           applique ses effets sans dégâts (`dmg`) au premier ennemi qui y entre
@@ -49,7 +54,7 @@
  *          engage ('contact' : même en diagonale),
  *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
  *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, healOnCrit (au moins un critique : le lanceur récupère ce nombre de PV), healAllyOnHit (si la cible est blessée : l'allié le plus mal en point à 2 cases récupère ce nombre de PV), pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
- *          fly (vol jusqu'à la fin de l'activation), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), surgical (Précision chirurgicale).
+ *          fly (vol jusqu'à la fin de l'activation), cleanseCond (retire cet état), scarify (Scarification de Skara : n PV, saignement, dés d'attaque), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), surgical (Précision chirurgicale).
  */
 
 const M = (stat, v, scope) => ({ mod: { stat, v, scope } });
@@ -116,6 +121,20 @@ export const SKILL_DEFS = {
   'Maboa|Coup de boa': { target: 'enemy', range: 2, effects: [{ strike: { kind: 'melee', condOnHit: 'Poison' } }], note: 'Attaque au CàC à 2 cases, sans changer son allonge ; poison si elle blesse.' },
   'Maboa|Envol du vautour': { target: 'self', self: [MOUV(2), { fly: true }], note: '+2 MOUV ; il vole par-dessus héros et obstacles jusqu\'à la fin de son activation.' },
   'Maboa|Charognard': { passive: 'charognard', note: '+1D ATT et +1D TIR contre un ennemi à la moitié de ses PV ou moins.' },
+
+  // Skara : elle scarifie ses alliés, qui frappent plus fort tant que la plaie est fraîche.
+  'Skara|Pacte de sang': { passive: 'pacteDeSang', note: 'Chaque critique d\'attaque d\'un allié scarifié lui rend 1 PV, dans la limite des PV de sa scarification, jusqu\'à la fin du tour de jeu.' },
+  'Skara|Cicatrisation': { target: 'allyOrSelf', range: 'DIST', effects: [{ heal: 1 }, { cleanseCond: 'Saignement' }] },
+  'Skara|Parade de l\'ara': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Skara|Scarification': {
+    variants: [1, 2, 3].map((n) => ({
+      label: `${n} PV : +${n === 1 ? '1D' : n === 2 ? '1D3 dés' : '1D3+1 dés'}`,
+      detail: `Un allié (n'importe où) perd ${n} PV et saigne : ${n === 1 ? '+1 dé' : n === 2 ? '+1D3 dés (1 à 3)' : '+1D3+1 dés (2 à 4)'} d'attaque jusqu'à la fin du tour de jeu.`,
+      target: 'ally', range: 99, los: false, scar: n, effects: [{ scarify: n }],
+    })),
+    note: 'Sur tout le plateau, sans ligne de vue. Dés pour l\'ATT (Tank, Guerrier, Assassin), le TIR (Archer) ou le SORT (Mage) ; Chasseur et Soutien : chacune de leurs attaques. Une seule par allié et par tour de jeu ; l\'allié doit garder au moins 1 PV.',
+  },
+  'Skara|Poupée d\'encre': { target: 'enemy', range: 'DIST', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
 
   // ---------------------------------------------------------------- Nalga
   'Aata|Souffre douleur': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { cond: 'Immobilisation' }] },
@@ -191,6 +210,16 @@ export const SKILL_DEFS = {
   'Tavaké|Coup de melon': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 1, condOnHit: 'Aveuglement' } }] },
   'Tavaké|Écholocation': { passive: 'echolocation', note: 'Jamais aveuglé ; il voit et vise les ennemis invisibles à 3 cases ou moins.' },
 
+  // Toa : l'axolotl à la conque et ses barrières de corail.
+  'Toa|Peau neuve': { passive: 'peauNeuve', note: '+1 PV au début de chaque tour de jeu.' },
+  'Toa|Barrière de corail': {
+    target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, coral: true,
+    note: 'Cases libres, pas forcément voisines. Obstacles bas comme les fosses d\'Oktav, que Toa et ses alliés traversent. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
+  },
+  'Toa|Remous': { target: 'enemy', range: 3, effects: [{ push: 2 }] },
+  'Toa|Chant de la conque': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('DEF', 1), { cleanse: 1 }] },
+  'Toa|Marée de corail': { target: 'self', coralTide: { dmg: 2, heal: 2 }, note: 'Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin).' },
+
   // ---------------------------------------------------------------- Nains
   'Faria|Riposte rageuse': { passive: 'riposteRageuse', note: 'Un ennemi qui finit son déplacement dans votre allonge subit 2D ATT. 1 fois par tour.' },
   'Faria|Traquenard': {
@@ -252,6 +281,16 @@ export const SKILL_DEFS = {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'allies' },
     effects: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }], self: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }],
   },
+  // Korso (nain pirate).
+  'Korso|Sabre et pistolet': { passive: 'sabreEtPistolet', note: 'Après un tir, sa première attaque au corps à corps de l\'activation gagne +1D ; après une attaque au corps à corps, son premier tir.' },
+  'Korso|Pied marin': { passive: 'inebranlable' },
+  'Korso|Pillage': {
+    pillage: true, target: 'enemy', range: 'DIST',
+    note: 'Ne se volent pas : les passifs, les postures, et les compétences liées à un état propre à leur héros (double, Sprits, fosses, coraux, totems, faces, fuite, options au choix).',
+  },
+  'Korso|Supplice de la planche': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { push: 2 }] },
+  'Korso|Abordage': { target: 'enemy', range: 3, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee', extraDice: 1 } }, { engage: true }] },
+  'Korso|Barre toute !': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { push: 2 }] },
 
   // ---------------------------------------------------------------- Kawap
   'Gramdah|Vent violent': { target: 'self', self: [MOUV(2)] },
@@ -407,6 +446,18 @@ export const SKILL_DEFS = {
     note: 'La cible ne peut pas se désengager de Vivécorce jusqu\'à la fin du tour de jeu.',
   },
   'Vivécorce|Bois sec': { passive: 'boisSec', note: 'Faiblesse : la brûlure lui coûte 2 PV par tour de jeu.' },
+
+  // Elyth : l'esprit du renard, une face de jour et une face de nuit imposées par le tour de jeu.
+  'Elyth|Esprit du renard': { passive: 'espritDuRenard', note: 'Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu.' },
+  'Elyth|Lames de belladone': { passive: 'lamesDeBelladone', note: 'Au moins un dé critique sur une attaque au CàC (de base ou de compétence) : poison, même si l\'attaque ne blesse pas.' },
+  'Elyth|Frappe éclair': { face: 'jour', target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 'HALF', critMin: 4 } }], note: 'Moitié de ses dés d\'ATT (arrondie au-dessus), critique sur 4+.' },
+  'Elyth|Bond du renard': {
+    face: 'jour', target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
+    note: 'Bondit au contact (ignore l\'engagement), puis attaque au CàC.',
+  },
+  'Elyth|Pas de velours': { face: 'nuit', target: 'self', self: [{ invisible: true }], note: 'Invisible : ne peut pas être ciblé jusqu\'à sa prochaine activation ou jusqu\'à ce qu\'il attaque.' },
+  'Elyth|Lianes étrangleuses': { face: 'nuit', target: 'enemy', range: 2, effects: [{ dmg: 2 }, { cond: 'Poison' }, { cond: 'Immobilisation' }] },
+  'Elyth|Crépuscule': { target: 'self', self: [{ dusk: true }], afterRun: false, note: 'Change de face jusqu\'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE.' },
 
   'Galmir|Flèche mortelle': { target: 'self', self: [{ next: { dmgOnce: 1, conds: ['Poison'] } }] },
   'Galmir|Paralysie': {
@@ -644,6 +695,13 @@ export const SKILL_DEFS = {
     effects: [{ ...M('DEF', 1), until: 'tdj' }], note: 'Alliés à portée (pas Hotaru) : +1D DEF, et +1D ATT s\'ils sont au moins 2.',
   },
   'Hotaru|Toxines': { passive: 'toxines', note: 'Un ennemi qui la blesse au corps à corps est empoisonné.' },
+  // Kumado (punaise, acteur de kabuki).
+  'Kumado|Aragoto': { passive: 'aragoto', note: 'Sans déplacement (ni marche ni Trappe de scène) pendant son activation : +1D à ses attaques à distance.' },
+  'Kumado|Éventail de scène': { target: 'self', self: [M('DEF', 1)] },
+  'Kumado|Trappe de scène': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps.' },
+  'Kumado|Mie': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Epuisement' }] },
+  'Kumado|Jet corrosif': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', critConds: ['Poison', 'Brûlure'] } }] },
+  'Kumado|Nuage de punaise': { target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }] },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -706,7 +764,7 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **5+**, la cible subit la condition **immobilisation**. Dard spectral fait le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
-  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Hotaru: [ESSAIM],
+  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Hotaru: [ESSAIM], Kumado: [ESSAIM],
   Ymir: [{
     id: 'sansCourse', nom: 'Colosse de glace', glyph: '🧊',
     description: 'Défaut. Trop lourd pour courir : il ne peut **jamais courir**.',

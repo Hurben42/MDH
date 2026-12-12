@@ -2,7 +2,8 @@
  * Panneaux d'équipe (cartes des héros sur les côtés du plateau) et fiche détaillée d'un héros (fenêtre).
  */
 import { useEffect, useState } from 'react';
-import TalentTree from './TalentTree';
+import TalentTree, { FaceSwitch } from './TalentTree';
+import { isTwoFaced } from '../ui/heroUi';
 import { useHeroStage } from './heroStage';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { heroStatuses, MOD_STAT, UNTIL_SHORT } from '../ui/heroUi';
@@ -35,7 +36,7 @@ function HeroPortrait({ hero, big = false }) {
 }
 
 /** Le héros sur le socle de sa faction, à sa taille (heroStage.js). */
-function SheetStage({ hero }) {
+function SheetStage({ hero, children = null }) {
   const { socle, style } = useHeroStage(hero);
   const ko = !hero.alive ? heroKoPose(hero) : null;
   const [koK, setKoK] = useState(null);
@@ -53,6 +54,7 @@ function SheetStage({ hero }) {
       {/* Hors combat : la même tête de mort et le même « K.O. » blanc que la colonne d'équipe, en sceau au-dessus du corps. */}
       {!hero.alive && <KoBlood />}
       {!hero.alive && <span className="sheet-ko"><GameIcon name="ui/ko" size={44} fallback="☠" /><b>K.O.</b><small>Hors combat</small></span>}
+      {children}
     </section>
   );
 }
@@ -477,6 +479,12 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
   // défiler). L'arbre s'ouvre d'office quand un éveil attend le joueur.
   const canAwaken = !preview && hero?.awaken?.length > 0 && awakenOptions(hero).length > 0;
   const [open, setOpen] = useState({ stats: false, tree: canAwaken });
+  // Héros à deux faces (Elyth) : la bascule au-dessus de lui montre l'autre face (illustration et arbre), sans rien
+  // changer à la partie. Elle revient à sa face en cours quand on change de héros.
+  const heroKey = hero?.id ?? hero?.nom;
+  const [faceOf, setFaceOf] = useState(null);
+  const twoFaced = isTwoFaced(hero);
+  const face = twoFaced ? (faceOf?.key === heroKey ? faceOf.face : hero.face ?? 'jour') : null;
   const fold = (key, label) => mobile && (
     <button type="button" className={`m-fold m-fold-${key} ${open[key] ? 'open' : ''}`} aria-expanded={open[key]}
       onClick={() => setOpen((o) => ({ ...o, [key]: !o[key] }))}>
@@ -573,7 +581,9 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
           </section>}
         </div>
 
-        <SheetStage hero={hero} />
+        <SheetStage hero={twoFaced ? { ...hero, face } : hero} key={`${heroKey}-${face ?? ''}`}>
+          {twoFaced && hero.alive !== false && <FaceSwitch hero={hero} face={face} onPick={(f) => setFaceOf({ key: heroKey, face: f })} className="over-hero" />}
+        </SheetStage>
 
         {fold('tree', 'Arbre des talents')}
         {shows('tree') && <section className="sheet-right">
@@ -586,7 +596,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
           )}
           {!mobile && <h3 className="sheet-tree-title">Arbre des talents</h3>}
           {!preview && <XpPath xp={hero.xp} next={nextTier} />}
-          <TalentTree hero={hero} key={hero.id ?? hero.nom} className="sheet-tree"
+          <TalentTree hero={hero} key={`${heroKey}-${face ?? ''}`} face={face} className="sheet-tree"
             isPassive={(c, i) => isPassive({ def: skillDef(hero, i) })}
             isOpen={(i) => !hero.unlocked || hero.unlocked.includes(i)}
             openTag={preview ? 'Dès le début' : 'Débloquée'} lockTag={preview ? 'À éveiller' : 'Verrouillée'}

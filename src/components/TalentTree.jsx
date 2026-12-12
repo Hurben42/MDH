@@ -10,11 +10,16 @@
  *   - costLabel(c, i) : coût affiché à la place du nombre de PE (ex. « Gratuit · 1/tour »), ou null.
  *   - extra(node, awaken) : contenu ajouté sous la description dans la fiche (règle…) ; `awaken` : { armed, click }
  *     quand la compétence peut être éveillée (même bouton en deux temps que le nœud).
+ *   - onFace(face) : prévenu quand on bascule l'arbre d'un héros à deux faces (Elyth : 'jour' | 'nuit').
+ *   - face : face imposée par l'écran, qui affiche alors lui-même la bascule (FaceSwitch) au-dessus du héros ;
+ *     il donne à l'arbre une `key` qui change avec la face, pour que la fiche montre sa première compétence.
  *   - canAwaken(i) / onAwaken(i) : compétence verrouillée qu'un point d'éveil peut débloquer maintenant. Comme dans la
  *     barre d'action : anneau violet qui pulse, un clic arme (« Confirmer »), un second clic éveille.
  * Le cadre losange peut être propre à la faction (talentFrames dans sprites.js) ; les passifs gardent le rond doré.
  */
 import { useState } from 'react';
+import { iconUrl } from './sprites';
+import { useHeroStage } from './heroStage';
 import { useIsMobile } from '../ui/useMobile';
 import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
 import { initialUnlocked, skillRank, RANK_LABEL, XP_TIERS } from '../engine/ranks';
@@ -28,14 +33,60 @@ import StatIcon from './StatIcon';
 import './talents.css';
 
 const RANK_NAME = ['De base', 'Avancé', 'Ultime'];
+/**
+ * Bascule Jour / Nuit d'un héros à deux faces (Elyth) : deux boutons, l'icône d'état de chaque face
+ * (src/assets/icons/states/jour.png et nuit.png, sinon une pastille dessinée). `hero.face` est sa face en partie.
+ */
+export function FaceSwitch({ hero, face, onPick, className = '' }) {
+  // Au-dessus du héros, la bascule se cale sur la scène de sa face de jour : elle ne bouge pas quand l'illustration
+  // change de taille en passant à la nuit.
+  const { style: day } = useHeroStage({ ...hero, face: 'jour' });
+  const fixed = className.includes('over-hero') ? { '--hh': day['--hh'], '--lift': day['--lift'], '--stw': day['--stw'] } : undefined;
+  const sw = (
+    <div className={`tt-faces ${className}`} style={fixed} role="radiogroup" aria-label="Face du héros">
+      {[['jour', 'Jour'], ['nuit', 'Nuit']].map(([f, label]) => {
+        const url = iconUrl(`states/${f}`);
+        return (
+          <button key={f} type="button" role="radio" aria-checked={face === f} aria-label={label} title={label}
+            className={`tt-face ${f} ${face === f ? 'on' : ''} ${url ? 'has-ico' : ''}`} onClick={() => onPick(f)}>
+            {url ? <img className="tt-face-ico" src={url} alt="" draggable={false} /> : <span className="tt-face-orb" aria-hidden="true" />}
+            <span className="tt-face-name">{label}</span>
+            {hero.face === f && <small>en cours</small>}
+          </button>
+        );
+      })}
+    </div>
+  );
+  if (!fixed) return sw;
+  // Au-dessus du héros : un faisceau de lumière tombe sur lui, par-dessus lui, doré le jour, vert et bleu la nuit.
+  // Calé comme la bascule sur la scène de jour : même source et même hauteur dans les deux faces. `key` : il se
+  // rallume à chaque bascule.
+  return (
+    <>
+      <span className={`face-beam ${face}`} key={face} style={fixed} aria-hidden="true"><i /><b /></span>
+      {sw}
+    </>
+  );
+}
+
 /** XP du héros qui donne le point d'éveil d'un rang : 3 XP pour le rang II, 6 XP pour le rang III (ranks.js). */
 const XP_FOR_RANK = { 2: XP_TIERS[0], 3: XP_TIERS[1] };
 
 export default function TalentTree({
   hero, isPassive = (c) => c.pe === 'Passif', isOpen = null,
   openTag = 'Dès le début', lockTag = 'À éveiller', costLabel = () => null, extra = null, className = '',
-  canAwaken = () => false, onAwaken = null,
+  canAwaken = () => false, onAwaken = null, onFace = null, face: faceProp = null,
 }) {
+  // Héros à deux faces (Elyth) : l'arbre montre une face à la fois, celle du héros en partie par défaut.
+  const twoFaced = hero.competences.some((c) => c.face);
+  const [faceState, setFaceState] = useState(hero.face ?? 'jour');
+  const face = faceProp ?? faceState;
+  // En basculant, la fiche montre la première compétence de base de la nouvelle face.
+  const pickFace = (f) => {
+    setFaceState(f); onFace?.(f);
+    const first = hero.competences.findIndex((c) => c.face === f);
+    if (first >= 0) setFocus(`s${first}`);
+  };
   const start = initialUnlocked(hero.competences);
   const opened = isOpen ?? ((i) => start.includes(i));
   const skill = (c, i) => {
@@ -44,7 +95,8 @@ export default function TalentTree({
     const style = CATEGORY_STYLE[category] ?? CATEGORY_STYLE.buff;
     const passive = isPassive(c, i);
     const open = passive || opened(i);
-    const label = passive ? null : costLabel(c, i);
+    // Coût non chiffré (Pillage de Korso : celui de la compétence volée) : affiché en toutes lettres.
+    const label = passive ? null : costLabel(c, i) ?? (Number.isNaN(parseInt(c.pe, 10)) ? 'Coût du butin' : null);
     return {
       key: `s${i}`, i, def, c, nom: c.nom, text: c.description, url: skillIconUrl(hero, i), category, color: style.bg, passive,
       rank: passive ? 0 : skillRank(c), cost: passive || label ? null : parseInt(c.pe, 10) || null, costLabel: label, open,
@@ -54,13 +106,14 @@ export default function TalentTree({
       ],
     };
   };
-  const nodes = [
+  const allNodes = [
     ...innatePassives(hero).map((p) => ({
       key: p.id, nom: p.nom, text: p.description, url: innateIconUrl(hero, p), glyph: p.glyph, category: 'passive', passive: true,
       rank: 0, cost: null, open: true, innate: p, tags: [{ label: p.role ? `Rôle · ${hero.role}` : 'Inné', cls: 'rank' }],
     })),
     ...hero.competences.map((c, i) => skill(c, i)),
   ];
+  const nodes = twoFaced ? allNodes.filter((n) => !n.c?.face || n.c.face === face) : allNodes;
   // Sur mobile, pas de survol : la fiche d'une compétence s'ouvre d'un toucher (et se referme d'un second), rien
   // n'est ouvert d'office.
   const mobile = useIsMobile();
@@ -81,7 +134,8 @@ export default function TalentTree({
     ...(frames.losange && { '--frame-losange': `url("${frames.losange}")` }),
   };
   return (
-    <div className={`tt ${frames.losange ? 'faction-frames' : ''} ${className}`} style={frameVars}>
+    <div className={`tt ${frames.losange ? 'faction-frames' : ''} ${twoFaced ? `two-faced face-${face}` : ''} ${className}`} style={frameVars}>
+      {twoFaced && !faceProp && <FaceSwitch hero={hero} face={face} onPick={pickFace} />}
       <div className="tt-rows">
         {rows.map(({ rank, list }) => (
           <div key={rank} className={`tt-row ${rank ? '' : 'passives'}`}>

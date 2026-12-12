@@ -17,7 +17,8 @@ import SkillIcon from './SkillIcon';
 import GameIcon, { RoleIcon } from './GameIcon';
 import { HeroSheet } from './TeamPanel';
 import roueUrl from '../assets/ui/selection/roue.webp';
-import TalentTree from './TalentTree';
+import TalentTree, { FaceSwitch } from './TalentTree';
+import { isTwoFaced } from '../ui/heroUi';
 import { Switch } from './GameMenu';
 import { setSettings, useSettings } from '../ui/settings';
 import { useIsMobile } from '../ui/useMobile';
@@ -116,13 +117,14 @@ function Portrait({ hero, size }) {
 }
 
 /** Le héros sur le socle de sa faction, à sa taille (heroStage.js). */
-export function HeroStage({ hero }) {
+export function HeroStage({ hero, children = null }) {
   const { socle, style } = useHeroStage(hero);
   return (
     <div className="dr-figure" style={style}>
       {socle ? <img className="dr-socle" src={socle.url} alt="" draggable={false} /> : <span className="dr-socle disc" />}
       {/* Image fixe : l'animation signature est réservée au plateau (plus fluide à petite taille). */}
       <Portrait hero={hero} />
+      {children}
     </div>
   );
 }
@@ -240,6 +242,10 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
   const free = (team) => pools[team].filter((h) => !soon(h) && !roster(team).includes(h));
   const shown = (looked && looked.team === viewTeam && pools[viewTeam].find((h) => h.nom === looked.nom))
     || free(viewTeam)[0] || pools[viewTeam][0];
+  // Héros à deux faces (Elyth) : la bascule de son arbre change aussi son illustration.
+  const [nightOf, setNightOf] = useState(null);
+  const staged = nightOf === shown.nom ? { ...shown, face: 'nuit' } : shown;
+  const onFace = (f) => setNightOf(f === 'nuit' ? shown.nom : null);
   const shownTaken = roster(viewTeam).includes(shown);
   const shownSoon = soon(shown);
 
@@ -384,7 +390,9 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
               </div>
 
               <div className="dr-center">
-                <HeroStage hero={shown} key={shown.nom} />
+                <HeroStage hero={staged} key={`${shown.nom}-${staged.face ?? ''}`}>
+                  {isTwoFaced(shown) && <FaceSwitch hero={shown} face={staged.face ?? 'jour'} onPick={onFace} className="over-hero" />}
+                </HeroStage>
                 {/* Même bouton que « Lancer le combat » (écran prêt), en plus compact. */}
                 <div className="dr-actions">
                   <span className={`drr-glow ${(shownTaken || shownSoon) && !done ? 'off' : ''}`}>
@@ -412,7 +420,7 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
                 {/* Le cadre (.dr-tree, draft.css) est le même pour toutes les factions ; le titre est posé sur sa bordure. */}
                 <div className="dr-tree">
                   <h3 className="dr-col-title">Arbre des talents</h3>
-                  <TalentTree hero={shown} key={shown.nom} />
+                  <TalentTree hero={shown} key={`${shown.nom}-${staged.face ?? ''}`} face={isTwoFaced(shown) ? staged.face ?? 'jour' : null} />
                 </div>
               </div>
             </section>

@@ -270,6 +270,32 @@ Background: pure flat magenta (#FF00FF), no gradient, no floor, no cast shadow o
 text, no watermark.
 ```
 
+### Elfe, de nuit (Elyth)
+
+Le socle elfe en version nuit : le jeu le montre sous Elyth quand on bascule sur sa face de nuit. Fichier :
+`src/assets/ui/socles/elfe-nuit.webp` (le jeu le prend tout seul ; sans lui, le socle de jour reste). Joindre
+[elfe.webp](../src/assets/ui/socles/elfe.webp) en précisant : « exact reference: same pedestal, same shape, same
+camera angle, same size in the image ». Il doit avoir exactement le même contour que celui de jour, pour que le
+héros ne bouge pas quand on bascule.
+
+```text
+Game UI asset: the attached image is the exact reference. Redraw this very same hero pedestal, with exactly the
+same shape, the same ornaments at the same places, the same camera angle (3/4 high angle), the same proportions and
+the same size and position in the image, in the same art style. Change only the time of day: it is now deep night.
+
+Night version: the pale stone becomes dark blue-grey, the moss and leaves become deep teal and dark blue-green, the
+carved wood of the rim becomes dark cool brown with thin silver-blue highlights on its upper edges, as if lit by
+the moon from the upper left. The gem on the front keeps its shape and glows bright spectral green. The mushrooms
+at the base glow pale green-cyan. On the flat top surface, the soft warm glow is replaced by a pale silver-blue
+moonlight glow with a thin crescent moon shape drawn in light in the middle. Four or five tiny pale green firefly
+dots near the rim. No warm colors: no yellow, no orange, no red.
+
+The center of the top surface stays flat and empty. Single object, centered, full pedestal visible, nothing cut
+off. Never any pink, magenta, violet or purple on the pedestal.
+Background: pure flat magenta (#FF00FF), no gradient, no floor, no cast shadow on the background, no character, no
+text, no watermark. Image format: landscape 16:9.
+```
+
 ### Gnome
 
 ```text

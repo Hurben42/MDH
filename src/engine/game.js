@@ -29,7 +29,7 @@ import { emptyScore, scoreAdd,
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
-import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys } from './skills.js';
+import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace } from './skills.js';
 
 export {
   TEAM_PE, HEAL_COST, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
@@ -38,7 +38,7 @@ export {
 export { SEASONS } from './core.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, lootOptions, lootHero,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -100,7 +100,7 @@ export function makeHero(raw, team) {
     bonusMove: 0,
     lastSkill: null,
     // Remis à zéro à chaque TDJ :
-    activated: false, moved: false, ran: false, attacked: false, peSpent: 0, runRange: null,
+    activated: false, moved: false, leapt: false, struck: null, ran: false, attacked: false, peSpent: 0, runRange: null,
   };
 }
 
@@ -170,7 +170,8 @@ export function heroStance(h) {
   return { ...h.stance, nom: comp.nom, label: v.label, detail: v.detail, ...v.stance };
 }
 /** Ce que la posture change à l'attaque au corps à corps : son coût en PE et ses dés. */
-const meleeCost = (h) => heroStance(h)?.cost ?? ATTACK_COST;
+// Crépuscule (Elyth) : sa prochaine attaque de base du tour de jeu est gratuite (`duskFree`).
+const meleeCost = (h) => (h.duskFree ? 0 : heroStance(h)?.cost ?? ATTACK_COST);
 const meleeStrike = (h) => { const st = heroStance(h); return { kind: 'melee', dice: st?.dice, extraDice: st?.extraDice ?? 0 }; };
 /** Pas spectral (Alfred) : se téléporte au lieu de marcher, même engagé au corps à corps. */
 // Le porteur de la bannière ne peut que marcher : ni téléportation ni vol tant qu'il la porte (`h.banner`).
@@ -377,6 +378,7 @@ export function extendMoveTrail(s, trail, cell) {
 function meleeBlow(s, h, t, stance, blind, rng) {
   const splash = hasPassive(h, 'frappeDuSol') ? meleeTargets(s).filter((e) => e.id !== t.id) : [];
   spend(s, h, meleeCost(h));
+  delete h.duskFree;
   h.attacked = true;
   // Frappe du sol (Vanatü) : les autres ennemis à son allonge sont frappés aussi, chacun avec son jet ;
   // la cible choisie passe en dernier, c'est son jet que les dés montrent.
@@ -1201,9 +1203,22 @@ function startTdj(s) {
   s.activations = [];
   s.portalsUsed = [];
   s.heroes.forEach((h) => Object.assign(h, {
-    activated: !h.alive, moved: false, ran: false, attacked: false, peSpent: 0, runRange: null,
+    activated: !h.alive, moved: false, leapt: false, struck: null, ran: false, attacked: false, peSpent: 0, runRange: null,
     passiveUsed: [], skillsUsed: [], bonusMove: 0, stance: null, escape: null, portals: 0,
   }));
+  // Esprit du renard (Elyth) : jour aux tours de jeu impairs, nuit aux tours pairs.
+  s.heroes.forEach((h) => {
+    delete h.duskFree;
+    if (hasPassive(h, 'espritDuRenard')) setFace(s, h, s.tdj % 2 ? 'jour' : 'nuit');
+  });
+  // Coraux de Toa : ils durent deux tours de jeu (celui de la pose et le suivant), puis tombent sans effet.
+  if (s.map.obstacles.some((o) => o.coral && o.born <= s.tdj - 2)) {
+    s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.coral && o.born <= s.tdj - 2)) };
+  }
+  // Peau neuve (Toa) : +1 PV au début de chaque tour de jeu.
+  s.heroes.forEach((h) => {
+    if (h.alive && h.placed && hasPassive(h, 'peauNeuve') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Peau neuve (+1 PV).`, 'heal', { heroId: h.id });
+  });
   // Tapis dans l'ombre (Fenka) : un critique sur un ennemi au tour de jeu d'avant, +1D DEF pour tout ce tour.
   s.heroes.forEach((h) => {
     if (h.tapisTdj === undefined) return;
@@ -1215,7 +1230,7 @@ function startTdj(s) {
     log(s, `${h.nom} : Tapis dans l'ombre (+1D DEF jusqu'à la fin du tour).`, 'skill', { heroId: h.id });
   });
   // Rempart (Akito) : il protège jusqu'à la fin du tour de jeu où il a été lancé. Automne : premier critique à refaire.
-  s.heroes.forEach((h) => { delete h.rempartBy; delete h.autumnCrit; });
+  s.heroes.forEach((h) => { delete h.rempartBy; delete h.autumnCrit; delete h.scar; });
   log(s, `— Tour de jeu ${s.tdj} —`, 'turn');
   if (s.tdj === LAST_TDJ - 1) log(s, `Avant-dernier tour : la partie se joue aux points à la fin du tour ${LAST_TDJ}.`, 'turn');
   if (s.tdj === LAST_TDJ) log(s, 'Dernier tour : les points sont comptés à la fin de ce tour.', 'turn');
@@ -1930,6 +1945,7 @@ export function applyAction(state, action, rng = Math.random) {
   syncTotems(s);
   syncDoubles(s);
   syncRunes(s);
+  if (s.phase === 'BATTLE') syncCorals(s);
   return s;
 }
 

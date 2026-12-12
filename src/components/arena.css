@@ -180,6 +180,11 @@
 .chip.invis { background: #334155; color: #e2e8f0; }
 .variant-picker { pointer-events: auto; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; background: var(--glass); border: 1px solid var(--gold); border-radius: 10px; padding: 8px; flex-wrap: wrap; justify-content: center; }
 .vp-title { font-weight: 800; color: var(--gold); margin-right: 4px; }
+/* Pillage (Korso) : les butins, icône, nom et coût. */
+.loot-picker { max-width: min(880px, 92vw); }
+.loot-picker .btn.loot { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; }
+.loot-picker .btn.loot:disabled { opacity: .45; }
+.loot-cost { font-weight: 800; color: var(--gold); white-space: nowrap; }
 .btn.ghost { background: transparent; }
 /* Colonne aussi large que la barre d'actions : ce qui est au-dessus se centre sur elle, ou se cale sur son bord droit. */
 .hud-bottom { display: grid; justify-content: center; justify-items: center; align-content: end; }

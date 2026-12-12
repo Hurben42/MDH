@@ -131,6 +131,25 @@ function drawStalagmite(ctx, px, cy, tw, seed) {
   }
 }
 
+/**
+ * Corail de Toa : un buisson de cinq branches à facettes (corail et saumon, pointes turquoise), en attendant son image.
+ * `armed` : au second tour de jeu, ses pointes rougeoient (il éclatera si un ennemi s'approche).
+ */
+function drawCoral(ctx, px, cy, tw, seed, armed, glow) {
+  const branches = [[-0.2, 0.34, -0.5], [-0.09, 0.56, -0.2], [0.02, 0.7, 0.04], [0.13, 0.52, 0.28], [0.22, 0.32, 0.55]];
+  branches.forEach(([dx, h, lean], i) => {
+    const x0 = px + dx * tw * 0.6, hh = (h + (hash(seed, i, 5) - 0.5) * 0.08) * tw, w = tw * 0.055;
+    const x1 = x0 + lean * hh * 0.35, y1 = cy - hh;
+    ctx.fillStyle = '#c9553f';
+    ctx.beginPath(); ctx.moveTo(x0 - w, cy); ctx.lineTo(x1 - w * 0.6, y1); ctx.lineTo(x1, y1 - w); ctx.lineTo(x0, cy + w * 0.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f08a6b';
+    ctx.beginPath(); ctx.moveTo(x0 + w, cy); ctx.lineTo(x1 + w * 0.6, y1); ctx.lineTo(x1, y1 - w); ctx.lineTo(x0, cy + w * 0.4); ctx.closePath(); ctx.fill();
+    // Pointe : turquoise au repos, rouge vif qui pulse une fois armé.
+    ctx.fillStyle = armed ? `rgba(255, ${Math.round(70 + 90 * glow)}, 60, 1)` : '#5fd0c4';
+    ctx.beginPath(); ctx.arc(x1, y1 - w * 0.4, w * (armed ? 1.1 + 0.35 * glow : 1), 0, Math.PI * 2); ctx.fill();
+  });
+}
+
 /** Ordre de dessin à profondeur égale : le décor (et les portes), puis le voile de la vue dégagée, puis le reste. */
 const LAYER_RANK = (o) => (o.layer === 'obstacle' || o.layer === 'portal' ? 0 : o.layer === 'veil' ? 1 : 2);
 
@@ -1353,6 +1372,25 @@ export default function IsoBoard({
     // La fosse survolée (preview) est plus pâle.
     for (const c of pitMarks) {
       const { px, py } = toScreen(c.x, c.y);
+      // Fosse la plus ancienne, qui se comblera si l'on creuse celle-ci : rouge hachuré, barrée d'une croix.
+      if (c.doomed) {
+        ctx.save();
+        ctx.globalAlpha = c.preview ? 0.6 : 1;
+        diamond(px, py, 0, 1); ctx.fillStyle = 'rgba(190, 30, 24, 0.5)'; ctx.fill();
+        ctx.save();
+        diamond(px, py, 0, 2); ctx.clip();
+        ctx.strokeStyle = 'rgba(255, 96, 80, 0.95)'; ctx.lineWidth = 3;
+        for (let i = -tw; i < tw; i += 9) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
+        ctx.restore();
+        diamond(px, py, 0, 1); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255, 80, 64, 1)'; ctx.stroke();
+        const cx = px, cy = py + th / 2, rr = Math.max(8, th * 0.26), k = rr * 0.42;
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+        ctx.fillStyle = '#5a0f0b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffb4a8'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - k, cy - k); ctx.lineTo(cx + k, cy + k); ctx.moveTo(cx + k, cy - k); ctx.lineTo(cx - k, cy + k);
+        ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       ctx.save();
       ctx.globalAlpha = c.preview ? 0.55 : 1;
       diamond(px, py, 0, 1); ctx.fillStyle = 'rgba(30, 28, 26, 0.68)'; ctx.fill();
@@ -1834,6 +1872,26 @@ export default function IsoBoard({
         drawStalagmite(ctx, px, cy, tw, hash(o.x, o.y, 17));
         ctx.restore();
         drawObstacleHp(ctx, px, cy - tw * 0.82, tw, o.team);
+        continue;
+      }
+      if (o.layer === 'obstacle' && o.kind === 'corail') {
+        // Corail de Toa : armé au tour de jeu qui suit sa pose, sa case rougeoie.
+        const cy = py + th / 2, armed = o.born < orbField.tdj, glow = calm ? 0.5 : 0.5 + 0.5 * Math.sin(now / 220);
+        ctx.save();
+        if (armed) {
+          diamond(px, py, 0, 3); ctx.fillStyle = `rgba(255, 90, 60, ${0.14 + 0.14 * glow})`; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = `rgba(255, 120, 90, ${0.5 + 0.4 * glow})`; ctx.stroke();
+          if (!calm) busy = true;
+        }
+        if (xray || coversFocus(depth(o.x, o.y), px - tw / 3, px + tw / 3, cy - tw * 0.75, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
+        // Image peinte (planche `corail` : 3 = au repos, 4 et 5 = armé, en alternance) ; à défaut, le corail dessiné.
+        const cs = fxSprite('corail', onSpriteReady);
+        if (cs) {
+          const frame = !armed ? 2 : calm ? 3 : 3 + (Math.floor(now / 420) % 2);
+          const k = (tw * 0.74) / (2 * cs.rx);
+          ctx.drawImage(cs.img, frame * cs.w, 0, cs.w, cs.h, px - cs.ax * k, cy - cs.ay * k, cs.w * k, cs.h * k);
+        } else drawCoral(ctx, px, cy, tw, hash(o.x, o.y, 23), armed, glow);
+        ctx.restore();
         continue;
       }
       if (o.layer === 'obstacle' && (o.kind === 'dune' || o.kind === 'fosse')) {
@@ -3051,7 +3109,7 @@ function statusBadges(h) {
   if (h.shaken) out.push({ icon: '💫', color: POLARITY_COLOR.malus, iconKey: 'states/ebranle' });
   // Bonus et malus de statistique : une pastille chacun, à l'icône du premier (la fiche les détaille tous).
   const up = h.mods.find((m) => m.v > 0), down = h.mods.find((m) => m.v < 0);
-  if (up || h.nextAttack) out.push({ glyph: '▲', color: POLARITY_COLOR.bonus, iconKey: up ? modIconKey(up.stat, up.v) : 'states/prepare' });
+  if (up || h.nextAttack) out.push({ glyph: '▲', color: POLARITY_COLOR.bonus, iconKey: up ? (up.src === 'Esprit du renard' && h.face ? `states/${h.face}` : modIconKey(up.stat, up.v)) : 'states/prepare' });
   if (down) out.push({ glyph: '▼', color: POLARITY_COLOR.malus, iconKey: modIconKey(down.stat, down.v) });
   return out;
 }

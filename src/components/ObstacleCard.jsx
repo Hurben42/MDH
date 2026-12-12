@@ -3,6 +3,7 @@ import { getHero } from '../engine/game';
 import { TEAM_LABEL } from '../ui/constants';
 import duneSheet from '../assets/fx/dune.png';
 import pitSheet from '../assets/fx/fosse.png';
+import coralSheet from '../assets/fx/corail.png';
 import './obstaclecard.css';
 
 const TOTEM_URLS = import.meta.glob('../assets/tiles/totems/totem-*.png', { eager: true, query: '?url', import: 'default' });
@@ -28,9 +29,10 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
   }, [onClose]);
 
   const owner = o.owner ? getHero(game, o.owner) : null;
-  const totem = o.totem, pit = !!o.pit;
-  const name = totem ? `Totem de ${totem}` : pit ? 'Fosse' : 'Dune';
-  const by = owner ? `${totem ? 'Planté' : pit ? 'Creusée' : 'Dressée'} par ${owner.nom}` : null;
+  const totem = o.totem, coral = !!o.coral, pit = !!o.pit && !coral;
+  const armed = coral && o.born < game.tdj;
+  const name = totem ? `Totem de ${totem}` : coral ? 'Corail' : pit ? 'Fosse' : 'Dune';
+  const by = owner ? `${totem || coral ? 'Planté' : pit ? 'Creusée' : 'Dressée'} par ${owner.nom}` : null;
   const img = totem ? TOTEM_URLS[`../assets/tiles/totems/totem-${totem}.png`] : null;
   return (
     <div className="modal-back oc-back" onClick={onClose}>
@@ -39,11 +41,23 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
         <div className="oc-art">
           {totem
             ? img && <img src={img} alt="" draggable={false} />
+            : coral ? <div className={`oc-coral ${armed ? 'armed' : ''}`} style={{ backgroundImage: `url("${coralSheet}")` }} />
             : <div className={pit ? 'oc-pit' : 'oc-dune'} style={{ backgroundImage: `url("${pit ? pitSheet : duneSheet}")` }} />}
         </div>
         <h3>{name}</h3>
         <p className="oc-by">{by}{by && ' · '}<span className={`oc-team team-${o.team}`}>{TEAM_LABEL[o.team]}</span></p>
-        {pit ? <span className="oc-solid">Indestructible</span> : (
+        {coral && (
+          <>
+            <span className="oc-solid">{armed ? 'Armé : il éclate si un ennemi s\'approche' : 'Inerte jusqu\'au prochain tour de jeu'}</span>
+            <ul className="oc-desc">
+              <li>Bloque le passage, mais <b>pas la vue</b> ; on peut le <b>survoler</b>.</li>
+              <li><b>{owner?.nom ?? 'Toa'} et ses alliés</b> le traversent à pied, sans s'y arrêter ; les ennemis non.</li>
+              <li>Il reste <b>2 tours de jeu</b>. Au second, il <b>éclate</b> dès qu'un ennemi est sur une case voisine : <b>−1 PV</b> à chaque ennemi voisin, <b>+1 PV</b> à chaque allié voisin.</li>
+              <li><b>5 coraux</b> en jeu au plus : au-delà, les plus anciens tombent.</li>
+            </ul>
+          </>
+        )}
+        {coral ? null : pit ? <span className="oc-solid">Indestructible</span> : (
           <span className="vbars oc-bars">
             <span className="vbar pv" role="meter" aria-label="Points de vie" aria-valuenow={1} aria-valuemin={0} aria-valuemax={1}>
               <i style={{ width: '100%' }} />

@@ -165,10 +165,12 @@ export function heroStatuses(h) {
   if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
   h.mods.forEach((m, i) => {
     if (m.stat === 'CAC_MAX') return; // plafond d'allonge (Allonge) : seul le bonus de CAC s'affiche
-    const label = `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
+    // Esprit du renard (Elyth) : l'état porte le nom et l'icône de sa face, Jour ou Nuit.
+    const faced = m.src === 'Esprit du renard' && h.face ? (h.face === 'nuit' ? 'Nuit' : 'Jour') : null;
+    const label = `${faced ? `${faced} : ` : ''}${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
     out.push({
       key: `m-${i}`, icon: m.v > 0 ? '▲' : '▼', tone: m.v > 0 ? 'buff' : 'debuff', ring: POLARITY_COLOR[m.v > 0 ? 'bonus' : 'malus'],
-      iconKey: ARENA_SRC_ICON[m.src] ?? modIconKey(m.stat, m.v), stat: m.stat, src: m.src, until: m.until,
+      iconKey: ARENA_SRC_ICON[m.src] ?? (faced ? `states/${h.face}` : modIconKey(m.stat, m.v)), stat: m.stat, src: m.src, until: m.until,
       label, short: label.replace(/ \((dist\.|CàC)\)$/, ''),
       detail: [m.src && `Source : ${m.src}`, UNTIL[m.until]].filter(Boolean).join(' · '),
     });
@@ -184,3 +186,6 @@ export const MOD_STAT = {
   ATT: 'att', TIR: 'tir', DEF: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist', SORT: 'sort', PE: 'pe',
   DMG_ONCE: 'att', DMG_EACH: 'att', ATTACKER_ATT: 'def', REROLL: 'att', SORT_ONCE: 'sort',
 };
+
+/** Héros à deux faces (Elyth) : a-t-il des compétences de jour et de nuit ? */
+export const isTwoFaced = (hero) => !!hero?.competences?.some((c) => c.face);

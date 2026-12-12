@@ -350,10 +350,8 @@
 .side-empty p { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; color: #e5d6b8; }
 .side-empty > :not(.side-ghost) { position: relative; z-index: 1; }
 .side-ghost { position: absolute; inset: -60px -20px -20px; z-index: 0; pointer-events: none; overflow: hidden; filter: grayscale(1); }
-.sg-bg { position: absolute; inset: 0; background: center / cover; opacity: .09; }
-.sg-heroes { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; align-items: flex-end; opacity: .07; }
-.sg-heroes img { height: min(52vh, 460px); width: auto; margin: 0 -4%; }
-.sg-heroes img:nth-child(3) { height: min(60vh, 530px); position: relative; z-index: 1; }
+.sg-duel { position: absolute; left: 50%; top: 50%; width: min(96%, 1180px); max-height: 78%; object-fit: contain; translate: -50% -50%; opacity: .1; }
+.sg-duel.flip { scale: -1 1; }
 
 /* --- Lancement ------------------------------------------------------------------ */
 .sel-footer { display: flex; justify-content: center; padding: 10px; }
@@ -630,3 +628,9 @@
 .sel-footer { flex-direction: column; align-items: center; gap: 6px; }
 .sel-ai-note { font-size: 13px; color: #e6d7b8; text-shadow: 0 1px 2px #000; }
 .sel-versus.solo .side-player { display: none; }
+
+/* Héros à deux faces dans l'anneau (Elyth) : l'illustration de nuit est posée sur celle de jour, pieds au même
+   endroit, et les deux se relaient en fondu. */
+.hs-art img.face-day, .hs-art img.face-night { transition: opacity 1.3s ease-in-out, transform .15s, filter .15s; }
+.hs-art img.face-night { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
+.hs-art img.face-day.off, .hs-art img.face-night.off { opacity: 0; }

@@ -32,7 +32,7 @@ Ma-boa. Le serpent mord, serre jusqu'à paralyser et distille un venin qui soign
 
 PV 11 · ARMURE 0 · DEF 3 · MOUV 5 · ATT 3 · TIR 3 · CAC 1 · DIST 5. Taille : celle d'Oka.
 
-**Apparence** : vautour maigre au cou déplumé, plumes sombres en haillons de sorcier des marais, regard patient ;
+**Apparence** : vautour maigre au cou déplumé, plumes sombres en haillons de sorcier vaudou, regard patient ;
 un gros boa enroulé autour de son cou et de ses épaules, qui frappe à sa place. Il tire en crachant du venin
 (le boa) à distance.
 
@@ -293,6 +293,224 @@ aveugle seulement autour d'elle (Éclair) et sa passive empoisonne : les deux ne
 
 **À coder** : la marque du Signal, la Synchronie (bonus selon le nombre d'alliés) et la passive Toxines. Faux signal
 et Éclair existent déjà (attirer, zone autour de soi).
+
+## Scribs — Skara, Mage (chamane) ✍️ fiche de l'auteur — deuxième série
+
+*Chamane à tête d'ara, la seule Scribs à porter des couleurs vives. Elle grave la peau de ses alliés à l'encre rouge :
+le sang versé nourrit leur force, et chaque coup d'éclat referme un peu la plaie. Son nom vient de là : Scar-ara.*
+
+Première héroïne d'une deuxième série (un 7ᵉ héros par faction, à terme).
+
+PV 13 · ARMURE 0 · DEF 3 · MOUV 5 · ATT 0 · CAC 1 · DIST 5 · SORT 4. Taille : celle d'Oka. Elle ne sait pas se
+battre au corps à corps : tout passe par ses sorts, à distance.
+
+**Apparence** : petite Scribs femelle à tête d'ara (gros bec crochu), grande coiffe de plumes d'ara rouge écarlate,
+bleu et jaune, et de **très longs cheveux rouges qui traînent par terre dans son dos**. Tatouages et scarifications à
+l'encre sur les bras, pagne à motifs, médaillons d'os, parchemins à la ceinture. Un bâton à tête de pierre gravée dans
+une main, un stylet d'os trempé d'encre rouge dans l'autre. Ambiance amazone et jungle, sans quitter les Scribs
+(vaudou, oiseaux, parchemins, encre).
+
+| Compétence | PE | Effet |
+|---|---|---|
+| Scarification | 3 PE | Elle grave **un allié** (pas elle-même), **n'importe où sur le plateau, sans ligne de vue**. L'allié subit **saignement** et perd, au choix : **-1 PV** → **+1D** ; **-2 PV** → **+1D3 dés** ; **-3 PV** → **+1D3+1 dés** (4 au mieux). Les dés vont à la caractéristique d'attaque de son rôle, jusqu'à la fin du tour de jeu. 🆕 moteur |
+| Pacte de sang | Passif | Chaque **critique** d'attaque d'un allié scarifié lui rend **+1 PV**, sans dépasser les PV perdus par sa scarification (1, 2 ou 3), jusqu'à la fin du tour de jeu. 🆕 moteur |
+| Cicatrisation | 2 PE | Skara ou un allié à portée de **DIST** récupère **+1 PV** et perd le **saignement**. |
+| Poupée d'encre | 3 PE | Elle pique une poupée à l'effigie d'un ennemi à portée de **DIST** : **-1 PV** et **saignement**. |
+| Parade de l'ara | 2 PE | Elle déploie sa coiffe : **aveuglement** aux ennemis à **2 cases** ou moins. |
+
+**Caractéristique renforcée par la Scarification**, selon le rôle de la cible : **ATT** pour Tank, Guerrier et
+Assassin ; **TIR** pour Archer ; **SORT** pour Mage ; pour Chasseur et Soutien, **chacune de leurs attaques** (ATT, TIR,
+SORT, celles qu'ils ont) : le choix se fait au moment d'attaquer.
+
+**Règles de la Scarification** : une seule par allié et par tour de jeu ; elle ne peut pas mettre un allié KO (il doit
+lui rester au moins 1 PV) ; les PV sont retirés directement, sans passer par l'armure. Le bonus ne sert que si l'allié
+n'a pas encore joué ce tour-là.
+
+**Décidé par l'auteur** : le nom, le rôle (Mage, pas Soutien), toutes les stats, le coût de 3 PE, le saignement infligé
+à l'allié, la portée sans limite (c'est un bonus sur un allié, pas une attaque), le Pacte de sang sur les critiques,
+Cicatrisation à +1 PV.
+
+**Ce que j'ai fixé et que tu peux changer** : la correspondance rôle → caractéristique, les règles ci-dessus, « chaque
+critique » lu comme chaque dé critique, les coûts de Cicatrisation, Poupée d'encre et Parade de l'ara, et la Parade
+de l'ara elle-même (sa seule défense quand on vient la chercher).
+
+**Dans le jeu** : codée et testée (`src/engine/skara.test.js`), avec son image, ses poses, son animation de sélection
+et ses icônes : elle est jouable. Scarification est de rang I (acquise
+d'office, malgré ses 3 PE) et Cicatrisation de rang II (à éveiller au palier de 3 XP, malgré ses 2 PE) : décision de l'auteur. Restent à faire : la planche d'animation de ses compétences et sa marche.
+
+## Nalga — Toa, Soutien (axolotl) ✍️ fiche de l'auteur — deuxième série
+
+*Axolotl resté à l'état de larve : il ne marche pas, il ondule. Il souffle dans une énorme conque et fait pousser des
+barrières de corail autour des siens ; le corail protège un tour, puis éclate au nez de qui s'en approche.*
+
+PV 13 · ARMURE 0 · DEF 3 · MOUV 4 · ATT 2 · CAC 1 · DIST 5 · SORT 0. Taille : entre Kraama et Hunapo. Premier Soutien des Nalga.
+
+**Apparence** : axolotl larvaire, sans pieds : un corps pâle et nacré qui finit en longue queue à nageoire, enroulée
+sous lui (comme tous les Nalga). Grosse tête ronde et souriante, grands yeux sombres, trois paires de branchies en
+plumeau. Couleurs des deux images de référence : branchies et nageoires corail, rose saumon, lavande et turquoise sur
+un corps crème. Un bâton de corail dans une main, une énorme conque sous l'autre bras.
+
+| Compétence | PE | Effet |
+|---|---|---|
+| Barrière de corail | 2 PE | Il fait pousser jusqu'à **3 coraux** d'un coup, sur des cases libres à **2 cases** ou moins, où il veut. Un corail bloque le passage (pas la vue) ; Toa et ses alliés le traversent, les ennemis non. Il reste **2 tours de jeu**. Au second, il **éclate** dès qu'un ennemi est sur une case voisine : **-1 PV** à chaque ennemi voisin, **+1 PV** à chaque allié voisin. **5 coraux** en jeu au plus : au-delà, les plus anciens tombent. 🆕 moteur |
+| Remous | 2 PE | Un coup de conque : un ennemi à **3 cases** ou moins est repoussé de **2 cases**. |
+| Peau neuve | Passif | L'axolotl se régénère : au début de chaque tour de jeu, Toa récupère **+1 PV**. 🆕 moteur |
+| Chant de la conque | 3 PE | Il souffle dans sa conque : chaque allié à **3 cases** ou moins gagne **+1D DEF** jusqu'à la fin du tour de jeu et perd **1 état**. |
+| Marée de corail | 4 PE | Tous ses coraux en jeu éclatent sur-le-champ, où qu'ils soient : **-2 PV** à chaque ennemi voisin d'un corail, **+2 PV** à chaque allié voisin. 🆕 moteur |
+
+**Décidé par l'auteur** : le nom, le rôle, l'apparence, la Barrière de corail (2 PE, 3 par lancer, 5 en jeu, 2 tours de
+jeu, éclat au second tour : -1 PV ennemi, +1 PV allié).
+
+**Ce que j'ai fixé et que tu peux changer** : les stats, les quatre autres compétences, et pour la Barrière :
+- c'est **un ennemi** qui déclenche l'éclat (un allié voisin en profite, mais ne le déclenche pas) ;
+- l'éclat part dès qu'un ennemi est voisin pendant le second tour, diagonales comprises, y compris s'il l'était déjà
+  quand ce tour commence ;
+- un corail qui n'a pas éclaté disparaît sans effet à la fin de son second tour ;
+- Toa et ses alliés traversent les coraux, comme Oktav ses fosses.
+
+**À coder** : la Barrière (durée, éclat, limite de 5), Peau neuve et la Marée de corail. Remous et le Chant de la
+conque existent déjà (pousser, zone autour de soi, bonus de défense, purification).
+
+## Elfe — Elyth, Assassin (esprit du renard) ✍️ fiche de l'auteur — deuxième série
+
+*L'esprit du renard, après le loup, l'ours et le cerf. Il a deux visages : vif et bondissant le jour, tapi et
+insaisissable la nuit. Ses lianes tiennent ses poignards à sa place, et tout ce qu'elles touchent finit empoisonné.*
+
+PV 12 · ARMURE 0 · DEF 3 · MOUV 6 · ATT 4 · CAC 1 · DIST 0 · SORT 0 · PE 3. Taille : comme Wyrn.
+
+**Apparence** (les trois images de référence de l'auteur) : la silhouette de l'image 3, masque de bois aux yeux
+lumineux, épaulières, et deux lianes vivantes qui partent du dos et tiennent chacune un poignard ; la grande cape de
+feuilles de l'image 2 ; la coiffe rousse de l'image 1, traitée en fourrure de renard (crinière, oreilles, queue à
+pointe blanche). Le masque est taillé en museau de renard.
+
+**Deux visuels**, même personnage :
+- **Jour** : feuilles vert tendre et dorées, fourrure roux vif, yeux et lianes ambre doré, cape ouverte, pose bondissante ;
+- **Nuit** : feuilles bleu nuit et vert sombre, fourrure roux sombre, yeux et lianes vert spectral, cape refermée, pose tapie.
+
+**Jour et nuit sont imposés par le tour de jeu** (décision de l'auteur) : Elyth commence **de jour**, sa face la plus
+mobile, puis alterne à chaque tour de jeu : jour aux tours impairs, nuit aux tours pairs. Le joueur ne choisit pas.
+Elyth change de visuel et de compétences avec le tour.
+
+| Face | Compétence | PE | Effet |
+|---|---|---|---|
+| Les deux | Esprit du renard | Passif | **Jour** : **+2 MOUV**. **Nuit** : **+2D DEF** (3 → 5). Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit. 🆕 moteur |
+| Les deux | Lames de belladone | Passif | Chaque **critique** au corps à corps inflige **poison** à la cible. |
+| Jour | Frappe éclair | 2 PE | Une attaque à la **moitié des dés d'attaque** (2D), **critique sur 4+**. 🆕 moteur |
+| Jour | Bond du renard | 3 PE | Il bondit au contact d'un ennemi à **4 cases** ou moins, sans se désengager, puis l'attaque au corps à corps. |
+| Nuit | Pas de velours | 2 PE | **Invisible** : il ne peut plus être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque (comme Marama). |
+| Nuit | Lianes étrangleuses | 3 PE | Ses lianes frappent un ennemi à **2 cases** : **-2 PV**, **poison** et **immobilisation**. |
+| Les deux | Crépuscule | 4 PE | Il prend l'autre face jusqu'à la fin du tour de jeu (bonus, visuel et compétences), et sa prochaine attaque de base au corps à corps de ce tour est gratuite. 🆕 moteur |
+
+**Décidé par l'auteur** : le nom, assassin elfe, esprit du renard, les trois références visuelles, deux visuels jour et nuit,
+la face imposée par le tour en commençant de jour, le poison, le jour en vivacité (mouvement, frappe éclair, critique sur 4+ à demi-dés), la
+nuit en défense (+2D DEF, furtivité), l'arbre des talents à bascule.
+
+**Ce que j'ai fixé et que tu peux changer** : les stats, les coûts, le Bond du renard, les Lianes étrangleuses, et
+Crépuscule (la seule prise du joueur sur une face imposée : à garder ou à retirer).
+
+**Ce que ça demande en plus des autres héros** :
+- **images en double** : image du héros, poses, animation de sélection et animations de compétences, de jour et de nuit
+  (les icônes ne sont pas doublées, chaque compétence a la sienne) ;
+- **interface** : arbre des talents à bascule Jour / Nuit, habillage clair d'un côté et sombre de l'autre, et un repère
+  en partie qui dit quelle face est active ce tour ;
+- **moteur** : la face selon le tour de jeu, les compétences verrouillées par face, la Frappe éclair, le changement de
+  visuel.
+
+## Hexapoda — Kumado, Chasseur (punaise, acteur de kabuki) ✍️ fiche de l'auteur — deuxième série
+
+*Punaise de théâtre : un acteur de kabuki sous une lourde carapace laquée. Il avance lentement, pose longuement, et
+crache de loin un jet chimique brûlant et puant. Tout est spectacle chez lui, y compris ses sorties de scène.*
+
+PV 12 · ARMURE 5 · DEF 4 · MOUV 3 · ATT 2 · TIR 5 · CAC 1 · DIST 5 · SORT 0 · PE 3. Taille : trapu, large, de la hauteur de Jindo.
+
+**Portée** : classés par portée, les chasseurs sont Koav (6), Elowen (6), Nahuk (5), Galmir (4). Le troisième est
+Nahuk : Kumado prend sa portée, **5**.
+
+**Références japonaises** :
+- **kamemushi** (« insecte-tortue ») : le nom japonais de la punaise, pour sa carapace en bouclier ;
+- **kumadori** : le maquillage de scène du kabuki, des traits de couleur sur un visage blanc ;
+- **mie** : la pose figée de l'acteur au sommet d'une scène, les yeux louchant, qui cloue le public ;
+- **seri** : la trappe de scène par laquelle un acteur disparaît et reparaît ;
+- **mai-ōgi** : l'éventail de danse ;
+- **ryūdosui** : la pompe à bras des pompiers d'Edo (« le dragon qui crache l'eau »), en bois et bambou ; la sienne crache
+  un jet chimique enflammé au lieu d'eau.
+
+**Apparence** : un insecte avant tout, pas un humain costumé. Punaise dressée, plus large que haute : tête de punaise
+(yeux composés ambre, rostre, deux longues antennes) qui porte un petit **masque de kabuki** en bois laqué blanc aux
+traits de kumadori, attaché par un cordon et qui laisse voir la tête d'insecte tout autour. Grande carapace en
+bouclier bien visible, ventre en plaques, six pattes de punaise à griffes, chaussées de getas comme les autres
+Hexapoda. Peu de tissu : un court gilet de scène à épaules carrées et une ceinture. Sur le dos, deux réservoirs de
+verre pleins d'un liquide vert, reliés par un tuyau à sa pompe-lance en bambou laqué, dont le bec fume vert. Dans
+une autre patte, un éventail de danse ouvert.
+
+| Compétence | PE | Effet |
+|---|---|---|
+| Aragoto | Passif | Le jeu héroïque, tout en force : s'il ne s'est **pas déplacé** pendant son activation, son attaque à distance gagne **+1D TIR**. 🆕 moteur |
+| Éventail de scène | 2 PE | Il se couvre de son éventail : **+1D DEF** jusqu'à la fin du tour de jeu. |
+| Trappe de scène | 2 PE | Sortie par la trappe : il disparaît et reparaît sur une case libre à **3 cases** ou moins, même engagé au corps à corps. |
+| Mie | 3 PE | La pose figée : un ennemi à portée, en ligne de vue, reste saisi et subit **épuisement** (-1 PE pour son équipe). |
+| Jet corrosif | 3 PE | Une attaque à distance. Si elle fait au moins un **critique**, la cible subit **poison** et **brûlure**. 🆕 moteur |
+| Nuage de punaise | 4 PE | Il vide ses réservoirs : sur une **ligne de 4 cases** devant lui, chaque ennemi perd **-2 PV** et subit **brûlure**. |
+
+**Décidé par l'auteur** : le nom (Kumado, de « kumadori », le maquillage de scène), Hexapoda, punaise, acteur de kabuki, chasseur au lance-flammes chimique à réservoirs, grosse
+carapace, PV 12, ARMURE 5, DEF 4, MOUV 3, TIR 5, allonge 1, la portée du troisième chasseur, l'éventail qui donne
++1D DEF, une compétence qui impose l'épuisement, une attaque dont le critique impose poison et brûlure, l'art du
+spectacle pour tromper l'ennemi.
+
+**Ce que j'ai fixé et que tu peux changer** : ATT 2 et PE 3, les
+noms et les coûts, et trois ajouts de ma part :
+- **Trappe de scène** : c'est ma réponse à « tromper l'ennemi » et à sa lenteur, il s'éclipse au lieu de marcher ;
+- **Aragoto** : un passif qui récompense le fait de rester planté, cohérent avec ses 3 de mouvement ;
+- **Nuage de punaise** : son ultime, le grand jet en ligne.
+
+**Codé** (caché des menus tant que ses images manquent) : Aragoto et l'effet sur critique du Jet corrosif étaient à écrire ; le reste existait déjà (bonus de défense, téléportation
+courte, état à distance, zone en ligne).
+
+## Nain — Korso, Chasseur (nain pirate) ✍️ fiche de l'auteur — deuxième série
+
+*Corsaire des clans : un nain qui a quitté la montagne pour la mer. Sabre dans une main, pistolet dans l'autre, une
+perruche sur l'épaule, il fait les deux moyennement mais ne rate jamais un butin : il vole jusqu'aux compétences
+de ses adversaires.*
+
+PV 15 · ARMURE 0 · DEF 3 · MOUV 4 · ATT 4 · TIR 4 · CAC 1 · DIST 4 · SORT 0 · PE 3. Taille : celle de Merlo.
+
+**Noms proposés** : **Korso** (de « corsaire », nom de travail), Brakk, Morgar, Tafia (le rhum des marins), Galior
+(de « galion »).
+
+**Apparence** : nain trapu, grosse barbe sombre, tricorne à plume, **cache-œil**, long manteau de corsaire **sans
+manches** ouvert sur une tunique à tête de mort. Bras nus tatoués de **têtes de mort**, longs gants de cuir qui
+montent jusqu'aux coudes. Sabre d'abordage dans une main, pistolet à silex dans l'autre. Une petite **perruche**
+turquoise sur l'épaule. Ni jambe de bois ni crochet : de belles bottines de cuir à revers.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Sabre et pistolet | Passif | — | S'il tire puis frappe au corps à corps dans la même activation (ou l'inverse), la **seconde attaque gagne +1D**. 🆕 moteur |
+| Pied marin | Passif | — | Il ne peut pas être **repoussé** ni déplacé par un ennemi. |
+| Pillage | I | celui de la compétence volée | Il vole un butin : il choisit un ennemi **à portée de tir** (sa portée, 4 cases de base), en vue, et **une de ses compétences actives éveillées**, puis la lance aussitôt comme si c'était la sienne, **au même coût en PE que chez l'adversaire**. Le rang volé ne dépasse jamais **le plus haut rang que Korso a lui-même éveillé**. Une fois par activation. 🆕 moteur |
+| Supplice de la planche | II | 3 PE | À la pointe du sabre : un ennemi au contact perd **-2 PV** et recule de **2 cases**. |
+| Abordage | II | 3 PE | Il bondit sur un ennemi à **3 cases** ou moins et le frappe au corps à corps, avec **+1D**. |
+| Barre toute ! | III | 4 PE | Il fait tourner la barre : chaque ennemi à **2 cases** ou moins perd **-2 PV** et est repoussé de **2 cases**. |
+
+**Le Pillage en détail** :
+- Korso n'a que son rang I : il ne vole que des compétences de rang I. Un rang II éveillé chez lui : rang I ou II.
+  Son rang III éveillé : n'importe quel rang.
+- Il ne vole que ce que la cible a **déjà éveillé**, jamais un passif.
+- La compétence volée se joue avec **ses** caractéristiques à lui (ses dés, sa portée) et ne dure que cette action.
+- Coût : le Pillage lui-même ne coûte rien ; Korso paie exactement le coût en PE de la compétence volée
+  (décidé par l'auteur).
+- Certaines compétences ne se volent pas, parce qu'elles reposent sur un état propre à leur héros : les sprits de
+  Wyrn et son double, les coraux de Toa, les fosses d'Oktav, les faces d'Elyth (Crépuscule). La liste sera fixée au
+  codage.
+
+**Décidé par l'auteur** : Nain, pirate, chasseur de courte portée, équipement (sabre, pistolet, perruche, cache-œil,
+tatouages tête de mort, longs gants, bottines, ni jambe de bois ni crochet), PV 15, ARMURE 0, ATT 4, TIR 4, DEF 3,
+MOUV 4, allonge 1, portée 4, le vol d'une compétence limité par ses propres rangs et payé au coût de la compétence volée, une compétence au sabre à -2 PV
+nommée d'après la planche, une compétence autour de la barre, 1 à 2 passifs, un rang I, deux rangs II, un rang III.
+
+**Ce que j'ai fixé et que tu peux changer** : PE 3, les noms, les coûts, les deux passifs, Abordage, le recul du
+Supplice de la planche, et l'effet de Barre toute !.
+
+**À coder** : Sabre et pistolet, et surtout le Pillage (lancer la compétence d'un autre héros). Le reste existe déjà.
 
 ## Ce que chaque héros demande ensuite
 

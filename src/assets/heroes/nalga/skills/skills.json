@@ -375,6 +375,163 @@
       "sheet": "planche.png"
     }
   },
+  "toa": {
+    "Barrière de corail": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 70,
+          "ay": 194,
+          "manual": true
+        },
+        {
+          "ax": 75,
+          "ay": 173,
+          "manual": true
+        },
+        {
+          "ax": 76,
+          "ay": 184,
+          "manual": true
+        },
+        {
+          "ax": 78,
+          "ay": 191,
+          "manual": true
+        }
+      ],
+      "ref": 188,
+      "sheet": "toa-anim.png"
+    },
+    "Chant de la conque": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 190,
+          "manual": true
+        },
+        {
+          "ax": 80,
+          "ay": 194,
+          "manual": true
+        },
+        {
+          "ax": 92,
+          "ay": 194,
+          "manual": true
+        },
+        {
+          "ax": 74,
+          "ay": 186,
+          "manual": true
+        },
+        {
+          "ax": 77,
+          "ay": 190,
+          "manual": true
+        }
+      ],
+      "ref": 189,
+      "sheet": "toa-anim.png"
+    },
+    "Marée de corail": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 92,
+          "ay": 195,
+          "manual": true
+        },
+        {
+          "ax": 85,
+          "ay": 173,
+          "manual": true
+        },
+        {
+          "ax": 74,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 78,
+          "ay": 190,
+          "manual": true
+        }
+      ],
+      "ref": 188,
+      "sheet": "toa-anim.png"
+    },
+    "Peau neuve": {
+      "frames": [
+        {
+          "ax": 77,
+          "ay": 190,
+          "manual": true
+        },
+        {
+          "ax": 77,
+          "ay": 166,
+          "manual": true
+        },
+        {
+          "ax": 100,
+          "ay": 191,
+          "manual": true
+        },
+        {
+          "ax": 93,
+          "ay": 191,
+          "manual": true
+        },
+        {
+          "ax": 78,
+          "ay": 191,
+          "manual": true
+        }
+      ],
+      "ref": 189,
+      "sheet": "toa-anim.png"
+    },
+    "Remous": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 190,
+          "manual": true
+        },
+        {
+          "ax": 78,
+          "ay": 177,
+          "manual": true
+        },
+        {
+          "ax": 90,
+          "ay": 178,
+          "manual": true
+        },
+        {
+          "ax": 83,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 78,
+          "ay": 190,
+          "manual": true
+        }
+      ],
+      "ref": 189,
+      "sheet": "toa-anim.png"
+    }
+  },
   "vanatu": {
     "Donnant donnant": {
       "frames": [

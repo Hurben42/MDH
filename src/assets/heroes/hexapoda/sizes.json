@@ -11,6 +11,10 @@
     "h": 900,
     "sheet": "hexapoda-poses"
   },
+  "kumado-se": {
+    "h": 900,
+    "sheet": "hexapoda-poses"
+  },
   "shinzu-se": {
     "h": 880,
     "sheet": "hexapoda-poses"

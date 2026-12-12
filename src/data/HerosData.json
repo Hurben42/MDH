@@ -252,6 +252,51 @@
       ]
     },
     {
+      "nom": "Skara",
+      "faction": "scribs",
+      "role": "Mage",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 4,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Pacte de sang",
+          "pe": "Passif",
+          "description": "Chaque **critique** d'attaque d'un allié scarifié lui rend **+1 PV**, sans dépasser les PV perdus par sa scarification, jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Cicatrisation",
+          "pe": "2 PE",
+          "rang": 2,
+          "description": "Skara ou un allié à portée de **DIST** récupère **+1 PV** et perd la condition **saignement**."
+        },
+        {
+          "nom": "Parade de l'ara",
+          "pe": "2 PE",
+          "description": "Skara déploie sa coiffe : la condition **aveuglement** aux ennemis à **2 cases** ou moins."
+        },
+        {
+          "nom": "Scarification",
+          "pe": "3 PE",
+          "rang": 1,
+          "description": "Skara grave un allié, sur tout le plateau et sans ligne de vue : il subit la condition **saignement** et perd, au choix, **-1 PV** pour **+1D**, **-2 PV** pour **+1D3 dés** ou **-3 PV** pour **+1D3+1 dés** d'attaque jusqu'à la fin du tour de jeu (**ATT**, **TIR** ou **SORT** selon son rôle). Une seule par allié et par tour de jeu ; elle ne peut pas le mettre KO."
+        },
+        {
+          "nom": "Poupée d'encre",
+          "pe": "3 PE",
+          "description": "Skara pique une poupée à l'effigie d'un ennemi à portée de **DIST** : **-1 PV** et la condition **saignement**."
+        }
+      ]
+    },
+    {
       "nom": "Aata",
       "faction": "nalga",
       "role": "Tank",
@@ -506,6 +551,49 @@
       ]
     },
     {
+      "nom": "Toa",
+      "faction": "nalga",
+      "role": "Soutien",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Peau neuve",
+          "pe": "Passif",
+          "description": "L'axolotl se régénère : au début de chaque tour de jeu, Toa récupère **+1 PV**."
+        },
+        {
+          "nom": "Barrière de corail",
+          "pe": "2 PE",
+          "description": "Toa fait pousser jusqu'à **3 coraux** d'un coup, sur des cases libres à **2 cases** ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste **2 tours de jeu** : au second, il **éclate** dès qu'un ennemi est sur une case voisine, **-1 PV** à chaque ennemi voisin et **+1 PV** à chaque allié voisin. **5 coraux** en jeu au plus : au-delà, les plus anciens tombent."
+        },
+        {
+          "nom": "Remous",
+          "pe": "2 PE",
+          "description": "Un coup de conque : un ennemi à **3 cases** ou moins est repoussé de **2 cases**."
+        },
+        {
+          "nom": "Chant de la conque",
+          "pe": "3 PE",
+          "description": "Toa souffle dans sa conque : chaque allié à **3 cases** ou moins gagne **+1D DEF** jusqu'à la fin du tour de jeu et perd **1 état**."
+        },
+        {
+          "nom": "Marée de corail",
+          "pe": "4 PE",
+          "description": "Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : **-2 PV** à chaque ennemi voisin d'un corail, **+2 PV** à chaque allié voisin."
+        }
+      ]
+    },
+    {
       "nom": "Faria",
       "faction": "nain",
       "role": "Guerrier",
@@ -751,6 +839,57 @@
           "nom": "Grand sceau sacré",
           "pe": "5 PE",
           "description": "Vous et tous les alliés à **2 cases** ou moins récupérez **+1 PV** et gagnez **+1D ATT** durant ce tour de jeu."
+        }
+      ]
+    },
+    {
+      "nom": "Korso",
+      "faction": "nain",
+      "role": "Chasseur",
+      "bientot": true,
+      "stats": {
+        "PV": 15,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 4,
+        "TIR": 4,
+        "CAC": 1,
+        "DIST": 4,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Sabre et pistolet",
+          "pe": "Passif",
+          "description": "Corsaire aux deux armes : s'il tire puis frappe au corps à corps pendant la même activation (ou l'inverse), la **seconde attaque gagne +1D**."
+        },
+        {
+          "nom": "Pied marin",
+          "pe": "Passif",
+          "description": "Campé comme sur un pont en pleine tempête : il ne peut pas être **repoussé** ni déplacé par un ennemi."
+        },
+        {
+          "nom": "Pillage",
+          "pe": "Coût du butin",
+          "rang": 1,
+          "description": "Il vole un butin : il choisit un ennemi **à portée de tir**, en vue, et **une de ses compétences actives éveillées**, puis la lance aussitôt comme la sienne, **au même coût en PE**. Le rang volé ne dépasse jamais le plus haut rang que Korso a lui-même éveillé. Une fois par activation."
+        },
+        {
+          "nom": "Supplice de la planche",
+          "pe": "3 PE",
+          "description": "À la pointe du sabre : un ennemi au contact perd **-2 PV** et recule de **2 cases**."
+        },
+        {
+          "nom": "Abordage",
+          "pe": "3 PE",
+          "description": "Il bondit sur un ennemi à **3 cases** ou moins et le frappe au corps à corps, avec **+1D**."
+        },
+        {
+          "nom": "Barre toute !",
+          "pe": "4 PE",
+          "description": "Il fait tourner la barre : chaque ennemi à **2 cases** ou moins perd **-2 PV** et est repoussé de **2 cases**."
         }
       ]
     },
@@ -1503,6 +1642,63 @@
           "nom": "Bois sec",
           "pe": "Passif",
           "description": "Faiblesse. Quand il subit la condition **brûlure**, il perd **2 PV** par tour de jeu au lieu d'1."
+        }
+      ]
+    },
+    {
+      "nom": "Elyth",
+      "faction": "elfe",
+      "role": "Assassin",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 6,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Esprit du renard",
+          "pe": "Passif",
+          "description": "Elyth a deux faces, imposées par le tour de jeu : **jour** aux tours impairs, **nuit** aux tours pairs. De jour : **+2 MOUV**. De nuit : **+2D DEF**. Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit."
+        },
+        {
+          "nom": "Lames de belladone",
+          "pe": "Passif",
+          "description": "Chaque attaque au corps à corps qui fait au moins un **critique** inflige la condition **poison** à sa cible."
+        },
+        {
+          "nom": "Frappe éclair",
+          "pe": "2 PE",
+          "face": "jour",
+          "description": "**De jour.** Une attaque au corps à corps à la **moitié de ses dés d'attaque**, **critique sur 4+**."
+        },
+        {
+          "nom": "Bond du renard",
+          "pe": "3 PE",
+          "face": "jour",
+          "description": "**De jour.** Elyth bondit au contact d'un ennemi à **4 cases** ou moins, sans se désengager, puis l'attaque au corps à corps."
+        },
+        {
+          "nom": "Pas de velours",
+          "pe": "2 PE",
+          "face": "nuit",
+          "description": "**De nuit.** Elyth devient **invisible** : il ne peut plus être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque."
+        },
+        {
+          "nom": "Lianes étrangleuses",
+          "pe": "3 PE",
+          "face": "nuit",
+          "description": "**De nuit.** Ses lianes frappent un ennemi à **2 cases** ou moins : **-2 PV**, conditions **poison** et **immobilisation**."
+        },
+        {
+          "nom": "Crépuscule",
+          "pe": "4 PE",
+          "description": "Elyth prend son **autre face** jusqu'à la fin du tour de jeu (bonus, apparence et compétences), et sa prochaine attaque au corps à corps de ce tour est **gratuite**."
         }
       ]
     },
@@ -2493,6 +2689,55 @@
           "nom": "Toxines",
           "pe": "Passif",
           "description": "Un ennemi qui la blesse au corps à corps subit la condition **poison**."
+        }
+      ]
+    },
+    {
+      "nom": "Kumado",
+      "faction": "hexapoda",
+      "role": "Chasseur",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 5,
+        "DEF": 4,
+        "MOUV": 3,
+        "ATT": 2,
+        "TIR": 5,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Aragoto",
+          "pe": "Passif",
+          "description": "Le jeu héroïque du kabuki, tout en force : s'il ne s'est **pas déplacé** pendant son activation, son attaque à distance gagne **+1D TIR**."
+        },
+        {
+          "nom": "Éventail de scène",
+          "pe": "2 PE",
+          "description": "Il se couvre de son éventail de danse : **+1D DEF** jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Trappe de scène",
+          "pe": "2 PE",
+          "description": "Sortie par la trappe : il disparaît et reparaît sur une case libre à **3 cases** ou moins, même engagé au corps à corps."
+        },
+        {
+          "nom": "Mie",
+          "pe": "3 PE",
+          "description": "La pose figée de l'acteur : un ennemi à portée reste saisi et subit **épuisement**."
+        },
+        {
+          "nom": "Jet corrosif",
+          "pe": "3 PE",
+          "description": "Une attaque à distance au jet chimique. Si elle fait au moins un **critique**, la cible subit **poison** et **brûlure**."
+        },
+        {
+          "nom": "Nuage de punaise",
+          "pe": "4 PE",
+          "description": "Il vide ses réservoirs : sur une **ligne de 4 cases**, chaque ennemi perd **-2 PV** et subit **brûlure**."
         }
       ]
     }

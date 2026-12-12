@@ -6,7 +6,7 @@
 import { roll, rollMany, readAttackDice, readDefenseDice } from './dice.js';
 import { diagDistance, inBounds, isObstacle, key } from './grid.js';
 import {
-  log, emit, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
+  log, emit, getHero, effStat, modSum, hasPassive, triggerPassive, grantXp, damage, healHero, addCondition, addMod, mirrorAbsorbs,
   alliesOf, onField, breakEngagements, autoRetreat, dispelDouble, doubleOf, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
 } from './core.js';
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
@@ -106,7 +106,12 @@ export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee' } = {}) {
   const carrion = t && t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV ? 1 : 0;
   const marked = t && t.markedBy === h.team && t.team !== h.team ? 1 : 0;
   const stalk = h.invisible && hasPassive(h, 'traqueur') ? 1 : 0;
-  return Math.max(0, base + boil + twin + rage + combo + carrion + marked + stalk + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
+  // Aragoto (Kumado) : +1D à distance s'il n'a pas bougé (ni marche ni Trappe de scène) pendant son activation.
+  // Sabre et pistolet (Korso) : +1D à sa première attaque d'un genre (tir, corps à corps) après une attaque de l'autre.
+  const other = kind === 'ranged' ? 'melee' : 'ranged';
+  const twoArms = dice == null && hasPassive(h, 'sabreEtPistolet') && h.struck?.[other] && !h.struck?.[kind] ? 1 : 0;
+  const planted = kind === 'ranged' && dice == null && hasPassive(h, 'aragoto') && !h.moved && !h.leapt ? 1 : 0;
+  return Math.max(0, base + boil + twin + rage + combo + carrion + marked + stalk + planted + twoArms + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
 }
 
 // Les mages lancent des sorts et ne tirent pas : plus de « tir magique qui ignore l'armure ».
@@ -211,6 +216,7 @@ export function strike(s, h, t, opts, rng) {
   const swarm = kind === 'melee' && swarms(s, h, t) ? 1 : 0;
   if (swarm) noteMod(h, 'essaim');
   const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm });
+  h.struck = { ...h.struck, [kind]: true }; // Sabre et pistolet (Korso) : genres d'attaque déjà portés ce tour
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
 
@@ -349,6 +355,18 @@ export function strike(s, h, t, opts, rng) {
     if (t.alive) bonusXp(s, h, 'cond');
   }
 
+  // Lames de belladone (Elyth) : au moins un critique au corps à corps, la cible est empoisonnée.
+  if (kind === 'melee' && crits > 0 && t.alive && t.team !== h.team && hasPassive(h, 'lamesDeBelladone')) {
+    log(s, `${h.nom} : Lames de belladone, ${t.nom} est empoisonné.`, 'condition', { heroId: h.id, targetId: t.id });
+    addCondition(s, t, 'Poison', undefined, rng);
+    if (t.alive) bonusXp(s, h, 'cond');
+  }
+  // Jet corrosif (Kumado) : au moins un critique, la cible subit les états de `critConds`.
+  if (opts.critConds && crits > 0 && t.alive && t.team !== h.team) {
+    for (const c of opts.critConds) if (t.alive) addCondition(s, t, c, undefined, rng);
+    log(s, `${h.nom} : coup critique, ${t.nom} subit ${opts.critConds.join(' et ').toLowerCase()}.`, 'condition', { heroId: h.id, targetId: t.id });
+    if (t.alive) bonusXp(s, h, 'cond');
+  }
   // Morsure putride (Ernest) : un dé à 5+ et l'attaque blesse, la cible est empoisonnée.
   if (pvLoss > 0 && t.alive && t.team !== h.team && hasPassive(h, 'morsurePutride') && atkDice.some((v) => v >= 5)) {
     log(s, `${h.nom} : Morsure putride, ${t.nom} est empoisonné.`, 'condition', { heroId: h.id, targetId: t.id });
@@ -501,6 +519,12 @@ function afterStrike(s, h, t, kind, r, rng) {
   if (kind === 'melee' && r.pvLoss > 0 && h.alive && t.team !== h.team && hasPassive(t, 'toxines')) {
     log(s, `Toxines de ${t.nom} : ${h.nom} est empoisonné.`, 'condition', { heroId: t.id, targetId: h.id });
     addCondition(s, h, 'Poison', undefined, rng);
+  }
+  // Pacte de sang (Skara) : chaque critique d'un allié scarifié lui rend 1 PV de sa scarification.
+  if (r.crits > 0 && h.alive && h.scar?.left > 0 && hasPassive(getHero(s, h.scar.by) ?? {}, 'pacteDeSang')) {
+    const n = healHero(s, h, Math.min(r.crits, h.scar.left), getHero(s, h.scar.by));
+    h.scar.left -= Math.min(r.crits, h.scar.left);
+    if (n) log(s, `Pacte de sang : ${h.nom} récupère ${n} PV.`, 'heal', { heroId: h.id });
   }
   // Regain victorieux : +1 PV sur un critique.
   if (r.crits > 0 && triggerPassive(h, 'regainVictorieux')) {

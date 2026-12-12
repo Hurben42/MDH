@@ -6,12 +6,12 @@ import { useEffect, useRef, useState } from 'react';
 import { CONDITION_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
-import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
+import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl, skillIconUrl } from './sprites';
 import { FACTIONS_INFO } from '../data/factionsInfo';
-import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
+import { CATEGORY_STYLE, heroStatuses, MOD_STAT, skillCategory } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf } from '../engine/game';
+import { LAST_TDJ, scoreBoard, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, skillDef, skillBlocker, lootOptions, lootHero } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -554,6 +554,30 @@ export function VariantPicker({ def, onPick, onCancel, disabled = () => null }) 
         return (
           <button key={i} type="button" className="btn" disabled={!!why} title={why ?? v.detail} onClick={() => onPick(i)}>
             {v.label}{why ? ` (${why.toLowerCase()})` : ''}
+          </button>
+        );
+      })}
+      <button type="button" className="btn ghost" onClick={onCancel}>Annuler</button>
+    </div>
+  );
+}
+
+/**
+ * Pillage (Korso) : ce qu'il peut voler à l'ennemi visé. Chaque butin montre son icône, son nom et son coût (celui
+ * que Korso paiera) ; ceux qu'il ne peut pas lancer tout de suite (PE, aucune cible) sont grisés, avec la raison.
+ */
+export function LootPicker({ game, hero, victim, onPick, onCancel }) {
+  return (
+    <div className="variant-picker loot-picker">
+      <div className="vp-title">Pillage : que voler à {victim.nom} ?</div>
+      {lootOptions(game, hero, victim).map((i) => {
+        const view = lootHero(game, hero, { heroId: victim.id, index: i });
+        const def = skillDef(view.hero, view.index), why = skillBlocker(game, view.hero, view.index);
+        return (
+          <button key={i} type="button" className="btn loot" disabled={!!why} title={why ?? def.comp.description?.replaceAll('**', '')} onClick={() => onPick(i)}>
+            <SkillIcon url={skillIconUrl(victim, i)} category={skillCategory(def)} size={34} title="" />
+            <span className="loot-name">{def.comp.nom}</span>
+            <span className="loot-cost">{def.comp.pe}</span>
           </button>
         );
       })}

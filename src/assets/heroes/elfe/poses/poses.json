@@ -25,6 +25,58 @@
     "ref": 367,
     "sheet": "73.webp"
   },
+  "elyth": {
+    "frames": {
+      "hurt": {
+        "ax": 186,
+        "ay": 361
+      },
+      "idle": {
+        "ax": 196,
+        "ay": 352
+      },
+      "ko": {
+        "ax": 241,
+        "ay": 112
+      },
+      "prep": {
+        "ax": 213,
+        "ay": 309
+      },
+      "strike": {
+        "ax": 225,
+        "ay": 285
+      }
+    },
+    "ref": 351,
+    "sheet": "elyth-poses.png"
+  },
+  "elyth-nuit": {
+    "frames": {
+      "hurt": {
+        "ax": 170,
+        "ay": 347
+      },
+      "idle": {
+        "ax": 175,
+        "ay": 296
+      },
+      "ko": {
+        "ax": 234,
+        "ay": 108
+      },
+      "prep": {
+        "ax": 198,
+        "ay": 200
+      },
+      "strike": {
+        "ax": 268,
+        "ay": 188
+      }
+    },
+    "ref": 295,
+    "sheet": "elyth-nuit-poses.png"
+  },
   "galmir": {
     "frames": {
       "hurt": {

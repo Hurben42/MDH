@@ -73,6 +73,8 @@ export const SKILL_FX = {
   'Ymir|Chute de stalactites': 'givre', 'Ymir|Poings de glace': 'poings',
   'Ernest|Galopade': 'vent', 'Ernest|Ronge-os': 'taillade',
   'Hotaru|Synchronie': 'aura',
+  'Kumado|Jet corrosif': 'poison', 'Kumado|Nuage de punaise': 'poison',
+  'Skara|Poupée d\'encre': 'sang', 'Skara|Parade de l\'ara': 'plumes', 'Skara|Cicatrisation': 'feuilles',
 };
 
 /**
@@ -83,6 +85,8 @@ export const AREA_FX = {
   'Sprit de feu': ['sprit-feu', 'brasier'],
   'Sprit d\'air': ['sprit-air', 'vent'],
   Fracas: ['seisme'],
+  // Corail de Toa qui éclate (Barrière de corail au second tour, Marée de corail).
+  'Éclat de corail': ['corail-eclat', 'explosion'],
   // Effets de zone des nouveaux héros (docs/prompts-zones.md, planche B) : leur bande, sinon un effet existant.
   'Onde mentale': ['onde-mentale', 'onde'],
   Sonar: ['sonar', 'onde'],
@@ -135,6 +139,8 @@ export const FX_STYLE = {
   vin: {},
   souffle: { glow: 0.3 },
   fosse: {},
+  corail: {},
+  'corail-eclat': { over: true },
   vague: {},
   'sprit-feu': { over: true, glow: 0.3, shake: 0.02 },
   'sprit-air': { glow: 0.2 },
@@ -273,6 +279,8 @@ export const FX_SFX = {
   vague: 'eclaboussure', pluie: 'eclaboussure', 'flaque-gluante': 'eclaboussure',
   // Terre et sable : Tempête de sable (Séí), fosse comblée.
   sable: 'terre', fosse: 'terre',
+  // Corail de Toa qui éclate.
+  'corail-eclat': 'eclaboussure',
   // Souffle de feu : Souffle du balrog (Frym).
   souffle: 'impact-feu',
   // Lave (Éruption de Kalha) et colère noire de Flink.

@@ -150,3 +150,60 @@
 }
 .tt-pe .game-icon, .tt-pe img { width: 13px; height: 13px; filter: brightness(.25) sepia(1) saturate(3) hue-rotate(5deg); }
 .tt-pe .tt-pe-n { font-family: var(--font-title); font-size: 17px; font-weight: 800; }
+
+/* --- Héros à deux faces (Elyth) : bascule Jour / Nuit, deux médaillons reliés par un fil d'or ---------------- */
+.tt-faces { position: relative; display: flex; align-items: flex-start; gap: 22px; padding: 0; align-self: center; }
+/* Le fil : doré côté jour, bleu nuit côté nuit. */
+.tt-faces::before { content: ''; position: absolute; left: 28px; right: 28px; top: 27px; height: 2px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, #e9b949, rgba(233, 185, 73, .25) 45%, rgba(110, 150, 215, .25) 55%, #6e96d7); }
+.tt-face { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 56px; padding: 0; border: 0; background: transparent;
+  color: #8f8674; font: inherit; font-family: var(--font-title); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.tt-face-ico, .tt-face-orb { display: block; width: 42px; height: 42px; margin: 6px 0; border-radius: 9px; flex: none;
+  filter: grayscale(.45) brightness(.85); transform: scale(.88); transition: transform .18s ease-out, filter .18s ease-out, box-shadow .18s ease-out;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .6); }
+.tt-face-orb { border-radius: 50%; }
+.tt-face.jour .tt-face-orb { background: radial-gradient(circle at 40% 35%, #ffe49a, #e2a21c); }
+.tt-face.nuit .tt-face-orb { background: #cfe0f2; box-shadow: inset -11px -4px 0 0 #24344f, 0 3px 8px rgba(0, 0, 0, .6); }
+.tt-face:hover .tt-face-ico, .tt-face:hover .tt-face-orb { filter: grayscale(.15) brightness(1); transform: scale(.95); }
+.tt-face.on .tt-face-ico, .tt-face.on .tt-face-orb { filter: none; transform: scale(1.22); }
+.tt-face.jour.on .tt-face-ico, .tt-face.jour.on .tt-face-orb { box-shadow: 0 0 0 1px rgba(255, 222, 140, .7), 0 0 16px 3px rgba(246, 190, 60, .6), 0 4px 10px rgba(0, 0, 0, .6); }
+.tt-face.nuit.on .tt-face-ico { box-shadow: 0 0 0 1px rgba(170, 255, 150, .55), 0 0 16px 3px rgba(96, 220, 110, .5), 0 4px 10px rgba(0, 0, 0, .6); }
+.tt-face-name { margin-top: 4px; text-shadow: 0 1px 2px #000; transition: color .18s; }
+.tt-face.jour.on { color: #f6d27a; }
+.tt-face.nuit.on { color: #a9e6a0; }
+.tt-face small { font-family: var(--font-body, inherit); font-size: 9px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: #cfc6b2; opacity: .8; }
+.tt-face:focus-visible { outline: 0; }
+.tt-face:focus-visible .tt-face-ico, .tt-face:focus-visible .tt-face-orb { outline: 2px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .tt-face-ico, .tt-face-orb { transition: none; } }
+/* La bascule se place entre l'arbre et la fiche : le haut du cadre porte déjà le titre. */
+.tt.two-faced .tt-faces { order: 1; }
+.tt.two-faced .tt-detail { order: 2; }
+.tt.two-faced .tt-rows, .tt.two-faced .tt-detail { transition: background-color .25s, box-shadow .25s; border-radius: 10px; }
+.tt.face-jour .tt-rows { background: radial-gradient(ellipse at 50% 0, rgba(246, 196, 67, .24), transparent 72%); }
+.tt.face-nuit .tt-rows { background: radial-gradient(ellipse at 50% 0, rgba(70, 110, 190, .34), rgba(6, 10, 26, .6) 75%); }
+.tt.face-jour .tt-detail { box-shadow: inset 0 2px 0 0 rgba(246, 196, 67, .7); }
+.tt.face-nuit .tt-detail { box-shadow: inset 0 2px 0 0 rgba(120, 160, 235, .7); }
+/* La bascule posée au-dessus du héros (écran de choix des héros, fiche en partie). */
+/* Juste au-dessus de sa tête : --lift et --hh viennent de la scène (heroStage.js). */
+.tt-faces.over-hero { position: absolute; bottom: calc(var(--lift, 0px) + var(--hh, 70%) + 14px); left: 50%; transform: translateX(-50%); z-index: 4; white-space: nowrap; }
+
+/* Faisceau de lumière qui tombe sur le héros à deux faces : un cône (i) et une flaque de lumière à ses pieds (b). */
+.face-beam { position: absolute; left: 50%; bottom: var(--lift, 0px); width: calc(var(--stw, 300px) * .78); height: calc(var(--hh, 300px) * 1.5);
+  transform: translateX(-50%); z-index: 3; pointer-events: none; mix-blend-mode: screen; opacity: .28; animation: beam-in .55s ease-out both; }
+.face-beam i { position: absolute; inset: 0; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); filter: blur(7px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 100%); mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 100%);
+  animation: beam-breathe 5s ease-in-out infinite; }
+/* Des raies plus claires dans le cône, qui glissent lentement. */
+.face-beam i::after { content: ''; position: absolute; inset: 0; opacity: .55; background-size: 200% 100%; animation: beam-rays 9s linear infinite;
+  background-image: repeating-linear-gradient(96deg, transparent 0 9%, rgba(255, 255, 255, .5) 11% 12.5%, transparent 15% 24%); }
+.face-beam b { position: absolute; left: 50%; bottom: calc(var(--stw, 300px) * -.06); width: 92%; height: calc(var(--stw, 300px) * .2); transform: translateX(-50%);
+  border-radius: 50%; filter: blur(9px); animation: beam-breathe 5s ease-in-out infinite; }
+.face-beam.jour i { background: linear-gradient(180deg, rgba(255, 250, 225, .62), rgba(255, 221, 120, .34) 55%, rgba(255, 196, 70, .1)); }
+.face-beam.jour b { background: radial-gradient(ellipse, rgba(255, 244, 200, .75), rgba(255, 205, 90, .3) 55%, transparent 72%); }
+.face-beam.nuit i { background: linear-gradient(180deg, rgba(120, 195, 255, .5), rgba(60, 215, 175, .34) 50%, rgba(90, 240, 120, .16)); }
+.face-beam.nuit i::after { opacity: .3; }
+.face-beam.nuit b { background: radial-gradient(ellipse, rgba(150, 255, 190, .6), rgba(70, 170, 230, .3) 55%, transparent 72%); }
+@keyframes beam-in { from { opacity: 0; } to { opacity: .28; } }
+@keyframes beam-breathe { 50% { opacity: .78; } }
+@keyframes beam-rays { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .face-beam, .face-beam i, .face-beam i::after, .face-beam b { animation: none; } }

@@ -64,6 +64,16 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Envol du vautour | 2 PE | Maboa vole jusqu'à la fin de son activation et gagne +2 MOUV. | sur soi · lanceur : +2 MOUV, {"fly":true} | +2 MOUV ; il vole par-dessus héros et obstacles jusqu'à la fin de son activation. |
 | Charognard | Passif | +1D ATT et +1D TIR contre un ennemi qui a perdu au moins la moitié de ses PV. | ✦ Passive automatique | +1D ATT et +1D TIR contre un ennemi à la moitié de ses PV ou moins. |
 
+### Skara (Mage)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Pacte de sang | Passif | Chaque critique d'attaque d'un allié scarifié lui rend +1 PV, sans dépasser les PV perdus par sa scarification, jusqu'à la fin du tour de jeu. | ✦ Passive automatique | Chaque critique d'attaque d'un allié scarifié lui rend 1 PV, dans la limite des PV de sa scarification, jusqu'à la fin du tour de jeu. |
+| Cicatrisation | 2 PE | Skara ou un allié à portée de DIST récupère +1 PV et perd la condition saignement. | un allié ou soi · portée DIST → +1 PV, {"cleanseCond":"Saignement"} |  |
+| Parade de l'ara | 2 PE | Skara déploie sa coiffe : la condition aveuglement aux ennemis à 2 cases ou moins. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
+| Scarification | 3 PE | Skara grave un allié, sur tout le plateau et sans ligne de vue : il subit la condition saignement et perd, au choix, -1 PV pour +1D, -2 PV pour +1D3 dés ou -3 PV pour +1D3+1 dés d'attaque jusqu'à la fin du tour de jeu (ATT, TIR ou SORT selon son rôle). Une seule par allié et par tour de jeu ; elle ne peut pas le mettre KO. |  — au choix : 1) 1 PV : +1D ; 2) 2 PV : +1D3 dés ; 3) 3 PV : +1D3+1 dés | Sur tout le plateau, sans ligne de vue. Dés pour l'ATT (Tank, Guerrier, Assassin), le TIR (Archer) ou le SORT (Mage) ; Chasseur et Soutien : chacune de leurs attaques. Une seule par allié et par tour de jeu ; l'allié doit garder au moins 1 PV. |
+| Poupée d'encre | 3 PE | Skara pique une poupée à l'effigie d'un ennemi à portée de DIST : -1 PV et la condition saignement. | un ennemi · portée DIST → -1 PV, Saignement |  |
+
 ## Nalga
 
 ### Aata (Tank, capitaine)
@@ -125,6 +135,16 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Coup de melon | 3 PE | Attaque au corps à corps avec +1D ATT ; si elle blesse, la cible recule d'1 case et subit la condition aveuglement. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 | Écholocation | Passif | Tavaké ne peut pas être aveuglé, et il voit (et peut viser) les ennemis invisibles à 3 cases ou moins. | ✦ Passive automatique | Jamais aveuglé ; il voit et vise les ennemis invisibles à 3 cases ou moins. |
 
+### Toa (Soutien)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Peau neuve | Passif | L'axolotl se régénère : au début de chaque tour de jeu, Toa récupère +1 PV. | ✦ Passive automatique | +1 PV au début de chaque tour de jeu. |
+| Barrière de corail | 2 PE | Toa fait pousser jusqu'à 3 coraux d'un coup, sur des cases libres à 2 cases ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste 2 tours de jeu : au second, il éclate dès qu'un ennemi est sur une case voisine, -1 PV à chaque ennemi voisin et +1 PV à chaque allié voisin. 5 coraux en jeu au plus : au-delà, les plus anciens tombent. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas comme les fosses d'Oktav, que Toa et ses alliés traversent. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1. |
+| Remous | 2 PE | Un coup de conque : un ennemi à 3 cases ou moins est repoussé de 2 cases. | un ennemi · 3 case(s) → repousse de 2 |  |
+| Chant de la conque | 3 PE | Toa souffle dans sa conque : chaque allié à 3 cases ou moins gagne +1D DEF jusqu'à la fin du tour de jeu et perd 1 état. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 DEF, retire 1 condition(s) |  |
+| Marée de corail | 4 PE | Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : -2 PV à chaque ennemi voisin d'un corail, +2 PV à chaque allié voisin. | sur soi | Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin). |
+
 ## Nain
 
 ### Faria (Guerrier, capitaine)
@@ -179,11 +199,22 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Sceau de pureté | 1 PE | Un sceau sur vous ou un allié à portée : +1 PV et une condition retirée. | un allié ou soi · portée DIST → +1 PV, retire 1 condition(s) |  |
+| Sceau de pureté | 3 PE | Un sceau sur vous ou un allié à portée : +1 PV et une condition retirée. | un allié ou soi · portée DIST → +1 PV, retire 1 condition(s) |  |
 | Sceau de protection | 3 PE | Un sceau sur vous ou un allié à portée : +1D DEF et +1 ARMURE jusqu'à la fin du tour de jeu. | un allié ou soi · portée DIST → +1 DEF, {"tempArm":1} |  |
 | Marteau consacré | 2 PE | Attaque au corps à corps. Si elle blesse, l'allié le plus mal en point à 2 cases ou moins récupère +2 PV (à défaut, vous-même). | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Si l'attaque blesse, l'allié le plus mal en point à 2 cases ou moins récupère +2 PV (à défaut, Bromm s'il est blessé). |
 | Sceau du châtiment | 3 PE | Sceau-piège sur une case à portée : le premier ennemi qui y entre subit -2 PV et la condition aveuglement. | une case · portée DIST · zone 1×1, ennemis · piège → -2 PV, Aveuglement | Sceau-piège sur une case : le premier ennemi qui y entre subit -2 PV et aveuglement. |
 | Grand sceau sacré | 5 PE | Vous et tous les alliés à 2 cases ou moins récupérez +1 PV et gagnez +1D ATT durant ce tour de jeu. | sur soi · zone : 2 case(s) autour du lanceur, alliés → +1 PV, +1 ATT · lanceur : +1 PV, +1 ATT |  |
+
+### Korso (Chasseur)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Sabre et pistolet | Passif | Corsaire aux deux armes : s'il tire puis frappe au corps à corps pendant la même activation (ou l'inverse), la seconde attaque gagne +1D. | ✦ Passive automatique | Après un tir, sa première attaque au corps à corps de l'activation gagne +1D ; après une attaque au corps à corps, son premier tir. |
+| Pied marin | Passif | Campé comme sur un pont en pleine tempête : il ne peut pas être repoussé ni déplacé par un ennemi. | ✦ Passive automatique |  |
+| Pillage | Coût du butin | Il vole un butin : il choisit un ennemi à portée de tir, en vue, et une de ses compétences actives éveillées, puis la lance aussitôt comme la sienne, au même coût en PE. Le rang volé ne dépasse jamais le plus haut rang que Korso a lui-même éveillé. Une fois par activation. | un ennemi · portée DIST | Ne se volent pas : les passifs, les postures, et les compétences liées à un état propre à leur héros (double, Sprits, fosses, coraux, totems, faces, fuite, options au choix). |
+| Supplice de la planche | 3 PE | À la pointe du sabre : un ennemi au contact perd -2 PV et recule de 2 cases. | un ennemi · allonge CàC → -2 PV, repousse de 2 |  |
+| Abordage | 3 PE | Il bondit sur un ennemi à 3 cases ou moins et le frappe au corps à corps, avec +1D. | un ennemi · 3 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible), engagés au CàC |  |
+| Barre toute ! | 4 PE | Il fait tourner la barre : chaque ennemi à 2 cases ou moins perd -2 PV et est repoussé de 2 cases. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -2 PV, repousse de 2 |  |
 
 ## Kawap
 
@@ -300,6 +331,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Visée mécanique | 2 PE | Attaque au corps à corps avec la moitié de ses dés d'ATT, arrondie au supérieur, mais ses dés font un critique sur 3+. | un ennemi · allonge CàC → attaque HALFD | Moitié de ses dés d'ATT (arrondie au-dessus), critique sur 3+. |
 | Jet de vapeur | 2 PE | Un jet de vapeur brûlante au visage d'un ennemi à 2 cases ou moins : -1D DEF et -2 MOUV durant ce tour de jeu. | un ennemi · 2 case(s) → -1 DEF, -2 MOUV |  |
 | Vol à la tire | Passif | Une fois par tour de jeu, quand elle blesse un ennemi au corps à corps, l'équipe adverse perd 1 PE et la sienne en gagne 1. | ✦ Passive automatique | 1 fois par tour de jeu, en blessant au CàC : vole 1 PE à l'équipe adverse. |
+| Tapis dans l'ombre | Passif | Si elle a fait au moins un critique en attaquant un ennemi (corps à corps, Lame à ressort, Visée mécanique) durant un tour de jeu, elle se tapit dans l'ombre : +1D DEF pendant tout le tour de jeu suivant. | ✦ Passive automatique | Un critique sur un ennemi durant un tour de jeu : +1D DEF pendant tout le tour de jeu suivant. |
 
 ## Elfe
 
@@ -362,6 +394,18 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Racines | 3 PE | Des racines jaillissent sous un ennemi à portée : condition immobilisation et -1D DEF durant ce tour de jeu. | un ennemi · portée DIST → Immobilisation, -1 DEF |  |
 | Étreinte des branches | 2 PE | Ses branches saisissent un ennemi à son allonge : -2 MOUV, et il ne peut pas se désengager de lui durant ce tour de jeu. | un ennemi · allonge CàC → -2 MOUV, engagés au CàC, {"hold":true} | La cible ne peut pas se désengager de Vivécorce jusqu'à la fin du tour de jeu. |
 | Bois sec | Passif | Faiblesse. Quand il subit la condition brûlure, il perd 2 PV par tour de jeu au lieu d'1. | ✦ Passive automatique | Faiblesse : la brûlure lui coûte 2 PV par tour de jeu. |
+
+### Elyth (Assassin)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Esprit du renard | Passif | Elyth a deux faces, imposées par le tour de jeu : jour aux tours impairs, nuit aux tours pairs. De jour : +2 MOUV. De nuit : +2D DEF. Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit. | ✦ Passive automatique | Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu. |
+| Lames de belladone | Passif | Chaque attaque au corps à corps qui fait au moins un critique inflige la condition poison à sa cible. | ✦ Passive automatique | Au moins un dé critique sur une attaque au CàC (de base ou de compétence) : poison, même si l'attaque ne blesse pas. |
+| Frappe éclair | 2 PE | De jour. Une attaque au corps à corps à la moitié de ses dés d'attaque, critique sur 4+. | un ennemi · allonge CàC → attaque HALFD | Moitié de ses dés d'ATT (arrondie au-dessus), critique sur 4+. |
+| Bond du renard | 3 PE | De jour. Elyth bondit au contact d'un ennemi à 4 cases ou moins, sans se désengager, puis l'attaque au corps à corps. | un ennemi · 4 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible), engagés au CàC | Bondit au contact (ignore l'engagement), puis attaque au CàC. |
+| Pas de velours | 2 PE | De nuit. Elyth devient invisible : il ne peut plus être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque. | sur soi · lanceur : invisible | Invisible : ne peut pas être ciblé jusqu'à sa prochaine activation ou jusqu'à ce qu'il attaque. |
+| Lianes étrangleuses | 3 PE | De nuit. Ses lianes frappent un ennemi à 2 cases ou moins : -2 PV, conditions poison et immobilisation. | un ennemi · 2 case(s) → -2 PV, Poison, Immobilisation |  |
+| Crépuscule | 4 PE | Elyth prend son autre face jusqu'à la fin du tour de jeu (bonus, apparence et compétences), et sa prochaine attaque au corps à corps de ce tour est gratuite. | sur soi · lanceur : {"dusk":true} | Change de face jusqu'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE. |
 
 ## Drakko
 
@@ -499,7 +543,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Grognement | Passif | Après avoir attaqué au corps à corps, Herni gagne +1D DEF jusqu'à la fin du tour de jeu. | ✦ Passive automatique | Après sa première attaque au CàC du tour : +1D DEF jusqu'à la fin du tour de jeu. |
-| Croc de chaîne | 2 PE | Herni lance sa chaîne sur un ennemi à 4 cases ou moins, en ignorant les éléments bloquants (décors, héros), et le tire au contact, sur une case libre autour de lui, de face ou en diagonale : ils sont engagés au corps à corps. La chaîne lui ouvre la chair : la cible subit saignement. | un ennemi · 4 case(s) · sans ligne de vue → attire au contact (diagonales comprises), engagés au CàC (même en diagonale), Saignement | À 4 cases ou moins, sans ligne de vue : les éléments bloquants (décors, héros) sont ignorés. La cible arrive sur la case libre autour d'Herni la plus proche d'elle, de face ou en diagonale ; ils sont engagés et peuvent se frapper au CàC, même en diagonale. Elle subit Saignement. |
+| Croc de chaîne | 2 PE | Harponne un ennemi à 4 cases ou moins, à travers les obstacles, et le tire au contact (de face ou en diagonale). La cible subit saignement. | un ennemi · 4 case(s) · sans ligne de vue → attire au contact (diagonales comprises), engagés au CàC (même en diagonale), Saignement | Sans ligne de vue. La cible arrive sur la case libre la plus proche autour d'Herni ; les deux sont engagés. |
 | Ventre spectral | 3 PE | Les tentacules de son ventre spectral attirent tous les ennemis à 2 cases ou moins d'1 case vers Herni et leur infligent -4 MOUV. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → {"pullBy":1}, -4 MOUV | Ennemis à 2 cases (distance de déplacement) : attirés d'1 case vers Herni, -4 MOUV. |
 | Hachoir | 3 PE | La prochaine attaque au corps à corps d'Herni se lance avec +2D ATT et inflige +1 DMG par critique. | sur soi · lanceur : prochaine attaque : +2D ATT, +1 DMG par critique | Bonus préparé pour sa prochaine attaque au CàC : +2D ATT et +1 DMG par critique. Ce n'est pas une attaque en plus. |
 | Festin d'âmes | 4 PE | Herni attaque au corps à corps en ignorant l'armure. S'il obtient au moins un critique, il récupère 4 PV. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
@@ -527,7 +571,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Lanterne du veilleur | Passif | Les alliés à 1 case autour d'Oktav ont +3 PV et ignorent la condition aveuglement tant qu'ils restent dans cette zone. En la quittant, ils reperdent ces 3 PV (sans descendre sous 1 PV). | ✦ Passive automatique | Alliés à 1 case (diagonales comprises), Oktav exclu : +3 PV au maximum et au compteur, Aveuglement ignoré. Les 3 PV repartent quand l'allié sort de la zone (jamais sous 1 PV). |
-| Fosse | 2 PE | Oktav creuse jusqu'à 3 fosses d'un coup, sur des cases libres à 2 cases ou moins, où il veut : elles n'ont pas à se toucher. Chaque fosse est bloquante : on ne la traverse pas à pied et on ne s'y pose pas, mais elle ne bloque pas la vue et on peut la survoler. 5 fosses en jeu au plus : au-delà, les plus anciennes se comblent. Oktav et ses alliés traversent ses fosses à pied (sans s'y arrêter) ; les ennemis non. Oktav gagne +1 XP à chaque Fosse lancée. | une case libre · 2 case(s) · sans ligne de vue | Jusqu'à 3 fosses d'un coup, sur des cases libres à 2 cases ou moins, où il veut (pas forcément voisines). Obstacles bas comme la dune de Séí, mais indestructibles. 5 fosses en jeu au plus par Oktav : les plus anciennes se comblent. Oktav et ses alliés traversent ses fosses à pied (sans s'y arrêter), pas les ennemis ; Oktav gagne 1 XP par lancer. |
+| Fosse | 2 PE | Creuse jusqu'à 3 fosses, où il veut à 2 cases ou moins. Une fosse bloque le passage, pas la vue ni le vol. 5 au plus : les plus anciennes se comblent. Oktav et ses alliés les traversent, pas les ennemis. +1 XP par lancer. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas, indestructibles. |
 | Coup de pelle | 3 PE | Oktav attaque au corps à corps avec +1D ATT. Si l'attaque blesse la cible, elle est repoussée de 2 cases. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 | Mise en terre | 4 PE | Oktav précipite dans une fosse un ennemi à 3 cases ou moins et voisin d'une fosse : -4 PV et condition immobilisation. La fosse est comblée. | un ennemi · 3 case(s) · sans ligne de vue → -4 PV, Immobilisation | La cible doit être voisine d'une fosse (diagonales comprises) ; la fosse la plus proche d'elle est comblée. |
 
@@ -600,3 +644,14 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Éclair | 3 PE | Un flash éclate autour d'elle : les ennemis à 2 cases ou moins subissent la condition aveuglement. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
 | Synchronie | 3 PE | Chaque allié à portée gagne +1D DEF jusqu'à la fin du tour de jeu, et +1D ATT en plus s'il y a au moins 2 alliés à portée. | sur soi · zone : DIST case(s) autour du lanceur, alliés → +1 DEF | Alliés à portée (pas Hotaru) : +1D DEF, et +1D ATT s'ils sont au moins 2. |
 | Toxines | Passif | Un ennemi qui la blesse au corps à corps subit la condition poison. | ✦ Passive automatique | Un ennemi qui la blesse au corps à corps est empoisonné. |
+
+### Kumado (Chasseur)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Aragoto | Passif | Le jeu héroïque du kabuki, tout en force : s'il ne s'est pas déplacé pendant son activation, son attaque à distance gagne +1D TIR. | ✦ Passive automatique | Sans déplacement (ni marche ni Trappe de scène) pendant son activation : +1D à ses attaques à distance. |
+| Éventail de scène | 2 PE | Il se couvre de son éventail de danse : +1D DEF jusqu'à la fin du tour de jeu. | sur soi · lanceur : +1 DEF |  |
+| Trappe de scène | 2 PE | Sortie par la trappe : il disparaît et reparaît sur une case libre à 3 cases ou moins, même engagé au corps à corps. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case | Téléportation : ignore les obstacles et quitte le corps à corps. |
+| Mie | 3 PE | La pose figée de l'acteur : un ennemi à portée reste saisi et subit épuisement. | un ennemi · portée DIST → Epuisement |  |
+| Jet corrosif | 3 PE | Une attaque à distance au jet chimique. Si elle fait au moins un critique, la cible subit poison et brûlure. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) |  |
+| Nuage de punaise | 4 PE | Il vide ses réservoirs : sur une ligne de 4 cases, chaque ennemi perd -2 PV et subit brûlure. | une case · 4 case(s) · ligne de 4 case(s), ennemis → -2 PV, Brûlure |  |
