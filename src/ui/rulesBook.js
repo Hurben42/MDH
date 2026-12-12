@@ -35,14 +35,15 @@ const heroesOf = (faction) => RAW_HEROES.filter((h) => h.faction === faction);
 
 const removable = Object.entries(CONDITIONS).filter(([, c]) => c.removable).map(([n]) => n);
 
-export const CHAPTERS = [
+/** Les sections, dans l'ordre où elles ont été écrites ; CHAPTERS (plus bas) les range pour la lecture. */
+const SOURCE = [
   {
     id: 'but', num: 1, title: 'Le but du jeu',
     sections: [
       {
         id: 'presentation', title: 'En deux mots', keywords: ['présentation', 'principe', 'joueurs', 'équipe'],
         blocks: [
-          { p: 'Deux joueurs s\'affrontent sur le même écran. Chacun choisit une [[#factions|faction]] et **3 héros**, puis les envoie dans une [[#arenes-liste|arène]] vue en 3D isométrique, découpée en cases.' },
+          { p: 'Deux camps s\'affrontent : **contre l\'IA** (Duel, en Facile, Normal ou Difficile) ou **entre amis** sur le même écran. Chaque camp choisit une [[#factions|faction]] et **3 héros**, puis les envoie dans une [[#arenes-liste|arène]] vue en 3D isométrique, découpée en cases.' },
           { p: 'On joue chacun son tour, un héros à la fois : se déplacer, attaquer, lancer des [[#competences|compétences]]. Les héros gagnent de l\'[[#xp|expérience]], éveillent de nouvelles compétences et ramassent des [[#orbes|orbes]].' },
           { img: 'plateau', caption: 'Une partie dans les Mines de mithril : les bleus (Joueur 1) à gauche, les rouges (Joueur 2) à droite.' },
         ],
@@ -65,7 +66,7 @@ export const CHAPTERS = [
       {
         id: 'factions', title: 'Dix factions, dix façons de jouer', keywords: ['faction', 'style de jeu', 'peuple', 'choix', 'héros'],
         blocks: [
-          { p: 'Chaque faction réunit **5 héros** au style commun, et possède son **arène**. Avant la partie, chaque joueur en choisit une, puis **3 de ses héros**. Survolez un nom souligné pour voir sa carte, cliquez pour ouvrir sa fiche.' },
+          { p: 'Chaque faction réunit **5 ou 6 héros** au style commun, et possède son **arène**. Avant la partie, chaque joueur en choisit une, puis **3 de ses héros**. Survolez un nom souligné pour voir sa carte, cliquez pour ouvrir sa fiche.' },
           { table: {
             head: ['Faction', 'Style de jeu', 'Héros'],
             rows: FACTION_ORDER.map((id) => [`[[#faction-${id}|${FACTIONS_INFO[id].nom}]]`, FACTIONS_LORE[id]?.tagline ?? FACTIONS_INFO[id].orientation, heroesOf(id).map((h) => `[[${h.nom}]]`).join(', ')]),
@@ -87,11 +88,11 @@ export const CHAPTERS = [
         id: 'selection', title: 'Factions et héros', keywords: ['faction', 'héros', 'sélection', 'choix', 'draft', 'équipe'],
         blocks: [
           { steps: [
-            'Chaque joueur choisit sa [[#factions|faction]] (deux joueurs peuvent prendre la même).',
-            'Chacun choisit ensuite **3 héros** de sa faction, à tour de rôle.',
+            'Chaque joueur choisit sa [[#factions|faction]]. Entre amis, deux joueurs peuvent prendre la même ; **contre l\'IA**, on choisit la sienne seul : l\'IA en prend une **autre**, que l\'on découvre à l\'écran suivant.',
+            'Chacun choisit ensuite **3 héros** de sa faction, à tour de rôle (l\'IA choisit les siens seule). Entre amis, l\'écran « Prêts au combat » propose aussi le [[#chrono|chrono]].',
             'L\'[[#arenes-liste|arène]] est tirée au sort parmi celles du jeu.',
           ] },
-          { img: 'selection', caption: 'Choix des héros : la fiche montre les caractéristiques et les compétences.' },
+          { img: 'selection', caption: 'Choix des héros : la fiche montre les caractéristiques, le rôle et l\'arbre des talents.' },
         ],
       },
       {
@@ -102,7 +103,7 @@ export const CHAPTERS = [
             '**Je commence** : il place le premier héros et joue en premier à chaque tour ;',
             '**Changer d\'arène** : une autre arène est tirée, et c\'est l\'adversaire qui commence.',
           ] },
-          { img: 'initiative', caption: 'Le Joueur 1 a fait 6 contre 5 : à lui de choisir.' },
+          { img: 'initiative', caption: 'Le Joueur 2 a fait 7 contre 6 : à lui de choisir, commencer ou changer d\'arène.' },
         ],
       },
       {
@@ -229,7 +230,7 @@ export const CHAPTERS = [
         id: 'barre-action', title: 'La barre d\'action', keywords: ['barre d\'action', 'barre', 'action', 'slot', 'raccourci', 'verrouillée', 'éveiller', 'utilisée', 'épuisé', 'ciblez', 'info-bulle', 'passifs'],
         blocks: [
           { p: 'Quand un héros est actif, la barre en bas de l\'écran regroupe tout ce qu\'il peut faire.' },
-          { img: 'barre', caption: 'La barre d\'action de Hönur.', marks: [{ n: 1, x: 21, y: 14 }, { n: 2, x: 30, y: 36 }, { n: 3, x: 38.5, y: 34 }, { n: 4, x: 56.5, y: 34 }, { n: 5, x: 84, y: 40 }] },
+          { img: 'barre', caption: 'La barre d\'action de Kaliana.', marks: [{ n: 1, x: 22, y: 24 }, { n: 2, x: 32, y: 60 }, { n: 3, x: 47, y: 30 }, { n: 4, x: 69, y: 30 }, { n: 5, x: 89, y: 30 }] },
           { defs: [
             ['① Passifs', 'Les compétences qui se déclenchent seules (rôle, passifs). Survolez-les pour lire leur effet.'],
             ['② Le héros', 'Son nom, ses PV et son armure. Cliquez dessus pour ouvrir sa fiche.'],
@@ -244,15 +245,15 @@ export const CHAPTERS = [
               ['1 PE, 2 PE…', 'Disponible : un clic la prépare, puis on clique la cible sur le plateau.'],
               ['Ciblez', 'Préparée : choisissez une case ou un héros (Échap pour annuler).'],
               ['Grisée', 'Pas possible maintenant. La raison s\'affiche au survol (⛔ Aucun ennemi à portée…).'],
-              ['🔒 Verrouillée', 'Rang II ou III pas encore éveillé : il faut de l\'[[#xp|expérience]].'],
-              ['✦ Éveiller', 'Le héros a un point d\'éveil : cliquez deux fois pour éveiller la compétence.'],
+              ['🔒 Bloquée', 'Rang II ou III pas encore éveillé : il faut de l\'[[#xp|expérience]].'],
+              ['✦ Éveiller', 'Le héros a un point d\'éveil : un clic, puis **Confirmer**, éveille la compétence.'],
               ['Utilisée', 'Déjà lancée par ce héros ce tour-ci.'],
               ['Épuisé', 'Une compétence du même groupe a déjà servi ce tour.'],
               ['Pastille chiffrée', 'Nombre d\'effets de cette compétence encore en jeu (pièges, totems, invocations).'],
             ],
           } },
-          { img: 'barre-info', caption: 'Au survol : nom, catégorie (couleur), coût, dés lancés et effet. Maj affiche les précisions de règle.' },
-          { img: 'barre-raison', caption: 'Une action grisée : la raison s\'affiche en rouge.' },
+          { img: 'barre-info', caption: 'Au survol : nom, catégorie (couleur), coût, dés lancés et effet ; la zone visée s\'allume sur le plateau. Maj affiche les précisions de règle.' },
+          { img: 'barre-raison', caption: 'Une action impossible pour l\'instant : la raison s\'affiche en rouge au bas de l\'info-bulle.' },
           { note: 'Survoler une action montre aussi sa **portée** sur le plateau : les cases visées s\'allument dans la couleur de la compétence.', tone: 'tip' },
         ],
       },
@@ -261,7 +262,7 @@ export const CHAPTERS = [
         blocks: [
           { p: 'Un héros marche jusqu\'à **MOUV** cases, **sans diagonale**. Le décor, les héros, les [[#portails|portails]] et les [[#banniere|bannières]] dressées **bloquent** le passage.' },
           { fig: 'move', caption: 'MOUV 3 : les cases atteignables contournent le rocher.' },
-          { img: 'heros-actif', caption: 'Hönur est actif : ses cases de déplacement s\'allument sur le plateau.' },
+          { img: 'heros-actif', caption: 'Kaliana est active : ses cases de déplacement s\'allument en jaune, la portée de son attaque magique est cerclée de violet.' },
         ],
       },
       {
@@ -322,8 +323,8 @@ export const CHAPTERS = [
             'Chaque touche restante et chaque critique fait **1 dégât**.',
             'L\'**armure** absorbe les dégâts en premier (et ces points d\'armure sont perdus), puis les **PV** baissent.',
           ] },
-          { img: 'des', caption: 'Virgil attaque Hunapo : 3 dés d\'attaque (dont un critique, en violet) contre 3 dés de défense.' },
-          { img: 'apercu-attaque', caption: 'Au survol d\'un ennemi, l\'aperçu donne les dés, les dégâts moyens et la chance de K.O.' },
+          { img: 'des', caption: 'Virgil attaque Krimah au corps à corps : 3 dés d\'attaque contre 4 dés de défense, 2 touches et 1 parade.' },
+          { img: 'apercu-attaque', caption: 'Au survol d\'un ennemi, l\'aperçu (en bas) donne les dés, les dégâts moyens et la chance de K.O.' },
         ],
       },
       {
@@ -480,12 +481,12 @@ export const CHAPTERS = [
       {
         id: 'ecran', title: 'L\'écran de jeu', keywords: ['interface', 'écran', 'panneau', 'bandeau', 'menu'],
         blocks: [
-          { img: 'attaque', caption: 'En partie : bandeau des tours en haut, équipes à gauche et à droite, héros actif en bas.' },
+          { img: 'attaque', caption: 'En partie : la frise des tours en haut, les équipes à gauche et à droite, le héros actif en bas, et le face-à-face des dés pendant une attaque.' },
           { defs: [
-            ['Bandeau du haut', 'Le tour en cours et l\'ordre des héros. Un clic sur un portrait ouvre sa fiche.'],
+            ['Frise du haut', 'Le tour en cours et l\'ordre des héros, bleus à gauche, rouges à droite ; ceux qui ont déjà joué sont grisés. À son tour, un clic sur un portrait active le héros.'],
             ['Panneaux d\'équipe', 'Réserve de PE, score, [[#orbes|orbes]] (et l\'échange) et les héros avec leurs PV et leur armure.'],
             ['Barre du bas', 'Le héros actif : voir [[#barre-action|la barre d\'action]].'],
-            ['Outils (en haut à droite)', 'Chrono, dés, [[#vue-degagee|vue dégagée]], portées, rotation du plateau, zoom, son, journal, menu.'],
+            ['Outils (en haut à droite)', 'Rotation du plateau et zoom ; le bouton **Outils** ([[#chrono|chrono]], [[#vue-degagee|vue dégagée]], portées, son, journal) ; la roue dentée ouvre le menu complet.'],
           ] },
         ],
       },
@@ -493,7 +494,7 @@ export const CHAPTERS = [
         id: 'vue-degagee', title: 'La vue dégagée et le code des cases bloquantes',
         keywords: ['vue dégagée', 'xray', 'bloquant', 'obstacle', 'couleur', 'code', 'décor bas', 'ligne de vue', 'Maj'],
         blocks: [
-          { p: 'Le bouton **œil** (ou la touche **Maj** maintenue) rend le décor et les héros transparents et colore chaque case bloquante selon ce qu\'elle bloque. Une légende s\'affiche en bas à gauche, limitée à ce que contient l\'arène.' },
+          { p: '**Vue dégagée**, dans le menu **Outils** en haut à droite (ou la touche **Maj** maintenue), rend le décor et les héros transparents et colore chaque case bloquante selon ce qu\'elle bloque. Une légende s\'affiche en bas à gauche, limitée à ce que contient l\'arène.' },
           { defs: [
             ['🟥 Rouge : passage et vue', 'Rochers, murs, colonnes, arbres… On ne passe pas et on ne voit pas à travers.'],
             ['🟨 Jaune : passage seulement', 'Décor bas (buissons, tas d\'os, souches, tuyaux…), [[#portails|portails]], [[#banniere|bannières]] dressées : on ne passe pas, mais on voit et on tire par-dessus.'],
@@ -501,7 +502,7 @@ export const CHAPTERS = [
             ['Héros', 'Bloquent le passage et la vue (sauf pour les soins, qui passent par-dessus).'],
           ] },
           { note: 'Aucun décor ne bloque la vue sans bloquer le passage.', tone: 'tip' },
-          { img: 'vue-degagee', caption: 'Clairière des saisons en vue dégagée : colonnes en rouge, décor bas et portails en jaune.' },
+          { img: 'vue-degagee', caption: 'Mines de mithril en vue dégagée : statues et colonnes en rouge, portails et bannières en jaune.' },
         ],
       },
       {
@@ -523,13 +524,87 @@ export const CHAPTERS = [
       {
         id: 'journal', title: 'Le journal', keywords: ['journal', 'historique', 'log', 'jets de dés'],
         blocks: [
-          { p: 'Le **journal** (bouton en haut à droite) reprend toute la partie, tour par tour, avec le détail de chaque jet de dés. Il se filtre : attaques, compétences, soins et états. Comme ici, les noms soulignés s\'ouvrent au survol.' },
+          { p: 'Le **journal** (menu **Outils**, en haut à droite) reprend toute la partie, tour par tour, avec le détail de chaque jet de dés. Il se filtre : attaques, compétences, soins et états. Comme ici, les noms soulignés s\'ouvrent au survol.' },
           { img: 'journal', caption: 'Le journal de la partie.' },
         ],
       },
     ],
   },
 ];
+
+/** Sections ajoutées à la refonte du livre : bonus et malus, chrono. */
+const EXTRA = [
+  {
+    id: 'bonus-malus', title: 'Bonus et malus', keywords: ['bonus', 'malus', 'modificateur', '+1D', '-1D', 'dé', 'cumul', 'durée', 'fin du tour', 'activation', 'partie'],
+    blocks: [
+      { p: 'Compétences, arènes, bannière ou totems modifient les caractéristiques d\'un héros. Un **bonus** ajoute, un **malus** retire : « **+1D ATT** » = un dé d\'attaque de plus, « **−1D DEF** » = un dé de défense de moins, « **+1 MOUV** » = une case de plus.' },
+      { defs: [
+        ['Dés d\'ATT, de TIR, de SORT', 'Plus ou moins de dés lancés pour attaquer ou soigner.', 'states/att-bonus'],
+        ['Dés de DEF', 'Plus ou moins de dés pour parer.', 'states/def-bonus'],
+        ['MOUV, portée, allonge', 'Plus ou moins de cases pour marcher, tirer ou frapper.', 'states/mouv-bonus'],
+        ['Dégâts', '« +1 dégât » : un dégât de plus quand le coup porte.', 'states/dmg-bonus'],
+        ['Critique', '« Critique sur 5+ » : un 5 compte aussi comme un 6 (critique, imparable).', 'states/crit-bonus'],
+        ['Armure', 'Des points d\'armure en plus, perdus comme les autres quand ils absorbent un dégât.', 'states/armure-bonus'],
+      ] },
+      { p: 'Les bonus et les malus **se cumulent** (deux +1D ATT donnent +2D). Une caractéristique ne descend jamais sous 0.' },
+      { table: {
+        head: ['Durée', 'Quand il s\'efface'],
+        rows: [
+          ['Le temps d\'une activation', 'à la fin de l\'activation du héros'],
+          ['Le tour', 'à la [[#fin-de-tour|fin du tour de jeu]]'],
+          ['Sa prochaine activation', 'malus infligés à un ennemi : ils pèsent sur son prochain tour, puis s\'effacent'],
+          ['Tant qu\'il reste à portée', 'auras et totems : le bonus suit la position du héros'],
+          ['Toute la partie', '[[#banniere|bannière]] plantée, Maîtrise ([[#xp|XP]]), certaines compétences'],
+        ],
+      } },
+      { note: 'Sur le plateau, un bonus s\'annonce en **vert** au-dessus du héros, un malus en **orange**. La fiche du héros (clic sur son portrait) liste tout ce qui le touche, avec sa durée.', tone: 'tip' },
+    ],
+  },
+  {
+    id: 'chrono', title: 'Le chrono', keywords: ['chrono', 'temps', 'minuteur', '30 secondes', 'secondes', 'rapide'],
+    blocks: [
+      { p: 'Avec le chrono, chaque activation dure **30 secondes**. **Chaque action** du héros (déplacement, attaque, compétence…) **rend 10 secondes**, sans dépasser 30. À zéro, l\'activation se termine seule.' },
+      { list: [
+        '**Contre l\'IA**, le chrono est toujours actif.',
+        '**Entre amis**, on le choisit sur l\'écran « Prêts au combat » (réglage par défaut dans la page Compte). En partie, on peut l\'allumer depuis le bouton Outils, mais plus l\'éteindre.',
+        'Sous 10 secondes, il passe au rouge et bat ; sous 5, il bat plus vite.',
+      ] },
+    ],
+  },
+];
+
+const ALL = new Map([...SOURCE.flatMap((c) => c.sections), ...EXTRA].map((s) => [s.id, s]));
+const pick = (...ids) => ids.map((id) => ALL.get(id));
+const ofChapter = (id) => SOURCE.find((c) => c.id === id).sections;
+
+/**
+ * Les chapitres, dans l'ordre de lecture : d'abord l'envers du décor (l'écran, la puissance des héros, bonus,
+ * malus et états, l'attaque, les actions), puis le tour de jeu, la progression, le déroulé d'une partie,
+ * les factions et les arènes. `icon` : icône peinte du menu (chemin d'icône, ou « faction:<id> » pour un emblème) ;
+ * `tagline` : sous-titre du menu.
+ */
+export const CHAPTERS = [
+  { id: 'interface', title: 'L\'interface', tagline: 'Lire l\'écran de jeu', icon: 'outils/settings',
+    sections: pick('ecran', 'barre-action', 'vue-degagee', 'raccourcis', 'journal') },
+  { id: 'heros', title: 'La puissance des héros', tagline: 'Caractéristiques, rôles, compétences', icon: 'ui/stats',
+    sections: pick('caracteristiques', 'roles', 'competences') },
+  { id: 'etats-ch', title: 'Bonus, malus et états', tagline: 'Ce qui renforce ou affaiblit', icon: 'states/att-bonus',
+    sections: pick('bonus-malus', 'etats') },
+  { id: 'combat', title: 'Attaquer', tagline: 'Corps à corps, tir, dés, K.O.', icon: 'actions/melee',
+    sections: pick('cac', 'distance', 'des', 'ko') },
+  { id: 'activation', title: 'Agir avec un héros', tagline: 'Marcher, courir, soigner', icon: 'actions/run',
+    sections: pick('actions', 'deplacement', 'course', 'engagement', 'soin') },
+  { id: 'tour', title: 'Le tour de jeu', tagline: 'PE, chrono, fin du tour', icon: 'ui/chrono',
+    sections: pick('deroulement', 'pe', 'chrono', 'fin-de-tour') },
+  { id: 'progression', title: 'Expérience et orbes', tagline: 'Éveiller ses compétences', icon: 'ui/orbe',
+    sections: pick('xp', 'orbes') },
+  { id: 'partie', title: 'Une partie', tagline: 'Préparer, jouer, gagner', icon: 'ui/victoire',
+    sections: pick('presentation', 'selection', 'initiative', 'placement', 'victoire', 'bareme') },
+  { id: 'factions-ch', title: 'Les factions', tagline: 'Dix peuples, dix styles', icon: 'faction:Elfe',
+    sections: ofChapter('factions-ch') },
+  { id: 'arenes', title: 'Les arènes', tagline: 'Portails, bannière, décors', icon: 'ui/banniere',
+    sections: ofChapter('arenes') },
+].map((c, i) => ({ ...c, num: i + 1 }));
 
 // ---------------------------------------------------------------------------
 // Liens [[…]]

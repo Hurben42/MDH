@@ -1,0 +1,144 @@
+/**
+ * Crédits des musiques et des effets sonores du jeu, tous pris sur Pixabay (https://pixabay.com/) sous la
+ * Pixabay Content License. Affichés par la page « Crédits » (src/components/CreditsPage.jsx).
+ *
+ * Une entrée par fichier de src/assets/music/ et src/assets/sfx/ :
+ *   { file, type: 'musique' | 'effet', title, author, authorUrl, url, usage }
+ *  - `author` : le pseudo Pixabay de l'auteur (celui des noms de fichiers téléchargés) ; `authorName` le remplace à
+ *    l'affichage quand le site écrit le nom autrement (majuscules) ;
+ *  - `authorUrl` : la page de profil Pixabay, quand elle a été vérifiée ; sinon null, et la page renvoie vers la
+ *    piste (le profil est lié depuis la page de la piste) ;
+ *  - `url` : la page de la piste sur Pixabay ;
+ *  - `title` : le titre exact quand il a été lu sur Pixabay (`verified: true`), sinon celui du nom de fichier ;
+ *  - `usage` : où on l'entend dans le jeu.
+ * Un fichier dont la source est inconnue garderait `author: null` et s'afficherait « à identifier ».
+ *
+ * Origine : retrouvée d'après les fichiers téléchargés (nom Pixabay « auteur-titre-identifiant.mp3 ») et leur
+ * import dans le jeu, confirmée par la durée des fichiers. Ajouter un son : ajouter sa ligne ici.
+ */
+
+export const PIXABAY_LICENSE = { name: 'Pixabay Content License', url: 'https://pixabay.com/service/license-summary/' };
+
+const P = 'https://pixabay.com';
+const U = (slug) => `${P}/users/${slug}/`;
+const M = (slug) => `${P}/music/${slug}/`;
+const S = (slug) => `${P}/sound-effects/${slug}/`;
+
+/** Profils vérifiés sur Pixabay, par pseudo. */
+const PROFILES = {
+  'alex-morgan': U('alex-morgan-54692529'),
+  daviddumaisaudio: U('daviddumaisaudio-41768500'),
+  freesound_community: U('freesound_community-46691455'),
+  lazarosv: U('lazarosv-24347528'),
+  luis_humanoide: U('luis_humanoide-12661853'),
+  rockot: U('rockot-1947599'),
+  stageechoesmusic: U('stageechoesmusic-58301571'),
+  stereo_color: U('stereo_color-54563004'),
+  tunetank: U('tunetank-50201703'),
+  vadim_makes_sound: U('vadim_makes_sound-54823268'),
+};
+/** Noms tels que Pixabay les affiche. */
+const NAMES = {
+  'alex-morgan': 'alex-morgan', daviddumaisaudio: 'DavidDumaisAudio', lazarosv: 'lazarosv', luis_humanoide: 'Luis_Humanoide',
+  rockot: 'Rockot', stageechoesmusic: 'StageEchoesMusic', stereo_color: 'Stereo_Color', tunetank: 'Tunetank',
+  vadim_makes_sound: 'Vadim_Makes_Sound',
+};
+
+const music = (file, title, author, slug, usage) => ({ file: `music/${file}.mp3`, type: 'musique', title, author, url: M(slug), usage, verified: true });
+const sfx = (file, title, author, slug, usage, verified = false) => ({ file: `sfx/${file}.mp3`, type: 'effet', title, author, url: S(slug), usage, verified });
+
+const RAW = [
+  // --- Musiques ---------------------------------------------------------------------------------------------
+  music('menu', 'Fantasy Adventure Quest', 'alex-morgan', 'adventure-fantasy-adventure-quest-537478', 'Accueil et choix des factions'),
+  music('devian', 'Fantasy Worlds • Frozen North', 'vadim_makes_sound', 'world-fantasy-worlds-frozen-north-569094', 'Arène Dévian : Lac givré'),
+  music('drakko', 'Fantasy Worlds • Dwarven Forge', 'vadim_makes_sound', 'world-fantasy-worlds-dwarven-forge-569202', 'Arène Drakko : Terres de lave'),
+  music('drakko-2', 'Dragon\'s Anthem II', 'lazarosv', 'video-games-dragonx27s-anthem-ii-453260', 'Arène Drakko : Terres de lave (second morceau)'),
+  music('elfe', 'Fantasy Worlds • Elven Forest', 'vadim_makes_sound', 'world-fantasy-worlds-elven-forest-569189', 'Arène Elfe : Clairière des saisons'),
+  music('gnome', 'Steampunk Adventure Scherzo (With Sounds)', 'luis_humanoide', 'main-title-steampunk-adventure-scherzo-with-sounds-316269', 'Arène Gnome : Atelier à vapeur'),
+  music('hexapoda', 'Japan Asian Cinematic Music', 'tunetank', 'adventure-japan-asian-cinematic-music-349583', 'Arène Hexapoda : Ruche d\'ambre'),
+  music('kawap', 'Fantasy Worlds • Desert Kingdom', 'vadim_makes_sound', 'adventure-fantasy-worlds-desert-kingdom-569232', 'Arènes Kawap : Désert aride, Arène du bison'),
+  music('nain', 'The Hollow Beneath the Peaks', 'stageechoesmusic', 'celtic-the-hollow-beneath-the-peaks-637339', 'Arène Nain : Mines de mithril'),
+  music('nalga', 'Music For Spa', 'rockot', 'meditationspiritual-music-for-spa-184574', 'Arène Nalga : Marécage des profondeurs'),
+  music('necro', 'Fantasy Worlds • Bloodmoon Castle', 'vadim_makes_sound', 'adventure-fantasy-worlds-bloodmoon-castle-569495', 'Arènes Nécro : Ossuaire des âmes, Nécropole'),
+  music('scribs', 'Tribal Drums Epic Action', 'stereo_color', 'percussion-tribal-drums-epic-action-493732', 'Arène Scribs : Aire des augures'),
+
+  // --- Effets sonores ---------------------------------------------------------------------------------------
+  sfx('achat-orbes', 'Level Complete', 'freesound_gamestudio', 'film-special-effects-level-complete-394515', 'Achat d\'orbes'),
+  sfx('amelioration', 'Hologram Menu Appear UI', 'vadim_makes_sound', 'film-special-effects-hologram-menu-appear-ui-546562', 'Bonus reçu, bannière sauvée'),
+  sfx('amelioration-eclat', 'Appear Magic', 'freesound_gamestudio', 'film-special-effects-appear-magic-384915', 'Bonus des Elfes, Scribs, Dévian et Kawap ; orbe qui apparaît ; bannière ramassée'),
+  sfx('arc', 'Bow Sound', 'u_2c8g87fmmx', 'film-special-effects-bow-sound-596323', 'Tir à l\'arc'),
+  sfx('arc-impact', 'A Clean and Precise Game-Style Arrow Impact 4', 'yodguard', 'a-clean-and-precise-game-style-arrow-impact-4-450239', 'Tir des Gnomes et des Drakko'),
+  sfx('aura-carillon', 'Mystical Chime', 'u_1cwn0vj1yq', 'film-special-effects-mystical-chime-196405', 'Aura des Dévian'),
+  sfx('aura-flute', 'Fantasy Flute Stinger – Magical RPG Forest Victory', 'tommasomotteran', 'musical-fantasy-flute-stinger-magical-rpg-forest-victory-610812', 'Aura des Kawap'),
+  sfx('aura-foret', 'Holy Healing Spell 2 – Mystic Forest Magic', 'tommasomotteran', 'film-special-effects-holy-healing-spell-2-mystic-forest-magic-595325', 'Aura des Elfes, Nalga et Hexapoda'),
+  sfx('aura-gnome', 'Metal Whoosh Hit 9', 'floraphonic', 'film-special-effects-metal-whoosh-hit-9-201909', 'Aura des Gnomes'),
+  sfx('aura-grimoire', 'Fantasy Healing Spell – Soft Magic Chime 2', 'vadim_makes_sound', 'film-special-effects-fantasy-healing-spell-soft-magic-chime-2-546564', 'Aura de Sukel'),
+  sfx('aura-sacree', 'Holy Healing Spell', 'tommasomotteran', 'film-special-effects-holy-healing-spell-533279', 'Aura des Nains et des Drakko'),
+  sfx('aura-scribs', 'Fantasy Healing Spell – Soft Magic Chime 1', 'vadim_makes_sound', 'film-special-effects-fantasy-healing-spell-soft-magic-chime-1-546563', 'Aura des Scribs'),
+  sfx('bond', 'Hero Skill Attack Reveal 1', 'freesound_gamestudio', 'film-special-effects-hero-skill-attack-reveal-1-384975', 'Bonds et sauts'),
+  sfx('boule-feu', 'Fire Magic 3', 'yodguard', 'film-special-effects-fire-magic-3-378640', 'Sprit de feu (Alfred)'),
+  sfx('chouette', 'Tawny Owl Hooting Sound Effect', 'bible_images', 'nature-tawny-owl-hooting-sound-effect-384538', 'Compétences d\'Oka'),
+  sfx('corbeau', 'Raven Solo Call – Horror and Night', 'tanweraman', 'horror-raven-solo-call-horror-and-night-242219', 'Compétences de Blac, Rature'),
+  sfx('corbeaux', 'Crow SFX', 'kave_msri', 'nature-crow-sfx-318131', 'Mauvais présage (Frigg, Koav)'),
+  sfx('couteau', 'Knife Killing Sound', 'randomahhaccount', 'film-special-effects-knife-killing-sound-332841', 'Attaques de Marama'),
+  sfx('defense', 'Shielding Game Sound Effect', 'gargamel10', 'film-special-effects-shielding-game-sound-effect-379733', 'Bonus de défense'),
+  sfx('des', '2d6 Rolling Dice', 'freesound_community', 'film-special-effects-072276-2d6-rolling-dice-35975', 'Jet d\'initiative'),
+  sfx('eclaboussure', 'Water Splash', 'universfield', 'film-special-effects-water-splash-199583', 'Vague, pluie, flaque gluante'),
+  sfx('epee', 'Fantasy Sword Unsheath SFX Type 02', 'poorartistt', 'film-special-effects-fantasy-sword-unsheath-sfx-type-02-566458', 'Attaque au corps à corps'),
+  sfx('explosion', 'Epic Cinematic Explosion', 'universfield', 'epic-cinematic-explosion-454857', 'Explosions (Baldur, Muryn, Jikh, Mouza), Éclair'),
+  sfx('faucon', 'Red-Tailed Hawk Flying Away', 'freesound_community', 'nature-red-tailed-hawk-flying-away-94358', 'Compétences de Kujom'),
+  sfx('fin-activation', 'Swoosh 1', 'dragon-studio', 'film-special-effects-swoosh-1-376872', 'Fin d\'activation'),
+  sfx('foudre', 'Glitch Sound Effect HD', 'virtual_vibes', 'film-special-effects-glitch-sound-effect-hd-379466', 'Foudre (Gramdah, Bawal)'),
+  sfx('fusil', 'Stage Confetti Cannon Blast', 'vadim_makes_sound', 'film-special-effects-stage-confetti-cannon-blast-631977', 'Tir des Nains'),
+  sfx('glace', 'Iced Magic 6', 'yodguard', 'film-special-effects-iced-magic-6-378606', 'Attaque magique des Dévian, Poings de glace'),
+  sfx('grappin', 'Steel Chain Dragged Hard Reverb', 'freesound_community', 'film-special-effects-steel-chain-dragged-hard-reverb-89392', 'Grappin (Berim), Croc de chaîne (Herni)'),
+  sfx('hachoir', 'Zombie SFX', 'dragon-studio', 'horror-zombie-sfx-450450', 'Hachoir (Herni)'),
+  sfx('immobilisation', 'Material Stone', 'freesound_gamestudio', 'film-special-effects-material-stone-394497', 'État Immobilisation'),
+  sfx('impact-feu', 'Fire Spell Impact', 'dragon-studio', 'film-special-effects-fire-spell-impact-393921', 'Hache embrasée (Frym), souffle, lave'),
+  sfx('invisible', 'Magical Reveal Start', 'freesound_gamestudio', 'film-special-effects-magical-reveal-start-388923', 'Héros qui devient invisible'),
+  sfx('loup', 'Wolf Howl 1', 'dragon-studio', 'nature-wolf-howl-1-631460', 'Compétences d\'Elowen'),
+  sfx('magie-noire', 'Dark Magic 3', 'yodguard', 'film-special-effects-dark-magic-3-378655', 'Malédiction, ombre, colère'),
+  sfx('mitrailleuse', 'Machine Gun', 'freesound_community', 'film-special-effects-machine-gun-106285', 'Tir de Brumin'),
+  sfx('mort-femme', 'Hurt Sound 2', 'cookiecheese', 'film-special-effects-hurt-sound-2-531759', 'Héroïne hors de combat'),
+  sfx('mort-homme', 'Male Hurt Sound', 'freesound_community', 'people-male-hurt-sound-95206', 'Héros hors de combat'),
+  sfx('necromancie', 'Necromancer Spell 2', 'yodguard', 'horror-necromancer-spell-2-533017', 'Attaque magique des Nécro, compétences de Herni'),
+  sfx('neige', 'Snowball Throw and Splatter', 'vadim_makes_sound', 'film-special-effects-snowball-throw-and-splatter-631971', 'Blizzard, Brise glaciale (Hönur)'),
+  sfx('ours', 'Bear Growl', 'universfield', 'nature-bear-growl-191995', 'Compétences de Malfuri'),
+  sfx('piege-feu', 'Elemental Magic Spell Impact Outgoing', 'rescopicsound', 'film-special-effects-elemental-magic-spell-impact-outgoing-228342', 'Piège de feu'),
+  sfx('plongeon', 'Water Splash 02', 'universfield', 'nature-water-splash-02-352021', 'Bombe d\'encre (Kraama), compétences de Merlo'),
+  sfx('poison', 'Material Mold', 'freesound_gamestudio', 'film-special-effects-material-mold-394512', 'État Poison'),
+  sfx('salve-rotative', 'Gunshot SMG Loop', 'moniker_subriquet', 'film-special-effects-gunshot-smg-loop-203469', 'Salve rotative (Brumin)'),
+  sfx('seisme', 'Earth Magic 5', 'yodguard', 'film-special-effects-earth-magic-5-378598', 'Séismes et chocs au sol'),
+  sfx('soin', 'Magic Sparkle Shimmer', 'vadim_makes_sound', 'film-special-effects-magic-sparkle-shimmer-631984', 'Soins'),
+  sfx('sort', 'Spell Casting', 'universfield', 'film-special-effects-spell-casting-229208', 'Attaque magique'),
+  sfx('sort-arcane', 'Magical Spell Cast', 'daviddumaisaudio', 'film-special-effects-magical-spell-cast-190272', 'Attaque magique des Kawap', true),
+  sfx('sort-impact', 'Epic Spell Impact', 'dragon-studio', 'film-special-effects-epic-spell-impact-478364', 'Compétences qui frappent'),
+  sfx('sprit', 'Impact Plasma Sci-Fi Energy Hit', 'vadim_makes_sound', 'film-special-effects-impact-plasma-sci-fi-energy-hit-601137', 'Sprits'),
+  sfx('teleport', 'Dark Magic 6', 'yodguard', 'film-special-effects-dark-magic-6-378652', 'Téléportation'),
+  sfx('terre', 'Earth Magic 3', 'yodguard', 'film-special-effects-earth-magic-3-378600', 'Fosse, dune, ensevelissement'),
+  sfx('touche', 'Male Hurt 7', 'freesound_community', 'people-male-hurt7-48124', 'Héros touché'),
+  sfx('touche-jeune', 'Young Man Being Hurt', 'freesound_community', 'people-young-man-being-hurt-95628', 'Héros touché (Elfes, Scribs, Kawap, Nalga)'),
+  sfx('tranche', 'Knife Slice', 'freesound_community', 'film-special-effects-knife-slice-41231', 'Taillades'),
+  sfx('xp', 'SFX Magic', 'freesound_community', 'film-special-effects-080245-sfx-magic-84935', 'Gain d\'expérience'),
+];
+
+export const CREDITS = RAW.map((c) => ({
+  ...c,
+  authorName: c.author ? NAMES[c.author] ?? c.author : null,
+  authorUrl: c.author ? PROFILES[c.author] ?? null : null,
+  license: PIXABAY_LICENSE.name,
+}));
+
+/** Les crédits groupés par auteur (ordre alphabétique), musiques d'abord dans chaque groupe ; « à identifier » à la fin. */
+export function creditsByAuthor(list = CREDITS) {
+  const groups = new Map();
+  for (const c of list) {
+    const key = c.author ?? '';
+    if (!groups.has(key)) groups.set(key, { author: c.author, name: c.authorName, url: c.authorUrl, tracks: [] });
+    groups.get(key).tracks.push(c);
+  }
+  const order = { musique: 0, effet: 1 };
+  return [...groups.values()]
+    .map((g) => ({ ...g, tracks: g.tracks.sort((a, b) => order[a.type] - order[b.type] || a.title.localeCompare(b.title)) }))
+    .sort((a, b) => (!a.author) - (!b.author) || a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
+}

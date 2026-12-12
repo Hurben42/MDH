@@ -296,6 +296,22 @@ const BISON_SHEETS = Object.fromEntries(['galop', 'impact'].map((name) => {
 // Part de la course où il frappe (au milieu de l'arène, quand les dégâts tombent) : planche d'impact.
 const BISON_STOMP = [0.42, 0.6];
 
+// L'augure (Sanctuaire des augures, scripts/augure-sheet.mjs) : augure-vol.webp (8 images en boucle) et augure-cri.webp
+// (4 images, quand un pylône le pousse).
+const AUGURE_URLS = import.meta.glob('../assets/tiles/scribs/augure-{vol,cri}.webp', { eager: true, query: '?url', import: 'default' });
+const AUGURE_META = import.meta.glob('../assets/tiles/scribs/augure-anim.json', { eager: true, import: 'default' })['../assets/tiles/scribs/augure-anim.json'];
+const AUGURE_SHEETS = Object.fromEntries(['vol', 'cri'].map((name) => {
+  const url = AUGURE_URLS[`../assets/tiles/scribs/augure-${name}.webp`], meta = AUGURE_META?.[name];
+  if (!url || !meta || typeof Image === 'undefined') return [name, null];
+  const img = new Image();
+  img.src = url;
+  return [name, { img, ...meta }];
+}));
+/** Glyphes peints de la voie (crans 1, 2, 3) : leur place, en part de la demi-largeur du plateau depuis le centre. */
+const AUGURE_GLYPHS = [0, 0.19, 0.38, 0.58];
+/** Durée du glissement de l'augure d'un glyphe à l'autre, et de son cri. */
+const AUGURE_GLIDE_MS = 1100;
+
 /** Bison esprit dessiné (avant que ses images existent) : corps, bosse, tête basse, cornes et pattes au galop. */
 function drawBisonShape(ctx, x, y, tw, flip, ang, now) {
   ctx.translate(x, y);
@@ -837,6 +853,47 @@ function drawPickupHint(ctx, cx, cy, tw, now, over, icon, { door = false, lift =
   ctx.restore();
 }
 
+/**
+ * Bulle « cliquez ici » au-dessus d'un élément du décor à activer (pierre levée du Sanctuaire des augures) : un rond
+ * sombre cerclé d'or, une pointe vers l'élément, et un doigt qui tapote, avec une petite onde au bout.
+ */
+function drawClickBadge(ctx, mx, my0, tw, now, over) {
+  const r = tw * (over ? 0.27 : 0.23), bob = now ? Math.sin(now / 300) * tw * 0.03 : 0, my = my0 + bob;
+  const tap = now ? (now % 1100) / 1100 : 0.3;
+  ctx.save();
+  ctx.fillStyle = 'rgba(21, 13, 8, 0.92)'; ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(2, tw * 0.035);
+  ctx.shadowColor = 'rgba(255, 213, 74, .7)'; ctx.shadowBlur = tw * 0.12;
+  ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffd54a';
+  ctx.beginPath(); ctx.moveTo(mx - r * 0.3, my + r * 0.95); ctx.lineTo(mx + r * 0.3, my + r * 0.95); ctx.lineTo(mx, my + r * 1.4); ctx.closePath(); ctx.fill();
+  // Le doigt : index tendu, trois doigts repliés en dessous ; il s'enfonce un peu à chaque tapotement.
+  const press = tap < 0.18 ? Math.sin((tap / 0.18) * Math.PI) : 0, s = r / 10;
+  ctx.translate(mx + s * 0.6, my + s * (1 + press * 1.2));
+  ctx.fillStyle = '#fff1c9'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = Math.max(1.2, s * 0.7); ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-1.6 * s, 3.5 * s); ctx.lineTo(-1.6 * s, -5.2 * s);
+  ctx.arc(-0.3 * s, -5.2 * s, 1.3 * s, Math.PI, 0);
+  ctx.lineTo(1 * s, -1.2 * s);
+  ctx.quadraticCurveTo(4.6 * s, -1.6 * s, 4.4 * s, 1.4 * s);
+  ctx.lineTo(4 * s, 4.2 * s);
+  ctx.quadraticCurveTo(3.6 * s, 6.6 * s, 1 * s, 6.6 * s);
+  ctx.lineTo(-1.2 * s, 6.6 * s);
+  ctx.quadraticCurveTo(-3.6 * s, 6.4 * s, -4.2 * s, 3.6 * s);
+  ctx.lineTo(-4.6 * s, 1.4 * s);
+  ctx.quadraticCurveTo(-4.4 * s, 0.2 * s, -3.2 * s, 0.8 * s);
+  ctx.lineTo(-1.6 * s, 3.5 * s);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1 * s, -0.2 * s); ctx.lineTo(1 * s, 1.6 * s); ctx.moveTo(2.8 * s, 0.2 * s); ctx.lineTo(2.8 * s, 1.8 * s); ctx.stroke();
+  // L'onde du clic, au bout de l'index.
+  if (tap < 0.5) {
+    const k = tap / 0.5;
+    ctx.strokeStyle = `rgba(255, 213, 74, ${1 - k})`; ctx.lineWidth = Math.max(1, s * 0.6);
+    ctx.beginPath(); ctx.arc(-0.3 * s, -6.2 * s, s * (1.5 + 3 * k), Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Couleurs des silhouettes : gris pour le décor, couleur d'équipe pour les héros. */
 const GHOST = { obstacle: '#a9b1bb', A: '#4f8fe0', B: '#e0493c', alpha: 0.42 };
 /** Objet haut sur le bord de devant (il cacherait le rebord) : à demi effacé. */
@@ -847,7 +904,7 @@ const NO_ZONES = [];
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0,
+  level = 0, augure = null,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -857,6 +914,7 @@ export default function IsoBoard({
   const activeSince = useRef({ id: null, at: 0 }); // début de l'activation en cours (petit sursaut du héros)
   const levelFade = useRef({ level: null, from: null, at: -Infinity }); // niveau affiché (0 surface, 1 niveau -1) et fondu en cours
   const orbSeen = useRef({ tdj: null, at: new Map() }); // quand chaque orbe posée sur le plateau est apparue
+  const augureMove = useRef({ pos: null, from: 0, at: -Infinity }); // dernier glissement de l'augure
   const [, setSpritesLoaded] = useState(0);
   const onSpriteReady = () => setSpritesLoaded((n) => n + 1);
   // Clairière des saisons : le ciel, les particules et la brume suivent la saison du tour.
@@ -1182,17 +1240,20 @@ export default function IsoBoard({
     // Décor vu sous l'angle de la vue : <image>-90/-180/-270.png s'il existe ; un côté manquant (90 ou 270) se déduit
     // du côté opposé en miroir ; sinon l'image de face (docs/prompts-vues.md). `ref` : l'image de face, qui donne
     // l'échelle (les vues sont découpées à la même échelle de pixels qu'elle, scripts/vues-sheet.py).
-    const viewTile = (name, flat = false) => {
+    // `face` : quarts de tour propres au décor (un pylône tourné vers sa direction), ajoutés à ceux de la vue.
+    const viewTile = (name, flat = false, face = 0) => {
       const front = tileSprite(map.id, name, onSpriteReady);
-      if (!turn || flat || !front) return { sprite: front, mirror: false, ref: null };
-      const own = tileSprite(map.id, `${name}-${turn * 90}`, onSpriteReady);
+      const q = (turn + face) % 4;
+      if (!q || flat || !front) return { sprite: front, mirror: false, ref: null };
+      const own = tileSprite(map.id, `${name}-${q * 90}`, onSpriteReady);
       if (own) return { sprite: own, mirror: false, ref: front };
-      const other = turn !== 2 && tileSprite(map.id, `${name}-${turn === 1 ? 270 : 90}`, onSpriteReady);
+      const other = q !== 2 && tileSprite(map.id, `${name}-${q === 1 ? 270 : 90}`, onSpriteReady);
       return other ? { sprite: other, mirror: true, ref: front } : { sprite: front, mirror: false, ref: null };
     };
     /** Retourne le dessin qui suit en miroir autour de l'axe vertical x = cx (à appeler entre save et restore). */
     const mirrorAround = (cx) => { ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.translate(-cx, 0); };
-    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY, tint, tone, ref }) => {
+    // `footY` (au lieu de baseY) : centre de la case ; le socle du dessin y est centré, en largeur comme en profondeur.
+    const drawFit = (sprite, cx, { width, maxHeight = Infinity, topY, baseY, footY, tint, tone, ref }) => {
       const { box, w: iw, h: ih } = sprite;
       // Avec `ref` (image de face d'un décor vu sous un autre angle) : l'échelle est celle de l'image de face.
       const r = ref ?? sprite;
@@ -1200,8 +1261,11 @@ export default function IsoBoard({
       const s = Math.min(width / (r.box.w * r.w), maxHeight / (r.box.h * r.h)) * ((r.s0 ?? 1) / (sprite.s0 ?? 1));
       const base = spriteAtHeight(sprite, ih * s * dpr);
       const img = tint ? tinted(base, tint) : tone ? toned(base, tone) : base;
-      const dy = topY !== undefined ? topY - box.y * ih * s : baseY - (box.y + box.h) * ih * s;
-      ctx.drawImage(img, cx - (box.x + box.w / 2) * iw * s, dy, iw * s, ih * s);
+      const foot = footY !== undefined && box.foot;
+      // Socle rond de largeur d à l'écran : en perspective, son point le plus bas est d / 4 sous le centre de la case.
+      const bottom = foot ? footY + (box.foot.w * iw * s) / 4 : baseY;
+      const dy = topY !== undefined ? topY - box.y * ih * s : bottom - (box.y + box.h) * ih * s;
+      ctx.drawImage(img, cx - (foot ? box.foot.cx : box.x + box.w / 2) * iw * s, dy, iw * s, ih * s);
     };
 
     /** Dalle posée à plat (pics) : le centre de son dessus (`plate.cx`, `plate.cy`) sur (cx, cy), sa largeur sur `width`. */
@@ -1692,6 +1756,25 @@ export default function IsoBoard({
       }
     }
 
+    // --- 3 ter. Sanctuaire des augures : pendant le choix d'une pierre, le partage des camps, peint au sol. La diagonale
+    // d'un coin à l'autre (entre les deux camps) ; la moitié bleue d'un côté, la rouge de l'autre, et l'augure entre les deux.
+    if (augure?.split) {
+      const corner = (cx, cy) => { const p = toScreen(cx - 0.5, cy - 0.5); return [p.px, p.py + th / 2]; };
+      const n = map.width, a0 = corner(0, 0), a1 = corner(n, n);
+      const pulse = 0.5 + 0.5 * Math.sin(now / 380);
+      ctx.save();
+      for (const [team, far] of [['A', corner(0, n)], ['B', corner(n, 0)]]) {
+        ctx.beginPath(); ctx.moveTo(...a0); ctx.lineTo(...a1); ctx.lineTo(...far); ctx.closePath();
+        ctx.fillStyle = `rgba(${TEAM_RGB[team]}, ${0.14 + 0.06 * pulse})`; ctx.fill();
+      }
+      ctx.setLineDash([tw * 0.3, tw * 0.18]);
+      ctx.lineWidth = Math.max(2, tw * 0.07); ctx.strokeStyle = 'rgba(255, 245, 210, 0.95)';
+      ctx.shadowColor = '#fff3c0'; ctx.shadowBlur = tw * 0.25;
+      ctx.beginPath(); ctx.moveTo(...a0); ctx.lineTo(...a1); ctx.stroke();
+      ctx.restore();
+      busy = true;
+    }
+
     // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.
     for (const f of flashes) {
       if (!f.bison || now < f.start || now > f.until) continue;
@@ -1926,21 +2009,57 @@ export default function IsoBoard({
         // Ses quatre images sont à la même échelle : celle au coin vide en haut (le L le plus large) sert d'étalon. Sans
         // case à gauche (ou à droite), le dessin est décalé d'un quart de case ; sans case en bas, il remonte d'une demi.
         const lRef = lSprite ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-haut`, skin), onSpriteReady) : null;
-        const ov = look && !lCorner ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate) : lSprite ? { sprite: lSprite, mirror: false, ref: lRef } : null, sprite = ov?.sprite;
+        const ov = look && !lCorner ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate, o.face ?? 0) : lSprite ? { sprite: lSprite, mirror: false, ref: lRef } : null, sprite = ov?.sprite;
         const lDx = lSprite ? ({ gauche: tw / 4, droite: -tw / 4 }[lCorner] ?? 0) : 0, lDy = lSprite && lCorner === 'bas' ? -th / 2 : 0;
         const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size + lDy;
         const half = (tw * (look?.width ?? 1) * size) / 2;
+        // Sanctuaire des augures : la pierre (ou l'œuf) déjà activée ce tour est éteinte, en gris ; un cercle à la couleur
+        // du camp qui l'a activée est tracé à son pied. Celle que le héros actif peut activer s'entoure d'or, au sol, sous
+        // la pierre (le doigt qui invite à cliquer flotte au-dessus : plus bas).
+        const stoneBy = augure?.usedBy?.[`${o.x},${o.y}`];
+        if (!stoneBy && augure?.ready?.includes(`${o.x},${o.y}`)) {
+          const pulse = calm ? 1 : 0.5 + 0.5 * Math.sin(now / 260), over = hover && hover.x === o.x && hover.y === o.y;
+          ctx.save();
+          ctx.lineWidth = Math.max(2, tw * (over ? 0.055 : 0.04));
+          ctx.strokeStyle = `rgba(255, 213, 74, ${over ? 1 : 0.6 + 0.4 * pulse})`;
+          ctx.shadowColor = '#ffd54a'; ctx.shadowBlur = tw * (0.1 + 0.1 * pulse);
+          ctx.beginPath(); ctx.ellipse(px, py + th / 2, tw * (0.4 + 0.03 * pulse), th * (0.4 + 0.03 * pulse), 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = `rgba(255, 213, 74, ${0.1 + 0.08 * pulse})`; ctx.fill();
+          ctx.restore();
+          if (!calm) busy = true;
+        } else if (!stoneBy && augure?.lit?.includes(`${o.x},${o.y}`)) {
+          // Les autres pylônes encore allumés (pierres, mâts à l'aigle, œuf) : un cercle doré pâle, fixe, à leur pied.
+          ctx.save();
+          ctx.lineWidth = Math.max(2, tw * 0.045);
+          ctx.strokeStyle = 'rgba(255, 220, 90, 0.95)';
+          ctx.shadowColor = '#ffd54a'; ctx.shadowBlur = tw * 0.12;
+          ctx.setLineDash([tw * 0.09, tw * 0.06]);
+          ctx.beginPath(); ctx.ellipse(px, py + th / 2, tw * 0.42, th * 0.42, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 213, 74, 0.2)'; ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        if (stoneBy) {
+          ctx.save();
+          ctx.lineWidth = Math.max(2, tw * 0.05);
+          ctx.strokeStyle = `rgba(${TEAM_RGB[stoneBy]}, 0.95)`;
+          ctx.shadowColor = `rgb(${TEAM_RGB[stoneBy]})`; ctx.shadowBlur = tw * 0.15;
+          ctx.beginPath(); ctx.ellipse(px, py + th / 2, tw * 0.46, th * 0.46, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = `rgba(${TEAM_RGB[stoneBy]}, 0.22)`; ctx.fill();
+          ctx.restore();
+        }
         // Décor devant la zone visée (ou vue dégagée) : silhouette grise translucide.
         const ghost = xray || coversFocus(depth(o.x, o.y), px - half, px + half, baseY - tw * (look?.maxHeight ?? 1.2) * size, baseY);
         if (ghost) ctx.globalAlpha = GHOST.alpha;
         else if (hidesHero(o)) ctx.globalAlpha = 0.4;
         else if (!o.low && !look?.plate && (o.cells ?? [o]).some((c) => atFront(c.x, c.y))) ctx.globalAlpha = RIM_ALPHA;
         if (sprite && ov.mirror) mirrorAround(px);
+        if (stoneBy && !ghost) ctx.filter = 'grayscale(1) brightness(0.7)';
         if (sprite && look.plate) drawPlate(sprite, px, py + th / 2, tw * look.width * size, look.plate, ghost ? GHOST.obstacle : undefined);
         else if (sprite) {
           // Base posée sur la case : pointe avant de l'emprise au coin bas du losange (réduit à `width`).
           drawFit(sprite, px + lDx, {
             width: tw * look.width * size, maxHeight: tw * (look.maxHeight ?? Infinity) * size, baseY, tint: ghost ? GHOST.obstacle : undefined, ref: ov.ref,
+            ...(look.foot ? { footY: py + th / 2 + lDy } : {}),
           });
         } else if (look?.shape === 'fence') {
           // Barrière (Arène du bison) en attendant son image : une seule palissade basse sur toute son emprise.
@@ -2039,6 +2158,16 @@ export default function IsoBoard({
         const e = toScreen(p.exit.x, p.exit.y);
         drawPickupHint(ctx, e.px, e.py + th / 2, tw, calm ? 0 : now, false, null);
       }
+      if (!calm) busy = true;
+    }
+
+    // Sanctuaire des augures : au-dessus de chaque pierre levée (ou de l'œuf) que le héros actif peut activer, une
+    // bulle avec un doigt qui clique, par-dessus les décors et les héros (le cercle doré, lui, est au sol).
+    for (const k of augure?.ready ?? []) {
+      const [x, y] = k.split(',').map(Number), { px, py } = toScreen(x, y);
+      // Hauteur du décor : l'œuf est bas, les mâts à l'aigle hauts.
+      const kind = map.augure?.pylons.find((p) => p.x === x && p.y === y)?.kind;
+      drawClickBadge(ctx, px, py + th / 2 - tw * ({ oeuf: 1.45, mat: 2.55 }[kind] ?? 1.85), tw, calm ? 0 : now, hover && hover.x === x && hover.y === y);
       if (!calm) busy = true;
     }
 
@@ -2268,6 +2397,43 @@ export default function IsoBoard({
       ctx.restore();
     }
 
+    // --- 4 ter. L'augure (Sanctuaire des augures) ------------------------------
+    // Il plane au-dessus du glyphe peint de son cran ; poussé par un pylône, il glisse jusqu'au suivant en criant.
+    if (augure) {
+      busy = true;
+      const mv = augureMove.current;
+      if (mv.pos !== augure.pos) { if (mv.pos != null) { mv.from = mv.pos; mv.at = now; } mv.pos = augure.pos; }
+      const u = Math.min(1, (now - mv.at) / AUGURE_GLIDE_MS), ease = u * u * (3 - 2 * u);
+      const frac = (k) => Math.sign(k) * AUGURE_GLYPHS[Math.min(3, Math.abs(k))];
+      const f = frac(mv.from) + (frac(augure.pos) - frac(mv.from)) * ease;
+      // Le long de la diagonale d'un camp à l'autre (x + y constant), en coordonnées de case (centre de case).
+      const n = map.width, cx = (n + n * f) / 2 - 0.5, cy = (n - n * f) / 2 - 0.5;
+      const p = toScreen(cx, cy);
+      const bob = Math.sin(now / 420) * tw * 0.08;
+      const gx = p.px, gy = p.py + th / 2, hy = gy - tw * 1.35 + bob;
+      ctx.save();
+      // Ombre au sol et halo vert.
+      ctx.fillStyle = 'rgba(40, 24, 8, 0.28)';
+      ctx.beginPath(); ctx.ellipse(gx, gy, tw * 0.42, th * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(gx, hy, 0, gx, hy, tw * 0.9);
+      g.addColorStop(0, 'rgba(222, 255, 150, 0.35)'); g.addColorStop(1, 'rgba(160, 230, 60, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, hy, tw * 0.9, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      const crying = u < 1;
+      const sheet = (crying && AUGURE_SHEETS.cri) || AUGURE_SHEETS.vol;
+      if (sheet?.img.complete && sheet.img.naturalWidth) {
+        const nf = sheet.frames, i = crying && sheet === AUGURE_SHEETS.cri ? Math.min(nf - 1, Math.floor(u * nf)) : Math.floor(now / 90) % nf;
+        // Même échelle pour les deux planches (l'oiseau y a la même taille) ; il regarde vers le camp où il glisse.
+        const k = (tw * 1.5) / AUGURE_SHEETS.vol.w, dw = sheet.w * k, dh = sheet.h * k;
+        const flip = crying && augure.pos > mv.from ? -1 : 1;
+        ctx.translate(gx, hy);
+        ctx.scale(flip, 1);
+        ctx.drawImage(sheet.img, i * sheet.w, 0, sheet.w, sheet.h, -dw / 2, -dh / 2, dw, dh);
+      }
+      ctx.restore();
+    }
+
     // --- 5. Textes flottants (dégâts, soins) -------------------------------
     // Les orbes perdues passent en dernier : un gain d'XP d'un voisin ne doit pas les recouvrir.
     for (const f of [...floaters.filter((g) => !g.orb), ...floaters.filter((g) => g.orb)]) {
@@ -2389,7 +2555,8 @@ export default function IsoBoard({
         style={!hover ? undefined
           : orbField?.pickable?.some((o) => o.x === hover.x && o.y === hover.y)
             ? { cursor: ((k) => (k === 'plant' ? PLANT_CURSOR : k === 'banner' ? BANNER_TAKE_CURSOR : PICK_CURSOR))(orbField.pickable.find((o) => o.x === hover.x && o.y === hover.y)?.kind) }
-            : portalPicks.some((p) => p.x === hover.x && p.y === hover.y) ? { cursor: PORTAL_CURSOR } : undefined}
+            : portalPicks.some((p) => p.x === hover.x && p.y === hover.y) ? { cursor: PORTAL_CURSOR }
+              : augure?.ready?.includes(`${hover.x},${hover.y}`) ? { cursor: 'pointer' } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

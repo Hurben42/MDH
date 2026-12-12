@@ -1,0 +1,173 @@
+/* Sanctuaire des augures : le Rouleau des augures (AugureScroll) et l'annonce du présage (AugureModal). */
+/* En haut à gauche : à côté du nom de l'arène (MapBadge), sur la même ligne. */
+.hud-map { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.ag-paper { position: relative; display: block; width: 190px; aspect-ratio: var(--ratio); }
+/* Dans la fiche de l'arène : en grand. */
+.ag-scroll.inline { display: flex; flex-direction: column; align-items: center; margin: 4px auto 8px; }
+.ag-scroll.inline .ag-paper { width: min(420px, 90%); }
+.ag-scroll.inline .ag-lit { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+/* Sous la frise des héros, centré : le rouleau seul. */
+.tl-below { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; pointer-events: none; }
+.ag-track { display: block; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .6)); }
+.ag-track .ag-paper { width: 210px; }
+.ag-track:hover { filter: brightness(1.1) drop-shadow(0 0 8px rgba(242, 196, 107, .5)); }
+.ag-track .ag-lit { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+/* Dans le badge de l'arène : le présage à disputer (comme la saison de la Clairière). */
+.mb-augure { display: flex; align-items: center; gap: 8px; margin-left: 4px; padding-left: 10px; border-left: 1px solid rgba(242, 196, 107, .3); }
+.mb-augure > span { display: flex; flex-direction: column; line-height: 1.12; }
+.mb-augure small { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: #c9a25a; }
+.mb-augure b { font: 15px var(--font-title, serif); font-variant: small-caps; color: #f6ead0; white-space: nowrap; }
+.ag-hud-hit { display: flex; align-items: center; gap: 6px; margin-top: 1px; white-space: nowrap; }
+.ag-hud-hit i { font-style: normal; font-size: 11.5px; font-weight: 700; }
+.ag-hud-hit i.team-A { color: #8ab8ff; }
+.ag-hud-hit i.team-B { color: #ff8a8a; }
+.ag-hud-hit i.none { font-weight: 400; color: #b9a98a; }
+.ag-hud-hit em { font: 700 11px system-ui, sans-serif; font-style: normal; padding: 0 6px; border-radius: 999px; }
+.ag-hud-hit em.bonus { color: #0c2a14; background: #5fdc86; }
+.ag-hud-hit em.malus { color: #2a0b0b; background: #ff7b6e; }
+.mi-augure { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(200, 255, 120, .3); }
+.mi-augure h3 { margin: 0 0 4px; font-family: var(--font-title, serif); font-variant: small-caps; color: #e8ffc0; font-size: 17px; }
+.mi-augure p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: #e9dcc0; }
+.ag-bg { width: 100%; height: 100%; display: block; }
+/* Cercles déjà franchis du côté où plane l'augure : un halo à la couleur du camp. */
+.ag-lit {
+  position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  box-shadow: 0 0 8px 3px currentColor; opacity: .55;
+}
+.ag-lit.team-A { color: #4a90ff; }
+.ag-lit.team-B { color: #ff4a4a; }
+/* La croix à l'encre sur le cercle de l'augure, à la couleur du camp visé (vert au centre). */
+.ag-mark {
+  position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(-4deg); overflow: visible;
+  transition: left .6s cubic-bezier(.5, 0, .3, 1);
+}
+.ag-mark path { fill: none; stroke: #4f7a12; stroke-width: 3.2; stroke-linecap: round; filter: drop-shadow(0 0 1.5px rgba(200, 255, 120, .9)); }
+.ag-mark.team-A path { stroke: #1f4fb0; filter: drop-shadow(0 0 1.5px rgba(120, 170, 255, .9)); }
+.ag-mark.team-B path { stroke: #a8231a; filter: drop-shadow(0 0 1.5px rgba(255, 140, 120, .9)); }
+/* Icône d'un présage, cerclée de vert (bonus) ou de rouge (malus). */
+.ag-ico {
+  flex: none; display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 50%; overflow: hidden;
+  box-shadow: 0 0 0 2px #3ccf6e, 0 0 10px rgba(60, 207, 110, .55), 0 3px 6px rgba(0, 0, 0, .6); background: #0d1a0f;
+}
+.ag-ico.malus { box-shadow: 0 0 0 2px #ef4444, 0 0 10px rgba(239, 68, 68, .55), 0 3px 6px rgba(0, 0, 0, .6); background: #1f0a0a; }
+.ag-ico img { width: 100%; height: 100%; object-fit: cover; }
+.ag-ico > i { width: 40%; height: 40%; border-radius: 50%; background: currentColor; }
+.ag-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: middle; font: 700 10.5px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; font-variant: normal; }
+.ag-tag.bonus { color: #0c2a14; background: #5fdc86; }
+.ag-tag.malus { color: #2a0b0b; background: #ff7b6e; }
+.ag-hit { font-size: 12.5px; color: #f3e6c8; }
+.ag-hit b { font-weight: 700; }
+.ag-hit.team-A b { color: #8ab8ff; }
+.ag-hit.team-B b { color: #ff8a8a; }
+.ag-hit.none { color: #b9a98a; }
+/* Dans la fiche de l'arène : la carte du présage qui arrive. */
+.ag-card {
+  display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; width: 100%; box-sizing: border-box;
+  margin-top: 6px; padding: 12px 14px; border-radius: 8px;
+  background: linear-gradient(100deg, rgba(60, 207, 110, .16), rgba(0, 0, 0, .25) 60%); box-shadow: inset 0 0 0 1px rgba(60, 207, 110, .4);
+}
+.ag-card.malus { background: linear-gradient(100deg, rgba(239, 68, 68, .16), rgba(0, 0, 0, .25) 60%); box-shadow: inset 0 0 0 1px rgba(239, 68, 68, .4); }
+.ag-card-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ag-card-txt small { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #b9a98a; }
+.ag-card-txt h4 { margin: 0; font: 21px var(--font-title, serif); font-variant: small-caps; font-weight: 400; color: #f6ead0; }
+.ag-card-txt .ag-hit { font-size: 14.5px; }
+.ag-scale { margin: 2px 0 0 !important; font-size: 11.5px !important; color: #a8987a !important; }
+p.ag-asleep { margin: 6px 0 0; padding: 10px 14px; border-radius: 8px; text-align: center; font-size: 13.5px; color: #e3d4b4; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .3); }
+/* Les trois gestes du Rouleau des augures. */
+.mi-augure-how { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: how; display: grid; gap: 6px; }
+.mi-augure-how li { counter-increment: how; position: relative; padding-left: 30px; font-size: 13px; line-height: 1.45; color: #e9dcc0; }
+.mi-augure-how li::before {
+  content: counter(how); position: absolute; left: 0; top: 0; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 12px system-ui, sans-serif; color: #1a1209; background: linear-gradient(#f2c46b, #c8902f);
+}
+.mi-augure-how b { color: #f6ead0; }
+
+/* Annonce du présage : la mise en scène de level.css, verte (bonus) ou pourpre (malus). */
+.augure-modal .lv-rays { background: repeating-conic-gradient(from 0deg, rgba(200, 255, 120, .22) 0 8deg, transparent 8deg 22deg); }
+.augure-modal .lv-halo { background: radial-gradient(circle, rgba(200, 255, 120, .5), rgba(120, 160, 40, .15) 55%, transparent 70%); }
+.augure-modal.malus .lv-rays { background: repeating-conic-gradient(from 0deg, rgba(190, 90, 220, .22) 0 8deg, transparent 8deg 22deg); }
+.augure-modal.malus .lv-halo { background: radial-gradient(circle, rgba(190, 90, 220, .5), rgba(90, 30, 110, .18) 55%, transparent 70%); }
+.augure-modal h2 { color: #e8ffc0; text-shadow: 0 0 18px rgba(160, 230, 60, .7), 0 2px 0 #1a2606; }
+.augure-modal.malus h2 { color: #f0c8ff; text-shadow: 0 0 18px rgba(190, 90, 220, .7), 0 2px 0 #250a2e; }
+.augure-modal .lv-stage { flex-basis: 190px; height: 160px; }
+.ag-art { position: relative; z-index: 2; width: 190px; max-height: 170px; object-fit: contain; animation: ag-hover 2.4s ease-in-out infinite; }
+@keyframes ag-hover { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ag-art { animation: none; } }
+
+/* Choix au pied d'un pylône : un panneau sous la frise des héros, qui laisse voir le plateau et le partage des camps. */
+.agp-panel {
+  --tone: 255, 120, 100; --tone-c: #ff7b6e;
+  position: absolute; top: 168px; left: 50%; transform: translateX(-50%); z-index: 40; width: min(600px, 94vw);
+  padding: 16px 18px 16px; border-radius: 14px; color: #f3e6c8; animation: agp-in .22s ease-out;
+  background:
+    radial-gradient(90% 120% at 0% 0%, rgba(var(--tone), .22), transparent 55%),
+    linear-gradient(180deg, #2b1e12, #140d07 70%);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .7), inset 0 0 0 5px rgba(0, 0, 0, .3), inset 0 0 0 6px rgba(242, 196, 107, .18), 0 18px 48px rgba(0, 0, 0, .75);
+}
+.agp-panel::before { content: ''; position: absolute; inset: 0 30% auto; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--tone-c), transparent); }
+.agp-panel.bonus { --tone: 120, 230, 140; --tone-c: #5fdc86; }
+@keyframes agp-in { from { opacity: 0; transform: translate(-50%, -8px) scale(.97); } }
+.agp-panel > .sheet-close { position: absolute; top: 10px; right: 10px; }
+.agp-head { display: flex; gap: 16px; align-items: center; }
+.agp-art {
+  flex: none; display: grid; place-items: center; width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--tone), .28), rgba(0, 0, 0, .4) 70%); box-shadow: inset 0 0 0 2px rgba(var(--tone), .6), 0 0 22px rgba(var(--tone), .3);
+}
+.agp-art img { max-width: 112px; max-height: 104px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(var(--tone), .55)); animation: agp-float 3.2s ease-in-out infinite; }
+@keyframes agp-float { 50% { transform: translateY(-4px) rotate(-1.5deg); } }
+.agp-info { flex: 1; min-width: 0; padding-right: 26px; }
+.agp-kicker { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #c9a25a; }
+.agp-info h3 { margin: 1px 0 5px; font-family: var(--font-title, serif); font-variant: small-caps; font-weight: 400; font-size: 26px; color: #f6ead0; text-shadow: 0 2px 0 #000; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.agp-tag { font: 700 10.5px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; text-shadow: none; font-variant: normal; }
+.agp-tag.bonus { color: #0c2a14; background: #5fdc86; }
+.agp-tag.malus { color: #2a0b0b; background: #ff7b6e; }
+.agp-info p { margin: 0; font-size: 13px; line-height: 1.45; color: #e3d4b4; }
+.agp-info p b { color: var(--tone-c); font-weight: 700; }
+.agp-now { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.agp-now > span:first-child { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #9c8a68; }
+.agp-now .ag-hit { font-size: 12.5px; }
+.agp-scroll { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 2px; }
+.agp-scroll .agp-paper { width: 320px; }
+.agp-scroll .ag-lit { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.ag-mark.ghost { opacity: .75; animation: agp-ghost .9s ease-in-out infinite; }
+.ag-mark.ghost path { stroke: #c98a12; filter: drop-shadow(0 0 3px rgba(255, 220, 120, .95)); }
+@keyframes agp-ghost { 50% { opacity: .35; } }
+.agp-end { font: 700 10.5px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+.agp-end.team-A { color: #8db8ff; }
+.agp-end.team-B { color: #ff8f80; }
+.agp-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.agp-btn {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: left;
+  color: #fff; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), inset 0 2px 0 rgba(255, 255, 255, .18), 0 3px 0 rgba(0, 0, 0, .45);
+  transition: transform .12s, filter .12s, box-shadow .12s;
+}
+.agp-btn.team-A { background: linear-gradient(180deg, #3a7be6, #1a3f86); }
+.agp-btn.team-B { background: linear-gradient(180deg, #e0463a, #7c1c12); flex-direction: row-reverse; text-align: right; }
+.agp-arrow { font-size: 22px; opacity: .9; text-shadow: 0 0 8px rgba(255, 255, 255, .6); }
+.agp-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.agp-btn.team-B .agp-txt { align-items: flex-end; }
+.agp-btn b { font-family: var(--font-title, serif); font-size: 19px; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.agp-btn small { font-size: 11px; opacity: .85; }
+.agp-res { display: flex; align-items: center; gap: 6px; }
+.agp-res i { font-style: normal; font-size: 12.5px; font-weight: 700; color: #fff; }
+.agp-res em { font: 700 11.5px system-ui, sans-serif; font-style: normal; padding: 1px 7px; border-radius: 999px; }
+.agp-res em.bonus { color: #0c2a14; background: #7ff0a0; }
+.agp-res em.malus { color: #2a0b0b; background: #ffb0a6; }
+.agp-verdict { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .75); }
+.agp-verdict.good { color: #b6ffc6; }
+.agp-verdict.good::before { content: '✔ '; }
+.agp-verdict.bad { color: #ffd6cf; }
+.agp-verdict.bad::before { content: '✖ '; }
+.agp-btn:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), 0 0 18px rgba(255, 240, 200, .45), 0 5px 0 rgba(0, 0, 0, .45); }
+.agp-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Annonce : le présage qui prend la place dans le rouleau, à disputer pendant le tour. */
+.ag-then {
+  display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 12px; border-radius: 10px; text-align: left;
+  background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(95, 220, 134, .45);
+}
+.ag-then.malus { box-shadow: inset 0 0 0 1px rgba(255, 123, 110, .45); }
+.ag-then small { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #c9b48a; }
+.ag-then b { font: 17px var(--font-title, serif); font-variant: small-caps; color: #f6ead0; }
+.ag-then em { font-style: normal; font-size: 12px; font-weight: 700; color: #5fdc86; }
+.ag-then.malus em { color: #ff7b6e; }

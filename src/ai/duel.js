@@ -72,7 +72,7 @@ export function aiStep(s, team, level = 'normal', rng = Math.random) {
   if (s.phase === 'CLEANUP') { const a = cleanseAction(s, team); return a ? [a] : null; }
   if (s.phase !== 'BATTLE' || s.currentPlayer !== team) return null;
   // Événements d'arène en attente : l'écran les annonce, et ils partent quand le joueur ferme l'annonce.
-  if (s.bisonPending || s.handsPending || s.stormPending || s.tidePending) return null;
+  if (s.bisonPending || s.handsPending || s.stormPending || s.tidePending || s.augurePending) return null;
   const awaken = awakenAction(s, team);
   if (awaken) return [awaken];
   if (!s.activeHeroId) {

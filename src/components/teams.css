@@ -394,6 +394,15 @@
 }
 .sr-locked b { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10.5px; color: #f3e8ff; margin-right: 4px; }
 .sr-locked svg, .sr-locked .lock-icon { flex: none; color: #c9a8ff; }
+/* Information (pas de la description) : un encadré bleu ciel, comme une alerte « info ». */
+.sr-info {
+  display: flex; align-items: flex-start; gap: 7px; width: 100%; margin: 2px 0 0; padding: 6px 9px; border-radius: 6px;
+  font-size: 11.5px; line-height: 1.4; color: #bfe6ff;
+  background: rgba(56, 150, 220, .14); box-shadow: inset 0 0 0 1px rgba(110, 190, 245, .4);
+}
+.sr-info svg { flex: none; width: 13px; height: 13px; margin-top: 1px; fill: none; stroke: #8fd0ff; stroke-width: 1.6; stroke-linejoin: round; }
+.sr-info svg rect { fill: rgba(143, 208, 255, .25); }
+.sr-info b { color: #e2f4ff; font-weight: 700; }
 .awaken-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
 /* Éveil = violet, comme les points d'éveil et l'XP. */
 .btn.primary.awaken-btn {

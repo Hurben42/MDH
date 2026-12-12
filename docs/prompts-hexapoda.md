@@ -102,7 +102,7 @@ Fragile et sans corps à corps, mais la plus grosse magie à longue distance de 
 |---|---|---|---|
 | 1 | Poudre d'écailles | Passif | Quand un ennemi le blesse au corps à corps, 1D6 : sur 4+, cet ennemi reçoit **aveuglement**. |
 | 2 | Lanterne | 2 PE | **+2 DIST** et **+1D SORT** durant ce tour. |
-| 3 | Poussière dorée | 3 PE | Zone 2 × 2 à portée : **-2 PV** et **aveuglement** aux ennemis touchés. |
+| 3 | Poussière dorée | 3 PE | Un ennemi à portée : **-2 PV** et **aveuglement**. |
 | 4 | Danse de la lune | 5 PE | Zone 3 × 3 à portée : **-3 PV** et **épuisement** aux ennemis touchés. |
 
 ### Passif d'armée (sur le modèle du Voile nécrotique)

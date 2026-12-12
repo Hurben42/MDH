@@ -22,6 +22,7 @@ function duel(level, seed, mapId) {
     if (s.handsPending) { s = applyAction(s, { type: 'HANDS_RISE' }, rng); continue; }
     if (s.stormPending) { s = applyAction(s, { type: 'ICE_STORM' }, rng); continue; }
     if (s.tidePending) { s = applyAction(s, { type: 'TIDE' }, rng); continue; }
+    if (s.augurePending) { s = applyAction(s, { type: 'AUGURE_OMEN' }, rng); continue; }
     const acts = aiStep(s, s.phase === 'CLEANUP' ? 'A' : s.currentPlayer, level, rng)
       ?? (s.phase === 'CLEANUP' ? aiStep(s, 'B', level, rng) : null);
     if (!acts) {
@@ -34,9 +35,14 @@ function duel(level, seed, mapId) {
   return s;
 }
 
-for (const [level, mapId] of [['facile', 'kawap'], ['normal', 'necro'], ['difficile', 'devian']]) {
+for (const [level, mapId] of [['facile', 'kawap'], ['normal', 'necro'], ['difficile', 'devian'], ['normal', 'scribs']]) {
   test(`IA ${level} : une partie entière sans geste refusé (${mapId})`, () => {
     const s = duel(level, 7, mapId);
     assert.ok(s.phase === 'END' || s.tdj > 14, `partie inachevée : ${s.phase}, tour ${s.tdj}`);
   });
 }
+
+test('IA : sur le Sanctuaire des augures, elle active des pierres levées', () => {
+  const s = duel('normal', 7, 'scribs');
+  assert.ok(s.log.some((l) => /active (une pierre levée|l'œuf du Grand nid)/.test(l.text ?? l)), 'aucune pierre activée de toute la partie');
+});

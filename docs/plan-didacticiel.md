@@ -11,7 +11,14 @@ Bouton « Didacticiel — Apprendre en jouant » de l'accueil (aujourd'hui marqu
 - **Adversaire scénarisé** : ses coups sont écrits dans la leçon, il ne fait que ce qui sert la leçon.
 - **Terrain d'entraînement** : une petite arène (environ 10 × 10) sans règle spéciale. On n'y trouve ni bison, ni
   bannière, ni portail.
-- **Faction guide : les Kawap.** Les leçons gardent les mêmes héros :
+- **Toutes les factions, pas seulement les Kawap** (décision du 12 décembre 2026). Les premières leçons (0 à 5,
+  faites) gardent le trio Kawap ci-dessous, pour ne pas changer de héros pendant qu'on apprend les bases. Les leçons
+  suivantes prennent **d'autres factions et d'autres classes** (tank, archer, assassin, soutien, invocateur…), pour
+  montrer la force de chacune : chaque leçon met en avant un ou deux héros d'une faction différente.
+- **Plusieurs arènes** : le terrain d'entraînement pour les bases, puis de vraies arènes. Une leçon joue **un tour de
+  jeu complet** sur une arène à effet d'entre-tours (saison de la Clairière, présage du Sanctuaire des augures, bison…)
+  pour voir l'effet frapper au début du tour suivant.
+- **Le trio des premières leçons, les Kawap :**
   - **Bawal**, le guerrier : corps à corps, charge (Court-jus), passif Insaisissable.
   - **Kaliana**, la mage : distance 5, aura (Rayon brûlant), totem, Afflux de mana à éveiller.
   - **Gramdah**, le soutien : soin et purification (Purificateur), état infligé (Illumination).
@@ -35,7 +42,9 @@ Bouton « Didacticiel — Apprendre en jouant » de l'accueil (aujourd'hui marqu
 | 9 | Préparer une partie | Choisir une faction et ses héros, se placer | Sélection, zone de départ | `selection`, `placement` |
 | 10 | Combat final | 3 contre 3 contre un bot facile, avec des conseils en cours de partie ; le joueur choisit son trio parmi les quatre Kawap vus | Tout | — |
 
-Les règles d'arène n'ont pas de leçon : la fiche d'arène, qui s'ouvre au début de chaque partie, suffit.
+Les héros des leçons 6 à 10 sont à revoir selon le principe « toutes les factions » : Séí (Kawap) reste pour la 8,
+les autres leçons passent à d'autres factions et d'autres classes. À ajouter : une leçon **« Les arènes »**, qui joue un
+tour complet sur une arène à effet d'entre-tours ; la fiche d'arène reste le rappel au début de chaque partie.
 
 ## L'écran
 

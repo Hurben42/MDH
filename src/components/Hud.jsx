@@ -11,7 +11,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, skillCategory } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, skillDef, skillBlocker, lootOptions, lootHero } from '../engine/game';
+import { LAST_TDJ, scoreBoard, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, skillDef, skillBlocker, lootOptions, lootHero, OMENS } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -105,7 +105,7 @@ function timeline(game) {
   return [...done, ...(active ? [{ h: active, state: 'active' }] : []), ...upcoming, ...dead];
 }
 
-export function Timeline({ game, onPick, onInspect }) {
+export function Timeline({ game, onPick, onInspect, below = null }) {
   // Deux camps de part et d'autre du compteur de tour : le joueur 1 (bleu) à gauche, le joueur 2 (rouge) à droite.
   // Dans chaque camp, l'ordre reste celui du tour (déjà joués, actif, à venir, hors combat). La vie se lit sur
   // l'anneau de chaque portrait ; le prochain à jouer porte un chevron.
@@ -128,6 +128,8 @@ export function Timeline({ game, onPick, onInspect }) {
         <span>Tour</span><b>{game.tdj || '–'}</b>
       </div>
       <div className="tl-side team-B">{list.filter((x) => x.h.team === 'B').map(item)}</div>
+      {/* Sous la frise, centré (Sanctuaire des augures : le rouleau). */}
+      {below && <div className="tl-below">{below}</div>}
     </div>
   );
 }
@@ -279,6 +281,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             </div>
             <div className="pl-hint">Choisissez un héros, puis une case de votre zone.</div>
           </div>
+          {timer && <span className="pl-timer">{timer}</span>}
         </div>
         <div className="pl-heroes">
           {team.map((h) => {
@@ -363,12 +366,18 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   // Clairière des saisons : la saison du tour s'affiche en tête, bonus (vert) ou malus (rouge) ; le +2 MOUV du
   // printemps n'est pas répété à part.
   const season = seasonOf(game);
+  const omen = game.augure?.last?.team === hero.team ? game.augure.last : null;
   const states = [
     ...(season ? [{
       key: 'season', iconKey: `saisons/${season.id}`, icon: SEASON_GLYPH[season.id], ring: POLARITY_COLOR[season.bonus ? 'bonus' : 'malus'],
       label: season.nom, detail: `${season.effet} · Jusqu'à la fin du tour de jeu`, kind: `Saison · ${season.bonus ? 'bonus' : 'malus'}`,
     }] : []),
-    ...heroStatuses(hero).filter((st) => !season || st.src !== season.nom),
+    // Sanctuaire des augures : le présage qui a frappé le camp du héros en début de tour.
+    ...(omen ? [{
+      key: 'omen', iconKey: `arenes/${omen.id}`, icon: '◈', ring: POLARITY_COLOR[OMENS[omen.id].bonus ? 'bonus' : 'malus'],
+      label: OMENS[omen.id].nom, detail: `${OMENS[omen.id].effet(omen.n)} · Présage de ce tour`, kind: `Présage · ${OMENS[omen.id].bonus ? 'bonus' : 'malus'}`,
+    }] : []),
+    ...heroStatuses(hero).filter((st) => (!season || st.src !== season.nom) && (!omen || st.src !== OMENS[omen.id].nom)),
   ];
   const perched = passives.length > 0 || states.length > 0;
   return (
@@ -590,11 +599,11 @@ export function LootPicker({ game, hero, victim, onPick, onCancel }) {
 // Fenêtres de phase
 // ---------------------------------------------------------------------------
 
-export function PhaseOverlay({ game, dispatch, onExit }) {
+export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null }) {
   // Même composant pour le lancer et le choix : il garde le fil du duel de dés d'une phase à l'autre.
-  if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} />;
+  if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} aiTeam={aiTeam} />;
   if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} />;
-  if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} />;
+  if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} feats={feats} />;
   return null;
 }
 

@@ -1144,6 +1144,80 @@ function tideSweep(s, rng) {
 }
 
 // ---------------------------------------------------------------------------
+// Sanctuaire des augures : le Rouleau des augures (tir à la corde)
+// ---------------------------------------------------------------------------
+
+export const AUGURE_NAME = 'Rouleau des augures';
+/** L'augure ne dépasse pas ce cran, de chaque côté du centre. */
+export const AUGURE_MAX = 3;
+/** Les pylônes du Sanctuaire des augures (activés gratuitement) : leur nom (avec article, après « de », en titre). */
+export const PYLON_NAMES = {
+  pierre: { un: 'une pierre levée', de: 'de la pierre levée', nom: 'Pierre levée', e: 'e' },
+  mat: { un: 'un mât à l\'aigle', de: 'du mât à l\'aigle', nom: 'Mât à l\'aigle', e: '' },
+  oeuf: { un: 'l\'œuf du Grand nid', de: 'de l\'œuf du Grand nid', nom: 'Œuf du Grand nid', e: '' },
+};
+/** Les présages : deux bonus, deux malus. Leur force est le cran de l'augure (1 à 3). */
+export const OMENS = {
+  ibis: { nom: 'L\'Ibis blanc', bonus: true, effet: (n) => `chaque héros soigne ${n} PV` },
+  aigle: { nom: 'L\'Aigle royal', bonus: true, effet: (n) => `+${n} MOUV pendant le tour` },
+  serpent: { nom: 'Le Serpent d\'encre', bonus: false, effet: (n) => `chaque héros perd ${n} PV` },
+  vautours: { nom: 'Les Vautours', bonus: false, effet: (n) => `le camp perd ${n} PE` },
+};
+const OMEN_IDS = Object.keys(OMENS);
+/** Camp du côté duquel plane l'augure : les crans négatifs côté bleu (A), les positifs côté rouge (B). */
+export const augureSide = (pos) => (pos < 0 ? 'A' : pos > 0 ? 'B' : null);
+
+/** Un présage au hasard, jamais deux fois le même de suite. */
+function drawOmen(rng, prev) {
+  const ids = OMEN_IDS.filter((id) => id !== prev);
+  return ids[Math.min(ids.length - 1, Math.floor(rng() * ids.length))];
+}
+
+/** Début de partie : l'augure au centre, le présage du tour 1 et le suivant. */
+function initAugure(s, rng) {
+  const first = drawOmen(rng);
+  // `used` : pierres déjà activées ce tour ; `usedBy` : le camp qui a activé chacune (sa marque sur le plateau).
+  // `awake` : l'augure dort au tour 1 ; il s'éveille au début du tour 2 en annonçant le présage du tour 3.
+  s.augure = { pos: 0, omens: [first, drawOmen(rng, first)], used: [], usedBy: {}, awake: false };
+}
+
+/**
+ * Début d'un tour (dès le 2) : le présage du tour d'avant frappe le camp du côté duquel plane l'augure, avec la force
+ * de son cran (au centre, rien). Puis le rouleau passe au présage suivant et en tire un nouveau en filigrane.
+ */
+function augureOmen(s, rng) {
+  delete s.augurePending;
+  const a = s.augure, id = a.omens[0], omen = OMENS[id];
+  // Début du tour 2 : l'augure s'éveille et annonce le présage qui frappera au début du tour 3. Rien ne frappe encore.
+  if (!a.awake) {
+    a.awake = true;
+    log(s, `${AUGURE_NAME} : l'augure s'éveille. ${omen.nom} frappera au début du tour ${s.tdj + 1} le camp où il planera.`, 'info', { omen: id });
+    emit(s, { type: 'omen', omen: id, team: null, n: 0, pos: a.pos, hits: [], announce: true });
+    return;
+  }
+  const team = augureSide(a.pos), n = Math.abs(a.pos);
+  const heroes = team ? s.heroes.filter((h) => h.alive && h.placed && !h.decoy && h.team === team) : [];
+  log(s, team
+    ? `${AUGURE_NAME} : ${omen.nom}, au cran ${n} côté ${team === 'A' ? 'bleu' : 'rouge'} : ${omen.effet(n)}.`
+    : `${AUGURE_NAME} : ${omen.nom}, mais l'augure plane au centre : rien ne se passe.`, 'info', { omen: id });
+  emit(s, { type: 'omen', omen: id, team, n, pos: a.pos, hits: heroes.map((h) => h.id) });
+  for (const h of heroes) {
+    if (id === 'ibis') healHero(s, h, n);
+    else if (id === 'serpent') damage(s, h, n, 0, null);
+    else if (id === 'aigle') {
+      h.mods.push({ stat: 'MOUV', v: n, until: 'tdj', src: omen.nom });
+      emit(s, { type: 'text', heroId: h.id, text: `+${n} MOUV` });
+    }
+  }
+  if (team && id === 'vautours') s.pe[team] = Math.max(0, s.pe[team] - n);
+  // Le présage qui a frappé ce tour (son icône d'état chez le camp touché, jusqu'à la fin du tour).
+  a.last = team ? { id, team, n } : null;
+  a.omens = [a.omens[1], drawOmen(rng, a.omens[1])];
+  // Le présage a frappé : l'augure revient planer au-dessus du Grand nid, et tout se rejoue au tour suivant.
+  a.pos = 0;
+}
+
+// ---------------------------------------------------------------------------
 // Lac givré : la Tempête des glaces
 // ---------------------------------------------------------------------------
 
@@ -1254,6 +1328,10 @@ function startTdj(s) {
   if (s.map.depths && s.tdj >= 2) s.tidePending = depthOf(s.tdj) ? 'vague' : 'souffle';
   // Lac givré : dès le tour 2, la tempête attend la fin de l'annonce (ICE_STORM).
   if (s.map.iceStorm && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
+  // Sanctuaire des augures : les pylônes se rallument ; dès le tour 2, le présage attend la fin de l'annonce (AUGURE_OMEN).
+  // (L'augure lui-même est posé par applyAction au premier tour, qui a les dés.)
+  if (s.map.augure && s.augure) { s.augure.used = []; s.augure.usedBy = {}; }
+  if (s.map.augure && s.tdj >= 2) s.augurePending = true;
   if (s.map.lift) liftTo(s, liftFloor(s.tdj));
   spawnGroundOrbs(s);
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
@@ -1436,6 +1514,28 @@ const handlers = {
   HANDS_RISE(s, action, rng) {
     if (!s.handsPending) fail('Les morts se sont déjà éveillés ce tour-ci.');
     handsRise(s, rng);
+  },
+  AUGURE_OMEN(s, action, rng) {
+    if (!s.augurePending) fail('Le présage a déjà frappé ce tour-ci.');
+    augureOmen(s, rng);
+  },
+  /** Le héros actif, à côté d'un pylône (ou du Grand nid), pousse l'augure d'un cran vers un camp (`dir` : -1 bleu, +1 rouge). */
+  PYLON(s, { x, y, dir }) {
+    const h = requireActive(s);
+    const a = s.augure, pylon = s.map.augure?.pylons.find((p) => p.x === x && p.y === y);
+    if (a && !a.awake) fail('L\'augure dort encore : il s\'éveille au début du tour 2.');
+    if (!a || !pylon) fail('Il n\'y a pas de pylône ici : seuls les pierres levées, les mâts à l\'aigle et l\'œuf du Grand nid s\'activent.');
+    const names = PYLON_NAMES[pylon.kind] ?? PYLON_NAMES.pierre;
+    if (dir !== 1 && dir !== -1) fail('Vers quel camp pousser l\'augure ?');
+    if (diagDistance(h, pylon) > 1) fail(`${h.nom} est trop loin : il faut être juste à côté ${names.de}.`);
+    if (a.used.includes(key(x, y))) fail(`${names.nom} : éteint${names.e} jusqu'au tour suivant.`);
+    if (Math.abs(a.pos + dir) > AUGURE_MAX) fail(`L'augure est déjà au bout de la voie, côté ${dir < 0 ? 'bleu' : 'rouge'}.`);
+    a.used.push(key(x, y));
+    a.usedBy = { ...a.usedBy, [key(x, y)]: h.team };
+    const from = a.pos;
+    a.pos += dir;
+    log(s, `${h.nom} active ${names.un} : l'augure glisse vers le camp ${dir < 0 ? 'bleu' : 'rouge'} (cran ${a.pos > 0 ? '+' : ''}${a.pos}).`, 'skill', { heroId: h.id });
+    emit(s, { type: 'augure', heroId: h.id, pylon: { x, y }, from, to: a.pos });
   },
   BISON_CHARGE(s, action, rng) {
     if (!s.bisonPending) fail('Le bison a déjà chargé ce tour-ci.');
@@ -1935,8 +2035,11 @@ export function applyAction(state, action, rng = Math.random) {
   if (s.tidePending && action.type !== 'TIDE') tideSweep(s, rng);
   // Lac givré : de même, la tempête frappe avant toute autre action.
   if (s.stormPending && action.type !== 'ICE_STORM') iceStorm(s, rng);
+  // Sanctuaire des augures : de même, le présage frappe avant toute autre action.
+  if (s.augurePending && action.type !== 'AUGURE_OMEN') augureOmen(s, rng);
   const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
   handler(s, action, rng);
+  if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);

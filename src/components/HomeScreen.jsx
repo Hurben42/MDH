@@ -13,12 +13,21 @@ import GameIcon from './GameIcon';
 import HeroGallery from './HeroGallery';
 import trailerUrl from '../assets/home/bande-annonce.mp4';
 import trailerPoster from '../assets/home/bande-annonce.jpg';
-import tutoShot from '../assets/home/didacticiel.jpg';
+import tutoShot from '../assets/ui/didacticiel-banniere.webp';
+// Illustration de « Entre amis » (docs/prompts-accueil.md) : prise si elle existe, sinon le face-à-face de deux héros.
+// Illustrations peintes des cartes (docs/prompts-accueil.md) : `src/assets/ui/accueil-<carte>.webp`, prise si elle existe.
+const CARD_ARTS = import.meta.glob('../assets/ui/accueil-*.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' });
+const cardArt = (id) => Object.entries(CARD_ARTS).find(([path]) => path.includes(`/accueil-${id}.`))?.[1];
+const CAMPAIGN_ART = cardArt('campagne'), HEROES_ART = cardArt('heros'), RULES_ART = cardArt('regles'), ACCOUNT_ART = cardArt('compte');
+// Illustration de « Duel » (même document) : prise si elle existe, sinon un héros seul.
+const DUEL_ART = Object.values(import.meta.glob('../assets/ui/duel.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
+const FRIENDS_ART = Object.values(import.meta.glob('../assets/ui/entre-amis.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 import ruleAttack from '../assets/rules/attaque.webp';
 import ruleInitiative from '../assets/rules/initiative.webp';
 import ruleCapture from '../assets/rules/capture.webp';
 import rulePlateau from '../assets/rules/plateau.webp';
 import LegalPage from './LegalPage';
+import CreditsPage from './CreditsPage';
 import AccountPage, { RankBadge } from './AccountPage';
 import AccountModal from './AccountModal';
 import { useSettings, setSettings } from '../ui/settings';
@@ -98,9 +107,10 @@ const AI_LEVELS = [
 
 /** Vignette illustrée : le décor d'une faction, un ou deux héros devant, le titre sur un bandeau doré. */
 function Tile({ className = '', faction, heroes = [], shot, title, sub, soon = false, onClick, children }) {
-  const bg = factionBgUrl({ faction });
+  // Une carte illustrée peut ne pas avoir de faction (Héros, Règles, Compte).
+  const bg = faction ? factionBgUrl({ faction }) : null;
   return (
-    <div className={`hm-tile ${className} ${soon ? 'soon' : ''}`} style={{ '--fc': color(faction), ...(bg ? { '--tile-bg': `url("${bg}")` } : null) }}>
+    <div className={`hm-tile ${className} ${soon ? 'soon' : ''}`} style={{ ...(faction ? { '--fc': color(faction) } : null), ...(bg ? { '--tile-bg': `url("${bg}")` } : null) }}>
       <span className="ht-in">
         <button type="button" className="ht-hit" onClick={onClick} disabled={soon} aria-label={title} />
         {shot && <img className="ht-video" src={shot} alt="" draggable={false} aria-hidden="true" />}
@@ -234,17 +244,19 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
             <button type="button" className={`hp-card ${menu ? 'open' : ''}`} aria-haspopup="menu" aria-expanded={menu}
               onClick={() => setMenu((m) => !m)}>
               {/* Portrait du compte : la tête du héros choisi par le joueur, sur le décor de sa faction (ne suit pas la vedette). */}
+              {/* L'emblème du rang pend sous le portrait, comme une médaille. */}
               <span className="hp-avatar">
                 <Face hero={avatar} />
+                <span className="hp-medal"><RankBadge rank={me.rank} level={me.level} size={30} /></span>
               </span>
               <div className="hp-id">
-                <span className={`hp-name ${menu ? 'open' : ''}`}>{me.name}<i className="hp-caret" aria-hidden="true" /></span>
+                <span className={`hp-name ${menu ? 'open' : ''}`}>{me.name}</span>
                 <span className="hp-level-line" title={`${me.xpInLevel} / ${me.xpPerLevel} XP`}>
-                  <RankBadge rank={me.rank} level={me.level} size={22} /><b>Niv. {me.level}</b> {me.rank.name}
+                  <b>Niv. {me.level}</b> {me.rank.name}
                 </span>
                 <span className="hp-xp"><i style={{ width: `${Math.round(me.progress * 100)}%` }} /></span>
               </div>
-              <span className="hp-wins" title="Victoires contre l'IA"><GameIcon name="ui/victoire" size={22} fallback="" /> {me.wins}</span>
+              <span className={`hp-drop ${menu ? 'open' : ''}`} aria-hidden="true"><i className="hp-caret" /></span>
             </button>
             {menu && (
               <ul className="hp-menu" role="menu">
@@ -289,7 +301,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
       {/* Toutes les entrées, en vignettes coupées en diagonale (la grille est inclinée, leur contenu redressé). */}
       <main className="home-play">
         <div className="hm-tiles">
-          <Tile className="big" faction="nécro" heroes={[byName('Alfred')]} title="Duel" sub="Contre l'IA · 3v3" onClick={() => onPlay(level)}>
+          <Tile className="big" faction="nécro" shot={DUEL_ART} heroes={DUEL_ART ? [] : [byName('Alfred')]} title="Duel" sub="Contre l'IA · 3v3" onClick={() => onPlay(level)}>
             <div className="ht-levels" role="radiogroup" aria-label="Niveau de l'IA">
               {AI_LEVELS.map((l) => (
                 <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={level === l.id ? 'on' : ''}
@@ -297,25 +309,17 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
               ))}
             </div>
           </Tile>
-          <VersusTile left={byName('Virgil')} right={byName('Bawal')} title="Entre amis" sub="Jouer sur le même écran" onClick={() => onPlay(null)} />
-          {/* Une vraie leçon (Bawal s'approche de Frigg) : la flèche dorée dit que c'est le didacticiel. */}
-          <Tile className="tuto" faction="kawap" shot={tutoShot} title="Didacticiel" sub="Apprendre en jouant" onClick={onTutorial}>
-            <svg className="ht-tuto-arrow" viewBox="0 0 40 50" aria-hidden="true">
-              <defs>
-                <linearGradient id="tuto-arrow-gold" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#fff6d2" /><stop offset=".45" stopColor="#f5c95e" /><stop offset="1" stopColor="#a86a12" />
-                </linearGradient>
-              </defs>
-              <path d="M13 3h14v21h9.5L20 46 3.5 24H13z" fill="url(#tuto-arrow-gold)" stroke="#3b2307" strokeWidth="2.6" strokeLinejoin="round" />
-              <path d="M16.5 7v19h-6" fill="none" stroke="#fffbe8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity=".75" />
-            </svg>
-          </Tile>
-          <Tile faction="drakko" heroes={[byName('Brakkar')]} title="Campagne" soon />
+          {FRIENDS_ART
+            ? <Tile className="friends" faction="scribs" shot={FRIENDS_ART} title="Entre amis" sub="Jouer sur le même écran" onClick={() => onPlay(null)} />
+            : <VersusTile left={byName('Virgil')} right={byName('Bawal')} title="Entre amis" sub="Jouer sur le même écran" onClick={() => onPlay(null)} />}
+          {/* La bannière du didacticiel : Bawal, en pause, apprend à jouer sur un ordinateur. */}
+          <Tile className="tuto" faction="kawap" shot={tutoShot} title="Didacticiel" sub="Apprendre en jouant" onClick={onTutorial} />
+          <Tile className="campaign" faction="drakko" shot={CAMPAIGN_ART} heroes={CAMPAIGN_ART ? [] : [byName('Brakkar')]} title="Campagne" soon />
           {/* Les entrées secondaires : petites, sur une bande en dessous. */}
           <div className="hm-small">
-            <MontageTile className="small" layers={HEROES_MONTAGE} title="Héros" onClick={() => setGallery({ faction: null })} />
-            <MontageTile className="small" layers={RULES_MONTAGE} title="Règles" onClick={onRules} />
-            <MontageTile className="small" layers={ACCOUNT_MONTAGE} title="Compte" onClick={() => openAccount()} />
+            {HEROES_ART ? <Tile className="small" shot={HEROES_ART} title="Héros" onClick={() => setGallery({ faction: null })} /> : <MontageTile className="small" layers={HEROES_MONTAGE} title="Héros" onClick={() => setGallery({ faction: null })} />}
+            {RULES_ART ? <Tile className="small rules" shot={RULES_ART} title="Règles" onClick={onRules} /> : <MontageTile className="small" layers={RULES_MONTAGE} title="Règles" onClick={onRules} />}
+            {ACCOUNT_ART ? <Tile className="small account" shot={ACCOUNT_ART} title="Compte" onClick={() => openAccount()} /> : <MontageTile className="small" layers={ACCOUNT_MONTAGE} title="Compte" onClick={() => openAccount()} />}
           </div>
         </div>
       </main>
@@ -328,8 +332,11 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
             <button type="button" onClick={() => setLegal(p.id)}>{p.title}</button>
           </span>
         ))}
+        <i aria-hidden="true" />
+        <button type="button" onClick={() => setLegal('credits')}>Crédits</button>
       </nav>
-      {legal && <LegalPage page={legal} onClose={() => setLegal(null)} />}
+      {legal === 'credits' && <CreditsPage onClose={() => setLegal(null)} />}
+      {legal && legal !== 'credits' && <LegalPage page={legal} onClose={() => setLegal(null)} />}
       {accountTab && signed && <AccountPage tab={accountTab} onClose={() => setAccountTab(null)} />}
       {showSignIn && !accountTab && <AccountModal onClose={() => { setSignIn(false); setLater(true); }} />}
 

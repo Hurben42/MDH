@@ -22,7 +22,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { arenaById, liftObstacles } from '../src/engine/maps.js';
+import { arenaById, liftObstacles, DRAFT_ARENAS } from '../src/engine/maps.js';
 import PLATEAUX from '../src/data/plateaux.json' with { type: 'json' };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -63,7 +63,7 @@ if (!arena) { console.error('usage : node scripts/plateau-gabarit.mjs [--180] <a
 // --etage=N : Atelier à vapeur, le plateau à l'étage N du monte-charge (0 : la plate-forme seule … 3 : la tour
 // entière) ; les paliers absents sont des trous. Écrit plateau-<arène>-etage-N[…].png.
 const FLOOR = process.argv.find((a) => a.startsWith('--etage='))?.split('=')[1];
-const base = arenaById(arena);
+const base = arenaById(arena) ?? DRAFT_ARENAS[arena];
 const map = FLOOR != null && base.lift ? { ...base, obstacles: liftObstacles(base, Number(FLOOR)) } : base;
 const plan = PLATEAUX[arena] ?? { anims: {} };
 

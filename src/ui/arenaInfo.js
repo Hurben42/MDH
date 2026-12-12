@@ -17,7 +17,7 @@ const PLACES = {
   gnome: 'Le monte-charge d\'une tour de fer riveté : quatre étages, et l\'arène grandit en montant.',
   drakko: 'Cinq plateformes de fer au-dessus d\'un océan de lave, reliées par des passerelles et des portes forgées.',
   nalga: 'Un marécage à deux niveaux : une île de vase à la surface, une cité engloutie dans les profondeurs, où le combat plonge un tour sur deux.',
-  scribs: 'Le sommet d\'une montagne sacrée au-dessus des nuages : cinq pitons reliés par des ponts de cordes.',
+  scribs: 'Un sanctuaire de grès flottant au-dessus des nuages, où les chamanes lisent l\'avenir dans le vol d\'un esprit d\'aigle.',
   necro: 'Une nécropole close de grilles rouillées, où les morts tendent les mains vers les vivants qui s\'attardent sur les zones maudites.',
   hexapoda: 'Une ruche d\'ambre, ses cocons et ses obélisques brisés.',
 };
@@ -32,6 +32,13 @@ export function arenaInfo(map, tdj = 0) {
       key: 'gate', kind: 'malus', glyph: '⚠', title: 'Pics qui remontent',
       text: 'Les pics du centre et des îles s\'abaissent un tour sur deux.',
       points: ['Debout dessus quand ils remontent : −2 PV', 'Le héros est repoussé (sur une île depuis le centre)'],
+    });
+  }
+  if (map.augure) {
+    rules.push({
+      key: 'augure', kind: 'regle', glyph: '◈', title: 'Rouleau des augures',
+      text: 'Un tir à la corde : l\'augure plane sur la voie, du camp bleu au camp rouge. L\'augure s\'éveille au tour 2 et annonce un présage ; au début du tour suivant (dès le 3), il frappe le camp de son côté, avec la force de son cran (1 à 3), puis l\'augure revient au centre.',
+      points: ['Neuf pylônes : les 4 pierres levées, les 4 mâts à l\'aigle et l\'œuf du Grand nid', 'Héros juste à côté : cliquez le pylône pour pousser gratuitement l\'augure d\'un cran vers le camp de son choix', 'Chaque pylône sert une fois par tour : il s\'éteint et garde la marque du camp qui l\'a activé', 'Bonus : Ibis blanc (soin), Aigle royal (+MOUV)', 'Malus : Serpent d\'encre (−PV), Vautours (−PE)'],
     });
   }
   if (map.bison) {

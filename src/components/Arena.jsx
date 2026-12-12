@@ -24,8 +24,10 @@ import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
 import BisonModal from './BisonModal';
+import { AugureBadge, AugureScroll, AugureModal, AugurePushModal } from './AugureScroll';
 import HandsModal from './HandsModal';
 import LegalPage from './LegalPage';
+import CreditsPage from './CreditsPage';
 import StormModal from './StormModal';
 import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
@@ -38,7 +40,7 @@ import {
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootHero, rainCells, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
-  seasonOf, depthOf, HEAL_COST,
+  seasonOf, depthOf, HEAL_COST, PYLON_NAMES,
 } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -51,7 +53,7 @@ import LeaveGuard from './LeaveGuard';
 import { playMusic } from '../ui/music';
 import { playSfx, playTick, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
-import { recordDuel } from '../ui/profile';
+import { recordDuel, recordFriendly } from '../ui/profile';
 import { settings, setSettings, aiPaceFactor } from '../ui/settings';
 import { duelFeats } from '../ui/feats';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
@@ -64,6 +66,10 @@ const MALUS_COLOR = '#fb923c';
  * dépasser les 30 s de départ. */
 const TURN_SECONDS = 30;
 const ACTION_BONUS_SECONDS = 10;
+/** Placement : temps pour poser chaque héros ; au-delà, l'IA le pose à la place du joueur. */
+const PLACE_SECONDS = 15;
+/** Pause entre la fin du coup de grâce (animations comprises) et l'écran de victoire. */
+const END_PAUSE_MS = 1200;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
 /** Niveau d'une arène à deux niveaux (Nalga) au tour `tdj` : surface aux tours impairs, profondeurs (1) aux tours pairs. */
 // Marécage (carte `depths`) : la règle du moteur (depthOf), peint ou non.
@@ -122,7 +128,10 @@ const AI_THINK_DEFAULT = [250, 800];
 const thinkMs = (type) => { const [lo, hi] = AI_THINK[type] ?? AI_THINK_DEFAULT; return lo + Math.random() * (hi - lo); };
 const AI_ROLL_MS = 900, AI_RESULT_MS = 1600, AI_FLOATER_MS = 1100, AI_AFTER_FX_MS = 450;
 
-const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}`;
+/** Gestes qui ne rallongent pas le chrono : choisir le héros à activer (ou en changer), sa posture. */
+const FREE_PICKS = new Set(['ACTIVATE', 'CHOOSE_STANCE', 'CHOOSE_REAL']);
+// Au placement, chaque héros posé relance aussi le chrono (PLACE_SECONDS par héros).
+const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}-${g.phase === 'PLACEMENT' ? g.heroes.filter((h) => h.placed).length : ''}`;
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
 
 /**
@@ -727,6 +736,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const [journalOpen, setJournalOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false); // informations légales, ouvertes depuis le menu du jeu
+  const [creditsOpen, setCreditsOpen] = useState(false); // crédits des musiques et des sons, depuis le menu du jeu
   const [previewSlot, setPreviewSlot] = useState(null);
   const [xrayOn, setXrayOn] = useState(() => settings().xray); // vue dégagée permanente (bouton)
   const [rangesOn, setRangesOn] = useState(() => settings().ranges); // aperçu des portées depuis la case survolée (bouton)
@@ -751,6 +761,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const [bannerModal, setBannerModal] = useState(null); // capture de bannière annoncée
   const [stormModal, setStormModal] = useState(false); // Lac givré : la tempête annoncée, puis lancée à la fermeture
   const [handsModal, setHandsModal] = useState(false); // Nécropole : l'Étreinte annoncée, puis lancée à la fermeture
+  const [augurePick, setAugurePick] = useState(null); // pierre levée (ou œuf) cliquée : choix du camp vers lequel pousser l'augure
+  const [augureModal, setAugureModal] = useState(false); // Sanctuaire des augures : le présage annoncé, puis appliqué à la fermeture
   const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
@@ -834,9 +846,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       );
       fxUntil.current = Math.max(fxUntil.current, shown);
       deferred.current = later;
-      if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
-      // Une action dans la même activation : 10 s de plus au chrono (plafonné à 30 s).
-      else if (next !== game) setDeadline((d) => (d == null ? d : Math.min(Date.now() + TURN_SECONDS * 1000, Math.max(d, Date.now()) + ACTION_BONUS_SECONDS * 1000)));
+      if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + (next.phase === 'PLACEMENT' ? PLACE_SECONDS : TURN_SECONDS) * 1000);
+      // Une action dans la même activation : 10 s de plus au chrono (plafonné à 30 s). Choisir ou changer de héros
+      // (ACTIVATE, tant qu'il n'a rien fait) ou de posture n'est pas une action : le chrono continue de tourner.
+      else if (next !== game && actions.some((a) => !FREE_PICKS.has(a.type))) setDeadline((d) => (d == null ? d : Math.min(Date.now() + TURN_SECONDS * 1000, Math.max(d, Date.now()) + ACTION_BONUS_SECONDS * 1000)));
       // Didacticiel : pas de bilan entre deux tours (le bandeau de la leçon annonce le nouveau tour).
       if (next.tdj > game.tdj && next.phase !== 'END' && !guide) setRoundModal(next.tdj);
       // Capture de bannière : l'annonce, une fois la bannière plantée (le temps de voir le geste sur le plateau).
@@ -880,15 +893,29 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // Partie contre l'IA : elle joue son camp un geste à la fois, le temps de voir chacun, et attend que les fenêtres
   // (nouveau tour, annonces d'arène, éveil) soient fermées. Un geste refusé termine son activation : la partie
   // ne reste jamais bloquée.
-  const aiBusy = !!(roundModal || levelModal != null || seasonModal || bannerModal || stormModal || handsModal || bisonModal || awakened.length);
-  // Duel contre l'IA terminé : il compte dans le profil (accueil), une seule fois.
-  const recorded = useRef(false);
+  const aiBusy = !!(roundModal || levelModal != null || seasonModal || bannerModal || stormModal || handsModal || bisonModal || augureModal || awakened.length);
+  // Fin de partie : l'écran de victoire attend que le dernier geste se voie en entier (jet de dés, coup, héros mis
+  // K.O.), puis encore un instant : le coup de grâce ne se joue pas derrière la fenêtre.
+  const [endShown, setEndShown] = useState(false);
   useEffect(() => {
-    if (!ai || ai.team === 'both' || game.phase !== 'END' || recorded.current) return;
+    if (game.phase !== 'END') return undefined;
+    const id = setTimeout(() => setEndShown(true), Math.max(0, fxUntil.current - performance.now()) + END_PAUSE_MS);
+    return () => clearTimeout(id);
+  }, [game.phase]);
+  // Partie terminée : elle compte dans le profil, une seule fois. Duel contre l'IA : bilan, hauts faits et
+  // statistiques ; duel entre amis sur le même écran : les statistiques seulement (le nombre de parties, voir
+  // src/ui/stats.js). Ni la démo (l'IA contre elle-même) ni le didacticiel.
+  const recorded = useRef(false);
+  // Hauts faits gagnés par ce duel : annoncés sur l'écran de victoire.
+  const [newFeats, setNewFeats] = useState([]);
+  useEffect(() => {
+    if (guide || ai?.team === 'both' || game.phase !== 'END' || recorded.current) return;
     recorded.current = true;
+    if (!ai) { recordFriendly(game); return; }
     const me = ai.team === 'A' ? 'B' : 'A';
-    recordDuel(game.winner === me, (totals, owned) => duelFeats(game, { me, level: ai.level, totals, owned }));
-  }, [ai, game]);
+    const fresh = recordDuel(game.winner === me, (totals, owned) => duelFeats(game, { me, level: ai.level, totals, owned }), { game, me });
+    if (fresh.length) queueMicrotask(() => setNewFeats(fresh));
+  }, [ai, game, guide]);
   const aiLast = useRef(null); // dernier geste de l'IA : le suivant attend le temps de le voir (AI_PACE)
   useEffect(() => {
     if (!ai || aiBusy || game.phase === 'END') return undefined;
@@ -921,6 +948,21 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   }, [error]);
 
   const active = activeHero(game);
+  // Sanctuaire des augures : la pierre levée (ou l'œuf) allumée au pied duquel se tient le héros actif du joueur (pas pendant le tour de l'IA).
+  const pylonHere = game.augure?.awake && active && game.phase === 'BATTLE' && !mode
+    && !(ai && (ai.team === 'both' || ai.team === active.team))
+    ? game.map.augure.pylons.find((p) => Math.max(Math.abs(p.x - active.x), Math.abs(p.y - active.y)) <= 1 && !game.augure.used.includes(`${p.x},${p.y}`))
+    : null;
+  const pushAugure = (dir) => {
+    if (pylonHere) dispatch({ type: 'PYLON', x: pylonHere.x, y: pylonHere.y, dir });
+    setAugurePick(null);
+  };
+  const pylonNames = (p) => PYLON_NAMES[p?.kind] ?? PYLON_NAMES.pierre;
+  // Tous les pylônes encore allumés, signalés d'un cercle doré pâle pendant le tour du joueur (le plus proche du héros actif brille).
+  const humanTurn = game.augure?.awake && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === game.currentPlayer));
+  const pylonsLit = humanTurn ? game.map.augure.pylons.filter((p) => !game.augure.used.includes(`${p.x},${p.y}`)).map((p) => `${p.x},${p.y}`) : [];
+  // Le choix se ferme de lui-même si le héros actif change ou n'est plus au pied de la pierre.
+  const pickOpen = augurePick && pylonHere && sameCell(augurePick, pylonHere) ? augurePick : null;
   const options = heroOptions(game);
   // Corps qui se déplace : le héros actif, ou le double de Wyrn quand le joueur l'a choisi.
   const body = active ? mover(game) : null;
@@ -1254,6 +1296,16 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       else setMode(null);
       return;
     }
+    // Sanctuaire des augures : un clic sur une pierre levée (ou l'œuf du Grand nid) ouvre le choix du camp.
+    const stone = !mode && !h && game.augure?.awake ? game.map.augure.pylons.find((p) => sameCell(p, cell)) : null;
+    if (stone) {
+      const n = pylonNames(stone);
+      if (game.augure.used.includes(`${stone.x},${stone.y}`)) setError(`${n.nom} : déjà activé${n.e} ce tour.`);
+      else if (!active) setError(`Activez d'abord un héros, puis amenez-le au pied ${n.de}.`);
+      else if (!pylonHere || !sameCell(pylonHere, stone)) setError(`${active.nom} doit se tenir juste à côté pour l'activer.`);
+      else setAugurePick(stone);
+      return;
+    }
     // Portail à côté du héros actif : un clic le lui fait prendre.
     if (!mode && !h && portals.some((p) => sameCell(p, cell))) {
       dispatch({ type: 'ENTER_PORTAL', x, y });
@@ -1388,6 +1440,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     if (game.handsPending) setHandsModal(true);
     // Lac givré : la Tempête des glaces est annoncée ; les pics tombent quand l'annonce se ferme.
     if (game.stormPending) setStormModal(true);
+    // Sanctuaire des augures : le présage est annoncé ; il frappe quand l'annonce se ferme.
+    if (game.augurePending) setAugureModal(true);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [game, boardLevel, playDeferred]);
   const closeStormModal = useCallback(() => {
@@ -1398,6 +1452,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const closeHandsModal = useCallback(() => {
     setHandsModal(false);
     dispatch({ type: 'HANDS_RISE' });
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, [dispatch]);
+  const closeAugureModal = useCallback(() => {
+    setAugureModal(false);
+    dispatch({ type: 'AUGURE_OMEN' });
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [dispatch]);
   const closeBisonModal = useCallback(() => {
@@ -1425,13 +1484,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   useEffect(() => {
     if (!ai?.demo) return undefined;
     const close = roundModal ? closeRoundModal : stormModal ? closeStormModal : handsModal ? closeHandsModal
-      : bisonModal ? closeBisonModal : seasonModal ? closeSeasonModal : levelModal != null ? closeLevelModal
+      : bisonModal ? closeBisonModal : augureModal ? closeAugureModal : seasonModal ? closeSeasonModal : levelModal != null ? closeLevelModal
         : bannerModal ? () => setBannerModal(null) : awakened.length ? () => setAwakened((q) => q.slice(1)) : null;
     if (!close) return undefined;
     const t = setTimeout(close, 1400);
     return () => clearTimeout(t);
-  }, [ai, roundModal, stormModal, handsModal, bisonModal, seasonModal, levelModal, bannerModal, awakened, closeRoundModal,
-    closeStormModal, closeHandsModal, closeBisonModal, closeSeasonModal, closeLevelModal]);
+  }, [ai, roundModal, stormModal, handsModal, bisonModal, augureModal, seasonModal, levelModal, bannerModal, awakened, closeRoundModal,
+    closeStormModal, closeHandsModal, closeBisonModal, closeAugureModal, closeSeasonModal, closeLevelModal]);
 
   const closeJournal = useCallback(() => setJournalOpen(false), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -1456,10 +1515,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // --- Chrono par activation (optionnel) ------------------------------------
   // Le délai est fixé dans dispatch (changement d'activation) ou à l'activation du chrono.
   const onExpire = useRef(null);
+  // Placement : le joueur (pas l'IA) a PLACE_SECONDS pour chaque héros ; le chrono repart à chaque héros posé.
+  const humanPlacing = timerOn && game.phase === 'PLACEMENT' && !(ai && (ai.team === 'both' || ai.team === game.currentPlayer));
   useEffect(() => {
-    // Temps écoulé : l'activation se termine (on active d'office un héros si besoin).
+    // Temps écoulé : l'activation se termine (on active d'office un héros si besoin). Au placement, l'IA pose le héros.
     onExpire.current = () => {
-      if (active) dispatch({ type: 'END_ACTIVATION' });
+      if (game.phase === 'PLACEMENT') {
+        const acts = aiStep(game, game.currentPlayer, 'normal');
+        if (acts) dispatch(...acts);
+      } else if (active) dispatch({ type: 'END_ACTIVATION' });
       else {
         const h = activatable(game)[0];
         if (h) dispatch({ type: 'ACTIVATE', heroId: h.id }, { type: 'END_ACTIVATION' });
@@ -1467,19 +1531,19 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     };
   });
   useEffect(() => {
-    if (!timerOn || game.phase !== 'BATTLE' || !deadline) return undefined;
+    if (!timerOn || !(game.phase === 'BATTLE' || humanPlacing) || !deadline) return undefined;
     const id = setInterval(() => {
       const t = Date.now();
       setNow(t);
       if (t >= deadline) { clearInterval(id); onExpire.current?.(); }
     }, 250);
     return () => clearInterval(id);
-  }, [timerOn, game.phase, deadline]);
+  }, [timerOn, game.phase, humanPlacing, deadline]);
   const remaining = Math.max(0, Math.ceil(((deadline ?? now) - now) / 1000));
 
   // Les 5 dernières secondes d'un joueur humain : un tic par seconde (pas pendant les tours de l'IA).
   const timerTeam = active?.team ?? game.currentPlayer;
-  const humanClock = timerOn && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === timerTeam));
+  const humanClock = (timerOn && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === timerTeam))) || humanPlacing;
   const lastTick = useRef(null);
   useEffect(() => {
     if (!humanClock || remaining > 5 || remaining < 1 || lastTick.current === `${deadline}-${remaining}`) return;
@@ -1488,10 +1552,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   }, [humanClock, remaining, deadline]);
 
   // Sous 10 s, le chrono passe au rouge et bat (pulsation, halo, chiffre qui grossit) ; sous 5 s, il bat plus vite.
-  const timer = timerOn && game.phase === 'BATTLE' ? (
+  const timer = (timerOn && game.phase === 'BATTLE') || humanPlacing ? (
     <div key={remaining <= 10 ? `t${remaining}` : 'timer'}
       className={`turn-timer ${remaining <= 10 ? 'low' : ''} ${remaining <= 5 ? 'urgent' : ''}`}
-      style={{ '--p': `${(remaining / TURN_SECONDS) * 100}%` }} role="timer" aria-label={`${remaining} secondes`}>
+      style={{ '--p': `${(remaining / (game.phase === 'PLACEMENT' ? PLACE_SECONDS : TURN_SECONDS)) * 100}%` }} role="timer" aria-label={`${remaining} secondes`}>
       <span>{remaining}</span>
     </div>
   ) : null;
@@ -1506,7 +1570,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || handsModal || stormModal || journalOpen || rulesOpen || legalOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || augureModal || handsModal || stormModal || journalOpen || rulesOpen || legalOpen || creditsOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
@@ -1646,6 +1710,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           view={boardTurn}
           // Arène à deux niveaux (Nalga) : le niveau bascule à la fermeture de son annonce.
           level={boardLevel}
+          augure={game.augure ? { ...game.augure, ready: pylonHere && !pickOpen ? [`${pylonHere.x},${pylonHere.y}`] : [], lit: pickOpen ? [] : pylonsLit, split: !!pickOpen } : null}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
           banners={banners}
@@ -1664,9 +1729,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
 
       <div className="hud-top">
         {/* Le lieu, et sur la Clairière la saison du tour : un clic ouvre la fiche de l'arène. */}
-        <MapBadge map={game.map} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)} />
+        {/* Sanctuaire des augures : le présage à disputer dans le badge de l'arène, le rouleau sous la frise des héros. */}
+        <div className="hud-map">
+          <MapBadge map={game.map} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)}>
+            {game.augure?.awake && game.phase !== 'END' && <AugureBadge augure={game.augure} tdj={game.tdj} />}
+          </MapBadge>
+        </div>
         <Timeline game={shown} onInspect={setInspectId}
-          onPick={pickHero} />
+          onPick={pickHero}
+          below={game.augure?.awake && game.phase !== 'END' ? <AugureScroll augure={game.augure} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)} /> : null} />
         {hudTools}
         {(xrayOn || xrayHold) && !preparing && <BlockLegend map={game.map} banners={Object.values(game.banners ?? {})} />}
       </div>
@@ -1733,7 +1804,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         />
       </div>
 
-      <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} />
+      {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? null} />}
       <LeaveGuard onLeave={onExit} />
       {sheetId && (
         <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}
@@ -1759,12 +1830,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
       {legalOpen && <LegalPage onClose={() => setLegalOpen(false)} />}
-      {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} onClose={closeMapInfo} />}
+      {creditsOpen && <CreditsPage back="Retour" onClose={() => setCreditsOpen(false)} />}
+      {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} augure={game.augure} onClose={closeMapInfo} />}
       {menuOpen && (
         <GameMenu onClose={closeMenu} timer={timerOn} onTimer={toggleTimer} timerLocked={timerLocked} timerHint={timerHint}
           xray={xrayOn} onXray={setXrayOn} ranges={rangesOn} onRanges={setRangesOn} turned={!!boardTurn} onTurn={() => turnBoard()}
           zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }}
-          onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onLegal={() => { setMenuOpen(false); setLegalOpen(true); }} onExit={onExit} />
+          onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onLegal={() => { setMenuOpen(false); setLegalOpen(true); }} onCredits={() => { setMenuOpen(false); setCreditsOpen(true); }} onExit={onExit} />
       )}
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
@@ -1772,10 +1844,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       {stormModal && !roundModal && !seasonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} onClose={closeStormModal} />}
       {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
       {bisonModal && !roundModal && !seasonModal && <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />}
+      {pickOpen && game.augure && (
+        <AugurePushModal augure={game.augure} team={active.team} tdj={game.tdj} stone={pylonNames(pickOpen).nom}
+          onPush={pushAugure} onClose={() => setAugurePick(null)} />
+      )}
+      {augureModal && !roundModal && game.augure && <AugureModal key={`augure-${game.tdj}`} tdj={game.tdj} augure={game.augure} onClose={closeAugureModal} />}
       {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}
       {/* Éveil : après l'animation d'arène et les autres fenêtres (tour, saison, arène, bannière), jamais par-dessus. */}
       {awakened[0] && getHero(game, awakened[0].heroId) && !arenaBusy && !roundModal && !seasonModal && levelModal == null && !liftModal
-        && !stormModal && !handsModal && !bisonModal && !bannerModal && (
+        && !stormModal && !handsModal && !bisonModal && !augureModal && !bannerModal && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}
           auto={awakened[0].auto} more={awakened.length - 1} onClose={closeAwakened} />
       )}

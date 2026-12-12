@@ -206,3 +206,129 @@
   .rb-sw { grid-template-columns: 1fr; }
   .rb-heroes { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* =====================================================================================================================
+   Page des règles (depuis l'accueil) : la page Compte (account.css, .acp) pour cadre ; à gauche, les chapitres en
+   colonne de menus illustrés ; à droite, chaque section dans un panneau sombre. Les couleurs du parchemin y sont
+   reprises en clair.
+   ===================================================================================================================== */
+.rbp { color: #e6d7b8; }
+.rbp .acp-top { grid-template-columns: 1fr auto 1fr; }
+.rbp-search { flex: none; min-width: 0; margin: 0 0 8px; padding: 8px 10px; border-color: rgba(242, 196, 107, .4); }
+.rbp-search input { font-size: 14px; }
+.rbp-search .game-ico, .rbp-search img { opacity: .8; }
+.rbp-body { max-width: 1320px; grid-template-columns: 300px minmax(0, 1fr); scroll-behavior: smooth; }
+
+/* Colonne des chapitres. */
+.rbp-menu {
+  position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 6px;
+  background: rgba(28, 20, 12, .85); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .25), 0 12px 30px rgba(0, 0, 0, .35);
+}
+.rbp-menu button {
+  display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 4px; cursor: pointer; text-align: left;
+  background: none; color: inherit; font: inherit; transition: background .15s;
+}
+.rbp-menu button:hover { background: rgba(242, 196, 107, .08); }
+.rbp-menu button.on { background: linear-gradient(90deg, rgba(242, 196, 107, .2), rgba(242, 196, 107, .04)); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45); }
+.rbp-ico { flex: none; width: var(--s); height: var(--s); display: grid; place-items: center; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
+.rbp-ico img { width: var(--s); height: var(--s); object-fit: contain; } /* taille fixe : un emblème haut (Nécro, Drakko) ne déborde plus */
+.rbp-menu button:not(.on) .rbp-ico { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)) saturate(.7) brightness(.85); }
+.rbp-menu-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.rbp-menu-text small { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold, #f2c46b); }
+.rbp-menu-text b { font: 17px var(--font-title); font-variant: small-caps; color: #f3e5c4; }
+.rbp-menu button.on .rbp-menu-text b { color: var(--gold, #f2c46b); }
+.rbp-menu-text em { font-style: normal; font-size: 12px; color: #9c8a68; }
+
+/* En-tête du chapitre. */
+.rbp-main { display: flex; flex-direction: column; gap: 18px; min-width: 0; animation: wl-rise .3s ease-out both; }
+.rbp-chapter { display: flex; align-items: center; gap: 18px; padding: 6px 4px 0; }
+.rbp-chapter small { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold, #f2c46b); }
+.rbp-chapter h2 { margin: 0; font: 34px var(--font-title); font-variant: small-caps; color: #f6ead0; line-height: 1.05; }
+.rbp-chapter p { margin: 2px 0 0; color: #9c8a68; }
+
+/* Contenu : sections en panneaux. */
+.rbp .rb-body, .rbp-main { font-size: 15px; line-height: 1.55; }
+.rbp .jl-round { display: flex; flex-direction: column; gap: 18px; }
+.rbp .jl-round > h3 { display: none; }
+.rbp .jl-round.searching > h3 { display: block; position: static; margin: 0; padding: 0; background: none; border: 0; color: #f6ead0; font-size: 22px; }
+.rbp .rb-section {
+  margin: 0; padding: 22px 26px; border: 0; border-radius: 6px; background: rgba(28, 20, 12, .85); scroll-margin-top: 16px;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .25), 0 12px 30px rgba(0, 0, 0, .35);
+}
+.rbp .rb-section h4 { color: #f6ead0; font-size: 24px; margin-bottom: 10px; }
+.rbp .rb-ref { background: rgba(242, 196, 107, .18); color: var(--gold, #f2c46b); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .4); }
+.rbp .rb-sub, .rbp .rb-faction h5 { color: var(--gold, #f2c46b); }
+.rbp .rb-steps li::before { background: #b9802a; color: #1a1008; }
+.rbp .rb-note { border-left: 0; background: rgba(63, 143, 79, .12); box-shadow: inset 0 0 0 1px rgba(110, 190, 120, .35); }
+.rbp .rb-note.warn { background: rgba(180, 83, 9, .14); box-shadow: inset 0 0 0 1px rgba(234, 150, 60, .4); }
+.rbp .rb-defs > div { background: rgba(0, 0, 0, .25); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .18); }
+.rbp .rb-defs dt { color: #f3e5c4; }
+.rbp .rb-defs dd { color: #cdbb98; }
+.rbp .rb-table { background: rgba(0, 0, 0, .25); }
+.rbp .rb-table th { background: rgba(242, 196, 107, .16); color: var(--gold, #f2c46b); }
+.rbp .rb-table td { border-top-color: rgba(242, 196, 107, .14); }
+.rbp .rb-table td:first-child { color: #f3e5c4; }
+.rbp .rb-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, .03); }
+.rbp .rb-shot figcaption, .rbp .rb-fig figcaption { color: #9c8a68; }
+.rbp .rb-shot img { border-color: rgba(242, 196, 107, .35); }
+.rbp .rb-fig { background: rgba(255, 250, 235, .9); color: #3b2a16; }
+.rbp .rb-fig figcaption { color: #6b4f2e; }
+.rbp .rb-keys button, .rbp .rb-suggest button { background: rgba(0, 0, 0, .25); border-color: rgba(242, 196, 107, .3); color: #cdbb98; }
+.rbp .rb-keys button:hover, .rbp .rb-suggest button:hover { background: rgba(242, 196, 107, .2); color: #fff3d6; }
+.rbp .rb-toc button, .rbp .rb-hits button { background: rgba(28, 20, 12, .85); border-color: rgba(242, 196, 107, .3); color: #e6d7b8; }
+.rbp .rb-toc button:hover, .rbp .rb-hits button:hover { background: rgba(242, 196, 107, .14); }
+.rbp .rb-nav button { background: rgba(242, 196, 107, .14); border: 0; color: var(--gold, #f2c46b); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45); font-family: var(--font-title); font-variant: small-caps; font-size: 16px; }
+.rbp .rb-nav button:hover { background: rgba(242, 196, 107, .25); }
+.rbp .rb-body mark, .rbp mark { background: rgba(255, 214, 107, .35); color: #fff3d6; }
+.rbp .rb-link.section { color: var(--gold, #f2c46b); }
+.rbp .rb-link.section:hover { color: #ffe9a6; }
+.rbp .rb-link.hero { color: #93c5fd; }
+.rbp .rb-link.skill { color: #d8b4fe; }
+.rbp .rb-faction { background: rgba(0, 0, 0, .25); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .2); }
+.rbp .rb-tagline { color: #f3e5c4; }
+.rbp .rb-sw .plus { background: rgba(63, 143, 79, .16); }
+.rbp .rb-sw .minus { background: rgba(180, 35, 24, .16); }
+.rbp .rb-hero { background: rgba(0, 0, 0, .3); border-color: rgba(242, 196, 107, .25); }
+.rbp .rb-hero:hover { background: rgba(242, 196, 107, .1); }
+.rbp .rb-hero b { color: #f3e5c4; }
+.rbp .rb-hero small { color: var(--gold, #f2c46b); }
+.rbp .rb-hero-lore, .rbp .rb-sig small { color: #b9a47e; }
+.rbp .rb-zoom { position: fixed; border-radius: 0; z-index: 210; }
+
+/* Héros d'une faction : 3 par ligne (6 héros = 2 lignes), le portrait sur le décor de la faction. */
+.rb-heroes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rb-hero { padding: 0; overflow: hidden; align-items: stretch; text-align: left; border-radius: 8px; transition: transform .15s, box-shadow .15s; }
+.rb-hero:hover { transform: translateY(-3px); }
+.rb-hero-img {
+  width: 100%; height: 170px; display: grid; place-items: end center; overflow: hidden;
+  background: linear-gradient(180deg, transparent 45%, rgba(20, 14, 8, .95)), var(--card-bg, none) center / cover, #241a10;
+}
+.rb-hero-img img { width: auto; height: 94%; max-width: 92%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .6)); transition: transform .25s; }
+.rb-hero:hover .rb-hero-img img { transform: scale(1.06); }
+.rb-hero-text { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 12px; }
+.rb-hero-text b { font-size: 20px; }
+.rb-hero-text small { display: inline-flex; align-items: center; gap: 5px; }
+.rb-hero-stats { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+.rb-hero-stats span { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 2px; border-radius: 10px; font-size: 12px; font-weight: 800; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .2); }
+.rb-hero-stats img { width: 16px; height: 16px; object-fit: contain; }
+.rb-hero-more { margin-top: auto; padding-top: 4px; font-size: 12px; font-weight: 700; color: var(--gold, #f2c46b); opacity: .7; }
+.rb-hero:hover .rb-hero-more { opacity: 1; }
+.rbp .rb-hero { background: rgba(20, 14, 8, .9); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .25); border: 0; }
+.rbp .rb-hero:hover { box-shadow: inset 0 0 0 1px var(--gold, #f2c46b), 0 0 16px rgba(242, 196, 107, .3); background: rgba(20, 14, 8, .9); }
+.rbp .rb-hero-stats span { color: #f3e5c4; }
+/* Lexique (caractéristiques, bonus…) : deux par ligne. */
+.rb-defs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 700px) { .rb-heroes, .rb-defs { grid-template-columns: 1fr; } }
+
+/* Fiche d'arène : événements en couleur (danger en rouge, bonus en vert), icône peinte quand elle existe. */
+.rb-arena-meta { font-size: 13px; opacity: .85; }
+.rb-arena-rules > div { border-top: 2px solid rgba(242, 196, 107, .35); }
+.rb-arena-rules > div.ar-malus { border-top-color: #d9534f; }
+.rb-arena-rules > div.ar-bonus { border-top-color: #5cb85c; }
+.rb-arena-rules > div.ar-saison { border-top-color: #9fd27a; }
+.rb-arena-rules dt { display: flex; align-items: center; gap: 8px; }
+.rb-ar-ico { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.rb-ar-glyph { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 15px; background: rgba(242, 196, 107, .15); color: var(--gold, #f2c46b); }
+.rb-ar-kind { margin-left: auto; padding: 1px 7px; border-radius: 8px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: #b8433f; }
+.ar-bonus .rb-ar-kind { background: #3f8f46; }
+

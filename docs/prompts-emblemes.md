@@ -1,108 +1,85 @@
-# Emblèmes de faction
+# Emblèmes des factions (médaillons)
 
-Un symbole par faction, dans le style des planches « éléments » de référence : **objet-symbole en cristal / pierre à facettes**,
-peint à la main, sans cadre ni texte, qui se lit en petit (sélection des factions, cartes d'équipe, fiche héros).
+Nouvelle version des dix emblèmes, dans le style des médaillons apparus sur l'illustration de la Campagne : un **disque
+de couleur dans un cercle de bronze clouté**, avec **un seul symbole plat et lisible** au centre. Les symboles
+reprennent ceux des emblèmes actuels, simplifiés.
 
-| Faction | Emblème | Référence |
-|---|---|---|
-| Drakko | flamme de cristal orange-rouge | planche 1 : *Fire* |
-| Dévian | eau gelée : spirale de glace bleu clair | planche 1 : *Water*, en version glacée |
-| Elfe | cristal vert jaillissant de racines et de terre | planche 1 : *Earth* |
-| Kawap | orbe cosmique violet avec son anneau | planche 2 : *Cosmic* |
-| Gnome | croissant d'acier au-dessus d'un cristal bleu | planche 2 : *Silver* |
-| Scribs | éclats de pierre ambre-orangé | planche 2 : *Gold* |
-| Nain | roches de fer sombre autour d'un cœur de feu | planche 3 : *Metal* |
-| Nalga | **proposition** : vague des abysses en cristal sarcelle, perle lumineuse | (pas de référence donnée) |
+Avantage : les dix médaillons ont **la même forme et la même taille**, donc plus d'emblème qui déborde (Nécro, Drakko).
 
-**Deux planches de 4**, chacune sur un fond qu'aucun de ses emblèmes n'utilise : l'orbe violet-rose des Kawap
-serait effacé sur du magenta, et le cristal vert des Elfes sur du vert.
+| Point | Attendu |
+|---|---|
+| Planche | Une seule image, **10 médaillons en 2 rangées de 5**, sur fond magenta uni (#FF00FF) |
+| Format | Paysage, environ 2500 × 1000 px ; chaque médaillon bien séparé des autres, tous de la même taille |
+| Ordre | Rangée 1 : Scribs, Nalga, Nain, Kawap, Gnome. Rangée 2 : Elfe, Drakko, Dévian, Nécro, Hexapoda |
+| Fichiers | `src/assets/factions/emblems/<faction>.png` (les noms actuels : `scribs`, `nalga`, `nain`, `kawap`, `gnome`, `elfe`, `drakko`, `devian`, `necro`, `hexapoda`) |
+| Références à joindre | Le recadrage des médaillons de l'illustration de la Campagne (le style) et la planche des emblèmes actuels (les symboles) |
 
-Fichiers : `src/assets/factions/emblems/<faction>.png`.
+| Faction | Symbole | Fond du disque | Symbole en |
+|---|---|---|---|
+| Scribs | Une plume d'écriture posée en travers d'un rouleau de parchemin | Brun sépia | Crème et vert pâle |
+| Nalga | Une vague qui s'enroule | Bleu-vert profond | Turquoise clair |
+| Nain | Une montagne à trois pics | Brun-rouge sombre | Orange de forge |
+| Kawap | Une tête de reptile de profil, crête dressée | Violet sombre | Or |
+| Gnome | Un engrenage avec une goutte au centre | Bleu acier | Laiton |
+| Elfe | Un arbre stylisé à trois feuilles | Vert forêt sombre | Vert tendre |
+| Drakko | Une flamme à deux cornes | Rouge sombre | Orange et jaune |
+| Dévian | Un flocon à six branches, en éclats de glace | Bleu nuit | Bleu glacier et blanc |
+| Nécro | Un crâne dans une flamme spectrale | Violet très sombre | Vert d'eau pâle |
+| Hexapoda | Un scarabée vu de dessus, élytres fermés | Brun ambré | Ambre et noir laqué |
 
-## Style commun
-
-```text
-Emblem sheet for a fantasy tactics video game: exactly four faction emblems arranged in a 2 by 2 grid with very wide empty gaps,
-all the same size, each emblem centered in its own cell, nothing touching or overlapping.
-Each emblem is a single stylized symbol object made of glossy faceted crystal, stone or metal, hand-painted game art style:
-bold readable silhouette, large clean facets with soft painted shading inside each facet, bright light edges and a soft inner glow,
-subtle white highlights on the upper facets, light coming from the upper left; vivid saturated colors;
-no frame, no border, no circle behind it, no base, no text, no letters, no labels, no signature, no watermark.
-Readable even when shrunk to 32 pixels.
-```
-
-## Planche A : Drakko, Dévian, Elfe, Nalga — fond magenta
+## Prompt
 
 ```text
-[STYLE COMMUN]
+A sprite sheet of 10 round faction emblem medallions for a fantasy tactics video game, arranged in 2 rows of 5 on a
+plain flat solid magenta background (#FF00FF), evenly spaced, each medallion fully separated from the others, all
+exactly the same size, seen straight from the front. Use the first attached image as the exact style reference for the
+medallions, and the second attached image only as a reference for which symbol belongs to which tribe.
 
-Top left: Drakko — a tall flame made of faceted orange and red crystal, licking upward with a hooked tip like a dragon claw,
-a hollow notch in its center, bright yellow inner glow.
-Top right: Dévian — a swirl of frozen water: a curling wave of pale icy blue crystal spiralling into itself,
-frosty white edges and a few small ice shards breaking off.
-Bottom left: Elfe — a teardrop-shaped green crystal rising out of dark brown soil and twisted roots,
-thin golden veins of light running through the soil, a soft green glow.
-Bottom right: Nalga — a dark teal and deep sea-green crystal shaped like a crashing wave curling over,
-its crest sharp like a shark fin, a small glowing white pearl nested at its heart, a few tiny bubbles.
+Every medallion is built the same way: a thick round rim of warm bronze with a lighter bevel on top and a darker
+bevel below, eight small round studs evenly spaced around the rim; inside, a flat dark colored disc with a soft
+lighter glow in its center; on the disc, one single bold symbol with a strong simple silhouette, drawn in 2 or 3
+flat bright tones, filling about two thirds of the disc and perfectly centered. Same rim, same studs and same
+proportions on all ten; only the disc color and the symbol change.
 
-Background: plain flat solid magenta (#FF00FF), no gradient, no shadow on the background.
+Row 1, left to right:
+1) Scribs: a writing quill feather lying diagonally across a rolled parchment scroll; cream and pale green symbol on
+a sepia brown disc.
+2) Nalga: a single curling ocean wave with a spiral crest; light turquoise symbol on a deep teal disc.
+3) Dwarves: a mountain with three sharp peaks, the middle one tallest; forge orange symbol on a dark red-brown disc.
+4) Kawap: the head of a crested reptile in profile, facing right, mouth slightly open, a sharp eye, a tall spiky
+crest; gold symbol on a dark violet disc.
+5) Gnomes: a cogwheel with a single drop in its center; brass symbol on a steel blue disc.
+
+Row 2, left to right:
+6) Elves: a classic stylized tree with a short trunk and a crown of three pointed leaves; fresh green symbol on a
+dark forest green disc.
+7) Drakko: a flame with two curved horns rising from its sides; orange and yellow symbol on a dark red disc.
+8) Devian: a six-branched snowflake made of sharp ice shards; glacier blue and white symbol on a night blue disc.
+9) Necro: a simple skull inside a ghostly flame; pale sea-green symbol on a very dark purple disc.
+10) Hexapoda: a scarab beetle seen from above, wing cases closed, short legs spread; amber and lacquered black symbol
+on an amber brown disc.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, forms built from a few large angular facets; no
+outlines, shapes defined only by color, 2 or 3 flat tones per material separated by hard edges; clean, bold and
+readable even at very small size (40 pixels).
+
+No garland, no ribbon and no rope between the medallions, no hanging pennants, no glow or halo spilling outside the
+rims, no drop shadow on the background, no text, no letters, no labels, no names, no numbers, no watermark, no frame.
 ```
 
-Découpe :
+## Variantes utiles
+
+- Si les médaillons sont reliés par une guirlande, comme sur l'illustration : « each medallion floats alone, nothing
+  links them ».
+- Si un symbole est trop détaillé pour être lu en petit : « simplify the symbol to one bold silhouette, like an app icon ».
+- Pour une version « sélectionnée » (rayons dorés autour du cercle), demander une seconde planche avec : « same ten
+  medallions, each with a bright golden rim and a crown of short golden rays around it ».
+
+## Installation
 
 ```bash
-python3 scripts/slice-sheet.py <planche-A> src/assets/factions/emblems drakko devian elfe nalga
+python3 scripts/slice-sheet.py <planche> src/assets/factions/emblems scribs nalga nain kawap gnome elfe drakko devian necro hexapoda
 ```
 
-## Planche B : Kawap, Gnome, Scribs, Nain — fond vert
-
-```text
-[STYLE COMMUN]
-
-Top left: Kawap — a cosmic orb: a glossy deep violet sphere filled with a starry nebula and a few cracks,
-circled by a tilted glowing lavender ring like a planet.
-Top right: Gnome — a polished silver steel crescent blade curving above a faceted bright blue crystal,
-small silver wing-like spikes on each side, a little blue gem hanging below.
-Bottom left: Scribs — chunky faceted amber-orange stone shards fitted together into a curved hook shape,
-like a broken golden rune, warm orange glow in the cracks.
-Bottom right: Nain — dark iron-grey rock plates arranged around a glowing molten core of orange fire and white heat,
-small embers escaping between the plates.
-
-Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
-```
-
-Découpe :
-
-```bash
-python3 scripts/slice-sheet.py <planche-B> src/assets/factions/emblems kawap gnome scribs nain
-```
-
-Les emblèmes sont lus ligne par ligne, de gauche à droite (haut gauche, haut droite, bas gauche, bas droite).
-
-## Gnome, version mécanique (11 décembre)
-
-Même style que les autres emblèmes (objet-symbole facetté, peint à la main), mais mécanique et steampunk : un écrou
-hexagonal de laiton et d'acier, traversé par un boulon, autour du cristal bleu de la faction. Une seule image.
-
-```text
-A single faction emblem for a fantasy tactics video game, centered, alone in the image with wide empty space around it.
-A single stylized symbol object, hand-painted game art style: bold readable silhouette, large clean facets with soft
-painted shading inside each facet, bright light edges and a soft inner glow, subtle white highlights on the upper
-facets, light coming from the upper left; vivid saturated colors; readable even when shrunk to 32 pixels.
-
-Gnome (steampunk tinkerers): a thick HEXAGONAL NUT of polished brass, seen from the front, its six faces bevelled and
-faceted, a ring of small steel rivets on its face and a thin brass cog-tooth rim around it. Through its round center
-hole, a faceted bright blue crystal glows like an energy core. A heavy steel BOLT crosses the nut diagonally from
-lower left to upper right, its hexagonal head on one side and its threaded tip on the other, catching sharp white
-highlights. Two tiny copper pipes curl from the sides of the nut, and a small puff of white steam escapes from one of
-them. Palette: warm brass and gold, cool polished steel and silver, bright electric blue crystal, touches of copper.
-
-No frame, no border, no circle behind it, no base, no text, no letters, no labels, no signature, no watermark.
-Background: plain flat solid magenta (#FF00FF), no gradient, no shadow on the background.
-```
-
-Découpe (l'ancien est rangé dans `docs/archives/`) :
-
-```bash
-python3 scripts/slice-sheet.py <image> src/assets/factions/emblems gnome
-```
+Les bannières peintes reprennent les emblèmes actuels (voir [prompts-bannieres.md](prompts-bannieres.md)) : si les
+symboles changent, elles seront à refaire pour rester cohérentes.

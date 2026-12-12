@@ -212,8 +212,7 @@ export const ARENA_THEMES = {
     ambient: { move: 'float', count: 30, colors: ['#b6ffb0', '#d7b6ff'], size: 2, speed: 0.4 },
     mist: { color: '150, 200, 150', every: 11, lasts: 6, radius: 2.6 },
   },
-  // Aire des augures : pitons de grès ocre au-dessus d'une mer de nuages, reliés par des ponts de cordes et de
-  // planches. Nids, perchoirs, pierres levées couvertes de runes vertes griffonnées, tas d'os et crânes d'oiseaux.
+  // Sanctuaire des augures (et l'ancienne Aire des augures : pitons de grès ocre reliés par des ponts). Nids, perchoirs, pierres levées couvertes de runes vertes griffonnées, tas d'os et crânes d'oiseaux.
   scribs: {
     backdrop: 'radial-gradient(ellipse at 50% 38%, #6d7f95, #2a3446 62%, #121823 100%)',
     ground: ['#c9a676', '#c19e6e'], alt: ['#a98457', '#a17c50'], grid: 'rgba(60, 36, 16, 0.3)',
@@ -223,11 +222,14 @@ export const ARENA_THEMES = {
     // Ponts (cases `bridges` de la carte) : planches, tant que l'image `pont` manque.
     bridge: ['#8a5f36', '#7c5430'],
     obstacles: {
-      menhir: { ...img('menhir', 0.72, 2, 0.86), ...tall(['#b9ab92', '#8d806b', '#6b604f'], 2.6) },
+      menhir: { ...img('menhir', 0.72, 2, 0.86), foot: true, ...tall(['#b9ab92', '#8d806b', '#6b604f'], 2.6) },
       perchoir: { ...img('perchoir', 0.7, 2.4, 0.88), ...tall(['#8a5f36', '#6b4626', '#4f331b'], 3) },
       ossements: { ...img('ossements', 0.85, 0.9, 0.86), ...mound(['#efe6d2', '#cfc3a8', '#a89b80'], 0.7) },
       // Le Grand nid : une couronne de branches de 2 × 2 cases, son œuf au milieu.
       nid: { ...img('nid', 0.8, 1.5, 0.74), ...mound(['#9b7447', '#755532', '#553b22'], 2.2) },
+      // Sanctuaire des augures : le Grand nid au centre (nid-totem) et les pylônes (mâts à l'aigle), en 4 vues.
+      'nid-totem': { ...img('nid-totem', 1, 1.6, 0.86), foot: true, ...mound(['#9b7447', '#755532', '#553b22'], 1.6) },
+      pylone: { ...img('pylone', 0.95, 2.8, 0.86), foot: true, ...tall(['#d0a45a', '#a77d3c', '#7a5a2a'], 2.6) },
     },
     decor: [{ tile: 'decor-plumes', chance: 0.05, width: 0.45 }, { tile: 'decor-crane', chance: 0.03, width: 0.4 }],
     // Pas d'animation au sol : les glyphes et les brasiers se confondaient avec les cases à orbes (archivés dans

@@ -152,3 +152,22 @@
 .vic-panel { margin: 12px 20px 0; min-height: 280px; }
 .vic-panel .vic-body, .vic-panel .vic-details { margin: 0; }
 .vic-panel .vic-sides { margin-top: 18px; }
+
+/* Hauts faits débloqués par ce duel : au-dessus de « Terminé », des bandeaux dorés qui entrent l'un après l'autre. */
+.vic-foot:has(.vic-feats) { flex-direction: column; align-items: center; }
+.vic-feats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
+.vic-feats li {
+  display: flex; align-items: center; gap: 10px; min-width: 260px; max-width: 340px; padding: 6px 14px 6px 6px; border-radius: 8px;
+  background: linear-gradient(90deg, rgba(242, 196, 107, .2), rgba(30, 20, 12, .9) 60%);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), 0 4px 14px rgba(0, 0, 0, .45);
+  opacity: 0; animation: vf-in .5s cubic-bezier(.2, 1.3, .4, 1) forwards; animation-delay: calc(.8s + var(--i) * .35s);
+}
+.vf-ico { flex: none; width: 48px; height: 48px; display: grid; place-items: center; filter: drop-shadow(0 0 8px rgba(242, 196, 107, .55)); }
+.vf-ico img { width: 44px; height: 44px; object-fit: contain; }
+.vf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; text-align: left; }
+.vf-text small { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.vf-text b { font-family: var(--font-title); font-size: 16px; color: #fff3d6; }
+.vf-text em { font-style: normal; font-size: 11.5px; color: #cdbb98; }
+.vf-xp { flex: none; font-weight: 800; font-size: 13px; color: #9fe07a; }
+@keyframes vf-in { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vic-feats li { animation: none; opacity: 1; } }

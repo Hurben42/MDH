@@ -1488,9 +1488,9 @@ test('Porte étendard : +1D ATT à Hönur et aux alliés proches ; +1 DMG/dé à
   assert.equal(mod(s, 'A:Hönur', 'DMG_EACH'), 0);
 });
 
-test('zone au sol (Poussière dorée) : toute case à portée se vise, sans ligne de vue, sauf un bloquant', () => {
+test('zone au sol (Danse de la lune) : toute case à portée se vise, sans ligne de vue, sauf un bloquant', () => {
   const sono = byName('Sono');
-  const idx = skillIndex(sono, 'Poussière dorée');
+  const idx = skillIndex(sono, 'Danse de la lune');
   let s = battle([sono, plain('Allie'), plain('Allie2')], [plain('E1'), plain('E2'), plain('E3')], {
     'A:Sono': [5, 5], 'A:Allie': [0, 11], 'A:Allie2': [1, 11], 'B:E1': [11, 11], 'B:E2': [10, 11], 'B:E3': [9, 11],
   });

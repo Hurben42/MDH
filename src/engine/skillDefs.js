@@ -687,10 +687,7 @@ export const SKILL_DEFS = {
 
   'Sono|Poudre d\'écailles': { passive: 'poudreEcailles', note: 'Blessé au corps à corps : 1D6, sur 4+ l\'attaquant est aveuglé.' },
   'Sono|Lanterne': { target: 'self', self: [M('DIST', 2), M('SORT', 1)] },
-  'Sono|Poussière dorée': {
-    target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'enemies' },
-    effects: [{ dmg: 2 }, { cond: 'Aveuglement' }],
-  },
+  'Sono|Poussière dorée': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { cond: 'Aveuglement' }] },
   'Sono|Danse de la lune': {
     target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' },
     effects: [{ dmg: 3 }, { cond: 'Epuisement' }],

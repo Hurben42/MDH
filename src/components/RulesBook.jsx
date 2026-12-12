@@ -10,7 +10,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAPTERS, RAW_HEROES, SUGGESTED, fold, resolveLink, searchRules, splitLinks } from '../ui/rulesBook';
-import { CONDITION_STYLE, POLARITY_COLOR, roleIcon } from '../ui/constants';
+import { CONDITION_STYLE, POLARITY_COLOR, roleIcon, roleIconName } from '../ui/constants';
 import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
 import { ARENAS } from '../engine/maps';
@@ -18,7 +18,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { FACTIONS_LORE } from '../data/factionsLore';
 import { HEROS_LORE } from '../data/herosLore';
 import { arenaInfo } from '../ui/arenaInfo';
-import { factionEmblemUrl, statIconUrl, actionIconUrl, heroImageUrl, skillIconUrl } from './sprites';
+import { factionEmblemUrl, factionBgUrl, statIconUrl, actionIconUrl, heroImageUrl, skillIconUrl, iconUrl } from './sprites';
 import { HeroCard, HeroSheet } from './TeamPanel';
 import { LinkTip, SkillCard } from './Journal';
 import SkillIcon from './SkillIcon';
@@ -26,7 +26,11 @@ import GameIcon from './GameIcon';
 import StateIcon from './StateIcon';
 import RulesFigure from './RulesFigures';
 import './journal.css';
+import PageHero from './PageHero';
 import './rules.css';
+
+// Bannière du Livre des règles (docs/prompts-accueil.md), en fond du bandeau de la page si elle existe.
+const RULES_BANNER = Object.values(import.meta.glob('../assets/ui/accueil-regles.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 
 /** Actions du livre pour les liens : ouvrir une fiche, aller à une section. */
 const BookCtx = createContext({ open: () => {}, go: () => {} });
@@ -95,6 +99,9 @@ function Rich({ text, words }) {
 }
 
 /** Fiche de faction : accroche, style, forces et faiblesses, héros, compétences signatures, arène. */
+/** Caractéristiques montrées sur la carte d'un héros : [clé des données, icône]. */
+const HERO_STATS = [['PV', 'pv'], ['ARMURE', 'armure'], ['ATT', 'att'], ['TIR', 'tir'], ['DEF', 'def'], ['MOUV', 'mouv'], ['SORT', 'sort']];
+
 function FactionBlock({ id, words }) {
   const { open } = useContext(BookCtx);
   const info = FACTIONS_INFO[id], lore = FACTIONS_LORE[id] ?? {};
@@ -118,11 +125,21 @@ function FactionBlock({ id, words }) {
       <h5>Les héros <small>cliquez pour la fiche complète</small></h5>
       <div className="rb-heroes">
         {heroes.map((raw) => (
-          <button key={raw.nom} type="button" className="rb-hero" onClick={() => open({ kind: 'hero', raw })}>
+          <button key={raw.nom} type="button" className="rb-hero" onClick={() => open({ kind: 'hero', raw })}
+            style={factionBgUrl({ faction: raw.faction }) ? { '--card-bg': `url("${factionBgUrl({ faction: raw.faction })}")` } : undefined}>
             <span className="rb-hero-img">{heroImageUrl(heroOf(raw)) ? <img src={heroImageUrl(heroOf(raw))} alt="" loading="lazy" /> : roleIcon(raw.role)}</span>
-            <b><Marked text={raw.nom} words={words} /></b>
-            <small>{roleIcon(raw.role)} {raw.role}</small>
-            <span className="rb-hero-lore"><Marked text={HEROS_LORE[raw.nom] ?? ''} words={words} /></span>
+            <span className="rb-hero-text">
+              <b><Marked text={raw.nom} words={words} /></b>
+              <small><GameIcon name={roleIconName(raw.role)} size={16} fallback="" /> {raw.role}</small>
+              {/* Les caractéristiques clés, en un coup d'œil (la fiche complète au clic). */}
+              <span className="rb-hero-stats">
+                {HERO_STATS.filter(([k]) => raw.stats[k]).map(([k, icon]) => (
+                  <span key={k} title={k}><img src={defIcon(icon)} alt="" />{raw.stats[k]}</span>
+                ))}
+              </span>
+              <span className="rb-hero-lore"><Marked text={HEROS_LORE[raw.nom] ?? ''} words={words} /></span>
+              <span className="rb-hero-more">Voir la fiche ›</span>
+            </span>
           </button>
         ))}
       </div>
@@ -173,12 +190,19 @@ function ArenaBlock({ id, words, onZoom }) {
         {factionId && factionEmblemUrl(factionId) && <img className="rb-emblem" src={factionEmblemUrl(factionId)} alt="" />}
         <Rich text={info.place} words={words} />
       </p>
-      {factionId && <p>Faction : <Link target={`#faction-${factionId}`} text={a.faction} words={words} /></p>}
+      <p className="rb-arena-meta">
+        {factionId && <>Faction : <Link target={`#faction-${factionId}`} text={a.faction} words={words} /> · </>}
+        Plateau de {info.size} cases
+      </p>
       {info.rules.length > 0 ? (
-        <dl className="rb-defs">
+        <dl className="rb-defs rb-arena-rules">
           {info.rules.map((r) => (
-            <div key={r.key ?? r.title}>
-              <dt>{LINKS[r.key] ? <Link target={LINKS[r.key]} text={r.title} words={words} /> : <Rich text={r.title} words={words} />}</dt>
+            <div key={r.key ?? r.title} className={`ar-${r.kind}`}>
+              <dt>
+                {r.iconKey && iconUrl(r.iconKey) ? <img className="rb-ar-ico" src={iconUrl(r.iconKey)} alt="" /> : <span className="rb-ar-glyph" aria-hidden="true">{r.glyph}</span>}
+                {LINKS[r.key] ? <Link target={LINKS[r.key]} text={r.title} words={words} /> : <Rich text={r.title} words={words} />}
+                {r.kind !== 'regle' && <small className="rb-ar-kind">{r.kind === 'bonus' ? 'Bonus' : 'Danger'}</small>}
+              </dt>
               <dd>
                 <Rich text={r.text} words={words} />
                 {r.points && <ul>{r.points.map((pt) => <li key={pt}><Rich text={pt} words={words} /></li>)}</ul>}
@@ -188,9 +212,12 @@ function ArenaBlock({ id, words, onZoom }) {
         </dl>
       ) : <p><i>Pas de règle particulière : un plateau de combat classique.</i></p>}
       {info.seasons && (
-        <dl className="rb-defs">
-          {info.seasons.map((s) => <div key={s.id}><dt>{s.nom}</dt><dd>{s.effet}</dd></div>)}
+        <>
+        <h5>Les saisons <small>une par tour, dans cet ordre</small></h5>
+        <dl className="rb-defs rb-arena-rules">
+          {info.seasons.map((s) => <div key={s.id} className="ar-saison"><dt>{s.nom}</dt><dd>{s.effet}</dd></div>)}
         </dl>
+        </>
       )}
     </div>
   );
@@ -208,7 +235,8 @@ function CategoryList() {
 }
 
 const STAT_ICON = { tir: () => actionIconUrl('ranged'), armure: () => statIconUrl('armure') };
-const defIcon = (k) => (k ? (STAT_ICON[k]?.() ?? statIconUrl(k)) : null);
+/** Icône d'un terme du lexique : une statistique (« pv »), ou un chemin d'icône (« states/att-bonus »). */
+const defIcon = (k) => (!k ? null : k.includes('/') ? iconUrl(k) : (STAT_ICON[k]?.() ?? statIconUrl(k)));
 
 function Block({ b, words, onZoom }) {
   if (b.faction) return <FactionBlock id={b.faction} words={words} />;
@@ -314,6 +342,7 @@ function RulesBook({ onClose, page = false, section = null }) {
   const [zoom, setZoom] = useState(null);
   const [overlay, setOverlay] = useState(null); // { kind: 'hero' | 'skill', raw, index? }
   const body = useRef(null);
+  const grid = useRef(null); // page plein écran : le contenu, sous le bandeau illustré
   const input = useRef(null);
   const results = useMemo(() => searchRules(query), [query]);
   const words = useMemo(() => fold(query).split(/[\s,;.']+/).filter((w) => w.length > 1), [query]);
@@ -347,7 +376,8 @@ function RulesBook({ onClose, page = false, section = null }) {
     setQuery(''); setChapterId(id);
     requestAnimationFrame(() => {
       const el = sectionId && document.getElementById(`regle-${id}-${sectionId}`);
-      if (el) el.scrollIntoView({ block: 'start' }); else body.current?.scrollTo(0, 0);
+      // Sans section : en haut du chapitre (sous le bandeau, dans la page plein écran).
+      if (el) el.scrollIntoView({ block: 'start' }); else body.current?.scrollTo(0, grid.current?.offsetTop ?? 0);
     });
   };
 
@@ -358,6 +388,124 @@ function RulesBook({ onClose, page = false, section = null }) {
   }, [section]);
 
   const ctx = { open: setOverlay, go: openChapter };
+
+  const content = (
+    <>
+        {searching ? (
+        <section className="jl-round searching">
+          <h3>{results.length ? `${results.length} résultat${results.length > 1 ? 's' : ''} pour « ${query.trim()} »` : `Aucun résultat pour « ${query.trim()} »`}</h3>
+          {!results.length && (
+            <p className="rb-suggest">Essayez : {SUGGESTED.map((k) => <button key={k} type="button" onClick={() => setQuery(k)}>{k}</button>)}</p>
+          )}
+          {results.length > 0 && (
+            <ol className="rb-hits">
+              {results.map((r) => (
+                <li key={r.ref}>
+                  <button type="button" onClick={() => openChapter(r.chapter.id, r.section.id)}>
+                    <span className="rb-ref">{r.ref}</span> {r.chapter.title} › <b><Marked text={r.section.title} words={words} /></b>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {results.map((r) => (
+            <Section key={r.ref} chapter={r.chapter} section={r.section} index={r.chapter.sections.indexOf(r.section)}
+              words={words} onKeyword={setQuery} onZoom={setZoom} />
+          ))}
+        </section>
+      ) : (
+        <section className="jl-round">
+          <h3>Chapitre {chapter.num} · {chapter.title}</h3>
+          {chapter.sections.length > 2 && (
+            <ol className="rb-toc">
+              {chapter.sections.map((s, i) => (
+                <li key={s.id}><button type="button" onClick={() => openChapter(chapter.id, s.id)}>
+                  <span className="rb-ref">{chapter.num}.{i + 1}</span> {s.title}</button></li>
+              ))}
+            </ol>
+          )}
+          {chapter.sections.map((s, i) => (
+            <Section key={s.id} chapter={chapter} section={s} index={i} words={[]} onKeyword={setQuery} onZoom={setZoom} />
+          ))}
+          <footer className="rb-nav">
+            {chapter.num > 1 && <button type="button" onClick={() => openChapter(CHAPTERS[chapter.num - 2].id)}>‹ {CHAPTERS[chapter.num - 2].title}</button>}
+            {chapter.num < CHAPTERS.length && <button type="button" className="next" onClick={() => openChapter(CHAPTERS[chapter.num].id)}>{CHAPTERS[chapter.num].title} ›</button>}
+          </footer>
+        </section>
+      )}
+    </>
+  );
+
+
+  const popups = (
+    <>
+      {zoom && (
+        <div className="rb-zoom" onClick={() => setZoom(null)} role="presentation">
+          <figure><img src={zoom.url} alt="" />{zoom.caption && <figcaption>{zoom.caption}</figcaption>}</figure>
+        </div>
+      )}
+      {overlay?.kind === 'skill' && (
+        <div className="rb-zoom rb-skill-pop" onClick={() => setOverlay(null)} role="presentation">
+          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label={overlay.raw.competences[overlay.index].nom}>
+            <SkillCard hero={heroOf(overlay.raw)} index={overlay.index} />
+            <p className="rb-pop-actions">
+              <button type="button" className="btn" onClick={() => setOverlay({ kind: 'hero', raw: overlay.raw })}>Fiche de {overlay.raw.nom}</button>
+              <button type="button" className="btn" onClick={() => setOverlay(null)}>Fermer</button>
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  const sheet = overlay?.kind === 'hero' && <HeroSheet hero={heroOf(overlay.raw)} preview onClose={() => setOverlay(null)} />;
+
+  // Depuis l'accueil : page plein écran, sur le modèle de la page Compte ; les chapitres en colonne de menus illustrés.
+  if (page) {
+    return (
+      <BookCtx.Provider value={ctx}>
+        <div className="acp rbp" role="dialog" aria-modal="true" aria-labelledby="rb-title">
+          <header className="acp-top">
+            <button type="button" className="acp-back" onClick={onClose}><span aria-hidden="true">‹</span> Accueil</button>
+            <h1 id="rb-title">Livre des règles</h1>
+            <span aria-hidden="true" />
+          </header>
+          <div className="pg-scroll" ref={body}>
+          <PageHero art={RULES_BANNER} pos="50% 38%" kicker={`${CHAPTERS.length} chapitres`} title="Livre des règles"
+            sub="Tout ce qu'il faut savoir pour jouer, de l'écran de jeu aux arènes." />
+          <div className="acp-body rbp-body rb-body" ref={grid}>
+            <nav className="rbp-menu" aria-label="Chapitres">
+              <label className="rb-search rbp-search">
+                <GameIcon name="ui/zoom" size={18} fallback="🔍" />
+                <input ref={input} type="text" value={query} onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Rechercher une règle…" aria-label="Rechercher dans les règles" />
+                {query && <button type="button" onClick={() => setQuery('')} aria-label="Effacer">✕</button>}
+              </label>
+              {CHAPTERS.map((c) => (
+                <button key={c.id} type="button" aria-current={!searching && c.id === chapterId ? 'page' : undefined}
+                  className={!searching && c.id === chapterId ? 'on' : ''} onClick={() => openChapter(c.id)}>
+                  <ChapterIcon icon={c.icon} />
+                  <span className="rbp-menu-text"><small>Chapitre {c.num}</small><b>{c.title}</b><em>{c.tagline}</em></span>
+                </button>
+              ))}
+            </nav>
+            <div className="rbp-main" key={searching ? 'search' : chapterId}>
+              {!searching && (
+                <header className="rbp-chapter">
+                  <ChapterIcon icon={chapter.icon} size={64} />
+                  <div><small>Chapitre {chapter.num}</small><h2>{chapter.title}</h2><p>{chapter.tagline}</p></div>
+                </header>
+              )}
+              {content}
+            </div>
+          </div>
+          </div>
+          {popups}
+          {/* Dans la page (au-dessus du reste de l'écran) : sinon la fiche s'ouvrirait derrière elle. */}
+          {sheet}
+        </div>
+      </BookCtx.Provider>
+    );
+  }
 
   return (
     <BookCtx.Provider value={ctx}>
@@ -383,69 +531,23 @@ function RulesBook({ onClose, page = false, section = null }) {
       </nav>
 
       <div className="jl-body rb-body" ref={body}>
-        {searching ? (
-          <section className="jl-round">
-            <h3>{results.length ? `${results.length} résultat${results.length > 1 ? 's' : ''} pour « ${query.trim()} »` : `Aucun résultat pour « ${query.trim()} »`}</h3>
-            {!results.length && (
-              <p className="rb-suggest">Essayez : {SUGGESTED.map((k) => <button key={k} type="button" onClick={() => setQuery(k)}>{k}</button>)}</p>
-            )}
-            {results.length > 0 && (
-              <ol className="rb-hits">
-                {results.map((r) => (
-                  <li key={r.ref}>
-                    <button type="button" onClick={() => openChapter(r.chapter.id, r.section.id)}>
-                      <span className="rb-ref">{r.ref}</span> {r.chapter.title} › <b><Marked text={r.section.title} words={words} /></b>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {results.map((r) => (
-              <Section key={r.ref} chapter={r.chapter} section={r.section} index={r.chapter.sections.indexOf(r.section)}
-                words={words} onKeyword={setQuery} onZoom={setZoom} />
-            ))}
-          </section>
-        ) : (
-          <section className="jl-round">
-            <h3>Chapitre {chapter.num} · {chapter.title}</h3>
-            {chapter.sections.length > 2 && (
-              <ol className="rb-toc">
-                {chapter.sections.map((s, i) => (
-                  <li key={s.id}><button type="button" onClick={() => openChapter(chapter.id, s.id)}>
-                    <span className="rb-ref">{chapter.num}.{i + 1}</span> {s.title}</button></li>
-                ))}
-              </ol>
-            )}
-            {chapter.sections.map((s, i) => (
-              <Section key={s.id} chapter={chapter} section={s} index={i} words={[]} onKeyword={setQuery} onZoom={setZoom} />
-            ))}
-            <footer className="rb-nav">
-              {chapter.num > 1 && <button type="button" onClick={() => openChapter(CHAPTERS[chapter.num - 2].id)}>‹ {CHAPTERS[chapter.num - 2].title}</button>}
-              {chapter.num < CHAPTERS.length && <button type="button" className="next" onClick={() => openChapter(CHAPTERS[chapter.num].id)}>{CHAPTERS[chapter.num].title} ›</button>}
-            </footer>
-          </section>
-        )}
+        {content}
       </div>
 
-      {zoom && (
-        <div className="rb-zoom" onClick={() => setZoom(null)} role="presentation">
-          <figure><img src={zoom.url} alt="" />{zoom.caption && <figcaption>{zoom.caption}</figcaption>}</figure>
-        </div>
-      )}
-      {overlay?.kind === 'skill' && (
-        <div className="rb-zoom rb-skill-pop" onClick={() => setOverlay(null)} role="presentation">
-          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label={overlay.raw.competences[overlay.index].nom}>
-            <SkillCard hero={heroOf(overlay.raw)} index={overlay.index} />
-            <p className="rb-pop-actions">
-              <button type="button" className="btn" onClick={() => setOverlay({ kind: 'hero', raw: overlay.raw })}>Fiche de {overlay.raw.nom}</button>
-              <button type="button" className="btn" onClick={() => setOverlay(null)}>Fermer</button>
-            </p>
-          </div>
-        </div>
-      )}
+      {popups}
     </div>
-    {overlay?.kind === 'hero' && <HeroSheet hero={heroOf(overlay.raw)} preview onClose={() => setOverlay(null)} />}
+    {sheet}
     </BookCtx.Provider>
+  );
+}
+
+/** Icône peinte d'un chapitre (menu de la page des règles) : une icône du jeu, ou l'emblème d'une faction. */
+function ChapterIcon({ icon, size = 44 }) {
+  const faction = icon?.startsWith('faction:') && icon.slice(8);
+  return (
+    <span className="rbp-ico" style={{ '--s': `${size}px` }}>
+      {faction ? <img src={factionEmblemUrl(faction)} alt="" draggable={false} /> : <GameIcon name={icon} size={size} fallback="📖" />}
+    </span>
   );
 }
 
