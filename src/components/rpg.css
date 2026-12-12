@@ -379,7 +379,7 @@
   --cat: #946a0c;
   display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px 8px 8px; border-radius: 8px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 30%, #24170f) 0%, rgba(24, 15, 10, .9) 55%);
-  border: 1px solid color-mix(in srgb, var(--cat) 50%, #6f5030); border-left: 4px solid var(--cat);
+  border: 1px solid color-mix(in srgb, var(--cat) 60%, #6f5030);
   box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
 }
 .skill-row .skill-icon { border-radius: 10px; box-shadow: 0 0 0 2px var(--wood-lo), 0 0 0 3px var(--bronze), 0 3px 8px rgba(0, 0, 0, .5); }
@@ -585,7 +585,7 @@ img.face-focus.face-focus {
   display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 6px; border-radius: 10px;
   /* La couleur de l'état (poison vert, saignement rouge…) teinte la ligne, son bord et son nom. */
   background: linear-gradient(90deg, color-mix(in srgb, var(--tone, #b46cf0) 24%, transparent), rgba(0, 0, 0, .35) 60%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, #b46cf0) 55%, transparent), inset 3px 0 0 var(--tone, #b46cf0);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, #b46cf0) 60%, transparent);
 }
 .cu-conds li .state-hex { flex: none; }
 .cu-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
@@ -948,10 +948,10 @@ img.face-focus.face-focus {
 .sheet-back:not(.mobile) .hero-sheet .sheet-stat::before {
   transform: none; border-radius: 3px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, rgba(10, 7, 5, .82)), rgba(10, 7, 5, .7) 70%);
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--c) 80%, #f2c46b), inset 0 0 0 1px rgba(242, 196, 107, .14);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, rgba(242, 196, 107, .14));
 }
-.sheet-back:not(.mobile) .hero-sheet .sheet-stat.bonus::before { box-shadow: inset 3px 0 0 #4ade80, inset 0 0 0 1px rgba(74, 222, 128, .5); }
-.sheet-back:not(.mobile) .hero-sheet .sheet-stat.malus::before { box-shadow: inset 3px 0 0 #f87171, inset 0 0 0 1px rgba(248, 113, 113, .5); }
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat.bonus::before { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .6); }
+.sheet-back:not(.mobile) .hero-sheet .sheet-stat.malus::before { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .6); }
 .sheet-back:not(.mobile) .hero-sheet .ss-legend { margin-top: 10px; }
 /* Centre : le héros, grand, sur son socle et un halo au sol. */
 .sheet-back:not(.mobile) .hero-sheet .sheet-center { grid-area: stage; }
@@ -964,7 +964,7 @@ img.face-focus.face-focus {
 .sheet-back:not(.mobile) .hero-sheet .sheet-tree .tt-detail {
   flex: none; height: auto; min-height: 0; max-height: none; overflow: visible; border-radius: 3px;
   background: rgba(10, 7, 5, .78);
-  box-shadow: inset 3px 0 0 var(--cat), inset 0 0 0 1px color-mix(in srgb, var(--cat) 40%, rgba(242, 196, 107, .2)), 0 10px 22px rgba(0, 0, 0, .45);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat) 55%, rgba(242, 196, 107, .2)), 0 10px 22px rgba(0, 0, 0, .45);
 }
 .sheet-back:not(.mobile) .hero-sheet .sheet-tree .tt-head {
   background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 55%, transparent), transparent 85%); border-bottom: 1px solid rgba(242, 196, 107, .12);
@@ -1045,4 +1045,33 @@ img.face-focus.face-focus {
 .sheet-back:not(.mobile) .hero-sheet .sheet-plate .sp-in {
   background: linear-gradient(90deg, rgba(36, 26, 16, .96), rgba(10, 7, 5, .94) 60%);
   box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 2px 0 rgba(242, 196, 107, .85), 0 10px 22px rgba(0, 0, 0, .55);
+}
+
+/* Info-bulle d'un état (barre d'action), au style des fenêtres du jeu : cadre sombre liseré d'or, filet à la
+   couleur de l'état en haut, icône à gauche, type et durée en petites capitales, nom en titre, puis l'effet en
+   lignes ponctuées de losanges. */
+.abs-tip {
+  align-items: stretch; gap: 8px; padding: 12px 16px 12px 14px; border-radius: 4px; border: 0; text-align: left; min-width: 230px; max-width: 300px;
+  background:
+    linear-gradient(180deg, var(--ring), var(--ring)) top / 100% 2px no-repeat,
+    radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--ring) 22%, transparent), transparent 60%),
+    linear-gradient(180deg, #24180f, #120b07);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 0 0 3px #120b07, inset 0 0 0 4px rgba(242, 196, 107, .18), 0 10px 24px rgba(0, 0, 0, .65);
+}
+.abs-tip::after { background: #120b07; border-right: 1px solid rgba(242, 196, 107, .55); border-bottom: 1px solid rgba(242, 196, 107, .55); width: 11px; height: 11px; }
+.abs-tip-head { display: flex; align-items: center; gap: 10px; }
+.abs-tip-ico { flex: none; display: grid; place-items: center; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ring) 45%, transparent)); }
+.abs-tip-titles { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.abs-tip-kind {
+  padding: 0; border-radius: 0; background: none; font-size: 10.5px; font-weight: 800; letter-spacing: .14em;
+  color: color-mix(in srgb, var(--ring) 80%, #fff);
+}
+.abs-tip b { font-size: 19px; line-height: 1.05; color: #f6ead0; text-shadow: 0 1px 2px #000; }
+.abs-tip small {
+  gap: 4px; padding-top: 8px; font-size: 12.5px; line-height: 1.4; color: #dccaa6;
+  background: linear-gradient(90deg, transparent, rgba(242, 196, 107, .45), transparent) top / 100% 1px no-repeat;
+}
+.abs-tip small span { position: relative; padding-left: 13px; }
+.abs-tip small span::before {
+  content: ''; position: absolute; left: 1px; top: .55em; width: 5px; height: 5px; rotate: 45deg; background: color-mix(in srgb, var(--ring) 75%, #fff);
 }

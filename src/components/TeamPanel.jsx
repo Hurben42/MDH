@@ -51,8 +51,66 @@ function SheetStage({ hero }) {
           onLoad={(e) => setKoK(e.currentTarget.naturalHeight / ko.ref)} />
       ) : <HeroPortrait hero={hero} big />}
       {/* Hors combat : la même tête de mort et le même « K.O. » blanc que la colonne d'équipe, en sceau au-dessus du corps. */}
+      {!hero.alive && <KoBlood />}
       {!hero.alive && <span className="sheet-ko"><GameIcon name="ui/ko" size={44} fallback="☠" /><b>K.O.</b><small>Hors combat</small></span>}
     </section>
+  );
+}
+
+/** Taches de sang de la fiche K.O., autour du héros : chacune éclate (corps, éclats en étoile, gouttelettes), puis
+ *  une coulure descend. Formes tirées d'un hasard à graine fixe, calculées une fois : le rendu ne change jamais.
+ *  [x %, y %, taille px, délai ms, longueur de coulure (0 à 1)]. */
+const BLOOD = [[30, 34, 150, 300, .8], [72, 26, 110, 480, .55], [62, 70, 170, 640, 1], [20, 72, 90, 800, .4], [84, 62, 80, 930, .35]];
+function seeded(seed) {
+  let s = seed;
+  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+}
+const SPLATS = BLOOD.map(([x, y, size, delay, drip], i) => {
+  const rnd = seeded(97 + i * 131);
+  const spikes = Array.from({ length: 5 + Math.floor(rnd() * 3) }, () => {
+    const a = rnd() * Math.PI * 2, len = 30 + rnd() * 40, w = 2.2 + rnd() * 3.2;
+    return { a: (a * 180) / Math.PI, len, w };
+  });
+  const drops = Array.from({ length: 14 }, () => {
+    const a = rnd() * Math.PI * 2, d = 50 + rnd() * 50;
+    return { cx: 100 + Math.cos(a) * d, cy: 90 + Math.sin(a) * d * .8, r: 1 + rnd() * 3.5 };
+  });
+  return { x, y, size, delay, drip, spikes, drops, lobes: Array.from({ length: 5 }, () => ({ a: rnd() * 360, d: 14 + rnd() * 12, r: 20 + rnd() * 12 })) };
+});
+function KoBlood() {
+  return (
+    <div className="ko-blood" aria-hidden="true">
+      <svg width="0" height="0" style={{ position: 'absolute' }}>
+        <defs>
+          <filter id="kb-rough" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" />
+            <feDisplacementMap in="SourceGraphic" scale="12" />
+          </filter>
+          <radialGradient id="kb-fill" cx="45%" cy="38%" r="70%">
+            <stop offset="0" stopColor="#8a1d17" /><stop offset=".65" stopColor="#64110d" /><stop offset="1" stopColor="#3a0705" />
+          </radialGradient>
+        </defs>
+      </svg>
+      {SPLATS.map((s, i) => (
+        <span key={i} className="kb" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, '--d': `${s.delay}ms` }}>
+          <svg viewBox="0 0 200 260">
+            <g className="kb-body" filter="url(#kb-rough)" fill="url(#kb-fill)">
+              <circle cx="100" cy="90" r="40" />
+              {s.lobes.map((l, k) => <circle key={k} r={l.r} cx={100 + Math.cos((l.a * Math.PI) / 180) * l.d} cy={90 + Math.sin((l.a * Math.PI) / 180) * l.d} />)}
+              {s.spikes.map((p, k) => <ellipse key={k} cx="100" cy={90 - p.len / 2 - 20} rx={p.w} ry={p.len / 2 + 12} transform={`rotate(${p.a} 100 90)`} />)}
+              {s.drops.map((d, k) => <circle key={k} cx={d.cx} cy={d.cy} r={d.r} />)}
+              {s.drip > 0 && (
+                <g className="kb-drip" style={{ '--len': s.drip }}>
+                  <path d={`M92 110 Q94 ${110 + 120 * s.drip} 97 ${120 + 120 * s.drip} L103 ${120 + 120 * s.drip} Q106 ${110 + 120 * s.drip} 108 110 Z`} />
+                  <circle cx="100" cy={124 + 120 * s.drip} r="7" />
+                </g>
+              )}
+            </g>
+            <ellipse className="kb-shine" cx="86" cy="74" rx="14" ry="7" transform="rotate(-30 86 74)" />
+          </svg>
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -179,19 +237,55 @@ function VitalRing({ hero, size = 62 }) {
  * États d'un héros de la colonne d'équipe : tous visibles, en petites icônes alignées (sur deux lignes au besoin),
  * chacune avec son nom et son effet au survol. Bonus d'abord, puis malus.
  */
-function StateRow({ hero }) {
+/** Un état dans la bulle ouverte au survol, comme dans la fiche : icône et nom, sans détail (le joueur les connaît). */
+function StatePopRow({ st, title }) {
+  return (
+    <span className={`hm-st-row st-${st.tone}`} style={st.color ? { '--tone': st.color } : undefined}>
+      <StateIcon name={st.iconKey} ring={st.ring} size={26} fallback={st.icon} />
+      <b>{title}</b>
+    </span>
+  );
+}
+
+/** Nombre d'icônes d'états empilées sur le bord d'une carte ; au-delà, la dernière place va à la pastille « tous ». */
+const RAIL_SLOTS = 2;
+
+function StateRail({ hero }) {
+  // Les états sur le bord extérieur de la carte (côté plateau), empilés verticalement et centrés en hauteur.
+  // Chaque icône ouvre sa description au survol ; s'il y en a trop, la pastille générique les montre tous.
   const list = heroStatuses(hero);
   if (!list.length) return null;
-  const rank = (s) => (s.tone === 'buff' ? 0 : s.tone === 'debuff' ? 2 : 1);
+  const bad = (s) => s.tone === 'debuff' || s.tone === 'cond';
+  const rank = (s) => (s.tone === 'buff' ? 0 : bad(s) ? 2 : 1);
+  const rows = stateRows([...list].sort((a, b) => rank(a) - rank(b)));
+  const over = rows.length > RAIL_SLOTS;
+  const shown = over ? [] : rows; // trop d'états : seule la pastille « tous » reste, centrée sur la carte
+  const tone = list.some(bad) ? (list.some((s) => s.tone === 'buff') ? 'mixed' : 'debuff') : list.some((s) => s.tone === 'buff') ? 'buff' : 'neutral';
   return (
-    <span className="hm-states" aria-label={`États : ${list.map((s) => s.label).join(', ')}`}>
-      {[...list].sort((a, b) => rank(a) - rank(b)).map((s) => (
-        <span key={s.key} className={`hm-st st-${s.tone}`} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
-          <StateIcon name={s.iconKey} ring={s.ring} size={20} fallback={s.icon} />
-          {s.turns > 1 ? <small className="st-turns">{s.turns}</small> : null}
-        </span>
+    <ul className="hm-rail" aria-label={`États : ${list.map((s) => s.label).join(', ')}`}>
+      {shown.map(({ st, title }) => (
+        <li key={st.key} className={`hm-ri sb-${st.tone}`} tabIndex={0} aria-label={st.label}
+          style={{ ...(st.color && { '--tone': st.color }), ...(st.ring && { '--ring': st.ring }) }}>
+          <StateIcon name={st.iconKey} ring={st.ring} size={24}
+            fallback={st.stat && MOD_STAT[st.stat] ? <><StatIcon stat={MOD_STAT[st.stat]} size={14} />{st.icon}</> : st.icon} />
+          {st.turns > 1 ? <em className="hm-ri-turns">{st.turns}</em> : null}
+          <span className="hm-st-pop" role="tooltip"><StatePopRow st={st} title={title} /></span>
+        </li>
       ))}
-    </span>
+      {over && (
+        <li className={`hm-ri hm-ri-all tone-${tone}`} tabIndex={0} aria-label={`Tous les états (${rows.length})`}>
+          <svg className="hm-tab-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2 21 7v10l-9 5-9-5V7z" />
+            <path className="spark" d="M12 6.5l1.6 3.9 3.9 1.6-3.9 1.6L12 17.5l-1.6-3.9-3.9-1.6 3.9-1.6z" />
+          </svg>
+          <b className="hm-tab-n">{rows.length}</b>
+          <span className="hm-st-pop all" role="tooltip">
+            <span className="hm-tab-title">États de {hero.nom}</span>
+            {rows.map(({ st, title }) => <StatePopRow key={st.key} st={st} title={title} />)}
+          </span>
+        </li>
+      )}
+    </ul>
   );
 }
 
@@ -209,10 +303,15 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
   ].filter(Boolean).join(' ');
   return (
     <div className={cls} data-hero={hero.id}>
-      <button type="button" className="hm-main" onClick={() => (onPick ? onPick(hero) : onOpen(hero.id))}
+      <span className="hm-row">
+      {/* Clic sur la carte : sélectionne le héros. Clic sur son médaillon : ouvre sa fiche (au survol, le visage
+          s'efface en fondu derrière l'icône de la fiche). */}
+      <div role="button" tabIndex={0} className="hm-main" onClick={() => (onPick ? onPick(hero) : onOpen(hero.id))}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (onPick ? onPick(hero) : onOpen(hero.id)); } }}
         onContextMenu={(e) => { e.preventDefault(); onOpen(hero.id); }}
-        title={`${hero.nom} — ${hero.pv}/${hero.stats.PV} PV${hero.stats.ARM > 0 ? `, ${hero.arm}/${hero.stats.ARM} armure` : ''} · clic droit : fiche`}>
-        <span className="hm-medal">
+        title={`${hero.nom} — ${hero.pv}/${hero.stats.PV} PV${hero.stats.ARM > 0 ? `, ${hero.arm}/${hero.stats.ARM} armure` : ''}`}>
+        <button type="button" className="hm-medal" aria-label={`Fiche de ${hero.nom}`} title={`Fiche de ${hero.nom}`}
+          onClick={(e) => { e.stopPropagation(); onOpen(hero.id); }}>
           <VitalRing hero={hero} />
           {/* Le visage cadré exactement comme les portraits de la frise. */}
           <span className="hm-face portrait-face">
@@ -220,7 +319,9 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
           </span>
           {/* Hors combat : une tête de mort et « K.O. » en blanc, centrés sur le visage. */}
           {!hero.alive && <span className="hm-ko"><GameIcon name="ui/ko" size={22} fallback="☠" /><b>K.O.</b></span>}
-        </span>
+          {/* Compétence à éveiller : une pastille violette sur le médaillon (un clic ouvre la fiche pour l'éveiller). */}
+          <span className="hm-open" aria-hidden="true"><GameIcon name="ui/stats" size={26} fallback="i" /><small>Fiche</small></span>
+        </button>
         <span className="hm-body">
           <span className="hm-name">{hero.nom}</span>
           <span className="hm-nums">
@@ -228,14 +329,16 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
             <b className="pv" title="Points de vie"><StatIcon stat="pv" size={13} />{Math.max(0, hero.pv)}<small>/{hero.stats.PV}</small></b>
             {hero.stats.ARM > 0 && <b className="arm" title="Armure"><StatIcon stat="armure" size={13} />{hero.arm}<small>/{hero.stats.ARM}</small></b>}
             <b className="xp" title={xpTitle(hero)}><StatIcon stat="xp" size={13} />{hero.xp}{next ? <small>/{next}</small> : null}</b>
+            {/* L'XP permet d'éveiller une compétence : un vrai bouton, à côté de l'XP, qui ouvre la fiche pour choisir. */}
+            {awakenXp && (
+              <button type="button" className="hm-awaken-btn" onClick={(e) => { e.stopPropagation(); onOpen(hero.id); }}
+                title="Éveiller une compétence">✦ Éveiller</button>
+            )}
           </span>
-          <StateRow hero={hero} />
         </span>
-      </button>
-      <button type="button" className="hm-sheet" onClick={() => onOpen(hero.id)} aria-label={`Fiche de ${hero.nom}`} title={`Fiche de ${hero.nom}`}>
-        <GameIcon name="ui/stats" size={16} fallback="i" />
-      </button>
-      {awakenXp && <button type="button" className="hc-cta hm-cta" onClick={() => onOpen(hero.id)}>✦ Éveiller une compétence</button>}
+      </div>
+      </span>
+      <StateRail hero={hero} />
     </div>
   );
 }
@@ -281,12 +384,9 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
 }
 
 
-/** États au-dessus du personnage : icône, effet court dessous, détail au survol (ou au focus clavier). */
-function StateBadges({ hero }) {
-  const list = heroStatuses(hero);
-  if (!list.length) return <p className="sheet-badges-none">Aucun état : ni bonus, ni malus.</p>;
-  // Une ligne par état : icône dans un médaillon à la couleur du type, nom, puis effet et durée.
-  const rows = list.map((st) => {
+/** États d'un héros prêts à l'affichage : l'état, son titre court et sa sous-ligne (effet, durée ou source). */
+function stateRows(list) {
+  return list.map((st) => {
     const isMod = st.tone === 'buff' || st.tone === 'debuff';
     const title = st.name ?? (isMod ? st.short : st.label);
     const sub = st.tone === 'cond'
@@ -294,6 +394,14 @@ function StateBadges({ hero }) {
       : st.sub ?? (isMod ? [st.src, UNTIL_SHORT[st.until]].filter(Boolean).join(' · ') : st.short !== title ? st.short : st.detail);
     return { st, title, sub };
   });
+}
+
+/** États au-dessus du personnage : icône, effet court dessous, détail au survol (ou au focus clavier). */
+function StateBadges({ hero }) {
+  const list = heroStatuses(hero);
+  if (!list.length) return <p className="sheet-badges-none">Aucun état : ni bonus, ni malus.</p>;
+  // Une pastille par état : icône à la couleur du type, nom, durée ; détail au survol.
+  const rows = stateRows(list);
   return (
     <ul className="state-rows" aria-label="États actifs">
       {rows.map(({ st, title, sub }) => (

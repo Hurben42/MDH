@@ -828,7 +828,7 @@ const NO_ZONES = [];
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0, handZones = NO_ZONES,
+  level = 0,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -1622,18 +1622,36 @@ export default function IsoBoard({
       }
       ctx.restore();
     }
-    // --- 3 quater. Nécropole : zones éveillées par l'Étreinte des Trépassés, délimitées au sol jusqu'à la fin du tour
-    // (voile vert et contour lumineux qui respire), comme les zones des autres arènes.
-    for (const cells of handZones) {
+    // --- 3 quater. Nécropole : zones éveillées par l'Étreinte des Trépassés, montrées seulement pendant l'animation
+    // des mains entre les tours : voile vert rayé de bandes obliques qui défilent (comme la bande du bison), qui
+    // apparaît puis s'efface avec l'animation.
+    for (const f of flashes) {
+      if (!f.hands?.zones || now < f.start || now > f.until) continue;
       busy = true;
-      const pulse = 0.5 + 0.5 * Math.sin(now / 420);
-      ctx.save();
-      zonePath(ctx, cells, toScreen, tw, th);
-      ctx.fillStyle = `rgba(34, 197, 94, ${0.16 + 0.08 * pulse})`; ctx.fill();
-      ctx.shadowColor = 'rgba(74, 222, 128, 0.9)'; ctx.shadowBlur = tw * (0.25 + 0.2 * pulse);
-      ctx.strokeStyle = `rgba(134, 239, 172, ${0.75 + 0.25 * pulse})`; ctx.lineWidth = Math.max(2, tw * 0.05); ctx.lineJoin = 'round';
-      ctx.stroke();
-      ctx.restore();
+      const u = (now - f.start) / (f.until - f.start);
+      const glow = Math.sin(Math.PI * Math.min(1, u * 1.15));
+      for (const cells of f.hands.zones) {
+        ctx.save();
+        zonePath(ctx, cells, toScreen, tw, th);
+        ctx.fillStyle = `rgba(34, 197, 94, ${0.3 * glow})`; ctx.fill();
+        ctx.save();
+        ctx.shadowColor = 'rgba(74, 222, 128, 0.9)'; ctx.shadowBlur = tw * 0.3 * glow;
+        ctx.strokeStyle = `rgba(134, 239, 172, ${0.9 * glow})`; ctx.lineWidth = Math.max(2, tw * 0.045); ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+        ctx.clip();
+        let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+        for (const c of cells) {
+          const { px, py } = toScreen(c.x, c.y);
+          bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
+        }
+        const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
+        ctx.strokeStyle = `rgba(20, 100, 50, ${0.6 * glow})`; ctx.lineWidth = tw * 0.07;
+        ctx.beginPath();
+        for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.

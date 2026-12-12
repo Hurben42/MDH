@@ -421,7 +421,7 @@ function visualsFrom(next, t0) {
       case 'hands': {
         // Étreinte des Trépassés : les mains sortent de terre dans les zones éveillées ; l'immobilisation tombe quand
         // elles agrippent les héros.
-        flashes.push({ cells: Object.values(ev.zones).flat(), start: t0, until: t0 + HANDS_RISE_MS, hands: { hits: ev.hits }, quiet: true });
+        flashes.push({ cells: Object.values(ev.zones).flat(), start: t0, until: t0 + HANDS_RISE_MS, hands: { hits: ev.hits, zones: Object.values(ev.zones) }, quiet: true });
         sounds.push({ name: 'seisme', at: t0 });
         impactAt = t0 + HANDS_GRAB_MS;
         spritWait = Math.max(spritWait, HANDS_GRAB_MS - delay);
@@ -1598,7 +1598,6 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           view={boardTurn}
           // Arène à deux niveaux (Nalga) : le niveau bascule à la fermeture de son annonce.
           level={boardLevel}
-          handZones={handsModal ? NO_ZONES : (game.handsActive ?? NO_ZONES).map((z) => game.map.hands[z]).filter(Boolean)}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
           banners={banners}

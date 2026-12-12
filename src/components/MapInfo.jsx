@@ -137,7 +137,7 @@ function MapBanner({ map, seasons, children }) {
 function RuleArt({ map, rule, season, glyph }) {
   const bg = factionBgUrl({ faction: map.faction });
   const style = bg ? { '--mi-bg': `url("${bg}")` } : undefined;
-  let art = null;
+  let art = null, full = false;
   if (rule.key === 'portals') {
     const p = portalArt(map.id, season);
     if (p) {
@@ -166,7 +166,9 @@ function RuleArt({ map, rule, season, glyph }) {
     if (url) art = <img className="mia-img low" src={url} alt="" />;
   } else if (rule.iconKey && iconUrl(rule.iconKey)) {
     // Événement d'arène (bison, mains, vague, souffle) : son icône.
+    // Événement d'arène (bison, mains, vague, souffle) : son icône occupe toute la case, sans décor derrière.
     art = <img className="mia-img" src={iconUrl(rule.iconKey)} alt="" />;
+    full = true;
   } else if (rule.key === 'low') {
     const theme = arenaTheme(map, season);
     const url = (rule.lowKinds ?? []).map((k) => theme.obstacles[k]?.tile).filter(Boolean)
@@ -174,7 +176,7 @@ function RuleArt({ map, rule, season, glyph }) {
     if (url) art = <img className="mia-img low" src={url} alt="" />;
   }
   return (
-    <span className={`mi-art ${art ? '' : 'glyph'}`} style={style} aria-hidden="true">
+    <span className={`mi-art ${art ? '' : 'glyph'} ${full ? 'full' : ''}`} style={full ? undefined : style} aria-hidden="true">
       {art ?? <span className="mia-glyph">{glyph}</span>}
     </span>
   );

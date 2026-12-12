@@ -692,3 +692,44 @@
 @media (prefers-reduced-motion: reduce) { .sheet-center .sheet-ko { animation: none; } }
 /* Corps du héros K.O. sur la fiche : couleurs et luminosité normales (plus de grisé ni d'assombrissement). */
 .sheet-art.ko-pose { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .6)); }
+
+/* Fiche K.O. : le corps vire au gris et au noir (opacité intacte), puis des taches de sang éclatent sur l'écran
+   l'une après l'autre et coulent ; le sceau K.O. tombe en dernier. */
+.sheet-art.ko-pose { filter: grayscale(1) brightness(.62) contrast(1.25) drop-shadow(0 6px 10px rgba(0, 0, 0, .6)); animation: ko-gray 1s ease-out both; }
+@keyframes ko-gray {
+  from { filter: grayscale(0) brightness(1) contrast(1) drop-shadow(0 6px 10px rgba(0, 0, 0, .6)); }
+  to { filter: grayscale(1) brightness(.62) contrast(1.25) drop-shadow(0 6px 10px rgba(0, 0, 0, .6)); }
+}
+.ko-blood { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.ko-blood .kb { position: absolute; translate: -50% -50%; opacity: 0; animation: kb-pop .28s cubic-bezier(.2, 1.6, .4, 1) var(--d) both; }
+.ko-blood .kb svg { width: 100%; height: 100%; rotate: var(--r); fill: #8b0d0d; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+/* Coulure : une goutte qui descend du bas de la tache. */
+.ko-blood .kb i {
+  position: absolute; left: 46%; top: 70%; width: 9%; min-width: 5px; height: 0; border-radius: 0 0 6px 6px; background: #7a0b0b;
+  animation: kb-drip 1.8s ease-in calc(var(--d) + 250ms) both;
+}
+.ko-blood .kb i::after { content: ''; position: absolute; left: 50%; bottom: -4px; translate: -50% 0; width: 180%; aspect-ratio: 1; border-radius: 50%; background: inherit; }
+@keyframes kb-pop { 0% { opacity: 0; scale: .2; } 70% { opacity: .92; scale: 1.12; } 100% { opacity: .88; scale: 1; } }
+@keyframes kb-drip { to { height: var(--drip); } }
+.sheet-center .sheet-ko { animation-delay: 1.15s; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-art.ko-pose, .ko-blood .kb, .ko-blood .kb i { animation-duration: 1ms; animation-delay: 0ms; }
+}
+/* Taches de sang sur toute la fiche, dans le rouge sourd du halo du K.O. ; au-dessus du contenu, sans bloquer les clics. */
+.hero-sheet > .ko-blood { z-index: 20; }
+.ko-blood .kb svg { fill: rgba(150, 26, 22, .62); filter: none; }
+.ko-blood .kb i { background: rgba(150, 26, 22, .62); }
+@keyframes kb-pop { 0% { opacity: 0; scale: .2; } 70% { opacity: 1; scale: 1.12; } 100% { opacity: 1; scale: 1; } }
+
+/* Taches de sang (v2) : autour du héros seulement ; forme organique (bords déchirés par un bruit), dégradé du
+   rouge vif au rouge sombre, léger reflet ; la tache éclate, puis la coulure descend lentement. */
+.sheet-center .ko-blood { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: visible; }
+.ko-blood .kb { position: absolute; translate: -50% -35%; opacity: 0; animation: kb-pop2 .35s cubic-bezier(.2, 1.5, .4, 1) var(--d) both; }
+.ko-blood .kb svg { display: block; width: 100%; height: auto; overflow: visible; rotate: 0deg; fill: initial; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
+.ko-blood .kb-body { opacity: .8; }
+.ko-blood .kb-shine { fill: rgba(255, 220, 210, .22); }
+.ko-blood .kb i { display: none; }
+.ko-blood .kb-drip { transform-box: view-box; transform-origin: 100px 100px; animation: kb-drip2 2.4s cubic-bezier(.45, 0, .7, 1) calc(var(--d) + 300ms) both; }
+@keyframes kb-pop2 { 0% { opacity: 0; scale: .15; } 60% { opacity: 1; scale: 1.08; } 100% { opacity: 1; scale: 1; } }
+@keyframes kb-drip2 { from { scale: 1 0; } to { scale: 1 1; } }
+@media (prefers-reduced-motion: reduce) { .ko-blood .kb, .ko-blood .kb-drip { animation-duration: 1ms; animation-delay: 0ms; } }

@@ -100,7 +100,6 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dr-card.taken {
   border-color: color-mix(in srgb, var(--taken) 75%, #000);
   background: linear-gradient(90deg, color-mix(in srgb, var(--taken) 22%, #1b120c), #1b120c 70%);
-  box-shadow: inset 4px 0 0 var(--taken);
 }
 .dr-card.taken:hover { border-color: var(--taken); }
 .dr-card.taken .dc-art img { filter: grayscale(.35) brightness(.85); }

@@ -497,3 +497,204 @@
 .hero-medal.right .hm-states { justify-content: flex-end; }
 .hm-st { position: relative; display: grid; place-items: center; }
 .hm-st .st-turns { right: -4px; bottom: -3px; }
+
+/* Colonne du joueur 2 : tout part de la droite (nom, chiffres qui passent à la ligne). */
+.hero-medal.right .hm-nums { justify-content: flex-end; }
+.hero-medal.right .hm-body { text-align: right; }
+/* Carte du héros : le fond et le liseré passent sur tout le bloc (médaillon, chiffres, ligne des états). */
+.hero-medal {
+  border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 16%, rgba(14, 10, 7, .9)), rgba(14, 10, 7, .86) 75%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 30%, rgba(242, 196, 107, .25));
+  transition: box-shadow .15s;
+}
+.hero-medal.right { background: linear-gradient(270deg, color-mix(in srgb, var(--team) 16%, rgba(14, 10, 7, .9)), rgba(14, 10, 7, .86) 75%); }
+.hero-medal .hm-main, .hero-medal.right .hm-main, .hero-medal .hm-main:hover, .hero-medal.hovered .hm-main, .hero-medal.active .hm-main { background: none; box-shadow: none; }
+.hero-medal:hover { box-shadow: inset 0 0 0 1px var(--gold); }
+.hero-medal.hovered { box-shadow: inset 0 0 0 1px #fff; }
+.hero-medal.active { box-shadow: inset 0 0 0 1px var(--team), 0 0 14px color-mix(in srgb, var(--team) 45%, transparent); }
+.hero-medal.done .hm-main, .hero-medal.dead .hm-main { opacity: 1; }
+.hero-medal.done > *, .hero-medal.dead > * { opacity: .6; }
+.hm-row { position: relative; display: block; }
+
+/* Ligne des états en bas de la carte, au style de la fiche ; la description s'ouvre à côté, côté plateau. */
+.hero-medal .hm-states { flex-wrap: wrap; gap: 4px; margin: 0; padding: 0 7px 7px; }
+.hero-medal.right .hm-states { justify-content: flex-end; }
+.hero-medal .hm-states .sr { position: static; }
+.hero-medal .hm-states .sr .sr-ico .stat-ico, .hero-medal .hm-states .sr .sr-ico .game-ico { width: 16px !important; height: 16px !important; }
+.hero-medal .hm-states .sr-name { font-size: 11px; }
+.hm-st-pop {
+  position: absolute; top: 50%; translate: 0 -50%; left: calc(100% + 12px); z-index: 8; width: 250px; padding: 10px 12px; border-radius: 4px;
+  display: none; cursor: default; text-align: left;
+  background: linear-gradient(180deg, rgba(30, 21, 13, .97), rgba(12, 8, 5, .97));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), 0 8px 22px rgba(0, 0, 0, .65);
+}
+.hero-medal.right .hm-st-pop { left: auto; right: calc(100% + 12px); }
+.hero-medal .hm-states .sr:hover .hm-st-pop, .hero-medal .hm-states .sr:focus-visible .hm-st-pop { display: block; }
+.hm-st-row { display: flex; align-items: flex-start; gap: 9px; }
+.hm-st-row > :first-child { flex: none; }
+.hm-st-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hm-st-txt b { font-size: 14px; color: color-mix(in srgb, var(--tone) 45%, #fff); }
+.hm-st-txt em { font-style: normal; font-size: 12px; font-weight: 700; color: #fde68a; }
+.hm-st-txt span { font-size: 12px; line-height: 1.35; color: #cdbb98; }
+/* Cartes de héros toujours de la même hauteur : zone des chiffres fixe, puis une seule ligne d'icônes d'états
+   (jusqu'à 7), sans nom ; le détail de chaque état s'ouvre au survol. */
+.hero-medal .hm-main { height: 76px; }
+.hero-medal .hm-states { flex-wrap: nowrap; gap: 4px; height: 30px; padding: 0 8px 6px; overflow: visible; align-items: center; }
+.hero-medal .hm-states .sr { padding: 2px; border-radius: 50%; flex: none; }
+.hero-medal .hm-states .sr .sr-ico .stat-ico, .hero-medal .hm-states .sr .sr-ico .game-ico { width: 20px !important; height: 20px !important; }
+.hero-medal .hm-states .sr .sr-turns { position: absolute; margin: 14px 0 0 16px; min-width: 13px; height: 13px; font-size: 9px; padding: 0 3px; }
+
+/* États sur le bord extérieur de la carte (côté plateau), empilés et centrés en hauteur, à cheval sur le liseré. */
+.hm-rail {
+  position: absolute; top: 50%; translate: 0 -50%; right: -14px; z-index: 6; list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.hero-medal.right .hm-rail { right: auto; left: -14px; }
+.hero-medal .hm-sheet { right: 18px; }
+.hero-medal.right .hm-sheet { right: auto; left: 18px; }
+.hm-ri { position: relative; width: 26px; height: 26px; display: grid; place-items: center; cursor: help; outline: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
+.hm-ri:hover, .hm-ri:focus-visible { scale: 1.12; }
+.hm-ri-turns {
+  position: absolute; right: -4px; bottom: -3px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px; display: grid; place-items: center;
+  font-style: normal; font-size: 9px; font-weight: 900; color: #1a100a; background: #f3e5c4;
+}
+/* Pastille « tous les états » quand ils ne tiennent pas sur le bord. */
+.hm-tab-ico { width: 24px; height: 26px; overflow: visible; }
+.hm-tab-ico path:first-child { fill: #1c140c; stroke: #c9a45a; stroke-width: 1.5; }
+.hm-tab-ico .spark { fill: #f2c46b; }
+.hm-ri-all.tone-buff .hm-tab-ico path:first-child { stroke: #4ade80; } .hm-ri-all.tone-buff .hm-tab-ico .spark { fill: #86efac; }
+.hm-ri-all.tone-debuff .hm-tab-ico path:first-child { stroke: #f87171; } .hm-ri-all.tone-debuff .hm-tab-ico .spark { fill: #fca5a5; }
+.hm-tab-n {
+  position: absolute; right: -5px; bottom: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; display: grid; place-items: center;
+  font-size: 9.5px; font-weight: 900; color: #fff; background: #0c0805; box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .7);
+}
+.hm-tab-title { font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: var(--gold, #f2c46b); border-bottom: 1px solid rgba(242, 196, 107, .25); padding-bottom: 4px; }
+/* Bulle de description, à côté de la pile, côté plateau. */
+.hm-rail .hm-st-pop { left: calc(100% + 10px); flex-direction: column; gap: 8px; }
+.hero-medal.right .hm-rail .hm-st-pop { left: auto; right: calc(100% + 10px); }
+.hm-ri:hover .hm-st-pop, .hm-ri:focus-visible .hm-st-pop { display: flex; }
+.hm-ri:hover { scale: 1; } .hm-ri:hover > :first-child { scale: 1.12; }
+.hm-st-row.st-buff .hm-st-txt b { color: #86efac; }
+.hm-st-row.st-debuff .hm-st-txt b, .hm-st-row.st-cond .hm-st-txt b { color: #fca5a5; }
+/* Carte déjà jouée ou K.O. : seul le contenu de la carte s'estompe ; les états et leur bulle restent nets. */
+.hero-medal.done > *, .hero-medal.dead > * { opacity: 1; }
+.hero-medal.done > .hm-row, .hero-medal.dead > .hm-row { opacity: .6; }
+/* Bulle des états, compacte comme « États actifs » de la fiche : icône et nom seulement. */
+.hm-rail .hm-st-pop { width: max-content; max-width: 240px; padding: 8px 12px; gap: 6px; }
+.hm-st-row { align-items: center; }
+.hm-st-row > b { font-size: 13.5px; font-weight: 800; white-space: nowrap; color: color-mix(in srgb, var(--tone, #f3e5c4) 45%, #fff); }
+.hm-st-row.st-buff > b { color: #86efac; }
+.hm-st-row.st-debuff > b, .hm-st-row.st-cond > b { color: #fca5a5; }
+
+/* --- Barre de placement, au style actuel : cartes à angles vifs liserées d'or, fond teinté du camp, progression en
+   gemmes (comme les PE), état en petites capitales sans pastille, sélection marquée d'un liseré d'or et d'un halo. */
+.arena .placement-bar { gap: 18px; padding: 10px 18px; }
+.arena .pl-head { border-right: 0; padding-right: 18px; background: linear-gradient(180deg, transparent, rgba(242, 196, 107, .4), transparent) right / 1px 100% no-repeat; }
+.arena .placement-bar .ab-title { font-size: 20px; }
+.arena .pl-progress { gap: 6px; margin: 7px 0 6px; }
+.arena .pl-progress i { width: 10px; height: 10px; border-radius: 1px; rotate: 45deg; background: #2a1f12; box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .3); }
+.arena .pl-progress i.on { background: linear-gradient(135deg, #fff3c4, #f2c46b 45%, #b8862f); box-shadow: 0 0 6px rgba(242, 196, 107, .65); }
+.arena .pl-progress span { margin-left: 6px; font-variant: small-caps; letter-spacing: .04em; font-size: 13px; }
+.arena .pl-heroes { gap: 12px; }
+.arena .pl-hero {
+  height: 74px; border: 0; border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 18%, rgba(14, 10, 7, .94)), rgba(14, 10, 7, .92) 70%);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .35), 0 6px 14px rgba(0, 0, 0, .5);
+  animation: none;
+}
+.arena .pl-art { border-radius: 2px 0 0 2px; box-shadow: inset -1px 0 0 rgba(242, 196, 107, .35); }
+.arena .pl-name { font-size: 18px; color: #f6ead0; }
+.arena .pl-role { font-variant: small-caps; font-size: 12px; letter-spacing: .03em; }
+.arena .pl-state {
+  padding: 0; border-radius: 0; background: none; box-shadow: none; font-variant: small-caps; font-size: 12.5px; letter-spacing: .05em;
+  color: #cdbb98; display: inline-flex; align-items: center; gap: 5px;
+}
+.arena .pl-state::before { content: ''; width: 6px; height: 6px; rotate: 45deg; background: currentColor; opacity: .8; }
+.arena .pl-hero:hover:not(:disabled) { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--gold), 0 8px 18px rgba(0, 0, 0, .6); }
+.arena .pl-hero.selected {
+  animation: none;
+  box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 0 1px rgba(0, 0, 0, .6), 0 0 20px rgba(242, 196, 107, .45);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 30%, rgba(14, 10, 7, .94)), rgba(30, 21, 12, .94) 70%);
+}
+.arena .pl-hero.selected .pl-state { background: none; color: var(--gold); }
+.arena .pl-hero.placed { box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .15), 0 4px 10px rgba(0, 0, 0, .4); }
+.arena .pl-hero.placed .pl-state { background: none; box-shadow: none; color: #86efac; }
+/* Bulle d'un état : la pastille de la fiche (« États actifs ») — dégradé de la couleur de l'état vers le noir
+   transparent, sans cadre. La liste « tous les états » garde son cadre, avec les mêmes pastilles. */
+.hm-st-row { --tone: #94a3b8; padding: 3px 14px 3px 3px; border-radius: 16px; background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 30%, rgba(0, 0, 0, .55)), rgba(0, 0, 0, .1)); }
+.hm-st-row.st-buff { --tone: #3ccf6e; }
+.hm-st-row.st-debuff { --tone: #ef5350; }
+.hm-st-row.st-cond { --tone: #b46cf0; }
+.hm-st-row > b, .hm-st-row.st-buff > b, .hm-st-row.st-debuff > b, .hm-st-row.st-cond > b { color: color-mix(in srgb, var(--tone) 75%, #fff); }
+/* Bulle d'un seul état : le cadre sombre liseré d'or, et dedans la pastille dégradée de l'état. */
+.hm-rail .hm-ri:not(.hm-ri-all) .hm-st-pop { padding: 6px; }
+/* Cartes de placement : un peu plus larges ; le rôle passe sous le nom pour ne plus être coupé ; l'état tient dans la carte. */
+.arena .pl-hero { width: 216px; }
+.arena .pl-info { padding: 4px 10px 4px 11px; gap: 2px; overflow: hidden; }
+.arena .pl-name { flex-direction: column; align-items: flex-start; gap: 0; font-size: 17px; }
+.arena .pl-role { font-size: 11px; line-height: 1.1; }
+.arena .pl-state { font-size: 12px; white-space: nowrap; max-width: 100%; }
+/* Carte du héros à placer : le faisceau des blocs d'équipe en fait le tour (couleur du camp). */
+.arena .pl-hero .tb-beam { display: block; z-index: 2; border-radius: 3px; }
+.arena .pl-hero.selected { box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .45), 0 0 18px color-mix(in srgb, var(--team) 35%, transparent); }
+/* Héros placé : comme un héros choisi pour l'équipe avant la partie — carte verte (liseré, dégradé, barre à gauche)
+   et onglet coché « Placé » dans l'angle. */
+.arena .pl-hero.placed {
+  --taken: #7fae6a;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--taken) 26%, #1b120c), #1b120c 72%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--taken) 85%, #000), 0 4px 10px rgba(0, 0, 0, .4);
+}
+.arena .pl-hero.placed .pl-art img { filter: grayscale(.35) brightness(.85); }
+.arena .pl-hero.placed .pl-name, .arena .pl-hero.placed .pl-stats { opacity: 1; }
+.arena .pl-hero.placed .pl-name { color: #cdbd9c; padding-right: 58px; }
+.pl-check {
+  position: absolute; top: 0; right: 0; z-index: 2; height: 22px; display: inline-flex; align-items: center; gap: 3px; padding: 0 9px 1px 8px;
+  border-radius: 0 2px 0 12px; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .55);
+  background: linear-gradient(200deg, color-mix(in srgb, var(--taken) 80%, #fff), var(--taken) 45%, color-mix(in srgb, var(--taken) 70%, #000));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), -1px 1px 3px rgba(0, 0, 0, .45);
+}
+.pl-check svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Médaillon cliquable : au survol, le visage s'efface en fondu et l'icône de la fiche apparaît ; un clic ouvre la fiche. */
+.hero-medal .hm-main { user-select: none; outline: 0; }
+.hero-medal .hm-main:focus-visible { box-shadow: inset 0 0 0 1px #fff; }
+.hero-medal .hm-medal { padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; border-radius: 50%; }
+.hm-face { transition: filter .25s, opacity .25s; }
+.hm-open {
+  position: absolute; inset: 8px; z-index: 3; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: radial-gradient(circle at 50% 40%, rgba(60, 42, 24, .92), rgba(10, 7, 5, .95));
+  box-shadow: inset 0 0 0 1.5px var(--gold, #f2c46b), 0 0 12px rgba(242, 196, 107, .45);
+  opacity: 0; scale: .85; transition: opacity .25s ease, scale .25s ease; pointer-events: none;
+}
+.hm-open small { font-family: var(--font-title); font-variant: small-caps; font-size: 11px; letter-spacing: .05em; color: var(--gold, #f2c46b); line-height: 1; }
+.hero-medal .hm-medal:hover .hm-open, .hero-medal .hm-medal:focus-visible .hm-open { opacity: 1; scale: 1; }
+.hero-medal .hm-medal:hover .hm-face, .hero-medal .hm-medal:focus-visible .hm-face { opacity: .25; filter: blur(2px); }
+.hero-medal .hm-medal:focus-visible { outline: 0; }
+@media (prefers-reduced-motion: reduce) { .hm-open, .hm-face { transition: none; } }
+/* Éveil possible : pastille violette posée sous le médaillon et halo violet qui respire autour de lui ; la carte
+   garde sa hauteur. Un clic sur le médaillon ouvre la fiche, où l'on éveille la compétence. */
+.hm-awaken {
+  position: absolute; left: 50%; bottom: -5px; translate: -50% 0; z-index: 4; padding: 1px 7px 2px; border-radius: 3px; white-space: nowrap;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 11px; line-height: 1.1; letter-spacing: .04em; color: #fff;
+  background: linear-gradient(180deg, #8a4fd6, #4c2286); box-shadow: inset 0 0 0 1px rgba(216, 180, 254, .7), 0 2px 5px rgba(0, 0, 0, .6);
+  pointer-events: none;
+}
+.hero-medal.can-awaken .hm-medal::before {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 1.5px rgba(196, 161, 255, .8), 0 0 14px rgba(155, 92, 246, .7); animation: hm-awaken 1.8s ease-in-out infinite;
+}
+@keyframes hm-awaken { 50% { box-shadow: 0 0 0 1.5px rgba(216, 180, 254, 1), 0 0 22px rgba(181, 124, 255, .95); } }
+.hero-medal .hm-medal:hover .hm-awaken { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .hero-medal.can-awaken .hm-medal::before { animation: none; } }
+/* Bouton « Éveiller » dans la ligne des chiffres : lame violette qui pulse, bien visible, cliquable directement. */
+.hm-awaken-btn {
+  flex: none; padding: 3px 10px 4px; border: 0; border-radius: 3px; cursor: pointer; white-space: nowrap;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 13px; line-height: 1; letter-spacing: .04em; color: #fff;
+  background: linear-gradient(180deg, #a066f0, #5a2aa0); text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+  box-shadow: inset 0 0 0 1px rgba(233, 213, 255, .75), 0 0 10px rgba(155, 92, 246, .7);
+  animation: hm-awaken-btn 1.6s ease-in-out infinite;
+}
+.hm-awaken-btn:hover { filter: brightness(1.15); }
+.hm-awaken-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+@keyframes hm-awaken-btn { 50% { box-shadow: inset 0 0 0 1px #fff, 0 0 18px rgba(196, 161, 255, 1); } }
+@media (prefers-reduced-motion: reduce) { .hm-awaken-btn { animation: none; } }

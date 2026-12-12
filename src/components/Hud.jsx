@@ -288,6 +288,10 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                 className={`pl-hero team-${h.team} ${selected ? 'selected' : ''} ${h.placed ? 'placed' : ''} ${bg ? 'has-bg' : ''}`}
                 style={bg ? { '--faction-bg': `url("${bg}")` } : undefined}
                 aria-pressed={selected} aria-label={`${h.nom}${h.placed ? ' (déjà placé)' : ''}`}>
+                {/* Héros à placer : le faisceau lumineux du bloc d'équipe fait le tour de sa carte. */}
+                {selected && <span className="tb-beam" aria-hidden />}
+                {/* Héros placé : l'onglet coché du choix d'équipe, dans l'angle de la carte. */}
+                {h.placed && <span className="pl-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>Placé</span>}
                 <span className="pl-art">
                   {art ? <img src={art} alt="" draggable={false} /> : <span className="pl-glyph">{roleIcon(h.role)}</span>}
                 </span>
@@ -300,7 +304,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                       ? <span title="Portée de tir"><StatIcon stat="dist" size={14} />{h.stats.DIST}</span>
                       : <span title="Allonge au corps à corps"><StatIcon stat="cac" size={14} />{h.stats.CAC}</span>}
                   </span>
-                  <span className="pl-state">{h.placed ? '✓ Placé' : selected ? 'Cliquez une case' : 'À placer'}</span>
+                  {!h.placed && <span className="pl-state">{selected ? 'Placez-le' : 'À placer'}</span>}
                 </span>
               </button>
             );
@@ -463,8 +467,13 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                     {st.turns > 1 ? <em className="abs-turns">{st.turns}</em> : null}
                     {/* Info-bulle aux couleurs de l'état, au-dessus de son icône. */}
                     <span className="abs-tip" role="tooltip">
-                      <span className="abs-tip-kind">{st.kind ?? POLARITY_NAME[st.ring] ?? 'État'}</span>
-                      <b>{st.label}</b>
+                      <span className="abs-tip-head">
+                        <span className="abs-tip-ico"><StateIcon name={st.iconKey} ring={st.ring} size={38} fallback={st.icon} /></span>
+                        <span className="abs-tip-titles">
+                          <span className="abs-tip-kind">{st.kind ?? POLARITY_NAME[st.ring] ?? 'État'}{st.turns > 0 ? ` · ${st.turns} tour${st.turns > 1 ? 's' : ''}` : ''}</span>
+                          <b>{st.label}</b>
+                        </span>
+                      </span>
                       {st.detail && <small>{st.detail.split(' · ').map((d) => <span key={d}>{d}</span>)}</small>}
                     </span>
                   </span>
