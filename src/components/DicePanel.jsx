@@ -168,44 +168,6 @@ function RollOutcome({ ev, sumOn = true, resultOn = true }) {
   );
 }
 
-/** Un combattant du duel : portrait (le défenseur est retourné pour faire face à l'attaquant) et nom. */
-function DuelSide({ hero, side }) {
-  const url = heroImageUrl(hero);
-  return (
-    <div className={`duel-side ${side} team-${hero.team}`}>
-      <div className="duel-portrait">{url ? <img src={url} alt="" draggable={false} /> : <span>{roleIcon(hero.role)}</span>}</div>
-      <b>{hero.nom}</b>
-    </div>
-  );
-}
-
-/** Attaquant et cible face à face ; au centre, la compétence qui a déclenché la frappe, sinon le type d'attaque. */
-function Duel({ game, ev }) {
-  const who = getHero(game, ev.heroId), target = getHero(game, ev.targetId);
-  const comp = ev.skill != null && ev.skill >= 0 ? who.competences[ev.skill] : null;
-  return (
-    <div className="duel">
-      <DuelSide hero={who} side="left" />
-      <div className="duel-mid">
-        {comp ? (
-          <div className={`duel-skill ${ev.passive ? 'passive' : ''}`}>
-            <SkillIcon url={skillIconUrl(who, ev.skill)} category={skillCategory(skillDef(who, ev.skill))} size={40} title="" />
-            <b>{comp.nom}</b>
-            <small>{ev.passive ? `Passif de ${who.nom}` : `Compétence de ${who.nom}`}</small>
-          </div>
-        ) : (
-          <div className="duel-vs">
-            <FaceSymbol face={ev.kind === 'ranged' ? 'hit-ranged' : 'hit-melee'} size={30} />
-            <small>{ev.magic ? 'Attaque magique' : ev.kind === 'ranged' ? 'Tir' : 'Corps à corps'}</small>
-          </div>
-        )}
-        <span className="duel-arrow" aria-hidden="true" />
-      </div>
-      <DuelSide hero={target} side="right" />
-    </div>
-  );
-}
-
 /**
  * Face-à-face du jet d'attaque, comme l'écran d'initiative : chaque héros sur une plaque penchée (décor de sa faction,
  * couleur de son camp), qui glissent l'un vers l'autre ; au centre, le type d'attaque ou la compétence. Sur chaque
@@ -226,7 +188,7 @@ function VsSide({ hero, side, label, dice, ev = null, resultOn = false }) {
       <div className="vs-art">{url ? <img src={url} alt="" draggable={false} /> : <span>{roleIcon(hero.role)}</span>}</div>
       <div className="vs-info">
         <b>{hero.nom}</b>
-        <span className="vs-dice-n">{label} · <em>{dice}</em> dé{dice > 1 ? 's' : ''}</span>
+        <span className="vs-dice-n">{label}{dice ? <> · <em>{dice}</em> dé{dice > 1 ? 's' : ''}</> : null}</span>
         <span className="vs-pv" title={`${shownPv}/${max} PV`}>
           <StatIcon stat="pv" size={14} /><i><s style={{ width: `${(shownPv / max) * 100}%` }} /></i><small>{shownPv}/{max}</small>
         </span>
@@ -249,7 +211,7 @@ function VsDuel({ game, ev, resultOn }) {
   const comp = ev.skill != null && ev.skill >= 0 ? who.competences[ev.skill] : null;
   return (
     <div className="vs-duel">
-      <VsSide hero={who} side="left" label="Attaque" dice={ev.atkDice.length} />
+      <VsSide hero={who} side="left" label="Attaque" dice={ev.atkDice?.length} />
       <div className="vs-mid">
         <span className="vs-clash" aria-hidden="true" />
         {comp ? (
@@ -263,7 +225,7 @@ function VsDuel({ game, ev, resultOn }) {
         )}
         <small className="vs-kind">{comp ? comp.nom : ev.magic ? 'Attaque magique' : ev.kind === 'ranged' ? 'Tir' : 'Corps à corps'}</small>
       </div>
-      <VsSide hero={target} side="right" label="Défense" dice={ev.defDice.length} ev={ev} resultOn={resultOn} />
+      <VsSide hero={target} side="right" label="Défense" dice={ev.defDice?.length} ev={resultOn ? ev : null} resultOn={resultOn} />
     </div>
   );
 }
@@ -549,9 +511,9 @@ function DodgeRoll({ game, ev, dock }) {
   const t = useElapsed(DODGE_TIMING.hold);
   const [side] = useState(dock);
   return (
-    <div className={`dice-panel dice-roll dodge-roll dock-${side}`} style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
-      {/* Le duel montre l'attaque ; la compétence d'esquive (celle du défenseur) est présentée juste dessous. */}
-      <Duel game={game} ev={{ ...ev, skill: null }} />
+    <div className={`dice-panel dice-roll vs-roll chance-roll dock-${side}`} style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
+      {/* Le face-à-face de l'attaque (comme un jet d'attaque) ; la compétence d'esquive du défenseur juste dessous. */}
+      <VsDuel game={game} ev={{ ...ev, skill: null }} resultOn={false} />
       <DodgeBlock game={game} dodge={{ heroId: ev.targetId, die: ev.die, skill: ev.skill, label: ev.label, success: true }} attackerId={ev.heroId} t={t} />
     </div>
   );
@@ -562,8 +524,8 @@ function BlindRoll({ game, ev, dock }) {
   const t = useElapsed(DODGE_TIMING.hold);
   const [side] = useState(dock);
   return (
-    <div className={`dice-panel dice-roll dodge-roll dock-${side}`} style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
-      <Duel game={game} ev={ev} />
+    <div className={`dice-panel dice-roll vs-roll chance-roll dock-${side}`} style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
+      <VsDuel game={game} ev={ev} resultOn={false} />
       <BlindBlock game={game} blind={{ ...ev, success: ev.kind === 'skill' ? ev.success : false }} targetId={ev.targetId} t={t} />
     </div>
   );

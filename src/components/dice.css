@@ -497,3 +497,5 @@
 /* Seuil du jet : badge noir discret, qui passe au vert quand le jet réussit (gris quand il rate). */
 .cc-die em { color: #e5d6b8; background: rgba(8, 5, 3, .85); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .35); transition: background .3s, color .3s, box-shadow .3s; }
 .chance-chip.ok .cc-die em { color: #f0fdf4; background: #15803d; box-shadow: inset 0 0 0 1px #86efac, 0 0 8px rgba(74, 222, 128, .6); }
+/* Esquive / aveuglement sous le face-à-face : la carte du jet prend toute la largeur du panneau. */
+.dice-panel.vs-roll.chance-roll .dodge-block.chance-card { align-self: stretch; width: auto; max-width: none; margin: 0; }
