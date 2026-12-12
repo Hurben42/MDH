@@ -60,7 +60,10 @@ import './gameui.css';
 /** Malus annoncé sur la cible (« −1 ATT », « −2 MOUV »…) : en grand, orange vif. */
 const MALUS_COLOR = '#fb923c';
 
+/** Chrono : 30 s par activation ; chaque action du héros (déplacement, attaque, compétence…) rend 10 s, sans
+ * dépasser les 30 s de départ. */
 const TURN_SECONDS = 30;
+const ACTION_BONUS_SECONDS = 10;
 /** Change à chaque nouvelle activation : sert à relancer le chrono. */
 /** Niveau d'une arène à deux niveaux (Nalga) au tour `tdj` : surface aux tours impairs, profondeurs (1) aux tours pairs. */
 // Marécage (carte `depths`) : la règle du moteur (depthOf), peint ou non.
@@ -820,6 +823,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       fxUntil.current = Math.max(fxUntil.current, shown);
       deferred.current = later;
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + TURN_SECONDS * 1000);
+      // Une action dans la même activation : 10 s de plus au chrono (plafonné à 30 s).
+      else if (next !== game) setDeadline((d) => (d == null ? d : Math.min(Date.now() + TURN_SECONDS * 1000, Math.max(d, Date.now()) + ACTION_BONUS_SECONDS * 1000)));
       // Didacticiel : pas de bilan entre deux tours (le bandeau de la leçon annonce le nouveau tour).
       if (next.tdj > game.tdj && next.phase !== 'END' && !guide) setRoundModal(next.tdj);
       // Capture de bannière : l'annonce, une fois la bannière plantée (le temps de voir le geste sur le plateau).
@@ -1547,7 +1552,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // dentée du menu de jeu (tous ces réglages expliqués, les volumes, quitter la partie).
   // Le chrono s'active en cours de partie (entre amis), mais ne se coupe plus : la partie reste rythmée.
   const timerLocked = timerOn;
-  const timerHint = ai ? `${TURN_SECONDS} s par activation · toujours actif contre l'IA` : timerOn ? `${TURN_SECONDS} s par activation · actif jusqu'à la fin` : `${TURN_SECONDS} s par activation · ne se coupe plus une fois lancé`;
+  const timerHint = ai ? `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · toujours actif contre l'IA` : timerOn ? `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · actif jusqu'à la fin` : `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · ne se coupe plus une fois lancé`;
   const toggleTimer = () => {
     if (timerLocked) return;
     setDeadline(Date.now() + TURN_SECONDS * 1000);
@@ -1675,7 +1680,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           game={game} hero={peekOptions ? peekHero : game.phase === 'BATTLE' ? active : null}
           options={peekOptions ?? options} slots={peekOptions ? peekSlots : slots}
           peek={peekOptions ? { activated: peekHero.activated, back: active?.nom, onClose: () => setPeekId(null) } : null}
-          onSlot={peekOptions ? () => {} : onSlot} onEnd={endActivation} timer={timer}
+          onSlot={peekOptions ? () => {} : onSlot} timer={timer}
+          // Tour de l'IA : pas de bouton « Fin d'activation ».
+          onEnd={ai && (ai.team === 'both' || game.currentPlayer === ai.team) ? null : endActivation}
           stance={peekOptions ? null : stanceChoice} escape={peekOptions ? null : escapeChoice}
           onPreview={(s) => setPreviewSlot(s && active ? { ...s, heroId: active.id } : null)}
           placement={game.phase === 'PLACEMENT' ? {

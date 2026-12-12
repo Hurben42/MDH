@@ -90,7 +90,7 @@ Précision chirurgicale : il ouvre la garde adverse ou renforce celle d'un alli�
 | # | Compétence | Coût | Effet |
 |---|---|---|---|
 | 1 | En boule | Passif | Il se roule en boule : il ignore les malus de déplacement. |
-| 2 | Précision chirurgicale | **2 PE** | **Sur 3+ au dé. Sur un ennemi : il perd 1D DEF (1 fois par partie et par héros ennemi). Sur un allié : il gagne 1D DEF** (même limite, 1 fois par partie et par allié). L'effet dure jusqu'à la fin de la partie. |
+| 2 | Précision chirurgicale | **1 PE** | **Sur 3+ au dé. Sur un ennemi : il perd 1D DEF (1 fois par partie et par héros ennemi). Sur un allié : il gagne 1D DEF** (même limite, 1 fois par partie et par allié). L'effet dure jusqu'à la fin de la partie. |
 | 3 | Fumigène | 3 PE | **Aveuglement** à un ennemi au contact, puis Wagu se déplace de 3 pouces gratuitement. |
 | 4 | Nodachi | 4 PE | Son grand sabre balaie une ligne de 1 × 3 cases devant lui : une attaque contre chaque ennemi touché. |
 

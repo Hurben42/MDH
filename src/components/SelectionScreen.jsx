@@ -68,16 +68,25 @@ function Emblem({ faction, size }) {
     : <span className="emblem emoji" style={size ? { fontSize: size * 0.6 } : undefined}>{FACTIONS_INFO[faction]?.icon ?? '◆'}</span>;
 }
 
-/** `aiTeam` (partie contre l'IA) : ce camp est joué par l'IA. Sa faction est tirée au sort (on peut la changer), elle
- * choisit ses héros elle-même. */
+/**
+ * `aiTeam` (partie contre l'IA) : ce camp est joué par l'IA. Seul le joueur choisit sa faction, sur tout l'écran ; celle
+ * de l'IA reste secrète jusqu'à l'écran suivant : tirée au sort à la validation, jamais la même que celle du joueur.
+ * L'IA choisit ensuite ses héros elle-même.
+ */
 export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) {
-  const [picks, setPicks] = useState(() => {
-    const all = [...new Set(herosData.HerosData.map((h) => h.faction))];
-    return { A: null, B: null, ...(aiTeam ? { [aiTeam]: all[Math.floor(Math.random() * all.length)] } : {}) };
-  });
+  const [picks, setPicks] = useState({ A: null, B: null });
   // Étape : choix des factions, puis sélection des héros.
   const [step, setStep] = useState('factions');
   const pick = (team, f) => setPicks((p) => ({ ...p, [team]: f }));
+  const human = aiTeam === 'A' ? 'B' : 'A';
+  /** Valider : contre l'IA, c'est là qu'elle prend sa faction (une autre que celle du joueur). */
+  const validate = () => {
+    if (aiTeam) {
+      const others = FACTIONS.filter((f) => f !== picks[human]);
+      setPicks((p) => ({ ...p, [aiTeam]: others[Math.floor(Math.random() * others.length)] }));
+    }
+    setStep('heroes');
+  };
   // Fiche détaillée ouverte : camp et héros (brut). Les flèches passent aux autres héros de la même faction,
   // dans l'ordre de la scène, sans boucler.
   const [sheet, setSheet] = useState(null); // { team, raw }
@@ -88,13 +97,13 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
     return raw ? { nom: raw.nom, go: () => setSheet((s) => ({ ...s, raw })) } : null;
   };
   const sheetHero = useMemo(() => (sheet ? makeHero(sheet.raw, sheet.team) : null), [sheet]);
-  const ready = picks.A && picks.B;
+  const ready = aiTeam ? !!picks[human] : picks.A && picks.B;
   const mobile = useIsMobile();
-  // Vue mobile : un joueur à la fois, Joueur 1 puis Joueur 2, chacun sur son écran.
-  const [mTeam, setMTeam] = useState('A');
+  // Vue mobile : un joueur à la fois, Joueur 1 puis Joueur 2, chacun sur son écran (contre l'IA : le joueur seul).
+  const [mTeam, setMTeam] = useState(human);
 
   if (step === 'heroes') {
-    return <HeroDraft factions={picks} aiTeam={aiTeam} onBack={() => setStep('factions')} onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b })} />;
+    return <HeroDraft factions={picks} aiTeam={aiTeam} onBack={() => { setStep('factions'); if (aiTeam) pick(aiTeam, null); }} onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b })} />;
   }
 
   const sheetEl = sheetHero && (
@@ -103,10 +112,10 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
   );
 
   if (mobile) {
-    const first = mTeam === 'A';
-    const back = first ? onBack : () => setMTeam('A');
+    const first = mTeam === 'A' && !aiTeam;
+    const back = first || aiTeam ? onBack : () => setMTeam('A');
     const next = () => {
-      if (first) { setMTeam('B'); window.scrollTo(0, 0); } else setStep('heroes');
+      if (first) { setMTeam('B'); window.scrollTo(0, 0); } else validate();
     };
     return (
       <div className={`selection mobile team-${mTeam}`}>
@@ -114,7 +123,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
           {back && <button type="button" className="m-back" onClick={back} aria-label={first ? 'Accueil' : 'Retour au Joueur 1'}>‹</button>}
           <div className="m-title">
             <b>{TEAM_LABEL[mTeam]}</b>
-            <span>Choix de la faction · {first ? '1' : '2'}/2</span>
+            <span>Choix de la faction{aiTeam ? '' : ` · ${first ? '1' : '2'}/2`}</span>
           </div>
         </header>
         <PlayerSide key={mTeam} team={mTeam} faction={picks[mTeam]} mobile onPick={(f) => pick(mTeam, f)}
@@ -133,17 +142,26 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
     <div className="selection">
       {onBack && <button type="button" className="sel-back" onClick={onBack}>‹ Accueil</button>}
 
-      <div className="sel-versus">
-        <PlayerSide team="A" faction={picks.A} onPick={(f) => pick('A', f)} 
-          onOpenHero={(raw) => setSheet({ team: 'A', raw })} />
-        <div className="sel-vs" aria-hidden="true"><span>VS</span></div>
-        <PlayerSide team="B" faction={picks.B} onPick={(f) => pick('B', f)} 
-          onOpenHero={(raw) => setSheet({ team: 'B', raw })} />
-      </div>
+      {aiTeam ? (
+        // Contre l'IA : le camp du joueur seul ; l'adversaire se découvre à l'écran suivant.
+        <div className="sel-versus solo">
+          <PlayerSide team={human} faction={picks[human]} onPick={(f) => pick(human, f)}
+            onOpenHero={(raw) => setSheet({ team: human, raw })} />
+        </div>
+      ) : (
+        <div className="sel-versus">
+          <PlayerSide team="A" faction={picks.A} onPick={(f) => pick('A', f)}
+            onOpenHero={(raw) => setSheet({ team: 'A', raw })} />
+          <div className="sel-vs" aria-hidden="true"><span>VS</span></div>
+          <PlayerSide team="B" faction={picks.B} onPick={(f) => pick('B', f)}
+            onOpenHero={(raw) => setSheet({ team: 'B', raw })} />
+        </div>
+      )}
 
       <footer className="sel-footer">
-        <button type="button" className="btn primary sel-start" disabled={!ready} onClick={() => setStep('heroes')}>
-          {ready ? 'Valider les factions ›' : 'Choisissez deux factions'}
+        {aiTeam && <small className="sel-ai-note">L'IA choisira une autre faction : vous la découvrirez à l'écran suivant.</small>}
+        <button type="button" className="btn primary sel-start" disabled={!ready} onClick={validate}>
+          {aiTeam ? (ready ? 'Valider ma faction ›' : 'Choisissez votre faction') : ready ? 'Valider les factions ›' : 'Choisissez deux factions'}
         </button>
       </footer>
 

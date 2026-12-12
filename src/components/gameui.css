@@ -700,3 +700,14 @@
 @media (prefers-reduced-motion: reduce) { .hm-awaken-btn { animation: none; } }
 .qt-row.locked { cursor: default; }
 .qt-row.locked:hover { background: none; }
+
+/* Barre du haut épurée : les icônes peintes seules, sans capsule ni médaillon ; un halo doré au survol. */
+.arena .hud-tools .view-cap { background: none; box-shadow: none; gap: 4px; }
+.view-cap .vc-btn.round { background: none; box-shadow: none; }
+.view-cap .vc-zoom { border-inline: 0; }
+.arena .hud-tools .tool.ico, .arena .hud-tools .music-control .tool { background: none; border: 0; box-shadow: none; }
+.view-cap .vc-btn:hover:not(:disabled), .view-cap .vc-btn.round:hover,
+.arena .hud-tools .tool.ico:hover, .arena .hud-tools .music-control .tool:hover {
+  background: none; box-shadow: none; filter: drop-shadow(0 0 6px rgba(242, 196, 107, .7)) brightness(1.15);
+}
+.arena .hud-tools .tool.ico.on { box-shadow: none; filter: drop-shadow(0 0 6px rgba(242, 196, 107, .8)); }

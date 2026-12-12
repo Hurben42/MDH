@@ -533,7 +533,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             <button type="button" className="end-btn peek-btn" onClick={peek.onClose}>
               {peek.back ? `Revenir à ${peek.back}` : 'Fermer'}<small>{peek.activated ? 'Déjà joué · Échap' : 'Aperçu · Échap'}</small>
             </button>
-          ) : !pending && <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<kbd className="key-space">Espace</kbd></button>}
+          ) : !pending && onEnd && <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<kbd className="key-space">Espace</kbd></button>}
         </div>
       )}
     </div>

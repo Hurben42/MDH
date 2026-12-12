@@ -111,7 +111,7 @@ Découpe :
 python3 scripts/slice-sheet.py --opaque <image> src/assets/icons/actions magic
 ```
 
-Tant que l'icône n'existe pas, la barre affiche ✨.
+Tant que l'icône n'existe pas, la barre et le duel de dés affichent l'orbe du SORT (`icons/stats/sort`).
 
 ## Planche Scribs (15 icônes)
 

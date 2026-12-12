@@ -2387,7 +2387,7 @@
         },
         {
           "nom": "Précision chirurgicale",
-          "pe": "2 PE",
+          "pe": "1 PE",
           "description": "Sur un héros à **3 cases** ou moins, **sur 3+** au dé. Sur un **ennemi** : il perd **1D DEF**. Sur un **allié** : il gagne **1D DEF**. L'effet dure **jusqu'à la fin de la partie** ; **une fois par partie** et par héros."
         },
         {

@@ -16,6 +16,8 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, plateauUrl, slug, arenaIconUrl, hasArenaArt } from './sprites';
 import GameIcon from './GameIcon';
 import Die3D from './Die3D';
+import MusicControl from './MusicControl';
+import ToolIcon from './ToolIcons';
 import './initiative.css';
 
 /** Présentation de l'arène avant le lancer, durée d'un lancer (dés posés), annonce d'une égalité, silence avant le verdict. */
@@ -198,6 +200,8 @@ export default function InitiativeModal({ game, dispatch }) {
         {EMBERS.map((e, i) => <i key={i} style={{ left: `${e.l}%`, '--d': `${e.d}s`, '--w': `${e.w}s`, '--x': `${e.x}px` }} />)}
       </span>
       {stage === 'verdict' && <span className={`init-flash team-${winner}`} aria-hidden="true" />}
+      {/* Le son, en haut à droite comme sur l'accueil : on peut le remettre (ou le couper) avant la bataille. */}
+      <div className="music-corner"><MusicControl className="tool ico round" icon={(off) => <ToolIcon name={off ? 'mute' : 'sound'} size={22} />} /></div>
       <div className="init-stage vx-stage" role="dialog" aria-modal="true" aria-labelledby="init-title">
         <header className="vx-top">
           <h2 id="init-title">Initiative</h2>

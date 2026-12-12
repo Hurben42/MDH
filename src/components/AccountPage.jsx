@@ -313,7 +313,7 @@ function SettingsSection() {
         <Setting name="Rythme de l'IA" hint="Le temps laissé pour suivre chacun de ses gestes">
           <Choice options={AI_PACES} value={s.aiPace} onChange={(v) => setSettings({ aiPace: v })} label="Rythme de l'IA" />
         </Setting>
-        <Setting name="Chrono entre amis" hint="Proposé d'office avant chaque partie sur le même écran (30 s par activation). Contre l'IA, le chrono est toujours actif.">
+        <Setting name="Chrono entre amis" hint="Proposé d'office avant chaque partie sur le même écran (30 s par activation, +10 s à chaque action). Contre l'IA, le chrono est toujours actif.">
           <Switch on={s.friendsTimer} onChange={(v) => setSettings({ friendsTimer: v })} label="Chrono entre amis" />
         </Setting>
       </Panel>

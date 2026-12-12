@@ -621,3 +621,12 @@
 @keyframes fb-beam { to { --fb-a: 360deg; } }
 .faction-btn.on .fb-medal::after { filter: blur(6px); padding: 4px; }
 @media (prefers-reduced-motion: reduce) { .faction-btn.on .fb-medal::before, .faction-btn.on .fb-medal::after { animation: none; } }
+
+/* Contre l'IA : le camp du joueur seul (pas de diagonale ni de « VS »). Le décor occupe tout l'écran ; le contenu
+   (factions, scène, atouts, compétences) reste centré, sur 1280 px au plus. */
+.sel-versus.solo { grid-template-columns: minmax(0, 1fr); }
+.sel-footer { position: relative; z-index: 2; }
+.sel-versus.solo .sel-side { clip-path: none; margin-left: 0; padding: 12px max(16px, calc((100% - 1280px) / 2)); }
+.sel-footer { flex-direction: column; align-items: center; gap: 6px; }
+.sel-ai-note { font-size: 13px; color: #e6d7b8; text-shadow: 0 1px 2px #000; }
+.sel-versus.solo .side-player { display: none; }

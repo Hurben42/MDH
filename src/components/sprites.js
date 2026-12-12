@@ -490,7 +490,8 @@ const ICON_URLS = Object.fromEntries(
 /** Icône de la n-ième compétence (0-based) du héros, ou undefined. */
 export const skillIconUrl = (hero, index) => ICON_URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${index + 1}`];
 /** Icône d'une action de base (melee, ranged, run, disengage, heal), ou undefined. */
-export const actionIconUrl = (id) => ICON_URLS[`actions/${id}`];
+/** L'attaque magique, sans icône d'action peinte à elle, prend l'orbe du SORT (icons/stats/sort). */
+export const actionIconUrl = (id) => ICON_URLS[`actions/${id}`] ?? (id === 'magic' ? ICON_URLS['stats/sort'] : undefined);
 /** Icône de jeu par chemin : « states/poison », « ui/ko », « ui/capitaine »… (docs/prompts-icones.md), ou undefined. */
 export const iconUrl = (path) => ICON_URLS[path];
 /** Icône d'un trait inné : la sienne (`icon`, ex. roles/tank pour un passif de rôle) ou icons/<faction>/<héros>-<id>. */
