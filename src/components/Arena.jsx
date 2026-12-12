@@ -51,6 +51,7 @@ import { playMusic } from '../ui/music';
 import { playSfx, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
 import { recordDuel } from '../ui/profile';
+import { initiativeRevealMs } from '../ui/initiativeTiming';
 import './gameui.css';
 
 /** Malus annoncé sur la cible (« −1 ATT », « −2 MOUV »…) : en grand, orange vif. */
@@ -91,6 +92,7 @@ function demoLog(actions, game) {
 /** Temps laissé pour voir chaque geste de l'IA avant le suivant (ms). */
 const AI_PACE = { PLACE: 900, ACTIVATE: 900, MOVE: 1100, MELEE: 2400, RANGED: 2400, USE_SKILL: 2400, HEAL: 2200, END_ACTIVATION: 1100 };
 /** L'IA attend en plus la fin des animations de son geste : jet de dés posé, résultat affiché un instant, textes lus. */
+const AI_CHOOSE_FIRST_MS = 5000;
 const AI_ROLL_MS = 900, AI_RESULT_MS = 1600, AI_FLOATER_MS = 1100, AI_AFTER_FX_MS = 450;
 
 const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.length}`;
@@ -828,7 +830,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       if (!acts) return;
       if (ai.demo) demoLog(acts, game);
       if (!run(acts, true) && game.activeHeroId && getHero(game, game.activeHeroId)?.team === team) run([{ type: 'END_ACTIVATION' }], true);
-    }, Math.max(AI_PACE[aiLast.current] ?? 600, fxUntil.current - performance.now() + AI_AFTER_FX_MS));
+    }, game.phase === 'CHOOSE_FIRST'
+      // Initiative gagnée par l'IA : le temps de voir les dés et le verdict, puis 5 s avant qu'elle choisisse.
+      ? initiativeRevealMs(game.initiative) + AI_CHOOSE_FIRST_MS
+      : Math.max(AI_PACE[aiLast.current] ?? 600, fxUntil.current - performance.now() + AI_AFTER_FX_MS));
     return () => clearTimeout(t);
   }, [game, ai, aiBusy, run]);
 

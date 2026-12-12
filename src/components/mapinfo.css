@@ -194,3 +194,8 @@
 .map-info h3 { color: var(--gold); font-weight: 800; letter-spacing: .16em; }
 /* Texte des particularités : décollé de l'illustration. */
 .mi-body { grid-template-columns: 74px 1fr; column-gap: 16px; padding: 10px 14px 12px 10px; }
+/* Arène à événement : la peinture de l'événement remplit le médaillon. */
+.mi-ico.art { overflow: hidden; border-radius: 50%; }
+.mi-ico.art img { width: 100%; height: 100%; object-fit: cover; padding: 0; }
+.mi-ico.art { overflow: visible; border-radius: 0; width: 76px; height: auto; margin: -12px 0 -12px -8px; }
+.mi-ico.art img { width: 76px; height: auto; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .85)); }

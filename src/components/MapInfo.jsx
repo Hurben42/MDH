@@ -4,7 +4,7 @@ import { arenaInfo } from '../ui/arenaInfo';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import SeasonIcon from './SeasonIcon';
 import {
-  plateauUrl, talentFrames, tileUrl, seasonalTile, portalArt, bannerArtUrl, orbCellUrl, iconUrl, factionBgUrl, factionEmblemUrl,
+  plateauUrl, talentFrames, tileUrl, seasonalTile, portalArt, bannerArtUrl, orbCellUrl, iconUrl, factionBgUrl, arenaIconUrl, hasArenaArt,
 } from './sprites';
 import { arenaTheme } from '../ui/arenaThemes';
 import './mapinfo.css';
@@ -21,7 +21,7 @@ export function MapBadge({ map, tdj, onOpen }) {
   const fac = FACTIONS_INFO[factionKey(map.faction)];
   return (
     <button type="button" className="map-badge" onClick={onOpen} title="Fiche de l'arène : le lieu, ses particularités, ses bonus et malus">
-      <span className="mb-ico" aria-hidden="true">{factionEmblemUrl(map.faction) ? <img src={factionEmblemUrl(map.faction)} alt="" /> : (fac?.icon ?? '🗺')}</span>
+      <span className="mb-ico" aria-hidden="true">{arenaIconUrl(map) ? <img src={arenaIconUrl(map)} alt="" /> : (fac?.icon ?? '🗺')}</span>
       <span className="mb-text">
         <small>Arène</small>
         <b>{map.nom}</b>
@@ -51,7 +51,7 @@ export function MapInfoModal({ map, tdj, onClose }) {
       <div className="map-info" role="dialog" aria-modal="true" aria-labelledby="mi-title" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="sheet-close" onClick={onClose} aria-label="Fermer">✕</button>
         <MapBanner map={map} seasons={info.seasons}>
-          <span className="mi-ico" aria-hidden="true">{factionEmblemUrl(map.faction) ? <img src={factionEmblemUrl(map.faction)} alt="" /> : (fac?.icon ?? '🗺')}</span>
+          <span className={`mi-ico ${hasArenaArt(map) ? 'art' : ''}`} aria-hidden="true">{arenaIconUrl(map) ? <img src={arenaIconUrl(map)} alt="" /> : (fac?.icon ?? '🗺')}</span>
           <div>
             <h2 id="mi-title">{info.nom}</h2>
             <small>Arène de la faction {info.faction} · {info.size} cases</small>

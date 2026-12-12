@@ -13,13 +13,15 @@ import { ARENAS, pickOtherArena } from '../engine/maps';
 import { TEAM_LABEL } from '../ui/constants';
 import { playSfx } from '../ui/sfx';
 import { FACTIONS_INFO } from '../data/factionsInfo';
-import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, plateauUrl, slug } from './sprites';
+import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, plateauUrl, slug, arenaIconUrl, hasArenaArt } from './sprites';
 import GameIcon from './GameIcon';
 import Die3D from './Die3D';
 import './initiative.css';
 
 /** Présentation de l'arène avant le lancer, durée d'un lancer (dés posés), annonce d'une égalité, silence avant le verdict. */
-const INTRO_MS = 1600, ROLL_MS = 1700, TIE_MS = 2200, JUDGE_MS = 1100;
+import { INTRO_MS, ROLL_MS, TIE_MS, JUDGE_MS } from '../ui/initiativeTiming';
+/** Secondes laissées au vainqueur de l'initiative pour choisir. */
+const CHOICE_S = 10;
 
 const sum = (d) => d[0] + d[1];
 
@@ -101,12 +103,12 @@ const ARENA_TITLES = Object.fromEntries(Object.entries(
 
 /** L'arène, au centre : son plateau peint derrière le VS, son nom et la faction qui y règne au-dessus. */
 function ArenaTitle({ map, label = 'Arène tirée au sort', mode }) {
-  const emblem = map && factionEmblemUrl(map.faction);
+  const emblem = arenaIconUrl(map); // l'événement de l'arène (le bison…), sinon l'emblème de sa faction
   return (
     // Plaque de l'arène, comme l'en-tête d'une fiche de héros : l'emblème de la faction dans un médaillon, le nom de
     // l'arène, puis « Arène tirée au sort · Domaine des X ». Sobre, pour ne pas concurrencer le titre « Initiative ».
     <div className={`vx-arena vx-plaque ${mode ?? ''}`}>
-      <span className="vx-plaque-medal">{emblem && <img src={emblem} alt="" draggable={false} />}</span>
+      <span className={`vx-plaque-medal ${hasArenaArt(map) ? 'art' : ''}`}>{emblem && <img src={emblem} alt="" draggable={false} />}</span>
       <span className="vx-plaque-id">
         {/* Titre peint de l'arène (src/assets/arena-titles/<nom-en-slug>.webp) s'il existe, sinon son nom. Le nom et
             non l'id : deux arènes d'une même faction partagent leur id. */}
@@ -167,6 +169,18 @@ export default function InitiativeModal({ game, dispatch }) {
     setSwap({ reel: shuffleReel(game.map.id, target), step: 0, target });
     setStage('shuffle');
   };
+  // 10 s pour choisir : sans réponse, la main passe à l'adversaire, qui commence (l'arène ne change pas).
+  const [left, setLeft] = useState(CHOICE_S);
+  useEffect(() => {
+    if (stage !== 'verdict') return undefined;
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      const s = Math.max(0, CHOICE_S - Math.floor((Date.now() - t0) / 1000));
+      setLeft(s);
+      if (s === 0) { clearInterval(id); dispatch({ type: 'CHOOSE_FIRST', startFirst: false }); }
+    }, 250);
+    return () => clearInterval(id);
+  }, [stage, dispatch]);
   const shownMap = swap ? ARENAS.find((a) => a.id === swap.reel[swap.step]) : game.map;
 
   const art = shownMap && plateauUrl(shownMap.id);
@@ -222,7 +236,11 @@ export default function InitiativeModal({ game, dispatch }) {
           {stage === 'verdict' && winner && (
             <>
               <p className={`init-winner team-${winner}`}><b>{TEAM_LABEL[winner]}</b> remporte l'initiative !</p>
-              <p className="init-ask">À toi de choisir.</p>
+              <div className="init-ask-row">
+                <span className={`turn-timer init-timer ${left <= 3 ? 'low' : ''}`} style={{ '--p': `${(left / CHOICE_S) * 100}%` }}
+                  role="timer" aria-label={`${left} secondes pour choisir`}><span>{left}</span></span>
+                <p className="init-ask">À toi de choisir. Sans réponse, {TEAM_LABEL[loser]} commence.</p>
+              </div>
               <div className="modal-actions vx-actions">
                 <span className="drr-glow">
                   <button type="button" className="drr-start vx-go" onClick={() => choose(true)} autoFocus>

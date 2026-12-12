@@ -130,6 +130,22 @@ export function HeroStage({ hero }) {
  * chacun un bouton « Prêt ». Le combat se lance quand les deux ont validé ; l'IA est prête d'office. « Modifier »
  * retire le dernier choix et rouvre la sélection.
  */
+const READY_MS = 3000;
+/** Compte à rebours circulaire (comme le chrono du tour) affiché quand les deux camps sont prêts. */
+function ReadyCountdown() {
+  const [left, setLeft] = useState(READY_MS / 1000);
+  useEffect(() => {
+    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="dready-countdown" role="timer" aria-label={`Le combat commence dans ${left} secondes`}>
+      <span className="dready-ring" style={{ '--ready-ms': `${READY_MS}ms` }}><b>{left}</b></span>
+      <small>Le combat commence…</small>
+    </div>
+  );
+}
+
 function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
   const [ready, setReady] = useState(() => ({ A: aiTeam === 'A', B: aiTeam === 'B' }));
   const start = useRef(onStart);
@@ -137,7 +153,7 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
   const both = ready.A && ready.B;
   useEffect(() => {
     if (!both) return undefined;
-    const id = setTimeout(() => start.current(), 650); // le temps de voir les deux camps prêts
+    const id = setTimeout(() => start.current(), READY_MS); // un compte à rebours visible avant de changer d'écran
     return () => clearTimeout(id);
   }, [both]);
   return (
@@ -185,7 +201,7 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
           })}
           <span className="dready-vs" aria-hidden="true">VS</span>
         </div>
-        <button type="button" className="dready-undo" onClick={onUndo}>↶ Modifier mon équipe</button>
+        {both ? <ReadyCountdown /> : <button type="button" className="dready-undo" onClick={onUndo}>↶ Modifier mon équipe</button>}
       </div>
     </div>
   );

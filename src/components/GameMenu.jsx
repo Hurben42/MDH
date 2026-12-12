@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import ToolIcon from './ToolIcons';
 import GameIcon from './GameIcon';
 import { MusicSliders } from './MusicControl';
@@ -33,11 +33,26 @@ export default function GameMenu({
   onJournal, onRules, onExit,
 }) {
   const soundOff = useSoundOff();
+  const [quitting, setQuitting] = useState(false); // « Quitter la partie ? » : la fenêtre du jeu, pas celle du navigateur
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (quitting) setQuitting(false); else onClose(); } };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  }, [onClose, quitting]);
+  if (quitting) {
+    return (
+      <div className="jl-back leave-back">
+        <div className="game-menu leave-guard" role="alertdialog" aria-modal="true" aria-labelledby="gmq-title">
+          <h2 id="gmq-title">Quitter la partie ?</h2>
+          <p>Vous allez quitter l'arène : la partie en cours sera perdue.</p>
+          <footer>
+            <button type="button" className="gm-btn gm-quit" onClick={onExit}>Quitter</button>
+            <button type="button" className="gm-btn leave-stay" autoFocus onClick={() => setQuitting(false)}>Rester dans la partie</button>
+          </footer>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="jl-back" onClick={onClose}>
       <div className="game-menu" role="dialog" aria-modal="true" aria-labelledby="gm-title" onClick={(e) => e.stopPropagation()}>
@@ -85,9 +100,9 @@ export default function GameMenu({
         </section>
 
         <footer>
-          <button type="button" className="gm-btn gm-quit" onClick={() => { if (window.confirm('Abandonner la partie ?')) onExit(); }}>
+          <button type="button" className="gm-btn gm-quit" onClick={() => setQuitting(true)}>
             <ToolIcon name="exit" size={16} /> Quitter la partie</button>
-          <button type="button" className="gm-btn" onClick={onClose}>Reprendre</button>
+          <button type="button" className="gm-btn gm-resume" onClick={onClose}>Reprendre</button>
         </footer>
       </div>
     </div>

@@ -860,3 +860,16 @@ const VIDEO_URLS = Object.fromEntries(
   Object.entries(VIDEO_FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace('/videos/', '/').replace(/\.\w+$/, ''), url]),
 );
 export const heroVideoUrl = (hero) => VIDEO_URLS[`${slug(hero.faction)}/${slug(hero.nom)}`];
+
+/** Illustration de l'événement propre à une arène (bison esprit, mains des trépassés, tempête, grande vague), sinon
+ *  l'emblème de sa faction. Ce sont les mêmes peintures que les fenêtres d'annonce de ces événements. */
+const EVENT_ART = import.meta.glob('../assets/tiles/{kawap/bison-esprit,necro/mains-mortes,devian/tempete,nalga/vague}.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const eventArt = (name) => Object.entries(EVENT_ART).find(([k]) => k.includes(`/${name}.`))?.[1];
+const ARENA_EVENT_ART = [['bison', 'bison-esprit'], ['hands', 'mains-mortes'], ['iceStorm', 'tempete'], ['depths', 'vague']];
+export const arenaIconUrl = (map) => {
+  if (!map) return null;
+  const hit = ARENA_EVENT_ART.find(([flag, name]) => map[flag] && eventArt(name));
+  return hit ? eventArt(hit[1]) : factionEmblemUrl(map.faction);
+};
+/** Vrai quand l'arène a une illustration d'événement (à afficher en peinture recadrée, pas en emblème). */
+export const hasArenaArt = (map) => !!map && ARENA_EVENT_ART.some(([flag, name]) => map[flag] && eventArt(name));

@@ -663,3 +663,15 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
   mask-image: linear-gradient(180deg, transparent, #000 30%, #000 62%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
   mask-composite: intersect;
 }
+
+/* Les deux camps prêts : compte à rebours circulaire de 3 s (anneau doré qui se vide, comme le chrono du tour). */
+@property --dr-p { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@keyframes dr-drain { from { --dr-p: 100%; } to { --dr-p: 0%; } }
+.dready-countdown { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 14px; animation: fade .2s ease-out; }
+.dready-ring {
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--gold) var(--dr-p), rgba(255, 255, 255, .12) 0); animation: dr-drain var(--ready-ms) linear forwards;
+  box-shadow: 0 0 16px rgba(242, 196, 107, .35);
+}
+.dready-ring b { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #0c0805; color: var(--gold); font-size: 20px; font-weight: 900; }
+.dready-countdown small { font-family: var(--font-title); font-variant: small-caps; font-size: 15px; letter-spacing: .05em; color: #e6d6b4; }

@@ -660,3 +660,18 @@
 .vx-plaque small { font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; font-style: italic; color: #cdbb98; }
 .vx-plaque small b { font-style: normal; font-weight: 800; color: #f3e5c4; }
 .vx-top .vx-arena.vx-plaque { width: fit-content; max-width: min(90vw, 720px); margin-inline: auto; }
+
+/* Choix de l'initiative : 10 s, chrono circulaire (celui du tour) à gauche de la consigne. */
+.init-ask-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.init-ask-row .init-ask { margin: 0; }
+.init-timer { flex: none; width: 38px; height: 38px; transition: --p .25s linear; }
+.init-timer span { width: 30px; height: 30px; font-size: 15px; background: #0c0805; color: var(--gold); }
+/* Arène à événement : la peinture de l'événement (le bison esprit…) remplit le médaillon. */
+.vx-plaque-medal.art { overflow: hidden; }
+.vx-plaque-medal.art img { width: 100%; height: 100%; object-fit: cover; padding: 0; filter: none; }
+/* … sans médaillon : l'illustration détourée, entière, un peu plus grande que la plaque. */
+.vx-plaque-medal.art { overflow: visible; background: none; border: 0; box-shadow: none; outline: 0; border-radius: 0; width: 64px; margin: -10px -4px -10px -10px; }
+.vx-plaque-medal.art::before, .vx-plaque-medal.art::after { display: none; }
+.vx-plaque-medal.art img { width: 64px; height: auto; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .8)); }
+.vx-plaque-medal.art { width: 84px; margin: -16px -2px -16px -18px; }
+.vx-plaque-medal.art img { width: 84px; }
