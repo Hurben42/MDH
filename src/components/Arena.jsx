@@ -25,6 +25,7 @@ import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
 import BisonModal from './BisonModal';
 import HandsModal from './HandsModal';
+import LegalPage from './LegalPage';
 import StormModal from './StormModal';
 import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
@@ -706,6 +707,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const [now, setNow] = useState(() => Date.now());
   const [journalOpen, setJournalOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false); // informations légales, ouvertes depuis le menu du jeu
   const [previewSlot, setPreviewSlot] = useState(null);
   const [xrayOn, setXrayOn] = useState(false); // vue dégagée permanente (bouton)
   const [rangesOn, setRangesOn] = useState(true); // aperçu des portées depuis la case survolée (bouton)
@@ -1462,7 +1464,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || handsModal || stormModal || journalOpen || rulesOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || handsModal || stormModal || journalOpen || rulesOpen || legalOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
@@ -1697,12 +1699,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} />}
       {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
+      {legalOpen && <LegalPage onClose={() => setLegalOpen(false)} />}
       {mapInfoOpen && <MapInfoModal map={game.map} tdj={game.tdj} onClose={closeMapInfo} />}
       {menuOpen && (
         <GameMenu onClose={closeMenu} timer={timerOn} onTimer={toggleTimer} timerSeconds={TURN_SECONDS}
           xray={xrayOn} onXray={setXrayOn} ranges={rangesOn} onRanges={setRangesOn} turned={!!boardTurn} onTurn={() => turnBoard()}
           zoom={zoom} onZoom={setZoom} onJournal={() => { setMenuOpen(false); setJournalOpen(true); }}
-          onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onExit={onExit} />
+          onRules={() => { setMenuOpen(false); setRulesOpen(true); }} onLegal={() => { setMenuOpen(false); setLegalOpen(true); }} onExit={onExit} />
       )}
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}

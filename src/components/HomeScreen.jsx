@@ -18,6 +18,8 @@ import ruleAttack from '../assets/rules/attaque.webp';
 import ruleInitiative from '../assets/rules/initiative.webp';
 import ruleCapture from '../assets/rules/capture.webp';
 import rulePlateau from '../assets/rules/plateau.webp';
+import LegalPage from './LegalPage';
+import { LEGAL_PAGES } from '../data/legal';
 import './home.css';
 
 const HEROES = herosData.HerosData.filter((h) => !h.bientot);
@@ -205,6 +207,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', close); };
   }, [menu]);
   const [gallery, setGallery] = useState(null); // null fermée, sinon { faction }
+  const [legal, setLegal] = useState(null); // page légale ouverte (mentions, confidentialité, conditions, cookies)
   // Héros en vedette : il change seul toutes les SHOW_MS (makeRotation) ; un emblème montre un héros de sa faction.
   const [rotation] = useState(makeRotation);
   const [hero, setHero] = useState(() => rotation.next());
@@ -306,6 +309,16 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
         </div>
       </main>
       <span className="home-version">Version bêta</span>
+      {/* Informations légales, discrètes en bas de l'écran. */}
+      <nav className="home-legal" aria-label="Informations légales">
+        {LEGAL_PAGES.map((p, i) => (
+          <span key={p.id} style={{ display: 'contents' }}>
+            {i > 0 && <i aria-hidden="true" />}
+            <button type="button" onClick={() => setLegal(p.id)}>{p.title}</button>
+          </span>
+        ))}
+      </nav>
+      {legal && <LegalPage page={legal} onClose={() => setLegal(null)} />}
 
       {gallery && <HeroGallery faction={gallery.faction} onClose={() => setGallery(null)} />}
     </div>
