@@ -1283,6 +1283,17 @@ function duneStorm(s, h, hit, rng) {
  * Dunes (Séí), totems (Kaliana) et coraux (Toa, marqués `dune` eux aussi : 1 PV) ennemis pris dans une zone qui inflige des dégâts directs (`dmg`, sans jet) : ils
  * n'ont qu'1 PV, ils s'effondrent. Les dégâts lancés aux dés (`strike`) ne les touchent pas : on les attaque à part.
  */
+/**
+ * Caisse de Zefyn brisée par `h` (attaque ou zone) : elle explose, -1 PV à tout héros sur les 8 cases autour d'elle,
+ * alliés comme ennemis. Rien si c'est son propre poseur qui la détruit (Détonateur, Bombardement).
+ */
+export function crateBlast(s, h, crate) {
+  if (!crate?.crate || crate.owner === h.id) return;
+  const hit = onField(s).filter((t) => Math.max(Math.abs(t.x - crate.x), Math.abs(t.y - crate.y)) === 1);
+  log(s, `La caisse explose${hit.length ? ` : ${hit.map((t) => t.nom).join(', ')} ${hit.length > 1 ? 'perdent' : 'perd'} 1 PV` : ', sans toucher personne'}.`, 'attack', { heroId: h.id });
+  hit.forEach((t) => damage(s, t, 1, 0, h));
+}
+
 function breakDunes(s, h, cells, affects, effects) {
   if (affects === 'allies' || !effects?.some((e) => e.dmg > 0)) return;
   const set = new Set(cells.map((c) => key(c.x, c.y)));
@@ -1291,6 +1302,7 @@ function breakDunes(s, h, cells, affects, effects) {
   if (!broken.length) return;
   s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !broken.includes(o)) };
   for (const o of broken) if (o.crate) emit(s, { type: 'area', cells: [{ x: o.x, y: o.y }], heroId: h.id, name: `Éclat de caisse ${o.crate}` });
+  for (const o of broken) if (o.crate) crateBlast(s, h, o);
   for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : o.coral ? 'Le corail se brise.' : o.crate ? 'La caisse éclate.' : 'La dune s\'effondre.', 'attack', { heroId: h.id });
 }
 

@@ -163,7 +163,7 @@ export function heroStatuses(h) {
   // Caisses de Zefyn : le bonus porte la couleur de l'aura de sa caisse.
   for (const type of h.alive ? h.crateAura ?? [] : []) {
     const c = CRATE_STYLE[type];
-    out.push({ key: `caisse-${type}`, icon: '▲', iconKey: c.iconKey, tone: 'buff', ring: c.color, color: c.color, label: c.label, short: c.short, detail: `${c.short}, tant qu'il reste sur une des 4 cases qui touchent la caisse.` });
+    out.push({ key: `caisse-${type}`, icon: '▲', iconKey: c.iconKey, tone: 'buff', ring: c.color, color: c.color, label: c.label, short: c.short, detail: `${c.short}, tant qu'il reste à 2 cases ou moins de la caisse.` });
   }
   if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', ring: POLARITY_COLOR.bonus, color: '#e5e7eb', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
   // Course : le héros a couru ce tour de jeu (h.ran, remis à zéro au suivant).

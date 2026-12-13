@@ -7,6 +7,9 @@ import coralSheet from '../assets/fx/corail.png';
 import './obstaclecard.css';
 
 const TOTEM_URLS = import.meta.glob('../assets/tiles/totems/totem-*.png', { eager: true, query: '?url', import: 'default' });
+/** Les trois caisses peintes de Zefyn (la caisse de munitions est la première, `caisse-larguee`). */
+const CRATE_URLS = import.meta.glob('../assets/tiles/gnome/caisse-{larguee,melee,tir}.png', { eager: true, query: '?url', import: 'default' });
+const CRATE_FILE = { melee: 'caisse-melee', tir: 'caisse-tir', degats: 'caisse-larguee' };
 
 /** Effet de chaque totem de Kaliana, sur ses alliés à 2 cases ou moins. */
 const CRATE_NAME = { melee: 'Caisse d\'assaut', tir: 'Caisse de visée', degats: 'Caisse de munitions' };
@@ -55,16 +58,17 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
   const spike = o.kind === 'stalagmite', crate = !!o.crate;
   const name = totem ? `Totem de ${totem}` : coral ? 'Corail' : pit ? 'Fosse' : spike ? 'Stalagmite' : crate ? CRATE_NAME[o.crate] ?? 'Caisse' : 'Dune';
   const by = owner ? `${totem || coral ? 'Planté' : pit ? 'Creusée' : crate ? 'Larguée' : 'Dressée'} par ${owner.nom}` : null;
-  const img = totem ? TOTEM_URLS[`../assets/tiles/totems/totem-${totem}.png`] : null;
+  const img = totem ? TOTEM_URLS[`../assets/tiles/totems/totem-${totem}.png`]
+    : crate ? CRATE_URLS[`../assets/tiles/gnome/${CRATE_FILE[o.crate] ?? 'caisse-larguee'}.png`] : null;
   return (
     <div className="modal-back oc-back" onClick={onClose}>
       <div className={`oc-card team-${o.team}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={name}>
         <button className="oc-close" onClick={onClose} aria-label="Fermer">×</button>
         <div className="oc-art">
-          {totem
+          {totem || crate
             ? img && <img src={img} alt="" draggable={false} />
             : coral ? <div className={`oc-coral ${armed ? 'armed' : ''}`} style={{ backgroundImage: `url("${coralSheet}")` }} />
-            : spike || crate ? null
+            : spike ? null
             : <div className={pit ? 'oc-pit' : 'oc-dune'} style={{ backgroundImage: `url("${pit ? pitSheet : duneSheet}")` }} />}
         </div>
         <h3>{name}</h3>
@@ -85,7 +89,8 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
           <Fact icon="pass" tone="bad" title="Passage bloqué"
             text={coral || pit ? `sauf ${owner?.nom ?? (coral ? 'Toa' : 'Oktav')} et ses alliés` : spike ? `sauf ${owner?.nom ?? 'Ymir'}` : 'pour tout le monde'} />
           <Fact icon="eye" tone="good" title="Vue libre" text={coral || pit ? 'on tire et on vole par-dessus' : 'on tire par-dessus'} />
-          {crate && <Fact icon="aura" tone="good" title={CRATE_EFFECT[o.crate]} text="alliés sur les 4 cases qui la touchent" />}
+          {crate && <Fact icon="aura" tone="good" title={CRATE_EFFECT[o.crate]} text="alliés à 2 cases ou moins d'elle" />}
+          {crate && <Fact icon="burst" tone="bad" title="Explose si on la brise" text={<><b className="bad">−1 PV</b> à tout héros sur les 8 cases autour</>} />}
           {crate && <Fact icon="time" title="Reste jusqu'à ce qu'on la brise" text={`ou que ${owner?.nom ?? 'Zefyn'} la fasse sauter`} />}
           {coral && <Fact icon="time" title="2 tours de jeu" text="inerte, puis armé" />}
           {coral && <Fact icon="burst" tone="bad" title="Éclate près d'un ennemi" text={<><b className="bad">−1 PV</b> ennemis voisins · <b className="good">+1 PV</b> alliés voisins</>} />}

@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CONDITION_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
+import { CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import { diceIconUrl, iconUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
@@ -259,6 +259,42 @@ export function CadenceCounter({ game, team, onAura }) {
               </span>
             </span>
           ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Caisses (Zefyn) : ses trois caisses, sous le bloc de l'équipe. Celles qui sont sur le plateau sont en couleur ;
+ * au survol (ou au focus clavier) d'une caisse posée, sa zone de bonus se dessine sur le plateau. Rien pour une
+ * équipe sans Zefyn.
+ */
+export function CrateCounter({ game, team, onCrate }) {
+  const zefyn = teamHeroes(game, team).find((h) => h.competences?.some((c) => c.nom === 'Caisse larguée') && h.passives?.includes('nacelle'));
+  if (!zefyn) return null;
+  const placed = new Set(game.map.obstacles.filter((o) => o.crate && o.team === team).map((o) => o.crate));
+  const art = iconUrl('gnome/zefyn-3');
+  return (
+    <div className={`tg-cadence tg-crates ${placed.size ? 'on' : ''}`} role="group" aria-label={`Caisses de ${zefyn.nom} : ${placed.size} sur le plateau.`}>
+      {art && <img className="tgc-drum" src={art} alt="" draggable={false} />}
+      <div className="tgc-body">
+        <span className="tgc-name">Caisses de {zefyn.nom}</span>
+        <div className="tgc-bonus">
+          {Object.entries(CRATE_STYLE).map(([type, c]) => {
+            const on = placed.has(type);
+            const show = () => { if (on) onCrate?.({ team, type }); }, hide = () => onCrate?.(null);
+            return (
+              <span key={type} className={`tgc-badge ${on ? '' : 'off'}`} tabIndex={0} aria-label={`${c.label} : ${c.short}. ${on ? 'Sur le plateau.' : 'Pas encore larguée.'}`}
+                onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+                <StateIcon name={c.iconKey} ring={on ? c.color : '#6b6257'} size={34} fallback="▲" />
+                <span className="tgc-tip" role="tooltip">
+                  <b style={{ color: c.color }}>{c.label}</b>
+                  <small>{c.short}, pour les alliés autour d'elle. {on ? 'Sur le plateau : sa zone s\'affiche.' : 'Pas encore larguée.'}</small>
+                </span>
+              </span>
+            );
+          })}
         </div>
       </div>
     </div>

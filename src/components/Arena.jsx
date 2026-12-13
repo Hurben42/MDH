@@ -761,6 +761,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const [zoom, setZoom] = useState(1);
   // Encart « Cadence de Komoh » survolé : sa zone ressort sur le plateau.
   const [auraFocus, setAuraFocus] = useState(null);
+  // Caisse de Zefyn survolée dans le bloc « Caisses » : { team, type }, sa zone de bonus se dessine sur le plateau.
+  const [crateFocus, setCrateFocus] = useState(null);
   const [toolsOpen, setToolsOpen] = useState(false); // menu des réglages rapides (barre du haut)
   const soundOff = useSoundOff();
   const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [], heroFx: [] });
@@ -1109,10 +1111,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     const bombSide = ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.currentPlayer;
     const traps = [...game.traps, ...(game.glyphs ?? []), ...(game.smokes ?? []), ...(game.bombs ?? []).filter((b) => b.team === bombSide)]
       .map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects ?? [] }))
-      // Caisses de Zefyn : leur aura, les 4 cases libres de décor qui les touchent par un côté.
-      .concat(game.map.obstacles.filter((o) => o.crate).map((o) => ({
+      // Caisse de Zefyn survolée dans le bloc « Caisses » de son équipe : son aura, les cases à 2 ou moins d'elle.
+      .concat(game.map.obstacles.filter((o) => o.crate && crateFocus && o.team === crateFocus.team && o.crate === crateFocus.type).map((o) => ({
         id: `aura-${o.owner}-${o.crate}`, team: o.team, name: `Aura caisse ${o.crate}`, effects: [],
-        cells: [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: o.x + dx, y: o.y + dy }))
+        cells: [-2, -1, 0, 1, 2].flatMap((dx) => [-2, -1, 0, 1, 2].map((dy) => ({ x: o.x + dx, y: o.y + dy }))).filter((c) => c.x !== o.x || c.y !== o.y)
           .filter((c) => c.x >= 0 && c.y >= 0 && c.x < game.map.width && c.y < game.map.height && !isObstacle(game.map, c.x, c.y)),
       })));
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
@@ -1902,8 +1904,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
 
       {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}
       {!PREPARATION_PHASES.includes(game.phase) && <>
-        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} onAura={setAuraFocus} />
-        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} onAura={setAuraFocus} />
+        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} onAura={setAuraFocus} onCrate={setCrateFocus} />
+        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} onAura={setAuraFocus} onCrate={setCrateFocus} />
       </>}
       <AttackPreview preview={preview} target={hovered} />
 

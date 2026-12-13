@@ -1441,6 +1441,7 @@
         "DEF": 3,
         "MOUV": 4,
         "ATT": 2,
+        "TIR": 3,
         "CAC": 1,
         "DIST": 4,
         "SORT": 0,
@@ -1460,7 +1461,7 @@
         {
           "nom": "Caisse larguée",
           "pe": "2 PE",
-          "description": "Largue une caisse sur une case libre à portée : elle **bloque le passage**, pas la vue, et reste tant qu'elle n'est pas brisée. Trois caisses au choix, une seule de chaque en jeu : **+1 dé au corps à corps**, **+1 dé au tir** ou **+1 dégât** si l'attaque passe, pour les alliés à côté d'elle. Une caisse par tour de jeu."
+          "description": "Largue une caisse sur une case libre à portée : elle **bloque le passage**, pas la vue, et reste tant qu'elle n'est pas brisée. Trois caisses au choix, une seule de chaque en jeu : **+1 dé au corps à corps**, **+1 dé au tir** ou **+1 dégât** si l'attaque passe, pour les alliés à **2 cases ou moins** d'elle. Une caisse par tour de jeu. Brisée par l'adversaire, elle **explose** : **-1 PV** à tout héros sur les 8 cases autour d'elle."
         },
         {
           "nom": "Siphon",

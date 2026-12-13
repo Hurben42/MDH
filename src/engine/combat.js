@@ -94,12 +94,14 @@ export function damageBonus(s, h, kind, t = null) {
 /** Rage des dieux (Stig) : enragé dès qu'il a perdu 5 PV ou plus. */
 export const enraged = (h) => hasPassive(h, 'rageDesDieux') && h.pv <= h.stats.PV - 5;
 
+/** Caisses de Zefyn : rayon de leur zone de bonus, en cases, diagonales comprises (zone de 5 × 5 autour d'elle). */
+export const CRATE_RADIUS = 2;
 /**
- * Caisses de Zefyn : 1 si `h` se tient sur l'une des 4 cases qui touchent par un côté une caisse de cette sorte
+ * Caisses de Zefyn : 1 si `h` se tient à 2 cases ou moins (diagonales comprises) d'une caisse de cette sorte
  * ('melee', 'tir' ou 'degats') posée par son équipe, 0 sinon. Les bonus de deux caisses de même sorte ne s'ajoutent pas.
  */
 export const crateBonus = (s, h, type) => (s.map.obstacles.some((o) => o.crate === type && o.team === h.team
-  && Math.abs(o.x - h.x) + Math.abs(o.y - h.y) === 1) ? 1 : 0);
+  && Math.max(Math.abs(o.x - h.x), Math.abs(o.y - h.y)) <= CRATE_RADIUS) ? 1 : 0);
 
 /** Sortes de caisses de Zefyn dont `h` profite là où il se tient (les bonus de sortes différentes se cumulent). */
 export const crateAuras = (s, h) => ['melee', 'tir', 'degats'].filter((type) => crateBonus(s, h, type));

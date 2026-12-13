@@ -445,12 +445,12 @@ export const SKILL_DEFS = {
   'Zefyn|Caisse larguée': {
     crates: true, target: 'freeCell', range: 'DIST',
     variants: [
-      { crate: 'melee', label: 'Caisse d\'assaut', detail: 'Les alliés à côté de la caisse lancent +1 dé à leurs attaques au corps à corps.', art: { icons: ['gnome/caisse-melee', 'actions/melee'], title: 'Caisse d\'assaut', sub: '+1 dé au corps à corps' } },
-      { crate: 'tir', label: 'Caisse de visée', detail: 'Les alliés à côté de la caisse lancent +1 dé à leurs tirs.', art: { icons: ['gnome/caisse-tir', 'actions/ranged'], title: 'Caisse de visée', sub: '+1 dé au tir' } },
-      { crate: 'degats', label: 'Caisse de munitions', detail: 'Les alliés à côté de la caisse font +1 dégât quand leur attaque passe.', art: { icons: ['gnome/caisse-degats', 'gnome/zefyn-3'], title: 'Caisse de munitions', sub: '+1 dégât si l\'attaque passe' } },
+      { crate: 'melee', label: 'Caisse d\'assaut', detail: 'Les alliés à côté de la caisse lancent +1 dé à leurs attaques au corps à corps.', art: { icons: ['gnome/caisse-melee'], title: 'Caisse d\'assaut', sub: '+1 dé au corps à corps' } },
+      { crate: 'tir', label: 'Caisse de visée', detail: 'Les alliés à côté de la caisse lancent +1 dé à leurs tirs.', art: { icons: ['gnome/caisse-tir'], title: 'Caisse de visée', sub: '+1 dé au tir' } },
+      { crate: 'degats', label: 'Caisse de munitions', detail: 'Les alliés à côté de la caisse font +1 dégât quand leur attaque passe.', art: { icons: ['gnome/caisse-degats'], title: 'Caisse de munitions', sub: '+1 dégât si l\'attaque passe' } },
     ].map((v) => ({ ...v, target: 'freeCell', range: 'DIST' })),
     pickHint: 'Choisissez la caisse, puis sa case',
-    note: 'Une caisse par tour de jeu, une seule de chaque sorte en jeu. Obstacle bas à 1 PV : il bloque le passage, pas la vue, et reste tant qu\'il n\'est pas brisé (attaque ennemie au corps à corps, ou zone à dégâts directs). Bonus pour Zefyn et ses alliés sur l\'une des 4 cases qui touchent la caisse par un côté. Jamais sur une bannière au sol ni sur une orbe.',
+    note: 'Une caisse par tour de jeu, une seule de chaque sorte en jeu. Obstacle bas à 1 PV : il bloque le passage, pas la vue, et reste tant qu\'il n\'est pas brisé (attaque ennemie au corps à corps, ou zone à dégâts directs). Bonus pour Zefyn et ses alliés à 2 cases ou moins de la caisse, diagonales comprises. Brisée par une attaque ou une zone (pas par Zefyn), elle explose : -1 PV à tout héros sur les 8 cases autour d\'elle. Jamais sur une bannière au sol ni sur une orbe.',
   },
   'Zefyn|Détonateur': {
     passive: 'detonateur', activePassive: true, repeat: true, target: 'cell', range: 99, los: false, detonate: true, afterRun: true,

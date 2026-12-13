@@ -30,7 +30,7 @@ import { emptyScore, scoreAdd,
 import { strike, attackDice, crateBonus, crateAuras, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
-import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, dropBombs } from './skills.js';
+import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
 
 export {
   TEAM_PE, HEAL_COST, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
@@ -1963,6 +1963,8 @@ const handlers = {
     emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: totem ? 'Totem' : coral ? 'Corail' : crate ? 'Caisse' : 'Dune' });
     if (hit && crate) emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: `Éclat de caisse ${target.crate}` });
     if (hit) s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.dune && o.x === x && o.y === y)) };
+    // Caisse de Zefyn brisée : elle explose, -1 PV sur les 8 cases autour.
+    if (hit && crate) crateBlast(s, h, target);
     emit(s, { type: 'text', heroId: h.id, text: hit ? (totem ? 'Totem abattu !' : coral ? 'Corail brisé !' : crate ? 'Caisse brisée !' : 'Dune détruite !') : 'Raté !' });
     log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : coral ? 'un corail' : crate ? 'une caisse' : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : coral ? 'il se brise' : crate ? 'elle éclate' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
   },

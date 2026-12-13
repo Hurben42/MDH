@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import herosData from '../data/HerosData.json' with { type: 'json' };
-import { createGame, applyAction, getHero, skillBlocker, skillTargets, moveOptions, duneTargets, attackPreview } from './game.js';
+import { createGame, applyAction, getHero, skillBlocker, skillTargets, moveOptions, duneTargets, attackPreview, rangedTargets } from './game.js';
 import { strike, crateBonus } from './combat.js';
-import { key } from './grid.js';
+import { key, hasLineOfSight } from './grid.js';
 import { sightBlockers, isFree } from './core.js';
 
 const byName = (n) => herosData.HerosData.find((h) => h.nom === n);
@@ -126,6 +126,16 @@ test('Caisse larguée : bloque le passage, pas la vue ; une par tour, une de cha
   assert.equal(one.pe.A, 8);
   assert.ok(!isFree(one, 5, 3));
   assert.ok(!sightBlockers(one, { heroes: false }).has(key(5, 3)), 'elle ne coupe pas la vue');
+  // On tire par-dessus : un ennemi juste derrière la caisse reste une cible, pour un camp comme pour l'autre.
+  const shot = structuredClone(one);
+  assert.ok(hasLineOfSight({ x: 5, y: 5 }, { x: 5, y: 2 }, sightBlockers(shot, { heroes: false })), 'la vue passe par-dessus la caisse');
+  // Un tireur ennemi vise bien un héros posté juste derrière elle.
+  Object.assign(shot, { currentPlayer: 'B', activeHeroId: 'B:Brumin' });
+  Object.assign(getHero(shot, 'B:Brumin'), { x: 5, y: 1, skillsUsed: [] });
+  Object.assign(getHero(shot, 'A:Zefyn'), { x: 5, y: 4 });
+  assert.ok(rangedTargets(shot).some((t) => t.id === 'A:Zefyn'), 'on tire par-dessus la caisse');
+  // Personne ne s'y pose ni ne la traverse à pied ; Zefyn la survole sans s'y arrêter.
+  assert.ok(!moveOptions(one).has(key(5, 3)));
   // Pas sur un héros.
   assert.throws(() => use(s, 'Caisse larguée', { variant: 0, cell: { x: 6, y: 5 } }), /portée/);
   // Une seule caisse par tour de jeu.
@@ -151,23 +161,37 @@ test('Caisse larguée : bloque le passage, pas la vue ; une par tour, une de cha
   Object.assign(foe, { currentPlayer: 'B', activeHeroId: 'B:Thorak' });
   Object.assign(getHero(foe, 'B:Thorak'), { x: 4, y: 3, skillsUsed: [] });
   assert.deepEqual(duneTargets(foe).filter((c) => c.x === 4 && c.y === 4), [{ x: 4, y: 4, kind: 'melee' }]);
+  // Brisée, elle explose : -1 PV (armure ignorée) à tout héros sur les 8 cases autour, alliés comme ennemis.
+  Object.assign(getHero(foe, 'A:Muryn'), { x: 5, y: 5 });
+  Object.assign(getHero(foe, 'A:Berim'), { x: 6, y: 4 });
+  const pvOf = (g, id) => getHero(g, id).pv;
+  const [tp, mp, bp] = [pvOf(foe, 'B:Thorak'), pvOf(foe, 'A:Muryn'), pvOf(foe, 'A:Berim')];
   const broken = applyAction(foe, { type: 'ATTACK_DUNE', x: 4, y: 4 }, dice(6));
   assert.deepEqual(crates(broken).map((o) => o.crate), ['melee']);
+  assert.equal(pvOf(broken, 'B:Thorak'), tp - 1, 'celui qui la brise, à côté');
+  assert.equal(pvOf(broken, 'A:Muryn'), mp - 1, 'un allié de Zefyn en diagonale');
+  assert.equal(pvOf(broken, 'A:Berim'), bp, 'à 2 cases : épargné');
   Object.assign(foe, { activeHeroId: 'B:Brumin' });
   Object.assign(getHero(foe, 'B:Brumin'), { x: 4, y: 0, skillsUsed: [] });
   assert.deepEqual(duneTargets(foe), []);
   // Son propre camp ne la brise pas.
   assert.deepEqual(duneTargets(two), []);
 });
-test('Caisses : le bonus va aux alliés sur une des 4 cases qui touchent la caisse, pas en diagonale ni aux ennemis', () => {
+test('Caisses : le bonus va aux alliés à 2 cases ou moins de la caisse, diagonales comprises, pas aux ennemis', () => {
   const s = battle(POS);
   const z = getHero(s, 'A:Zefyn'), thorak = getHero(s, 'B:Thorak');
   const put = (crate, x, y) => s.map.obstacles.push({ x, y, kind: 'caisse', crate, low: true, dune: true, tdj: 0, owner: z.id, team: 'A' });
   put('melee', 5, 4);
   assert.equal(crateBonus(s, z, 'melee'), 1);
   assert.equal(crateBonus(s, z, 'tir'), 0);
-  assert.equal(crateBonus(s, thorak, 'melee'), 0, 'en diagonale, et ennemi');
-  assert.equal(crateBonus(s, getHero(s, 'A:Muryn'), 'melee'), 0, 'trop loin');
+  assert.equal(crateBonus(s, thorak, 'melee'), 0, 'en diagonale, mais ennemi');
+  Object.assign(getHero(s, 'A:Berim'), { x: 6, y: 3 });
+  assert.equal(crateBonus(s, getHero(s, 'A:Berim'), 'melee'), 1, 'en diagonale');
+  Object.assign(getHero(s, 'A:Berim'), { x: 7, y: 6 });
+  assert.equal(crateBonus(s, getHero(s, 'A:Berim'), 'melee'), 1, 'à 2 cases en diagonale');
+  Object.assign(getHero(s, 'A:Muryn'), { x: 8, y: 4 });
+  assert.equal(crateBonus(s, getHero(s, 'A:Muryn'), 'melee'), 0, 'à 3 cases : trop loin');
+  Object.assign(getHero(s, 'A:Berim'), { x: 6, y: 3 });
   // +1 dé au corps à corps : l'aperçu de l'attaque le compte.
   const plain = battle(POS);
   assert.equal(attackPreview(s, 'B:Thorak', 'melee').att, attackPreview(plain, 'B:Thorak', 'melee').att + 1);
@@ -190,7 +214,11 @@ test('Détonateur : gratuit et répétable, sur toute la carte, mais jamais sur 
   const later = nextTurn(two);
   Object.assign(getHero(later, 'A:Zefyn'), { x: 12, y: 0 });
   const pe = later.pe.A;
+  // Sauter par le Détonateur ne blesse personne, même un héros collé à la caisse.
+  Object.assign(getHero(later, 'B:Thorak'), { x: 5, y: 2 });
+  const thorakPv = getHero(later, 'B:Thorak').pv;
   const blown = use(use(later, 'Détonateur', { cell: { x: 5, y: 3 } }), 'Détonateur', { cell: { x: 4, y: 4 } });
+  assert.equal(getHero(blown, 'B:Thorak').pv, thorakPv);
   assert.equal(crates(blown).length, 0);
   assert.equal(blown.pe.A, pe);
   // La sorte redevient disponible.
