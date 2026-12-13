@@ -414,3 +414,32 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 1) Zamba – Tambour de guerre (army passive: extra attack die against an enemy an ally has already attacked this turn): an African goblet war drum with zigzag lacing, two hands in white clay paint striking its drumhead, bold sound rings rising from it; dark terracotta red background.
 2) Zamba – Chant de la terre (army passive: many critical hits in a turn make the whole army hit harder next turn): a cracked circle of dry red earth seen from above with a bright flame-shaped war cry rising from its center, five small sparks around it; deep burnt orange background.
 ```
+
+---
+
+## 10. Décor de faction (écran de sélection, initiative, fiche) <a id="decor"></a>
+
+Une illustration **en portrait (9:16)**, comme les décors des autres factions : un paysage sans personnage, au
+premier plan sombre, avec une grande lumière au centre. Joindre un décor existant (par ex.
+[devian.webp](../src/assets/factions/devian.webp)) comme référence de style. Enregistrer en
+`src/assets/factions/zamba.webp` (ou `.jpg` / `.png`) : le jeu le prend tout seul.
+
+```text
+Vertical 9:16 background illustration for a fantasy tactics video game, in exactly the same style as the reference
+image: digital painting built from large angular faceted shapes, crisp edges, strong light and shadow, atmospheric
+depth, cinematic composition.
+Scene: a war camp of the savanna tribes at sunset, on a plain of red ochre earth. In the centre, a huge low orange
+sun sets behind a lone giant flat-topped acacia tree, its light flooding the plain with warm gold and long shadows.
+Around a wide circle of beaten red earth, an arena for duels, stand tall carved wooden totem posts painted with
+white, red and black tribal patterns and hung with strings of colored beads and feathers; large goblet war drums
+of stretched hide with zigzag paint sit in a row; oval painted hide shields and long broad-bladed spears are
+planted upright in the ground; a ring fence of thorn branches and a few round huts of mud and thatch close the
+camp on both sides; thin columns of smoke rise from embers. Behind, a massive baobab on the left, a pile of round
+granite boulders on the right, and far away a flat blue mountain crowned with snow above a haze of dust. At the
+bottom, in dark silhouette, tall dry golden grass and a worn footpath lead toward the light. A few birds very
+high in the sky.
+Palette: burnt orange and red ochre earth, glowing gold and amber light, deep umber and dark brown shadows,
+straw yellow grass, small accents of Maasai red, indigo blue and white on the paint and beads, a dusty violet sky
+turning to orange near the sun.
+No characters, no animals on the ground, no creatures, no text, no signature, no watermark, no frame.
+```

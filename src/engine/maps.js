@@ -806,7 +806,14 @@ function areneBison() {
         while (row[x + w] === ch) w += 1;
         props.push({ x, y, kind, w, h: 1, size: 1 });
       }
-    } else if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}) });
+    } else if (kind) {
+      // Totems : chacun regarde vers son coin du plateau, dos au centre (`face`, en quarts de tour : la vue
+      // <image>-90, -180 ou -270). Celui du bas (12,12) de face ; à droite (12,5) la vue -270 ; en haut (5,5) de dos
+      // (-180) ; à gauche (5,12) la vue -90 (ces vues du totem regardent à l'inverse de celles du mât des Scribs).
+      const mid = (BISON_PLAN.length - 1) / 2;
+      const face = kind === 'totem' ? (x > mid ? (y > mid ? 0 : 3) : (y > mid ? 1 : 2)) : 0;
+      obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}), ...(face ? { face } : {}) });
+    }
     else if (ch === 'O') orbCells.push({ x, y });
     else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
   }));
@@ -1056,6 +1063,56 @@ export function insetFromRim(a) {
   const obstacles = a.obstacles.map((o) => (!o.low && !o.void && !o.part && alone(o) ? step(o) : o));
   return { ...a, obstacles, ...(a.portals ? { portals: a.portals.map(step) } : {}) };
 }
+
+/**
+ * Savane des Zamba, 20 × 20, EN PRÉPARATION (13 décembre) : pas encore dans ARENAS, seulement dans DRAFT_ARENAS pour
+ * le gabarit du plateau peint (node scripts/plateau-gabarit.mjs zamba). Une grande plaine de terre rouge et de touffes
+ * d'herbe au soleil couchant, classique et ouverte. Une chaîne par rangée (y = 0 en premier) :
+ *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `A` / `B` base de bannière du joueur 1 / 2 · `G` grand acacia parasol du centre (2 × 2) ·
+ *   `R` rocher de granit (kopje) · `T` termitière · `h` touffe de hautes herbes (basse : on voit et on tire par-dessus).
+ */
+export const ZAMBA_PLAN = [
+  '....................',
+  '....................',
+  '......hh.....R......',
+  '..h.......O.........',
+  '...............T....',
+  '....R.............B.',
+  '........T...........',
+  'aaa.........h....bbb',
+  'aaa..............bbb',
+  'aaa......GG..O...bbb',
+  'aaa...O..GG......bbb',
+  'aaa..............bbb',
+  'aaa....h.........bbb',
+  '...........T........',
+  '.A.............R....',
+  '....T...............',
+  '.........O.......h..',
+  '......R.....hh......',
+  '....................',
+  '....................',
+];
+const ZAMBA_KINDS = { R: 'kopje', T: 'termitiere', h: 'herbes' };
+function savaneZamba() {
+  const obstacles = [], props = [], orbCells = [], bases = [], startZones = { A: [], B: [] };
+  ZAMBA_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = ZAMBA_KINDS[ch];
+    if (ch === 'G') {
+      obstacles.push({ x, y, kind: 'acacia', part: true });
+      if (!props.length) props.push({ x, y, kind: 'acacia', size: 2 });
+    } else if (kind) obstacles.push({ x, y, kind, ...(kind === 'herbes' ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'A' || ch === 'B') bases.push({ x, y, team: ch });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+  }));
+  return {
+    id: 'zamba', nom: 'Savane du grand acacia', faction: 'Zamba', width: ZAMBA_PLAN.length, height: ZAMBA_PLAN.length,
+    // Pas de portail : une bannière par camp (capture de bannière).
+    obstacles, props, deploy: 'arene', startZones, orbCells, bases,
+  };
+}
+DRAFT_ARENAS.zamba = savaneZamba();
 
 export const ARENAS = BASE_ARENAS.map((a) => insetFromRim(ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
 

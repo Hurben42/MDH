@@ -191,9 +191,10 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Vendange | Passif | Merlo recueille le sang pour en faire du vin : une fois par tour de jeu, quand son crochet fait saigner un ennemi, son équipe gagne 1 PE. | ✦ Passive automatique | +1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu. |
-| Tournée générale | 2 PE | Merlo sert son vin : les alliés à 1 case autour de lui gagnent +1D ATT jusqu'à la fin du tour de jeu, et leur prochaine attaque critique sur 4+. | sur soi · zone 3×3, alliés → +1 ATT, prochaine attaque :  | Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+. |
+| Tournée générale | 2 PE | Merlo sert son vin : les alliés à 1 case autour de lui gagnent +1D ATT jusqu'à la fin du tour de jeu, et leur prochaine attaque critique sur 4+. | sur soi · zone 3×3, alliés → +1 ATT, prochaine attaque :  | Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+. Utilisable après une course. |
 | Vin renversé | 3 PE | Merlo verse son tonneau sur une ligne de 3 cases : l'équipe adverse perd 1 PE par ennemi touché. | une case · 3 case(s) · ligne de 3 case(s), ennemis → Epuisement | Ligne de 3 cases dans la direction visée : Épuisement (-1 PE) par ennemi touché. |
 | Grand cru | 4 PE | Sur un ennemi qui saigne, à son contact : -3 PV, et Merlo récupère 3 PV. | un ennemi · allonge CàC → -3 PV · lanceur : +3 PV | La cible doit saigner. |
+| Cadavre de bouteille | 2 PE | Merlo lance une bouteille de vin vide sur un ennemi à 3 cases au plus : -1 PV et la condition saignement. | un ennemi · 3 case(s) → -1 PV, Saignement | Ligne de vue requise. Le saignement vient de la bouteille, pas du crochet : pas de Vendange. |
 
 ### Bromm (Soutien)
 
@@ -340,10 +341,10 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Don de mère nature | Passif | À la fin de chaque activation, vous régénérez de +1 PV. | ✦ Passive automatique | +1 PV à la fin de chacune de ses activations. |
-| Métamorphose | 3 PE | Forme d'ours : vous régénérez +2 PV, gagnez +2D ATT et +1 DEG sur chaque dé réussi durant le tour. | sur soi · lanceur : +2 PV, +2 ATT, +1 DMG_EACH | Forme d'ours : +2 PV, puis jusqu'à la fin du tour +2 dés d'ATT et +1 DEG sur chaque dé réussi (toutes ses attaques). |
+| Métamorphose | 4 PE | Forme d'ours : vous régénérez +2 PV, gagnez +2D ATT et +1 DEG sur chaque dé réussi durant le tour. | sur soi · lanceur : +2 PV, +2 ATT, +1 DMG_EACH | Forme d'ours : +2 PV, puis jusqu'à la fin du tour +2 dés d'ATT et +1 DEG sur chaque dé réussi (toutes ses attaques). |
 | Enraciner | 1 PE | Cible à distance de MOUV : condition immobilisation. | un ennemi · portée = MOUV → Immobilisation |  |
 | Griffure infectée | 3 PE | Attaque au CàC : inflige -1 PV et la condition saignement. | un ennemi · allonge CàC → -1 PV, Saignement |  |
-| Rugissement | 5 PE | Autour de vous : inflige -2 PV et -2 MOUV à tous les ennemis à portée de CàC. | sur soi · zone : allonge autour du lanceur, ennemis → -2 PV, -2 MOUV |  |
+| Âme de l'ours | Passif (rang III) | L'ours ne le quitte plus : Malfuri gagne +1D ATT en permanence, et ses attaques sont critiques sur 5+. | ✦ Passive automatique, une fois éveillée | À éveiller avec un point du palier de 6 XP. |
 
 ### Nerdaël (Soutien)
 
@@ -383,7 +384,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Garde du loup | Passif | Une fois par tour de jeu, un ennemi qui termine son déplacement au contact d'Elowen est mordu par son loup : attaque à 2D ATT. | ✦ Passive automatique |  |
 | Appel de la meute | 2 PE | Un allié à portée de DIST gagne +1D ATT jusqu'à la fin du tour de jeu. | un allié · portée DIST → +1 ATT |  |
 | Œil du chasseur | 3 PE | Un allié à portée de DIST, ou Elowen elle-même, fait un critique sur 5+ quand il attaque ou quand il soigne, jusqu'à la fin du tour de jeu. | un allié ou soi · portée DIST → +1 CRIT |  |
-| Lâcher le loup | 4 PE | Le loup bondit sur un ennemi à portée de DIST : -3 PV et condition immobilisation. | un ennemi · portée DIST → -3 PV, Immobilisation |  |
+| Lâcher le loup | 4 PE | Le loup bondit sur un ennemi à portée de DIST : -3 PV, puis 1D6 : sur 4+, condition immobilisation. | un ennemi · portée DIST → -3 PV, Immobilisation (4+) | Les 3 PV sont perdus à coup sûr ; l'immobilisation se joue sur 1D6 : 4 ou plus. |
 
 ### Vivécorce (Tank)
 
@@ -399,13 +400,13 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Esprit du renard | Passif | Elyth a deux faces, imposées par le tour de jeu : jour aux tours impairs, nuit aux tours pairs. De jour : +2 MOUV. De nuit : +2D DEF. Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit. | ✦ Passive automatique | Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu. |
+| Esprit du renard | Passif | Elyth a deux faces, imposées par le tour de jeu : jour aux tours impairs, nuit aux tours pairs. De jour : +2 MOUV. De nuit : +2D DEF. Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit. Éveil jumelé : un seul point d'éveil éveille à la fois Bond du renard (jour) et Lianes étrangleuses (nuit). En contrepartie, ses paliers d'éveil sont à 4 et 7 XP au lieu de 3 et 6. | ✦ Passive automatique | Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu. |
 | Lames de belladone | Passif | Chaque attaque au corps à corps qui fait au moins un critique inflige la condition poison à sa cible. | ✦ Passive automatique | Au moins un dé critique sur une attaque au CàC (de base ou de compétence) : poison, même si l'attaque ne blesse pas. |
 | Frappe éclair | 3 PE | De jour. Une attaque au corps à corps à 3 dés, critique sur 3+. | un ennemi · allonge CàC → attaque 3D | Toujours 3 dés, quels que soient ses dés d'ATT ; chaque 3 ou plus est un critique. |
 | Bond du renard | 3 PE | De jour. Elyth bondit au contact d'un ennemi à 4 cases ou moins, sans se désengager, puis l'attaque au corps à corps. | un ennemi · 4 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible), engagés au CàC | Bondit au contact (ignore l'engagement), puis attaque au CàC. |
 | Pas de velours | 2 PE | De nuit. Elyth devient invisible : il ne peut plus être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque. | sur soi · lanceur : invisible | Invisible : ne peut pas être ciblé jusqu'à sa prochaine activation ou jusqu'à ce qu'il attaque. |
 | Lianes étrangleuses | 3 PE | De nuit. Ses lianes frappent un ennemi à 2 cases ou moins : -2 PV, conditions poison et immobilisation. | un ennemi · 2 case(s) → -2 PV, Poison, Immobilisation |  |
-| Crépuscule | 4 PE | Elyth prend son autre face jusqu'à la fin du tour de jeu (bonus, apparence et compétences), et sa prochaine attaque au corps à corps de ce tour est gratuite. | sur soi · lanceur : {"dusk":true} | Change de face jusqu'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE. |
+| Crépuscule | 4 PE | Elyth prend son autre face jusqu'à la fin du tour de jeu (bonus, apparence et compétences), et sa prochaine attaque au corps à corps de ce tour est gratuite. Vers le jour : cette attaque gagne +2D ATT. Vers la nuit : elle est critique sur 5+. À lancer avant d'attaquer. | sur soi · lanceur : {"dusk":true} | Change de face jusqu'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE. |
 
 ## Drakko
 
@@ -707,7 +708,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Proie | Passif | Le premier ennemi qu'elle blesse dans la partie devient sa proie : +1D contre lui. | ✦ Passive automatique | Une seule proie pour toute la partie, même si elle tombe. |
 | Hautes herbes | 2 PE | Elle se couche dans les herbes et devient invisible. | sur soi · lanceur : invisible |  |
 | Bond | 2 PE | Elle saute sur une case libre à 3 cases ou moins, par-dessus héros et obstacles. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case |  |
-| Sagaie | 3 PE | Elle lance sa lance sur un ennemi à 4 cases ou moins, avec ses dés d'ATT. La lance reste plantée : tant qu'elle n'est pas revenue à côté de cette case, elle n'attaque plus. | un ennemi · 4 case(s) → attaque ATTD, {"spear":true} | Lancée avec ses dés d'ATT. Sur un ennemi au contact, elle garde sa lance. Sinon la lance reste sur la case de la cible : plus d'attaque ni de compétence qui frappe tant qu'elle n'est pas revenue sur cette case ou à côté. |
+| Sagaie | 3 PE | Elle lance sa lance : une attaque à distance sur un ennemi à 8 cases ou moins, avec ses dés d'ATT. Elle ne peut pas la relancer au tour suivant. | un ennemi · portée 8 → attaque à distance (dés d'ATT) | Indisponible au tour de jeu suivant. |
 | Mise à mort | 5 PE | Contre sa proie seulement : une attaque au corps à corps où chaque dé réussi est un critique. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Critique sur 4, 5 et 6. |
 
 ### Kito (Chasseur)

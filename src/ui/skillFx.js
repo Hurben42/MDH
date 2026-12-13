@@ -10,7 +10,7 @@ export const SKILL_FX = {
   'Trakna|Piège de feu': 'brasier', 'Brakkar|Piège de feu': 'brasier', 'Kaliana|Rayon brûlant': 'brasier', 'Trakna|Souffle aveuglant': 'brasier',
   'Jikh|Enflammade': 'brasier',
   'Sukel|Pluie contagieuse': 'poison', 'Koav|Nid de vipères': 'poison', 'Faria|Traquenard': 'poison', 'Galmir|Paralysie': 'poison',
-  'Thorak|Cri barbare': 'onde', 'Bawal|Chef de meute': 'onde', 'Malfuri|Rugissement': 'onde', 'Jikh|Cri intimidant': 'onde',
+  'Thorak|Cri barbare': 'onde', 'Bawal|Chef de meute': 'onde', 'Jikh|Cri intimidant': 'onde',
   'Gramdah|Colère des dieux': 'foudre', 'Bawal|Court-jus': 'foudre',
   'Hunapo|Bain de sang': 'sang', 'Thorak|Double tranchant': 'sang', 'Berim|Coup de tête': 'sang', 'Malfuri|Griffure infectée': 'sang',
   'Galmir|Visée chirurgicale': 'sang', 'Faria|Salve ravageuse': 'sang',
@@ -57,7 +57,7 @@ export const SKILL_FX = {
   'Wyrn|Reflet sacrifié': 'feuilles', 'Wyrn|Spores trompeuses': 'papillons', 'Wyrn|Essaim de papillons': 'papillons', 'Wyrn|Volte-face': 'feuilles',
   'Elowen|Appel de la meute': 'feuilles', 'Elowen|Œil du chasseur': 'feuilles', 'Elowen|Lâcher le loup': 'taillade',
   'Frym|Cornes du balrog': 'taillade', 'Frym|Souffle du balrog': 'souffle', 'Frym|Hache embrasée': 'brasier',
-  'Merlo|Tournée générale': 'vin', 'Merlo|Vin renversé': 'vin', 'Merlo|Grand cru': 'sang',
+  'Merlo|Tournée générale': 'vin', 'Merlo|Vin renversé': 'vin', 'Merlo|Grand cru': 'sang', 'Merlo|Cadavre de bouteille': 'sang',
   'Philipp|Dard spectral': 'aiguillons', 'Philipp|Essaim d\'aiguillons': 'aiguillons', 'Philipp|Clouage d\'âme': 'aiguillons',
   'Oktav|Coup de pelle': 'taillade', 'Oktav|Mise en terre': 'fosse',
   'Herni|Croc de chaîne': 'taillade', 'Herni|Ventre spectral': 'onde', 'Herni|Hachoir': 'aura', 'Herni|Festin d\'âmes': 'sang',
@@ -202,7 +202,7 @@ export const SKILL_SFX = {
   // Le faucon de Kujom : il s'élance sur la cible, ou Kujom aiguise son regard.
   'Kujom|Vol plané': 'faucon', 'Kujom|Oeil du faucon': 'faucon',
   // Malfuri, druide ours : il prend sa forme d'ours, ou rugit sur les ennemis au contact.
-  'Malfuri|Métamorphose': 'ours', 'Malfuri|Rugissement': 'ours',
+  'Malfuri|Métamorphose': 'ours',
   // Nécromancie d'Herni : les tentacules de son ventre spectral, le festin d'âmes.
   'Herni|Ventre spectral': 'necromancie', 'Herni|Festin d\'âmes': 'necromancie',
   // Hachoir d'Herni : le râle du mort-vivant qui lève son hachoir, quand il prépare son attaque.

@@ -262,3 +262,12 @@ test('Cornes du bœuf (Wagu, rang II, 1 PE) : ses attaques sont critiques sur 4+
   const atk = s.lastEvent;
   assert.deepEqual([atk.critMin, atk.crits], [4, 4]);
 });
+
+test('Pattes collantes contre l\'IA : la question revient au camp de Shinzu, pas au camp dont c\'est le tour', async () => {
+  const { aiStep } = await import('../ai/duel.js');
+  const s = { phase: 'BATTLE', currentPlayer: 'A', sticky: { heroId: 'B:Shinzu', targetId: 'A:X' }, heroes: [{ id: 'B:Shinzu', team: 'B' }, { id: 'A:X', team: 'A' }] };
+  // Shinzu à l'IA (camp B), pendant le tour du joueur : l'IA répond.
+  assert.deepEqual(aiStep(s, 'B'), [{ type: 'STICKY_FOLLOW', follow: true }]);
+  // Shinzu au joueur, pendant le tour de l'IA (camp A) : l'IA attend sa réponse.
+  assert.equal(aiStep({ ...s, currentPlayer: 'A' }, 'A'), null);
+});

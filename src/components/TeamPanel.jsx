@@ -11,7 +11,7 @@ import { hpTier } from '../ui/health';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
-import { TeamGauge } from './Hud';
+import { SongCounter, TeamGauge } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import './teams.css';
@@ -19,7 +19,7 @@ import './mobile.css';
 import { useIsMobile } from '../ui/useMobile';
 import StateIcon from './StateIcon';
 import GameIcon, { CaseIcon, LockIcon } from './GameIcon';
-import { awakenOptions, nextTier as nextXpTier, unlockHint, XP_TIERS, MASTERY_TIER } from '../engine/ranks';
+import { awakenOptions, nextTier as nextXpTier, unlockHint, tiersOf, MASTERY_TIER } from '../engine/ranks';
 
 
 /** Décor de la faction en variable CSS (utilisé par rpg.css). */
@@ -169,16 +169,19 @@ function StatusChips({ hero, detailed = false }) {
 }
 
 /** Progression vers le prochain palier d'XP (0 → 1), à partir du palier précédent. */
-function xpProgress(xp) {
-  const next = nextXpTier(xp);
+function xpProgress(xp, hero = null) {
+  const next = nextXpTier(xp, hero);
   if (!next) return 1;
-  const prev = [0, 3, 6, 10].filter((t) => t < next).pop() ?? 0;
+  const prev = [0, ...tiersOf(hero)].filter((t) => t < next).pop() ?? 0;
   return Math.max(0, Math.min(1, (xp - prev) / (next - prev)));
 }
 const xpTitle = (h) => {
-  const next = nextXpTier(h.xp);
+  const next = nextXpTier(h.xp, h);
   return next ? `Expérience : ${h.xp} XP, prochain palier (point d'éveil) à ${next} XP` : `Expérience : ${h.xp} XP, Maîtrise atteinte`;
 };
+
+/** Un éveil jumelé attend-il ce héros (Elyth : rang II de jour et de nuit, éveillés ensemble) ? */
+const twinAwaken = (hero) => awakenOptions(hero).some((o) => skillDef(hero, o.index)?.twin);
 
 export function HeroCard({ hero, active, hovered, side, onOpen }) {
   // Éveil possible tout de suite, avec un point d'éveil du héros.
@@ -201,13 +204,13 @@ export function HeroCard({ hero, active, hovered, side, onOpen }) {
         <VitalBars hero={hero} />
         <span className="hc-res">
           {hero.stats.ARM > 0 && <span className="hc-arm" title="Armure"><StatIcon stat="armure" size={16} />{hero.arm}</span>}
-          <span className="hc-xp" title={xpTitle(hero)}><StatIcon stat="xp" size={17} />{hero.xp}{nextXpTier(hero.xp) ? <small>/{nextXpTier(hero.xp)}</small> : null}</span>
+          <span className="hc-xp" title={xpTitle(hero)}><StatIcon stat="xp" size={17} />{hero.xp}{nextXpTier(hero.xp, hero) ? <small>/{nextXpTier(hero.xp, hero)}</small> : null}</span>
         </span>
-        <span className="hc-bar xp" title={xpTitle(hero)}><i style={{ width: `${xpProgress(hero.xp) * 100}%` }} /></span>
+        <span className="hc-bar xp" title={xpTitle(hero)}><i style={{ width: `${xpProgress(hero.xp, hero) * 100}%` }} /></span>
         <StatusChips hero={hero} />
       </span>
       {/* Appel à l'action sur toute la largeur de la carte, sous le portrait et les jauges. */}
-      {awakenXp && <span className="hc-cta">✦ Éveiller une compétence</span>}
+      {awakenXp && <span className="hc-cta">{twinAwaken(hero) ? '✦ Éveil jumelé' : '✦ Éveiller une compétence'}</span>}
     </button>
   );
 }
@@ -298,7 +301,7 @@ function StateRail({ hero }) {
  */
 export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
   const awakenXp = awakenOptions(hero).length > 0;
-  const next = nextXpTier(hero.xp);
+  const next = nextXpTier(hero.xp, hero);
   const cls = [
     'hero-medal', `team-${hero.team}`, side,
     active && 'active', hovered && 'hovered', hero.activated && !active && 'done', !hero.alive && 'dead', awakenXp && 'can-awaken',
@@ -334,7 +337,7 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
             {/* L'XP permet d'éveiller une compétence : un vrai bouton, à côté de l'XP, qui ouvre la fiche pour choisir. */}
             {awakenXp && (
               <button type="button" className="hm-awaken-btn" onClick={(e) => { e.stopPropagation(); onOpen(hero.id); }}
-                title="Éveiller une compétence">✦ Éveiller</button>
+                title={twinAwaken(hero) ? 'Éveil jumelé : deux compétences pour un point' : 'Éveiller une compétence'}>{twinAwaken(hero) ? '✦ Éveil jumelé' : '✦ Éveiller'}</button>
             )}
           </span>
         </span>
@@ -370,6 +373,7 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
             ? <HeroCard key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} />
             : <HeroMedal key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} onPick={onPick} />))}
         </section>
+        <SongCounter game={game} team={team} />
       </div>
       {children}
     </div>
@@ -438,18 +442,17 @@ const STATS = [
  * Chemin d'expérience, en tête de l'arbre des talents : la jauge violette avance de 0 à 10 XP et passe par les
  * paliers qui donnent un point d'éveil (3 : rang II, 6 : rang III, 10 : Maîtrise), en losanges comme les talents.
  */
-function XpPath({ xp, next }) {
+function XpPath({ xp, next, tiers }) {
   const pct = (v) => `${Math.min(100, (v / MASTERY_TIER) * 100)}%`;
-  const label = { 3: 'II', 6: 'III', 10: '★' };
-  const hint = { 3: 'Rang II', 6: 'Rang III', 10: 'Maîtrise' };
+  const label = ['II', 'III', '★'], hint = ['Rang II', 'Rang III', 'Maîtrise'];
   return (
     <div className="xp-path" title={next ? `Expérience : ${xp} XP, prochain palier (point d'éveil) à ${next} XP` : `Expérience : ${xp} XP, Maîtrise atteinte`}>
       <span className="xp-gem"><StatIcon stat="xp" size={22} /></span>
       <div className="xp-rail">
         <span className="xp-track"><i style={{ width: pct(xp) }} /></span>
-        {XP_TIERS.map((t) => (
+        {tiers.map((t, i) => (
           <span key={t} className={`xp-tier ${xp >= t ? 'got' : ''} ${t === next ? 'next' : ''}`} style={{ left: pct(t) }}>
-            <i><b>{label[t]}</b></i><small>{t} XP · {hint[t]}</small>
+            <i><b>{label[i]}</b></i><small>{t} XP · {hint[i]}</small>
           </span>
         ))}
       </div>
@@ -492,7 +495,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose, nav]);
   if (!hero) return null;
-  const nextTier = nextXpTier(hero.xp);
+  const nextTier = nextXpTier(hero.xp, hero);
   const isPassive = ({ def }) => !def || def.manual || (def.passive && !def.activePassive);
   return (
     <div className={`sheet-back ${mobile ? 'mobile' : ''}`} onClick={onClose}>
@@ -588,7 +591,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
             </div>
           )}
           {!mobile && <h3 className="sheet-tree-title">Arbre des talents</h3>}
-          {!preview && <XpPath xp={hero.xp} next={nextTier} />}
+          {!preview && <XpPath xp={hero.xp} next={nextTier} tiers={tiersOf(hero)} />}
           <TalentTree hero={hero} key={`${heroKey}-${face ?? ''}`} face={face} className="sheet-tree"
             isPassive={(c, i) => isPassive({ def: skillDef(hero, i) })}
             isOpen={(i) => !hero.unlocked || hero.unlocked.includes(i)}
@@ -611,7 +614,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                       {!byXp || preview || !onAwaken ? (
                         <small className="sr-locked">
                           <LockIcon size={13} />
-                          <span><b>Verrouillée</b> jusqu'au {unlockHint(n.rank)}</span>
+                          <span><b>Verrouillée</b> jusqu'au {unlockHint(n.rank, hero)}</span>
                         </small>
                       ) : null}
                     </div>

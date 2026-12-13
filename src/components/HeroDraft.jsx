@@ -210,7 +210,7 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
         {!aiTeam && (
           <div className={`dready-rule ${friendsTimer ? 'on' : ''}`}>
             <GameIcon name="ui/chrono" size={22} fallback="" />
-            <span><b>Chrono</b><small>{friendsTimer ? '30 s par activation, +10 s à chaque action, jusqu\'à la fin de la partie' : 'Sans limite de temps (activable en partie, sans retour)'}</small></span>
+            <span><b>Chrono</b><small>{friendsTimer ? '40 s par activation, +10 s à chaque action, jusqu\'à la fin de la partie' : 'Sans limite de temps (activable en partie, sans retour)'}</small></span>
             <Switch on={friendsTimer} onChange={(v) => setSettings({ friendsTimer: v })} label="Chrono" disabled={both} />
           </div>
         )}

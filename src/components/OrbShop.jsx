@@ -127,7 +127,7 @@ function ConfirmDeal({ game, team, offerKey, orbs, onCancel, onConfirm }) {
  */
 function XpHeroCard({ hero, on, onPick }) {
   const art = heroImageUrl(hero), bg = factionBgUrl(hero);
-  const next = nextTier(hero.xp);
+  const next = nextTier(hero.xp, hero);
   // Le palier ne donne un point que si une compétence verrouillée est à sa portée (pas de rang II : rien à 3 XP).
   const tier = next != null && hero.xp + 1 >= next && pointUsable(hero, tierMaxRank(next));
   return (

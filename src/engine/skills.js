@@ -98,7 +98,7 @@ export function skillBlocker(s, h, index) {
   if (!def) return 'Compétence inconnue.';
   if (h.unlocked && !h.unlocked.includes(index)) {
     const rank = skillRank(def.comp);
-    return `Verrouillée (rang ${RANK_LABEL[rank - 1]}) : à éveiller avec le ${unlockHint(rank)}.`;
+    return `Verrouillée (rang ${RANK_LABEL[rank - 1]}) : à éveiller avec le ${unlockHint(rank, h)}.`;
   }
   if (def.manual) return 'Effet non automatisé.';
   if (def.stance) return 'Se choisit au début de l\'activation.';
@@ -114,7 +114,10 @@ export function skillBlocker(s, h, index) {
   }
   // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
   if (h.banner && (def.leap || def.teleport || def.escape || def.double || def.vault || def.chargeLine)) return 'Avec la bannière, on ne peut que marcher.';
-  // Sagaie (Dzata) : sa lance est au sol, plus d'attaque avant de l'avoir ramassée.
+  // Compétence à souffler (`rest: n`) : indisponible pendant les n tours de jeu qui suivent son usage.
+  const usedAt = def.rest ? h.restedAt?.[index] : null;
+  if (usedAt != null && s.tdj > usedAt && s.tdj - usedAt <= def.rest) return `Lancée au tour précédent : de nouveau disponible au tour ${usedAt + def.rest + 1}.`;
+  // Sagaie (Dzata), ancienne règle : sa lance est au sol, plus d'attaque avant de l'avoir ramassée.
   if (h.spearAt && isAttackSkill(def)) return 'Désarmée : ramassez d\'abord la lance.';
   // Cuir tanné (Kifaru) : au plafond d'armure, la compétence ne se lance plus.
   const tan = (def.self ?? []).find((e) => e.tan)?.tan;
@@ -135,6 +138,8 @@ export function skillBlocker(s, h, index) {
   // Souffle retenu (Amanda) : impossible après un déplacement, pour ne pas payer un tir sans son bonus.
   if (def.still && (h.moved || h.leapt)) return 'Impossible après un déplacement pendant cette activation.';
   // Débusqué par un effet de zone : pas d'invisibilité pendant cette activation (et aucun PE dépensé pour rien).
+  // Crépuscule (Elyth) : se lance avant d'attaquer, pas pour frapper une seconde fois gratuitement.
+  if (def.beforeAttack && h.attacked) return `${h.nom} a déjà attaqué pendant cette activation : ${def.comp.nom} se lance avant l'attaque.`;
   if (h.exposed && (def.self ?? []).some((e) => e.invisible)) return 'Débusqué : impossible de disparaître pendant cette activation.';
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
   if (def.pillage && !skillTargets(s, h, index).some((id) => lootOptions(s, h, getHero(s, id)).length)) return 'Aucun butin à portée.';
@@ -443,7 +448,15 @@ export function applyEffects(s, h, t, effects, rng) {
       if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
     }
     // Crépuscule (Elyth) : l'autre face jusqu'à la fin du tour de jeu, et sa prochaine attaque de base est gratuite.
-    if (e.dusk) { setFace(s, t, t.face === 'nuit' ? 'jour' : 'nuit'); t.duskFree = true; }
+    if (e.dusk) {
+      const face = t.face === 'nuit' ? 'jour' : 'nuit';
+      setFace(s, t, face); t.duskFree = true;
+      // La bascule arme sa prochaine attaque : vers le jour, +2D ATT (plus vif, plus précis) ; vers la nuit, critique
+      // sur 5+ (embuscade).
+      const cur = t.nextAttack ?? {};
+      t.nextAttack = face === 'jour' ? { ...cur, att: (cur.att ?? 0) + 2 } : { ...cur, critMin: Math.min(cur.critMin ?? 6, 5) };
+      emit(s, { type: 'text', heroId: t.id, text: face === 'jour' ? '+2D ATT' : 'Critique 5+' });
+    }
     // Signal (Hotaru) : un héros marqué par l'adversaire ne peut plus devenir invisible ce tour de jeu.
     if (e.invisible && t.markedBy && t.markedBy !== t.team) { emit(s, { type: 'text', heroId: t.id, text: 'Signalé' }); log(s, `${t.nom} est signalé : il ne peut pas disparaître.`); }
     else if (e.invisible) { t.invisible = true; emit(s, { type: 'text', heroId: t.id, text: 'Invisible' }); log(s, `${t.nom} devient invisible.`); }
@@ -511,6 +524,8 @@ function scarify(s, h, t, n, rng) {
   addCondition(s, t, 'Saignement', undefined, rng, { self: true });
   for (const stat of scarStats(t)) addMod(s, t, { stat, v: bonus, until: 'tdj', src: h.nom });
   emit(s, { type: 'text', heroId: t.id, text: `+${bonus} dé${bonus > 1 ? 's' : ''}` });
+  // Le 1D3 se montre à l'écran : le dernier évènement (la compétence lancée) devient ce jet.
+  if (die) s.lastEvent = { ...s.lastEvent, type: 'scar', heroId: h.id, targetId: t.id, die, plus: n === 3 ? 1 : 0, bonus, pv: n, stats: scarStats(t) };
 }
 
 const FACE_SRC = 'Esprit du renard';
@@ -636,14 +651,25 @@ const fromEitherBody = (def) => !def.leap && !def.teleport && !def.escape && !de
  */
 const LOOT_BARRED = ['passive', 'stance', 'manual', 'pillage', 'variants', 'double', 'sprits', 'pit', 'pits', 'coralTide', 'totems', 'face', 'escape', 'activePassive'];
 export function lootOptions(s, h, victim) {
+  return lootChoices(s, h, victim).filter((c) => !c.why).map((c) => c.index);
+}
+/**
+ * Pillage, pour l'écran : chaque compétence active et éveillée de `victim`, avec la raison (`why`) qui empêche Korso
+ * de la voler, ou null s'il le peut. Les passifs et les postures ne sont pas listés : ils ne se lancent pas.
+ */
+export function lootChoices(s, h, victim) {
   if (!victim || victim.team === h.team) return [];
   const mine = h.unlocked ?? h.competences.map((_, i) => i);
   const maxRank = Math.max(1, ...mine.map((i) => skillRank(h.competences[i])));
-  return victim.competences.map((_, i) => i).filter((i) => {
-    if (victim.unlocked && !victim.unlocked.includes(i)) return false;
-    const def = skillDef(victim, i);
-    if (!def || LOOT_BARRED.some((k) => def[k]) || [...(def.self ?? []), ...(def.effects ?? [])].some((e) => e.dusk)) return false;
-    return skillRank(def.comp) <= maxRank;
+  return victim.competences.map((_, i) => i).flatMap((index) => {
+    if (victim.unlocked && !victim.unlocked.includes(index)) return [];
+    const def = skillDef(victim, index);
+    if (!def || def.passive || def.stance || def.manual || def.activePassive) return [];
+    const barred = LOOT_BARRED.some((k) => def[k]) || [...(def.self ?? []), ...(def.effects ?? [])].some((e) => e.dusk);
+    const rank = skillRank(def.comp);
+    const why = barred ? `Propre à ${victim.nom} : elle ne se vole pas.`
+      : rank > maxRank ? `Rang ${RANK_LABEL[rank - 1]} : ${h.nom} n'a éveillé que le rang ${RANK_LABEL[maxRank - 1]}.` : null;
+    return [{ index, why }];
   });
 }
 
@@ -790,6 +816,8 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   track(s, h, 'pe', cost);
   track(s, h, 'skills');
   if (def.activePassive) h.passiveUsed.push(name); else h.skillsUsed.push(index);
+  // Compétence à souffler (`rest`, Sagaie de Dzata) : on retient le tour de jeu où elle a servi.
+  if (def.rest) h.restedAt = { ...(h.restedAt ?? {}), [index]: s.tdj };
   // Dernière attaque de l'activation (Lame ensorcelée) : plus d'attaque de base ensuite.
   if (def.lastAttack) h.attacked = true;
   log(s, `${h.nom} lance ${name}${cost ? ` (${cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'skill', skill: index });

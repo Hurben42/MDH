@@ -1791,6 +1791,32 @@ export default function IsoBoard({
       busy = true;
     }
 
+    // --- 3 quater. Sanctuaire des augures : le présage vient de frapper. La moitié du camp touché s'embrase à sa couleur
+    // (deux battements puis fondu), bordée d'un trait vif, et un cercle de la même couleur s'élargit sous chacun de ses héros.
+    for (const f of flashes) {
+      if (!f.omen || now < f.start || now > f.until) continue;
+      const u = (now - f.start) / (f.until - f.start), rgb = TEAM_RGB[f.omen.team];
+      const beat = Math.abs(Math.sin(Math.PI * 2 * Math.min(1, u * 1.25))) * (1 - u * 0.55) * (u < 0.8 ? 1 : (1 - u) / 0.2);
+      const corner = (cx, cy) => { const p = toScreen(cx - 0.5, cy - 0.5); return [p.px, p.py + th / 2]; };
+      const n = map.width, a0 = corner(0, 0), a1 = corner(n, n), far = f.omen.team === 'A' ? corner(0, n) : corner(n, 0);
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(...a0); ctx.lineTo(...a1); ctx.lineTo(...far); ctx.closePath();
+      ctx.fillStyle = `rgba(${rgb}, ${0.12 + 0.4 * beat})`; ctx.fill();
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, tw * 0.1); ctx.strokeStyle = `rgba(${rgb}, ${0.35 + 0.65 * beat})`;
+      ctx.shadowColor = `rgb(${rgb})`; ctx.shadowBlur = tw * 0.5; ctx.stroke();
+      for (const h of heroes) {
+        if (!f.omen.hits.includes(h.id) || !h.alive) continue;
+        const { px, py } = toScreen(h.x, h.y), cy = py + th / 2;
+        for (const lag of [0, 0.33, 0.66]) {
+          const k = (u * 2.2 + lag) % 1;
+          ctx.beginPath(); ctx.ellipse(px, cy, tw * (0.25 + 0.55 * k), tw * (0.125 + 0.275 * k), 0, 0, Math.PI * 2);
+          ctx.lineWidth = Math.max(2, tw * 0.07 * (1 - k)); ctx.strokeStyle = `rgba(${rgb}, ${(1 - k) * (1 - u)})`; ctx.stroke();
+        }
+      }
+      ctx.restore();
+      busy = true;
+    }
+
     // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.
     for (const f of flashes) {
       if (!f.bison || now < f.start || now > f.until) continue;
@@ -3155,7 +3181,8 @@ function drawHero(ctx, h, cx, cy, tw, {
   // Double de Wyrn : marque verte sur le vrai, rouge sur le leurre, à gauche de la barre de vie.
   if (twin) drawTwinMark(ctx, bx - r * (h.banner ? 0.95 : 0.45), by + bh / 2, Math.max(9, r * 0.36), twin === 'real');
   // Point d'éveil à dépenser : losange violet qui pulse au bout de la barre de vie.
-  if (awakenOptions(h).length && !h.decoy) {
+  // Wyrn dédoublé vu par l'adversaire (`twin` nul) : pas de badge d'éveil, il désignerait le vrai corps.
+  if (awakenOptions(h).length && !h.decoy && !(h.double && !twin)) {
     const ax = bx + bw + r * 0.5, ay = by + bh / 2, beat = 0.5 + 0.5 * Math.sin(now / 240);
     const ar = Math.max(6, r * 0.34) * (1 + 0.14 * beat);
     ctx.save();

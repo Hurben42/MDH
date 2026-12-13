@@ -614,11 +614,21 @@ img.face-focus.face-focus {
 }
 .cu-ready-btn small { font-family: var(--font-body, system-ui); font-variant: normal; font-size: 9.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #5a3a10; text-shadow: none; }
 .cu-ready-btn:hover { filter: brightness(1.08); }
+/* Contre l'IA : secondes restantes avant la validation automatique, en pastille au coin du bouton. */
+.cu-ready-btn { position: relative; }
+.cu-left {
+  position: absolute; right: -12px; top: -12px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  font-family: var(--font-title); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff3d6;
+  background: #1b120c; box-shadow: 0 0 0 2px #c9a24a, 0 2px 6px rgba(0, 0, 0, .6);
+}
+.cu-left.low { color: #fff; background: #b3261e; box-shadow: 0 0 0 2px #ff8a7a, 0 0 10px rgba(255, 90, 70, .8); }
 .cu-seal {
   display: inline-flex; align-items: center; gap: 10px; padding: 6px 18px 6px 6px; border-radius: 999px;
   font-family: var(--font-title); font-variant: small-caps; font-size: 19px; font-weight: 700; letter-spacing: .06em; color: #bbf7d0;
   background: rgba(8, 20, 12, .85); box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .6), 0 0 18px rgba(74, 222, 128, .25);
 }
+.cu-who { display: flex; flex-direction: column; line-height: 1.05; text-align: left; color: #bbf7d0; }
+.cu-who small { font-family: var(--font-body, system-ui); font-variant: normal; font-size: 9.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #86efac; }
 .cu-check {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-family: system-ui, sans-serif; font-size: 17px; font-weight: 900;
   color: #052e16; background: radial-gradient(circle at 35% 30%, #bbf7d0, #22c55e 60%, #15803d); box-shadow: 0 0 10px rgba(74, 222, 128, .7);
@@ -730,6 +740,25 @@ img.face-focus.face-focus {
 .ab-group.rank-2 .ab-group-title { color: #d8c3ff; }
 .ab-group.rank-3 .ab-group-title { color: #ffd98a; }
 .ab-group-row { display: flex; gap: 6px; }
+/* Éveil jumelé (Elyth) : les deux compétences (jour, nuit) côte à côte, et un bouton commun qui court dessous, à la
+   place de leurs étiquettes de coût : même hauteur qu'un emplacement ordinaire. */
+.twin-awaken { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 76px; }
+.twin-pair { display: flex; gap: 6px; }
+.slot.twin { min-height: 0; position: relative; }
+.twin-face {
+  position: absolute; right: 2px; top: 0; z-index: 2; padding: 1px 5px; border-radius: 8px; font-size: 8.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  background: rgba(12, 8, 20, .9); box-shadow: 0 0 0 1px rgba(255, 255, 255, .25);
+}
+.twin-face.face-jour { color: #ffe08a; }
+.twin-face.face-nuit { color: #b9c8ff; }
+.twin-btn {
+  display: block; width: 100%; padding: 3px 6px; border: 0; border-radius: 9px; cursor: pointer; font-family: inherit; font-size: 10.5px; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: #fff; background: linear-gradient(180deg, #8f6bff, #5b35c8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 10px rgba(160, 120, 255, .7);
+}
+.twin-btn:hover, .twin-btn:focus-visible { filter: brightness(1.15); outline: none; }
+.twin-awaken.armed .twin-btn { color: #1a1205; background: linear-gradient(#f3e5c4, #e0b860); box-shadow: 0 0 12px rgba(242, 196, 107, .8); }
+
 
 /* --- Fiche : flèches héros précédent / suivant (écran de sélection), à mi-hauteur, juste en dehors des bords de la fiche.
    La fiche est centrée et large de min(1160px, 96vw) : on se cale sur sa demi-largeur. --- */
@@ -867,6 +896,48 @@ img.face-focus.face-focus {
 .abs-choice .slot-key { position: absolute; left: 8px; top: 8px; }
 .abs-choice b { font-family: var(--font-title); font-size: 15px; color: #fff8e8; line-height: 1.1; text-shadow: 0 1px 2px #000; }
 .abs-choice small { font-size: 11px; line-height: 1.3; color: #d9c9a8; }
+.abs-choice:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+/* Variante à choisir (pas une posture) : on peut renoncer. */
+.abs-cancel {
+  flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  font-family: var(--font-title); font-size: 14px; color: #d9c9a8; background: rgba(0, 0, 0, .35); border: 1px solid rgba(196, 150, 84, .35);
+}
+.abs-cancel:hover, .abs-cancel:focus-visible { color: #fff3d6; border-color: var(--gold); outline: none; }
+.abs-cancel kbd { font-family: inherit; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #a89670; }
+/* Choix illustré : icônes peintes à gauche, résultat et précision à droite. */
+.abs-choice.art { flex-basis: 214px; max-width: 260px; }
+.ch-art { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ch-pics { flex: none; display: flex; gap: 3px; }
+.ch-pics .game-ico { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
+.ch-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ch-text b { color: var(--gold); white-space: nowrap; }
+@media (max-width: 1100px) { .ch-pics .game-ico:nth-child(n+2) { display: none; } }
+/* Butin (Pillage de Korso) : cartes étroites pour en loger trois ou quatre ; le numéro de touche se pose sur l'icône. */
+.abs-choice.art.loot { flex: 0 1 auto; min-width: 0; max-width: 200px; padding: 6px 12px 6px 8px; }
+.abs-choice.loot .slot-key { left: 3px; top: 3px; z-index: 1; }
+.abs-choice.loot .ch-art { gap: 8px; }
+.abs-choice.loot .ch-text { gap: 2px; text-align: left; }
+.abs-choice.loot .ch-text b { font-size: 13.5px; white-space: normal; line-height: 1.12; }
+.ch-text small.ch-cost { font-size: 12px; font-weight: 800; color: var(--gold); }
+.ch-text small.ch-why { font-size: 11px; font-weight: 800; line-height: 1.2; color: #ff6a55; white-space: normal; }
+.abs-choice:disabled .ch-pics, .abs-choice:disabled .ch-text b { filter: grayscale(.7); opacity: .6; }
+.abs-choice.art:disabled { opacity: 1; }
+/* Scarification (Skara) : le prix en sang à gauche, les dés gagnés à droite. */
+.abs-choice.scar { flex-basis: 214px; max-width: 250px; padding-right: 8px; }
+.scar-art { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.scar-art > span { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
+.scar-art .sc-pics { display: flex; gap: 2px; height: 18px; align-items: center; }
+.scar-art .sc-pics svg { width: 16px; height: 16px; }
+.scar-art .sc-cost svg { fill: #ef4444; filter: drop-shadow(0 0 3px rgba(239, 68, 68, .6)); }
+.scar-art .sc-cost b { color: #ff8f7a; }
+.scar-art .sc-gain svg rect { fill: #f2c46b; stroke: #fff3c4; stroke-width: 1; }
+.scar-art .sc-gain svg circle { fill: #2a1808; }
+.scar-art .sc-gain svg.maybe rect { fill: rgba(242, 196, 107, .12); stroke: #f2c46b; stroke-dasharray: 2.5 2; }
+.scar-art .sc-gain svg.maybe circle { fill: #f2c46b; opacity: .7; }
+.scar-art .sc-gain b { color: var(--gold); }
+.scar-art b { font-size: 15px; white-space: nowrap; }
+.scar-art small { font-size: 10px; line-height: 1.1; color: #cdbb98; white-space: nowrap; }
+.scar-art .sc-arrow { width: 20px; height: 12px; stroke: #cdbb98; }
 /* Posture choisie : rappelée au bout de la rangée des passifs, au-dessus de la barre. */
 .abp-stance {
   align-self: center; display: flex; flex-direction: column; gap: 1px; margin-left: 4px; padding: 4px 11px 5px; border-radius: 10px;

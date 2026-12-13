@@ -22,7 +22,7 @@ import { iconUrl } from './sprites';
 import { useHeroStage } from './heroStage';
 import { useIsMobile } from '../ui/useMobile';
 import { CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
-import { initialUnlocked, skillRank, RANK_LABEL, XP_TIERS } from '../engine/ranks';
+import { initialUnlocked, skillRank, RANK_LABEL, tiersOf } from '../engine/ranks';
 import { skillDef } from '../engine/game';
 import { innatePassives } from '../engine/skillDefs';
 import { innateIconUrl, skillIconUrl, talentFrames } from './sprites';
@@ -69,14 +69,14 @@ export function FaceSwitch({ hero, face, onPick, className = '' }) {
   );
 }
 
-/** XP du héros qui donne le point d'éveil d'un rang : 3 XP pour le rang II, 6 XP pour le rang III (ranks.js). */
-const XP_FOR_RANK = { 2: XP_TIERS[0], 3: XP_TIERS[1] };
 
 export default function TalentTree({
   hero, isPassive = (c) => c.pe === 'Passif', isOpen = null,
   openTag = 'Dès le début', lockTag = 'À éveiller', costLabel = () => null, extra = null, className = '',
   canAwaken = () => false, onAwaken = null, onFace = null, face: faceProp = null,
 }) {
+  // XP du héros qui donne le point d'éveil d'un rang : 3 XP pour le rang II, 6 XP pour le rang III (4 et 7 pour Elyth).
+  const XP_FOR_RANK = { 2: tiersOf(hero)[0], 3: tiersOf(hero)[1] };
   // Héros à deux faces (Elyth) : l'arbre montre une face à la fois, celle du héros en partie par défaut.
   const twoFaced = hero.competences.some((c) => c.face);
   const [faceState, setFaceState] = useState(hero.face ?? 'jour');
@@ -93,12 +93,14 @@ export default function TalentTree({
     const def = skillDef(hero, i);
     const category = skillCategory(def);
     const style = CATEGORY_STYLE[category] ?? CATEGORY_STYLE.buff;
-    const passive = isPassive(c, i);
+    // Passif de rang II ou III (Âme de l'ours de Malfuri) : à éveiller comme une compétence, il se range à son rang.
+    const late = isPassive(c, i) && c.rang > 1;
+    const passive = isPassive(c, i) && !late;
     const open = passive || opened(i);
     // Coût non chiffré (Pillage de Korso : celui de la compétence volée) : affiché en toutes lettres.
-    const label = passive ? null : costLabel(c, i) ?? (Number.isNaN(parseInt(c.pe, 10)) ? 'Coût du butin' : null);
+    const label = passive ? null : late ? 'Passif' : costLabel(c, i) ?? (Number.isNaN(parseInt(c.pe, 10)) ? 'Coût du butin' : null);
     return {
-      key: `s${i}`, i, def, c, nom: c.nom, text: c.description, url: skillIconUrl(hero, i), category, color: style.bg, passive,
+      key: `s${i}`, i, def, c, nom: c.nom, text: c.description, url: skillIconUrl(hero, i), category, color: style.bg, passive, round: late, // passif à éveiller : rangé à son rang, mais rond comme un passif
       rank: passive ? 0 : skillRank(c), cost: passive || label ? null : parseInt(c.pe, 10) || null, costLabel: label, open,
       // Passif sans autre catégorie (Sang-froid) : un seul badge « Passif », pas deux.
       tags: passive ? [{ label: 'Passif', cls: 'rank' }, ...(style.label === 'Passif' ? [] : [{ label: style.label, color: style.bg }])] : [
@@ -148,7 +150,7 @@ export default function TalentTree({
                 const aw = awakenable(n), isArmed = aw && armed === n.key;
                 return (
                 <button key={n.key} type="button"
-                  className={`tt-node ${n.passive ? 'passive' : ''} ${n.open ? 'open' : 'locked'} ${cur?.key === n.key ? 'on' : ''} ${aw ? 'awakenable' : ''} ${isArmed ? 'armed' : ''}`}
+                  className={`tt-node ${n.passive || n.round ? 'passive' : ''} ${n.open ? 'open' : 'locked'} ${cur?.key === n.key ? 'on' : ''} ${aw ? 'awakenable' : ''} ${isArmed ? 'armed' : ''}`}
                   style={{ '--tag': n.color }} aria-label={aw ? `${isArmed ? 'Confirmer l\'éveil de' : 'Éveiller'} ${n.nom}` : n.nom}
                   aria-pressed={cur?.key === n.key}
                   {...handlers(n.key)} {...(aw && { onClick: () => awaken(n) })}>

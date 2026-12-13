@@ -6,7 +6,7 @@
 import { roll } from './dice.js';
 import { ROLE_NEED } from './skillDefs.js';
 import { key, distance, diagDistance, reachableCells, DIRS, inBounds } from './grid.js';
-import { XP_TIERS, MASTERY_TIER, tierMaxRank, RANK_LABEL, pointUsable } from './ranks.js';
+import { tiersOf, MASTERY_TIER, tierMaxRank, RANK_LABEL, pointUsable } from './ranks.js';
 
 export const TEAM_PE = 10;
 /** Soin de base d'un soigneur (SORT « n/x+ ») : 2 PE, une fois par équipe et par tour. */
@@ -87,7 +87,8 @@ export function modSum(h, stat, scope) {
 
 /** Face minimale d'un critique : 6, moins les bonus CRIT (Œil du chasseur +1 → 5+, Cornes du bœuf +2 → 4+). */
 // Étincelle (Mouza) : un cran de plus, critique sur 5+ en permanence.
-export const critFace = (h) => Math.max(2, 6 - modSum(h, 'CRIT') - (hasPassive(h, 'etincelle') ? 1 : 0));
+// Étincelle (Mouza), Âme de l'ours (Malfuri, une fois éveillée) : critique sur 5+.
+export const critFace = (h) => Math.max(2, 6 - modSum(h, 'CRIT') - (hasPassive(h, 'etincelle') ? 1 : 0) - (hasPassive(h, 'ameDeLOurs') ? 1 : 0));
 
 /** Valeur de base d'une stat (celle de la carte). */
 export const baseStat = (h, stat) => h.stats[stat] ?? 0;
@@ -149,7 +150,9 @@ export function effStat(h, stat) {
   const own = rolled ? h.mods.reduce((n, m) => (m.stat === 'MOUV' && m.v > 0 ? n + m.v : n), 0) : modSum(h, stat);
   // (Un bonus d'ATT réservé au corps à corps, `scope: 'melee'`, ne passe pas au TIR.)
   const mods = own + (stat === 'TIR' ? modSum(h, 'ATT', 'ranged') : 0);
-  const v = Math.max(0, baseStat(h, stat) + mods);
+  // Âme de l'ours (Malfuri, une fois éveillée) : +1 dé d'ATT en permanence.
+  const soul = stat === 'ATT' && hasPassive(h, 'ameDeLOurs') ? 1 : 0;
+  const v = Math.max(0, baseStat(h, stat) + mods + soul);
   // Aveuglé : il ne frappe plus qu'au contact (allonge 1).
   // Allonge (Thorak) relève ce plafond (`CAC_MAX`) le temps du tour de jeu.
   return stat === 'CAC' ? Math.min(hasCondition(h, 'Aveuglement') ? 1 : MAX_CAC + modSum(h, 'CAC_MAX'), v) : v;
@@ -201,7 +204,7 @@ export function grantXp(s, h, amount, { orb = true } = {}) {
   h.xp += amount;
   track(s, h, 'xp', amount);
   emit(s, { type: 'xp', heroId: h.id, amount });
-  for (const tier of XP_TIERS) if (before < tier && h.xp >= tier) reachTier(s, h, tier);
+  for (const tier of tiersOf(h)) if (before < tier && h.xp >= tier) reachTier(s, h, tier);
   // Une seule orbe par héros et par activation, même s'il gagne plusieurs XP.
   if (orb && !s.orbHeroes.includes(h.id)) {
     s.orbHeroes.push(h.id);

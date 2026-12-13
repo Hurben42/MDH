@@ -13,7 +13,7 @@ Les sept héros sont dans le jeu (données, compétences et tests) ; cette fiche
 | Passif | Effet |
 |---|---|
 | Tambour de guerre | **+1D** à l'attaque de base contre un ennemi **déjà visé ce tour par une attaque de base** alliée (corps à corps, tir ou magie). Une compétence ne compte pas. 🆕 moteur |
-| Chant de la terre | À la fin du tour, on compte les **critiques** du tour. Si les Zamba en ont **fait 5 ou plus**, chaque Zamba en jeu inflige **+1 dégât** au tour suivant, sur sa **première touche qui blesse** (sur un seul dé). Si les Zamba en ont **subi 5 ou plus**, la première blessure de chaque Zamba au tour suivant fait **0 dégât**. 🆕 moteur |
+| Chant de la terre | À la fin du tour, on compte les **critiques** du tour. Si les Zamba en ont **fait 4 ou plus**, chaque Zamba en jeu inflige **+1 dégât** au tour suivant, sur sa **première touche qui blesse** (sur un seul dé). Si les Zamba en ont **subi 4 ou plus**, la première blessure de chaque Zamba au tour suivant fait **0 dégât**. 🆕 moteur |
 
 ## Caractéristiques
 
@@ -72,7 +72,7 @@ Grande lance Maasai à large lame arrondie, colliers de perles empilés.
 | Proie | Passif | — | Le premier ennemi qu'elle blesse dans la partie devient sa proie : **+1D** contre lui. |
 | Hautes herbes | I | 2 PE | Elle devient **invisible**. |
 | Bond | I | 2 PE | Saute jusqu'à **3 cases** par-dessus les obstacles bas. |
-| Sagaie | II | 3 PE | Lance sa lance à **4 cases**, puis doit la ramasser sur la case de la cible. |
+| Sagaie | II | 3 PE | Attaque à distance à **8 cases** avec ses dés d'ATT ; indisponible au tour suivant. |
 | Mise à mort | III | 5 PE | Contre sa proie uniquement : chaque dé réussi est un critique. |
 
 ## Kito — Chasseur (serval)
@@ -115,7 +115,7 @@ ancien de bois sculpté incrusté d'ivoire.
 ## Décidé par l'auteur
 
 Le nom Zamba ; les sept animaux, leurs rôles et leurs armes ; les noms Bogo, Kifaru, Takouba, Dzata, Kito, Bok et
-Drill ; Tambour de guerre limité aux attaques de base ; le compte des critiques du tour (5 ou plus) ; MOUV 4 pour
+Drill ; Tambour de guerre limité aux attaques de base ; le compte des critiques du tour (4 ou plus, d'abord 5 : abaissé le 13 décembre 2026) ; MOUV 4 pour
 Bogo ; Défi limité au corps à corps ; Coup de tête à -1 PV ; Troupeau à -2 PV sur alliés et ennemis ; Cuir tanné
 gratuit, 1 fois par tour, sur 5+, cumulable ; Ricanement sur 2 critiques ; Estocade qui rejoue sur un critique ;
 Hautes herbes sans condition ; Lance tournoyante à -1 PV et Saignement ; Cornes sur 0 dégât ; Volée à -1 PV par
@@ -124,7 +124,7 @@ flèche ; Rassemblement du mandrill ; armure pour la guerrière seulement (revu 
 ## Tranché par l'auteur le 13 décembre 2026
 
 - Les deux passifs d'armée valent ensemble : Tambour de guerre et Chant de la terre.
-- 5 critiques faits et 5 subis dans le même tour : les deux effets s'annulent.
+- 4 critiques faits et 4 subis dans le même tour : les deux effets s'annulent.
 - Cuir tanné : plafond de 6 d'armure.
 - Ricanement : 1 orbe pour l'équipe (pas 1 PE).
 
@@ -135,7 +135,7 @@ flèche ; Rassemblement du mandrill ; armure pour la guerrière seulement (revu 
 - Défi et Duel se lancent à 4 cases ; Séisme touche les 8 cases autour de Kifaru, alliés compris, à -2 PV et -2 MOUV.
 - Troupeau et Cyclone : les héros sur la ligne ne sont pas déplacés ; le lanceur finit sur la dernière case libre.
 - Charge : la cible doit être en ligne droite (rang, colonne ou diagonale).
-- Sagaie : lancée avec ses dés d'ATT ; la lance se reprend en arrivant sur la case ou à côté.
+- Sagaie : lancée avec ses dés d'ATT, à 8 cases ; elle ne peut pas être relancée au tour de jeu suivant (plus de lance à ramasser).
 - Voltige : sur un ennemi seulement, avec +1D ; la case derrière lui doit être libre.
 - Tir en course : après son tir, Bok refait les cases de MOUV qu'il lui reste.
 - Mauvais œil : -2 PV. Transe : +1D ATT et +1D TIR, Drill compris.

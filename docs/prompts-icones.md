@@ -1265,3 +1265,21 @@ Découpe (mode transparent) :
 ```bash
 python3 scripts/slice-sheet.py <planche-outils> src/assets/icons/outils settings menu turnRight turnLeft minus plus xray ranges sound mute journal exit
 ```
+
+## Ymir — Colosse de glace (1 icône, trait inné) <a id="ymir-colosse"></a>
+
+Icône seule, même charte que les traits innés ci-dessus. À enregistrer sous `src/assets/icons/devian/ymir-sansCourse.png`.
+
+```text
+One single square game ability icon, alone on a pure black (#000000) background.
+
+Icon style: modern flat vector game UI icon, a square with a solid rich colored background with a very subtle radial
+lighter glow behind the symbol and a slight darker vignette at the edges; one single bold, simple, centered symbol with
+a strong readable silhouette that clearly shows what the ability does; flat shapes with 2 or 3 tones and crisp edges;
+light, bright symbol on a darker background; readable even when shrunk to 48 pixels; no text, no letters, no numbers,
+no words. The background is a rich mid-tone color, never pure black. Thin gold frame.
+
+Ymir – Colosse de glace (flaw: too heavy, he can never run): a huge heavy foot made of pale blue ice blocks planted
+flat on the ground, cracks spreading in the ground under its weight, and a small running-figure symbol crossed out by
+a red slash in the upper corner; dark slate background tinted deep red, with a thin gold frame.
+```

@@ -74,6 +74,11 @@ export function aiStep(s, team, level = 'normal', rng = Math.random) {
     if (s.cleanupReady?.[team]) return null;
     return [cleanseAction(s, team) ?? { type: 'READY_TDJ', team }];
   }
+  // Pattes collantes : la question revient au camp de Shinzu, quel que soit le camp dont c'est le tour. L'IA répond
+  // pour la sienne (même pendant le tour du joueur), et attend la réponse du joueur pour la sienne à lui.
+  if (s.phase === 'BATTLE' && s.sticky) {
+    return getHero(s, s.sticky.heroId)?.team === team ? [{ type: 'STICKY_FOLLOW', follow: true }] : null;
+  }
   if (s.phase !== 'BATTLE' || s.currentPlayer !== team) return null;
   // Événements d'arène en attente : l'écran les annonce, et ils partent quand le joueur ferme l'annonce.
   if (s.bisonPending || s.handsPending || s.stormPending || s.tidePending || s.augurePending) return null;

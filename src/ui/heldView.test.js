@@ -26,3 +26,11 @@ test('un héros mis K.O. reste debout, et l\'XP gagnée attend son annonce', () 
   assert.deepEqual([view.heroes[0].pv, view.heroes[0].alive], [5, true]);
   assert.equal(view.heroes[1].xp, 1);
 });
+
+test('heldView : les critiques du Chant de la terre sont retenus jusqu\'au coup porté', () => {
+  const game = { heroes: [], songCrits: { A: { made: 3, taken: 1 }, B: { made: 0, taken: 0 } } };
+  const view = heldView(game, [{ song: { team: 'A', field: 'made', n: 2 }, until: 100 }]);
+  assert.deepEqual(view.songCrits.A, { made: 1, taken: 1 });
+  assert.equal(game.songCrits.A.made, 3);
+  assert.equal(heldView({ heroes: [], songCrits: null }, [{ song: { team: 'A', field: 'made', n: 2 }, until: 100 }]).songCrits, null);
+});

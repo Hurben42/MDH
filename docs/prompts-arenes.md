@@ -3826,3 +3826,7 @@ frame, no watermark.
 ## Atelier à vapeur (Gnomes) : la tour de fer et son monte-charge
 
 Tout est dans [prompts-atelier.md](prompts-atelier.md) (état, maquettes, prompts).
+
+## Savane du grand acacia (Zamba) : arène 20 × 20, en préparation (13 décembre)
+
+Tout est dans [prompts-savane-zamba.md](prompts-savane-zamba.md) (plan, gabarit, prompts du plateau, du fond et des décors, pistes d'événement).

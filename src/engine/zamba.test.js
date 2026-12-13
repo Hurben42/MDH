@@ -1,5 +1,6 @@
 // Zamba (11e faction) : passifs d'armée (Tambour de guerre, Chant de la terre) et compétences des sept héros.
 import { test } from 'node:test';
+import { SKILL_DEFS } from './skillDefs.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame, applyAction, getHero, skillBlocker, skillTargets, meleeTargets, moveBudget, moveTargetCells, SONG_CRITS } from './game.js';
@@ -62,11 +63,12 @@ test('Tambour de guerre : +1D contre un ennemi déjà visé par une attaque de b
   assert.equal(s.lastEvent.atkDice.length, 6, '5 dés d\'ATT + 1 du tambour');
 });
 
-test('Chant de la terre : 5 critiques dans le tour, +1 dégât sur la première touche du tour suivant', () => {
+test('Chant de la terre : 4 critiques ou plus dans le tour, +1 dégât sur la première touche du tour suivant', () => {
   let s = battle(['Takouba', 'Bogo', 'Kito'], { 'A:Takouba': [5, 5], 'B:E': [6, 5] }, { PV: 40 });
   s = act(s, 'A:Takouba');
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(6));
-  assert.equal(s.songCrits.A.made, SONG_CRITS);
+  assert.equal(s.songCrits.A.made, 5);
+  assert.ok(s.songCrits.A.made >= SONG_CRITS);
   for (const id of ['B:E', 'A:Bogo', 'B:F', 'A:Kito', 'B:G']) { s = end(s); s = act(s, id); }
   s = end(s);
   assert.equal(s.tdj, 2);
@@ -147,17 +149,20 @@ test('Takouba : Duel, Ricanement, Estocade', () => {
   assert.equal(s.lastEvent.atkDice.length, 5 - 1, '-1D contre tout autre que son adversaire de duel');
 });
 
-test('Dzata : Proie, Mise à mort, Sagaie à reprendre', () => {
+test('Dzata : Proie, Mise à mort, Sagaie à 8 cases qui souffle un tour', () => {
   let s = battle(['Dzata'], { 'A:Dzata': [5, 5], 'B:E': [8, 5] }, { PV: 40 });
   s = act(s, 'A:Dzata');
   const d = () => getHero(s, 'A:Dzata');
   assert.match(skillBlocker(s, d(), idx('Dzata', 'Mise à mort')), /Aucune proie/);
   s = use(s, 'Dzata', 'Sagaie', { targetId: 'B:E' }, dice(4));
   assert.equal(d().preyId, 'B:E', 'le premier ennemi blessé devient sa proie');
-  assert.deepEqual(d().spearAt, { x: 8, y: 5 });
-  assert.match(skillBlocker(s, d(), idx('Dzata', 'Mise à mort')), /Désarmée/);
+  assert.equal(d().spearAt ?? null, null, 'plus de lance à ramasser');
+  assert.equal(SKILL_DEFS['Dzata|Sagaie'].range, 8);
+  // Au tour de jeu suivant, la Sagaie souffle ; elle revient au tour d'après.
+  const later = (n) => { const c = structuredClone(s); c.tdj += n; getHero(c, 'A:Dzata').skillsUsed = []; return skillBlocker(c, getHero(c, 'A:Dzata'), idx('Dzata', 'Sagaie')); };
+  assert.match(later(1), /tour précédent/);
+  assert.doesNotMatch(later(2) ?? '', /tour précédent/);
   s = applyAction(s, { type: 'MOVE', x: 7, y: 5 });
-  assert.equal(d().spearAt, null, 'elle reprend sa lance en arrivant à côté');
   assert.equal(s.glyphs.length, 0);
   s = use(s, 'Dzata', 'Mise à mort', { targetId: 'B:E' }, dice(4));
   assert.equal(s.lastEvent.atkDice.length, 6, 'ATT 5, +1D contre sa proie');

@@ -69,12 +69,15 @@ rims, no drop shadow on the background, no text, no letters, no labels, no names
 
 ## Zamba (11ᵉ faction, 1 médaillon)
 
+Symbole revu le 13 décembre 2026 : le tambour de guerre est remplacé par le **bouclier ovale Maasai**, plus
+emblématique, devant les deux lances croisées (gardées).
+
 Un seul médaillon, à ajouter aux dix autres. Joindre un médaillon existant, par exemple
 [kawap.png](../src/assets/factions/emblems/kawap.png), comme référence exacte du style, du cercle et de la taille.
 
 | Faction | Symbole | Fond du disque | Symbole en |
 |---|---|---|---|
-| Zamba | Un tambour de guerre devant deux lances croisées | Terre cuite sombre | Blanc d'os et rouge Maasai |
+| Zamba | Un grand bouclier ovale Maasai, peint, devant deux lances croisées | Terre cuite sombre | Blanc d'os et rouge Maasai |
 
 ```bash
 python3 scripts/slice-sheet.py <image> src/assets/factions/emblems zamba
@@ -90,9 +93,12 @@ round studs evenly spaced around the rim; inside, a flat dark terracotta disc (b
 lighter glow in its center; on the disc, one single bold symbol with a strong simple silhouette, drawn in 2 or 3
 flat bright tones, filling about two thirds of the disc and perfectly centered.
 
-The symbol (Zamba, beast-folk warriors of the savanna): an African war drum seen from the front, a goblet-shaped
-djembe with a wide round drumhead, zigzag lacing down its body and a band of small triangles, standing in front of
-two crossed spears with wide leaf-shaped blades pointing up. Bone white symbol with Maasai red details.
+The symbol (Zamba, beast-folk warriors of the savanna): a tall pointed-oval Maasai war shield seen from the front,
+standing upright in the center, in front of two long crossed spears whose wide leaf-shaped blades point up and stick
+out above the shield on both sides. The shield is bone white with a bold symmetrical painted pattern in Maasai red and
+black: one vertical red spine down its middle, a red and black curved crescent on each side of the spine, and a small
+row of triangles at the top and at the bottom. The spear shafts are dark, the blades bone white. No drum, no animal,
+no face on the shield.
 
 Art style: flat 2D vector illustration in a low-poly faceted style, forms built from a few large angular facets; no
 outlines, shapes defined only by color, 2 or 3 flat tones per material separated by hard edges; clean, bold and

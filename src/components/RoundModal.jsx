@@ -2,8 +2,9 @@
  * Fenêtre de début de tour de jeu : « Tour de jeu N », bilan du tour précédent par équipe,
  * et statistiques détaillées par héros (tour précédent ou toute la partie).
  *
- * Elle se ferme seule au bout de AUTO_CLOSE_MS, sauf si le joueur ouvre les statistiques détaillées :
- * le décompte s'arrête et seuls « OK » ou la croix la ferment.
+ * Elle se ferme seule au bout de AUTO_CLOSE_MS. Si le joueur ouvre les statistiques détaillées, un nouveau décompte
+ * de DETAILS_SECONDS repart, affiché en secondes ; « OK » ou la croix la ferment plus tôt. Le chrono du tour, lui,
+ * ne tourne pas tant que la fenêtre est ouverte (Arena).
  */
 import { useEffect, useState } from 'react';
 import { LAST_TDJ, roundSummary } from '../engine/game';
@@ -16,6 +17,8 @@ import GameIcon from './GameIcon';
 import ScoreBoard from './ScoreBoard';
 
 const AUTO_CLOSE_MS = 7000;
+/** Temps laissé pour lire les statistiques détaillées. */
+const DETAILS_SECONDS = 20;
 
 /** Colonnes du tableau : clé du compteur, en-tête (icône), libellé complet. */
 const COLUMNS = [
@@ -170,11 +173,22 @@ export default function RoundModal({ game, tdj, onClose }) {
   const [scope, setScope] = useState('round'); // 'round' (tour précédent) | 'game' (toute la partie)
   const prev = tdj > 1 ? tdj - 1 : null;
 
-  // Fermeture automatique, annulée dès que les statistiques détaillées sont ouvertes.
+  // Fermeture automatique ; les statistiques détaillées relancent un décompte plus long, compté en secondes.
+  const [left, setLeft] = useState(DETAILS_SECONDS);
   useEffect(() => {
     if (details) return undefined;
     const t = setTimeout(onClose, AUTO_CLOSE_MS);
     return () => clearTimeout(t);
+  }, [details, onClose]);
+  useEffect(() => {
+    if (!details) return undefined;
+    const end = Date.now() + DETAILS_SECONDS * 1000;
+    const id = setInterval(() => {
+      const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setLeft(s);
+      if (s <= 0) { clearInterval(id); onClose(); }
+    }, 250);
+    return () => clearInterval(id);
   }, [details, onClose]);
 
   useEffect(() => {
@@ -243,8 +257,9 @@ export default function RoundModal({ game, tdj, onClose }) {
             <button type="button" className="btn rm-more" onClick={() => setDetails(true)}><GameIcon name="ui/stats" size={20} fallback="📊" /> Statistiques détaillées</button>
           )}
           <button type="button" className="btn primary rm-ok" onClick={onClose} autoFocus>OK</button>
+          {details && <span className={`rm-left ${left <= 5 ? 'low' : ''}`} role="timer" aria-label={`Fermeture dans ${left} secondes`}><b>{left}</b> s</span>}
         </footer>
-        {!details && <div className="rm-progress" style={{ '--ms': `${AUTO_CLOSE_MS}ms` }}><i /></div>}
+        <div key={details ? 'details' : 'auto'} className="rm-progress" style={{ '--ms': `${details ? DETAILS_SECONDS * 1000 : AUTO_CLOSE_MS}ms` }}><i /></div>
       </div>
     </div>
   );

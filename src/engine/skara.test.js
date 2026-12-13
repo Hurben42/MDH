@@ -105,6 +105,9 @@ test('Pacte de sang : 1 PV par critique, dans la limite de la scarification', ()
   let s = start(plain('X', 'Guerrier', { ATT: 3 }), plain('Y'), { 'A:X': [5, 5], 'B:E': [6, 5] });
   s = use(s, 'Scarification', { variant: 1, targetId: 'A:X' }, d3(3));
   const x = getHero(s, 'A:X'), e = getHero(s, 'B:E');
+  // Le 1D3 s'affiche : c'est le dernier évènement, avec le dé et le total.
+  assert.deepEqual([s.lastEvent.type, s.lastEvent.die, s.lastEvent.bonus, s.lastEvent.pv], ['scar', 3, 3, 2]);
+  assert.equal(s.lastEvent.name, 'Scarification');
   assert.equal(x.pv, 18);
   x.pv = 10;
   // 6 dés, tous critiques : il ne récupère que les 2 PV de sa scarification.

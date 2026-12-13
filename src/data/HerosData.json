@@ -287,7 +287,7 @@
           "nom": "Scarification",
           "pe": "3 PE",
           "rang": 1,
-          "description": "Skara grave un allié, sur tout le plateau et sans ligne de vue : il subit la condition **saignement** et perd, au choix, **-1 PV** pour **+1D**, **-2 PV** pour **+1D3 dés** ou **-3 PV** pour **+1D3+1 dés** d'attaque jusqu'à la fin du tour de jeu (**ATT**, **TIR** ou **SORT** selon son rôle). Une seule par allié et par tour de jeu ; elle ne peut pas le mettre KO."
+          "description": "Skara entaille un allié, n'importe où sur le plateau : il **perd des PV** et subit **saignement**, mais gagne des **dés d'attaque** jusqu'à la fin du tour de jeu. Au choix : **-1 PV** pour **+1 dé** ; **-2 PV** pour **+1 à 3 dés** ; **-3 PV** pour **+2 à 4 dés**. Une seule fois par allié et par tour de jeu ; l'allié garde toujours au moins 1 PV."
         },
         {
           "nom": "Poupée d'encre",
@@ -798,6 +798,11 @@
           "nom": "Grand cru",
           "pe": "4 PE",
           "description": "Sur un ennemi **qui saigne**, à son contact : **-3 PV**, et Merlo **récupère 3 PV**."
+        },
+        {
+          "nom": "Cadavre de bouteille",
+          "pe": "2 PE",
+          "description": "Merlo lance une bouteille de vin vide sur un ennemi à **3 cases** au plus : **-1 PV** et la condition **saignement**."
         }
       ]
     },
@@ -1406,7 +1411,8 @@
         },
         {
           "nom": "Métamorphose",
-          "pe": "3 PE",
+          "pe": "4 PE",
+          "rang": 2,
           "description": "Forme d'ours : vous régénérez **+2 PV**, gagnez **+2D ATT** et **+1 DEG** sur chaque dé réussi durant le tour."
         },
         {
@@ -1420,9 +1426,10 @@
           "description": "Attaque au CàC : inflige **-1 PV** et la condition **saignement**."
         },
         {
-          "nom": "Rugissement",
-          "pe": "5 PE",
-          "description": "Autour de vous : inflige **-2 PV** et **-2 MOUV** à tous les ennemis à portée de CàC."
+          "nom": "Âme de l'ours",
+          "pe": "Passif",
+          "rang": 3,
+          "description": "L'ours ne le quitte plus : Malfuri gagne **+1D ATT** en permanence, et ses attaques sont **critiques sur 5+**."
         }
       ]
     },
@@ -1598,7 +1605,7 @@
         {
           "nom": "Lâcher le loup",
           "pe": "4 PE",
-          "description": "Le loup bondit sur un ennemi à portée de **DIST** : **-3 PV** et condition **immobilisation**."
+          "description": "Le loup bondit sur un ennemi à portée de **DIST** : **-3 PV**, puis **1D6** : sur **4+**, condition **immobilisation**."
         }
       ]
     },
@@ -1661,11 +1668,12 @@
         "SORT": 0,
         "PE": 3
       },
+      "paliersXp": [4, 7, 10],
       "competences": [
         {
           "nom": "Esprit du renard",
           "pe": "Passif",
-          "description": "Elyth a deux faces, imposées par le tour de jeu : **jour** aux tours impairs, **nuit** aux tours pairs. De jour : **+2 MOUV**. De nuit : **+2D DEF**. Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit."
+          "description": "Elyth a deux faces, imposées par le tour de jeu : **jour** aux tours impairs, **nuit** aux tours pairs. De jour : **+2 MOUV**. De nuit : **+2D DEF**. Ses compétences de jour ne se lancent que de jour, celles de nuit que de nuit. **Éveil jumelé** : un seul point d'éveil éveille à la fois **Bond du renard** (jour) et **Lianes étrangleuses** (nuit). En contrepartie, ses paliers d'éveil sont à **4 et 7 XP** au lieu de 3 et 6."
         },
         {
           "nom": "Lames de belladone",
@@ -1700,7 +1708,7 @@
         {
           "nom": "Crépuscule",
           "pe": "4 PE",
-          "description": "Elyth prend son **autre face** jusqu'à la fin du tour de jeu (bonus, apparence et compétences), et sa prochaine attaque au corps à corps de ce tour est **gratuite**."
+          "description": "Elyth prend son **autre face** jusqu'à la fin du tour de jeu (bonus, apparence et compétences), et sa prochaine attaque au corps à corps de ce tour est **gratuite**. Vers le **jour** : cette attaque gagne **+2D ATT**. Vers la **nuit** : elle est **critique sur 5+**. À lancer **avant d'attaquer**."
         }
       ]
     },
@@ -2960,7 +2968,7 @@
         {
           "nom": "Sagaie",
           "pe": "3 PE",
-          "description": "Elle lance sa lance sur un ennemi à **4 cases** ou moins, avec ses dés d'ATT. La lance reste plantée : tant qu'elle n'est pas revenue **à côté de cette case**, elle n'attaque plus."
+          "description": "Elle lance sa lance : une **attaque à distance** sur un ennemi à **8 cases** ou moins, avec ses dés d'**ATT**. Elle ne peut pas la relancer **au tour suivant**."
         },
         {
           "nom": "Mise à mort",

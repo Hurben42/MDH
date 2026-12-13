@@ -1504,6 +1504,15 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 9) Merlo – Grand cru (drinks the life of a bleeding enemy to heal himself): a goblet filled to the brim with dark red wine, a single red drop falling into it from above and a small plus sign beside the cup; deep crimson background.
 ```
 
+### Merlo – Cadavre de bouteille (icône seule, à enregistrer sous `src/assets/icons/nain/merlo-5.png`)
+
+Même charte que la planche ci-dessus, une seule icône carrée.
+
+```
+One square game skill icon, same painted low-poly style as the dwarf skill icons above: flat shapes with 2 or 3 tones, crisp edges, readable at 48 pixels, no text, no letters, no numbers.
+Merlo – Cadavre de bouteille (he throws an empty wine bottle at an enemy three tiles away: a small wound and bleeding): an empty dark green glass wine bottle spinning through the air from lower left to upper right, a short curved motion trail behind it, shards of green glass bursting at its neck and two red blood drops beside the impact; deep crimson background.
+```
+
 ---
 
 ## 4. Effets au sol : vin renversé et souffle de feu

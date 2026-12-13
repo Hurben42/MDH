@@ -1,4 +1,5 @@
 // Elyth (Elfe) : Esprit du renard (jour / nuit selon le tour de jeu), compétences par face, Crépuscule.
+import { tiersOf, nextTier } from './ranks.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -118,10 +119,50 @@ test('Crépuscule : l\'autre face jusqu\'à la fin du tour, et une attaque de ba
   assert.deepEqual([effStat(elyth(s), 'MOUV'), effStat(elyth(s), 'DEF')], [6, 5]);
   assert.equal(skillBlocker(s, elyth(s), skill('Lianes étrangleuses')), null);
   assert.equal(s.pe.A, TEAM_PE - 4);
+  // Bascule vers la nuit : l'attaque armée critique sur 5+.
+  assert.equal(elyth(s).nextAttack.critMin, 5);
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(5));
   assert.equal(s.pe.A, TEAM_PE - 4, 'attaque gratuite');
+  assert.equal(elyth(s).nextAttack, null);
+  // Bascule vers le jour (tour pair, il part de la nuit) : +2D ATT sur l'attaque armée.
+  let d = nextTdj(battle({ 'A:Elyth': [5, 5], 'B:E': [6, 5] }));
+  while (d.currentPlayer !== 'A' || d.activeHeroId) d = d.activeHeroId ? end(d) : end(act(d, d.heroes.find((h) => h.alive && !h.activated && h.team === d.currentPlayer).id));
+  d = use(act(d, 'A:Elyth'), 'Crépuscule');
+  assert.deepEqual([elyth(d).face, elyth(d).nextAttack.att], ['jour', 2]);
   // Le tour suivant est pair : il est de nuit, comme prévu par le tour.
   s = nextTdj(s);
   assert.equal(elyth(s).face, 'nuit');
   assert.equal(elyth(s).mods.filter((m) => m.src === 'Esprit du renard').length, 1);
+});
+
+test('Elyth : éveil jumelé, un seul point éveille Bond du renard et Lianes étrangleuses', () => {
+  // Un point de rang II ne les éveille pas tout seul : le joueur clique le bouton commun.
+  let w = structuredClone(battle());
+  elyth(w).unlocked = ['Esprit du renard', 'Lames de belladone', 'Frappe éclair', 'Pas de velours'].map(skill);
+  elyth(w).awaken = [2];
+  w = act(w, 'A:Elyth');
+  assert.deepEqual([elyth(w).awaken, elyth(w).unlocked.includes(skill('Bond du renard'))], [[2], false]);
+  // Choisie à la main : la jumelle suit, et le point est dépensé une seule fois.
+  let s = structuredClone(battle());
+  elyth(s).unlocked = ['Esprit du renard', 'Lames de belladone', 'Frappe éclair', 'Pas de velours'].map(skill);
+  elyth(s).awaken = [2, 3];
+  s = applyAction(s, { type: 'AWAKEN', heroId: 'A:Elyth', index: skill('Lianes étrangleuses') });
+  assert.ok([skill('Bond du renard'), skill('Lianes étrangleuses')].every((i) => elyth(s).unlocked.includes(i)));
+  // Le point restant (rang III) n'a plus que Crépuscule : il l'éveille seul.
+  assert.ok(elyth(s).unlocked.includes(skill('Crépuscule')));
+  assert.deepEqual(elyth(s).awaken, []);
+});
+
+test('Elyth : paliers d\'éveil à 4 et 7 XP (éveil jumelé), les autres héros à 3 et 6', () => {
+  const s = battle();
+  assert.deepEqual([tiersOf(elyth(s)), tiersOf(getHero(s, 'A:X'))], [[4, 7, 10], [3, 6, 10]]);
+  assert.deepEqual([nextTier(3, elyth(s)), nextTier(3, getHero(s, 'A:X'))], [4, 6]);
+});
+
+test('Crépuscule : bloqué une fois qu\'Elyth a attaqué (pas de seconde attaque gratuite)', () => {
+  let s = act(battle({ 'A:Elyth': [5, 5], 'B:E': [6, 5] }), 'A:Elyth');
+  assert.equal(skillBlocker(s, elyth(s), skill('Crépuscule')), null);
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(1));
+  assert.match(skillBlocker(s, elyth(s), skill('Crépuscule')), /déjà attaqué/);
+  assert.throws(() => use(s, 'Crépuscule'));
 });

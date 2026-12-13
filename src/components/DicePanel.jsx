@@ -507,6 +507,29 @@ function RunRoll({ game, ev }) {
   );
 }
 
+/** Scarification (Skara) : le 1D3 qui dit combien de dés d'attaque gagne l'allié entaillé. */
+function ScarRoll({ game, ev }) {
+  const t = useElapsed(DODGE_TIMING.hold);
+  const hero = getHero(game, ev.heroId), target = getHero(game, ev.targetId);
+  if (!hero || !target) return null;
+  const index = hero.competences.findIndex((c) => c.nom === ev.name);
+  return (
+    <div className="dice-panel dice-roll dodge-roll chance-roll run-roll dock-top" style={{ '--vanish-at': `${DODGE_TIMING.hold}ms` }}>
+      <ChanceBlock hero={hero} origin="Compétence" name={ev.name} icon={skillIconUrl(hero, index)} glyph="" rule={ev.plus ? '1D3 + 1' : '1D3'}
+        description={`**${target.nom}** perd **-${ev.pv} PV** et saigne : il gagne ces dés en **${ev.stats.join('** et **')}** jusqu'à la fin du tour de jeu.`}
+        die={ev.die} success done={t >= DODGE_TIMING.verdict}
+        equation={(dieEl, done) => (
+          <span className="dg-eq">
+            <span className="dg-term die">{dieEl}<small>1D3</small></span>
+            {ev.plus > 0 && <><i>+</i><span className="dg-term"><b>{ev.plus}</b><small>entaille</small></span></>}
+            <i>=</i>
+            <span className={`dg-term total ${done ? 'on' : ''}`}><b>{done ? `+${ev.bonus}` : '?'}</b><small>dé{ev.bonus > 1 ? 's' : ''} pour {target.nom}</small></span>
+          </span>
+        )} />
+    </div>
+  );
+}
+
 function DodgeRoll({ game, ev, dock }) {
   const t = useElapsed(DODGE_TIMING.hold);
   const [side] = useState(dock);
@@ -575,10 +598,11 @@ const Num = DieNumber;
 /** `dock` : bord où ranger le jet d'attaque (« top », ou « bottom » quand le duel se joue en haut de l'écran). */
 export function DicePanel({ game, dock = 'top' }) {
   const ev = game.lastEvent;
-  if (!ev || (!['attack', 'heal', 'run', 'dodge', 'escape', 'blind'].includes(ev.type) && !ev.chances?.length)) return null;
+  if (!ev || (!['attack', 'heal', 'run', 'dodge', 'escape', 'blind', 'scar'].includes(ev.type) && !ev.chances?.length)) return null;
   if (ev.type === 'attack') return <AttackRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.type === 'heal') return <HealRoll key={game.log.length} game={game} ev={ev} />;
   if (ev.type === 'run') return <RunRoll key={game.log.length} game={game} ev={ev} />;
+  if (ev.type === 'scar') return <ScarRoll key={game.log.length} game={game} ev={ev} />;
   if (ev.type === 'dodge') return <DodgeRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.type === 'blind') return <BlindRoll key={game.log.length} game={game} ev={ev} dock={dock} />;
   if (ev.chances?.length) return <ChanceRoll key={game.log.length} game={game} ev={ev} />;

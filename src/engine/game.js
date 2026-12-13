@@ -39,7 +39,7 @@ export {
 export { SEASONS } from './core.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, lootOptions, lootHero, rainCells,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, lootChoices, lootOptions, lootHero, rainCells,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -80,6 +80,7 @@ export function makeHero(raw, team) {
       ...innatePassives(raw).map((p) => p.id),
     ],
     unlocked, // index des compétences éveillées (utilisables)
+    xpTiers: raw.paliersXp ?? null, // paliers d'XP propres au héros (Elyth : 4, 7, 10), sinon ceux de tous
     awaken: [], // points d'éveil en attente : rang maximal que chacun peut débloquer
     mastery: false,
     pv: s.PV,
@@ -266,9 +267,34 @@ function rawMoveBudget(s) {
   return h.runRange ?? effStat(h, 'MOUV');
 }
 
+/**
+ * Ennemis invisibles que le camp de `h` ne perçoit pas (ni Écholocation ni Oreilles dressées à portée) : leur case
+ * lui paraît libre. S'il y marche ou s'y téléporte, il bute dessus (voir bumpInto).
+ */
+const unseenFoes = (s, h) => s.heroes.filter((e) => e.alive && e.placed && e.invisible && e.team !== h.team
+  && !s.heroes.some((v) => v.team === h.team && v.alive && v.placed && seesInvisible(v, e)));
+/**
+ * Marche ou téléportation qui croise un ennemi invisible non perçu : le héros s'arrête juste avant lui et le débusque.
+ * Renvoie le chemin réellement parcouru (vide s'il butait dès le premier pas).
+ */
+function bumpInto(s, h, path) {
+  const foes = unseenFoes(s, h);
+  const i = path.findIndex((c) => foes.some((e) => e.x === c.x && e.y === c.y));
+  if (i < 0) return path;
+  const foe = foes.find((e) => e.x === path[i].x && e.y === path[i].y);
+  // On ne s'arrête pas sur une case qui ne fait que se traverser (fosse alliée, fumée…).
+  const through = passThrough(s, h);
+  let stop = i;
+  while (stop > 0 && through.includes(key(path[stop - 1].x, path[stop - 1].y))) stop--;
+  log(s, `${h.nom} bute sur ${foe.nom}, qui était invisible.`, 'info', { heroId: h.id, targetId: foe.id });
+  flushOut(s, foe);
+  return path.slice(0, stop);
+}
+
 /** Cases de téléportation : toute case libre à `max` cases ou moins (distance de déplacement), par-dessus tout. */
 function teleportCells(s, h, max) {
   const blocked = blockedCells(s, h.id);
+  unseenFoes(s, h).forEach((e) => blocked.delete(key(e.x, e.y)));
   const cells = new Map();
   for (let x = Math.max(0, h.x - max); x <= Math.min(s.map.width - 1, h.x + max); x++) {
     for (let y = Math.max(0, h.y - max); y <= Math.min(s.map.height - 1, h.y + max); y++) {
@@ -302,6 +328,8 @@ function passThrough(s, h) {
 function walkBlocked(s, h) {
   const blocked = blockedCells(s, h.id);
   passThrough(s, h).forEach((k) => blocked.delete(k));
+  // L'ennemi invisible qu'on ne perçoit pas ne ferme pas sa case : on la croit libre.
+  unseenFoes(s, h).forEach((e) => blocked.delete(key(e.x, e.y)));
   return blocked;
 }
 
@@ -442,7 +470,7 @@ export function duneTargets(s) {
   const blockers = sightBlockers(s, { heroes: !castsMagic(h) });
   // Une dune (Séí) ou un totem (Kaliana) ne s'attaque que par l'adversaire : son camp ne l'abat pas par mégarde.
   return s.map.obstacles.filter((o) => o.dune && o.team !== h.team).map((o) => {
-    if (diagDistance(h, o) <= effStat(h, 'CAC') && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
+    if (bodiesOf(s, h).some((b) => diagDistance(b, o) <= effStat(h, 'CAC')) && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
     if (shoots && diagDistance(h, o) <= dist && hasLineOfSight(h, o, blockers) && canSpend(s, h, rangedCost(h))) return { x: o.x, y: o.y, kind: 'ranged' };
     return null;
   }).filter(Boolean);
@@ -1288,6 +1316,8 @@ function startTdj(s) {
   }));
   // Esprit du renard (Elyth) : jour aux tours de jeu impairs, nuit aux tours pairs.
   s.heroes.forEach((h) => {
+    // Crépuscule : l'attaque armée par la bascule ne se garde pas d'un tour de jeu à l'autre.
+    if (h.duskFree) h.nextAttack = null;
     delete h.duskFree;
     if (hasPassive(h, 'espritDuRenard')) setFace(s, h, s.tdj % 2 ? 'jour' : 'nuit');
   });
@@ -1396,7 +1426,7 @@ function endOnPoints(s) {
 }
 
 /** Chant de la terre (Zamba) : critiques faits ou subis dans un tour de jeu pour déclencher l'effet. */
-export const SONG_CRITS = 5;
+export const SONG_CRITS = 4;
 
 function finishTdj(s) {
   s.cleanupReady = null;
@@ -1447,8 +1477,8 @@ function finishTdj(s) {
   // Fumigène à vapeur : la fumée se dissipe. Sceau de lumière : il s'éteint à la fin du tour de jeu qui suit sa pose.
   s.smokes = [];
   s.glyphs = (s.glyphs ?? []).filter((g) => g.until > s.tdj);
-  // Chant de la terre (passif d'armée des Zamba) : 5 critiques faits ce tour, +1 dégât sur la première touche de
-  // chacun au tour suivant ; 5 critiques subis, cette première touche ne fait aucun dégât. Les deux s'annulent.
+  // Chant de la terre (passif d'armée des Zamba) : 4 critiques faits ce tour, +1 dégât sur la première touche de
+  // chacun au tour suivant ; 4 critiques subis, cette première touche ne fait aucun dégât. Les deux s'annulent.
   const song = s.songCrits; s.songCrits = null;
   for (const h of s.heroes) {
     if (!hasPassive(h, 'chantDeLaTerre')) continue;
@@ -1500,11 +1530,14 @@ function endActivation(s, h) {
  */
 function moveDouble(s, h, d, x, y, via, rng) {
   if (d.moved) fail('Ce corps s\'est déjà déplacé ce tour.');
-  const path = movePath(s, x, y, via);
-  if (!path.length) fail('Case hors de portée.');
+  const planned = movePath(s, x, y, via);
+  if (!planned.length) fail('Case hors de portée.');
+  const path = bumpInto(s, d, planned);
   const from = { x: d.x, y: d.y };
+  ({ x, y } = path.at(-1) ?? from);
   breakEngagements(s, d);
   Object.assign(d, { x, y, moved: true });
+  if (!path.length) { h.moveBody = null; return; }
   // Le corps suivant à bouger est le vrai Wyrn (s'il le peut encore).
   h.moveBody = null;
   s.lastEvent = { type: 'move', heroId: d.id, path };
@@ -1550,7 +1583,8 @@ const handlers = {
     if (!a || !pylon) fail('Il n\'y a pas de pylône ici : seuls les pierres levées, les mâts à l\'aigle et l\'œuf du Grand nid s\'activent.');
     const names = PYLON_NAMES[pylon.kind] ?? PYLON_NAMES.pierre;
     if (dir !== 1 && dir !== -1) fail('Vers quel camp pousser l\'augure ?');
-    if (diagDistance(h, pylon) > 1) fail(`${h.nom} est trop loin : il faut être juste à côté ${names.de}.`);
+    // Wyrn dédoublé : l'un ou l'autre de ses corps suffit.
+    if (!bodiesOf(s, h).some((b) => diagDistance(b, pylon) <= 1)) fail(`${h.nom} est trop loin : il faut être juste à côté ${names.de}.`);
     if (a.used.includes(key(x, y))) fail(`${names.nom} : éteint${names.e} jusqu'au tour suivant.`);
     if (Math.abs(a.pos + dir) > AUGURE_MAX) fail(`L'augure est déjà au bout de la voie, côté ${dir < 0 ? 'bleu' : 'rouge'}.`);
     a.used.push(key(x, y));
@@ -1705,13 +1739,17 @@ const handlers = {
     if (h.moved && !bonus) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     const tele = teleports(h);
     if (!bonus && isEngaged(h) && !tele) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
-    const path = movePath(s, x, y, via);
-    if (!path.length) fail('Case hors de portée.');
+    const planned = movePath(s, x, y, via);
+    if (!planned.length) fail('Case hors de portée.');
+    // Ennemi invisible sur le trajet : arrêt juste avant lui, il est débusqué ; le déplacement est dépensé.
+    const path = bumpInto(s, h, planned);
     const from = { x: h.x, y: h.y };
+    ({ x, y } = path.at(-1) ?? from);
     if (bonus) h.bonusMove = 0;
     h.steps = (h.steps ?? 0) + path.length;
     if (bonus || tele) breakEngagements(s, h);
     Object.assign(h, { x, y, moved: true });
+    if (!path.length) return;
     s.lastEvent = { type: 'move', heroId: h.id, path };
     s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: tele ? 'teleport' : flies(h) ? 'leap' : 'walk', ...(h.ran && !bonus ? { run: true } : {}) });
     const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : flies(h) ? `vole sur ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
@@ -2023,6 +2061,15 @@ function awakenSkill(s, h, index, { auto = false } = {}) {
   emit(s, { type: 'awaken', heroId: h.id, text: comp.nom, skill: index, auto });
   const how = auto ? ', seule compétence possible' : '';
   log(s, `${h.nom} éveille ${comp.nom} (rang ${RANK_LABEL[rank - 1]}${how}).`, 'awaken', { heroId: h.id, action: 'skill', skill: index });
+  // Éveil jumelé (Elyth : rang II de jour et de nuit) : la jumelle s'éveille avec elle, sans autre point.
+  const twin = twinIndex(h, index);
+  if (twin != null && !h.unlocked.includes(twin)) awakenSkill(s, h, twin, { auto });
+}
+/** Index de la compétence jumelle de `index` (`twin` dans SKILL_DEFS), ou null. */
+function twinIndex(h, index) {
+  const name = SKILL_DEFS[skillKey(h.nom, h.competences[index]?.nom)]?.twin;
+  const i = name ? h.competences.findIndex((c) => c.nom === name) : -1;
+  return i >= 0 ? i : null;
 }
 
 /**

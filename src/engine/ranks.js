@@ -14,6 +14,11 @@
 
 export const XP_TIERS = [3, 6, 10];
 export const MASTERY_TIER = 10;
+/**
+ * Paliers d'XP d'un héros : ceux de tout le monde, sauf exception inscrite sur sa carte (`xpTiers`). Elyth : 4, 7, 10,
+ * parce que son éveil jumelé lui donne deux compétences pour un point.
+ */
+export const tiersOf = (hero) => hero?.xpTiers ?? hero?.paliersXp ?? XP_TIERS;
 export const RANK_LABEL = ['I', 'II', 'III'];
 
 /** Coût en PE inscrit sur la carte (0 pour une passive). */
@@ -47,10 +52,10 @@ export const pointUsable = (hero, max) => (hero.competences ?? [])
   .some((c, i) => !hero.unlocked?.includes(i) && skillRank(c) <= max);
 
 /** Comment débloquer une compétence verrouillée (texte pour l'interface). */
-export const unlockHint = (rank) => (rank === 3 ? 'palier de 6 XP du héros' : 'palier de 3 XP du héros (3 orbes achètent +1 XP)');
+export const unlockHint = (rank, hero = null) => (rank === 3 ? `palier de ${tiersOf(hero)[1]} XP du héros` : `palier de ${tiersOf(hero)[0]} XP du héros (3 orbes achètent +1 XP)`);
 
 /** Prochain palier d'XP non atteint (ou null). */
-export const nextTier = (xp) => XP_TIERS.find((t) => xp < t) ?? null;
+export const nextTier = (xp, hero = null) => tiersOf(hero).find((t) => xp < t) ?? null;
 
 /**
  * Compétences verrouillées que le héros peut éveiller maintenant, avec un de ses points d'éveil :

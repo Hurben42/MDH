@@ -561,9 +561,9 @@ const EXTRA = [
     ],
   },
   {
-    id: 'chrono', title: 'Le chrono', keywords: ['chrono', 'temps', 'minuteur', '30 secondes', 'secondes', 'rapide'],
+    id: 'chrono', title: 'Le chrono', keywords: ['chrono', 'temps', 'minuteur', '40 secondes', 'secondes', 'rapide'],
     blocks: [
-      { p: 'Avec le chrono, chaque activation dure **30 secondes**. **Chaque action** du héros (déplacement, attaque, compétence…) **rend 10 secondes**, sans dépasser 30. À zéro, l\'activation se termine seule.' },
+      { p: 'Avec le chrono, chaque activation dure **40 secondes**. **Chaque action** du héros (déplacement, attaque, compétence…) **rend 10 secondes**, sans dépasser 40. À zéro, l\'activation se termine seule.' },
       { list: [
         '**Contre l\'IA**, le chrono est toujours actif.',
         '**Entre amis**, on le choisit sur l\'écran « Prêts au combat » (réglage par défaut dans la page Compte). En partie, on peut l\'allumer depuis le bouton Outils, mais plus l\'éteindre.',

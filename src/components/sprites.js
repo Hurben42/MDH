@@ -162,7 +162,8 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
 // celle de Sukel AVEC les écritures enflammées au-dessus de son bâton (son corps n'en fait que les trois quarts).
 const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
 // Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
-const HERO_SCALE = { 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.89, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7 };
+// Skara : seule sur sa planche et très large (coiffe d'ara, cheveux, bâton), réduite pour ne pas dominer les autres Scribs.
+const HERO_SCALE = { 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
 // Héros larges (lance, queue) dispensés du plafond de largeur sans être agrandis pour autant.
 const WIDE_HEROES = new Set(['kawap/nahuk', 'elfe/elyth', 'hexapoda/kumado']);
 
@@ -823,7 +824,7 @@ const SOCLE_URLS = Object.fromEntries(
 );
 /** Hauteur des pieds du héros au-dessus du bas du socle, en part de sa largeur (le milieu du plateau, un peu en avant). */
 const SOCLE_FEET = {
-  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31,
+  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31, zamba: 0.32,
   'elfe-nuit': 0.37,
 };
 /** Socle peint de la faction du héros ({ url, feet }), s'il existe (sinon l'écran dessine un disque). */

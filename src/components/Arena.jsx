@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import IsoBoard from './IsoBoard';
 import {
-  ActionBar, AttackPreview, LootPicker, PhaseOverlay, Timeline, VariantPicker,
+  ActionBar, AttackPreview, PhaseOverlay, Timeline,
 } from './Hud';
 import { JournalModal } from './Journal';
 import { RulesModal } from './RulesBook';
@@ -38,10 +38,11 @@ import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
-  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootHero, rainCells, skillRangeCells, areaCells, clipToRange,
+  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES,
 } from '../engine/game';
+import { seesInvisible } from '../engine/core';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
 import './rpg.css';
@@ -62,9 +63,9 @@ import './gameui.css';
 /** Malus annoncé sur la cible (« −1 ATT », « −2 MOUV »…) : en grand, orange vif. */
 const MALUS_COLOR = '#fb923c';
 
-/** Chrono : 30 s par activation ; chaque action du héros (déplacement, attaque, compétence…) rend 10 s, sans
- * dépasser les 30 s de départ. */
-const TURN_SECONDS = 30;
+/** Chrono : 40 s par activation ; chaque action du héros (déplacement, attaque, compétence…) rend 10 s, sans
+ * dépasser les 40 s de départ. */
+const TURN_SECONDS = 40;
 const ACTION_BONUS_SECONDS = 10;
 /** Placement : temps pour poser chaque héros ; au-delà, l'IA le pose à la place du joueur. */
 const PLACE_SECONDS = 15;
@@ -77,9 +78,11 @@ const levelOf = (map, tdj) => (map.depths ? depthOf(tdj) : hasPlateauBas(map.id)
 
 /** Gestes qui jouent pour le camp dont c'est le tour : pendant le tour de l'IA, le joueur ne les fait pas à sa place. */
 const TURN_ACTIONS = new Set(['CHOOSE_FIRST', 'CHANGE_ARENA', 'PLACE', 'ACTIVATE', 'CHOOSE_REAL', 'CHOOSE_STANCE', 'START_RUN', 'MOVE',
-  'STICKY_FOLLOW', 'ENTER_PORTAL', 'SELECT_BODY', 'DISENGAGE', 'MELEE', 'RANGED', 'ATTACK_DUNE', 'HEAL', 'SPEND_ORBS', 'USE_SKILL',
+  'ENTER_PORTAL', 'SELECT_BODY', 'DISENGAGE', 'MELEE', 'RANGED', 'ATTACK_DUNE', 'HEAL', 'SPEND_ORBS', 'USE_SKILL',
   'ESCAPE_TO', 'PICKUP', 'END_ACTIVATION']);
 function aiTurnRefusal(g, a, aiTeam) {
+  // Pattes collantes : c'est le camp de Shinzu qui répond, pas celui dont c'est le tour.
+  if (a.type === 'STICKY_FOLLOW') return g.sticky && getHero(g, g.sticky.heroId)?.team === aiTeam ? 'C\'est à l\'IA de répondre pour son héros.' : null;
   if (TURN_ACTIONS.has(a.type) && g.currentPlayer === aiTeam) return 'C\'est au tour de l\'IA.';
   if ((a.type === 'CLEANSE' || a.type === 'AWAKEN') && getHero(g, a.heroId)?.team === aiTeam) return 'Ce héros est à l\'IA.';
   if (a.type === 'READY_TDJ' && a.team === aiTeam) return 'L\'IA valide elle-même.';
@@ -197,6 +200,14 @@ function buildSlots(game, hero, options, mode, veiled = []) {
       id: 'run', icon: '🏃', name: 'Course', cost: '1 PE',
       desc: 'Déplacement de **MOUV + 1D6** cases. Ensuite, **plus d\'attaque ni de tir** ce tour, ni de compétence qui blesse, attaque ou met un état : seules les **compétences de soutien** restent possibles (Rempart, soins, armure, bonus aux alliés…).',
       enabled: options.run,
+      // Grisée : on dit pourquoi.
+      reason: options.run ? null
+        : hero.ran ? `${hero.nom} a déjà couru pendant cette activation.`
+          : hero.moved ? `${hero.nom} s'est déjà déplacé pendant cette activation.`
+            : options.engaged ? `${hero.nom} est engagé au corps à corps : désengagez-vous d'abord (1 PE).`
+              : hero.passives?.includes('sansCourse') ? `${hero.nom} ne court jamais.`
+                : !(options.mouvLeft > 0) ? `${hero.nom} ne peut pas bouger (MOUV à 0).`
+                  : 'Plus assez de PE pour l\'équipe (1 PE).',
       // Pas spectral : Alfred se téléporte seulement (même engagé) : ni course ni désengagement.
       hidden: teleports(hero),
     },
@@ -204,6 +215,13 @@ function buildSlots(game, hero, options, mode, veiled = []) {
       id: 'disengage', icon: '↩️', name: 'Désengagement', cost: options.disengageCost === 0 ? 'Gratuit' : '1 PE',
       desc: 'Sortir d\'un combat au CàC pour pouvoir marcher ensuite.',
       enabled: options.disengage,
+      // Grisé : on dit pourquoi (le cas courant : il a déjà marché, se désengager ne lui rendrait pas de déplacement).
+      reason: options.disengage ? null
+        : !hero.engagedWith?.length ? `${hero.nom} n'est pas engagé au corps à corps.`
+          : hero.moved ? `${hero.nom} s'est déjà déplacé pendant cette activation : il ne peut plus se désengager.`
+            : hero.heldBy && hero.engagedWith.includes(hero.heldBy) ? `${hero.nom} est retenu : il ne peut pas se désengager ce tour.`
+              : hero.ran ? `${hero.nom} a couru : plus d'action payante ce tour.`
+                : 'Plus assez de PE pour l\'équipe (1 PE).',
       hidden: teleports(hero),
     },
   ].filter((s) => !s.hidden);
@@ -213,6 +231,9 @@ function buildSlots(game, hero, options, mode, veiled = []) {
       id: 'heal', icon: '🌿', name: 'Soin', cost: `${HEAL_COST} PE`, dice: hero.heal.dice,
       desc: `${hero.heal.dice} dés : chaque **${hero.heal.threshold}+** rend **+1 PV**, chaque **6** rend **+2 PV**. Une fois par tour **pour toute l'équipe**. Les héros ne gênent pas la vue, seul le décor la coupe.`,
       enabled: options.heal, selected: mode?.kind === 'heal', category: 'support', iconUrl: actionIconUrl('heal'),
+      reason: options.heal ? null
+        : game.healUsed?.[hero.team] ? 'Le soin de l\'équipe a déjà servi ce tour.'
+          : game.pe[hero.team] < HEAL_COST ? `Plus assez de PE pour l'équipe (${HEAL_COST} PE).` : 'Aucun allié blessé à portée.',
     });
   }
   const awakenable = awakenOptions(hero);
@@ -224,6 +245,8 @@ function buildSlots(game, hero, options, mode, veiled = []) {
     const blocker = passive || def.manual ? null : hidden ? 'Verrouillée.' : skillBlocker(game, hero, i);
     slots.push({
       id: `skill-${i}`, index: i, def,
+      // Éveil jumelé (Elyth) : l'emplacement de la compétence qui s'éveille avec celle-ci.
+      twinId: def.twin ? `skill-${hero.competences.findIndex((o) => o.nom === def.twin)}` : null,
       icon: def.manual ? '✎' : undefined, category: skillCategory(def), iconUrl: skillIconUrl(hero, i),
       name: c.nom, dice: skillDice(hero, def),
       cost: passive ? 'Passif' : def.activePassive ? 'Passif · actif' : c.pe,
@@ -464,6 +487,11 @@ function visualsFrom(next, t0) {
         spritWait = Math.max(spritWait, STORM_HIT_MS - delay);
         break;
       }
+      case 'omen': {
+        // Sanctuaire des augures : le présage frappe ; la moitié du camp touché s'embrase à sa couleur, ses héros sont cerclés.
+        if (ev.team && !ev.announce) flashes.push({ cells: [], start: t0, until: t0 + OMEN_MS, omen: { team: ev.team, hits: ev.hits ?? [] }, quiet: true });
+        break;
+      }
       case 'tide': {
         // Marécage : la vague (ou le souffle) traverse le plateau d'un côté à l'autre ; les soins tombent à mi-course.
         flashes.push({ cells: [], start: t0, until: t0 + TIDE_MS, tide: { kind: ev.kind, from: ev.from }, quiet: true });
@@ -595,7 +623,7 @@ function visualsFrom(next, t0) {
     // Gain d'XP : son quand le médaillon surgit (une seule fois si plusieurs héros en gagnent ensemble).
     sounds.push({ name: 'xp', at: start });
   }
-  return { floaters, anims, flashes, heroFx, holds, sounds };
+  return { floaters, anims, flashes, heroFx, holds, sounds, impactAt: attacks ? impactAt : t0 };
 }
 
 /** L'arène de la partie : tirée au sort, ou imposée pour un essai par l'adresse (« ?arene=devian »). */
@@ -614,6 +642,8 @@ const arenaBackdrop = (map, tdj) => {
 /** Nécropole : aucune zone éveillée (référence stable). */
 const NO_ZONES = [];
 /** Délai avant la fenêtre « Éveil » : un instant après l'action, ou après l'impact quand l'éveil vient d'une attaque. */
+/** Sanctuaire des augures : durée de l'embrasement du camp frappé par le présage. */
+const OMEN_MS = 2600;
 /** Charge du Bison-Esprit : durée de la traversée, et moment où il frappe (les dégâts tombent alors). */
 /** Marécage : durée de la traversée de la vague ou du souffle. */
 const TIDE_MS = 1800;
@@ -822,6 +852,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         // Didacticiel : l'action doit suivre la consigne de la leçon, avec ses dés prévus.
         const refusal = guide?.guard(next, a, { auto }) ?? (!auto && ai ? aiTurnRefusal(next, a, ai.team) : null);
         if (refusal) { setError(refusal); return false; }
+        const songBefore = next.songCrits;
         next = applyAction(next, a, guide?.rng?.(a) ?? Math.random);
         const cut = next.events.findIndex((e) => e.type === 'tdjEnd');
         if (cut >= 0 && next.phase !== 'END') later = { ...next, events: next.events.slice(cut + 1), lastEvent: null };
@@ -834,6 +865,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         }
         all.floaters.push(...v.floaters); all.anims.push(...v.anims); all.flashes.push(...v.flashes);
         all.heroFx.push(...v.heroFx); all.holds.push(...v.holds); all.sounds.push(...v.sounds);
+        // Chant de la terre : les critiques du jet ne s'ajoutent au compteur qu'une fois le coup porté.
+        if (next.songCrits && v.impactAt > t0) {
+          for (const team of ['A', 'B']) for (const field of ['made', 'taken']) {
+            const n = (next.songCrits[team]?.[field] ?? 0) - (songBefore?.[team]?.[field] ?? 0);
+            if (n > 0) all.holds.push({ song: { team, field, n }, until: v.impactAt });
+          }
+        }
       }
       playVisuals(all, t0);
       // L'IA attend que ce geste se voie en entier (déplacements, poses, textes, jet de dés et son résultat).
@@ -844,14 +882,14 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
         ...all.holds.map((x) => x.until),
         ...all.flashes.map((x) => x.until ?? x.start),
         ...all.floaters.map((x) => x.start + AI_FLOATER_MS),
-        ['attack', 'heal', 'run', 'dodge', 'blind'].includes(next.lastEvent?.type) && next.lastEvent !== game.lastEvent
+        ['attack', 'heal', 'run', 'dodge', 'blind', 'scar'].includes(next.lastEvent?.type) && next.lastEvent !== game.lastEvent
           ? t0 + preRollMs(next.lastEvent) + Math.max(diceRevealMs(next.lastEvent), AI_ROLL_MS) + AI_RESULT_MS : t0,
       );
       fxUntil.current = Math.max(fxUntil.current, shown);
       // Une annonce d'arène qui se ferme lance son propre geste : les effets encore en attente ne sont pas perdus.
       deferred.current = later ?? deferred.current;
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + (next.phase === 'PLACEMENT' ? PLACE_SECONDS : TURN_SECONDS) * 1000);
-      // Une action dans la même activation : 10 s de plus au chrono (plafonné à 30 s). Choisir ou changer de héros
+      // Une action dans la même activation : 10 s de plus au chrono (plafonné à 40 s). Choisir ou changer de héros
       // (ACTIVATE, tant qu'il n'a rien fait) ou de posture n'est pas une action : le chrono continue de tourner.
       else if (next !== game && actions.some((a) => !FREE_PICKS.has(a.type))) setDeadline((d) => (d == null ? d : Math.min(Date.now() + TURN_SECONDS * 1000, Math.max(d, Date.now()) + ACTION_BONUS_SECONDS * 1000)));
       // Didacticiel : pas de bilan entre deux tours (le bandeau de la leçon annonce le nouveau tour).
@@ -953,12 +991,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
 
   const active = activeHero(game);
   // Sanctuaire des augures : la pierre levée (ou l'œuf) allumée au pied duquel se tient le héros actif du joueur (pas pendant le tour de l'IA).
-  const pylonHere = game.augure?.awake && active && game.phase === 'BATTLE' && !mode
+  // Wyrn dédoublé : chacun de ses deux corps peut activer le pylône à son pied.
+  const activeBodies = active ? [active, ...game.heroes.filter((d) => d.decoy && d.ownerId === active.id && d.alive && d.placed)] : [];
+  const pylonsHere = game.augure?.awake && active && game.phase === 'BATTLE' && !mode
     && !(ai && (ai.team === 'both' || ai.team === active.team))
-    ? game.map.augure.pylons.find((p) => Math.max(Math.abs(p.x - active.x), Math.abs(p.y - active.y)) <= 1 && !game.augure.used.includes(`${p.x},${p.y}`))
-    : null;
+    ? game.map.augure.pylons.filter((p) => !game.augure.used.includes(`${p.x},${p.y}`)
+      && activeBodies.some((b) => Math.max(Math.abs(p.x - b.x), Math.abs(p.y - b.y)) <= 1))
+    : [];
   const pushAugure = (dir) => {
-    if (pylonHere) dispatch({ type: 'PYLON', x: pylonHere.x, y: pylonHere.y, dir });
+    if (pickOpen) dispatch({ type: 'PYLON', x: pickOpen.x, y: pickOpen.y, dir });
     setAugurePick(null);
   };
   const pylonNames = (p) => PYLON_NAMES[p?.kind] ?? PYLON_NAMES.pierre;
@@ -966,7 +1007,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const humanTurn = game.augure?.awake && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === game.currentPlayer));
   const pylonsLit = humanTurn ? game.map.augure.pylons.filter((p) => !game.augure.used.includes(`${p.x},${p.y}`)).map((p) => `${p.x},${p.y}`) : [];
   // Le choix se ferme de lui-même si le héros actif change ou n'est plus au pied de la pierre.
-  const pickOpen = augurePick && pylonHere && sameCell(augurePick, pylonHere) ? augurePick : null;
+  const pickOpen = augurePick && pylonsHere.some((p) => sameCell(augurePick, p)) ? augurePick : null;
   const options = heroOptions(game);
   // Corps qui se déplace : le héros actif, ou le double de Wyrn quand le joueur l'a choisi.
   const body = active ? mover(game) : null;
@@ -983,7 +1024,19 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     const next = extendMoveTrail(game, trailCells, cell);
     if (next !== trailCells) setTrail({ owner: trailOwner, cells: next });
   };
-  const hovered = hover ? heroAt(game, hover.x, hover.y) : null;
+  // Invisibilité : face à l'IA (et partout où l'écran n'est qu'à un camp), l'ennemi invisible disparaît du plateau, sans
+  // survol ni clic sur sa case. Reste visible : celui qu'un de mes héros perçoit (Écholocation, Oreilles dressées).
+  // Entre amis, sur le même écran, il reste affiché en transparence pour celui qui le joue.
+  const viewerTeam = ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : null;
+  const unseen = (h) => !!viewerTeam && !!h && h.invisible && h.team !== viewerTeam
+    && !game.heroes.some((v) => v.team === viewerTeam && v.alive && v.placed && seesInvisible(v, h));
+  const seenAt = (x, y) => { const h = heroAt(game, x, y); return unseen(h) ? null : h; };
+  const hovered = hover ? seenAt(hover.x, hover.y) : null;
+  const boardHeroes = useMemo(() => {
+    if (!viewerTeam) return shown.heroes;
+    const mine = shown.heroes.filter((v) => v.team === viewerTeam && v.alive && v.placed);
+    return shown.heroes.filter((h) => !(h.invisible && h.team !== viewerTeam && !mine.some((v) => seesInvisible(v, h))));
+  }, [shown.heroes, viewerTeam]);
 
   const toPlace = game.phase === 'PLACEMENT'
     ? (teamHeroes(game, game.currentPlayer).find((h) => h.id === placingId && !h.placed)
@@ -1227,7 +1280,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       return;
     }
     if (game.phase !== 'BATTLE') return;
-    const h = heroAt(game, x, y);
+    const h = seenAt(x, y);
 
     // Fuite en cours : le clic choisit la case d'arrivée, rien d'autre.
     if (active?.escape) {
@@ -1307,7 +1360,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       const n = pylonNames(stone);
       if (game.augure.used.includes(`${stone.x},${stone.y}`)) setError(`${n.nom} : déjà activé${n.e} ce tour.`);
       else if (!active) setError(`Activez d'abord un héros, puis amenez-le au pied ${n.de}.`);
-      else if (!pylonHere || !sameCell(pylonHere, stone)) setError(`${active.nom} doit se tenir juste à côté pour l'activer.`);
+      else if (!pylonsHere.some((p) => sameCell(p, stone))) setError(`${active.nom} doit se tenir juste à côté pour l'activer.`);
       else setAugurePick(stone);
       return;
     }
@@ -1340,11 +1393,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           if (!!h.decoy !== (options.moveBody === 'double')) dispatch({ type: 'SELECT_BODY', double: !!h.decoy });
           return;
         }
-        if (h.id === active?.id) { setPeekId(null); return; }
+        // Le double de Wyrn n'est pas un héros à part : le cliquer, c'est cliquer Wyrn (activation, aperçu).
+        const own = h.decoy ? getHero(game, h.ownerId) ?? h : h;
+        if (own.id === active?.id) { setPeekId(null); return; }
         // Déjà joué : on montre sa barre en aperçu au lieu de refuser l'activation.
-        if (!activatable(game).some((x) => x.id === h.id)) { setPeekId((id) => (id === h.id ? null : h.id)); return; }
+        if (!activatable(game).some((x) => x.id === own.id)) { setPeekId((id) => (id === own.id ? null : own.id)); return; }
         setPeekId(null);
-        dispatch({ type: 'ACTIVATE', heroId: h.id });
+        dispatch({ type: 'ACTIVATE', heroId: own.id });
         return;
       }
       if (!active) { setError('Activez d\'abord un de vos héros.'); return; }
@@ -1376,12 +1431,14 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // Pattes collantes (Shinzu) : un ennemi s'est éloigné d'elle, son joueur dit si elle le suit. Rien d'autre avant.
   const sticky = game.sticky ? { g: game.heroes.find((x) => x.id === game.sticky.heroId), e: game.heroes.find((x) => x.id === game.sticky.targetId) } : null;
   const stickyIndex = sticky?.g ? sticky.g.competences.findIndex((c) => c.nom === 'Pattes collantes') : -1;
-  const stanceChoice = sticky?.g ? {
+  // Shinzu jouée par l'IA : la question ne s'affiche pas, l'IA y répond elle-même.
+  const stickyAi = !!sticky?.g && !!ai && (ai.team === 'both' || ai.team === sticky.g.team);
+  const stanceChoice = stickyAi ? null : sticky?.g ? {
     slot: { name: `${sticky.g.nom} · Pattes collantes`, iconUrl: skillIconUrl(sticky.g, stickyIndex), icon: '🪰' },
     hint: `${sticky.e?.nom ?? 'L\'ennemi'} s'éloigne : ${TEAM_LABEL[sticky.g.team]}, la suit-elle ?`,
     variants: [
-      { label: `${sticky.g.nom} le suit`, detail: `Elle se pose gratuitement au contact de ${sticky.e?.nom ?? 'l\'ennemi'} (1 fois par tour)` },
-      { label: 'Elle reste', detail: 'Elle ne bouge pas' },
+      { label: `${sticky.g.nom} le suit`, detail: `Elle se pose gratuitement au contact de ${sticky.e?.nom ?? 'l\'ennemi'} (1 fois par tour)`, art: { icons: ['actions/run'], title: `${sticky.g.nom} le suit`, sub: 'Gratuit, au contact · 1 fois par tour' } },
+      { label: 'Elle reste', detail: 'Elle ne bouge pas', art: { icons: ['states/immobilisation'], title: 'Elle reste', sub: 'Elle ne bouge pas' } },
     ],
     onPick: (variant) => dispatch({ type: 'STICKY_FOLLOW', follow: variant === 0 }),
   } : stanceIndex >= 0 ? {
@@ -1393,11 +1450,55 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     slot: slots.find((sl) => sl.name === 'Dédoublement') ?? slots[0],
     hint: 'Lequel des deux est le vrai ? L\'adversaire détourne les yeux.',
     variants: [
-      { label: 'Le vrai reste à sa place', detail: 'Le double est sur la nouvelle case' },
-      { label: 'Le vrai prend la nouvelle case', detail: 'Le double reste à l\'ancienne' },
+      { label: 'Le vrai reste à sa place', detail: 'Le double est sur la nouvelle case', art: { icons: ['states/immobilisation'], title: 'Le vrai reste', sub: 'Le double est sur la nouvelle case' } },
+      { label: 'Le vrai prend la nouvelle case', detail: 'Le double reste à l\'ancienne', art: { icons: ['actions/run'], title: 'Le vrai se déplace', sub: 'Le double reste à l\'ancienne case' } },
     ],
     onPick: (variant) => dispatch({ type: 'CHOOSE_REAL', swap: variant === 1 }),
   };
+  // Compétence à variantes (Scarification de Skara…) : le choix se fait dans la barre d'action, comme une posture,
+  // avec un bouton pour renoncer. Les totems gardent leur fenêtre (TotemPicker).
+  const variantDef = variantPick !== null && active ? skillDef(active, variantPick) : null;
+  const pickVariant = (v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); };
+  const variantChoice = variantDef && !variantDef.totems ? {
+    slot: slots.find((sl) => sl.index === variantPick) ?? { name: variantDef.comp.nom },
+    hint: variantDef.pickHint ?? 'Choisissez l\'effet',
+    variants: variantDef.variants,
+    disabled: (v) => (v.totem && totemStanding(game, active, v.totem) ? 'Déjà en jeu' : null),
+    onPick: pickVariant,
+    onCancel: () => setVariantPick(null),
+  } : null;
+  // Pillage (Korso) : une fois l'ennemi désigné, le butin se choisit dans la barre d'action. Chaque compétence éveillée
+  // de la victime y figure ; celles qu'il ne peut pas voler ou lancer tout de suite sont grisées, avec la raison.
+  const lootVictim = skill?.pillage && mode?.lootFrom ? getHero(game, mode.lootFrom) : null;
+  const lootChoice = lootVictim ? {
+    slot: slots.find((sl) => sl.index === mode.index) ?? { name: 'Pillage' },
+    hint: `Que voler à ${lootVictim.nom} ?`,
+    variants: lootChoices(game, active, lootVictim).map(({ index, why }) => {
+      const def = skillDef(lootVictim, index);
+      const view = why ? null : lootHero(game, active, { heroId: lootVictim.id, index });
+      const block = why ?? (view ? skillBlocker(game, view.hero, view.index) : 'Impossible à voler.');
+      return {
+        index, label: def.comp.nom, detail: def.comp.description?.replaceAll('**', ''),
+        // PE manquants : la carte le dit par son coût en rouge, sans phrase.
+        why: block, noPe: !!block && block.startsWith('Plus assez de PE'),
+        // Fiche de la compétence, à gauche de la barre au survol, comme pour les actions de Korso (avec ses dés à lui).
+        tip: {
+          category: skillCategory(def), iconUrl: skillIconUrl(lootVictim, index), name: def.comp.nom, cost: def.comp.pe,
+          dice: view ? skillDice(view.hero, skillDef(view.hero, view.index)) : null, desc: def.comp.description, note: def.note, reason: block,
+        },
+        art: { skill: { url: skillIconUrl(lootVictim, index), category: skillCategory(def) }, title: def.comp.nom, sub: def.comp.pe },
+      };
+    }),
+    disabled: (v) => v.why,
+    onPick: (n) => {
+      const loot = { heroId: lootVictim.id, index: lootChoice.variants[n].index }, view = lootHero(game, active, loot);
+      if (!view) return;
+      // Butin qui ne vise personne (soi, zone autour de soi) : lancé aussitôt ; sinon il reste à le viser.
+      if (skillDef(view.hero, view.index).target === 'self') { dispatch({ type: 'USE_SKILL', index: mode.index, loot }); setMode(null); }
+      else setMode({ kind: 'skill', index: mode.index, loot });
+    },
+    onCancel: () => setMode(null),
+  } : null;
   // Fuite en cours (Poudre d'escampette de Marama) : la barre montre le dé et attend la case d'arrivée.
   const escapeChoice = !active?.escape ? null : {
     slot: slots.find((sl) => sl.index === active.escape.index),
@@ -1543,15 +1644,19 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       }
     };
   });
+  const betweenTurns = !!roundModal || levelModal != null || !!liftModal || !!seasonModal || bisonModal || handsModal || stormModal || augureModal;
   useEffect(() => {
     if (!timerOn || !(game.phase === 'BATTLE' || humanPlacing) || !deadline) return undefined;
+    // Annonce d'entre-tours ouverte (nouveau tour et ses statistiques, niveau, saison, bison…) : le chrono du tour ne
+    // tourne pas ; il repart entier à la fermeture. La fenêtre du tour a son propre décompte (RoundModal).
+    if (betweenTurns) return undefined;
     const id = setInterval(() => {
       const t = Date.now();
       setNow(t);
       if (t >= deadline) { clearInterval(id); onExpire.current?.(); }
     }, 250);
     return () => clearInterval(id);
-  }, [timerOn, game.phase, humanPlacing, deadline]);
+  }, [timerOn, game.phase, humanPlacing, deadline, betweenTurns]);
   const remaining = Math.max(0, Math.ceil(((deadline ?? now) - now) / 1000));
 
   // Les 5 dernières secondes d'un joueur humain : un tic par seconde (pas pendant les tours de l'IA).
@@ -1602,6 +1707,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       // Posture à choisir : les touches 1, 2, 3 prennent l'option correspondante.
       if (stanceChoice) { if (n >= 1 && n <= stanceChoice.variants.length) stanceChoice.onPick(n - 1); return; }
       if (escapeChoice) return;
+      // Variante à choisir dans la barre : mêmes touches.
+      if (variantChoice) { if (n >= 1 && n <= variantChoice.variants.length && !variantChoice.disabled(variantChoice.variants[n - 1])) variantChoice.onPick(n - 1); return; }
+      if (lootChoice) { if (n >= 1 && n <= lootChoice.variants.length && !lootChoice.variants[n - 1].why) lootChoice.onPick(n - 1); return; }
       // Touches 1 à 9 : les actions de la barre, dans l'ordre affiché (les passifs n'ont pas de touche).
       const keyed = slots.filter((sl) => !sl.passive);
       if (n >= 1 && n <= 9 && keyed[n - 1]) onSlot(keyed[n - 1]);
@@ -1714,7 +1822,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'}`} data-view={boardTurn} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <IsoBoard
-          map={game.map} heroes={shown.heroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}
+          map={game.map} heroes={boardHeroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}
           // Contre l'IA, l'écran est celui du joueur : ce que l'IA cache (vrai corps de Wyrn…) reste caché, même à son tour.
           revealTeam={ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.phase === 'BATTLE' ? game.currentPlayer : null}
           highlights={highlights} hover={hover} zoom={zoom}
@@ -1723,7 +1831,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           view={boardTurn}
           // Arène à deux niveaux (Nalga) : le niveau bascule à la fermeture de son annonce.
           level={boardLevel}
-          augure={game.augure ? { ...game.augure, ready: pylonHere && !pickOpen ? [`${pylonHere.x},${pylonHere.y}`] : [], lit: pickOpen ? [] : pylonsLit, split: !!pickOpen } : null}
+          augure={game.augure ? { ...game.augure, ready: pickOpen ? [] : pylonsHere.map((p) => `${p.x},${p.y}`), lit: pickOpen ? [] : pylonsLit, split: !!pickOpen } : null}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
           banners={banners}
@@ -1785,23 +1893,6 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
             ))}
           </div>
         )}
-        {variantPick !== null && active && !skillDef(active, variantPick)?.totems && (
-          <VariantPicker def={skillDef(active, variantPick)}
-            disabled={(v) => (v.totem && totemStanding(game, active, v.totem) ? 'Déjà en jeu' : null)}
-            onPick={(v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); }}
-            onCancel={() => setVariantPick(null)} />
-        )}
-        {skill?.pillage && mode.lootFrom && getHero(game, mode.lootFrom) && (
-          <LootPicker game={game} hero={active} victim={getHero(game, mode.lootFrom)}
-            onPick={(i) => {
-              const loot = { heroId: mode.lootFrom, index: i }, view = lootHero(game, active, loot);
-              if (!view) return;
-              // Butin qui ne vise personne (soi, zone autour de soi) : lancé aussitôt ; sinon il reste à le viser.
-              if (skillDef(view.hero, view.index).target === 'self') { dispatch({ type: 'USE_SKILL', index: mode.index, loot }); setMode(null); }
-              else setMode({ kind: 'skill', index: mode.index, loot });
-            }}
-            onCancel={() => setMode(null)} />
-        )}
         <ActionBar
           game={game} hero={peekOptions ? peekHero : game.phase === 'BATTLE' ? active : null}
           options={peekOptions ?? options} slots={peekOptions ? peekSlots : slots}
@@ -1809,7 +1900,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           onSlot={peekOptions ? () => {} : onSlot} timer={timer}
           // Tour de l'IA : pas de bouton « Fin d'activation ».
           onEnd={ai && (ai.team === 'both' || game.currentPlayer === ai.team) ? null : endActivation}
-          stance={peekOptions ? null : stanceChoice} escape={peekOptions ? null : escapeChoice}
+          stance={peekOptions ? null : stanceChoice} variant={peekOptions ? null : variantChoice ?? lootChoice} escape={peekOptions ? null : escapeChoice}
           onPreview={(s) => setPreviewSlot(s && active ? { ...s, heroId: active.id } : null)}
           placement={game.phase === 'PLACEMENT' ? {
             heroes: teamHeroes(game, game.currentPlayer), selectedId: toPlace?.id, onSelect: setPlacingId,

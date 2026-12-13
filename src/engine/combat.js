@@ -312,7 +312,7 @@ export function strike(s, h, t, opts, rng) {
   // Un-deux (Ulf) : le bonus part avec cette attaque au corps à corps.
   if (kind === 'melee' && consumeNext && h.unDeux) { h.unDeux = false; noteMod(h, 'unDeux'); }
   // Bonus de dégâts de la compétence (Lance des tempêtes, Lame à ressort), et Traqueur (+1 DMG en attaquant invisible).
-  // Chant de la terre : au tour qui suit 5 critiques faits, sa première touche qui passe fait +1 dégât ; après 5
+  // Chant de la terre : au tour qui suit 4 critiques faits, sa première touche qui passe fait +1 dégât ; après 4
   // critiques subis, elle ne fait aucun dégât. L'effet part avec cette touche.
   const song = through > 0 && t.team !== h.team ? h.warSong ?? null : null;
   if (song) {

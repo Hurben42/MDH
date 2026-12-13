@@ -34,6 +34,9 @@
  *  dune     la case visée reçoit une dune : obstacle bas (bloque le passage, pas la vue), détruit par une attaque
  *  trap     à la pose, les ennemis dans la zone prennent tous les effets ; puis la zone reste un piège qui
  *           applique ses effets sans dégâts (`dmg`) au premier ennemi qui y entre
+ *  twin     éveil jumelé : nom de la compétence du même héros qui s'éveille en même temps, pour le même point
+ *           (Elyth : son rang II de jour et celui de nuit)
+ *  beforeAttack  impossible si le héros a déjà attaqué pendant cette activation (Crépuscule)
  *  passive  identifiant de passive gérée par le moteur
  *  activePassive  passive à déclencher soi-même (gratuite, 1 fois par tour)
  *  stance   posture : le joueur choisit une des `variants` au début de l'activation du héros, avant toute autre
@@ -108,10 +111,12 @@ export const SKILL_DEFS = {
     variants: [
       {
         label: 'Antidote', detail: 'Choisissez 1 ou 2 alliés (n\'importe où) : un dé chacun, sur 5+ il récupère +1 PV.',
+        art: { icons: ['ui/soin'], title: 'Antidote', sub: '1 ou 2 alliés : +1 PV sur 5+' },
         target: 'allyOrSelf', range: 99, los: false, multi: 2, diceRoll: { n: 2, need: 5 }, effects: [{ heal: 1 }],
       },
       {
         label: 'Morsure lente', detail: 'Choisissez 1 ou 2 ennemis (n\'importe où) : un dé chacun, sur 5+ il est empoisonné.',
+        art: { icons: ['states/poison'], title: 'Morsure lente', sub: '1 ou 2 ennemis : poison sur 5+' },
         target: 'enemy', range: 99, los: false, multi: 2, diceRoll: { n: 2, need: 5 }, effects: [{ cond: 'Poison' }],
       },
     ],
@@ -128,10 +133,11 @@ export const SKILL_DEFS = {
   'Skara|Parade de l\'ara': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
   'Skara|Scarification': {
     variants: [1, 2, 3].map((n) => ({
-      label: `${n} PV : +${n === 1 ? '1D' : n === 2 ? '1D3 dés' : '1D3+1 dés'}`,
-      detail: `Un allié (n'importe où) perd ${n} PV et saigne : ${n === 1 ? '+1 dé' : n === 2 ? '+1D3 dés (1 à 3)' : '+1D3+1 dés (2 à 4)'} d'attaque jusqu'à la fin du tour de jeu.`,
+      label: `-${n} PV : ${n === 1 ? '+1 dé' : n === 2 ? '+1 à 3 dés' : '+2 à 4 dés'}`,
+      detail: `Un allié, n'importe où sur le plateau, perd ${n} PV et saigne. Il gagne ${n === 1 ? '1 dé' : n === 2 ? '1 à 3 dés (1D3)' : '2 à 4 dés (1D3+1)'} d'attaque jusqu'à la fin du tour de jeu.`,
       target: 'ally', range: 99, los: false, scar: n, effects: [{ scarify: n }],
     })),
+    pickHint: 'Choisissez l\'entaille, puis l\'allié',
     note: 'Sur tout le plateau, sans ligne de vue. Dés pour l\'ATT (Tank, Guerrier, Assassin), le TIR (Archer) ou le SORT (Mage) ; Chasseur et Soutien : chacune de leurs attaques. Une seule par allié et par tour de jeu ; l\'allié doit garder au moins 1 PV.',
   },
   'Skara|Poupée d\'encre': { target: 'enemy', range: 'DIST', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
@@ -147,9 +153,9 @@ export const SKILL_DEFS = {
   'Aata|Tranchoir courroucé': {
     stance: true,
     variants: [
-      { label: 'Attaque gratuite', detail: 'Son attaque au CàC ne coûte pas de PE et se lance à 3 dés.', stance: { cost: 0, dice: 3 } },
-      { label: '-2 MOUV et -1 PV', detail: 'Si son attaque au CàC passe, la cible subit aussi -2 MOUV et -1 PV.', stance: { onHit: [MOUV(-2), { dmg: 1 }] } },
-      { label: 'Attaque à 5D ATT pour 2 PE', detail: 'Son attaque au CàC se lance à 5 dés et coûte 2 PE au lieu de 1.', stance: { cost: 2, dice: 5 } },
+      { label: 'Attaque gratuite', detail: 'Son attaque au CàC ne coûte pas de PE et se lance à 3 dés.', stance: { cost: 0, dice: 3 }, art: { icons: ['actions/melee', 'stats/pe'], title: '3 dés · 0 PE', sub: 'Son attaque au corps à corps est gratuite' } },
+      { label: '-2 MOUV et -1 PV', detail: 'Si son attaque au CàC passe, la cible subit aussi -2 MOUV et -1 PV.', stance: { onHit: [MOUV(-2), { dmg: 1 }] }, art: { icons: ['states/mouv-malus', 'stats/pv'], title: '−2 MOUV · −1 PV', sub: 'Pour la cible, si son attaque passe' } },
+      { label: 'Attaque à 5D ATT pour 2 PE', detail: 'Son attaque au CàC se lance à 5 dés et coûte 2 PE au lieu de 1.', stance: { cost: 2, dice: 5 }, art: { icons: ['actions/melee', 'ui/des'], title: '5 dés · 2 PE', sub: 'Son attaque au corps à corps frappe plus fort' } },
     ],
     note: 'À choisir au début de l\'activation d\'Aata, gratuitement : vaut pour son attaque au CàC de ce tour, pas une attaque en plus.',
   },
@@ -259,12 +265,14 @@ export const SKILL_DEFS = {
   'Merlo|Vendange': { passive: 'vendange', note: '+1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu.' },
   'Merlo|Tournée générale': {
     target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), { next: { critMin: 4 } }],
-    note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+.',
+    // Soutien pur (bonus aux alliés) : permise après une course, malgré le `next` que la règle automatique prend pour une attaque.
+    afterRun: true, note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+. Utilisable après une course.',
   },
   'Merlo|Vin renversé': {
     target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' },
     effects: [{ cond: 'Epuisement' }], note: 'Ligne de 3 cases dans la direction visée : Épuisement (-1 PE) par ennemi touché.',
   },
+  'Merlo|Cadavre de bouteille': { target: 'enemy', range: 3, effects: [{ dmg: 1 }, { cond: 'Saignement' }], note: 'Ligne de vue requise. Le saignement vient de la bouteille, pas du crochet : pas de Vendange.' },
   'Merlo|Grand cru': { target: 'enemy', range: 'CAC', needsCond: 'Saignement', effects: [{ dmg: 3 }], self: [{ heal: 3 }], note: 'La cible doit saigner.' },
 
   'Bromm|Sceau de pureté': { target: 'allyOrSelf', range: 'DIST', effects: [{ heal: 1 }, { cleanse: 1 }] },
@@ -415,7 +423,7 @@ export const SKILL_DEFS = {
   },
   'Malfuri|Enraciner': { target: 'enemy', range: 'MOUV', effects: [{ cond: 'Immobilisation' }] },
   'Malfuri|Griffure infectée': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
-  'Malfuri|Rugissement': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, MOUV(-2)] },
+  'Malfuri|Âme de l\'ours': { passive: 'ameDeLOurs', note: 'Passif de rang III : à éveiller avec un point du palier de 6 XP. Ensuite permanent : +1 dé d\'ATT, critique sur 5+ (cumulable avec les autres bonus de critique).' },
 
   'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }] },
   'Nerdaël|Rapidité féline': { target: 'ally', range: 'DIST', effects: [MOUV(2)], self: [MOUV(2)] },
@@ -433,7 +441,7 @@ export const SKILL_DEFS = {
   'Elowen|Garde du loup': { passive: 'gardeDuLoup' },
   'Elowen|Appel de la meute': { target: 'ally', range: 'DIST', effects: [M('ATT', 1)] },
   'Elowen|Œil du chasseur': { target: 'allyOrSelf', range: 'DIST', effects: [M('CRIT', 1)] },
-  'Elowen|Lâcher le loup': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
+  'Elowen|Lâcher le loup': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation', chance: 4 }], note: 'Les 3 PV sont perdus à coup sûr ; l\'immobilisation se joue sur 1D6 : 4 ou plus.' },
 
   'Vivécorce|Lancer de tronc': { passive: 'lancerDeTronc', note: 'Premier critique à distance du tour de jeu : 2 XP au lieu d\'1.' },
   'Vivécorce|Piétinement': {
@@ -448,16 +456,16 @@ export const SKILL_DEFS = {
   'Vivécorce|Bois sec': { passive: 'boisSec', note: 'Faiblesse : la brûlure lui coûte 2 PV par tour de jeu.' },
 
   // Elyth : l'esprit du renard, une face de jour et une face de nuit imposées par le tour de jeu.
-  'Elyth|Esprit du renard': { passive: 'espritDuRenard', note: 'Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu.' },
+  'Elyth|Esprit du renard': { passive: 'espritDuRenard', note: 'Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu. Éveil jumelé : ses deux compétences de rang II s\'éveillent ensemble, pour un seul point ; ses paliers d\'éveil sont à 4 et 7 XP (Maîtrise toujours à 10).' },
   'Elyth|Lames de belladone': { passive: 'lamesDeBelladone', note: 'Au moins un dé critique sur une attaque au CàC (de base ou de compétence) : poison, même si l\'attaque ne blesse pas.' },
   'Elyth|Frappe éclair': { face: 'jour', target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 3, critMin: 3 } }], note: 'Toujours 3 dés, quels que soient ses dés d\'ATT ; chaque 3 ou plus est un critique.' },
   'Elyth|Bond du renard': {
-    face: 'jour', target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
-    note: 'Bondit au contact (ignore l\'engagement), puis attaque au CàC.',
+    face: 'jour', twin: 'Lianes étrangleuses', target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
+    note: 'Bondit au contact (ignore l\'engagement), puis attaque au CàC. Éveil jumelé : s\'éveille avec Lianes étrangleuses, pour un seul point.',
   },
   'Elyth|Pas de velours': { face: 'nuit', target: 'self', self: [{ invisible: true }], note: 'Invisible : ne peut pas être ciblé jusqu\'à sa prochaine activation ou jusqu\'à ce qu\'il attaque.' },
-  'Elyth|Lianes étrangleuses': { face: 'nuit', target: 'enemy', range: 2, effects: [{ dmg: 2 }, { cond: 'Poison' }, { cond: 'Immobilisation' }] },
-  'Elyth|Crépuscule': { target: 'self', self: [{ dusk: true }], afterRun: false, note: 'Change de face jusqu\'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE.' },
+  'Elyth|Lianes étrangleuses': { face: 'nuit', twin: 'Bond du renard', target: 'enemy', range: 2, effects: [{ dmg: 2 }, { cond: 'Poison' }, { cond: 'Immobilisation' }], note: 'Éveil jumelé : s\'éveille avec Bond du renard, pour un seul point.' },
+  'Elyth|Crépuscule': { target: 'self', self: [{ dusk: true }], afterRun: false, beforeAttack: true, note: 'Change de face jusqu\'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE. La bascule arme sa prochaine attaque de ce tour : +2D ATT en passant au jour, critique sur 5+ en passant à la nuit. Impossible s\'il a déjà attaqué pendant cette activation.' },
 
   'Galmir|Flèche mortelle': { target: 'self', self: [{ next: { dmgOnce: 1, conds: ['Poison'] } }] },
   'Galmir|Paralysie': {
@@ -744,8 +752,8 @@ export const SKILL_DEFS = {
   'Dzata|Hautes herbes': { target: 'self', self: [{ invisible: true }] },
   'Dzata|Bond': { target: 'freeCell', range: 3, los: false, leap: 'cell' },
   'Dzata|Sagaie': {
-    target: 'enemy', range: 4, effects: [{ strike: { kind: 'ranged', dice: 'ATT' } }, { spear: true }],
-    note: 'Lancée avec ses dés d\'ATT. Sur un ennemi au contact, elle garde sa lance. Sinon la lance reste sur la case de la cible : plus d\'attaque ni de compétence qui frappe tant qu\'elle n\'est pas revenue sur cette case ou à côté.',
+    target: 'enemy', range: 8, rest: 1, effects: [{ strike: { kind: 'ranged', dice: 'ATT' } }],
+    note: 'Une attaque à distance, lancée avec ses dés d\'ATT. Elle ne peut pas la relancer au tour de jeu suivant.',
   },
   'Dzata|Mise à mort': { target: 'enemy', range: 'CAC', preyOnly: true, effects: [{ strike: { kind: 'melee', critMin: 4 } }], note: 'Critique sur 4, 5 et 6.' },
 
@@ -807,7 +815,7 @@ const TAMBOUR_DE_GUERRE = {
 };
 const CHANT_DE_LA_TERRE = {
   id: 'chantDeLaTerre', nom: 'Chant de la terre', glyph: '🔥', icon: 'zamba/chant-de-la-terre',
-  description: 'Passif d\'armée des Zamba. Si les Zamba font **5 critiques ou plus** dans un tour de jeu, la **première touche** de chacun au tour suivant fait **+1 dégât**. S\'ils en **subissent 5 ou plus**, cette première touche ne fait **aucun dégât**. Les deux s\'annulent.',
+  description: 'Passif d\'armée des Zamba. Si les Zamba font **4 critiques ou plus** dans un tour de jeu, la **première touche** de chacun au tour suivant fait **+1 dégât**. S\'ils en **subissent 4 ou plus**, cette première touche ne fait **aucun dégât**. Les deux s\'annulent.',
 };
 const ZAMBA = [TAMBOUR_DE_GUERRE, CHANT_DE_LA_TERRE];
 

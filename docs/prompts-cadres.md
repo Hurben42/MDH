@@ -415,6 +415,33 @@ Background: pure flat magenta (#FF00FF), no gradient, no floor, no cast shadow o
 text, no watermark.
 ```
 
+
+### Zamba
+
+Fichier : `src/assets/ui/socles/zamba.webp`. Joindre un socle déjà fait, par exemple
+[kawap.webp](../src/assets/ui/socles/kawap.webp), et un héros Zamba (`src/assets/heroes/zamba/bogo-se.png`).
+
+```text
+Game UI asset: a wide, low, round hero pedestal seen from a 3/4 high angle, flat top surface where a character
+will stand, same camera angle and proportions as the reference pedestal. Art style: exactly the same as the attached
+hero image, flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, no painted details, soft light from the upper left.
+Large simple shapes only: few big ornaments, no tiny details.
+Design: a savanna war altar of fired terracotta. A thick round drum of burnt red-orange terracotta clay, like a huge
+low clay pot, with one band of large bone-white painted triangles running around its side and a few big cracks in
+the clay. A ring of short, thick ivory spikes, curved like small tusks, stands all around the rim pointing up and
+slightly outward, with two much larger curved ivory tusks rising from the back corners. A Maasai shuka cloth is
+draped over the left side of the pedestal like a blanket thrown over it: bright red cloth with wide dark blue and
+black check stripes, hanging from the rim down to the base in a few large angular folds, its edge finished with a
+row of big white and blue beads. On the front, a round beaded Maasai collar disc in red, white, blue and yellow
+rings. A little dry golden grass and red dust at the base. A warm amber glow on the top surface.
+The center of the top surface stays mostly flat and empty, with a soft glow in the middle. One large ornament on the
+front of the rim, nothing on the far side. Single object, centered, full pedestal visible, nothing cut off.
+Never any pink, magenta, violet or purple on the pedestal.
+Background: pure flat magenta (#FF00FF), no gradient, no floor, no cast shadow on the background, no character, no
+text, no watermark.
+```
+
 ## Cadres de talents par faction (roue des caractéristiques, losange actif, rond passif)
 
 Une planche par faction (3 cadres, bien espacés), à copier telle quelle. Joindre **les trois cadres dorés actuels**
