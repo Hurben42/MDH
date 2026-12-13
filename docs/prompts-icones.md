@@ -827,6 +827,41 @@ on the veil and the bolt; light bright symbol on the darker background; readable
 no text, no letters, no numbers, no arrows, no plus or minus signs. Pure black (#000000) outside the square.
 ```
 
+### PV (bonus et malus, 2 icônes) — fond vert puis fond rouge
+
+États « +1 PV » et « -1 PV » : il n'existait que l'icône du soin. Sert d'abord à la Cadence de Komoh (pastille
+« +1 PV »). L'armure a déjà les siennes (`armure-bonus`, `armure-malus`) et le mouvement aussi. Joindre
+`states/mouv-bonus.png` et `states/armure-bonus.png` comme référence de style.
+Fichiers : `src/assets/icons/states/pv-bonus.png` et `pv-malus.png` (le jeu les prend dès qu'ils existent).
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/states pv-bonus pv-malus
+```
+
+```text
+Game status icon sheet: exactly 2 square icons in a single row, left to right, the same size, separated by a wide
+pure black (#000000) gutter, nothing touching or overlapping. Image format: wide landscape 2:1. Both icons match the
+attached reference status icons exactly (same rendering, same symbol thickness, same kind of background).
+
+Icon style, identical for both icons: modern flat vector fantasy game UI status icon, a full square tile (no rounded
+corners, no frame, no border) filled with a rich colored background that carries a subtle tone-on-tone ornamental
+pattern, slightly lighter at the center and darker at the edges; one single bold, simple, centered symbol with a
+strong readable silhouette, kept inside the central circle (70 % of the tile width) because the icon is often cropped
+to a circle or a hexagon; flat shapes with 2 or 3 tones, crisp edges, thin dark outline around the symbol, small white
+highlight; light bright symbol on the darker background; readable even when shrunk to 24 pixels; no text, no
+letters, no numbers, no arrows, no plus or minus signs.
+
+1) Health bonus: a plump bright red heart, whole and glossy, with a soft golden-green glow rising from it and two
+   small light sparkles beside it; it looks strengthened and full of life. Background: deep emerald green, #1E6B3C at
+   the center fading to #0F3D22 at the edges, with a faint tone-on-tone pattern of small rising chevrons and tiny
+   laurel leaves.
+2) Health penalty: the same heart, but dull dark red, split by a jagged crack from top to bottom, one small shard
+   falling off it and a single dark drop under it; it looks weakened. Background: deep crimson red, #8E1C1C at the
+   center fading to #4A0E0E at the edges, with a faint tone-on-tone pattern of small falling chevrons and thorns.
+
+Pure black (#000000) outside the two squares.
+```
+
 ### Planche 2 : malus — fond rouge (15 icônes)
 
 ```text
