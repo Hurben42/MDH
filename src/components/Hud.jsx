@@ -290,7 +290,7 @@ export function CrateCounter({ game, team, onCrate }) {
                 <StateIcon name={c.iconKey} ring={on ? c.color : '#6b6257'} size={34} fallback="▲" />
                 <span className="tgc-tip" role="tooltip">
                   <b style={{ color: c.color }}>{c.label}</b>
-                  <small>{c.short}, pour les alliés autour d'elle. {on ? 'Sur le plateau : sa zone s\'affiche.' : 'Pas encore larguée.'}</small>
+                  <small>{c.short}, pour les alliés autour d'elle.{on ? '' : ' Pas encore larguée.'}</small>
                 </span>
               </span>
             );
