@@ -208,6 +208,11 @@
   flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 1180px; margin: 0 auto; box-sizing: border-box;
   display: grid; grid-template-columns: 370px minmax(0, 1fr); gap: 28px; align-items: start; padding: 32px;
 }
+/* La zone qui défile sous la barre de titre, sur toute la largeur : la barre de défilement est au bord de la fenêtre.
+   Elle contient le bandeau illustré éventuel (PageHero), puis le contenu de la page. */
+.pg-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
+.pg-scroll > .acp-body { flex: none; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .pg-scroll { scroll-behavior: auto; } }
 .acp-main { display: flex; flex-direction: column; gap: 18px; animation: wl-rise .3s ease-out both; }
 
 /* Carte du joueur. */

@@ -31,7 +31,8 @@ import herosData from '../data/HerosData.json' with { type: 'json' };
 /** Héros jouables : les héros annoncés (`bientot`) n'entrent dans le livre qu'une fois codés. */
 export const RAW_HEROES = herosData.HerosData.filter((h) => !h.bientot);
 const FACTION_ORDER = Object.keys(FACTIONS_INFO);
-const heroesOf = (faction) => RAW_HEROES.filter((h) => h.faction === faction);
+// Les héros d'une faction se présentent par ordre alphabétique.
+const heroesOf = (faction) => RAW_HEROES.filter((h) => h.faction === faction).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
 const removable = Object.entries(CONDITIONS).filter(([, c]) => c.removable).map(([n]) => n);
 

@@ -20,7 +20,6 @@ import './gallery.css';
 
 const HEROES = herosData.HerosData.filter((h) => !h.bientot);
 const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
-const isCaptain = (h) => h.stats.PE === 5;
 const countOf = (f) => HEROES.filter((h) => h.faction === f).length;
 
 // Bannière de la galerie (docs/prompts-accueil.md), au-dessus de « Tous les héros » si elle existe.
@@ -30,7 +29,9 @@ export default function HeroGallery({ onClose, faction: initial = null }) {
   const [faction, setFaction] = useState(initial);
   const [open, setOpen] = useState(null); // héros brut dont la fiche est ouverte
   const sheet = useMemo(() => (open ? makeHero(open, 'A') : null), [open]);
-  const shown = faction ? HEROES.filter((h) => h.faction === faction).sort((a, b) => isCaptain(b) - isCaptain(a)) : HEROES;
+  // Par ordre alphabétique dans chaque faction (les factions gardent leur ordre).
+  const alpha = (list) => [...list].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const shown = faction ? alpha(HEROES.filter((h) => h.faction === faction)) : FACTIONS.flatMap((f) => alpha(HEROES.filter((h) => h.faction === f)));
   const info = faction && FACTIONS_INFO[faction];
   const lore = faction && FACTIONS_LORE[faction];
   const bg = faction && factionBgUrl({ faction });
