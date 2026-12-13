@@ -313,7 +313,7 @@
         {
           "nom": "Saut brutal",
           "pe": "3 PE",
-          "description": "Bond de 3 pouces et inflige la condition **immobilisation**."
+          "description": "Bond de 3 pouces et inflige la condition **saignement**."
         },
         {
           "nom": "Rage",

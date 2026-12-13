@@ -137,8 +137,8 @@ export const SKILL_DEFS = {
 
   'Hunapo|Saut brutal': {
     target: 'freeCell', range: 3, los: false, leap: 'cell',
-    area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Immobilisation' }],
-    note: 'Bond (ignore les obstacles) ; les ennemis adjacents à l\'arrivée sont immobilisés.',
+    area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Saignement' }],
+    note: 'Bond (ignore les obstacles) ; les ennemis adjacents à l\'arrivée saignent.',
   },
   'Hunapo|Rage': { target: 'self', self: [MOUV(2)] },
   'Hunapo|Regain victorieux': { passive: 'regainVictorieux' },
