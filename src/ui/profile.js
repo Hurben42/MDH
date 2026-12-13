@@ -1,5 +1,5 @@
 /**
- * Profil du joueur : pseudo, avatar et bilan des duels contre l'IA. L'expérience vient des leçons du didacticiel
+ * Profil du joueur : pseudo, avatar, bilan des duels contre l'IA et statistiques (src/ui/stats.js). L'expérience vient des leçons du didacticiel
  * terminées et des duels joués : 100 XP par niveau.
  *
  * En invité, tout est gardé dans le navigateur (`mdh-profil`). Connecté, c'est le profil du compte, mis en cache
@@ -9,6 +9,7 @@
 import { LESSONS } from '../tutorial/lessons.js';
 import { doneLessons } from '../tutorial/runner.js';
 import { featsXp, rankOf, unlockedFeats } from './feats.js';
+import { addGame, normalizeStats } from './stats.js';
 
 const STORE = 'mdh-profil';
 const XP_PER_LEVEL = 100;
@@ -16,7 +17,7 @@ const XP_GAME = 10, XP_WIN = 25; // par duel contre l'IA joué, en plus pour une
 
 /** Portrait du profil : un héros choisi par le joueur (pour l'instant, celui par défaut). */
 export const DEFAULT_AVATAR = 'Bawal';
-const BLANK = { name: 'Joueur', games: 0, wins: 0, avatar: DEFAULT_AVATAR, feats: [] };
+const BLANK = { name: 'Joueur', games: 0, wins: 0, avatar: DEFAULT_AVATAR, feats: [], stats: null };
 
 const REMOTE = 'mdh-compte';
 
@@ -36,11 +37,12 @@ export function setRemoteSink(fn) { remoteSink = fn; }
 
 function load() {
   const r = remote();
-  if (r) return { ...BLANK, name: r.pseudo, avatar: r.avatar, games: r.games, wins: r.wins, feats: r.feats ?? [], account: true };
-  return guestProfile();
+  if (r) return { ...BLANK, name: r.pseudo, avatar: r.avatar, games: r.games, wins: r.wins, feats: r.feats ?? [], stats: normalizeStats(r.stats), account: true };
+  const g = guestProfile();
+  return { ...g, stats: normalizeStats(g.stats) };
 }
 function save(p) {
-  try { localStorage.setItem(STORE, JSON.stringify({ name: p.name, games: p.games, wins: p.wins, avatar: p.avatar, feats: p.feats ?? [] })); } catch { /* stockage indisponible */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ name: p.name, games: p.games, wins: p.wins, avatar: p.avatar, feats: p.feats ?? [], stats: p.stats ?? null })); } catch { /* stockage indisponible */ }
 }
 
 /** Change le héros du portrait. */
@@ -68,18 +70,28 @@ export function setName(name) {
 }
 
 /**
- * Un duel contre l'IA terminé : bilan et hauts faits, en une seule écriture pour un compte.
+ * Un duel contre l'IA terminé : bilan, hauts faits et statistiques, en une seule écriture pour un compte.
  * `featsFor(totals, owned)` : les hauts faits gagnés dans ce duel (duelFeats, src/ui/feats.js), d'après le bilan
- * après ce duel et ceux déjà acquis. Renvoie les identifiants nouvellement débloqués.
+ * après ce duel et ceux déjà acquis. `game` et `me` (le camp du joueur) : pour les statistiques (src/ui/stats.js).
+ * Renvoie les identifiants nouvellement débloqués.
  */
-export function recordDuel(won, featsFor = null) {
+export function recordDuel(won, featsFor = null, { game = null, me = null } = {}) {
   const r = remote();
-  const p = r ? { games: r.games, wins: r.wins, feats: r.feats ?? [] } : guestProfile();
+  const p = r ? { games: r.games, wins: r.wins, feats: r.feats ?? [], stats: r.stats } : guestProfile();
   const totals = { games: p.games + 1, wins: p.wins + (won ? 1 : 0) };
   const owned = unlockedFeats(p.feats ?? [], doneLessons());
   const fresh = featsFor ? featsFor(totals, owned) : [];
   const feats = fresh.length ? [...new Set([...(p.feats ?? []), ...fresh])] : p.feats ?? [];
-  if (r && remoteSink) remoteSink({ ...totals, ...(fresh.length ? { feats } : {}) });
-  else save({ ...p, ...totals, feats });
+  const stats = game ? addGame(p.stats, game, { mode: 'ia', me }) : p.stats;
+  if (r && remoteSink) remoteSink({ ...totals, ...(fresh.length ? { feats } : {}), ...(game ? { stats } : {}) });
+  else save({ ...p, ...totals, feats, stats });
   return fresh;
+}
+
+/** Un duel entre amis sur le même écran terminé : compté dans les statistiques seulement (une écriture). */
+export function recordFriendly(game) {
+  const r = remote();
+  const stats = addGame(r ? r.stats : guestProfile().stats, game, { mode: 'amis' });
+  if (r && remoteSink) remoteSink({ stats });
+  else save({ ...guestProfile(), stats });
 }

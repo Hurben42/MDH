@@ -51,7 +51,7 @@ import LeaveGuard from './LeaveGuard';
 import { playMusic } from '../ui/music';
 import { playSfx, playTick, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
-import { recordDuel } from '../ui/profile';
+import { recordDuel, recordFriendly } from '../ui/profile';
 import { settings, setSettings, aiPaceFactor } from '../ui/settings';
 import { duelFeats } from '../ui/feats';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
@@ -869,14 +869,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // (nouveau tour, annonces d'arène, éveil) soient fermées. Un geste refusé termine son activation : la partie
   // ne reste jamais bloquée.
   const aiBusy = !!(roundModal || levelModal != null || seasonModal || bannerModal || stormModal || handsModal || bisonModal || awakened.length);
-  // Duel contre l'IA terminé : il compte dans le profil (accueil), une seule fois.
+  // Partie terminée : elle compte dans le profil, une seule fois. Duel contre l'IA : bilan, hauts faits et
+  // statistiques ; duel entre amis sur le même écran : les statistiques seulement (le nombre de parties, voir
+  // src/ui/stats.js). Ni la démo (l'IA contre elle-même) ni le didacticiel.
   const recorded = useRef(false);
   useEffect(() => {
-    if (!ai || ai.team === 'both' || game.phase !== 'END' || recorded.current) return;
+    if (guide || ai?.team === 'both' || game.phase !== 'END' || recorded.current) return;
     recorded.current = true;
+    if (!ai) { recordFriendly(game); return; }
     const me = ai.team === 'A' ? 'B' : 'A';
-    recordDuel(game.winner === me, (totals, owned) => duelFeats(game, { me, level: ai.level, totals, owned }));
-  }, [ai, game]);
+    recordDuel(game.winner === me, (totals, owned) => duelFeats(game, { me, level: ai.level, totals, owned }), { game, me });
+  }, [ai, game, guide]);
   const aiLast = useRef(null); // dernier geste de l'IA : le suivant attend le temps de le voir (AI_PACE)
   useEffect(() => {
     if (!ai || aiBusy || game.phase === 'END') return undefined;
