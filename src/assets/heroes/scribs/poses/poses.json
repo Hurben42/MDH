@@ -139,6 +139,32 @@
     "ref": 380,
     "sheet": "67.webp"
   },
+  "skara": {
+    "frames": {
+      "hurt": {
+        "ax": 152,
+        "ay": 407
+      },
+      "idle": {
+        "ax": 116,
+        "ay": 448
+      },
+      "ko": {
+        "ax": 248,
+        "ay": 142
+      },
+      "prep": {
+        "ax": 220,
+        "ay": 522
+      },
+      "strike": {
+        "ax": 226,
+        "ay": 393
+      }
+    },
+    "ref": 447,
+    "sheet": "skara-poses.png"
+  },
   "sukel": {
     "frames": {
       "hurt": {

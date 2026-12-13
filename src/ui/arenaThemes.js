@@ -283,6 +283,21 @@ export const ARENA_THEMES = {
     ambient: { move: 'drift', count: 26, colors: ['#f6d58a', '#f59e0b'], size: 1.4, speed: 1.1, shape: 'streak' },
     mist: { color: '245, 190, 90', every: 14, lasts: 5, radius: 2.4 },
   },
+  // Savane du grand acacia (Zamba, en préparation) : herbe verte du Kenya, plaques de terre rouge, soleil couchant.
+  zamba: {
+    backdrop: 'linear-gradient(180deg, #f0a45a 0%, #c9703e 38%, #4f6a2a 70%, #2c3f1c 100%)',
+    ground: ['#7fae4a', '#77a644'], alt: ['#b8663a', '#b05f34'], grid: 'rgba(30, 45, 15, 0.3)',
+    obstacles: {
+      // Grand acacia parasol (2 × 2, au centre), en 4 vues.
+      acacia: { ...img('acacia', 1.5, 2.9, 0.9) },
+      kopje: { ...img('kopje', 0.95, 1.25, 0.8), ...mound(['#b98a78', '#94695c', '#6e4c44'], 1.1) },
+      termitiere: { ...img('termitiere', 0.8, 1.9, 0.86), foot: true, ...tall(['#d9703a', '#b4532a', '#84391c'], 2.4) },
+      // Hautes herbes (basses : on voit et on tire par-dessus).
+      herbes: { ...img('herbes', 0.9, 0.85, 0.8), ...mound(['#9fc24a', '#6f9a34', '#4a6f24'], 0.7) },
+    },
+    decor: [],
+    animated: [],
+  },
 };
 
 /** Thème d'une carte (celui des Terres de lave pour une carte inconnue). */

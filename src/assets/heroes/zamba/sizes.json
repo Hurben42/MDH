@@ -1,0 +1,30 @@
+{
+  "bogo-se": {
+    "h": 461,
+    "sheet": "bogo-poses"
+  },
+  "bok-se": {
+    "h": 482,
+    "sheet": "bok-poses"
+  },
+  "drill-se": {
+    "h": 464,
+    "sheet": "drill-poses"
+  },
+  "dzata-se": {
+    "h": 350,
+    "sheet": "dzata-poses"
+  },
+  "kifaru-se": {
+    "h": 452,
+    "sheet": "kifaru-poses"
+  },
+  "kito-se": {
+    "h": 466,
+    "sheet": "kito-poses"
+  },
+  "takouba-se": {
+    "h": 449,
+    "sheet": "takouba-poses"
+  }
+}

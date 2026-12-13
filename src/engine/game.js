@@ -25,11 +25,12 @@ import { emptyScore, scoreAdd,
   damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
   chanceRoll,
+  flushOut, defiedBy, seesInvisible,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
-import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys } from './skills.js';
+import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace } from './skills.js';
 
 export {
   TEAM_PE, HEAL_COST, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
@@ -38,7 +39,7 @@ export {
 export { SEASONS } from './core.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, lootChoices, lootOptions, lootHero, rainCells,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -79,6 +80,7 @@ export function makeHero(raw, team) {
       ...innatePassives(raw).map((p) => p.id),
     ],
     unlocked, // index des compétences éveillées (utilisables)
+    xpTiers: raw.paliersXp ?? null, // paliers d'XP propres au héros (Elyth : 4, 7, 10), sinon ceux de tous
     awaken: [], // points d'éveil en attente : rang maximal que chacun peut débloquer
     mastery: false,
     pv: s.PV,
@@ -100,7 +102,7 @@ export function makeHero(raw, team) {
     bonusMove: 0,
     lastSkill: null,
     // Remis à zéro à chaque TDJ :
-    activated: false, moved: false, ran: false, attacked: false, peSpent: 0, runRange: null,
+    activated: false, moved: false, leapt: false, struck: null, ran: false, attacked: false, peSpent: 0, runRange: null,
   };
 }
 
@@ -170,7 +172,8 @@ export function heroStance(h) {
   return { ...h.stance, nom: comp.nom, label: v.label, detail: v.detail, ...v.stance };
 }
 /** Ce que la posture change à l'attaque au corps à corps : son coût en PE et ses dés. */
-const meleeCost = (h) => heroStance(h)?.cost ?? ATTACK_COST;
+// Crépuscule (Elyth) : sa prochaine attaque de base du tour de jeu est gratuite (`duskFree`).
+const meleeCost = (h) => (h.duskFree ? 0 : heroStance(h)?.cost ?? ATTACK_COST);
 const meleeStrike = (h) => { const st = heroStance(h); return { kind: 'melee', dice: st?.dice, extraDice: st?.extraDice ?? 0 }; };
 /** Pas spectral (Alfred) : se téléporte au lieu de marcher, même engagé au corps à corps. */
 // Le porteur de la bannière ne peut que marcher : ni téléportation ni vol tant qu'il la porte (`h.banner`).
@@ -187,7 +190,7 @@ const onBonusMove = (h) => h.bonusMove > 0 && (h.moved || isEngaged(h));
 /** Déplacement en un seul « pas », sans chemin au sol : téléportation ou vol. */
 const hops = (h) => teleports(h) || flies(h);
 // Écholocation (Tavaké) : les ennemis invisibles à 3 cases ou moins restent visables.
-const canTarget = (h, t) => t.team === h.team || !t.invisible || (h.passives.includes('echolocation') && diagDistance(h, t) <= 3);
+const canTarget = (h, t) => t.team === h.team || !t.invisible || seesInvisible(h, t);
 
 /**
  * Le corps qui se déplace pendant l'activation : le héros actif, ou son double (Wyrn) quand le joueur l'a choisi
@@ -264,9 +267,34 @@ function rawMoveBudget(s) {
   return h.runRange ?? effStat(h, 'MOUV');
 }
 
+/**
+ * Ennemis invisibles que le camp de `h` ne perçoit pas (ni Écholocation ni Oreilles dressées à portée) : leur case
+ * lui paraît libre. S'il y marche ou s'y téléporte, il bute dessus (voir bumpInto).
+ */
+const unseenFoes = (s, h) => s.heroes.filter((e) => e.alive && e.placed && e.invisible && e.team !== h.team
+  && !s.heroes.some((v) => v.team === h.team && v.alive && v.placed && seesInvisible(v, e)));
+/**
+ * Marche ou téléportation qui croise un ennemi invisible non perçu : le héros s'arrête juste avant lui et le débusque.
+ * Renvoie le chemin réellement parcouru (vide s'il butait dès le premier pas).
+ */
+function bumpInto(s, h, path) {
+  const foes = unseenFoes(s, h);
+  const i = path.findIndex((c) => foes.some((e) => e.x === c.x && e.y === c.y));
+  if (i < 0) return path;
+  const foe = foes.find((e) => e.x === path[i].x && e.y === path[i].y);
+  // On ne s'arrête pas sur une case qui ne fait que se traverser (fosse alliée, fumée…).
+  const through = passThrough(s, h);
+  let stop = i;
+  while (stop > 0 && through.includes(key(path[stop - 1].x, path[stop - 1].y))) stop--;
+  log(s, `${h.nom} bute sur ${foe.nom}, qui était invisible.`, 'info', { heroId: h.id, targetId: foe.id });
+  flushOut(s, foe);
+  return path.slice(0, stop);
+}
+
 /** Cases de téléportation : toute case libre à `max` cases ou moins (distance de déplacement), par-dessus tout. */
 function teleportCells(s, h, max) {
   const blocked = blockedCells(s, h.id);
+  unseenFoes(s, h).forEach((e) => blocked.delete(key(e.x, e.y)));
   const cells = new Map();
   for (let x = Math.max(0, h.x - max); x <= Math.min(s.map.width - 1, h.x + max); x++) {
     for (let y = Math.max(0, h.y - max); y <= Math.min(s.map.height - 1, h.y + max); y++) {
@@ -300,6 +328,8 @@ function passThrough(s, h) {
 function walkBlocked(s, h) {
   const blocked = blockedCells(s, h.id);
   passThrough(s, h).forEach((k) => blocked.delete(k));
+  // L'ennemi invisible qu'on ne perçoit pas ne ferme pas sa case : on la croit libre.
+  unseenFoes(s, h).forEach((e) => blocked.delete(key(e.x, e.y)));
   return blocked;
 }
 
@@ -377,6 +407,7 @@ export function extendMoveTrail(s, trail, cell) {
 function meleeBlow(s, h, t, stance, blind, rng) {
   const splash = hasPassive(h, 'frappeDuSol') ? meleeTargets(s).filter((e) => e.id !== t.id) : [];
   spend(s, h, meleeCost(h));
+  delete h.duskFree;
   h.attacked = true;
   // Frappe du sol (Vanatü) : les autres ennemis à son allonge sont frappés aussi, chacun avec son jet ;
   // la cible choisie passe en dernier, c'est son jet que les dés montrent.
@@ -384,7 +415,7 @@ function meleeBlow(s, h, t, stance, blind, rng) {
     emit(s, { type: 'area', cells: [t, ...splash].map(({ x, y }) => ({ x, y })), heroId: h.id, name: 'Frappe du sol' });
     splash.forEach((e) => { if (h.alive && e.alive) strike(s, h, e, { ...meleeStrike(h), label: '(Frappe du sol)', consumeNext: false }, rng); });
   }
-  const result = strike(s, h, t, { ...meleeStrike(h), blind }, rng);
+  const result = strike(s, h, t, { ...meleeStrike(h), blind, basic: true }, rng);
   if (stance?.onHit && result?.damage > 0 && t.alive) {
     log(s, `${stance.nom} : ${stance.label} pour ${t.nom}.`, 'skill', { heroId: h.id, targetId: t.id });
     applyEffects(s, h, t, stance.onHit, rng);
@@ -399,9 +430,12 @@ function meleeBlow(s, h, t, stance, blind, rng) {
 export function meleeTargets(s) {
   const h = activeHero(s);
   // Sans arme (Blac) : aucune attaque au corps à corps.
-  if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape || hasPassive(h, 'sansArme')) return [];
+  // Sagaie (Dzata) : sa lance est au sol, pas d'attaque au corps à corps avant de l'avoir ramassée.
+  if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape || hasPassive(h, 'sansArme') || h.spearAt) return [];
+  // Défi (Bogo) : défié, il ne peut frapper au corps à corps que Bogo.
+  const rival = defiedBy(s, h);
   // Double de Wyrn : il frappe aussi les ennemis à l'allonge de son double.
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && (meleeOrigin(s, h, e) || inContact(h, e)));
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && (!rival || e.id === rival.id) && (meleeOrigin(s, h, e) || inContact(h, e)));
 }
 
 /** Le corps (le héros, ou son double) d'où `h` atteint `e` au corps à corps, le héros d'abord ; null si aucun. */
@@ -420,7 +454,9 @@ export function rangedTargets(s) {
   if (dist <= 0 || effStat(h, rangedStat(h)) <= 0) return [];
   // Les héros gênent le tir, pas l'attaque magique.
   const blockers = sightBlockers(s, { heroes: !castsMagic(h) });
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
+  // Ligne de mire (Amanda) : pas de tir sur un ennemi à 2 cases ou moins.
+  const tooClose = (e) => hasPassive(h, 'ligneDeMire') && diagDistance(h, e) <= 2;
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && !tooClose(e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
 }
 
 /**
@@ -434,7 +470,7 @@ export function duneTargets(s) {
   const blockers = sightBlockers(s, { heroes: !castsMagic(h) });
   // Une dune (Séí) ou un totem (Kaliana) ne s'attaque que par l'adversaire : son camp ne l'abat pas par mégarde.
   return s.map.obstacles.filter((o) => o.dune && o.team !== h.team).map((o) => {
-    if (diagDistance(h, o) <= effStat(h, 'CAC') && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
+    if (bodiesOf(s, h).some((b) => diagDistance(b, o) <= effStat(h, 'CAC')) && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
     if (shoots && diagDistance(h, o) <= dist && hasLineOfSight(h, o, blockers) && canSpend(s, h, rangedCost(h))) return { x: o.x, y: o.y, kind: 'ranged' };
     return null;
   }).filter(Boolean);
@@ -970,7 +1006,7 @@ export function lavaGate(s, open) {
   for (const h of onField(s)) {
     if (!spikes.has(k(h))) continue;
     log(s, `Les pics remontent sous ${h.nom} : -${SPIKE_DAMAGE} PV.`, 'info');
-    damage(s, h, SPIKE_DAMAGE, 0, null);
+    flushOut(s, h); damage(s, h, SPIKE_DAMAGE, 0, null);
     if (!h.alive) continue;
     const land = landing(h);
     if (land) {
@@ -1032,7 +1068,40 @@ export function liftTo(s, floor) {
     taken.delete(k(h)); taken.add(k(to));
     relocate(s, h, to.x, to.y, 'push');
     log(s, `${h.nom} saute du palier sur le monte-charge : -${LIFT_JUMP_DAMAGE} PV.`, 'info');
-    if (!h.decoy) damage(s, h, LIFT_JUMP_DAMAGE, 0, null);
+    if (!h.decoy) flushOut(s, h); damage(s, h, LIFT_JUMP_DAMAGE, 0, null);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Savane du grand acacia (Zamba) : la grande migration
+// ---------------------------------------------------------------------------
+
+/** La migration commence au tour 2. */
+export const HERD_FROM_TDJ = 2;
+/** Largeur de la bande piétinée (rangées), PV perdus et MOUV perdu jusqu'à la fin du tour. */
+export const HERD_WIDTH = 4, HERD_DAMAGE = 1, HERD_MOUV = 2;
+export const HERD_NAME = 'La grande migration';
+
+/**
+ * Un troupeau de zébus traverse la savane au galop, toujours du camp bleu vers le camp rouge (le long des rangées),
+ * sur une bande de 4 rangées tirée au hasard : chaque héros dans la bande perd 1 PV (l'armure ne protège pas) et 2 de
+ * MOUV jusqu'à la fin du tour. Le troupeau contourne les décors, qui ne protègent personne.
+ */
+function herdRun(s, rng) {
+  delete s.herdPending;
+  const max = s.map.height - HERD_WIDTH;
+  const y0 = Math.min(max, Math.floor(rng() * (max + 1)));
+  const blocked = new Set((s.map.obstacles ?? []).map((o) => `${o.x},${o.y}`));
+  const cells = [];
+  for (let y = y0; y < y0 + HERD_WIDTH; y++) for (let x = 0; x < s.map.width; x++) if (!blocked.has(`${x},${y}`)) cells.push({ x, y });
+  const hits = s.heroes.filter((h) => h.alive && h.placed && h.y >= y0 && h.y < y0 + HERD_WIDTH);
+  log(s, `${HERD_NAME} : le troupeau traverse les rangées ${y0 + 1} à ${y0 + HERD_WIDTH}${hits.length ? `, ${hits.map((h) => h.nom).join(', ')} sur son passage` : ', personne sur son passage'}.`, 'info');
+  emit(s, { type: 'herd', y0, rows: HERD_WIDTH, cells, hits: hits.map((h) => h.id) });
+  for (const h of hits) {
+    flushOut(s, h); damage(s, h, HERD_DAMAGE, 0, null);
+    if (!h.alive) continue;
+    h.mods.push({ stat: 'MOUV', v: -HERD_MOUV, until: 'tdj', src: HERD_NAME });
+    emit(s, { type: 'text', heroId: h.id, text: `−${HERD_MOUV} MOUV` });
   }
 }
 
@@ -1063,7 +1132,7 @@ function bisonCharge(s, rng) {
   emit(s, { type: 'bison', gate, to: BISON_GATES[gate], cells: band, hits: hits.map((h) => h.id) });
   for (const h of hits) {
     const mouv = effStat(h, 'MOUV');
-    damage(s, h, BISON_DAMAGE, 0, null);
+    flushOut(s, h); damage(s, h, BISON_DAMAGE, 0, null);
     if (!h.alive) continue;
     const cut = mouv - Math.ceil(mouv / 2);
     if (cut > 0) h.mods.push({ stat: 'MOUV', v: -cut, until: 'tdj', src: BISON_NAME });
@@ -1199,7 +1268,7 @@ function augureOmen(s, rng) {
   emit(s, { type: 'omen', omen: id, team, n, pos: a.pos, hits: heroes.map((h) => h.id) });
   for (const h of heroes) {
     if (id === 'ibis') healHero(s, h, n);
-    else if (id === 'serpent') damage(s, h, n, 0, null);
+    else if (id === 'serpent') { flushOut(s, h); damage(s, h, n, 0, null); }
     else if (id === 'aigle') {
       h.mods.push({ stat: 'MOUV', v: n, until: 'tdj', src: omen.nom });
       emit(s, { type: 'text', heroId: h.id, text: `+${n} MOUV` });
@@ -1251,7 +1320,7 @@ function iceStorm(s, rng) {
   log(s, `${STORM_NAME} : les pics de glace s'abattent${hits.length ? ` sur ${hits.map((h) => h.nom).join(', ')}` : ', personne n\'est touché'}.`, 'info');
   emit(s, { type: 'storm', zones: cells, hits: hits.map((h) => h.id) });
   for (const h of hits) {
-    damage(s, h, 1, 0, null);
+    flushOut(s, h); damage(s, h, 1, 0, null);
     if (!h.alive) continue;
     h.mods.push({ stat: 'MOUV', v: -1, until: 'tdj', src: STORM_NAME });
     emit(s, { type: 'text', heroId: h.id, text: '-1 MOUV' });
@@ -1275,9 +1344,24 @@ function startTdj(s) {
   s.activations = [];
   s.portalsUsed = [];
   s.heroes.forEach((h) => Object.assign(h, {
-    activated: !h.alive, moved: false, ran: false, attacked: false, peSpent: 0, runRange: null,
+    activated: !h.alive, moved: false, leapt: false, struck: null, ran: false, attacked: false, peSpent: 0, runRange: null,
     passiveUsed: [], skillsUsed: [], bonusMove: 0, stance: null, escape: null, portals: 0,
   }));
+  // Esprit du renard (Elyth) : jour aux tours de jeu impairs, nuit aux tours pairs.
+  s.heroes.forEach((h) => {
+    // Crépuscule : l'attaque armée par la bascule ne se garde pas d'un tour de jeu à l'autre.
+    if (h.duskFree) h.nextAttack = null;
+    delete h.duskFree;
+    if (hasPassive(h, 'espritDuRenard')) setFace(s, h, s.tdj % 2 ? 'jour' : 'nuit');
+  });
+  // Coraux de Toa : ils durent deux tours de jeu (celui de la pose et le suivant), puis tombent sans effet.
+  if (s.map.obstacles.some((o) => o.coral && o.born <= s.tdj - 2)) {
+    s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.coral && o.born <= s.tdj - 2)) };
+  }
+  // Peau neuve (Toa) : +1 PV au début de chaque tour de jeu.
+  s.heroes.forEach((h) => {
+    if (h.alive && h.placed && hasPassive(h, 'peauNeuve') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Peau neuve (+1 PV).`, 'heal', { heroId: h.id });
+  });
   // Tapis dans l'ombre (Fenka) : un critique sur un ennemi au tour de jeu d'avant, +1D DEF pour tout ce tour.
   s.heroes.forEach((h) => {
     if (h.tapisTdj === undefined) return;
@@ -1289,7 +1373,7 @@ function startTdj(s) {
     log(s, `${h.nom} : Tapis dans l'ombre (+1D DEF jusqu'à la fin du tour).`, 'skill', { heroId: h.id });
   });
   // Rempart (Akito) : il protège jusqu'à la fin du tour de jeu où il a été lancé. Automne : premier critique à refaire.
-  s.heroes.forEach((h) => { delete h.rempartBy; delete h.autumnCrit; });
+  s.heroes.forEach((h) => { delete h.rempartBy; delete h.autumnCrit; delete h.scar; });
   log(s, `— Tour de jeu ${s.tdj} —`, 'turn');
   if (s.tdj === LAST_TDJ - 1) log(s, `Avant-dernier tour : la partie se joue aux points à la fin du tour ${LAST_TDJ}.`, 'turn');
   if (s.tdj === LAST_TDJ) log(s, 'Dernier tour : les points sont comptés à la fin de ce tour.', 'turn');
@@ -1303,6 +1387,8 @@ function startTdj(s) {
   if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
   // Arène du bison : dès le tour 2, le bison esprit attend la fin de l'annonce pour charger (BISON_CHARGE).
   if (s.map.bison && s.tdj >= BISON_FROM_TDJ) s.bisonPending = true;
+  // Savane du grand acacia : de même, le troupeau attend la fin de l'annonce pour traverser (HERD_RUN).
+  if (s.map.migration && s.tdj >= HERD_FROM_TDJ) s.herdPending = true;
   // Nécropole : les zones éveillées au tour d'avant se rendorment ; dès le tour 2, les mains attendent la fin de
   // l'annonce pour sortir (HANDS_RISE).
   delete s.handsActive;
@@ -1374,7 +1460,11 @@ function endOnPoints(s) {
   log(s, `Fin du tour ${s.tdj} : ${board.A.total} points contre ${board.B.total}. ${s.winner ? `Victoire du joueur ${s.winner} !` : 'Match nul.'}`, 'end');
 }
 
+/** Chant de la terre (Zamba) : critiques faits ou subis dans un tour de jeu pour déclencher l'effet. */
+export const SONG_CRITS = 4;
+
 function finishTdj(s) {
+  s.cleanupReady = null;
   // Repère pour l'interface : ce qui suit (malus de fin de tour, nouveau tour) s'anime après la fenêtre du tour.
   emit(s, { type: 'tdjEnd', tdj: s.tdj });
   // Atelier, étage 0 (les chaudières) : les grilles à vapeur soufflent sur qui s'y tient.
@@ -1383,7 +1473,7 @@ function finishTdj(s) {
       if (h.decoy || !(s.map.vents ?? []).some((v) => v.x === h.x && v.y === h.y)) continue;
       log(s, `La grille à vapeur souffle sous ${h.nom} : -${VENT_DAMAGE} PV.`, 'condition');
       emit(s, { type: 'text', heroId: h.id, text: 'Vapeur !' });
-      damage(s, h, VENT_DAMAGE, 0, null);
+      flushOut(s, h); damage(s, h, VENT_DAMAGE, 0, null);
     }
   }
   for (const h of s.heroes) {
@@ -1404,6 +1494,7 @@ function finishTdj(s) {
     // Signal (Hotaru) et Étreinte des branches (Vivécorce) : jusqu'à la fin du tour de jeu.
     delete h.markedBy;
     delete h.heldBy;
+    delete h.duelWith; // Duel (Takouba) : jusqu'à la fin du tour de jeu
     // Brise-armure : l'armure retirée revient à la fin du tour de jeu (sans dépasser le maximum).
     if (h.brokenArm) {
       const back = Math.min(h.brokenArm, h.stats.ARM - h.arm);
@@ -1421,6 +1512,18 @@ function finishTdj(s) {
   // Fumigène à vapeur : la fumée se dissipe. Sceau de lumière : il s'éteint à la fin du tour de jeu qui suit sa pose.
   s.smokes = [];
   s.glyphs = (s.glyphs ?? []).filter((g) => g.until > s.tdj);
+  // Chant de la terre (passif d'armée des Zamba) : 4 critiques faits ce tour, +1 dégât sur la première touche de
+  // chacun au tour suivant ; 4 critiques subis, cette première touche ne fait aucun dégât. Les deux s'annulent.
+  const song = s.songCrits; s.songCrits = null;
+  for (const h of s.heroes) {
+    if (!hasPassive(h, 'chantDeLaTerre')) continue;
+    const up = (song?.[h.team]?.made ?? 0) >= SONG_CRITS, down = (song?.[h.team]?.taken ?? 0) >= SONG_CRITS;
+    h.warSong = h.alive && !h.decoy && up !== down ? (up ? 'bonus' : 'malus') : null;
+    if (h.warSong) {
+      emit(s, { type: 'text', heroId: h.id, text: up ? 'Chant de la terre !' : 'Chant brisé' });
+      log(s, up ? `${h.nom} : Chant de la terre, sa première touche du prochain tour fera +1 dégât.` : `${h.nom} : Chant brisé, sa première touche du prochain tour ne fera aucun dégât.`, 'skill', { heroId: h.id });
+    }
+  }
   if (s.phase !== 'END' && s.tdj >= LAST_TDJ) endOnPoints(s);
   if (s.phase !== 'END') startTdj(s);
 }
@@ -1442,6 +1545,8 @@ function afterActivation(s) {
 
 function endActivation(s, h) {
   onActivationEnd(s, h);
+  // Débusqué par un effet de zone : l'interdit d'invisibilité tombe à la fin de cette activation.
+  h.exposed = false;
   h.moveBody = null;
   h.stance = null;
   h.escape = null;
@@ -1460,11 +1565,14 @@ function endActivation(s, h) {
  */
 function moveDouble(s, h, d, x, y, via, rng) {
   if (d.moved) fail('Ce corps s\'est déjà déplacé ce tour.');
-  const path = movePath(s, x, y, via);
-  if (!path.length) fail('Case hors de portée.');
+  const planned = movePath(s, x, y, via);
+  if (!planned.length) fail('Case hors de portée.');
+  const path = bumpInto(s, d, planned);
   const from = { x: d.x, y: d.y };
+  ({ x, y } = path.at(-1) ?? from);
   breakEngagements(s, d);
   Object.assign(d, { x, y, moved: true });
+  if (!path.length) { h.moveBody = null; return; }
   // Le corps suivant à bouger est le vrai Wyrn (s'il le peut encore).
   h.moveBody = null;
   s.lastEvent = { type: 'move', heroId: d.id, path };
@@ -1510,7 +1618,8 @@ const handlers = {
     if (!a || !pylon) fail('Il n\'y a pas de pylône ici : seuls les pierres levées, les mâts à l\'aigle et l\'œuf du Grand nid s\'activent.');
     const names = PYLON_NAMES[pylon.kind] ?? PYLON_NAMES.pierre;
     if (dir !== 1 && dir !== -1) fail('Vers quel camp pousser l\'augure ?');
-    if (diagDistance(h, pylon) > 1) fail(`${h.nom} est trop loin : il faut être juste à côté ${names.de}.`);
+    // Wyrn dédoublé : l'un ou l'autre de ses corps suffit.
+    if (!bodiesOf(s, h).some((b) => diagDistance(b, pylon) <= 1)) fail(`${h.nom} est trop loin : il faut être juste à côté ${names.de}.`);
     if (a.used.includes(key(x, y))) fail(`${names.nom} : éteint${names.e} jusqu'au tour suivant.`);
     if (Math.abs(a.pos + dir) > AUGURE_MAX) fail(`L'augure est déjà au bout de la voie, côté ${dir < 0 ? 'bleu' : 'rouge'}.`);
     a.used.push(key(x, y));
@@ -1519,6 +1628,10 @@ const handlers = {
     a.pos += dir;
     log(s, `${h.nom} active ${names.un} : l'augure glisse vers le camp ${dir < 0 ? 'bleu' : 'rouge'} (cran ${a.pos > 0 ? '+' : ''}${a.pos}).`, 'skill', { heroId: h.id });
     emit(s, { type: 'augure', heroId: h.id, pylon: { x, y }, from, to: a.pos });
+  },
+  HERD_RUN(s, action, rng) {
+    if (!s.herdPending) fail('Le troupeau est déjà passé ce tour-ci.');
+    herdRun(s, rng);
   },
   BISON_CHARGE(s, action, rng) {
     if (!s.bisonPending) fail('Le bison a déjà chargé ce tour-ci.');
@@ -1595,6 +1708,14 @@ const handlers = {
     h.escape = null;
     // L'invisibilité dure jusqu'à la prochaine activation du héros.
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
+    h.critsOn = null; h.steps = 0;
+    // Pique-bœufs (Bogo) : au début de son activation, ses oiseaux lui retirent un état.
+    if (hasPassive(h, 'piqueBoeufs') && h.conditions.length) {
+      const [gone, ...rest] = h.conditions;
+      h.conditions = rest;
+      emit(s, { type: 'text', heroId: h.id, text: 'Purifié' });
+      log(s, `${h.nom} : Pique-bœufs, il est libéré de : ${gone.nom}.`, 'heal', { heroId: h.id });
+    }
     // Âme en paix (Philipp) : +1 PV au début de chacune de ses activations.
     if (hasPassive(h, 'amePaisible') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Âme en paix (+1 PV).`, 'heal');
     // Sceau de lumière (Bromm) : l'allié qui commence son activation sur le sceau récupère des PV.
@@ -1657,12 +1778,17 @@ const handlers = {
     if (h.moved && !bonus) fail(`${h.nom} s'est déjà déplacé ce tour.`);
     const tele = teleports(h);
     if (!bonus && isEngaged(h) && !tele) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
-    const path = movePath(s, x, y, via);
-    if (!path.length) fail('Case hors de portée.');
+    const planned = movePath(s, x, y, via);
+    if (!planned.length) fail('Case hors de portée.');
+    // Ennemi invisible sur le trajet : arrêt juste avant lui, il est débusqué ; le déplacement est dépensé.
+    const path = bumpInto(s, h, planned);
     const from = { x: h.x, y: h.y };
+    ({ x, y } = path.at(-1) ?? from);
     if (bonus) h.bonusMove = 0;
+    h.steps = (h.steps ?? 0) + path.length;
     if (bonus || tele) breakEngagements(s, h);
     Object.assign(h, { x, y, moved: true });
+    if (!path.length) return;
     s.lastEvent = { type: 'move', heroId: h.id, path };
     s.events.push({ type: 'move', heroId: h.id, path: [from, ...path], kind: tele ? 'teleport' : flies(h) ? 'leap' : 'walk', ...(h.ran && !bonus ? { run: true } : {}) });
     const how = tele ? `se téléporte à ${distance(from, { x, y })} case(s)` : flies(h) ? `vole sur ${distance(from, { x, y })} case(s)` : `${bonus ? 'se replie' : h.ran ? 'court' : 'marche'} de ${path.length} case(s)`;
@@ -1755,7 +1881,13 @@ const handlers = {
     if (!rangedTargets(s).some((e) => e.id === targetId)) fail('Cible hors de portée ou hors de vue.');
     spend(s, h, rangedCost(h));
     h.attacked = true;
-    strike(s, h, t, { kind: 'ranged' }, rng);
+    strike(s, h, t, { kind: 'ranged', basic: true }, rng);
+    // Tir en course (Bok) : après son tir, il peut finir le déplacement entamé (les cases de MOUV qu'il lui reste).
+    const rest = effStat(h, 'MOUV') - (h.steps ?? 0);
+    if (h.alive && h.moved && rest > 0 && hasPassive(h, 'tirEnCourse')) {
+      h.bonusMove = Math.max(h.bonusMove ?? 0, rest);
+      log(s, `${h.nom} : Tir en course, il peut encore se déplacer de ${rest} case(s).`, 'skill', { heroId: h.id });
+    }
   },
 
   /** Attaque de base sur une dune : elle n'a qu'1 PV et ne se défend pas, un seul dé réussi (4+) la détruit. */
@@ -1767,11 +1899,12 @@ const handlers = {
     h.attacked = true;
     const dice = rollMany(attackDice(h, null, dune.kind === 'melee' ? meleeStrike(h) : { kind: 'ranged' }), 6, rng);
     const hit = dice.some((d) => d >= 4);
-    const totem = s.map.obstacles.find((o) => o.dune && o.x === x && o.y === y)?.totem;
-    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: totem ? 'Totem' : 'Dune' });
+    const target = s.map.obstacles.find((o) => o.dune && o.x === x && o.y === y);
+    const totem = target?.totem, coral = !!target?.coral;
+    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: totem ? 'Totem' : coral ? 'Corail' : 'Dune' });
     if (hit) s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.dune && o.x === x && o.y === y)) };
-    emit(s, { type: 'text', heroId: h.id, text: hit ? (totem ? 'Totem abattu !' : 'Dune détruite !') : 'Raté !' });
-    log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
+    emit(s, { type: 'text', heroId: h.id, text: hit ? (totem ? 'Totem abattu !' : coral ? 'Corail brisé !' : 'Dune détruite !') : 'Raté !' });
+    log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : coral ? 'un corail' : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : coral ? 'il se brise' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
   },
 
   HEAL(s, { targetId }, rng) {
@@ -1907,6 +2040,7 @@ const handlers = {
     if (s.phase !== 'CLEANUP') fail('La suppression de malus se fait en fin de tour.');
     const h = getHero(s, heroId);
     if (!h?.alive || !hasCondition(h, condition)) fail('Condition absente.');
+    if (s.cleanupReady?.[h.team]) fail('Cette équipe a déjà validé la fin du tour.');
     if (!CONDITIONS[condition]?.removable) fail(`${condition} ne peut pas être supprimée.`);
     if (s.pe[h.team] < 1) fail('Plus de PE disponibles.');
     s.pe[h.team] -= 1;
@@ -1933,6 +2067,20 @@ const handlers = {
     awakenSkill(s, h, index);
   },
 
+  /**
+   * Fin du tour validée par une équipe (« Prêt ») : le tour ne se termine que lorsque les deux ont validé, pour
+   * que personne ne ferme la fenêtre avant que l'autre (ou l'IA) ait retiré ses malus. Une fois prête, une équipe
+   * ne retire plus de malus.
+   */
+  READY_TDJ(s, { team }) {
+    if (s.phase !== 'CLEANUP') fail('Le tour n\'est pas terminé.');
+    if (!['A', 'B'].includes(team)) fail('Équipe inconnue.');
+    if (s.cleanupReady?.[team]) fail('Cette équipe a déjà validé la fin du tour.');
+    s.cleanupReady = { ...s.cleanupReady, [team]: true };
+    if (s.cleanupReady.A && s.cleanupReady.B) finishTdj(s);
+  },
+
+  /** Fin du tour sans attendre (didacticiel, démo, tests, équipe adverse qui n'a rien à retirer). */
   END_TDJ(s) {
     if (s.phase !== 'CLEANUP') fail('Le tour n\'est pas terminé.');
     finishTdj(s);
@@ -1952,6 +2100,15 @@ function awakenSkill(s, h, index, { auto = false } = {}) {
   emit(s, { type: 'awaken', heroId: h.id, text: comp.nom, skill: index, auto });
   const how = auto ? ', seule compétence possible' : '';
   log(s, `${h.nom} éveille ${comp.nom} (rang ${RANK_LABEL[rank - 1]}${how}).`, 'awaken', { heroId: h.id, action: 'skill', skill: index });
+  // Éveil jumelé (Elyth : rang II de jour et de nuit) : la jumelle s'éveille avec elle, sans autre point.
+  const twin = twinIndex(h, index);
+  if (twin != null && !h.unlocked.includes(twin)) awakenSkill(s, h, twin, { auto });
+}
+/** Index de la compétence jumelle de `index` (`twin` dans SKILL_DEFS), ou null. */
+function twinIndex(h, index) {
+  const name = SKILL_DEFS[skillKey(h.nom, h.competences[index]?.nom)]?.twin;
+  const i = name ? h.competences.findIndex((c) => c.nom === name) : -1;
+  return i >= 0 ? i : null;
 }
 
 /**
@@ -2012,6 +2169,7 @@ export function applyAction(state, action, rng = Math.random) {
   if (state.sticky && action.type !== 'STICKY_FOLLOW') fail(`${getHero(state, state.sticky.heroId)?.nom ?? 'Shinzu'} : suit-elle l'ennemi ? Répondez d'abord.`);
   // Arène du bison : une action jouée avant la fin de l'annonce déclenche d'abord la charge.
   if (s.bisonPending && action.type !== 'BISON_CHARGE') bisonCharge(s, rng);
+  if (s.herdPending && action.type !== 'HERD_RUN') herdRun(s, rng);
   // Nécropole : de même, les mains sortent avant toute autre action.
   if (s.handsPending && action.type !== 'HANDS_RISE') handsRise(s, rng);
   // Marécage : de même, la vague ou le souffle passe avant toute autre action.
@@ -2033,6 +2191,7 @@ export function applyAction(state, action, rng = Math.random) {
   syncTotems(s);
   syncDoubles(s);
   syncRunes(s);
+  if (s.phase === 'BATTLE') syncCorals(s);
   return s;
 }
 

@@ -67,6 +67,14 @@
     "x" : 51,
     "y" : 15
   },
+  "hexapoda\/kumado" : {
+    "x" : 50,
+    "y" : 21
+  },
+  "elfe\/elyth" : {
+    "x" : 60,
+    "y" : 46
+  },
   "elfe\/wyrn" : {
     "x" : 63,
     "y" : 35
@@ -159,6 +167,10 @@
     "x" : 46,
     "y" : 39
   },
+  "nain\/korso" : {
+    "x" : 52,
+    "y" : 25
+  },
   "nain\/merlo" : {
     "x" : 49,
     "y" : 27
@@ -166,6 +178,10 @@
   "nain\/thorak" : {
     "x" : 51,
     "y" : 35
+  },
+  "nalga\/toa" : {
+    "x" : 57,
+    "y" : 24
   },
   "nalga\/aata" : {
     "x" : 48,
@@ -190,6 +206,10 @@
   "nalga\/vanatu" : {
     "x" : 49,
     "y" : 30
+  },
+  "necro\/amanda" : {
+    "x" : 40,
+    "y" : 23
   },
   "necro\/alfred" : {
     "x" : 51,
@@ -230,6 +250,10 @@
   "scribs\/maboa" : {
     "x" : 60,
     "y" : 17
+  },
+  "scribs\/skara" : {
+    "x" : 66,
+    "y" : 30
   },
   "scribs\/oka" : {
     "x" : 70,

@@ -144,7 +144,7 @@ export function effectActions(s) {
   h.competences.forEach((_, index) => {
     if (skillBlocker(s, h, index)) return;
     const def = skillDef(h, index);
-    if (!def || def.stance) return;
+    if (!def || def.stance || def.pillage) return; // Pillage (Korso) : l'IA ne vole pas encore de compétence
     const variants = def.variants ? def.variants.map((_, i) => i) : [undefined];
     for (const variant of variants) {
       const vdef = skillDef(h, index, variant) ?? def;

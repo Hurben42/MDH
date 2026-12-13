@@ -30,7 +30,7 @@ import herosData from '../data/HerosData.json' with { type: 'json' };
 /** Tous les héros du jeu (données brutes, comme à la sélection). */
 /** Héros jouables : les héros annoncés (`bientot`) n'entrent dans le livre qu'une fois codés. */
 export const RAW_HEROES = herosData.HerosData.filter((h) => !h.bientot);
-const FACTION_ORDER = Object.keys(FACTIONS_INFO);
+const FACTION_ORDER = Object.keys(FACTIONS_INFO).sort((a, b) => FACTIONS_INFO[a].nom.localeCompare(FACTIONS_INFO[b].nom, 'fr'));
 // Les héros d'une faction se présentent par ordre alphabétique.
 const heroesOf = (faction) => RAW_HEROES.filter((h) => h.faction === faction).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
@@ -562,9 +562,9 @@ const EXTRA = [
     ],
   },
   {
-    id: 'chrono', title: 'Le chrono', keywords: ['chrono', 'temps', 'minuteur', '30 secondes', 'secondes', 'rapide'],
+    id: 'chrono', title: 'Le chrono', keywords: ['chrono', 'temps', 'minuteur', '40 secondes', 'secondes', 'rapide'],
     blocks: [
-      { p: 'Avec le chrono, chaque activation dure **30 secondes**. **Chaque action** du héros (déplacement, attaque, compétence…) **rend 10 secondes**, sans dépasser 30. À zéro, l\'activation se termine seule.' },
+      { p: 'Avec le chrono, chaque activation dure **40 secondes**. **Chaque action** du héros (déplacement, attaque, compétence…) **rend 10 secondes**, sans dépasser 40. À zéro, l\'activation se termine seule.' },
       { list: [
         '**Contre l\'IA**, le chrono est toujours actif.',
         '**Entre amis**, on le choisit sur l\'écran « Prêts au combat » (réglage par défaut dans la page Compte). En partie, on peut l\'allumer depuis le bouton Outils, mais plus l\'éteindre.',

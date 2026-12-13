@@ -477,6 +477,163 @@
       "sheet": "scribs-competences-B.webp"
     }
   },
+  "skara": {
+    "Cicatrisation": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 197,
+          "manual": true
+        },
+        {
+          "ax": 96,
+          "ay": 196,
+          "manual": true
+        },
+        {
+          "ax": 90,
+          "ay": 193,
+          "manual": true
+        },
+        {
+          "ax": 138,
+          "ay": 195,
+          "manual": true
+        },
+        {
+          "ax": 86,
+          "ay": 197,
+          "manual": true
+        }
+      ],
+      "ref": 196,
+      "sheet": "skara-anim.png"
+    },
+    "Pacte de sang": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 196,
+          "manual": true
+        },
+        {
+          "ax": 90,
+          "ay": 199,
+          "manual": true
+        },
+        {
+          "ax": 84,
+          "ay": 203,
+          "manual": true
+        },
+        {
+          "ax": 82,
+          "ay": 203,
+          "manual": true
+        },
+        {
+          "ax": 85,
+          "ay": 197,
+          "manual": true
+        }
+      ],
+      "ref": 195,
+      "sheet": "skara-anim.png"
+    },
+    "Parade de l'ara": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 198,
+          "manual": true
+        },
+        {
+          "ax": 91,
+          "ay": 167,
+          "manual": true
+        },
+        {
+          "ax": 112,
+          "ay": 203,
+          "manual": true
+        },
+        {
+          "ax": 86,
+          "ay": 190,
+          "manual": true
+        },
+        {
+          "ax": 86,
+          "ay": 198,
+          "manual": true
+        }
+      ],
+      "ref": 197,
+      "sheet": "skara-anim.png"
+    },
+    "Poupée d'encre": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 198,
+          "manual": true
+        },
+        {
+          "ax": 84,
+          "ay": 194,
+          "manual": true
+        },
+        {
+          "ax": 87,
+          "ay": 195,
+          "manual": true
+        },
+        {
+          "ax": 87,
+          "ay": 196,
+          "manual": true
+        },
+        {
+          "ax": 86,
+          "ay": 204,
+          "manual": true
+        }
+      ],
+      "ref": 197,
+      "sheet": "skara-anim.png"
+    },
+    "Scarification": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 196,
+          "manual": true
+        },
+        {
+          "ax": 90,
+          "ay": 198,
+          "manual": true
+        },
+        {
+          "ax": 89,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 94,
+          "ay": 186,
+          "manual": true
+        },
+        {
+          "ax": 139,
+          "ay": 196,
+          "manual": true
+        }
+      ],
+      "ref": 195,
+      "sheet": "skara-anim.png"
+    }
+  },
   "sukel": {
     "Chemin de croix": {
       "frames": [

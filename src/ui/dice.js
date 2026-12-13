@@ -16,11 +16,15 @@ export const REROLL_TIMING = { gap: 220, show: 900, roll: 560 };
 /** Durée du jet d'Aveuglement réussi qui précède une attaque (0 sans ce jet). */
 export const preRollMs = (ev) => (ev?.blind ? DODGE_TIMING.verdict : 0);
 
+/** Jets de chance joués avant l'attaque (Rempart, Voile nécrotique ratés : `before`) : leur nombre, et leur durée. */
+export const beforeChances = (ev) => (ev?.chances ?? []).filter((c) => c.before).length;
+export const beforeMs = (ev) => beforeChances(ev) * (DODGE_TIMING.verdict + 250);
+
 export function diceTimeline(ev) {
   const T = DICE_TIMING;
   const nA = ev.atkDice?.length ?? 0, nD = ev.defDice?.length ?? 0;
   // Jets passés avant l'attaque (Aveuglement réussi, puis esquive ratée) : ses dés attendent leur verdict.
-  const offset = preRollMs(ev) + (ev.dodge ? DODGE_TIMING.verdict : 0);
+  const offset = beforeMs(ev) + preRollMs(ev) + (ev.dodge ? DODGE_TIMING.verdict : 0);
   const atkLand = (i) => offset + T.land + i * T.step;
   const firstEnd = nA ? atkLand(nA - 1) : offset;
   // Relance : les dés désignés (rerollAt), puis posés une seconde fois (rerollLand).
@@ -43,11 +47,12 @@ export function diceTimeline(ev) {
  * verdict. `start(i)` / `verdict(i)` en ms depuis l'apparition du panneau.
  */
 export function chanceTimeline(ev, after = 0) {
-  const n = ev?.chances?.length ?? 0;
-  const gap = after > 0 ? CHANCE_GAP : 0;
-  const start = (i) => after + gap + i * (DODGE_TIMING.verdict + CHANCE_GAP);
+  const n = ev?.chances?.length ?? 0, nb = beforeChances(ev), step = DODGE_TIMING.verdict + CHANCE_GAP;
+  // Les jets d'avant l'attaque (`before`, en tête de liste) passent d'abord, dès l'apparition du panneau.
+  const base = Math.max(after, nb * step), gap = base > 0 && after > 0 ? CHANCE_GAP : 0;
+  const start = (i) => (i < nb ? i * step : base + gap + (i - nb) * step);
   const verdict = (i) => start(i) + DODGE_TIMING.verdict;
-  return { start, verdict, end: n ? verdict(n - 1) + DODGE_TIMING.hold : after };
+  return { start, verdict, end: n > nb ? verdict(n - 1) + DODGE_TIMING.hold : n ? Math.max(after, verdict(n - 1) + DODGE_TIMING.hold) : after };
 }
 const CHANCE_GAP = 250;
 

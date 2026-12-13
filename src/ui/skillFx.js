@@ -10,7 +10,7 @@ export const SKILL_FX = {
   'Trakna|Piège de feu': 'brasier', 'Brakkar|Piège de feu': 'brasier', 'Kaliana|Rayon brûlant': 'brasier', 'Trakna|Souffle aveuglant': 'brasier',
   'Jikh|Enflammade': 'brasier',
   'Sukel|Pluie contagieuse': 'poison', 'Koav|Nid de vipères': 'poison', 'Faria|Traquenard': 'poison', 'Galmir|Paralysie': 'poison',
-  'Thorak|Cri barbare': 'onde', 'Bawal|Chef de meute': 'onde', 'Malfuri|Rugissement': 'onde', 'Jikh|Cri intimidant': 'onde',
+  'Thorak|Cri barbare': 'onde', 'Bawal|Chef de meute': 'onde', 'Jikh|Cri intimidant': 'onde',
   'Gramdah|Colère des dieux': 'foudre', 'Bawal|Court-jus': 'foudre',
   'Hunapo|Bain de sang': 'sang', 'Thorak|Double tranchant': 'sang', 'Berim|Coup de tête': 'sang', 'Malfuri|Griffure infectée': 'sang',
   'Galmir|Visée chirurgicale': 'sang', 'Faria|Salve ravageuse': 'sang',
@@ -57,7 +57,7 @@ export const SKILL_FX = {
   'Wyrn|Reflet sacrifié': 'feuilles', 'Wyrn|Spores trompeuses': 'papillons', 'Wyrn|Essaim de papillons': 'papillons', 'Wyrn|Volte-face': 'feuilles',
   'Elowen|Appel de la meute': 'feuilles', 'Elowen|Œil du chasseur': 'feuilles', 'Elowen|Lâcher le loup': 'taillade',
   'Frym|Cornes du balrog': 'taillade', 'Frym|Souffle du balrog': 'souffle', 'Frym|Hache embrasée': 'brasier',
-  'Merlo|Tournée générale': 'vin', 'Merlo|Vin renversé': 'vin', 'Merlo|Grand cru': 'sang',
+  'Merlo|Tournée générale': 'vin', 'Merlo|Vin renversé': 'vin', 'Merlo|Grand cru': 'sang', 'Merlo|Cadavre de bouteille': 'sang',
   'Philipp|Dard spectral': 'aiguillons', 'Philipp|Essaim d\'aiguillons': 'aiguillons', 'Philipp|Clouage d\'âme': 'aiguillons',
   'Oktav|Coup de pelle': 'taillade', 'Oktav|Mise en terre': 'fosse',
   'Herni|Croc de chaîne': 'taillade', 'Herni|Ventre spectral': 'onde', 'Herni|Hachoir': 'aura', 'Herni|Festin d\'âmes': 'sang',
@@ -73,6 +73,8 @@ export const SKILL_FX = {
   'Ymir|Chute de stalactites': 'givre', 'Ymir|Poings de glace': 'poings',
   'Ernest|Galopade': 'vent', 'Ernest|Ronge-os': 'taillade',
   'Hotaru|Synchronie': 'aura',
+  'Kumado|Jet corrosif': 'poison', 'Kumado|Nuage de punaise': 'poison',
+  'Skara|Poupée d\'encre': 'sang', 'Skara|Parade de l\'ara': 'plumes', 'Skara|Cicatrisation': 'feuilles',
 };
 
 /**
@@ -83,6 +85,8 @@ export const AREA_FX = {
   'Sprit de feu': ['sprit-feu', 'brasier'],
   'Sprit d\'air': ['sprit-air', 'vent'],
   Fracas: ['seisme'],
+  // Corail de Toa qui éclate (Barrière de corail au second tour, Marée de corail).
+  'Éclat de corail': ['corail-eclat', 'explosion'],
   // Effets de zone des nouveaux héros (docs/prompts-zones.md, planche B) : leur bande, sinon un effet existant.
   'Onde mentale': ['onde-mentale', 'onde'],
   Sonar: ['sonar', 'onde'],
@@ -135,6 +139,8 @@ export const FX_STYLE = {
   vin: {},
   souffle: { glow: 0.3 },
   fosse: {},
+  corail: {},
+  'corail-eclat': { over: true },
   vague: {},
   'sprit-feu': { over: true, glow: 0.3, shake: 0.02 },
   'sprit-air': { glow: 0.2 },
@@ -196,7 +202,7 @@ export const SKILL_SFX = {
   // Le faucon de Kujom : il s'élance sur la cible, ou Kujom aiguise son regard.
   'Kujom|Vol plané': 'faucon', 'Kujom|Oeil du faucon': 'faucon',
   // Malfuri, druide ours : il prend sa forme d'ours, ou rugit sur les ennemis au contact.
-  'Malfuri|Métamorphose': 'ours', 'Malfuri|Rugissement': 'ours',
+  'Malfuri|Métamorphose': 'ours',
   // Nécromancie d'Herni : les tentacules de son ventre spectral, le festin d'âmes.
   'Herni|Ventre spectral': 'necromancie', 'Herni|Festin d\'âmes': 'necromancie',
   // Hachoir d'Herni : le râle du mort-vivant qui lève son hachoir, quand il prépare son attaque.
@@ -273,6 +279,8 @@ export const FX_SFX = {
   vague: 'eclaboussure', pluie: 'eclaboussure', 'flaque-gluante': 'eclaboussure',
   // Terre et sable : Tempête de sable (Séí), fosse comblée.
   sable: 'terre', fosse: 'terre',
+  // Corail de Toa qui éclate.
+  'corail-eclat': 'eclaboussure',
   // Souffle de feu : Souffle du balrog (Frym).
   souffle: 'impact-feu',
   // Lave (Éruption de Kalha) et colère noire de Flink.

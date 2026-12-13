@@ -25,6 +25,32 @@
     "ref": 293,
     "sheet": "poses.png"
   },
+  "amanda": {
+    "frames": {
+      "hurt": {
+        "ax": 172,
+        "ay": 521
+      },
+      "idle": {
+        "ax": 152,
+        "ay": 542
+      },
+      "ko": {
+        "ax": 264,
+        "ay": 172
+      },
+      "prep": {
+        "ax": 196,
+        "ay": 522
+      },
+      "strike": {
+        "ax": 238,
+        "ay": 525
+      }
+    },
+    "ref": 541,
+    "sheet": "poses-bleu2.png"
+  },
   "ernest": {
     "frames": {
       "hurt": {

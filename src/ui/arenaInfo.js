@@ -41,6 +41,13 @@ export function arenaInfo(map, tdj = 0) {
       points: ['Neuf pylônes : les 4 pierres levées, les 4 mâts à l\'aigle et l\'œuf du Grand nid', 'Héros juste à côté : cliquez le pylône pour pousser gratuitement l\'augure d\'un cran vers le camp de son choix', 'Chaque pylône sert une fois par tour : il s\'éteint et garde la marque du camp qui l\'a activé', 'Bonus : Ibis blanc (soin), Aigle royal (+MOUV)', 'Malus : Serpent d\'encre (−PV), Vautours (−PE)'],
     });
   }
+  if (map.migration) {
+    rules.push({
+      key: 'migration', kind: 'malus', glyph: '', title: 'La grande migration',
+      text: 'Dès le tour 2, un troupeau de zébus traverse la savane au galop, du camp bleu vers le camp rouge, sur une bande de 4 rangées tirée au hasard.',
+      points: ['Dans la bande : −1 PV', '−2 MOUV jusqu\'à la fin du tour', 'La bande change à chaque tour, sans prévenir', 'Les décors ne protègent pas'],
+    });
+  }
   if (map.bison) {
     rules.push({
       key: 'bison', kind: 'malus', glyph: '🐃', iconKey: 'arenes/bison', title: 'Charge du Bison-Esprit',

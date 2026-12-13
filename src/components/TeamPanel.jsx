@@ -2,7 +2,8 @@
  * Panneaux d'équipe (cartes des héros sur les côtés du plateau) et fiche détaillée d'un héros (fenêtre).
  */
 import { useEffect, useState } from 'react';
-import TalentTree from './TalentTree';
+import TalentTree, { FaceSwitch } from './TalentTree';
+import { isTwoFaced } from '../ui/heroUi';
 import { useHeroStage } from './heroStage';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { heroStatuses, MOD_STAT, UNTIL_SHORT } from '../ui/heroUi';
@@ -10,15 +11,15 @@ import { hpTier } from '../ui/health';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
-import { TeamGauge } from './Hud';
+import { SongCounter, TeamGauge } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import './teams.css';
 import './mobile.css';
 import { useIsMobile } from '../ui/useMobile';
 import StateIcon from './StateIcon';
-import GameIcon, { CaseIcon } from './GameIcon';
-import { awakenOptions, nextTier as nextXpTier, unlockHint, XP_TIERS, MASTERY_TIER } from '../engine/ranks';
+import GameIcon, { CaseIcon, LockIcon } from './GameIcon';
+import { awakenOptions, nextTier as nextXpTier, unlockHint, tiersOf, MASTERY_TIER } from '../engine/ranks';
 
 
 /** Décor de la faction en variable CSS (utilisé par rpg.css). */
@@ -35,7 +36,7 @@ function HeroPortrait({ hero, big = false }) {
 }
 
 /** Le héros sur le socle de sa faction, à sa taille (heroStage.js). */
-function SheetStage({ hero }) {
+function SheetStage({ hero, children = null }) {
   const { socle, style } = useHeroStage(hero);
   const ko = !hero.alive ? heroKoPose(hero) : null;
   const [koK, setKoK] = useState(null);
@@ -53,6 +54,7 @@ function SheetStage({ hero }) {
       {/* Hors combat : la même tête de mort et le même « K.O. » blanc que la colonne d'équipe, en sceau au-dessus du corps. */}
       {!hero.alive && <KoBlood />}
       {!hero.alive && <span className="sheet-ko"><GameIcon name="ui/ko" size={44} fallback="☠" /><b>K.O.</b><small>Hors combat</small></span>}
+      {children}
     </section>
   );
 }
@@ -167,16 +169,19 @@ function StatusChips({ hero, detailed = false }) {
 }
 
 /** Progression vers le prochain palier d'XP (0 → 1), à partir du palier précédent. */
-function xpProgress(xp) {
-  const next = nextXpTier(xp);
+function xpProgress(xp, hero = null) {
+  const next = nextXpTier(xp, hero);
   if (!next) return 1;
-  const prev = [0, 3, 6, 10].filter((t) => t < next).pop() ?? 0;
+  const prev = [0, ...tiersOf(hero)].filter((t) => t < next).pop() ?? 0;
   return Math.max(0, Math.min(1, (xp - prev) / (next - prev)));
 }
 const xpTitle = (h) => {
-  const next = nextXpTier(h.xp);
+  const next = nextXpTier(h.xp, h);
   return next ? `Expérience : ${h.xp} XP, prochain palier (point d'éveil) à ${next} XP` : `Expérience : ${h.xp} XP, Maîtrise atteinte`;
 };
+
+/** Un éveil jumelé attend-il ce héros (Elyth : rang II de jour et de nuit, éveillés ensemble) ? */
+const twinAwaken = (hero) => awakenOptions(hero).some((o) => skillDef(hero, o.index)?.twin);
 
 export function HeroCard({ hero, active, hovered, side, onOpen }) {
   // Éveil possible tout de suite, avec un point d'éveil du héros.
@@ -199,13 +204,13 @@ export function HeroCard({ hero, active, hovered, side, onOpen }) {
         <VitalBars hero={hero} />
         <span className="hc-res">
           {hero.stats.ARM > 0 && <span className="hc-arm" title="Armure"><StatIcon stat="armure" size={16} />{hero.arm}</span>}
-          <span className="hc-xp" title={xpTitle(hero)}><StatIcon stat="xp" size={17} />{hero.xp}{nextXpTier(hero.xp) ? <small>/{nextXpTier(hero.xp)}</small> : null}</span>
+          <span className="hc-xp" title={xpTitle(hero)}><StatIcon stat="xp" size={17} />{hero.xp}{nextXpTier(hero.xp, hero) ? <small>/{nextXpTier(hero.xp, hero)}</small> : null}</span>
         </span>
-        <span className="hc-bar xp" title={xpTitle(hero)}><i style={{ width: `${xpProgress(hero.xp) * 100}%` }} /></span>
+        <span className="hc-bar xp" title={xpTitle(hero)}><i style={{ width: `${xpProgress(hero.xp, hero) * 100}%` }} /></span>
         <StatusChips hero={hero} />
       </span>
       {/* Appel à l'action sur toute la largeur de la carte, sous le portrait et les jauges. */}
-      {awakenXp && <span className="hc-cta">✦ Éveiller une compétence</span>}
+      {awakenXp && <span className="hc-cta">{twinAwaken(hero) ? '✦ Éveil jumelé' : '✦ Éveiller une compétence'}</span>}
     </button>
   );
 }
@@ -296,7 +301,7 @@ function StateRail({ hero }) {
  */
 export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
   const awakenXp = awakenOptions(hero).length > 0;
-  const next = nextXpTier(hero.xp);
+  const next = nextXpTier(hero.xp, hero);
   const cls = [
     'hero-medal', `team-${hero.team}`, side,
     active && 'active', hovered && 'hovered', hero.activated && !active && 'done', !hero.alive && 'dead', awakenXp && 'can-awaken',
@@ -332,7 +337,7 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
             {/* L'XP permet d'éveiller une compétence : un vrai bouton, à côté de l'XP, qui ouvre la fiche pour choisir. */}
             {awakenXp && (
               <button type="button" className="hm-awaken-btn" onClick={(e) => { e.stopPropagation(); onOpen(hero.id); }}
-                title="Éveiller une compétence">✦ Éveiller</button>
+                title={twinAwaken(hero) ? 'Éveil jumelé : deux compétences pour un point' : 'Éveiller une compétence'}>{twinAwaken(hero) ? '✦ Éveil jumelé' : '✦ Éveiller'}</button>
             )}
           </span>
         </span>
@@ -347,15 +352,6 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
  * Colonne d'équipe : un seul bloc par faction, centré verticalement — emblème de la faction en haut au milieu,
  * joueur, PE et orbes, puis les cartes des héros. `children` se range en bas de colonne (le journal, côté droit).
  */
-/** Précision de règle d'une compétence (note du moteur) : écrite sous la description, avec une étiquette « Règle ». */
-function SkillRule({ note }) {
-  if (!note) return null;
-  return (
-    <p className="sk-rule">
-      <span className="sk-rule-tag"><GameIcon name="ui/regle" size={12} fallback="⚙" /> Règle</span> {note}
-    </p>
-  );
-}
 
 export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick, children }) {
   const heroes = teamHeroes(game, team);
@@ -377,6 +373,7 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
             ? <HeroCard key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} />
             : <HeroMedal key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} onPick={onPick} />))}
         </section>
+        <SongCounter game={game} team={team} />
       </div>
       {children}
     </div>
@@ -445,18 +442,17 @@ const STATS = [
  * Chemin d'expérience, en tête de l'arbre des talents : la jauge violette avance de 0 à 10 XP et passe par les
  * paliers qui donnent un point d'éveil (3 : rang II, 6 : rang III, 10 : Maîtrise), en losanges comme les talents.
  */
-function XpPath({ xp, next }) {
+function XpPath({ xp, next, tiers }) {
   const pct = (v) => `${Math.min(100, (v / MASTERY_TIER) * 100)}%`;
-  const label = { 3: 'II', 6: 'III', 10: '★' };
-  const hint = { 3: 'Rang II', 6: 'Rang III', 10: 'Maîtrise' };
+  const label = ['II', 'III', '★'], hint = ['Rang II', 'Rang III', 'Maîtrise'];
   return (
     <div className="xp-path" title={next ? `Expérience : ${xp} XP, prochain palier (point d'éveil) à ${next} XP` : `Expérience : ${xp} XP, Maîtrise atteinte`}>
       <span className="xp-gem"><StatIcon stat="xp" size={22} /></span>
       <div className="xp-rail">
         <span className="xp-track"><i style={{ width: pct(xp) }} /></span>
-        {XP_TIERS.map((t) => (
+        {tiers.map((t, i) => (
           <span key={t} className={`xp-tier ${xp >= t ? 'got' : ''} ${t === next ? 'next' : ''}`} style={{ left: pct(t) }}>
-            <i><b>{label[t]}</b></i><small>{t} XP · {hint[t]}</small>
+            <i><b>{label[i]}</b></i><small>{t} XP · {hint[i]}</small>
           </span>
         ))}
       </div>
@@ -470,13 +466,18 @@ function XpPath({ xp, next }) {
  * `nav` (facultatif) : { prev, next } avec { nom, go } pour passer au héros voisin (flèches à côté du nom,
  * et touches ← → du clavier).
  */
-/** `showTeam` : le camp sous le nom (pas dans la galerie de l'accueil, hors partie). */
-export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav = null, showTeam = true }) {
+export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav = null }) {
   const mobile = useIsMobile();
   // Vue mobile : caractéristiques et arbre des talents en blocs repliables, fermés à l'ouverture (la fiche tient sans
   // défiler). L'arbre s'ouvre d'office quand un éveil attend le joueur.
   const canAwaken = !preview && hero?.awaken?.length > 0 && awakenOptions(hero).length > 0;
   const [open, setOpen] = useState({ stats: false, tree: canAwaken });
+  // Héros à deux faces (Elyth) : la bascule au-dessus de lui montre l'autre face (illustration et arbre), sans rien
+  // changer à la partie. Elle revient à sa face en cours quand on change de héros.
+  const heroKey = hero?.id ?? hero?.nom;
+  const [faceOf, setFaceOf] = useState(null);
+  const twoFaced = isTwoFaced(hero);
+  const face = twoFaced ? (faceOf?.key === heroKey ? faceOf.face : hero.face ?? 'jour') : null;
   const fold = (key, label) => mobile && (
     <button type="button" className={`m-fold m-fold-${key} ${open[key] ? 'open' : ''}`} aria-expanded={open[key]}
       onClick={() => setOpen((o) => ({ ...o, [key]: !o[key] }))}>
@@ -494,7 +495,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose, nav]);
   if (!hero) return null;
-  const nextTier = nextXpTier(hero.xp);
+  const nextTier = nextXpTier(hero.xp, hero);
   const isPassive = ({ def }) => !def || def.manual || (def.passive && !def.activePassive);
   return (
     <div className={`sheet-back ${mobile ? 'mobile' : ''}`} onClick={onClose}>
@@ -532,9 +533,12 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                   <span className="sp-role"><GameIcon name={roleIconName(hero.role)} size={28} fallback={roleIcon(hero.role)} /></span>
                   <span className="sp-id">
                     <h2>{hero.nom}</h2>
-                    <span className="sheet-sub">
-                      {hero.role} · {FACTIONS_INFO[hero.faction]?.nom ?? hero.faction}
-                      {showTeam && <> · <span className="sheet-team">{TEAM_LABEL[hero.team]}</span></>}
+                    {/* À droite du nom, sur la même ligne : le rôle en tête, puis la faction (pas le camp : c'est la présentation du héros). */}
+                    <span className="sp-meta">
+                      <span className="sp-meta-role">{hero.role}</span>
+                      <span className="sheet-sub">
+                        {FACTIONS_INFO[hero.faction]?.nom ?? hero.faction}
+                      </span>
                     </span>
                   </span>
                 </span>
@@ -573,7 +577,9 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
           </section>}
         </div>
 
-        <SheetStage hero={hero} />
+        <SheetStage hero={twoFaced ? { ...hero, face } : hero} key={`${heroKey}-${face ?? ''}`}>
+          {twoFaced && hero.alive !== false && <FaceSwitch hero={hero} face={face} onPick={(f) => setFaceOf({ key: heroKey, face: f })} className="over-hero" />}
+        </SheetStage>
 
         {fold('tree', 'Arbre des talents')}
         {shows('tree') && <section className="sheet-right">
@@ -585,8 +591,8 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
             </div>
           )}
           {!mobile && <h3 className="sheet-tree-title">Arbre des talents</h3>}
-          {!preview && <XpPath xp={hero.xp} next={nextTier} />}
-          <TalentTree hero={hero} key={hero.id ?? hero.nom} className="sheet-tree"
+          {!preview && <XpPath xp={hero.xp} next={nextTier} tiers={tiersOf(hero)} />}
+          <TalentTree hero={hero} key={`${heroKey}-${face ?? ''}`} face={face} className="sheet-tree"
             isPassive={(c, i) => isPassive({ def: skillDef(hero, i) })}
             isOpen={(i) => !hero.unlocked || hero.unlocked.includes(i)}
             openTag={preview ? 'Dès le début' : 'Débloquée'} lockTag={preview ? 'À éveiller' : 'Verrouillée'}
@@ -598,7 +604,6 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
               return (
                 <>
                   {n.passive && <p className="tt-note">{n.def?.manual ? 'Non automatisé : à appliquer à la main.' : 'Se déclenche seul.'}</p>}
-                  <SkillRule note={n.def?.note} />
                   {!n.open && (
                     <div className="sr-unlock">
                       {awaken && (
@@ -607,11 +612,10 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                         </button>
                       )}
                       {!byXp || preview || !onAwaken ? (
-                        // Encadré d'information (bleu ciel) : comment éveiller la compétence, distinct de sa description.
-                        <p className="sr-info" role="note">
-                          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" /><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7" /></svg>
-                          <span><b>Verrouillée</b> · s'éveille au {unlockHint(n.rank)}.</span>
-                        </p>
+                        <small className="sr-locked">
+                          <LockIcon size={13} />
+                          <span><b>Verrouillée</b> jusqu'au {unlockHint(n.rank, hero)}</span>
+                        </small>
                       ) : null}
                     </div>
                   )}

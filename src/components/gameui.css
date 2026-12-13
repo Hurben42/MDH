@@ -466,6 +466,23 @@
 }
 .arena .team-panel.medals .tg-score b { font-family: var(--font-title); font-size: 16px; letter-spacing: 0; }
 .arena .team-panel.right.medals .tg-score { right: auto; left: 10px; }
+/* Chant de la terre (Zamba) : critiques faits et subis du tour, dans un encart sous le bloc de l'équipe. */
+.tg-crits {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2px 10px; width: 100%; margin-top: 8px; padding: 6px 10px 7px;
+  border: 0; border-radius: 3px; font-family: inherit; font-size: 11px; color: #cdbb98; cursor: pointer;
+  background: linear-gradient(180deg, rgba(36, 26, 16, .96), rgba(12, 8, 5, .96)); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), 0 3px 8px rgba(0, 0, 0, .5);
+}
+.tg-crits:hover { filter: brightness(1.2); }
+.tg-crits:focus-visible { outline: 2px solid #f2c46b; outline-offset: 2px; }
+.tg-crits .tc-name { grid-column: 1 / -1; font-family: var(--font-title); font-variant: small-caps; font-size: 13px; letter-spacing: .04em; color: #e6d8bd; }
+.tg-crits span:not(.tc-name) { display: inline-flex; align-items: baseline; justify-content: center; gap: 3px; }
+.tg-crits svg { width: 12px; height: 12px; align-self: center; }
+.tg-crits b { font-family: var(--font-title); font-size: 18px; line-height: 1; }
+.tg-crits i { font-style: normal; opacity: .7; }
+.tg-crits em { font-style: normal; margin-left: 3px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #cdbb98; }
+.tg-crits .made { color: #f2c46b; }
+.tg-crits .taken { color: #ff8f7a; }
+.tg-crits .full b { text-shadow: 0 0 8px currentColor; }
 /* Bouton d'orbes : la lame violette des boutons de l'échange d'orbes. */
 .arena .team-panel.medals .tg-orbs-btn {
   width: auto; margin: 8px auto 2px; padding: 7px 22px; border: 0; border-radius: 0; gap: 7px; box-shadow: none; animation: none;
@@ -711,3 +728,36 @@
   background: none; box-shadow: none; filter: drop-shadow(0 0 6px rgba(242, 196, 107, .7)) brightness(1.15);
 }
 .arena .hud-tools .tool.ico.on { box-shadow: none; filter: drop-shadow(0 0 6px rgba(242, 196, 107, .8)); }
+
+/* Chant de la terre : fenêtre de détail du compteur de critiques. */
+.game-menu.song-modal { width: min(460px, calc(100vw - 32px)); }
+.song-modal .sg-kicker { margin: -6px 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #c9a25a; }
+.song-modal p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; color: #e6d8bd; }
+.song-modal .sg-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.song-modal .sg-count { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; padding: 10px 12px; border-radius: 4px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .25); }
+.song-modal .sg-count .crit-mark { width: 40px; height: 40px; grid-row: span 2; font-size: 26px; }
+.song-modal .sg-count b { font-family: var(--font-title); font-size: 28px; line-height: 1; }
+.song-modal .sg-count b i { font-style: normal; font-size: 16px; opacity: .65; }
+.song-modal .sg-count span { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #cdbb98; }
+.song-modal .sg-count.made { color: #f2c46b; } .song-modal .sg-count.taken { color: #ff8f7a; }
+.song-modal .sg-count.full { box-shadow: inset 0 0 0 1px currentColor, 0 0 14px -4px currentColor; }
+.song-modal .sg-pips { grid-column: 1 / -1; display: flex; gap: 4px; margin-top: 8px; }
+.song-modal .sg-pips i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .14); }
+.song-modal .sg-pips i.on { background: currentColor; }
+.song-modal .sg-next { font-weight: 700; color: #f6ead2; }
+.song-modal ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; color: #e6d8bd; }
+.song-modal .sg-now li b { margin-right: 6px; }
+.song-modal .sg-now li.bonus b, .song-modal .sg-rule li.made b:first-child { color: #f2c46b; }
+.song-modal .sg-now li.malus b, .song-modal .sg-rule li.taken b:first-child { color: #ff8f7a; }
+.song-modal .sg-none { color: #a89670; }
+
+/* Critique, comme sur les dés : violet pour ceux qu'on fait ; ceux qu'on subit gardent la forme, à la couleur du malus. */
+.crit-mark { display: inline-block; object-fit: contain; line-height: 1; text-align: center; }
+.crit-mark.glyph { font-weight: 900; color: #b98cff; text-shadow: 0 0 6px rgba(196, 161, 255, .8); }
+.taken .crit-mark.glyph { color: #ff8f7a; text-shadow: 0 0 6px rgba(255, 143, 122, .6); }
+.tg-crits .crit-mark { width: 16px; height: 16px; align-self: center; font-size: 13px; }
+
+/* Bandeau peint en tête de la fenêtre du Chant de la terre : pleine largeur, fondu vers le bas dans la fenêtre. */
+.song-modal .sg-banner { margin: -18px -22px 4px; aspect-ratio: 3 / 1; border-radius: 12px 12px 0 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+.song-modal .sg-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.song-modal .sheet-close { z-index: 2; }

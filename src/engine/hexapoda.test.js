@@ -36,9 +36,10 @@ function battle(a, b, pos = {}) {
 const act = (s, id) => applyAction(s, { type: 'ACTIVATE', heroId: id });
 const skill = (nom, comp) => byName(nom).competences.findIndex((c) => c.nom === comp);
 
-test('Hexapoda : six héros, le passif d\'armée Essaim pour chacun', () => {
+test('Hexapoda : sept héros, le passif d\'armée Essaim pour chacun', () => {
   const hexa = HEROS.filter((h) => h.faction === 'hexapoda').map((h) => h.nom);
-  assert.deepEqual(hexa.sort(), ['Akito', 'Hotaru', 'Jindo', 'Shinzu', 'Sono', 'Wagu']);
+  assert.deepEqual(hexa.sort(), ['Akito', 'Hotaru', 'Jindo', 'Kumado', 'Shinzu', 'Sono', 'Wagu']);
+  assert.ok(battle([byName('Kumado'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')]).heroes[0].passives.includes('essaim'));
   assert.ok(battle([byName('Hotaru'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')]).heroes[0].passives.includes('essaim'));
   const s = battle([byName('Akito'), byName('Shinzu'), byName('Jindo')], [plain('E'), plain('F'), plain('G')]);
   for (const id of ['A:Akito', 'A:Shinzu', 'A:Jindo']) assert.ok(getHero(s, id).passives.includes('essaim'), id);
@@ -260,4 +261,13 @@ test('Cornes du bœuf (Wagu, rang II, 1 PE) : ses attaques sont critiques sur 4+
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(4, 4, 4, 4));
   const atk = s.lastEvent;
   assert.deepEqual([atk.critMin, atk.crits], [4, 4]);
+});
+
+test('Pattes collantes contre l\'IA : la question revient au camp de Shinzu, pas au camp dont c\'est le tour', async () => {
+  const { aiStep } = await import('../ai/duel.js');
+  const s = { phase: 'BATTLE', currentPlayer: 'A', sticky: { heroId: 'B:Shinzu', targetId: 'A:X' }, heroes: [{ id: 'B:Shinzu', team: 'B' }, { id: 'A:X', team: 'A' }] };
+  // Shinzu à l'IA (camp B), pendant le tour du joueur : l'IA répond.
+  assert.deepEqual(aiStep(s, 'B'), [{ type: 'STICKY_FOLLOW', follow: true }]);
+  // Shinzu au joueur, pendant le tour de l'IA (camp A) : l'IA attend sa réponse.
+  assert.equal(aiStep({ ...s, currentPlayer: 'A' }, 'A'), null);
 });

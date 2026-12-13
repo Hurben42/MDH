@@ -37,7 +37,8 @@ import { LEGAL_PAGES } from '../data/legal';
 import './home.css';
 
 const HEROES = herosData.HerosData.filter((h) => !h.bientot);
-const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
+// Factions par ordre alphabétique.
+const FACTIONS = [...new Set(HEROES.map((h) => h.faction))].sort((a, b) => a.localeCompare(b, 'fr'));
 const SHOWCASE = HEROES.filter((h) => heroImageUrl(h));
 const SHOW_MS = 8000;
 const SHOW_FACTIONS = FACTIONS.filter((f) => SHOWCASE.some((h) => h.faction === f));

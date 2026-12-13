@@ -142,11 +142,12 @@ export function heroStatuses(h) {
     label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: dotOf(h, c.nom) ? `−${dotOf(h, c.nom)} PV/tour` : CONDITION_SHORT[c.nom] ?? c.nom,
     detail: [dotOf(h, c.nom) > (CONDITIONS[c.nom]?.dot ?? 0) ? CONDITION_EFFECT[c.nom].replace('Perd 1 PV', `Perd ${dotOf(h, c.nom)} PV (Bois sec)`) : CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression', accoutumance(h, c.nom)].filter(Boolean).join(' '),
   }));
-  // Accoutumance : entraves déjà subies (1/3, 2/3), puis résistance pour le reste de la partie.
+  // Accoutumance : seule la résistance acquise (3/3) est un état ; elle reste jusqu'à la fin de la partie. Les
+  // entraves déjà subies (1/3, 2/3) ne s'affichent pas quand elles ne sont plus actives : leur compte se lit dans la
+  // bulle de l'entrave, tant qu'elle est en cours.
   for (const nom of COUNTED_CONDITIONS) {
     const n = h.condCount?.[nom] ?? 0;
-    // État en cours : le compte est dans sa bulle (pas de seconde icône identique à côté).
-    if (!n || !h.alive || (n < COND_RESIST_AFTER && h.conditions.some((c) => c.nom === nom))) continue;
+    if (n < COND_RESIST_AFTER || !h.alive) continue;
     const done = n >= COND_RESIST_AFTER, label = CONDITION_LABEL[nom] ?? nom;
     out.push({
       key: `r-${nom}`, icon: done ? '🛡' : CONDITION_STYLE[nom]?.icon ?? '●', iconKey: CONDITION_STYLE[nom]?.iconKey, tone: 'info',
@@ -156,6 +157,7 @@ export function heroStatuses(h) {
         : `${label} : ${n} fois sur ${COND_RESIST_AFTER}. À la ${COND_RESIST_AFTER}e, il y résiste jusqu'à la fin de la partie.`,
     });
   }
+  if (h.exposed) out.push({ key: 'exposed', icon: '👁', iconKey: 'states/debusque', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Débusqué', short: 'Débusqué', detail: 'Pris dans un effet de zone ou blessé par le terrain alors qu\'il était invisible : il ne peut pas redevenir invisible avant la fin de sa prochaine activation.' });
   if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', ring: POLARITY_COLOR.bonus, color: '#e5e7eb', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
   // Course : le héros a couru ce tour de jeu (h.ran, remis à zéro au suivant).
   if (h.ran && h.alive) out.push({ key: 'ran', icon: '🏃', iconKey: 'actions/run', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Course', short: 'A couru', detail: 'A couru ce tour-ci : plus d\'attaque ni de tir, ni de compétence qui blesse, attaque ou met un état. Seules les compétences de soutien restent possibles.' });
@@ -165,10 +167,12 @@ export function heroStatuses(h) {
   if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
   h.mods.forEach((m, i) => {
     if (m.stat === 'CAC_MAX') return; // plafond d'allonge (Allonge) : seul le bonus de CAC s'affiche
-    const label = `${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
+    // Esprit du renard (Elyth) : l'état porte le nom et l'icône de sa face, Jour ou Nuit.
+    const faced = m.src === 'Esprit du renard' && h.face ? (h.face === 'nuit' ? 'Nuit' : 'Jour') : null;
+    const label = `${faced ? `${faced} : ` : ''}${m.v > 0 ? '+' : ''}${m.v} ${STAT_LABEL[m.stat] ?? m.stat}${m.scope ? (m.scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
     out.push({
       key: `m-${i}`, icon: m.v > 0 ? '▲' : '▼', tone: m.v > 0 ? 'buff' : 'debuff', ring: POLARITY_COLOR[m.v > 0 ? 'bonus' : 'malus'],
-      iconKey: ARENA_SRC_ICON[m.src] ?? modIconKey(m.stat, m.v), stat: m.stat, src: m.src, until: m.until,
+      iconKey: ARENA_SRC_ICON[m.src] ?? (faced ? `states/${h.face}` : modIconKey(m.stat, m.v)), stat: m.stat, src: m.src, until: m.until,
       label, short: label.replace(/ \((dist\.|CàC)\)$/, ''),
       detail: [m.src && `Source : ${m.src}`, UNTIL[m.until]].filter(Boolean).join(' · '),
     });
@@ -184,3 +188,6 @@ export const MOD_STAT = {
   ATT: 'att', TIR: 'tir', DEF: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist', SORT: 'sort', PE: 'pe',
   DMG_ONCE: 'att', DMG_EACH: 'att', ATTACKER_ATT: 'def', REROLL: 'att', SORT_ONCE: 'sort',
 };
+
+/** Héros à deux faces (Elyth) : a-t-il des compétences de jour et de nuit ? */
+export const isTwoFaced = (hero) => !!hero?.competences?.some((c) => c.face);

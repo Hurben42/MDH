@@ -1,4 +1,4 @@
-# Planches d'animation des compétences des dix nouveaux héros (une planche par héros)
+# Planches d'animation des compétences des nouveaux héros (une planche par héros)
 
 Une planche par héros, qui réunit **ses cinq compétences** : **5 lignes × 5 colonnes**, format **3:2**. Chaque ligne
 est une compétence, chaque colonne un des cinq temps habituels : **1) départ**, **2) préparation**, **3) apogée**,
@@ -29,6 +29,12 @@ python3 scripts/skill-sheet.py [--sans-rose] <planche> <faction> "<héros>:<comp
 | [Ymir](#ymir) | Dévian | [ymir-se.png](../src/assets/heroes/devian/ymir-se.png) | Muraille de stalagmites · Chute de stalactites · Runes de givre · Sang glacé · Poings de glace | oui |
 | [Ernest](#ernest) | Nécro | [ernest-se.png](../src/assets/heroes/necro/ernest-se.png) | Insensible au charme · Morsure putride · Galopade · Galerie d'os · Ronge-os | non (écharpe violette) |
 | [Hotaru](#hotaru) | Hexapoda | [hotaru-se.png](../src/assets/heroes/hexapoda/hotaru-se.png) | Signal · Faux signal · Éclair · Synchronie · Toxines | non (fleurs rose pâle) |
+| [Skara](#skara) (2ᵉ série) | Scribs | [skara-se.png](../src/assets/heroes/scribs/skara-se.png) | Pacte de sang · Cicatrisation · Parade de l'ara · Scarification · Poupée d'encre | non (pagne bordeaux) |
+| [Toa](#toa) (2ᵉ série) | Nalga | [toa-se.png](../src/assets/heroes/nalga/toa-se.png) | Peau neuve · Barrière de corail · Remous · Chant de la conque · Marée de corail | non (ceinture violette, branchies lavande) |
+| [Elyth](#elyth) (2ᵉ série, deux planches : jour et nuit) | Elfe | [elyth-se.png](../src/assets/heroes/elfe/elyth-se.png) et [elyth-nuit-se.png](../src/assets/heroes/elfe/elyth-nuit-se.png) | Jour : Frappe éclair · Bond du renard · Lames de belladone · Crépuscule · Esprit du renard. Nuit : Pas de velours · Lianes étrangleuses · Lames de belladone · Crépuscule · Esprit du renard | non (roux, vert, bleu nuit) |
+| [Kumado](#kumado) (2ᵉ série) | Hexapoda | [kumado-se.png](../src/assets/heroes/hexapoda/kumado-se.png) | Éventail de scène · Trappe de scène · Mie · Jet corrosif · Nuage de punaise | oui |
+| [Korso](#korso) (2ᵉ série) | Nain | [korso-se.png](../src/assets/heroes/nain/korso-se.png) | Pillage · Supplice de la planche · Abordage · Barre toute ! | non |
+| [Amanda](#amanda) (2ᵉ série) | Nécro | [amanda-se.png](../src/assets/heroes/necro/amanda-se.png) | Mèche courte · Flamme témoin · Pluie de cire · Souffle retenu · Veillée funèbre | non (fond vert) |
 
 ---
 
@@ -931,6 +937,632 @@ Same camera for all 25 frames: the 3/4 view of the reference, seen from slightly
 the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
 
 On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+## 11. Skara — Scribs, la chamane à coiffe d'ara <a id="skara"></a>
+
+<img src="../src/assets/heroes/scribs/skara-se.png" alt="Skara" height="220">
+
+Joindre : [skara-se.png](../src/assets/heroes/scribs/skara-se.png)
+
+Découpe : `python3 scripts/skill-sheet.py <planche> scribs "skara:Pacte de sang" "skara:Cicatrisation" "skara:Parade de l'ara" "skara:Scarification" "skara:Poupée d'encre"`
+
+```text
+Skill animation sheet for a fantasy tactics video game: one single character, Skara, casting her five skills, one
+skill per row, five frames per skill, 25 figures in total. The attached image is the exact reference for the character
+in every frame.
+
+Skara is a small, frail macaw shamaness, slightly hunched: a bone macaw-skull mask with a dark grey hooked beak and
+narrow pale green eyes, a huge fan headdress of long red, yellow and blue macaw feathers, a very long red feather mane
+falling down her back and trailing on the ground behind her, a necklace of bones and fangs, a small collar of red and
+blue feathers, thin tan arms with spiral tattoos and rows of small red scar marks, a bone belt with a round medallion
+set with a red gem and two parchment scrolls, a charcoal feather skirt with a long burgundy patterned front panel,
+thin scaly bird legs with clawed feet. She holds a tall wooden staff wrapped in red cloth, topped with a grey stone
+carved with a spiral, and in her other hand a thin bone stylus tipped with red ink. She never fights hand to hand:
+everything she does is a rite cast from a distance. She stays scrawny in every frame, never muscular.
+
+ROW 1, skill "Blood pact": the blood she spilled comes back as strength; a quiet rite of the staff.
+1) Idle pose of the reference.
+2) She lifts the bone stylus to the spiral stone of her staff and touches it with the red tip.
+3) Peak: the spiral carved in the stone is filled with bright scarlet ink, three red drops rising upward from the
+   stone, each one shaped like a small faceted heart; her head bowed, eyes closed.
+4) The hearts shrinking into small red drops above the stone, the spiral fading back to grey.
+5) Idle pose, one last red drop on the tip of the stylus.
+
+ROW 2, skill "Cicatrization": she closes a wound from afar with a breath of pale green leaves.
+1) Idle pose of the reference.
+2) She plants the staff and brings her free hand, palm up, in front of her beak, the stylus tucked under her thumb.
+3) Peak: she blows across her open palm toward the bottom-right; a short stream of five pale green faceted leaves
+   and one small green cross leaves her palm.
+4) The last two leaves drifting away from her palm, her hand lowering.
+5) Idle pose, one small green leaf settling on her shoulder.
+
+ROW 3, skill "Macaw display": she fans out her headdress in a blinding burst of color.
+1) Idle pose of the reference.
+2) She crouches and lowers her head, the headdress feathers folded tight together and pointing backward, the staff
+   held close.
+3) Peak: she springs upright, arms wide open, the headdress snapped fully open into a huge circular fan twice as
+   wide as her body, red, yellow and blue; a ring of small loose feathers of the same three colors bursting outward
+   around her head, bright yellow faceted flash shards between them.
+4) The fan half closing, a few loose feathers falling around her.
+5) Idle pose, two small feathers lying at her feet.
+
+ROW 4, skill "Scarification": she carves the air with her stylus; the cut lands on a distant ally.
+1) Idle pose of the reference.
+2) She raises the bone stylus high above her head, the red tip pointing down, the staff planted; her eyes narrowed.
+3) Peak: she slashes the stylus diagonally down toward the bottom-right; three parallel scarlet cut lines hang in
+   the air in front of her like claw marks, four red drops flying off the tip of the stylus, the spiral of the
+   staff stone filled with scarlet.
+4) The three cut lines breaking into short red shards, the stylus held low at the end of the stroke.
+5) Idle pose, one red drop falling from the stylus.
+
+ROW 5, skill "Ink doll": she pricks a small cloth doll and an enemy far away feels it.
+1) Idle pose of the reference.
+2) She leans the staff in the crook of her arm and holds up a small stitched beige cloth doll in her free hand, the
+   stylus raised in the other like a needle.
+3) Peak: she stabs the stylus into the chest of the doll; three drops of dark charcoal ink and two red drops spurt
+   from the doll, the doll's stitched limbs jerking outward.
+4) She pulls the stylus out, one dark ink drop falling from the doll.
+5) Idle pose, the doll hanging from her belt beside the scrolls.
+
+Rules. It must be exactly the same character in all 25 frames: same face, same body proportions, same outfit, same
+colors, same weapon and accessories as the attached reference image, nothing added, nothing removed. Same art style as
+the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effects ARE drawn, in the same faceted style: every flame, spark, wave, smoke puff, rune or wind ribbon is a
+solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no
+transparency, no gradient. The effects stay attached to the character (weapon, hands, body, the ground right under the
+feet) and never reach into another cell. Never use pink, magenta, violet or purple in the effects; the parts of the
+character's own outfit that have these colors stay as in the reference.
+
+Layout: a strict grid of 5 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is one skill, in the order above, from top to bottom; the five columns are the five
+moments of the same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up,
+3) peak, the gesture and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small
+traces of the effect left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell. The character is drawn at exactly the same scale in all 25 frames, and within a row the
+five frames rest on the same invisible horizontal ground line, the feet at the same height in all five; a character
+who leaps comes back down to that line in frame 5. Size the character so that its standing frames fill most of the
+height of a row. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 25 frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+## 12. Toa — Nalga, l'axolotl à la conque <a id="toa"></a>
+
+<img src="../src/assets/heroes/nalga/toa-se.png" alt="Toa" height="220">
+
+Joindre : [toa-se.png](../src/assets/heroes/nalga/toa-se.png)
+
+Découpe : `python3 scripts/skill-sheet.py <planche> nalga "toa:Peau neuve" "toa:Barrière de corail" "toa:Remous" "toa:Chant de la conque" "toa:Marée de corail"`
+
+```text
+Skill animation sheet for a fantasy tactics video game: one single character, Toa, casting his five skills, one
+skill per row, five frames per skill, 25 figures in total. The attached image is the exact reference for the character
+in every frame.
+
+Toa is a small larval axolotl who never grew legs: a chubby upright upper body with two thin arms, and instead of
+legs a long cream-white tail coiled under him, with a wavy coral, lavender and turquoise fin; no feet, he always
+rests on his coiled tail. A big wide flat head with a broad friendly smile, two large round dark eyes, pale lilac
+spots, and three feathery gills on each side fading from coral orange to lavender with turquoise tips. A necklace of
+shells with one big pearl, a violet sash with ragged ends around the waist, a small net bag of coral twigs at the
+hip. Under one arm an enormous spiral conch shell, cream and orange with a turquoise lip; in the other hand a tall
+forked staff of red coral. He stays small, soft and cheerful in every frame.
+
+ROW 1, skill "New skin": the axolotl heals himself by growing a fresh skin.
+1) Idle pose of the reference.
+2) He curls up a little, hugging the conch, eyes closed, his gills folding down.
+3) Peak: a thin pale cream shell of old skin cracks open around his shoulders and tail into large faceted flakes
+   that lift away from him; his body underneath is brighter; two small green crosses beside his head.
+4) The last flakes falling at the base of his tail, his gills spreading back out.
+5) Idle pose, one small pale flake lying beside his tail.
+
+ROW 2, skill "Coral barrier": he plants his staff and coral grows out of the ground beside him.
+1) Idle pose of the reference.
+2) He raises the coral staff straight up with one hand, looking down at the ground in front of him.
+3) Peak: he drives the foot of the staff into the ground; right beside him, on the bottom-right, a low bush of
+   three red-orange coral branches with turquoise tips bursts up from the ground, small sand shards flying.
+4) The coral bush at full size, as tall as his waist, a few sand shards settling at its base.
+5) Idle pose, the small coral bush standing still beside him.
+
+ROW 3, skill "Backwash": a short hard blast from the conch that shoves an enemy away.
+1) Idle pose of the reference.
+2) He tucks the staff in the crook of his arm and lifts the conch to his mouth with both hands, cheeks puffing.
+3) Peak: he blows hard; a thick curling wave of turquoise and white water shoots out of the wide mouth of the
+   conch toward the bottom-right, his gills blown backward, his tail braced.
+4) The wave breaking into a few faceted droplets in front of the conch.
+5) Idle pose, one droplet hanging from the lip of the conch.
+
+ROW 4, skill "Song of the conch": a long calm call that shields and cleanses his allies.
+1) Idle pose of the reference.
+2) He closes his eyes and raises the conch high, its wide mouth turned toward the sky.
+3) Peak: he blows a long note; three flat turquoise ring shapes of growing size rise from the mouth of the conch,
+   a small round pale shield shape inside the largest ring; all six gills fully spread.
+4) The rings thinning into short arcs above him, the conch coming down.
+5) Idle pose, one small turquoise arc fading above the conch.
+
+ROW 5, skill "Coral tide": he calls the tide and every coral bursts.
+1) Idle pose of the reference.
+2) He lifts the coral staff high above his head with both hands, the conch hanging from his sash, the tip of the
+   staff turning bright red-orange.
+3) Peak: he slams the staff down; the forked tip of the staff bursts into a crown of sharp red-orange coral shards
+   flying outward, mixed with four small green crosses, a ring of white foam splashing around the base of his tail.
+4) The shards and crosses falling around him, the foam ring thinning.
+5) Idle pose, two small coral shards on the ground beside his tail.
+
+Rules. It must be exactly the same character in all 25 frames: same face, same body proportions, same outfit, same
+colors, same weapon and accessories as the attached reference image, nothing added, nothing removed. Same art style as
+the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effects ARE drawn, in the same faceted style: every flame, spark, wave, smoke puff, rune or wind ribbon is a
+solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no
+transparency, no gradient. The effects stay attached to the character (weapon, hands, body, the ground right under the
+feet) and never reach into another cell. Never use pink, magenta, violet or purple in the effects; the parts of the
+character's own outfit that have these colors stay as in the reference.
+
+Layout: a strict grid of 5 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is one skill, in the order above, from top to bottom; the five columns are the five
+moments of the same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up,
+3) peak, the gesture and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small
+traces of the effect left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell. The character is drawn at exactly the same scale in all 25 frames, and within a row the
+five frames rest on the same invisible horizontal ground line, the feet at the same height in all five; a character
+who leaps comes back down to that line in frame 5. Size the character so that its standing frames fill most of the
+height of a row. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 25 frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+## 13. Elyth — Elfe, l'esprit du renard, deux planches <a id="elyth"></a>
+
+Deux planches de 25 images, une par face. « Crépuscule » est sur les deux : sur la planche de jour il passe du jour à
+la nuit, sur celle de nuit de la nuit au jour (ses deux dernières images sont donc dans les couleurs de l'autre face).
+
+### 13.1 Planche de jour
+
+Joindre : [elyth-se.png](../src/assets/heroes/elfe/elyth-se.png)
+
+Découpe : `python3 scripts/skill-sheet.py <planche> elfe "elyth:Frappe éclair" "elyth:Bond du renard" "elyth:Lames de belladone" "elyth:Crépuscule" "elyth:Esprit du renard"`
+
+```text
+Skill animation sheet for a fantasy tactics video game: one single character, Elyth, casting five skills, one
+skill per row, five frames per skill, 25 figures in total. The attached image is the exact reference for the character
+in every frame.
+
+Elyth, the fox spirit, an elven assassin who moves low on all fours: a carved wooden mask shaped like a fox muzzle with two tall pointed ears and a leaf-shaped gem on the forehead, a thick mane of fox fur with pale tips, a big bushy fox tail with a white tip, spiral-carved bark shoulder guards and bracers, a cream sash, clawed hands and feet, a huge cloak of large overlapping leaves, and two long living vines growing from his back, each one coiled around the handle of a leaf-shaped dagger. Day colors: cloak of fresh green, golden yellow and red leaves, vivid red-orange fur, golden amber eyes, gem and dagger blades, olive green vines. He always stays low on all fours; the two vines always stay attached to his back.
+
+ROW 1, skill "Lightning strike": one very fast stab.
+1) Idle pose of the reference.
+2) He coils one vine back like a spring, its amber dagger pointing forward beside his head.
+3) Peak: the vine snaps straight out toward the bottom-right, the amber dagger at full reach, a short jagged
+   yellow lightning-shaped trail behind the blade.
+4) The vine recoiling, two small yellow shards where the blade was.
+5) Idle pose.
+
+ROW 2, skill "Fox leap": he pounces on an enemy.
+1) Idle pose of the reference.
+2) He crouches very low, haunches raised, tail high, both vines swept back.
+3) Peak: he is in mid-air, body stretched out toward the bottom-right, front claws forward, the cloak streaming
+   behind, both vines trailing with their daggers pointing ahead, four golden leaves flying off the cloak.
+4) He lands on his front paws, both daggers stabbing down in front of him, the cloak still lifted.
+5) Idle pose, two golden leaves settling beside him.
+
+ROW 3, skill "Belladonna blades": his blades drip poison.
+1) Idle pose of the reference.
+2) Both vines bring their daggers together in front of his mask, points up.
+3) Peak: both amber blades are coated in bright green, three green drops falling from each point, two small dark
+   berries on the vines near the handles.
+4) The vines spreading the daggers apart again, one green drop falling from each.
+5) Idle pose, the dagger blades keeping a green edge.
+
+ROW 4, skill "Dusk": he turns from his day face to his night face.
+1) Idle pose of the reference, day colors.
+2) He pulls the cloak closed around him, the vines curling in; the lower leaves of the cloak have turned dark blue.
+3) Peak: half changed: he is crouched and wrapped, the left half of the cloak still green and gold, the right half
+   midnight blue and teal, one eye amber and one eye bright green, a ring of loose golden and dark blue leaves
+   swirling around him.
+4) Fully in night colors: midnight blue, dark green and teal cloak pulled closed, dark rust fur, bright green
+   eyes, gem and dagger blades, deep green vines, three dark leaves still falling.
+5) Still, crouched and wrapped, in full night colors.
+
+ROW 5, skill "Spirit of the fox, daybreak": the day face wakes.
+1) Idle pose of the reference.
+2) He lifts his head, the tail rising, the cloak starting to open.
+3) Peak: he stands tall on straight front legs, head high, the cloak thrown wide open, both vines raised, six
+   golden leaves bursting upward from the cloak and a small flat golden sun disc shape above his head.
+4) He lowers himself again, three golden leaves drifting down.
+5) Idle pose.
+
+Rules. It must be exactly the same character in all 25 frames: same face, same body proportions, same outfit, same
+colors, same weapon and accessories as the attached reference image, nothing added, nothing removed. Same art style as
+the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effects ARE drawn, in the same faceted style: every flame, spark, wave, smoke puff, rune or wind ribbon is a
+solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no
+transparency, no gradient. The effects stay attached to the character (weapon, hands, body, the ground right under the
+feet) and never reach into another cell. Never use pink, magenta, violet or purple in the effects; the parts of the
+character's own outfit that have these colors stay as in the reference.
+
+Layout: a strict grid of 5 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is one skill, in the order above, from top to bottom; the five columns are the five
+moments of the same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up,
+3) peak, the gesture and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small
+traces of the effect left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell. The character is drawn at exactly the same scale in all 25 frames, and within a row the
+five frames rest on the same invisible horizontal ground line, the feet at the same height in all five; a character
+who leaps comes back down to that line in frame 5. Size the character so that its standing frames fill most of the
+height of a row. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 25 frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+```
+
+### 13.2 Planche de nuit
+
+Joindre : [elyth-nuit-se.png](../src/assets/heroes/elfe/elyth-nuit-se.png)
+
+Découpe : `python3 scripts/skill-sheet.py <planche> elfe "elyth-nuit:Pas de velours" "elyth-nuit:Lianes étrangleuses" "elyth-nuit:Lames de belladone" "elyth-nuit:Crépuscule" "elyth-nuit:Esprit du renard"`
+
+```text
+Skill animation sheet for a fantasy tactics video game: one single character, Elyth, casting five skills, one
+skill per row, five frames per skill, 25 figures in total. The attached image is the exact reference for the character
+in every frame.
+
+Elyth, the fox spirit, an elven assassin who moves low on all fours: a carved wooden mask shaped like a fox muzzle with two tall pointed ears and a leaf-shaped gem on the forehead, a thick mane of fox fur with pale tips, a big bushy fox tail with a white tip, spiral-carved bark shoulder guards and bracers, a cream sash, clawed hands and feet, a huge cloak of large overlapping leaves, and two long living vines growing from his back, each one coiled around the handle of a leaf-shaped dagger. Night colors: cloak of midnight blue, dark green and teal leaves, dark rust-red fur with grey-white tips, bright spectral green eyes, gem and dagger blades, deep green vines. He always stays low on all fours; the two vines always stay attached to his back.
+
+ROW 1, skill "Velvet steps": he vanishes.
+1) Idle pose of the reference.
+2) He pulls the cloak fully closed over his head, only the green eyes showing.
+3) Peak: his body is breaking apart into a swirl of dark blue and teal leaves: only the mask, the front paws and
+   the two green daggers are still solid.
+4) Almost gone: a loose cloud of a dozen dark leaves in his shape, two green eye slits in the middle.
+5) Only five dark leaves drifting and the two green eye slits.
+
+ROW 2, skill "Strangling vines": his vines seize a distant enemy.
+1) Idle pose of the reference.
+2) Both vines rear up high above him like snakes about to strike, daggers pointing forward.
+3) Peak: both vines shoot far out toward the bottom-right, twice their usual length, twisting around each other,
+   the two green daggers at the end, small sharp thorns standing along the vines.
+4) The vines pulled tight and coiled into three rings at their far end, three green drops falling from the rings.
+5) Idle pose, the vines back at his sides.
+
+ROW 3, skill "Belladonna blades": his blades drip poison.
+1) Idle pose of the reference.
+2) Both vines bring their daggers together in front of his mask, points up.
+3) Peak: both green blades shine brighter, three green drops falling from each point, two small dark berries on
+   the vines near the handles.
+4) The vines spreading the daggers apart again, one green drop falling from each.
+5) Idle pose.
+
+ROW 4, skill "Dusk": he turns from his night face to his day face.
+1) Idle pose of the reference, night colors.
+2) He starts to rise, the cloak opening; the upper leaves of the cloak have turned golden yellow.
+3) Peak: half changed: the left half of the cloak still midnight blue and teal, the right half fresh green and
+   gold, one eye bright green and one eye amber, a ring of loose dark blue and golden leaves swirling around him.
+4) Fully in day colors: fresh green, golden yellow and red cloak thrown open, vivid red-orange fur, golden amber
+   eyes, gem and dagger blades, olive green vines, three golden leaves still falling.
+5) Still, low on all fours with the cloak open and the tail high, in full day colors.
+
+ROW 5, skill "Spirit of the fox, nightfall": the night face settles.
+1) Idle pose of the reference.
+2) He lowers his head, the tail wrapping around his legs.
+3) Peak: he is curled tight under the closed cloak, both vines arched over him like a cage, six dark blue leaves
+   falling around him and a small flat pale crescent moon shape above his head.
+4) The vines lowering, three dark leaves settling on the ground.
+5) Idle pose.
+
+Rules. It must be exactly the same character in all 25 frames: same face, same body proportions, same outfit, same
+colors, same weapon and accessories as the attached reference image, nothing added, nothing removed. Same art style as
+the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effects ARE drawn, in the same faceted style: every flame, spark, wave, smoke puff, rune or wind ribbon is a
+solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no
+transparency, no gradient. The effects stay attached to the character (weapon, hands, body, the ground right under the
+feet) and never reach into another cell. Never use pink, magenta, violet or purple in the effects; the parts of the
+character's own outfit that have these colors stay as in the reference.
+
+Layout: a strict grid of 5 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is one skill, in the order above, from top to bottom; the five columns are the five
+moments of the same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up,
+3) peak, the gesture and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small
+traces of the effect left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell. The character is drawn at exactly the same scale in all 25 frames, and within a row the
+five frames rest on the same invisible horizontal ground line, the feet at the same height in all five; a character
+who leaps comes back down to that line in frame 5. Size the character so that its standing frames fill most of the
+height of a row. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 25 frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+```
+
+## 14. Kumado — Hexapoda, la punaise kabuki <a id="kumado"></a>
+
+<img src="../src/assets/heroes/hexapoda/kumado-se.png" alt="Kumado" height="220">
+
+Joindre : [kumado-se.png](../src/assets/heroes/hexapoda/kumado-se.png)
+
+Découpe : `python3 scripts/skill-sheet.py <planche> hexapoda "kumado:Éventail de scène" "kumado:Trappe de scène" "kumado:Mie" "kumado:Jet corrosif" "kumado:Nuage de punaise"`
+
+```text
+Skill animation sheet for a fantasy tactics video game: one single character, Kumado, casting his five skills, one
+skill per row, five frames per skill, 25 figures in total. The attached image is the exact reference for the character
+in every frame.
+
+Kumado, an upright stink bug kabuki actor, an insect and not a human: a small white mask-like head with two big round amber compound eyes and a long pointed brown beak, two long segmented antennae, a black lacquered wig with two side buns and a small topknot; a huge olive green shield-shaped shell on his back edged with amber, two stiff square shoulder plates each with an amber fan crest, a pale cream segmented belly, a cream sash with three small vials of green liquid; thin brown segmented insect arms and legs with clawed feet on wooden geta sandals; two glass tanks of bright acid green liquid on his back linked by a ribbed brown hose to a long wooden hand pump lance with brass rings and a golden dragon-head nozzle; an open cream folding fan with an amber sun disc in one upper hand.
+He is heavy, slow and theatrical in every frame. Outside the frames that say otherwise, there is no flame at the
+nozzle of the pump lance.
+
+ROW 1, skill "Stage fan": he hides behind his fan to dodge.
+1) Idle pose of the reference.
+2) He lifts the open fan in front of his head with a flourish, turning his shoulder forward.
+3) Peak: crouched behind the wide open fan held like a shield in front of his head and chest, only his amber eyes
+   and antennae showing above it; three short pale arcs curve around the edge of the fan.
+4) He peeks out from the side of the fan, the arcs thinning.
+5) Idle pose, the fan back beside his head.
+
+ROW 2, skill "Stage trapdoor": he drops through a trapdoor in the stage and is gone.
+1) Idle pose of the reference.
+2) He snaps the fan shut and bows low; a square wooden trapdoor of dark planks opens flat on the ground right under
+   his feet.
+3) Peak: he has sunk into the trapdoor up to the chest, the shell and tanks half hidden, the closed fan raised
+   in a farewell salute, antennae straight up.
+4) Only the two antennae and the tip of the fan still stick out of the trapdoor, one small plank shard flying.
+5) The trapdoor closed flat on the ground, nobody there, one sandal print beside it.
+
+ROW 3, skill "Mie": the frozen kabuki pose that stuns an enemy.
+1) Idle pose of the reference.
+2) He swings the pump lance upright against his shoulder and sweeps the closed fan down across his body, knees
+   bending.
+3) Peak, the frozen pose: legs wide apart and deeply bent, the pump lance planted upright on the ground like a
+   staff, the fan snapped fully open high above his head, head tilted sharply to one side with the beak pointing
+   down; four short stiff amber shock bars radiate from his mask toward the bottom-right.
+4) He holds the pose, the shock bars thinning to two.
+5) Idle pose of the reference.
+
+ROW 4, skill "Corrosive jet": one long aimed chemical shot.
+1) Idle pose of the reference.
+2) He shoulders the pump lance, aims it toward the bottom-right and pulls the pump handle fully out, the liquid in
+   the tanks bubbling.
+3) Peak: he rams the pump handle in; a long straight jet shoots from the dragon nozzle toward the bottom-right, acid
+   green with a core of orange flame, a few faceted green droplets around it; he leans back from the recoil.
+4) The jet breaking into green droplets and two small orange flames near the nozzle, the level in the tanks lower.
+5) Idle pose, one green drop hanging from the dragon's mouth.
+
+ROW 5, skill "Stink bug cloud": he empties both tanks in one long burning cloud.
+1) Idle pose of the reference.
+2) He plants his feet wide, lowers the pump lance to his hip and pumps hard, the tanks shaking, the fan clamped
+   over his beak like a mask.
+3) Peak: a thick rolling cloud of acid green gas made of big faceted lumps pours from the dragon nozzle toward the
+   bottom-right, with four orange flames inside it; both tanks nearly empty.
+4) The cloud thinning into a few green lumps and two small flames in front of the nozzle, the tanks empty.
+5) Idle pose, the tanks empty, one thin green wisp shape above the nozzle.
+
+Rules. It must be exactly the same character in all 25 frames: same face, same body proportions, same outfit, same
+colors, same weapon and accessories as the attached reference image, nothing added, nothing removed. Same art style as
+the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effects ARE drawn, in the same faceted style: every flame, spark, wave, smoke puff, rune or wind ribbon is a
+solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no
+transparency, no gradient. The effects stay attached to the character (weapon, hands, body, the ground right under the
+feet) and never reach into another cell. Never use pink, magenta, violet or purple in the effects (the chemical is acid green, the flames orange); the parts of the
+character's own outfit that have these colors stay as in the reference.
+
+Layout: a strict grid of 5 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is one skill, in the order above, from top to bottom; the five columns are the five
+moments of the same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up,
+3) peak, the gesture and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small
+traces of the effect left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell. The character is drawn at exactly the same scale in all 25 frames, and within a row the
+five frames rest on the same invisible horizontal ground line, the feet at the same height in all five; a character
+who leaps comes back down to that line in frame 5. Size the character so that its standing frames fill most of the
+height of a row. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 25 frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+## 15. Korso — Nain, le corsaire <a id="korso"></a>
+
+<img src="../src/assets/heroes/nain/korso-se.png" alt="Korso" height="220">
+
+Joindre : [korso-se.png](../src/assets/heroes/nain/korso-se.png)
+
+Découpe : `python3 scripts/skill-sheet.py <planche> nain "korso:Pillage" "korso:Supplice de la planche" "korso:Abordage" "korso:Barre toute !"`
+
+```text
+Skill animation sheet for a fantasy tactics video game: one single character, Korso, casting his four skills, one
+skill per row, five frames per skill, 20 figures in total. The attached image is the exact reference for the character
+in every frame.
+
+Korso, a stout dwarf corsair: a huge white beard in chunky shards with three gold-ringed braids, a big white moustache, a black eyepatch, a wide grin; a large brown tricorn hat with a black feather and a gold rune coin; a sleeveless olive green corsair coat over a sand tunic printed with a skull, a brown chest strap, a wide belt with a big square steel buckle, a gold rune medallion and a leather pouch; bare upper arms each with a dark skull tattoo; long brown leather gauntlets; a wide boarding sabre with a gold guard in his right hand, a flintlock pistol in his left hand; a small turquoise parakeet on his shoulder; brown ankle boots with gold buckles. No hook, no wooden leg.
+He is stout, quick on his feet and boastful in every frame; the parakeet stays with him in all 20 frames.
+
+ROW 1, skill "Plunder": he steals an ability like a piece of loot.
+1) Idle pose of the reference.
+2) He tucks the pistol into his belt and reaches his open gloved left hand forward toward the bottom-right, leaning
+   in with a greedy grin, the parakeet stretching its neck the same way.
+3) Peak: his fist closes on a big faceted golden star snatched out of the air in front of him, four short gold
+   sparks around it, the sabre held back behind him.
+4) He pulls the golden star back against his chest, looking at it with his one eye, two sparks left.
+5) Idle pose, the pistol back in his hand, one small gold spark above his belt pouch.
+
+ROW 2, skill "Walking the plank": the point of his sabre forces an enemy backward.
+1) Idle pose of the reference.
+2) He lowers the pistol and levels the sabre straight out toward the bottom-right at chest height, front foot
+   stepping forward.
+3) Peak: a long straight lunge, the sabre arm fully extended, the point of the blade far forward with a short pale
+   cream thrust line at its tip; a short wooden plank lies flat on the ground under his front foot.
+4) He takes one more stamping step along the plank, the sabre still levelled, the parakeet squawking with open beak.
+5) Idle pose, the plank gone.
+
+ROW 3, skill "Boarding": he leaps onto an enemy and strikes.
+1) Idle pose of the reference.
+2) He crouches low, sabre pulled back over his shoulder, coat tails lifting, the parakeet taking off.
+3) Peak: he is in the air, both boots off the ground, flying toward the bottom-right, the sabre raised high in both
+   hands, the coat spread behind him, the parakeet flying just above his hat.
+4) He lands in a deep lunge, the sabre slashed all the way down in front of him with one wide pale cream crescent
+   following the blade.
+5) Idle pose, back on the ground line, the parakeet landing on his shoulder.
+
+ROW 4, skill "Hard over!": he spins the ship's wheel and throws everyone around him back.
+1) Idle pose of the reference.
+2) He tucks the sabre and the pistol into his belt and grips with both gloved hands a big wooden ship's wheel with gold
+   fittings standing upright in front of him.
+3) Peak: he heaves the wheel around with his whole body, the wheel blurred into a faceted disc of wooden spokes, three
+   curved pale cream shock arcs bursting outward on both sides of him, his coat and beard whipped sideways.
+4) The wheel slowing, one shock arc left, he leans back laughing, the parakeet clinging to his hat.
+5) Idle pose of the reference, sabre and pistol back in his hands, the wheel gone.
+
+Rules. It must be exactly the same character in all 20 frames: same face, same body proportions, same outfit, same
+colors, same weapon and accessories as the attached reference image, nothing added, nothing removed. Same art style as
+the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effects ARE drawn, in the same faceted style: every flame, spark, wave, smoke puff, rune or wind ribbon is a
+solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no
+transparency, no gradient. The effects stay attached to the character (weapon, hands, body, the ground right under the
+feet) and never reach into another cell. Never use pink, magenta, violet or purple in the effects (the loot glows gold, the sabre trails are pale cream, the water is teal); the parts of the
+character's own outfit that have these colors stay as in the reference.
+
+Layout: a strict grid of 4 rows and 5 columns of equal cells. Image format: landscape with a 4:3 aspect ratio, highest
+resolution available. Each row is one skill, in the order above, from top to bottom; the five columns are the five
+moments of the same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up,
+3) peak, the gesture and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small
+traces of the effect left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell. The character is drawn at exactly the same scale in all 20 frames, and within a row the
+five frames rest on the same invisible horizontal ground line, the feet at the same height in all five; a character
+who leaps comes back down to that line in frame 5. Size the character so that its standing frames fill most of the
+height of a row. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 20 frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+## 16. Amanda — Nécro, la vampire tireuse d'élite <a id="amanda"></a>
+
+<img src="../src/assets/heroes/necro/amanda-se.png" alt="Amanda" height="220">
+
+Joindre : [amanda-se.png](../src/assets/heroes/necro/amanda-se.png). **Fond vert** : envoie-moi la planche telle quelle.
+
+Ordre des lignes : Mèche courte · Flamme témoin · Pluie de cire · Souffle retenu · Veillée funèbre.
+
+```bash
+python3 scripts/fond-vert.py <planche> <planche-bleu.png> --bleu
+```
+
+```bash
+python3 scripts/skill-sheet.py --avec-rose <planche-bleu.png> necro "amanda:Mèche courte" "amanda:Flamme témoin" "amanda:Pluie de cire" "amanda:Souffle retenu" "amanda:Veillée funèbre"
+```
+
+```text
+Skill animation sheet for a fantasy tactics video game: one single character, Amanda, casting her five skills, one
+skill per row, five frames per skill, 25 figures in total. The attached image is the exact reference for the character
+in every frame.
+
+Amanda, a slender vampire sharpshooter: ashen blue-grey skin; a huge pointed dark violet witch hat with a bent tip and two rows of brass cartridges around it, the brim hiding her eyes, which show only as two hot pink glints; a thin smile with two white fangs; very long wavy hair, bone white at the roots and hot pink at the tips; a long dark grey-green double-breasted trench coat with pewter buttons, a high collar and a brown belt with a brass buckle; black lace-up heeled ankle boots; a very long sniper rifle of brown wood and dark iron with a big brass scope, and a dripping bone-white candle fixed at the end of the barrel like a bayonet, burning with a hot pink flame and a ribbon of hot pink smoke.
+She is a diva: every gesture is big, graceful and theatrical, a little coquettish, never stiff; her long hair and the long skirt of her coat always swirl and fan out with the movement.
+
+ROW 1, skill "Short wick": she steps back out of reach.
+1) Idle pose of the reference.
+2) She blows on the candle with pursed lips; the pink flame bends and a big curl of hot pink smoke rolls out in front of her.
+3) Peak: she spins backward on her heels in a pirouette, the coat skirt opened wide like a flower, the rifle held high above her head, her hair wrapped around her in a pink and white spiral, a ring of faceted pink smoke left where she stood.
+4) She lands one step back on the tips of her boots, one hand holding her hat, the smoke ring breaking into three small pink puffs.
+5) Idle pose, one small pink smoke puff at her feet.
+
+ROW 2, skill "Tell-tale flame": she lights an enemy like a candle so everyone can find him.
+1) Idle pose of the reference.
+2) She dips two fingers into the candle flame and lifts a small hot pink flame on her fingertips, admiring it, hip tilted.
+3) Peak: she blows the flame off her fingertips like a kiss toward the bottom-right, a tall hot pink flame with a white heart flying away from her hand, four small pink sparks around it, the brim lifted on a fanged smile.
+4) She wiggles her fingers in a little goodbye wave, two pink sparks left in the air.
+5) Idle pose of the reference.
+
+ROW 3, skill "Wax rain": she calls down a rain of burning candles.
+1) Idle pose of the reference.
+2) She plants the rifle butt on the ground like a staff and raises her free arm to the sky, head thrown back, hair lifting upward.
+3) Peak: arms wide open, head back, laughing with her fangs out, while five bone-white candles with hot pink flames fall upside down around her, long strings of melted wax stretching from them, three fat wax drops splashing at her feet.
+4) She twirls once under the last two falling candles, the coat skirt flared, a white wax puddle shape on the ground in front of her.
+5) Idle pose, two wax drops and one small pink flame left on the ground.
+
+ROW 4, skill "Held breath": the perfect, patient shot.
+1) Idle pose of the reference.
+2) She drops gracefully to one knee, the coat skirt spread around her in a circle, rifle raised to her shoulder, eye to the brass scope, completely still; the candle flame stands perfectly straight.
+3) Peak: the shot; a long thin straight hot pink streak leaves the muzzle toward the bottom-right, the candle flame blown flat, a faceted ring of pale pink smoke around the barrel, her hair thrown back.
+4) She lifts her cheek from the stock and blows the smoke off the end of the barrel with a pout, one pink smoke curl rising.
+5) Idle pose of the reference.
+
+ROW 5, skill "Funeral wake": the vampire's shot, and she drinks.
+1) Idle pose of the reference.
+2) She licks one fang, lifts the rifle one-handed with her arm stretched out toward the bottom-right, the other hand on her hip, the candle flame growing tall and heart-shaped.
+3) Peak: the shot; a thick hot pink bolt with a white core leaves the muzzle, six small pink heart-shaped sparks bursting around it, her hair and coat blown back, her two eyes glowing as two big pink glints under the brim.
+4) She pulls the rifle back against her and catches on her fingertips a ribbon of pink that flows back from the bottom-right to her mouth, eyes closed with delight, three hearts left.
+5) Idle pose, one small pink heart above her shoulder.
+
+Rules. It must be exactly the same character in all 25 frames: same face, same body proportions, same outfit, same
+colors, same weapon and accessories as the attached reference image, nothing added, nothing removed. Same art style as
+the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effects ARE drawn, in the same faceted style: every flame, spark, wave, smoke puff, rune or wind ribbon is a
+solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no motion blur, no
+transparency, no gradient. The effects stay attached to the character (weapon, hands, body, the ground right under the
+feet) and never reach into another cell. The effects are hot pink (#FF3D9A), pale pink and bone-white wax; never use green in the effects.
+
+Layout: a strict grid of 5 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is one skill, in the order above, from top to bottom; the five columns are the five
+moments of the same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up,
+3) peak, the gesture and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small
+traces of the effect left.
+
+Spacing: wide empty green gaps between the columns and a wide empty green band between the rows. No figure or
+effect touches another cell. The character is drawn at exactly the same scale in all 25 frames, and within a row the
+five frames rest on the same invisible horizontal ground line, the feet at the same height in all five; a character
+who leaps comes back down to that line in frame 5. Size the character so that its standing frames fill most of the
+height of a row. Every figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 25 frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid pure green (#00FF00) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
 no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
 ```
 

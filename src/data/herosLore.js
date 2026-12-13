@@ -4,12 +4,13 @@
  */
 export const HEROS_LORE = {
   // Scribs
-  Sukel: 'Sorcier des marais qui griffonne ses malédictions à l\'encre empoisonnée et noie ses ennemis sous une pluie contagieuse.',
+  Sukel: 'Sorcier vaudou qui griffonne ses malédictions à l\'encre empoisonnée et noie ses ennemis sous une pluie contagieuse.',
   Kujom: 'Archer à tête de faucon : il fond sur sa proie depuis les hauteurs, l\'œil perçant et les serres acérées.',
   Koav: 'Chasseur sournois et rapide, porteur de mauvais présages, qui lâche ses vipères là où l\'ennemi s\'y attend le moins.',
   Blac: 'Scribe des sentences : il rature ses ennemis, les noie sous les feuilles volantes et pose le point final.',
   Oka: 'Assassin silencieux au plumage d\'oracle : un vol sans bruit, un coup de coupe-papier, et le verdict est gravé.',
   Maboa: 'Vautour patient au boa enroulé autour du cou : il attend ses proies à l\'arrière et distille un venin qui soigne les siens ou empoisonne l\'ennemi.',
+  Skara: 'Chamane à coiffe d\'ara : elle grave ses alliés à l\'encre rouge, et le sang versé nourrit leur force.',
   // Nalga
   Aata: 'Bourreau des abysses qui encaisse les coups pour mieux les rendre, son tranchoir nourri de chaque victoire.',
   Hunapo: 'Brute sanguinaire des profondeurs : il bondit dans la mêlée et se régénère dans le sang de ses ennemis.',
@@ -17,12 +18,14 @@ export const HEROS_LORE = {
   Kraama: 'Danseuse des abysses qui glisse d\'ombre en ombre, aveugle à l\'encre et lacère ses proies.',
   Vanatü: 'Colosse du récif à la carapace de corail, qui fait déferler les marées sur ceux qui l\'approchent.',
   'Tavaké': 'Béluga télépathe des abysses : il sonde le champ de bataille de son chant et frappe aussi bien de l\'esprit que de son front massif.',
+  Toa: 'Axolotl resté larve : il souffle dans sa conque et fait pousser des barrières de corail qui protègent les siens, puis éclatent au nez de l\'ennemi.',
   // Nains
   Faria: 'Guerrière enragée guidée par l\'oracle de l\'Ours : chaque coup reçu attise sa riposte.',
   Baldur: 'Arquebusier au tir frénétique, qui couvre le champ de bataille de brume et de poudre.',
   Thorak: 'Vétéran à la hache démesurée, dont le cri barbare glace le sang de l\'adversaire.',
   Frym: 'Forgeron au cœur de braise, possédé par la fureur du balrog : sa hache brûle tout ce qu\'elle touche.',
   Merlo: 'Tavernier bagarreur qui sert la tournée générale à coups de bouteille et ne gâche jamais un grand cru.',
+  Korso: 'Corsaire des clans nains, sabre dans une main et pistolet dans l\'autre, une perruche sur l\'épaule : aucun butin ne lui échappe, pas même les compétences de ses adversaires.',
   Bromm: 'Paladin nain en armure dorée, livre de prières toujours ouvert : il trace des sceaux sacrés qui soignent ses compagnons et châtient l\'ennemi.',
   // Kawap
   Gramdah: 'Vieux chaman du vent qui appelle la colère des dieux et purifie ses alliés d\'un souffle.',
@@ -44,6 +47,7 @@ export const HEROS_LORE = {
   Galmir: 'Archer chirurgical : chaque flèche paralyse ou tue, sans jamais rater sa cible.',
   Wyrn: 'Illusionniste aux mille reflets, qui se dédouble et sème des spores trompeuses pour mieux frapper.',
   Elowen: 'Chasseuse accompagnée de son loup : elle appelle la meute et la lâche sur sa proie.',
+  Elyth: 'Esprit du renard aux deux visages : vif et bondissant le jour, tapi et insaisissable la nuit. Ses lianes tiennent ses poignards, et tout ce qu\'elles touchent finit empoisonné.',
   'Vivécorce': 'Ent ancien de la forêt : il arrache des troncs pour les lancer et enlace l\'ennemi de ses branches. Mais son vieux bois craint le feu.',
   // Drakko
   Trakna: 'Archère à l\'œil de dragon qui piège le terrain de feu et aveugle d\'un souffle brûlant.',
@@ -60,6 +64,7 @@ export const HEROS_LORE = {
   Stig: 'Faucheur du grand Nord qui porte la rage des dieux et la morsure du gel jusqu\'à la mort blanche.',
   Ymir: 'Viking taillé dans la glace, couvert de runes qui brillent : il s\'enferme derrière ses stalagmites et fait pleuvoir les stalactites.',
   // Nécro
+  Amanda: 'Vampire tireuse d\'élite, le visage caché sous un chapeau de sorcière : elle tue de très loin, à la lueur rose de la bougie fixée à son fusil, et ne laisse jamais personne l\'approcher.',
   Alfred: 'Nécromant spectral qui ne marche pas mais se téléporte, et fait danser ses ennemis comme des marionnettes.',
   Herni: 'Ogre revenant à la chaîne et au hachoir, qui se repaît des âmes de ses victimes.',
   Slam: 'Brute rouillée qui fonce dans la mêlée, tourbillonne et achève les blessés.',
@@ -72,5 +77,14 @@ export const HEROS_LORE = {
   Jindo: 'Mante assassine au pas feutré, qui frappe en plein cœur depuis l\'embuscade.',
   Wagu: 'Mille-pattes samouraï qui protège ses alliés, aveugle l\'ennemi d\'un fumigène et tranche au nodachi.',
   Sono: 'Papillon de nuit lunaire qui sème une poudre d\'écailles dorées et danse sous la lune.',
+  Kumado: 'Punaise acteur de kabuki de la Ruche d\'ambre : lent sous sa carapace de scène, il pose, s\'évente, et crache de loin un jet chimique qui brûle et empoisonne.',
   Hotaru: 'Luciole geisha de la Ruche d\'ambre : éventail et lanterne à la main, elle signale la proie et fait briller tout l\'essaim au même rythme.',
+  // Zamba
+  Bogo: 'Buffle au bouclier peint, rempart des Zamba : il défie l\'ennemi, protège ceux qui se tiennent contre lui et charge comme un troupeau.',
+  Kifaru: 'Rhinocéros boxeur couvert de peintures de guerre : sa peau durcit au fil du combat et sa charge emporte tout.',
+  Takouba: 'Hyène duelliste au sabre touareg, turban blanc et robe du désert : elle provoque, ricane et achève les blessés.',
+  Dzata: 'Lionne albinos à la grande lance : elle choisit une proie, disparaît dans les hautes herbes et ne la lâche plus.',
+  Kito: 'Serval voltigeur à la lance à deux têtes : il saute par-dessus ses ennemis et tourbillonne au milieu d\'eux.',
+  Bok: 'Antilope archer aux longues cornes : il tire en pleine course et ne se laisse jamais approcher sans rendre un coup.',
+  Drill: 'Mandrill sorcier, hilare et imprévisible : il lit l\'avenir dans ses osselets et rameute ses troupes à grands cris.',
 };

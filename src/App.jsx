@@ -14,11 +14,13 @@ import { LEVEL_LABEL } from './ai/duel';
 import { initAccount } from './ui/account';
 
 const DEMO = new URLSearchParams(window.location.search).get('demo');
+// « ?demo=…&humain » : le camp A (les trois premiers héros) se joue à la main, pour essayer un héros précis.
+const DEMO_HUMAN = new URLSearchParams(window.location.search).has('humain');
 
 function demoTeams() {
   if (DEMO == null) return null;
   const all = herosData.HerosData.filter((h) => !h.bientot);
-  const named = DEMO.split('/').map((side) => side.split(',').map((n) => all.find((h) => h.nom === n.trim())).filter(Boolean));
+  const named = DEMO.split('/').map((side) => side.split(',').map((n) => herosData.HerosData.find((h) => h.nom === n.trim())).filter(Boolean)); // nommé : même un héros « bientôt »
   const factions = [...new Set(all.map((h) => h.faction))].sort(() => Math.random() - 0.5);
   const team = (i) => (named[i]?.length === 3 ? named[i]
     : all.filter((h) => h.faction === factions[i]).sort(() => Math.random() - 0.5).slice(0, 3));
@@ -30,7 +32,7 @@ function App() {
   const [picking, setPicking] = useState(false);
   // Duel contre l'IA : son niveau (null : deux joueurs sur cet écran). L'IA joue le camp B, à droite.
   const [aiLevel, setAiLevel] = useState(null);
-  const ai = DEMO != null ? { team: 'both', level: 'difficile', demo: true } : aiLevel ? { team: 'B', level: aiLevel } : null;
+  const ai = DEMO != null ? (DEMO_HUMAN ? { team: 'B', level: 'facile' } : { team: 'both', level: 'difficile', demo: true }) : aiLevel ? { team: 'B', level: aiLevel } : null;
   const play = (level) => {
     setAiLevel(level);
     setTeamLabels(level ? { A: profile().name, B: `IA · ${LEVEL_LABEL[level]}` } : null);
@@ -38,6 +40,7 @@ function App() {
   };
   // Démo (« ?demo », enregistrement de la bande-annonce, scripts/trailer) : deux équipes tirées au sort, l'IA joue
   // les deux camps. « ?demo=Bawal,Kaliana,Gramdah/Alfred,Slam,Oktav » impose les héros.
+  // « &humain » : le camp A se joue à la main.
   const [players, setPlayers] = useState(demoTeams);
   const [rules, setRules] = useState(false);
   const [tutorial, setTutorial] = useState(false);

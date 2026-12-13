@@ -57,3 +57,45 @@ reeds tied with red cord, small paper scrolls hanging.
 No characters, no ground, no text, no letters, no labels, no numbers, no signature, no watermark, no frame, no grid lines.
 Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
 ```
+
+## Zamba (11ᵉ faction, 4 bannières)
+
+Les Zamba n'ont pas encore de bannière : sans image, le jeu la dessine lui-même. Une planche de 4 bannières, à
+joindre avec le médaillon Zamba ([zamba.png](../src/assets/factions/emblems/zamba.png)) et, pour le style et les
+proportions, une bannière déjà faite ([kawap-bleu.png](../src/assets/banners/kawap-bleu.png)).
+
+Fichiers : `src/assets/banners/zamba-bleu.png`, `zamba-rouge.png`, `zamba-bleu-portee.png`, `zamba-rouge-portee.png`.
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/banners zamba-bleu zamba-rouge zamba-bleu-portee zamba-rouge-portee
+```
+
+```text
+Game asset sheet for a fantasy tactics video game: exactly 4 war banners in a single row, all separated by wide empty
+gaps: no banner touches or overlaps another one. Every banner entirely visible, nothing cropped, all seen in a 3/4
+view from slightly above. From left to right: 1) blue PLANTED banner, 2) red PLANTED banner, 3) blue CARRIED banner,
+4) red CARRIED banner. The two planted banners are large; the two carried banners are about two thirds of their size.
+Use the attached banner as the exact reference for the shape, the proportions and the rendering.
+
+Art style: stylized low-poly game asset, large clean facets, 2 or 3 flat tones per material, crisp edges, no outlines,
+no gradients, no glow; soft light from the upper left.
+
+The banner, the same design for all 4: a tall vertical hanging war banner, not a flag. A long rectangular cloth hangs
+straight down from an ornate horizontal crossbar; the cloth ends in two points (swallowtail), with a wide pale gold
+trim, a row of small gold studs under the crossbar and two gold tassels. In the middle of the cloth, the Zamba emblem
+taken from the attached medallion (a tall pointed-oval Maasai shield in front of two crossed spears), redrawn flat in
+pale gold and ivory, large and centered. Blue banners: royal blue cloth (#3b82f6). Red banners: red cloth (#e0493c).
+A blue banner and its red twin are identical except for the cloth color.
+
+PLANTED: the crossbar sits on a slender pole that ends in a small round foot.
+CARRIED: the same cloth and crossbar on a short back mount with two leather straps; no pole below, no foot.
+
+Faction style (Zamba, beast-folk warriors of the savanna): the crossbar is a dark carved wooden spear shaft with a
+wide leaf-shaped iron spear blade at each end; the pole is dark wood wrapped with bands of red, white and blue Maasai
+beads; two short curved ivory tusks rise from the top of the pole; a small strip of red checked cloth is tied under
+the crossbar; the foot of the planted banner is a round base of fired terracotta painted with a band of white
+triangles.
+
+No characters, no ground, no text, no letters, no labels, no numbers, no signature, no watermark, no frame, no grid lines.
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```

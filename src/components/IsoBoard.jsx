@@ -131,6 +131,25 @@ function drawStalagmite(ctx, px, cy, tw, seed) {
   }
 }
 
+/**
+ * Corail de Toa : un buisson de cinq branches à facettes (corail et saumon, pointes turquoise), en attendant son image.
+ * `armed` : au second tour de jeu, ses pointes rougeoient (il éclatera si un ennemi s'approche).
+ */
+function drawCoral(ctx, px, cy, tw, seed, armed, glow) {
+  const branches = [[-0.2, 0.34, -0.5], [-0.09, 0.56, -0.2], [0.02, 0.7, 0.04], [0.13, 0.52, 0.28], [0.22, 0.32, 0.55]];
+  branches.forEach(([dx, h, lean], i) => {
+    const x0 = px + dx * tw * 0.6, hh = (h + (hash(seed, i, 5) - 0.5) * 0.08) * tw, w = tw * 0.055;
+    const x1 = x0 + lean * hh * 0.35, y1 = cy - hh;
+    ctx.fillStyle = '#c9553f';
+    ctx.beginPath(); ctx.moveTo(x0 - w, cy); ctx.lineTo(x1 - w * 0.6, y1); ctx.lineTo(x1, y1 - w); ctx.lineTo(x0, cy + w * 0.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f08a6b';
+    ctx.beginPath(); ctx.moveTo(x0 + w, cy); ctx.lineTo(x1 + w * 0.6, y1); ctx.lineTo(x1, y1 - w); ctx.lineTo(x0, cy + w * 0.4); ctx.closePath(); ctx.fill();
+    // Pointe : turquoise au repos, rouge vif qui pulse une fois armé.
+    ctx.fillStyle = armed ? `rgba(255, ${Math.round(70 + 90 * glow)}, 60, 1)` : '#5fd0c4';
+    ctx.beginPath(); ctx.arc(x1, y1 - w * 0.4, w * (armed ? 1.1 + 0.35 * glow : 1), 0, Math.PI * 2); ctx.fill();
+  });
+}
+
 /** Ordre de dessin à profondeur égale : le décor (et les portes), puis le voile de la vue dégagée, puis le reste. */
 const LAYER_RANK = (o) => (o.layer === 'obstacle' || o.layer === 'portal' ? 0 : o.layer === 'veil' ? 1 : 2);
 
@@ -269,6 +288,17 @@ const BISON_URLS = import.meta.glob('../assets/tiles/kawap/bison-{galop,impact}.
 const BISON_META = import.meta.glob('../assets/tiles/kawap/bison-anim.json', { eager: true, import: 'default' })['../assets/tiles/kawap/bison-anim.json'];
 const BISON_SHEETS = Object.fromEntries(['galop', 'impact'].map((name) => {
   const url = BISON_URLS[`../assets/tiles/kawap/bison-${name}.webp`], meta = BISON_META?.[name];
+  if (!url || !meta || typeof Image === 'undefined') return [name, null];
+  const img = new Image();
+  img.src = url;
+  return [name, { img, ...meta }];
+}));
+// Troupeau de zébus de la grande migration (Savane du grand acacia) : zebus-galop.webp (8 images en boucle, trois zébus
+// en file tournés vers la droite) et zebus-poussiere.webp (4 images).
+const HERD_URLS = import.meta.glob('../assets/tiles/zamba/zebus-{galop,poussiere}.webp', { eager: true, query: '?url', import: 'default' });
+const HERD_META = import.meta.glob('../assets/tiles/zamba/zebus-anim.json', { eager: true, import: 'default' })['../assets/tiles/zamba/zebus-anim.json'];
+const HERD_SHEETS = Object.fromEntries(['galop', 'poussiere'].map((name) => {
+  const url = HERD_URLS[`../assets/tiles/zamba/zebus-${name}.webp`], meta = HERD_META?.[name];
   if (!url || !meta || typeof Image === 'undefined') return [name, null];
   const img = new Image();
   img.src = url;
@@ -1072,7 +1102,7 @@ export default function IsoBoard({
     // Vue dégagée : chaque case bloquante selon ce qu'elle bloque (code couleur de BLOCK_CODES, légende en jeu).
     const blockKind = new Map();
     if (xray) {
-      for (const o of map.obstacles) blockKind.set(`${o.x},${o.y}`, o.void ? 'void' : o.low ? 'pass' : 'both');
+      for (const o of map.obstacles) blockKind.set(`${o.x},${o.y}`, o.kind === 'ruisseau' ? 'water' : o.void ? 'void' : o.low ? 'pass' : 'both');
       for (const p of map.portals ?? []) blockKind.set(`${p.x},${p.y}`, 'pass');
       for (const b of banners) if (b.state === 'base' || b.state === 'captured') blockKind.set(`${b.x},${b.y}`, 'pass');
     }
@@ -1389,6 +1419,22 @@ export default function IsoBoard({
       diamond(px, py);
       ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
     }
+    // Vue dégagée : le ruisseau (peint sur le plateau, sans case de sol) retrouve son quadrillage, en gris rayé,
+    // pour qu'on voie d'un coup d'œil qu'on ne le traverse qu'aux gués.
+    if (xray) {
+      const w = BLOCK_CODES.water;
+      for (const o of map.obstacles) {
+        if (o.kind !== 'ruisseau') continue;
+        const { px, py } = toScreen(o.x, o.y);
+        ctx.save();
+        diamond(px, py, 0, 1); ctx.fillStyle = w.fill; ctx.fill();
+        diamond(px, py, 0, 2); ctx.clip();
+        ctx.strokeStyle = w.hatch; ctx.lineWidth = 2;
+        for (let i = -tw; i < tw; i += 7) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
+        ctx.restore();
+        diamond(px, py); ctx.lineWidth = 1; ctx.strokeStyle = w.grid; ctx.stroke();
+      }
+    }
 
     // Cibles d'atterrissage (saut sur une case voisine d'un ennemi) : anneaux jaune foncé, couleur des chevrons
     // de déplacement, qu'une onde parcourt du centre vers le bord.
@@ -1417,6 +1463,25 @@ export default function IsoBoard({
     // La fosse survolée (preview) est plus pâle.
     for (const c of pitMarks) {
       const { px, py } = toScreen(c.x, c.y);
+      // Fosse la plus ancienne, qui se comblera si l'on creuse celle-ci : rouge hachuré, barrée d'une croix.
+      if (c.doomed) {
+        ctx.save();
+        ctx.globalAlpha = c.preview ? 0.6 : 1;
+        diamond(px, py, 0, 1); ctx.fillStyle = 'rgba(190, 30, 24, 0.5)'; ctx.fill();
+        ctx.save();
+        diamond(px, py, 0, 2); ctx.clip();
+        ctx.strokeStyle = 'rgba(255, 96, 80, 0.95)'; ctx.lineWidth = 3;
+        for (let i = -tw; i < tw; i += 9) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
+        ctx.restore();
+        diamond(px, py, 0, 1); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255, 80, 64, 1)'; ctx.stroke();
+        const cx = px, cy = py + th / 2, rr = Math.max(8, th * 0.26), k = rr * 0.42;
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+        ctx.fillStyle = '#5a0f0b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffb4a8'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - k, cy - k); ctx.lineTo(cx + k, cy + k); ctx.moveTo(cx + k, cy - k); ctx.lineTo(cx - k, cy + k);
+        ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       ctx.save();
       ctx.globalAlpha = c.preview ? 0.55 : 1;
       diamond(px, py, 0, 1); ctx.fillStyle = 'rgba(30, 28, 26, 0.68)'; ctx.fill();
@@ -1737,9 +1802,35 @@ export default function IsoBoard({
       busy = true;
     }
 
+    // --- 3 quater. Sanctuaire des augures : le présage vient de frapper. La moitié du camp touché s'embrase à sa couleur
+    // (deux battements puis fondu), bordée d'un trait vif, et un cercle de la même couleur s'élargit sous chacun de ses héros.
+    for (const f of flashes) {
+      if (!f.omen || now < f.start || now > f.until) continue;
+      const u = (now - f.start) / (f.until - f.start), rgb = TEAM_RGB[f.omen.team];
+      const beat = Math.abs(Math.sin(Math.PI * 2 * Math.min(1, u * 1.25))) * (1 - u * 0.55) * (u < 0.8 ? 1 : (1 - u) / 0.2);
+      const corner = (cx, cy) => { const p = toScreen(cx - 0.5, cy - 0.5); return [p.px, p.py + th / 2]; };
+      const n = map.width, a0 = corner(0, 0), a1 = corner(n, n), far = f.omen.team === 'A' ? corner(0, n) : corner(n, 0);
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(...a0); ctx.lineTo(...a1); ctx.lineTo(...far); ctx.closePath();
+      ctx.fillStyle = `rgba(${rgb}, ${0.12 + 0.4 * beat})`; ctx.fill();
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, tw * 0.1); ctx.strokeStyle = `rgba(${rgb}, ${0.35 + 0.65 * beat})`;
+      ctx.shadowColor = `rgb(${rgb})`; ctx.shadowBlur = tw * 0.5; ctx.stroke();
+      for (const h of heroes) {
+        if (!f.omen.hits.includes(h.id) || !h.alive) continue;
+        const { px, py } = toScreen(h.x, h.y), cy = py + th / 2;
+        for (const lag of [0, 0.33, 0.66]) {
+          const k = (u * 2.2 + lag) % 1;
+          ctx.beginPath(); ctx.ellipse(px, cy, tw * (0.25 + 0.55 * k), tw * (0.125 + 0.275 * k), 0, 0, Math.PI * 2);
+          ctx.lineWidth = Math.max(2, tw * 0.07 * (1 - k)); ctx.strokeStyle = `rgba(${rgb}, ${(1 - k) * (1 - u)})`; ctx.stroke();
+        }
+      }
+      ctx.restore();
+      busy = true;
+    }
+
     // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.
     for (const f of flashes) {
-      if (!f.bison || now < f.start || now > f.until) continue;
+      if ((!f.bison && !f.herd) || now < f.start || now > f.until) continue;
       const u = (now - f.start) / (f.until - f.start);
       const glow = Math.sin(Math.PI * Math.min(1, u * 1.3));
       // La bande frappée : peinte en rouge, rayée de bandes obliques qui défilent.
@@ -1751,10 +1842,10 @@ export default function IsoBoard({
         ctx.moveTo(px, py); ctx.lineTo(px + tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px - tw / 2, py + th / 2); ctx.closePath();
         bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
       }
-      ctx.fillStyle = `rgba(200, 30, 30, ${0.45 * glow})`; ctx.fill();
+      ctx.fillStyle = f.herd ? `rgba(214, 120, 40, ${0.42 * glow})` : `rgba(200, 30, 30, ${0.45 * glow})`; ctx.fill();
       ctx.clip();
       const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
-      ctx.strokeStyle = `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
+      ctx.strokeStyle = f.herd ? `rgba(120, 58, 16, ${0.5 * glow})` : `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
       ctx.beginPath();
       for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
       ctx.stroke();
@@ -1917,6 +2008,28 @@ export default function IsoBoard({
         drawStalagmite(ctx, px, cy, tw, hash(o.x, o.y, 17));
         ctx.restore();
         drawObstacleHp(ctx, px, cy - tw * 0.82, tw, o.team);
+        continue;
+      }
+      if (o.layer === 'obstacle' && o.kind === 'corail') {
+        // Corail de Toa : armé au tour de jeu qui suit sa pose, sa case rougeoie.
+        const cy = py + th / 2, armed = o.born < orbField.tdj, glow = calm ? 0.5 : 0.5 + 0.5 * Math.sin(now / 220);
+        ctx.save();
+        if (armed) {
+          diamond(px, py, 0, 3); ctx.fillStyle = `rgba(255, 90, 60, ${0.14 + 0.14 * glow})`; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = `rgba(255, 120, 90, ${0.5 + 0.4 * glow})`; ctx.stroke();
+          if (!calm) busy = true;
+        }
+        if (xray || coversFocus(depth(o.x, o.y), px - tw / 3, px + tw / 3, cy - tw * 0.75, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
+        // Image peinte (planche `corail` : 3 = au repos, 4 et 5 = armé, en alternance) ; à défaut, le corail dessiné.
+        const cs = fxSprite('corail', onSpriteReady);
+        if (cs) {
+          const frame = !armed ? 2 : calm ? 3 : 3 + (Math.floor(now / 420) % 2);
+          const k = (tw * 0.74) / (2 * cs.rx);
+          ctx.drawImage(cs.img, frame * cs.w, 0, cs.w, cs.h, px - cs.ax * k, cy - cs.ay * k, cs.w * k, cs.h * k);
+        } else drawCoral(ctx, px, cy, tw, hash(o.x, o.y, 23), armed, glow);
+        ctx.restore();
+        // 1 PV, comme une dune : sa jauge au-dessus des branches.
+        drawObstacleHp(ctx, px, cy - (cs ? cs.ay * ((tw * 0.74) / (2 * cs.rx)) : tw * 0.7) - tw * 0.1, tw, o.team);
         continue;
       }
       if (o.layer === 'obstacle' && (o.kind === 'dune' || o.kind === 'fosse')) {
@@ -2337,6 +2450,48 @@ export default function IsoBoard({
         drawBisonShape(ctx, hx, hy - tw * 0.32 + bob, tw, flip, ang, now);
       }
       ctx.restore();
+    }
+
+    // --- 4 bis b. La grande migration (Savane du grand acacia) ------------------
+    // (La bande est peinte au sol, en 3 bis.) Les zébus galopent en files décalées sur les rangées de la bande, du
+    // camp bleu vers le camp rouge, la poussière derrière eux. Rangées du fond d'abord : celles de devant les couvrent.
+    for (const f of flashes) {
+      if (!f.herd || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start);
+      const galop = HERD_SHEETS.galop, dust = HERD_SHEETS.poussiere;
+      const lead = 9, span = W + 3 + lead; // la tête du troupeau part de x = −2 ; sa queue sort à x = W + 1
+      const groups = [];
+      for (let r = 0; r < f.herd.rows; r++) {
+        for (let k = 0; k < 4; k++) groups.push({ y: f.herd.y0 + r, x: -2 + span * u - k * 2.6 - (r % 2) * 1.3, seed: r * 4 + k });
+      }
+      // Vue tournée : la course va vers la gauche de l'écran ; la planche (zébus tournés vers la droite) est alors
+      // retournée, pour qu'ils courent toujours tête la première. Les groupes du fond de l'écran d'abord.
+      const flip = toScreen(1, 0).px < toScreen(0, 0).px ? -1 : 1;
+      for (const gr of groups) gr.p = toScreen(gr.x, gr.y);
+      groups.sort((a, b) => a.p.py - b.p.py);
+      for (const gr of groups) {
+        if (gr.x < -2 || gr.x > W + 1) continue;
+        const gx = gr.p.px, gy = gr.p.py + th / 2 + tw * 0.12;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.scale(flip, 1);
+        if (galop?.img.complete && galop.img.naturalWidth) {
+          const k = (tw * 1.9) / galop.w, dw = galop.w * k, dh = galop.h * k;
+          if (dust?.img.complete && dust.img.naturalWidth) {
+            const dk = (tw * 2.4) / dust.w, ddw = dust.w * dk, ddh = dust.h * dk, di = (Math.floor(now / 90) + gr.seed) % dust.frames;
+            ctx.globalAlpha = 0.75;
+            ctx.drawImage(dust.img, di * dust.w, 0, dust.w, dust.h, -ddw * 0.85, -ddh * 0.9, ddw, ddh);
+            ctx.globalAlpha = 1;
+          }
+          const i = (Math.floor(now / 70) + gr.seed * 3) % galop.frames;
+          ctx.drawImage(galop.img, i * galop.w, 0, galop.w, galop.h, -dw * (galop.ax ?? 0.5), -dh, dw, dh);
+        } else {
+          ctx.fillStyle = 'rgba(90, 50, 30, 0.9)';
+          ctx.beginPath(); ctx.ellipse(0, -tw * 0.25, tw * 0.45, tw * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
     }
 
     // --- 4 ter. L'augure (Sanctuaire des augures) ------------------------------
@@ -3079,7 +3234,8 @@ function drawHero(ctx, h, cx, cy, tw, {
   // Double de Wyrn : marque verte sur le vrai, rouge sur le leurre, à gauche de la barre de vie.
   if (twin) drawTwinMark(ctx, bx - r * (h.banner ? 0.95 : 0.45), by + bh / 2, Math.max(9, r * 0.36), twin === 'real');
   // Point d'éveil à dépenser : losange violet qui pulse au bout de la barre de vie.
-  if (awakenOptions(h).length && !h.decoy) {
+  // Wyrn dédoublé vu par l'adversaire (`twin` nul) : pas de badge d'éveil, il désignerait le vrai corps.
+  if (awakenOptions(h).length && !h.decoy && !(h.double && !twin)) {
     const ax = bx + bw + r * 0.5, ay = by + bh / 2, beat = 0.5 + 0.5 * Math.sin(now / 240);
     const ar = Math.max(6, r * 0.34) * (1 + 0.14 * beat);
     ctx.save();
@@ -3218,7 +3374,7 @@ function statusBadges(h) {
   if (h.shaken) out.push({ icon: '💫', color: POLARITY_COLOR.malus, iconKey: 'states/ebranle' });
   // Bonus et malus de statistique : une pastille chacun, à l'icône du premier (la fiche les détaille tous).
   const up = h.mods.find((m) => m.v > 0), down = h.mods.find((m) => m.v < 0);
-  if (up || h.nextAttack) out.push({ glyph: '▲', color: POLARITY_COLOR.bonus, iconKey: up ? modIconKey(up.stat, up.v) : 'states/prepare' });
+  if (up || h.nextAttack) out.push({ glyph: '▲', color: POLARITY_COLOR.bonus, iconKey: up ? (up.src === 'Esprit du renard' && h.face ? `states/${h.face}` : modIconKey(up.stat, up.v)) : 'states/prepare' });
   if (down) out.push({ glyph: '▼', color: POLARITY_COLOR.malus, iconKey: modIconKey(down.stat, down.v) });
   return out;
 }

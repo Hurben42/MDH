@@ -105,6 +105,32 @@
     "ref": 354,
     "sheet": "61.webp"
   },
+  "korso": {
+    "frames": {
+      "hurt": {
+        "ax": 259,
+        "ay": 466
+      },
+      "idle": {
+        "ax": 196,
+        "ay": 458
+      },
+      "ko": {
+        "ax": 228,
+        "ay": 177
+      },
+      "prep": {
+        "ax": 174,
+        "ay": 473
+      },
+      "strike": {
+        "ax": 235,
+        "ay": 389
+      }
+    },
+    "ref": 457,
+    "sheet": "poses.png"
+  },
   "merlo": {
     "frames": {
       "hurt": {

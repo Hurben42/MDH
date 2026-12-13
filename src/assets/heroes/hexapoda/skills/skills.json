@@ -243,6 +243,163 @@
       "sheet": "hexapoda-competences-B.webp"
     }
   },
+  "kumado": {
+    "Jet corrosif": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 188,
+          "manual": true
+        },
+        {
+          "ax": 86,
+          "ay": 180,
+          "manual": true
+        },
+        {
+          "ax": 77,
+          "ay": 182,
+          "manual": true
+        },
+        {
+          "ax": 74,
+          "ay": 179,
+          "manual": true
+        },
+        {
+          "ax": 70,
+          "ay": 187,
+          "manual": true
+        }
+      ],
+      "ref": 187,
+      "sheet": "skills.png"
+    },
+    "Mie": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 189,
+          "manual": true
+        },
+        {
+          "ax": 75,
+          "ay": 188,
+          "manual": true
+        },
+        {
+          "ax": 86,
+          "ay": 190,
+          "manual": true
+        },
+        {
+          "ax": 85,
+          "ay": 191,
+          "manual": true
+        },
+        {
+          "ax": 67,
+          "ay": 189,
+          "manual": true
+        }
+      ],
+      "ref": 188,
+      "sheet": "skills.png"
+    },
+    "Nuage de punaise": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 187,
+          "manual": true
+        },
+        {
+          "ax": 87,
+          "ay": 177,
+          "manual": true
+        },
+        {
+          "ax": 74,
+          "ay": 186,
+          "manual": true
+        },
+        {
+          "ax": 77,
+          "ay": 185,
+          "manual": true
+        },
+        {
+          "ax": 68,
+          "ay": 187,
+          "manual": true
+        }
+      ],
+      "ref": 186,
+      "sheet": "skills.png"
+    },
+    "Trappe de scène": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 188,
+          "manual": true
+        },
+        {
+          "ax": 75,
+          "ay": 170,
+          "manual": true
+        },
+        {
+          "ax": 90,
+          "ay": 145,
+          "manual": true
+        },
+        {
+          "ax": 87,
+          "ay": 94,
+          "manual": true
+        },
+        {
+          "ax": 80,
+          "ay": 49,
+          "manual": true
+        }
+      ],
+      "ref": 187,
+      "sheet": "skills.png"
+    },
+    "Éventail de scène": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 187,
+          "manual": true
+        },
+        {
+          "ax": 71,
+          "ay": 187,
+          "manual": true
+        },
+        {
+          "ax": 80,
+          "ay": 168,
+          "manual": true
+        },
+        {
+          "ax": 74,
+          "ay": 182,
+          "manual": true
+        },
+        {
+          "ax": 69,
+          "ay": 187,
+          "manual": true
+        }
+      ],
+      "ref": 186,
+      "sheet": "skills.png"
+    }
+  },
   "shinzu": {
     "Sasumata": {
       "frames": [

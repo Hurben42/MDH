@@ -55,7 +55,7 @@ def body(slicer, px, w, h):
 def main():
     strong = '--sans-rose' in sys.argv
     gait = '--allure' in sys.argv
-    argv, cuts = [a for a in sys.argv[1:] if a != '--allure'], []
+    argv, cuts = [a for a in sys.argv[1:] if a not in ('--allure', '--avec-rose')], []
     while '--coupe' in argv:
         i = argv.index('--coupe')
         cuts.append(tuple(int(v) for v in argv[i + 1].split(',')))

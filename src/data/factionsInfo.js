@@ -9,5 +9,6 @@ export const FACTIONS_INFO = {
   'nécro': { nom: 'Nécro', icon: '💀', color: '#2dd4bf', orientation: 'Contrôle des héros et du terrain par la magie nécromantique : invocations d\'esprits, et un corps à corps rude et tranchant.' },
   nain: { nom: 'Nain', icon: '⚒️', color: '#a16207', orientation: 'Grands bagarreurs au CàC comme à moyenne distance. Leurs armures compensent leur lenteur.' },
   nalga: { nom: 'Nalga', icon: '🪓', color: '#2f8fe0', orientation: 'Guerriers qui se régénèrent sur un critique au CàC, avec une allonge exceptionnelle.' },
+  zamba: { nom: 'Zamba', icon: '🥁', color: '#e2552f', orientation: 'Bêtes guerrières de la savane : ils traquent leur proie ou la défient en duel, et frappent plus fort à plusieurs sur la même cible.' },
   scribs: { nom: 'Scribs', icon: '📜', color: '#a78bfa', orientation: 'Mobiles comme les elfes, ils jouent à distance par la magie et le contrôle des ennemis.' },
 };

@@ -158,8 +158,10 @@ export function AugureModal({ tdj, augure, onClose }) {
   const playId = strike ? augure.omens[1] : id, play = OMENS[playId], o = OMENS[id];
   const img = art(`presage-${strike ? id : playId}`) ?? art('augure-annonce');
   return (
-    <div className={`lv-modal augure-modal ${(strike ? o : play).bonus ? 'bonus' : 'malus'} ${leaving ? 'out' : ''}`} role="status"
+    <div className={`lv-modal augure-modal ${(strike ? o : play).bonus ? 'bonus' : 'malus'} ${strike && side ? `camp-${side}` : ''} ${leaving ? 'out' : ''}`} role="status"
       aria-labelledby="ag-title" style={{ '--fade': `${FADE_MS}ms` }} onClick={leave}>
+      {/* Présage qui frappe : la fenêtre prend la couleur du camp touché (voile qui balaie, cadre, bandeau). */}
+      {strike && side && <span className="ag-camp-wash" aria-hidden="true" />}
       <div className="lv-stage">
         <span className="lv-rays" />
         <span className="lv-halo" />
@@ -170,7 +172,7 @@ export function AugureModal({ tdj, augure, onClose }) {
           <small>Tour de jeu {tdj} · le présage frappe</small>
           <h2 id="ag-title">{o.nom}</h2>
           <div className={`sn-effect ${side ? (o.bonus ? 'bonus' : 'malus') : ''}`}>
-            {side ? <><b>Camp {CAMP[side]}</b> {o.effet(n)}</> : <><b>Personne</b> l'augure planait au centre</>}
+            {side ? <><b className="ag-camp">Camp {CAMP[side]}</b><i className="ag-pol">{o.bonus ? 'Bonus' : 'Malus'}</i> {o.effet(n)}</> : <><b>Personne</b> l'augure planait au centre</>}
           </div>
         </> : <>
           <small>Tour de jeu {tdj} · l'augure s'éveille</small>

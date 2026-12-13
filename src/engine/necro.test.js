@@ -38,9 +38,9 @@ function battle(a, b, pos = {}) {
 const act = (s, id) => applyAction(s, { type: 'ACTIVATE', heroId: id });
 const skill = (nom, comp) => byName(nom).competences.findIndex((c) => c.nom === comp);
 
-test('Nécro : six héros, le Voile nécrotique pour chacun sauf Ernest', () => {
+test('Nécro : sept héros, le Voile nécrotique pour chacun sauf Ernest', () => {
   const necro = HEROS.filter((h) => h.faction === 'nécro').map((h) => h.nom);
-  assert.deepEqual(necro.sort(), ['Alfred', 'Ernest', 'Herni', 'Oktav', 'Philipp', 'Slam']);
+  assert.deepEqual(necro.sort(), ['Alfred', 'Amanda', 'Ernest', 'Herni', 'Oktav', 'Philipp', 'Slam']);
   assert.ok(!battle([byName('Ernest'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')]).heroes[0].passives.includes('voileNecrotique'));
   const s = battle([byName('Alfred'), byName('Herni'), byName('Slam')], [plain('E'), plain('F'), plain('G')]);
   for (const id of ['A:Alfred', 'A:Herni', 'A:Slam']) assert.ok(getHero(s, id).passives.includes('voileNecrotique'), id);
@@ -52,19 +52,19 @@ test('Nécro : six héros, le Voile nécrotique pour chacun sauf Ernest', () => 
   assert.deepEqual([getHero(s, 'A:Slam').stats.PV, getHero(s, 'A:Slam').stats.ARM], [12, 0]);
 });
 
-test('Voile nécrotique : un sort ennemi est ignoré sur 5+, subi sinon', () => {
+test('Voile nécrotique : un sort ennemi est ignoré sur 6+, subi sinon', () => {
   const run = (face) => {
     let s = battle([byName('Sukel'), plain('X'), plain('Y')], [byName('Slam'), plain('F'), plain('G')], { 'A:Sukel': [3, 5], 'B:Slam': [6, 5] });
     s = act(s, 'A:Sukel');
     s = applyAction(s, { type: 'USE_SKILL', index: skill('Sukel', 'Tempête de l\'ombre'), targetId: 'B:Slam' }, dice(face));
     return s;
   };
-  const ignored = run(5);
-  assert.equal(getHero(ignored, 'B:Slam').pv, 12, '5 : la magie est ignorée');
+  const ignored = run(6);
+  assert.equal(getHero(ignored, 'B:Slam').pv, 12, '6 : la magie est ignorée');
   assert.ok(!hasCondition(getHero(ignored, 'B:Slam'), 'Aveuglement'));
   assert.equal(ignored.lastEvent.chances[0].passive, 'voileNecrotique');
-  const hit = run(4);
-  assert.equal(getHero(hit, 'B:Slam').pv, 8, '4 : -3 PV, +1 de Gribouillage (un allié à portée)');
+  const hit = run(5);
+  assert.equal(getHero(hit, 'B:Slam').pv, 8, '5 : -3 PV, +1 de Gribouillage (un allié à portée)');
   assert.ok(hasCondition(getHero(hit, 'B:Slam'), 'Aveuglement'));
 });
 
@@ -203,7 +203,9 @@ test('Croc de chaîne : bloquants ignorés, la cible est tirée au contact (diag
   v = applyAction(v, { type: 'USE_SKILL', index: skill('Herni', 'Ventre spectral') });
   assert.deepEqual([getHero(v, 'B:E').x, getHero(v, 'B:E').y], [6, 5]);
   assert.deepEqual([getHero(v, 'B:F').x, getHero(v, 'B:F').y], [5, 4]);
-  assert.equal(effStat(getHero(v, 'B:E'), 'MOUV'), 0, '4 MOUV - 4');
+  assert.equal(effStat(getHero(v, 'B:E'), 'MOUV'), 1, '4 MOUV - 3');
+  assert.equal(getHero(v, 'B:E').stats.PV - getHero(v, 'B:E').pv, 1, '-1 PV');
+  assert.equal(getHero(v, 'B:F').stats.PV - getHero(v, 'B:F').pv, 1, '-1 PV');
 });
 
 test('Grognement : après une attaque au CàC, Herni gagne +1D DEF jusqu\'à la fin du tour', () => {
@@ -214,7 +216,7 @@ test('Grognement : après une attaque au CàC, Herni gagne +1D DEF jusqu\'à la 
   assert.equal(effStat(getHero(s, 'A:Herni'), 'DEF'), 4);
 });
 
-test('Hachoir : +2D ATT et +1 DMG par critique sur la prochaine attaque au CàC ; Festin d\'âmes : ignore l\'armure et soigne sur un critique', () => {
+test('Hachoir : critique sur 5+ et +1 DMG par critique sur la prochaine attaque au CàC ; Festin d\'âmes : ignore l\'armure et soigne sur un critique', () => {
   const herni = byName('Herni');
   let s = battle([herni, plain('X'), plain('Y')], [plain('E', { ARMURE: 0 }), plain('F'), plain('G')], { 'A:Herni': [5, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Herni');
@@ -222,11 +224,11 @@ test('Hachoir : +2D ATT et +1 DMG par critique sur la prochaine attaque au CàC 
   s = applyAction(s, { type: 'USE_SKILL', index: skill('Herni', 'Hachoir') }, dice(6));
   assert.equal(getHero(s, 'B:E').pv, 20, 'aucune attaque au lancement');
   assert.equal(getHero(s, 'A:Herni').attacked, false);
-  assert.deepEqual([getHero(s, 'A:Herni').nextAttack.att, getHero(s, 'A:Herni').nextAttack.critBonus], [2, 1]);
-  assert.equal(attackPreview(s, 'B:E', 'melee').att, 7, '5 ATT + 2');
-  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(6, 6, 1, 1, 1, 1, 1));
-  assert.equal(s.lastEvent.atkDice.length, 7, '5 ATT + 2');
-  assert.equal(getHero(s, 'B:E').pv, 16, '2 critiques : 2 + 2 DMG');
+  assert.deepEqual([getHero(s, 'A:Herni').nextAttack.critMin, getHero(s, 'A:Herni').nextAttack.critBonus], [5, 1]);
+  assert.equal(attackPreview(s, 'B:E', 'melee').att, 5, '5 ATT, sans dé en plus');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(6, 5, 1, 1, 1));
+  assert.equal(s.lastEvent.atkDice.length, 5, '5 ATT');
+  assert.equal(getHero(s, 'B:E').pv, 16, 'le 5 et le 6 sont critiques : 2 + 2 DMG');
   // Le bonus est consommé par cette attaque, et le Hachoir ne donne pas d'attaque en plus.
   assert.equal(getHero(s, 'A:Herni').nextAttack, null);
   assert.throws(() => applyAction(s, { type: 'MELEE', targetId: 'B:E' }), RuleError);

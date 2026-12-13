@@ -20,15 +20,23 @@
  *  moveTarget  la cible est déplacée sur une case choisie (≤ n, ou 'MOUV' du lanceur)
  *  drainTo     les PV retirés à la cible vont à un allié choisi, à n cases du lanceur au plus (lui compris)
  *  teleport le bond est une téléportation (affichage)
+ *  pillage  Korso : vole une compétence active éveillée d'un ennemi à portée et la lance (skills.js, lootOptions)
  *  sprits   nombre de Sprits à poser (Alfred) : l'action porte `sprits: [{ x, y, kind: 'feu' | 'air' }]`
  *  pit      les cases choisies reçoivent une fosse (Oktav) : obstacle bas indestructible ; la valeur est le nombre maximal de
  *           fosses en jeu (les plus anciennes se comblent) ; `pits` : fosses par lancer, n'importe où à portée (action `cells`)
+ *  coral    avec `pit`/`pits` : les obstacles posés sont des coraux (Toa), qui durent 2 tours de jeu et éclatent au second
+ *  coralTide  { dmg, heal } : tous les coraux du lanceur éclatent aussitôt (Marée de corail)
+ *  face     'jour' | 'nuit' : compétence d'Elyth qui ne se lance que sous cette face
  *  maxPv    la cible doit avoir au plus ce nombre de PV (Point final de Blac)
  *  bury     la cible doit être voisine d'une fosse, qui est comblée (Mise en terre)
  *  needsCond  la cible doit subir cette condition (Grand cru : Saignement)
+ *  scar     Scarification (Skara) : PV que l'allié va perdre ; il doit lui en rester au moins 1, et il ne doit pas déjà être scarifié ce tour de jeu
  *  dune     la case visée reçoit une dune : obstacle bas (bloque le passage, pas la vue), détruit par une attaque
  *  trap     à la pose, les ennemis dans la zone prennent tous les effets ; puis la zone reste un piège qui
  *           applique ses effets sans dégâts (`dmg`) au premier ennemi qui y entre
+ *  twin     éveil jumelé : nom de la compétence du même héros qui s'éveille en même temps, pour le même point
+ *           (Elyth : son rang II de jour et celui de nuit)
+ *  beforeAttack  impossible si le héros a déjà attaqué pendant cette activation (Crépuscule)
  *  passive  identifiant de passive gérée par le moteur
  *  activePassive  passive à déclencher soi-même (gratuite, 1 fois par tour)
  *  stance   posture : le joueur choisit une des `variants` au début de l'activation du héros, avant toute autre
@@ -49,7 +57,7 @@
  *          engage ('contact' : même en diagonale),
  *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
  *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, healOnCrit (au moins un critique : le lanceur récupère ce nombre de PV), healAllyOnHit (si la cible est blessée : l'allié le plus mal en point à 2 cases récupère ce nombre de PV), pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
- *          fly (vol jusqu'à la fin de l'activation), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), surgical (Précision chirurgicale).
+ *          fly (vol jusqu'à la fin de l'activation), cleanseCond (retire cet état), scarify (Scarification de Skara : n PV, saignement, dés d'attaque), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), surgical (Précision chirurgicale).
  */
 
 const M = (stat, v, scope) => ({ mod: { stat, v, scope } });
@@ -103,10 +111,12 @@ export const SKILL_DEFS = {
     variants: [
       {
         label: 'Antidote', detail: 'Choisissez 1 ou 2 alliés (n\'importe où) : un dé chacun, sur 5+ il récupère +1 PV.',
+        art: { icons: ['ui/soin'], title: 'Antidote', sub: '1 ou 2 alliés : +1 PV sur 5+' },
         target: 'allyOrSelf', range: 99, los: false, multi: 2, diceRoll: { n: 2, need: 5 }, effects: [{ heal: 1 }],
       },
       {
         label: 'Morsure lente', detail: 'Choisissez 1 ou 2 ennemis (n\'importe où) : un dé chacun, sur 5+ il est empoisonné.',
+        art: { icons: ['states/poison'], title: 'Morsure lente', sub: '1 ou 2 ennemis : poison sur 5+' },
         target: 'enemy', range: 99, los: false, multi: 2, diceRoll: { n: 2, need: 5 }, effects: [{ cond: 'Poison' }],
       },
     ],
@@ -116,6 +126,21 @@ export const SKILL_DEFS = {
   'Maboa|Coup de boa': { target: 'enemy', range: 2, effects: [{ strike: { kind: 'melee', condOnHit: 'Poison' } }], note: 'Attaque au CàC à 2 cases, sans changer son allonge ; poison si elle blesse.' },
   'Maboa|Envol du vautour': { target: 'self', self: [MOUV(2), { fly: true }], note: '+2 MOUV ; il vole par-dessus héros et obstacles jusqu\'à la fin de son activation.' },
   'Maboa|Charognard': { passive: 'charognard', note: '+1D ATT et +1D TIR contre un ennemi à la moitié de ses PV ou moins.' },
+
+  // Skara : elle scarifie ses alliés, qui frappent plus fort tant que la plaie est fraîche.
+  'Skara|Pacte de sang': { passive: 'pacteDeSang', note: 'Chaque critique d\'attaque d\'un allié scarifié lui rend 1 PV, dans la limite des PV de sa scarification, jusqu\'à la fin du tour de jeu.' },
+  'Skara|Cicatrisation': { target: 'allyOrSelf', range: 'DIST', effects: [{ heal: 1 }, { cleanseCond: 'Saignement' }] },
+  'Skara|Parade de l\'ara': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Skara|Scarification': {
+    variants: [1, 2, 3].map((n) => ({
+      label: `-${n} PV : ${n === 1 ? '+1 dé' : n === 2 ? '+1 à 3 dés' : '+2 à 4 dés'}`,
+      detail: `Un allié, n'importe où sur le plateau, perd ${n} PV et saigne. Il gagne ${n === 1 ? '1 dé' : n === 2 ? '1 à 3 dés (1D3)' : '2 à 4 dés (1D3+1)'} d'attaque jusqu'à la fin du tour de jeu.`,
+      target: 'ally', range: 99, los: false, scar: n, effects: [{ scarify: n }],
+    })),
+    pickHint: 'Choisissez l\'entaille, puis l\'allié',
+    note: 'Sur tout le plateau, sans ligne de vue. Dés pour l\'ATT (Tank, Guerrier, Assassin), le TIR (Archer) ou le SORT (Mage) ; Chasseur et Soutien : chacune de leurs attaques. Une seule par allié et par tour de jeu ; l\'allié doit garder au moins 1 PV.',
+  },
+  'Skara|Poupée d\'encre': { target: 'enemy', range: 'DIST', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
 
   // ---------------------------------------------------------------- Nalga
   'Aata|Souffre douleur': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { cond: 'Immobilisation' }] },
@@ -128,17 +153,17 @@ export const SKILL_DEFS = {
   'Aata|Tranchoir courroucé': {
     stance: true,
     variants: [
-      { label: 'Attaque gratuite', detail: 'Son attaque au CàC ne coûte pas de PE et se lance à 3 dés.', stance: { cost: 0, dice: 3 } },
-      { label: '-2 MOUV et -1 PV', detail: 'Si son attaque au CàC passe, la cible subit aussi -2 MOUV et -1 PV.', stance: { onHit: [MOUV(-2), { dmg: 1 }] } },
-      { label: 'Attaque à 5D ATT pour 2 PE', detail: 'Son attaque au CàC se lance à 5 dés et coûte 2 PE au lieu de 1.', stance: { cost: 2, dice: 5 } },
+      { label: 'Attaque gratuite', detail: 'Son attaque au CàC ne coûte pas de PE et se lance à 3 dés.', stance: { cost: 0, dice: 3 }, art: { icons: ['actions/melee', 'stats/pe'], title: '3 dés · 0 PE', sub: 'Son attaque au corps à corps est gratuite' } },
+      { label: '-2 MOUV et -1 PV', detail: 'Si son attaque au CàC passe, la cible subit aussi -2 MOUV et -1 PV.', stance: { onHit: [MOUV(-2), { dmg: 1 }] }, art: { icons: ['states/mouv-malus', 'stats/pv'], title: '−2 MOUV · −1 PV', sub: 'Pour la cible, si son attaque passe' } },
+      { label: 'Attaque à 5D ATT pour 2 PE', detail: 'Son attaque au CàC se lance à 5 dés et coûte 2 PE au lieu de 1.', stance: { cost: 2, dice: 5 }, art: { icons: ['actions/melee', 'ui/des'], title: '5 dés · 2 PE', sub: 'Son attaque au corps à corps frappe plus fort' } },
     ],
     note: 'À choisir au début de l\'activation d\'Aata, gratuitement : vaut pour son attaque au CàC de ce tour, pas une attaque en plus.',
   },
 
   'Hunapo|Saut brutal': {
     target: 'freeCell', range: 3, los: false, leap: 'cell',
-    area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Immobilisation' }],
-    note: 'Bond (ignore les obstacles) ; les ennemis adjacents à l\'arrivée sont immobilisés.',
+    area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Saignement' }],
+    note: 'Bond (ignore les obstacles) ; les ennemis adjacents à l\'arrivée saignent.',
   },
   'Hunapo|Rage': { target: 'self', self: [MOUV(2)] },
   'Hunapo|Regain victorieux': { passive: 'regainVictorieux' },
@@ -158,7 +183,7 @@ export const SKILL_DEFS = {
   'Marama|Sombre vengence': { passive: 'sombreVengeance', manual: true, note: 'Effet non décrit sur la carte : non automatisé.' },
 
   'Kraama|Regain victorieux': { passive: 'regainVictorieux' },
-  'Kraama|Pas de l\'ombre': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps.' },
+  'Kraama|Pas de l\'ombre': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, unveil: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps. Seul moment où Kraama perçoit l\'invisible : les cases voisines d\'un ennemi invisible à portée sont signalées, et cet ennemi redevient visible si elle s\'y pose.' },
   'Kraama|Bombe d\'encre': { target: 'enemy', range: 2, effects: [{ dmg: 1 }, { cond: 'Aveuglement' }] },
   'Kraama|Lacération': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
   'Kraama|Danse des abysses': {
@@ -190,6 +215,16 @@ export const SKILL_DEFS = {
   'Tavaké|Suggestion': { target: 'enemy', range: 'DIST', moveTarget: 2, effects: [], note: 'Vous déplacez la cible de 2 cases.' },
   'Tavaké|Coup de melon': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 1, condOnHit: 'Aveuglement' } }] },
   'Tavaké|Écholocation': { passive: 'echolocation', note: 'Jamais aveuglé ; il voit et vise les ennemis invisibles à 3 cases ou moins.' },
+
+  // Toa : l'axolotl à la conque et ses barrières de corail.
+  'Toa|Peau neuve': { passive: 'peauNeuve', note: '+1 PV au début de chaque tour de jeu.' },
+  'Toa|Barrière de corail': {
+    target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, coral: true,
+    note: 'Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
+  },
+  'Toa|Remous': { target: 'enemy', range: 3, effects: [{ push: 2 }] },
+  'Toa|Chant de la conque': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('DEF', 1), { cleanse: 1 }] },
+  'Toa|Marée de corail': { target: 'self', coralTide: { dmg: 2, heal: 2 }, note: 'Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin).' },
 
   // ---------------------------------------------------------------- Nains
   'Faria|Riposte rageuse': { passive: 'riposteRageuse', note: 'Un ennemi qui finit son déplacement dans votre allonge subit 2D ATT. 1 fois par tour.' },
@@ -230,12 +265,14 @@ export const SKILL_DEFS = {
   'Merlo|Vendange': { passive: 'vendange', note: '+1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu.' },
   'Merlo|Tournée générale': {
     target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), { next: { critMin: 4 } }],
-    note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+.',
+    // Soutien pur (bonus aux alliés) : permise après une course, malgré le `next` que la règle automatique prend pour une attaque.
+    afterRun: true, note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+. Utilisable après une course.',
   },
   'Merlo|Vin renversé': {
     target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' },
     effects: [{ cond: 'Epuisement' }], note: 'Ligne de 3 cases dans la direction visée : Épuisement (-1 PE) par ennemi touché.',
   },
+  'Merlo|Cadavre de bouteille': { target: 'enemy', range: 3, effects: [{ dmg: 1 }, { cond: 'Saignement' }], note: 'Ligne de vue requise. Le saignement vient de la bouteille, pas du crochet : pas de Vendange.' },
   'Merlo|Grand cru': { target: 'enemy', range: 'CAC', needsCond: 'Saignement', effects: [{ dmg: 3 }], self: [{ heal: 3 }], note: 'La cible doit saigner.' },
 
   'Bromm|Sceau de pureté': { target: 'allyOrSelf', range: 'DIST', effects: [{ heal: 1 }, { cleanse: 1 }] },
@@ -252,6 +289,16 @@ export const SKILL_DEFS = {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'allies' },
     effects: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }], self: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }],
   },
+  // Korso (nain pirate).
+  'Korso|Sabre et pistolet': { passive: 'sabreEtPistolet', note: 'Après un tir, sa première attaque au corps à corps de l\'activation gagne +1D ; après une attaque au corps à corps, son premier tir.' },
+  'Korso|Pied marin': { passive: 'inebranlable' },
+  'Korso|Pillage': {
+    pillage: true, target: 'enemy', range: 'DIST',
+    note: 'Ne se volent pas : les passifs, les postures, et les compétences liées à un état propre à leur héros (double, Sprits, fosses, coraux, totems, faces, fuite, options au choix).',
+  },
+  'Korso|Supplice de la planche': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { push: 2 }] },
+  'Korso|Abordage': { target: 'enemy', range: 3, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee', extraDice: 1 } }, { engage: true }] },
+  'Korso|Barre toute !': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { push: 2 }] },
 
   // ---------------------------------------------------------------- Kawap
   'Gramdah|Vent violent': { target: 'self', self: [MOUV(2)] },
@@ -376,7 +423,7 @@ export const SKILL_DEFS = {
   },
   'Malfuri|Enraciner': { target: 'enemy', range: 'MOUV', effects: [{ cond: 'Immobilisation' }] },
   'Malfuri|Griffure infectée': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
-  'Malfuri|Rugissement': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, MOUV(-2)] },
+  'Malfuri|Âme de l\'ours': { passive: 'ameDeLOurs', note: 'Passif de rang III : à éveiller avec un point du palier de 6 XP. Ensuite permanent : +1 dé d\'ATT, critique sur 5+ (cumulable avec les autres bonus de critique).' },
 
   'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }] },
   'Nerdaël|Rapidité féline': { target: 'ally', range: 'DIST', effects: [MOUV(2)], self: [MOUV(2)] },
@@ -394,7 +441,7 @@ export const SKILL_DEFS = {
   'Elowen|Garde du loup': { passive: 'gardeDuLoup' },
   'Elowen|Appel de la meute': { target: 'ally', range: 'DIST', effects: [M('ATT', 1)] },
   'Elowen|Œil du chasseur': { target: 'allyOrSelf', range: 'DIST', effects: [M('CRIT', 1)] },
-  'Elowen|Lâcher le loup': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
+  'Elowen|Lâcher le loup': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Immobilisation', chance: 4 }], note: 'Les 3 PV sont perdus à coup sûr ; l\'immobilisation se joue sur 1D6 : 4 ou plus.' },
 
   'Vivécorce|Lancer de tronc': { passive: 'lancerDeTronc', note: 'Premier critique à distance du tour de jeu : 2 XP au lieu d\'1.' },
   'Vivécorce|Piétinement': {
@@ -407,6 +454,18 @@ export const SKILL_DEFS = {
     note: 'La cible ne peut pas se désengager de Vivécorce jusqu\'à la fin du tour de jeu.',
   },
   'Vivécorce|Bois sec': { passive: 'boisSec', note: 'Faiblesse : la brûlure lui coûte 2 PV par tour de jeu.' },
+
+  // Elyth : l'esprit du renard, une face de jour et une face de nuit imposées par le tour de jeu.
+  'Elyth|Esprit du renard': { passive: 'espritDuRenard', note: 'Jour aux tours de jeu impairs (+2 MOUV), nuit aux tours pairs (+2D DEF). La face se règle au début du tour de jeu. Éveil jumelé : ses deux compétences de rang II s\'éveillent ensemble, pour un seul point ; ses paliers d\'éveil sont à 4 et 7 XP (Maîtrise toujours à 10).' },
+  'Elyth|Lames de belladone': { passive: 'lamesDeBelladone', note: 'Au moins un dé critique sur une attaque au CàC (de base ou de compétence) : poison, même si l\'attaque ne blesse pas.' },
+  'Elyth|Frappe éclair': { face: 'jour', target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 3, critMin: 3 } }], note: 'Toujours 3 dés, quels que soient ses dés d\'ATT ; chaque 3 ou plus est un critique.' },
+  'Elyth|Bond du renard': {
+    face: 'jour', twin: 'Lianes étrangleuses', target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
+    note: 'Bondit au contact (ignore l\'engagement), puis attaque au CàC. Éveil jumelé : s\'éveille avec Lianes étrangleuses, pour un seul point.',
+  },
+  'Elyth|Pas de velours': { face: 'nuit', target: 'self', self: [{ invisible: true }], note: 'Invisible : ne peut pas être ciblé jusqu\'à sa prochaine activation ou jusqu\'à ce qu\'il attaque.' },
+  'Elyth|Lianes étrangleuses': { face: 'nuit', twin: 'Bond du renard', target: 'enemy', range: 2, effects: [{ dmg: 2 }, { cond: 'Poison' }, { cond: 'Immobilisation' }], note: 'Éveil jumelé : s\'éveille avec Bond du renard, pour un seul point.' },
+  'Elyth|Crépuscule': { target: 'self', self: [{ dusk: true }], afterRun: false, beforeAttack: true, note: 'Change de face jusqu\'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE. La bascule arme sa prochaine attaque de ce tour : +2D ATT en passant au jour, critique sur 5+ en passant à la nuit. Impossible s\'il a déjà attaqué pendant cette activation.' },
 
   'Galmir|Flèche mortelle': { target: 'self', self: [{ next: { dmgOnce: 1, conds: ['Poison'] } }] },
   'Galmir|Paralysie': {
@@ -499,7 +558,7 @@ export const SKILL_DEFS = {
   'Frigg|Purgatoire': { target: 'allyOrSelf', range: 'DIST', moveTarget: 2, effects: [{ cleanse: 2 }] },
   'Frigg|Dormez!': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { cond: 'Epuisement' }] },
   'Ulf|Un-deux': { passive: 'unDeux' },
-  'Ulf|Poings glacés': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { cond: 'Aveuglement' }] },
+  'Ulf|Poings glacés': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation', chance: 3 }], note: '1D6 : sur 3+, la cible est immobilisée.' },
   'Ulf|Uppercut givré': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, pushOnHit: 2 } }, MOUV(-2)] },
   'Ulf|L\'heure du gel': { target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
   'Stig|Rage des dieux': { passive: 'rageDesDieux' },
@@ -521,6 +580,18 @@ export const SKILL_DEFS = {
   'Ymir|Poings de glace': { target: 'self', self: [{ ...M('CRIT_DMG', 2, 'melee'), until: 'tdj' }], note: '+2 DMG par critique au corps à corps, jusqu\'à la fin du tour de jeu.' },
 
   // ---------------------------------------------------------------- Nécro
+  // Amanda (vampire tireuse d'élite).
+  'Amanda|Ligne de mire': { passive: 'ligneDeMire', note: 'Vaut pour son attaque à distance et ses compétences de tir (Souffle retenu, Veillée funèbre). Flamme témoin et Pluie de cire ne sont pas des tirs.' },
+  'Amanda|Sang-froid': { passive: 'sangFroid', note: 'Distance comptée diagonales comprises, au moment du tir.' },
+  'Amanda|Mèche courte': { target: 'freeCell', range: 2, los: false, leap: 'cell', note: 'Compte comme un déplacement pour Souffle retenu.' },
+  'Amanda|Flamme témoin': { target: 'enemy', range: 'DIST', effects: [{ mark: true }] },
+  'Amanda|Pluie de cire': {
+    target: 'cell', range: 6, los: false, pits: 3, rain: 2,
+    effects: [{ dmg: 1 }, { ...MOUV(-2), until: 'tdj+1' }],
+    note: 'De 1 à 3 zones : on choisit la case du coin de chaque zone, qui couvre 2 × 2 cases. Les zones peuvent se chevaucher.',
+  },
+  'Amanda|Souffle retenu': { target: 'enemy', range: 'DIST', still: true, effects: [{ strike: { kind: 'ranged', plantedDice: 2 } }], note: 'Ne se lance que si elle ne s\'est pas déplacée (ni marche ni Mèche courte) pendant son activation.' },
+  'Amanda|Veillée funèbre': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', critMin: 4, healPerCrit: 1 } }] },
   'Alfred|Pas spectral': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases, distance de déplacement) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
   'Alfred|Sprit errant': {
     target: 'freeCell', range: 1, los: false, sprits: 1,
@@ -544,11 +615,11 @@ export const SKILL_DEFS = {
   },
   'Herni|Ventre spectral': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
-    effects: [{ pullBy: 1 }, MOUV(-4)], note: 'Ennemis à 2 cases (distance de déplacement) : attirés d\'1 case vers Herni, -4 MOUV.',
+    effects: [{ pullBy: 1 }, MOUV(-3), { dmg: 1 }], note: 'Ennemis à 2 cases (distance de déplacement) : attirés d\'1 case vers Herni, -3 MOUV et -1 PV.',
   },
   'Herni|Hachoir': {
-    target: 'self', self: [{ next: { att: 2, critBonus: 1 } }],
-    note: 'Bonus préparé pour sa prochaine attaque au CàC : +2D ATT et +1 DMG par critique. Ce n\'est pas une attaque en plus.',
+    target: 'self', self: [{ next: { critMin: 5, critBonus: 1 } }],
+    note: 'Bonus préparé pour sa prochaine attaque au CàC : critique sur 5+ et +1 DMG par critique. Ce n\'est pas une attaque en plus.',
   },
   'Herni|Festin d\'âmes': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true, healOnCrit: 4 } }] },
 
@@ -641,6 +712,83 @@ export const SKILL_DEFS = {
     effects: [{ ...M('DEF', 1), until: 'tdj' }], note: 'Alliés à portée (pas Hotaru) : +1D DEF, et +1D ATT s\'ils sont au moins 2.',
   },
   'Hotaru|Toxines': { passive: 'toxines', note: 'Un ennemi qui la blesse au corps à corps est empoisonné.' },
+  // Kumado (punaise, acteur de kabuki).
+  'Kumado|Aragoto': { passive: 'aragoto', note: 'Sans déplacement (ni marche ni Trappe de scène) pendant son activation : +1D à ses attaques à distance.' },
+  'Kumado|Éventail de scène': { target: 'self', self: [M('DEF', 1)] },
+  'Kumado|Trappe de scène': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps.' },
+  'Kumado|Mie': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Epuisement' }] },
+  'Kumado|Jet corrosif': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', critConds: ['Poison', 'Brûlure'] } }] },
+  'Kumado|Nuage de punaise': { target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }] },
+  // ---------------------------------------------------------------- Zamba
+  // Bogo : le rempart au bouclier.
+  'Bogo|Pique-bœufs': { passive: 'piqueBoeufs', note: 'Le plus ancien de ses états part au début de son activation.' },
+  'Bogo|Peau de bête': { passive: 'peauDeBete', note: 'Alliés à 1 case de lui, diagonales comprises ; lui-même n\'en profite pas.' },
+  'Bogo|Défi': { target: 'enemy', range: 4, effects: [{ defi: true }], note: 'Attaque de base au corps à corps et compétences de corps à corps ; les tirs et les sorts restent libres.' },
+  'Bogo|Coup de tête': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { push: 1 }, { cond: 'Immobilisation' }], note: '« Étourdi » : traduit par l\'état Immobilisation.' },
+  'Bogo|Troupeau': {
+    target: 'cell', range: 4, area: { shape: 'line', length: 4, stopAtWall: true, affects: 'all' }, chargeLine: true,
+    effects: [{ dmg: 2 }], note: 'La ligne s\'arrête au premier décor. Les héros ne sont pas déplacés.',
+  },
+
+  // Kifaru : le bélier aux poings américains.
+  'Kifaru|Cuir tanné': { target: 'self', self: [{ tan: { need: 5, max: 6 } }], afterRun: true, note: 'Une fois par activation. L\'armure gagnée et son maximum restent jusqu\'à la fin de la partie ; à 6 d\'armure, la compétence ne se lance plus.' },
+  'Kifaru|Gauche-droite': { passive: 'gaucheDroite', note: 'Un dé raté relancé à chaque attaque au corps à corps, de base ou par compétence.' },
+  'Kifaru|Coup de corne': { target: 'enemy', range: 'CAC', armoredOnly: true, effects: [{ strike: { kind: 'melee', ignoreArmor: true } }], note: 'Seulement contre un ennemi qui a encore de l\'armure.' },
+  'Kifaru|Charge': {
+    target: 'enemy', range: 5, straight: true, leap: 'toTarget', effects: [{ strike: { kind: 'melee', perRun: 2 } }],
+    note: 'La cible doit être en ligne droite (rang, colonne ou diagonale), en vue. Le bonus s\'ajoute si l\'attaque passe.',
+  },
+  'Kifaru|Séisme': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'all' }, effects: [{ dmg: 2 }, MOUV(-2)], note: 'À 2 cases ou moins de lui, alliés compris.' },
+
+  // Takouba : la duelliste.
+  'Takouba|Charognarde': { passive: 'charognard', note: '+1D ATT contre un ennemi à la moitié de ses PV ou moins.' },
+  'Takouba|Ricanement': { passive: 'ricanement', note: 'Critiques de ses attaques de base et de ses compétences, sur un même ennemi, pendant une même activation.' },
+  'Takouba|Duel': { target: 'enemy', range: 4, effects: [{ duel: true }], note: 'Vaut pour toutes leurs attaques. Un nouveau duel remplace le précédent.' },
+  'Takouba|Vent de sable': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Takouba|Estocade': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, moveOnCrit: true } }], note: 'Sur un critique : un déplacement gratuit de sa MOUV, même engagée.' },
+
+  // Dzata : la traqueuse.
+  'Dzata|Proie': { passive: 'proie', note: 'Une seule proie pour toute la partie, même si elle tombe.' },
+  'Dzata|Hautes herbes': { target: 'self', self: [{ invisible: true }] },
+  'Dzata|Bond': {
+    target: 'freeCell', range: 3, los: false, leap: 'cell',
+    area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ dmg: 1 }, { cond: 'Saignement', chance: 4 }],
+    note: 'Bond (ignore les obstacles) ; chaque ennemi adjacent à l\'arrivée perd 1 PV, puis 1D6 : sur 4+, il saigne.',
+  },
+  'Dzata|Sagaie': {
+    target: 'enemy', range: 8, rest: 1, effects: [{ strike: { kind: 'ranged', dice: 'ATT' } }],
+    note: 'Une attaque à distance, lancée avec ses dés d\'ATT. Elle ne peut pas la relancer au tour de jeu suivant.',
+  },
+  'Dzata|Mise à mort': { target: 'enemy', range: 'CAC', preyOnly: true, effects: [{ strike: { kind: 'melee', critMin: 4 } }], note: 'Critique sur 4, 5 et 6.' },
+
+  // Kito : le voltigeur.
+  'Kito|Oreilles dressées': { passive: 'oreillesDressees', note: 'Il peut viser et attaquer un ennemi invisible à 2 cases ou moins.' },
+  'Kito|Moulinet': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }], note: 'Un jet d\'attaque par ennemi.' },
+  'Kito|Voltige': { target: 'enemy', range: 1, vault: true, effects: [{ strike: { kind: 'melee', extraDice: 1 } }], note: 'La case de l\'autre côté de la cible doit être libre.' },
+  'Kito|Lance tournoyante': {
+    target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' }, effects: [{ dmg: 1 }, { cond: 'Saignement' }],
+  },
+  'Kito|Cyclone': {
+    target: 'cell', range: 3, area: { shape: 'line', length: 3, stopAtWall: true, affects: 'enemies' }, chargeLine: true,
+    effects: [{ strike: { kind: 'melee' } }], note: 'Un jet d\'attaque par ennemi sur la ligne, qui s\'arrête au premier décor.',
+  },
+
+  // Bok : l'archer coureur.
+  'Bok|Tir en course': { passive: 'tirEnCourse', note: 'Après son attaque à distance de base, s\'il a déjà marché : un second déplacement des cases de MOUV qu\'il lui reste.' },
+  'Bok|Cornes': { passive: 'cornes', note: 'Attaque au corps à corps entièrement parée ou ratée.' },
+  'Bok|Flèche barbelée': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', condOnHit: 'Saignement' } }] },
+  'Bok|Ruade': { target: 'enemy', range: 'CAC', effects: [{ push: 2 }] },
+  'Bok|Volée': { target: 'enemy', range: 'DIST', multi: 3, effects: [{ dmg: 1 }] },
+
+  // Drill : le sorcier aux osselets.
+  'Drill|Osselets': { passive: 'osselets', note: 'Le dé est lancé au moment de payer. Sur 1, il paie 1 PE de plus si son équipe l\'a.' },
+  'Drill|Rassemblement': { target: 'ally', range: 6, los: false, moveTarget: 'caster', note: 'L\'une des 8 cases autour de Drill.' },
+  'Drill|Grimace': { target: 'enemy', range: 'DIST', effects: [{ next: { att: -1 } }], note: 'Sa prochaine attaque, quelle qu\'elle soit.' },
+  'Drill|Mauvais œil': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { drum: true }] },
+  'Drill|Transe': {
+    target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), M('TIR', 1)],
+    self: [M('ATT', 1), M('TIR', 1)],
+  },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -652,8 +800,28 @@ export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
 /** Passif d'armée des Nécro : chaque héros de la faction l'a. */
 const VOILE_NECROTIQUE = {
   id: 'voileNecrotique', nom: 'Voile nécrotique', glyph: '👻',
-  description: 'Passif d\'armée. Chaque fois qu\'un effet **magique** ennemi le vise ou le prend dans sa zone, lance **1D6** : sur **5+**, il l\'ignore.',
+  description: 'Passif d\'armée. Chaque fois qu\'un effet **magique** ennemi le vise ou le prend dans sa zone, lance **1D6** : sur **6+**, il l\'ignore.',
 };
+
+/**
+ * Passif d'armée des Nalga : chaque héros de la faction l'a. Aata, Hunapo, Marama et Kraama le portent dans leurs
+ * compétences ; les autres (Vanatü, Tavaké, Toa) le reçoivent ici, avec la même icône.
+ */
+const REGAIN_VICTORIEUX = {
+  id: 'regainVictorieux', nom: 'Regain victorieux', glyph: '💚', icon: 'nalga/aata-2',
+  description: 'Passif d\'armée des Nalga : tous les Nalga l\'ont. Lorsqu\'il réalise un coup critique, il régénère **+1 PV** (1 fois par tour).',
+};
+
+/** Passifs d'armée des Zamba : chaque héros de la faction a les deux. */
+const TAMBOUR_DE_GUERRE = {
+  id: 'tambourDeGuerre', nom: 'Tambour de guerre', glyph: '🥁', icon: 'zamba/tambour-de-guerre',
+  description: 'Passif d\'armée des Zamba. **+1D** à son attaque de base contre un ennemi **déjà visé ce tour de jeu** par une attaque de base de son camp (corps à corps, tir ou magie). Les compétences ne comptent pas.',
+};
+const CHANT_DE_LA_TERRE = {
+  id: 'chantDeLaTerre', nom: 'Chant de la terre', glyph: '🔥', icon: 'zamba/chant-de-la-terre',
+  description: 'Passif d\'armée des Zamba. Si les Zamba font **4 critiques ou plus** dans un tour de jeu, la **première touche** de chacun au tour suivant fait **+1 dégât**. S\'ils en **subissent 4 ou plus**, cette première touche ne fait **aucun dégât**. Les deux s\'annulent.',
+};
+const ZAMBA = [TAMBOUR_DE_GUERRE, CHANT_DE_LA_TERRE];
 
 /** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */
 const ESSAIM = {
@@ -689,7 +857,7 @@ export const INNATE_PASSIVES = {
     id: 'sablierFele', nom: 'Sablier fêlé', glyph: '⏳',
     description: 'Défaut. **Une fois par tour de jeu**, quand un ennemi lui inflige un **critique**, son équipe **perd 1 orbe**.',
   }],
-  Vanatü: [{
+  Vanatü: [REGAIN_VICTORIEUX, {
     id: 'frappeDuSol', nom: 'Frappe du sol', glyph: '👊',
     description: 'Il attaque en frappant le sol : son attaque au corps à corps touche aussi **tous les autres ennemis à son allonge**, chacun avec son propre jet.',
   }],
@@ -697,13 +865,16 @@ export const INNATE_PASSIVES = {
     id: 'venin', nom: 'Venin', glyph: '🧪',
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
   }],
+  Tavaké: [REGAIN_VICTORIEUX], Toa: [REGAIN_VICTORIEUX],
+  Bogo: ZAMBA, Kifaru: ZAMBA, Takouba: ZAMBA, Dzata: ZAMBA, Kito: ZAMBA, Bok: ZAMBA, Drill: ZAMBA,
   Alfred: [VOILE_NECROTIQUE],
+  Amanda: [VOILE_NECROTIQUE],
   Philipp: [VOILE_NECROTIQUE, {
     id: 'aiguillonsEntravants', nom: 'Aiguillons entravants', glyph: '📌',
     description: 'Après chacune de ses attaques, lance **1D6** : sur **5+**, la cible subit la condition **immobilisation**. Dard spectral fait le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
-  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Hotaru: [ESSAIM],
+  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Hotaru: [ESSAIM], Kumado: [ESSAIM],
   Ymir: [{
     id: 'sansCourse', nom: 'Colosse de glace', glyph: '🧊',
     description: 'Défaut. Trop lourd pour courir : il ne peut **jamais courir**.',
@@ -751,7 +922,7 @@ export const ROLE_PASSIVES = {
 };
 const ROLE_KEYS = {
   Guerrier: 'guerrier', 'Guerrière': 'guerrier', Mage: 'mage', Tank: 'tank',
-  Archer: 'tireur', Chasseur: 'tireur', Assassin: 'assassin', Soutien: 'soutien',
+  Archer: 'tireur', Chasseur: 'tireur', Chasseuse: 'tireur', Assassin: 'assassin', Soutien: 'soutien',
 };
 /** Passif de rôle d'un héros (son `role` : « Archer », « Tank »…), ou null. */
 export const rolePassive = (role) => ROLE_PASSIVES[ROLE_KEYS[role]] ?? null;

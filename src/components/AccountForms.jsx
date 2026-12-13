@@ -19,7 +19,8 @@ const HEROES = herosData.HerosData.filter((h) => !h.bientot && heroImageUrl(h));
 // Illustration de bienvenue (docs/prompts-bienvenue.md) : facultative, le jeu s'en passe tant qu'elle n'existe pas.
 const WELCOME_ART = Object.values(import.meta.glob('../assets/ui/bienvenue.{png,webp,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 const WELCOME_MS = 5000;
-const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
+// Factions par ordre alphabétique.
+const FACTIONS = [...new Set(HEROES.map((h) => h.faction))].sort((a, b) => a.localeCompare(b, 'fr'));
 const factionName = (f) => FACTIONS_INFO[f]?.nom ?? f.charAt(0).toUpperCase() + f.slice(1);
 
 /** Message d'erreur ou d'information sous un formulaire. */

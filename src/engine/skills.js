@@ -12,6 +12,7 @@ import {
   triggerPassive, damage, healHero, addCondition, addMod, push, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
   hasCondition,
+  flushOut, defiedBy, seesInvisible, isFree,
 } from './core.js';
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
@@ -21,7 +22,8 @@ import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 export function skillDef(h, index, variant) {
   const comp = h.competences[index];
   if (!comp) return null;
-  const base = SKILL_DEFS[skillKey(h.nom, comp.nom)];
+  // `stolenFrom` : compétence volée par le Pillage de Korso, jouée avec la définition de son vrai propriétaire.
+  const base = SKILL_DEFS[skillKey(comp.stolenFrom ?? h.nom, comp.nom)];
   if (!base) return { manual: true, pending: true, comp, cost: 0, note: 'Pas encore traduite en effets.' };
   const cost = comp.pe === 'Passif' ? 0 : parseInt(comp.pe, 10) || 0;
   const v = base.variants && variant != null ? base.variants[variant] : null;
@@ -96,11 +98,12 @@ export function skillBlocker(s, h, index) {
   if (!def) return 'Compétence inconnue.';
   if (h.unlocked && !h.unlocked.includes(index)) {
     const rank = skillRank(def.comp);
-    return `Verrouillée (rang ${RANK_LABEL[rank - 1]}) : à éveiller avec le ${unlockHint(rank)}.`;
+    return `Verrouillée (rang ${RANK_LABEL[rank - 1]}) : à éveiller avec le ${unlockHint(rank, h)}.`;
   }
   if (def.manual) return 'Effet non automatisé.';
   if (def.stance) return 'Se choisit au début de l\'activation.';
   if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
+  if (def.face && (h.face ?? 'jour') !== def.face) return def.face === 'jour' ? 'Seulement de jour.' : 'Seulement de nuit.';
   if (def.double === 'spawn' && doubleOf(s, h)) return 'Son double est déjà en jeu.';
   if ((def.double === 'guard' || def.double === 'burst' || def.double === 'swap') && !doubleOf(s, h)) return 'Aucun double en jeu.';
   if (def.double === 'guard' && h.mirrorGuard) return 'Son double le protège déjà ce tour.';
@@ -110,7 +113,18 @@ export function skillBlocker(s, h, index) {
     if (def.variants.every((v) => totemStanding(s, h, v.totem))) return 'Ses quatre totems sont déjà en jeu.';
   }
   // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
-  if (h.banner && (def.leap || def.teleport || def.escape || def.double)) return 'Avec la bannière, on ne peut que marcher.';
+  if (h.banner && (def.leap || def.teleport || def.escape || def.double || def.vault || def.chargeLine)) return 'Avec la bannière, on ne peut que marcher.';
+  // La bannière se voit de loin : son porteur ne peut pas se rendre invisible.
+  if (h.banner && [...(def.self ?? []), ...(def.effects ?? [])].some((e) => e.invisible)) return 'Avec la bannière, on ne peut pas se rendre invisible.';
+  // Compétence à souffler (`rest: n`) : indisponible pendant les n tours de jeu qui suivent son usage.
+  const usedAt = def.rest ? h.restedAt?.[index] : null;
+  if (usedAt != null && s.tdj > usedAt && s.tdj - usedAt <= def.rest) return `Lancée au tour précédent : de nouveau disponible au tour ${usedAt + def.rest + 1}.`;
+  // Sagaie (Dzata), ancienne règle : sa lance est au sol, plus d'attaque avant de l'avoir ramassée.
+  if (h.spearAt && isAttackSkill(def)) return 'Désarmée : ramassez d\'abord la lance.';
+  // Cuir tanné (Kifaru) : au plafond d'armure, la compétence ne se lance plus.
+  const tan = (def.self ?? []).find((e) => e.tan)?.tan;
+  if (tan && h.stats.ARM >= tan.max) return `Cuir au maximum (${tan.max} d'armure).`;
+  if (def.preyOnly && !getHero(s, h.preyId)?.alive) return 'Aucune proie : elle doit d\'abord blesser un ennemi.';
   if (def.activePassive) {
     if (h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
   } else if (h.skillsUsed.includes(index)) return 'Déjà utilisée pendant cette activation.';
@@ -123,16 +137,33 @@ export function skillBlocker(s, h, index) {
   if ((def.range === 'DIST' || def.range === 'DIST/2') && resolveRange(h, def.range) === 0) {
     return hasCondition(h, 'Aveuglement') ? 'Aveuglé : portée 0, rien ne se vise à distance.' : 'Portée 0 : rien ne se vise à distance.';
   }
+  // Souffle retenu (Amanda) : impossible après un déplacement, pour ne pas payer un tir sans son bonus.
+  if (def.still && (h.moved || h.leapt)) return 'Impossible après un déplacement pendant cette activation.';
+  // Débusqué par un effet de zone : pas d'invisibilité pendant cette activation (et aucun PE dépensé pour rien).
+  // Crépuscule (Elyth) : se lance avant d'attaquer, pas pour frapper une seconde fois gratuitement.
+  if (def.beforeAttack && h.attacked) return `${h.nom} a déjà attaqué pendant cette activation : ${def.comp.nom} se lance avant l'attaque.`;
+  if (h.exposed && (def.self ?? []).some((e) => e.invisible)) return 'Débusqué : impossible de disparaître pendant cette activation.';
   if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
+  if (def.pillage && !skillTargets(s, h, index).some((id) => lootOptions(s, h, getHero(s, id)).length)) return 'Aucun butin à portée.';
+  if (def.coralTide && !s.map.obstacles.some((o) => o.coral && o.owner === h.id)) return 'Aucun corail en jeu.';
   if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return def.maxPv ? `Aucun ennemi à ${def.maxPv} PV ou moins à portée.` : 'Aucune cible à portée.';
   return null;
 }
 
 /** Fosse d'Oktav la plus proche de `t` parmi celles qui le touchent (diagonales comprises), ou undefined. */
-const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && diagDistance(o, t) <= 1).sort((a, b) => distance(a, t) - distance(b, t))[0];
+const pitNear = (s, t) => s.map.obstacles.filter((o) => o.pit && !o.coral && diagDistance(o, t) <= 1).sort((a, b) => distance(a, t) - distance(b, t))[0];
 
 /** Écholocation (Tavaké) : il voit les ennemis invisibles à 3 cases ou moins. */
-const visibleTo = (h, t) => t.team === h.team || !t.invisible || (hasPassive(h, 'echolocation') && diagDistance(h, t) <= 3);
+const visibleTo = (h, t) => t.team === h.team || !t.invisible || seesInvisible(h, t);
+
+/** Voltige (Kito) : la case de l'autre côté de `t`, où il retombe ; null si elle n'est pas libre. */
+export function vaultCell(s, h, t) {
+  if (diagDistance(h, t) !== 1) return null;
+  const c = { x: 2 * t.x - h.x, y: 2 * t.y - h.y };
+  return isFree(s, c.x, c.y) ? c : null;
+}
+/** Charge (Kifaru) : la cible est sur une ligne droite, en rang, en colonne ou en diagonale. */
+const aligned = (h, t) => h.x === t.x || h.y === t.y || Math.abs(h.x - t.x) === Math.abs(h.y - t.y);
 
 /** Cibles possibles : liste de héros (id) ou de cases selon `def.target`. */
 export function skillTargets(s, h, index, variant, { alone = false } = {}) {
@@ -161,16 +192,29 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     return cells;
   }
   return onField(s).filter((t) => {
+    // Le poids de la bannière : un allié ne peut pas attirer son porteur jusqu'à lui (Rassemblement de Drill).
+    if (def.moveTarget === 'caster' && t.banner && t.team === h.team) return false;
     if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
+    // Coup de corne (Kifaru) : il perce l'armure, il lui faut donc une cible qui en a encore.
+    if (def.armoredOnly && !(t.arm > 0)) return false;
+    // Ligne de mire (Amanda) : ses compétences de tir non plus ne visent pas un ennemi à 2 cases ou moins.
+    if (hasPassive(h, 'ligneDeMire') && def.effects?.some((e) => e.strike?.kind === 'ranged') && diagDistance(h, t) <= 2) return false;
     if (def.target === 'ally' && (t.team !== h.team || t.id === h.id)) return false;
     if (def.target === 'allyOrSelf' && t.team !== h.team) return false;
     if (def.target === 'other' && (t.id === h.id || !visibleTo(h, t))) return false;
+    // Défi (Bogo) : défié, ses compétences de corps à corps ne visent que Bogo.
+    if (def.target === 'enemy' && def.range === 'CAC' && defiedBy(s, h) && defiedBy(s, h).id !== t.id) return false;
+    if (def.preyOnly && h.preyId !== t.id) return false;
+    if (def.vault && !vaultCell(s, h, t)) return false;
+    if (def.straight && !aligned(h, t)) return false;
     // Précision chirurgicale : une fois par partie et par héros (seulement si elle a réussi).
     if (def.oncePerTarget && (h.surgical ?? []).includes(t.id)) return false;
     if (dist(h, t) > r && !(def.range === 'CAC' && inContact(h, t))) return false;
     if (def.leap === 'toTarget' && !freeAdjacent(s, t, h, h.id).length && distance(h, t) > 1) return false;
     if (def.bury && !pitNear(s, t)) return false;
     if (def.maxPv && t.pv > def.maxPv) return false;
+    // Scarification (Skara) : une seule par allié et par tour de jeu, et il doit lui rester au moins 1 PV.
+    if (def.scar && (t.scar || t.pv <= def.scar)) return false;
     if (def.needsCond && !t.conditions.some((c) => c.nom === def.needsCond)) return false;
     return sees(t);
   }).map((t) => t.id);
@@ -221,7 +265,11 @@ export function areaCells(s, h, area, c, { dunes = false } = {}) {
   } else if (area.shape === 'line') {
     const dx = c.x - h.x, dy = c.y - h.y;
     const [sx, sy] = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
-    for (let i = 1; i <= area.length; i++) add(h.x + sx * i, h.y + sy * i);
+    for (let i = 1; i <= area.length; i++) {
+      // `stopAtWall` (charges) : la ligne s'arrête au premier décor.
+      if (area.stopAtWall && (!inBounds(s.map, h.x + sx * i, h.y + sy * i) || (isObstacle(s.map, h.x + sx * i, h.y + sy * i) && !dune(h.x + sx * i, h.y + sy * i)))) break;
+      add(h.x + sx * i, h.y + sy * i);
+    }
   }
   return cells;
 }
@@ -237,11 +285,18 @@ export function clipToRange(h, def, cells) {
   return cells.filter((c) => { const d = dist(h, c); return (d > 0 || ownCellOk(def)) && d <= r; });
 }
 
-/** Héros d'une zone filtrés selon `affects`, lanceur exclu. */
+/**
+ * Héros d'une zone filtrés selon `affects`, lanceur exclu. Une zone ne vise personne : elle touche aussi les
+ * invisibles. L'ennemi invisible pris dedans est débusqué (voir flushOut).
+ */
 function heroesIn(s, h, cells, affects) {
   const set = new Set(cells.map((c) => key(c.x, c.y)));
-  return onField(s).filter((t) => t.id !== h.id && set.has(key(t.x, t.y))
+  const hit = onField(s).filter((t) => t.id !== h.id && set.has(key(t.x, t.y))
     && (affects === 'all' || (affects === 'enemies' ? t.team !== h.team : t.team === h.team)));
+  // Une zone qui frappe le sol débusque tous ceux qu'elle touche, alliés compris (zone « tout le monde ») ; une zone
+  // réservée aux alliés (soin, bonus) ne débusque personne.
+  if (affects !== 'allies') for (const t of hit) flushOut(s, t);
+  return hit;
 }
 
 /** Bonus des sorts offensifs (élite, Afflux de mana, Gribouillage) : voir combat.js. */
@@ -308,6 +363,12 @@ export function applyEffects(s, h, t, effects, rng) {
         emit(s, { type: 'text', heroId: t.id, text: 'Purifié' });
       }
     }
+    if (e.cleanseCond && t.conditions.some((c) => c.nom === e.cleanseCond)) {
+      t.conditions = t.conditions.filter((c) => c.nom !== e.cleanseCond);
+      log(s, `${t.nom} est libéré de : ${e.cleanseCond}.`, 'heal');
+      emit(s, { type: 'text', heroId: t.id, text: 'Purifié' });
+    }
+    if (e.scarify) scarify(s, h, t, e.scarify, rng);
     if (e.next) {
       const cur = t.nextAttack ?? {};
       t.nextAttack = {
@@ -338,8 +399,9 @@ export function applyEffects(s, h, t, effects, rng) {
       const before = t.pv + t.arm, pvBefore = t.pv;
       strike(s, h, t, {
         // `dice: 'HALF'` (Visée mécanique) : la moitié de son ATT, arrondie au-dessus.
-        kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice,
-        extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, dmgOnce: e.strike.dmgOnce,
+        kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice === 'ATT' ? effStat(h, 'ATT') : e.strike.dice,
+        extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, moveOnCrit: e.strike.moveOnCrit,
+        dmgOnce: (e.strike.dmgOnce ?? 0) + (e.strike.perRun ? Math.floor((h.chargeRun ?? 0) / e.strike.perRun) : 0), critConds: e.strike.critConds, plantedDice: e.strike.plantedDice, healPerCrit: e.strike.healPerCrit,
         critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit, healAllyOnHit: e.strike.healAllyOnHit,
         label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
       }, rng);
@@ -353,10 +415,53 @@ export function applyEffects(s, h, t, effects, rng) {
         else log(s, `${t.nom} est repoussé de ${push(s, t, h, e.strike.pushOnHit)} case(s).`);
       }
     }
+    // Défi (Bogo) : jusqu'à la fin du tour de jeu, la cible ne peut frapper au corps à corps que lui.
+    if (e.defi && t.alive) {
+      t.defi = { by: h.id, tdj: s.tdj };
+      emit(s, { type: 'text', heroId: t.id, text: 'Défié !' });
+      log(s, `${h.nom} défie ${t.nom} : au corps à corps, il ne peut plus frapper que lui.`, 'skill', { heroId: h.id, targetId: t.id });
+    }
+    // Duel (Takouba) : +1D l'un contre l'autre, -1D contre tout autre, jusqu'à la fin du tour de jeu (combat.js).
+    if (e.duel && t.alive) {
+      h.duelWith = t.id; t.duelWith = h.id;
+      emit(s, { type: 'text', heroId: t.id, text: 'Duel !' });
+      log(s, `${h.nom} provoque ${t.nom} en duel.`, 'skill', { heroId: h.id, targetId: t.id });
+    }
+    // Mauvais œil (Drill) : la cible compte comme déjà attaquée pour le Tambour de guerre.
+    if (e.drum && t.alive) t.drummed = { ...(t.drummed ?? {}), [h.team]: s.tdj };
+    // Cuir tanné (Kifaru) : 1D6, sur `need`+ il gagne 1 point d'armure pour toute la partie, jusqu'à `max`.
+    if (e.tan) {
+      if (t.stats.ARM >= e.tan.max) { emit(s, { type: 'text', heroId: t.id, text: 'Cuir au maximum' }); log(s, `${t.nom} : son cuir ne peut pas durcir davantage.`); }
+      else {
+        const { die, success } = chanceRoll(s, t, {
+          passive: h.lastSkill, need: e.tan.need,
+          ok: { text: '+1 🛡', detail: `${t.nom} gagne 1 point d'armure` }, ko: { text: 'Raté', detail: `il fallait ${e.tan.need}+` },
+        }, rng);
+        if (success) { t.stats.ARM += 1; t.arm += 1; emit(s, { type: 'text', heroId: t.id, text: '+1 🛡' }); }
+        log(s, `Cuir tanné de ${t.nom} (${die}) : ${success ? `+1 armure (${t.stats.ARM})` : 'raté'}.`, 'skill', { heroId: t.id, die });
+      }
+    }
+    // Sagaie (Dzata) : la lance reste sur la case de la cible ; elle la reprend en passant à côté (afterMove).
+    if (e.spear && h.alive && diagDistance(h, t) > 1) {
+      h.spearAt = { x: t.x, y: t.y };
+      s.glyphs = [...(s.glyphs ?? []), { id: `spear-${h.id}`, team: h.team, owner: h.id, name: 'Sagaie', cells: [{ x: t.x, y: t.y }], heal: 0, until: 99, spear: true }];
+      emit(s, { type: 'text', heroId: h.id, text: 'Désarmée' });
+      log(s, `La lance de ${h.nom} reste plantée : elle doit venir la reprendre.`, 'skill', { heroId: h.id });
+    }
     // `engage: 'contact'` : engagés dès qu'ils se touchent, même en diagonale.
     if (e.engage && h.alive && t.alive && (distance(h, t) <= effStat(h, 'CAC') || (e.engage === 'contact' && diagDistance(h, t) <= 1))) {
       if (!h.engagedWith.includes(t.id)) h.engagedWith.push(t.id);
       if (!t.engagedWith.includes(h.id)) t.engagedWith.push(h.id);
+    }
+    // Crépuscule (Elyth) : l'autre face jusqu'à la fin du tour de jeu, et sa prochaine attaque de base est gratuite.
+    if (e.dusk) {
+      const face = t.face === 'nuit' ? 'jour' : 'nuit';
+      setFace(s, t, face); t.duskFree = true;
+      // La bascule arme sa prochaine attaque : vers le jour, +2D ATT (plus vif, plus précis) ; vers la nuit, critique
+      // sur 5+ (embuscade).
+      const cur = t.nextAttack ?? {};
+      t.nextAttack = face === 'jour' ? { ...cur, att: (cur.att ?? 0) + 2 } : { ...cur, critMin: Math.min(cur.critMin ?? 6, 5) };
+      emit(s, { type: 'text', heroId: t.id, text: face === 'jour' ? '+2D ATT' : 'Critique 5+' });
     }
     // Signal (Hotaru) : un héros marqué par l'adversaire ne peut plus devenir invisible ce tour de jeu.
     if (e.invisible && t.markedBy && t.markedBy !== t.team) { emit(s, { type: 'text', heroId: t.id, text: 'Signalé' }); log(s, `${t.nom} est signalé : il ne peut pas disparaître.`); }
@@ -399,6 +504,74 @@ export function applyEffects(s, h, t, effects, rng) {
         log(s, `${h.nom} (${die}) : ${t.nom} ${foe ? 'perd' : 'gagne'} 1D DEF jusqu'à la fin de la partie.`, 'skill');
       } else log(s, `${h.nom} (${die}) : Précision chirurgicale ratée.`);
     }
+  }
+}
+
+/** Caractéristiques d'attaque que la Scarification renforce, selon le rôle de la cible. */
+export function scarStats(t) {
+  const has = (st) => typeof t.stats[st] === 'number' && t.stats[st] > 0;
+  const all = ['ATT', 'TIR', 'SORT'].filter(has);
+  const byRole = { Tank: 'ATT', Guerrier: 'ATT', Guerrière: 'ATT', Assassin: 'ATT', Archer: 'TIR', Mage: 'SORT' }[t.role];
+  // Chasseur et Soutien : chacune de leurs attaques. Un rôle sans sa caractéristique (cas limite) : pareil.
+  return byRole && has(byRole) ? [byRole] : all;
+}
+
+/**
+ * Scarification (Skara) : l'allié perd `n` PV (sans armure) et saigne ; il gagne 1 dé (1 PV), 1D3 dés (2 PV) ou
+ * 1D3+1 dés (3 PV) d'attaque jusqu'à la fin du tour de jeu. `t.scar` porte ce que le Pacte de sang peut lui rendre.
+ */
+function scarify(s, h, t, n, rng) {
+  const die = n > 1 ? roll(3, rng) : null;
+  const bonus = n === 1 ? 1 : die + (n === 3 ? 1 : 0);
+  log(s, `${h.nom} scarifie ${t.nom} : -${n} PV${die ? ` (1D3 : ${die})` : ''}, +${bonus} dé(s) d'attaque jusqu'à la fin du tour de jeu.`, 'skill', { heroId: h.id, targetId: t.id, die });
+  damage(s, t, n, 0, h);
+  if (!t.alive) return;
+  t.scar = { left: n, by: h.id };
+  addCondition(s, t, 'Saignement', undefined, rng, { self: true });
+  for (const stat of scarStats(t)) addMod(s, t, { stat, v: bonus, until: 'tdj', src: h.nom });
+  emit(s, { type: 'text', heroId: t.id, text: `+${bonus} dé${bonus > 1 ? 's' : ''}` });
+  // Le 1D3 se montre à l'écran : le dernier évènement (la compétence lancée) devient ce jet.
+  if (die) s.lastEvent = { ...s.lastEvent, type: 'scar', heroId: h.id, targetId: t.id, die, plus: n === 3 ? 1 : 0, bonus, pv: n, stats: scarStats(t) };
+}
+
+const FACE_SRC = 'Esprit du renard';
+/**
+ * Face d'Elyth (Esprit du renard) : 'jour' (+2 MOUV) ou 'nuit' (+2D DEF), jusqu'à la fin du tour de jeu. Réglée au
+ * début de chaque tour de jeu (jour aux tours impairs), et retournée par Crépuscule.
+ */
+export function setFace(s, h, face) {
+  h.face = face;
+  h.mods = h.mods.filter((m) => m.src !== FACE_SRC);
+  if (!h.alive) return;
+  h.mods.push(face === 'jour' ? { stat: 'MOUV', v: 2, until: 'tdj', src: FACE_SRC } : { stat: 'DEF', v: 2, until: 'tdj', src: FACE_SRC });
+  emit(s, { type: 'text', heroId: h.id, text: face === 'jour' ? 'Jour' : 'Nuit' });
+  log(s, `${h.nom} : ${face === 'jour' ? 'face de jour (+2 MOUV)' : 'face de nuit (+2D DEF)'}.`, 'skill', { heroId: h.id });
+}
+
+/**
+ * Un corail de Toa éclate : il disparaît, chaque ennemi voisin (diagonales comprises) perd `dmg` PV et chaque allié
+ * voisin en récupère `heal`.
+ */
+export function burstCoral(s, o, { dmg = 1, heal = 1 } = {}) {
+  if (!s.map.obstacles.includes(o)) return;
+  s.map = { ...s.map, obstacles: s.map.obstacles.filter((c) => c !== o) };
+  const owner = getHero(s, o.owner);
+  emit(s, { type: 'area', cells: [{ x: o.x, y: o.y }], heroId: o.owner, name: 'Éclat de corail' });
+  log(s, 'Un corail éclate.', 'attack');
+  for (const t of onField(s).filter((x) => diagDistance(x, o) <= 1)) {
+    if (!t.alive) continue;
+    if (t.team !== o.team) { log(s, `${t.nom} perd ${dmg} PV.`, 'attack'); damage(s, t, dmg, 0, owner); }
+    else if (healHero(s, t, heal, owner ?? t) > 0) log(s, `${t.nom} récupère des PV.`, 'heal');
+  }
+}
+
+/**
+ * Coraux de Toa : posé au tour de jeu N, un corail est armé au tour N+1 et éclate dès qu'un ennemi est voisin. À
+ * appeler après chaque action (un déplacement, une poussée ou le début du tour peuvent le déclencher).
+ */
+export function syncCorals(s) {
+  for (const o of s.map.obstacles.filter((c) => c.coral && c.born < s.tdj)) {
+    if (onField(s).some((t) => t.team !== o.team && !t.decoy && diagDistance(t, o) <= 1)) burstCoral(s, o);
   }
 }
 
@@ -477,9 +650,91 @@ const fromEitherBody = (def) => !def.leap && !def.teleport && !def.escape && !de
  * Lance une compétence. Double de Wyrn : si la cible n'est à portée que de son double, la compétence part de la
  * case du double (portée, vue, poussées, zone).
  */
+/**
+ * Pillage (Korso) : ce qu'il peut voler à `victim`, en index de ses compétences. Une compétence active, éveillée,
+ * d'un rang au plus égal au plus haut rang que Korso a lui-même éveillé, et qui ne repose pas sur un état propre à
+ * son héros (double, Sprits, fosses, coraux, totems, faces, fuite, posture, options au choix).
+ */
+const LOOT_BARRED = ['passive', 'stance', 'manual', 'pillage', 'variants', 'double', 'sprits', 'pit', 'pits', 'coralTide', 'totems', 'face', 'escape', 'activePassive'];
+export function lootOptions(s, h, victim) {
+  return lootChoices(s, h, victim).filter((c) => !c.why).map((c) => c.index);
+}
+/**
+ * Pillage, pour l'écran : chaque compétence active et éveillée de `victim`, avec la raison (`why`) qui empêche Korso
+ * de la voler, ou null s'il le peut. Les passifs et les postures ne sont pas listés : ils ne se lancent pas.
+ */
+export function lootChoices(s, h, victim) {
+  if (!victim || victim.team === h.team) return [];
+  const mine = h.unlocked ?? h.competences.map((_, i) => i);
+  const maxRank = Math.max(1, ...mine.map((i) => skillRank(h.competences[i])));
+  return victim.competences.map((_, i) => i).flatMap((index) => {
+    if (victim.unlocked && !victim.unlocked.includes(index)) return [];
+    const def = skillDef(victim, index);
+    if (!def || def.passive || def.stance || def.manual || def.activePassive) return [];
+    const barred = LOOT_BARRED.some((k) => def[k]) || [...(def.self ?? []), ...(def.effects ?? [])].some((e) => e.dusk);
+    const rank = skillRank(def.comp);
+    const why = barred ? `Propre à ${victim.nom} : elle ne se vole pas.`
+      : rank > maxRank ? `Rang ${RANK_LABEL[rank - 1]} : ${h.nom} n'a éveillé que le rang ${RANK_LABEL[maxRank - 1]}.` : null;
+    return [{ index, why }];
+  });
+}
+
+/**
+ * Korso avec son butin en main : une copie du héros dont la dernière compétence est celle volée (`loot` :
+ * { heroId, index }), pour la viser et la lancer comme les siennes. Renvoie { hero, index } ou null.
+ */
+export function lootHero(s, h, loot) {
+  const victim = loot && getHero(s, loot.heroId);
+  if (!victim || !lootOptions(s, h, victim).includes(loot.index)) return null;
+  const index = h.competences.length;
+  return {
+    index,
+    hero: {
+      ...h, competences: [...h.competences, { ...victim.competences[loot.index], stolenFrom: victim.nom }],
+      unlocked: h.unlocked ? [...h.unlocked, index] : h.unlocked,
+    },
+  };
+}
+
+function castLoot(s, h, args, rng) {
+  const blocker = skillBlocker(s, h, args.index);
+  if (blocker) fail(blocker);
+  const victim = args.loot && getHero(s, args.loot.heroId);
+  if (!victim || !skillTargets(s, h, args.index).includes(victim.id)) fail('Choisissez un ennemi à portée à piller.');
+  const view = lootHero(s, h, args.loot);
+  if (!view) fail('Cette compétence ne se vole pas.');
+  const comp = view.hero.competences[view.index];
+  log(s, `${h.nom} pille ${victim.nom} : ${comp.nom}.`, 'skill', { heroId: h.id, targetId: victim.id });
+  emit(s, { type: 'text', heroId: h.id, text: 'Pillage' });
+  // Le butin est prêté le temps du lancer : la compétence s'ajoute à celles de Korso, se joue, puis disparaît.
+  h.competences.push(comp);
+  h.unlocked?.push(view.index);
+  try {
+    castSkillFrom(s, { ...args, index: view.index, loot: undefined }, rng);
+  } finally {
+    h.competences.pop();
+    if (h.unlocked) h.unlocked = h.unlocked.filter((i) => i !== view.index);
+    h.skillsUsed = h.skillsUsed.filter((i) => i !== view.index);
+  }
+  if (!h.skillsUsed.includes(args.index)) h.skillsUsed.push(args.index);
+}
+
+/** Cases couvertes par des zones carrées de `size` de côté dont `corners` sont les coins (sans doublon, dans le plateau). */
+export function rainCells(s, corners, size) {
+  const seen = new Map();
+  for (const c of corners) {
+    for (let dx = 0; dx < size; dx++) for (let dy = 0; dy < size; dy++) {
+      const x = c.x + dx, y = c.y + dy;
+      if (inBounds(s.map, x, y)) seen.set(key(x, y), { x, y });
+    }
+  }
+  return [...seen.values()];
+}
+
 export function castSkill(s, args, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
+  if (skillDef(h, args.index)?.pillage) return castLoot(s, h, args, rng);
   const bodies = bodiesOf(s, h);
   const def = skillDef(h, args.index, args.variant);
   if (bodies.length < 2 || !def || def.target === 'self' || !fromEitherBody(def)) return castSkillFrom(s, args, rng);
@@ -497,6 +752,7 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   if (def.variants && variant == null) fail('Choisissez une option.');
   const name = def.comp.nom;
   h.lastSkill = name;
+  h.chargeRun = 0;
 
   // Validation de la cible.
   let target = null, at = null;
@@ -515,8 +771,8 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     cells = cells ?? (cell ? [cell] : []);
     const allowed = skillTargets(s, h, index, variant);
     if (!Array.isArray(cells) || !cells.length || cells.length > def.pits) fail(`Choisissez de 1 à ${def.pits} case(s).`);
-    if (new Set(cells.map((c) => key(c.x, c.y))).size !== cells.length) fail('Deux fosses ne peuvent pas partager une case.');
-    if (cells.some((c) => !allowed.some((a) => a.x === c.x && a.y === c.y))) fail('Une fosse se creuse sur une case libre, à portée.');
+    if (new Set(cells.map((c) => key(c.x, c.y))).size !== cells.length) fail(def.rain ? 'Deux zones ne peuvent pas partir de la même case.' : 'Deux fosses ne peuvent pas partager une case.');
+    if (cells.some((c) => !allowed.some((a) => a.x === c.x && a.y === c.y))) fail(def.rain ? 'Une zone part d\'une case à portée.' : 'Une fosse se creuse sur une case libre, à portée.');
   } else if (def.target === 'cell' || def.target === 'freeCell') {
     if (!cell || !skillTargets(s, h, index, variant).some((c) => c.x === cell.x && c.y === cell.y)) fail('Case hors de portée.');
     at = cell;
@@ -553,15 +809,24 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
       return;
     }
   }
-  // Coût.
-  s.pe[h.team] -= def.cost;
-  h.peSpent += def.cost;
-  track(s, h, 'pe', def.cost);
+  // Coût. Osselets (Drill) : 1D6 à chaque sort payant ; sur 6 il est gratuit, sur 1 il coûte 1 PE de plus (s'il reste).
+  let cost = def.cost;
+  if (cost > 0 && hasPassive(h, 'osselets')) {
+    const die = roll(6, rng);
+    if (die === 6) cost = 0; else if (die === 1) cost = Math.min(s.pe[h.team], cost + 1);
+    if (cost !== def.cost) emit(s, { type: 'text', heroId: h.id, text: die === 6 ? 'Osselets : gratuit !' : 'Osselets : +1 PE' });
+    log(s, `Osselets de ${h.nom} (${die}) : ${die === 6 ? 'le sort est gratuit' : die === 1 ? 'le sort coûte 1 PE de plus' : 'rien'}.`, 'info', { heroId: h.id, die });
+  }
+  s.pe[h.team] -= cost;
+  h.peSpent += cost;
+  track(s, h, 'pe', cost);
   track(s, h, 'skills');
   if (def.activePassive) h.passiveUsed.push(name); else h.skillsUsed.push(index);
+  // Compétence à souffler (`rest`, Sagaie de Dzata) : on retient le tour de jeu où elle a servi.
+  if (def.rest) h.restedAt = { ...(h.restedAt ?? {}), [index]: s.tdj };
   // Dernière attaque de l'activation (Lame ensorcelée) : plus d'attaque de base ensuite.
   if (def.lastAttack) h.attacked = true;
-  log(s, `${h.nom} lance ${name}${def.cost ? ` (${def.cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'skill', skill: index });
+  log(s, `${h.nom} lance ${name}${cost ? ` (${cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'skill', skill: index });
   emit(s, { type: 'skill', heroId: h.id, name, targetId: target?.id });
   s.lastEvent = { type: 'skill', heroId: h.id, name, targetId: target?.id };
   // Aveuglé mais réussi : le jet s'affiche, et la suite (traction…) attend son verdict.
@@ -599,9 +864,29 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     return;
   }
 
+  // Marée de corail (Toa) : tous ses coraux éclatent, armés ou non.
+  if (def.coralTide) {
+    for (const o of s.map.obstacles.filter((c) => c.coral && c.owner === h.id)) burstCoral(s, o, def.coralTide);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Muraille de stalagmites (Ymir) : une stalagmite sur chaque case libre autour de lui.
   if (def.stalagmites) {
     raiseStalagmites(s, h, name);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Pluie de cire (Amanda) : chaque case choisie est le coin d'une zone de `rain` × `rain` cases ; un héros sous
+  // plusieurs zones n'est touché qu'une fois.
+  if (def.rain) {
+    const area = rainCells(s, cells, def.rain);
+    emit(s, { type: 'area', cells: area, heroId: h.id, name });
+    const hit = heroesIn(s, h, area, 'enemies');
+    if (!hit.length) log(s, 'La pluie ne touche personne.');
+    breakDunes(s, h, area, 'enemies', def.effects);
+    hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
     applyEffects(s, h, h, def.self, rng);
     return;
   }
@@ -628,10 +913,26 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   // Bonds.
   if (def.leap === 'cell') {
     relocate(s, h, at.x, at.y, def.teleport ? 'teleport' : 'leap');
+    h.leapt = true;
+    // Pas de l'ombre (Kraama) : l'ennemi invisible à côté duquel elle surgit redevient visible.
+    if (def.unveil) {
+      for (const t of onField(s).filter((e) => e.team !== h.team && e.invisible && diagDistance(e, at) <= 1)) {
+        t.invisible = false;
+        emit(s, { type: 'text', heroId: t.id, text: 'Démasqué !' });
+        log(s, `${h.nom} surgit de l'ombre : ${t.nom} redevient visible.`);
+      }
+    }
     afterMove(s, h, [at], rng);
   } else if (def.leap === 'toTarget' && distance(h, target) > 1) {
-    const spot = freeAdjacent(s, target, h, h.id)[0];
-    if (spot) { relocate(s, h, spot.x, spot.y, 'leap'); afterMove(s, h, [spot], rng); }
+    const spot = freeAdjacent(s, target, h, h.id)[0], from = { x: h.x, y: h.y };
+    // Charge (Kifaru) : les cases parcourues comptent pour les dégâts (`perRun`).
+    if (spot) { h.chargeRun = diagDistance(from, spot); relocate(s, h, spot.x, spot.y, 'leap'); afterMove(s, h, [spot], rng); }
+  } else if (def.vault) {
+    // Voltige (Kito) : il saute par-dessus sa cible et retombe de l'autre côté, avant de frapper.
+    const spot = vaultCell(s, h, target);
+    relocate(s, h, spot.x, spot.y, 'leap');
+    h.leapt = true;
+    afterMove(s, h, [spot], rng);
   }
 
   // Dune (Séí) : la case devient un obstacle bas, qui bloque le passage mais pas la vue.
@@ -648,11 +949,14 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   if (def.pit) {
     const mine = s.map.obstacles.filter((o) => o.pit && o.owner === h.id);
     const filled = new Set(mine.slice(0, Math.max(0, mine.length + cells.length - def.pit)));
-    const dug = cells.map((c) => ({ x: c.x, y: c.y, low: true, kind: 'fosse', pit: true, owner: h.id, team: h.team }));
+    const dug = cells.map((c) => (def.coral
+      ? { x: c.x, y: c.y, low: true, kind: 'corail', pit: true, coral: true, dune: true, born: s.tdj, owner: h.id, team: h.team }
+      : { x: c.x, y: c.y, low: true, kind: 'fosse', pit: true, owner: h.id, team: h.team }));
     s.map = { ...s.map, obstacles: [...s.map.obstacles.filter((o) => !filled.has(o)), ...dug] };
     emit(s, { type: 'area', cells: cells.map(({ x, y }) => ({ x, y })), heroId: h.id, name });
     const n = cells.length;
-    log(s, `${h.nom} creuse ${n > 1 ? `${n} fosses` : 'une fosse'}${filled.size ? ` ; ${filled.size > 1 ? `les ${filled.size} plus anciennes se comblent` : 'la plus ancienne se comble'}` : ''}.`, 'skill');
+    if (def.coral) log(s, `${h.nom} fait pousser ${n > 1 ? `${n} coraux` : 'un corail'}${filled.size ? ` ; ${filled.size > 1 ? `les ${filled.size} plus anciens tombent` : 'le plus ancien tombe'}` : ''}.`, 'skill');
+    else log(s, `${h.nom} creuse ${n > 1 ? `${n} fosses` : 'une fosse'}${filled.size ? ` ; ${filled.size > 1 ? `les ${filled.size} plus anciennes se comblent` : 'la plus ancienne se comble'}` : ''}.`, 'skill');
     grantXp(s, h, def.xp ?? 0);
     applyEffects(s, h, h, def.self, rng);
     return;
@@ -696,6 +1000,11 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     const pvBefore = hit.reduce((n, t) => n + t.pv, 0);
     hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
     if (def.area.duneStorm) duneStorm(s, h, hit, rng);
+    // Charge en ligne (Troupeau, Cyclone) : le lanceur finit sur la dernière case libre de la ligne.
+    if (def.chargeLine && h.alive) {
+      const spot = [...cells].reverse().find((c) => isFree(s, c.x, c.y));
+      if (spot) { relocate(s, h, spot.x, spot.y, 'leap'); h.leapt = true; afterMove(s, h, [spot], rng); }
+    }
     // Porte étendard : le lanceur gagne un bonus de plus si au moins un allié est dans la zone.
     if (def.area.selfIfAllies && hit.some((t) => t.team === h.team && t.id !== h.id)) applyEffects(s, h, h, def.area.selfIfAllies, rng);
     // Synchronie (Hotaru) : un bonus de plus pour chacun s'ils sont assez nombreux dans la zone.
@@ -872,16 +1181,17 @@ function duneStorm(s, h, hit, rng) {
 }
 
 /**
- * Dunes (Séí) et totems (Kaliana) ennemis pris dans une zone qui inflige des dégâts directs (`dmg`, sans jet) : ils
+ * Dunes (Séí), totems (Kaliana) et coraux (Toa, marqués `dune` eux aussi : 1 PV) ennemis pris dans une zone qui inflige des dégâts directs (`dmg`, sans jet) : ils
  * n'ont qu'1 PV, ils s'effondrent. Les dégâts lancés aux dés (`strike`) ne les touchent pas : on les attaque à part.
  */
 function breakDunes(s, h, cells, affects, effects) {
   if (affects === 'allies' || !effects?.some((e) => e.dmg > 0)) return;
   const set = new Set(cells.map((c) => key(c.x, c.y)));
-  const broken = s.map.obstacles.filter((o) => o.dune && o.team !== h.team && set.has(key(o.x, o.y)));
+  // Une zone qui blesse tout le monde (`affects: 'all'`, Saccageur) brise aussi ceux de son propre camp.
+  const broken = s.map.obstacles.filter((o) => o.dune && (affects === 'all' || o.team !== h.team) && set.has(key(o.x, o.y)));
   if (!broken.length) return;
   s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !broken.includes(o)) };
-  for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : 'La dune s\'effondre.', 'attack', { heroId: h.id });
+  for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : o.coral ? 'Le corail se brise.' : 'La dune s\'effondre.', 'attack', { heroId: h.id });
 }
 
 export const SPRIT_KINDS = {
@@ -916,6 +1226,8 @@ export function moveTargetCells(s, h, index, targetId) {
   const def = skillDef(h, index);
   const t = targetId && getHero(s, targetId);
   if (!def?.moveTarget || !t) return [];
+  // Rassemblement (Drill) : l'allié arrive sur une case libre autour du lanceur.
+  if (def.moveTarget === 'caster') return freeAround(s, h, t, t.id);
   const n = def.moveTarget === 'MOUV' ? effStat(h, 'MOUV') : def.moveTarget;
   return [...reachableCells(s.map, t, n, blockedCells(s, t.id)).values()].map(({ x, y }) => ({ x, y }));
 }
@@ -926,6 +1238,13 @@ export function moveTargetCells(s, h, index, targetId) {
 
 /** Après qu'un héros a fini de bouger (marche, course, bond ou déplacement imposé). */
 export function afterMove(s, mover, path, rng) {
+  // Sagaie (Dzata) : elle reprend sa lance en arrivant sur la case ou à côté.
+  if (mover.spearAt && mover.alive && diagDistance(mover, mover.spearAt) <= 1) {
+    mover.spearAt = null;
+    s.glyphs = (s.glyphs ?? []).filter((g) => g.id !== `spear-${mover.id}`);
+    emit(s, { type: 'text', heroId: mover.id, text: 'Lance reprise' });
+    log(s, `${mover.nom} reprend sa lance.`, 'info', { heroId: mover.id });
+  }
   if (!mover.alive) return;
   // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
   const pathKeys = new Set((hasPassive(mover, 'pasSpectral') || mover.windWalk) && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));

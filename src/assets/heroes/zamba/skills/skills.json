@@ -1,0 +1,926 @@
+{
+  "bogo": {
+    "Coup de tête": {
+      "frames": [
+        {
+          "ax": 85,
+          "ay": 187
+        },
+        {
+          "ax": 115,
+          "ay": 144
+        },
+        {
+          "ax": 137,
+          "ay": 188
+        },
+        {
+          "ax": 104,
+          "ay": 182
+        },
+        {
+          "ax": 117,
+          "ay": 186
+        }
+      ],
+      "ref": 186,
+      "sheet": "Sprite sheet d’un guerrier buffle tribal en action.png"
+    },
+    "Défi": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 186
+        },
+        {
+          "ax": 106,
+          "ay": 195
+        },
+        {
+          "ax": 111,
+          "ay": 185
+        },
+        {
+          "ax": 100,
+          "ay": 183
+        },
+        {
+          "ax": 116,
+          "ay": 186
+        }
+      ],
+      "ref": 185,
+      "sheet": "Sprite sheet d’un guerrier buffle tribal en action.png"
+    },
+    "Peau de bête": {
+      "frames": [
+        {
+          "ax": 85,
+          "ay": 187
+        },
+        {
+          "ax": 115,
+          "ay": 169
+        },
+        {
+          "ax": 146,
+          "ay": 164
+        },
+        {
+          "ax": 119,
+          "ay": 181
+        },
+        {
+          "ax": 117,
+          "ay": 187
+        }
+      ],
+      "ref": 186,
+      "sheet": "Sprite sheet d’un guerrier buffle tribal en action.png"
+    },
+    "Pique-bœufs": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 184
+        },
+        {
+          "ax": 107,
+          "ay": 189
+        },
+        {
+          "ax": 114,
+          "ay": 178
+        },
+        {
+          "ax": 111,
+          "ay": 183
+        },
+        {
+          "ax": 119,
+          "ay": 196
+        }
+      ],
+      "ref": 183,
+      "sheet": "Sprite sheet d’un guerrier buffle tribal en action.png"
+    },
+    "Troupeau": {
+      "frames": [
+        {
+          "ax": 85,
+          "ay": 187
+        },
+        {
+          "ax": 133,
+          "ay": 142
+        },
+        {
+          "ax": 175,
+          "ay": 160
+        },
+        {
+          "ax": 151,
+          "ay": 159
+        },
+        {
+          "ax": 132,
+          "ay": 185
+        }
+      ],
+      "ref": 186,
+      "sheet": "Sprite sheet d’un guerrier buffle tribal en action.png"
+    }
+  },
+  "bok": {
+    "Cornes": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 193
+        },
+        {
+          "ax": 114,
+          "ay": 176
+        },
+        {
+          "ax": 127,
+          "ay": 153
+        },
+        {
+          "ax": 114,
+          "ay": 190
+        },
+        {
+          "ax": 91,
+          "ay": 193
+        }
+      ],
+      "ref": 192,
+      "sheet": "Bok, guerrier antilope en action.png"
+    },
+    "Flèche barbelée": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 193
+        },
+        {
+          "ax": 115,
+          "ay": 193
+        },
+        {
+          "ax": 127,
+          "ay": 219
+        },
+        {
+          "ax": 109,
+          "ay": 188
+        },
+        {
+          "ax": 90,
+          "ay": 194
+        }
+      ],
+      "ref": 192,
+      "sheet": "Bok, guerrier antilope en action.png"
+    },
+    "Ruade": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 194
+        },
+        {
+          "ax": 128,
+          "ay": 186
+        },
+        {
+          "ax": 152,
+          "ay": 192
+        },
+        {
+          "ax": 123,
+          "ay": 183
+        },
+        {
+          "ax": 101,
+          "ay": 194
+        }
+      ],
+      "ref": 193,
+      "sheet": "Bok, guerrier antilope en action.png"
+    },
+    "Tir en course": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 195
+        },
+        {
+          "ax": 102,
+          "ay": 182
+        },
+        {
+          "ax": 146,
+          "ay": 200
+        },
+        {
+          "ax": 120,
+          "ay": 190
+        },
+        {
+          "ax": 102,
+          "ay": 195
+        }
+      ],
+      "ref": 194,
+      "sheet": "Bok, guerrier antilope en action.png"
+    },
+    "Volée": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 195
+        },
+        {
+          "ax": 101,
+          "ay": 192
+        },
+        {
+          "ax": 144,
+          "ay": 190
+        },
+        {
+          "ax": 120,
+          "ay": 194
+        },
+        {
+          "ax": 90,
+          "ay": 195
+        }
+      ],
+      "ref": 194,
+      "sheet": "Bok, guerrier antilope en action.png"
+    }
+  },
+  "drill": {
+    "Grimace": {
+      "frames": [
+        {
+          "ax": 114,
+          "ay": 197
+        },
+        {
+          "ax": 127,
+          "ay": 191
+        },
+        {
+          "ax": 130,
+          "ay": 189
+        },
+        {
+          "ax": 119,
+          "ay": 168
+        },
+        {
+          "ax": 135,
+          "ay": 196
+        }
+      ],
+      "ref": 196,
+      "sheet": "Séquence d’animation du chaman mandrill.png"
+    },
+    "Mauvais œil": {
+      "frames": [
+        {
+          "ax": 114,
+          "ay": 199
+        },
+        {
+          "ax": 136,
+          "ay": 194
+        },
+        {
+          "ax": 159,
+          "ay": 197
+        },
+        {
+          "ax": 133,
+          "ay": 178
+        },
+        {
+          "ax": 135,
+          "ay": 197
+        }
+      ],
+      "ref": 198,
+      "sheet": "Séquence d’animation du chaman mandrill.png"
+    },
+    "Osselets": {
+      "frames": [
+        {
+          "ax": 114,
+          "ay": 202
+        },
+        {
+          "ax": 125,
+          "ay": 194
+        },
+        {
+          "ax": 138,
+          "ay": 200
+        },
+        {
+          "ax": 119,
+          "ay": 195
+        },
+        {
+          "ax": 129,
+          "ay": 199
+        }
+      ],
+      "ref": 201,
+      "sheet": "Séquence d’animation du chaman mandrill.png"
+    },
+    "Rassemblement": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 203
+        },
+        {
+          "ax": 137,
+          "ay": 197
+        },
+        {
+          "ax": 162,
+          "ay": 208
+        },
+        {
+          "ax": 142,
+          "ay": 177
+        },
+        {
+          "ax": 134,
+          "ay": 198
+        }
+      ],
+      "ref": 202,
+      "sheet": "Séquence d’animation du chaman mandrill.png"
+    },
+    "Transe": {
+      "frames": [
+        {
+          "ax": 114,
+          "ay": 203
+        },
+        {
+          "ax": 126,
+          "ay": 186
+        },
+        {
+          "ax": 158,
+          "ay": 207
+        },
+        {
+          "ax": 142,
+          "ay": 192
+        },
+        {
+          "ax": 132,
+          "ay": 200
+        }
+      ],
+      "ref": 202,
+      "sheet": "Séquence d’animation du chaman mandrill.png"
+    }
+  },
+  "dzata": {
+    "Bond": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 189
+        },
+        {
+          "ax": 123,
+          "ay": 138
+        },
+        {
+          "ax": 154,
+          "ay": 200
+        },
+        {
+          "ax": 123,
+          "ay": 135
+        },
+        {
+          "ax": 120,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "Planche d’animation du guerrier lionne magenta.png"
+    },
+    "Hautes herbes": {
+      "frames": [
+        {
+          "ax": 107,
+          "ay": 189
+        },
+        {
+          "ax": 127,
+          "ay": 201
+        },
+        {
+          "ax": 138,
+          "ay": 186
+        },
+        {
+          "ax": 123,
+          "ay": 183
+        },
+        {
+          "ax": 120,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "Planche d’animation du guerrier lionne magenta.png"
+    },
+    "Mise à mort": {
+      "frames": [
+        {
+          "ax": 107,
+          "ay": 189
+        },
+        {
+          "ax": 126,
+          "ay": 196
+        },
+        {
+          "ax": 149,
+          "ay": 173
+        },
+        {
+          "ax": 128,
+          "ay": 239
+        },
+        {
+          "ax": 120,
+          "ay": 218
+        }
+      ],
+      "ref": 188,
+      "sheet": "Planche d’animation du guerrier lionne magenta.png"
+    },
+    "Proie": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 188
+        },
+        {
+          "ax": 120,
+          "ay": 163
+        },
+        {
+          "ax": 144,
+          "ay": 184
+        },
+        {
+          "ax": 123,
+          "ay": 175
+        },
+        {
+          "ax": 120,
+          "ay": 188
+        }
+      ],
+      "ref": 187,
+      "sheet": "Planche d’animation du guerrier lionne magenta.png"
+    },
+    "Sagaie": {
+      "frames": [
+        {
+          "ax": 107,
+          "ay": 188
+        },
+        {
+          "ax": 135,
+          "ay": 194
+        },
+        {
+          "ax": 155,
+          "ay": 224
+        },
+        {
+          "ax": 255,
+          "ay": 161
+        },
+        {
+          "ax": 120,
+          "ay": 188
+        }
+      ],
+      "ref": 187,
+      "sheet": "Planche d’animation du guerrier lionne magenta.png"
+    }
+  },
+  "kifaru": {
+    "Charge": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 184
+        },
+        {
+          "ax": 127,
+          "ay": 151
+        },
+        {
+          "ax": 160,
+          "ay": 170
+        },
+        {
+          "ax": 147,
+          "ay": 166
+        },
+        {
+          "ax": 119,
+          "ay": 184
+        }
+      ],
+      "ref": 183,
+      "sheet": "Sprite sheet du rhinocéros guerrier en action.png"
+    },
+    "Coup de corne": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 190
+        },
+        {
+          "ax": 123,
+          "ay": 175
+        },
+        {
+          "ax": 131,
+          "ay": 186
+        },
+        {
+          "ax": 95,
+          "ay": 191
+        },
+        {
+          "ax": 82,
+          "ay": 190
+        }
+      ],
+      "ref": 189,
+      "sheet": "Sprite sheet du rhinocéros guerrier en action.png"
+    },
+    "Cuir tanné": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 194
+        },
+        {
+          "ax": 89,
+          "ay": 185
+        },
+        {
+          "ax": 121,
+          "ay": 200
+        },
+        {
+          "ax": 84,
+          "ay": 193
+        },
+        {
+          "ax": 82,
+          "ay": 193
+        }
+      ],
+      "ref": 193,
+      "sheet": "Sprite sheet du rhinocéros guerrier en action.png"
+    },
+    "Gauche-droite": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 191
+        },
+        {
+          "ax": 97,
+          "ay": 185
+        },
+        {
+          "ax": 112,
+          "ay": 183
+        },
+        {
+          "ax": 85,
+          "ay": 185
+        },
+        {
+          "ax": 82,
+          "ay": 190
+        }
+      ],
+      "ref": 189,
+      "sheet": "Sprite sheet du rhinocéros guerrier en action.png"
+    },
+    "Séisme": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 190
+        },
+        {
+          "ax": 97,
+          "ay": 189
+        },
+        {
+          "ax": 164,
+          "ay": 161
+        },
+        {
+          "ax": 129,
+          "ay": 185
+        },
+        {
+          "ax": 106,
+          "ay": 189
+        }
+      ],
+      "ref": 189,
+      "sheet": "Sprite sheet du rhinocéros guerrier en action.png"
+    }
+  },
+  "kito": {
+    "Cyclone": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 194
+        },
+        {
+          "ax": 111,
+          "ay": 167
+        },
+        {
+          "ax": 126,
+          "ay": 271
+        },
+        {
+          "ax": 108,
+          "ay": 187
+        },
+        {
+          "ax": 102,
+          "ay": 190
+        }
+      ],
+      "ref": 193,
+      "sheet": "Sprite sheet d’attaques du guerrier félin.png"
+    },
+    "Lance tournoyante": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 194
+        },
+        {
+          "ax": 151,
+          "ay": 192
+        },
+        {
+          "ax": 158,
+          "ay": 182
+        },
+        {
+          "ax": 166,
+          "ay": 182
+        },
+        {
+          "ax": 101,
+          "ay": 190
+        }
+      ],
+      "ref": 193,
+      "sheet": "Sprite sheet d’attaques du guerrier félin.png"
+    },
+    "Moulinet": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 196
+        },
+        {
+          "ax": 106,
+          "ay": 170
+        },
+        {
+          "ax": 133,
+          "ay": 198
+        },
+        {
+          "ax": 111,
+          "ay": 186
+        },
+        {
+          "ax": 102,
+          "ay": 194
+        }
+      ],
+      "ref": 195,
+      "sheet": "Sprite sheet d’attaques du guerrier félin.png"
+    },
+    "Oreilles dressées": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 197
+        },
+        {
+          "ax": 108,
+          "ay": 186
+        },
+        {
+          "ax": 119,
+          "ay": 197
+        },
+        {
+          "ax": 115,
+          "ay": 190
+        },
+        {
+          "ax": 102,
+          "ay": 191
+        }
+      ],
+      "ref": 196,
+      "sheet": "Sprite sheet d’attaques du guerrier félin.png"
+    },
+    "Voltige": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 196
+        },
+        {
+          "ax": 107,
+          "ay": 187
+        },
+        {
+          "ax": 113,
+          "ay": 197
+        },
+        {
+          "ax": 119,
+          "ay": 158
+        },
+        {
+          "ax": 102,
+          "ay": 195
+        }
+      ],
+      "ref": 195,
+      "sheet": "Sprite sheet d’attaques du guerrier félin.png"
+    }
+  },
+  "takouba": {
+    "Charognarde": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 198
+        },
+        {
+          "ax": 103,
+          "ay": 195
+        },
+        {
+          "ax": 128,
+          "ay": 160
+        },
+        {
+          "ax": 98,
+          "ay": 182
+        },
+        {
+          "ax": 75,
+          "ay": 197
+        }
+      ],
+      "ref": 197,
+      "sheet": "Planche d’animations du guerrier hyène.png"
+    },
+    "Duel": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 193
+        },
+        {
+          "ax": 109,
+          "ay": 184
+        },
+        {
+          "ax": 154,
+          "ay": 180
+        },
+        {
+          "ax": 98,
+          "ay": 184
+        },
+        {
+          "ax": 74,
+          "ay": 192
+        }
+      ],
+      "ref": 192,
+      "sheet": "Planche d’animations du guerrier hyène.png"
+    },
+    "Estocade": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 179
+        },
+        {
+          "ax": 131,
+          "ay": 163
+        },
+        {
+          "ax": 193,
+          "ay": 154
+        },
+        {
+          "ax": 107,
+          "ay": 161
+        },
+        {
+          "ax": 68,
+          "ay": 179
+        }
+      ],
+      "ref": 178,
+      "sheet": "Planche d’animations du guerrier hyène.png"
+    },
+    "Ricanement": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 199
+        },
+        {
+          "ax": 98,
+          "ay": 185
+        },
+        {
+          "ax": 108,
+          "ay": 209
+        },
+        {
+          "ax": 99,
+          "ay": 183
+        },
+        {
+          "ax": 74,
+          "ay": 198
+        }
+      ],
+      "ref": 198,
+      "sheet": "Planche d’animations du guerrier hyène.png"
+    },
+    "Vent de sable": {
+      "frames": [
+        {
+          "ax": 83,
+          "ay": 193
+        },
+        {
+          "ax": 113,
+          "ay": 185
+        },
+        {
+          "ax": 156,
+          "ay": 199
+        },
+        {
+          "ax": 105,
+          "ay": 190
+        },
+        {
+          "ax": 102,
+          "ay": 192
+        }
+      ],
+      "ref": 192,
+      "sheet": "Planche d’animations du guerrier hyène.png"
+    }
+  }
+}

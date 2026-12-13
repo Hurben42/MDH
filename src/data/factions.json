@@ -369,7 +369,7 @@
           "stats": { "ATT": 5, "DEF": 3, "SORT": 0, "DIST": 0, "MOUV": 2, "PE": 3, "CAC": 2 },
           "capacites": {
             "recto": [
-              { "nom": "Saut brutal", "cout": 3, "effet": "Bond 3p, Immobilisation cible" },
+              { "nom": "Saut brutal", "cout": 3, "effet": "Bond 3p, Saignement cible" },
               { "nom": "Rage", "cout": 2, "effet": "+2 MOUV" }
             ],
             "verso": [

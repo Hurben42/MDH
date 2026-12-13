@@ -9,7 +9,8 @@ export default function BlockLegend({ map, banners = [] }) {
     both: map.obstacles.some((o) => !o.low && !o.void),
     pass: map.obstacles.some((o) => o.low && !o.void) || (map.portals ?? []).length > 0
       || banners.some((b) => b.state === 'base' || b.state === 'captured'),
-    void: map.obstacles.some((o) => o.void),
+    water: map.obstacles.some((o) => o.kind === 'ruisseau'),
+    void: map.obstacles.some((o) => o.void && o.kind !== 'ruisseau'),
   };
   // Comme la fiche d'une compétence : la légende occupe toute la place à gauche de la barre d'action, en largeur.
   const [width, setWidth] = useState(null);

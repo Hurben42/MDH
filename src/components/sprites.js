@@ -133,6 +133,20 @@ export function animTileSprite(arena, name, onReady) {
 export const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/**
+ * Nom des images du héros. Elyth a deux apparences : sous sa face de nuit (`hero.face === 'nuit'`), ses images portent
+ * le suffixe `-nuit` (elyth-nuit-se.png, poses et animations « elyth-nuit »).
+ */
+const artName = (hero) => slug(hero.nom) + (hero.face === 'nuit' ? '-nuit' : '');
+
+/**
+ * Nom des images d'une animation de compétence. Crépuscule retourne la face d'Elyth : quand l'animation se joue, il
+ * porte déjà sa nouvelle face, alors que la transformation est dessinée sur la planche de la face qu'il quitte.
+ */
+const skillArtName = (hero, skill) => (skill === 'Crépuscule' && hero.competences?.some((c) => c.face)
+  ? slug(hero.nom) + (hero.face === 'nuit' ? '' : '-nuit')
+  : artName(hero));
+
 export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction)}/${slug(hero.nom)}-${view}.png`;
 
 /**
@@ -147,10 +161,11 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
 // Scribs : petit peuple chétif, de la taille des Gnomes et des Nains. La hauteur de base de leur planche est
 // celle de Sukel AVEC les écritures enflammées au-dessus de son bâton (son corps n'en fait que les trois quarts).
 const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
-// Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
-const HERO_SCALE = { 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92 };
+// Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
+// Skara : seule sur sa planche et très large (coiffe d'ara, cheveux, bâton), réduite pour ne pas dominer les autres Scribs.
+const HERO_SCALE = { 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
 // Héros larges (lance, queue) dispensés du plafond de largeur sans être agrandis pour autant.
-const WIDE_HEROES = new Set(['kawap/nahuk']);
+const WIDE_HEROES = new Set(['kawap/nahuk', 'elfe/elyth', 'hexapoda/kumado']);
 
 // Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
 const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: true, import: 'default' });
@@ -163,7 +178,7 @@ export function heroSize(hero) {
   const f = slug(hero.faction), n = slug(hero.nom);
   const scale = (FACTION_SCALE[f] ?? 1) * (HERO_SCALE[`${f}/${n}`] ?? 1);
   const sizes = SIZE_FILES[`../assets/heroes/${f}/sizes.json`] ?? {};
-  const me = sizes[`${n}-se`];
+  const me = sizes[`${artName(hero)}-se`] ?? sizes[`${n}-se`];
   // `wide` : héros volontairement hors gabarit (échelle propre), dispensé du plafond de largeur du plateau.
   const wide = (HERO_SCALE[`${f}/${n}`] ?? 1) > 1 || WIDE_HEROES.has(`${f}/${n}`);
   if (!me) return { scale, sheetH: null, wide, body: scale };
@@ -190,7 +205,7 @@ const POSE_META = import.meta.glob('../assets/heroes/*/poses/poses.json', { eage
  * - rel : pixels de la planche de faction par pixel de la planche de poses (le repos fait la taille de l'image `-se`).
  */
 export function heroPoseSprite(hero, frame, dir, onReady) {
-  const f = slug(hero.faction), n = slug(hero.nom);
+  const f = slug(hero.faction), n = artName(hero);
   const meta = POSE_META[`../assets/heroes/${f}/poses/poses.json`]?.[n];
   const se = SIZE_FILES[`../assets/heroes/${f}/sizes.json`]?.[`${n}-se`];
   if (!meta || !se) return null;
@@ -225,7 +240,7 @@ const SKILL_URLS = Object.fromEntries(
   Object.entries(SKILL_FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace('/skills/', '/').replace(/\.\w+$/, ''), url]),
 );
 const SKILL_META = import.meta.glob('../assets/heroes/*/skills/skills.json', { eager: true, import: 'default' });
-const skillMeta = (hero, skill) => SKILL_META[`../assets/heroes/${slug(hero.faction)}/skills/skills.json`]?.[slug(hero.nom)]?.[skill];
+const skillMeta = (hero, skill) => SKILL_META[`../assets/heroes/${slug(hero.faction)}/skills/skills.json`]?.[skillArtName(hero, skill)]?.[skill];
 
 /** Le héros a-t-il une animation dessinée pour cette compétence ? */
 export const hasSkillAnim = (hero, skill) => !!(hero && skillMeta(hero, skill));
@@ -235,7 +250,7 @@ export const hasSkillAnim = (hero, skill) => !!(hero && skillMeta(hero, skill));
  * (pas d'animation, ou image pas encore chargée : la pose ordinaire s'affiche). Les cinq images sont chargées ensemble.
  */
 export function heroSkillSprite(hero, skill, step, dir, onReady) {
-  const f = slug(hero.faction), n = slug(hero.nom);
+  const f = slug(hero.faction), n = skillArtName(hero, skill);
   const meta = skillMeta(hero, skill);
   const se = SIZE_FILES[`../assets/heroes/${f}/sizes.json`]?.[`${n}-se`];
   if (!meta || !se) return null;
@@ -251,12 +266,16 @@ export function heroSkillSprite(hero, skill, step, dir, onReady) {
 
 /** Charge d'avance les animations de compétence du héros (aucune image ne manque au premier lancement). */
 export function preloadSkillAnims(hero, onReady) {
-  const f = slug(hero.faction), n = slug(hero.nom);
-  const all = SKILL_META[`../assets/heroes/${f}/skills/skills.json`]?.[n];
-  for (const skill of Object.keys(all ?? {})) {
-    for (let i = 1; i <= 5; i++) {
-      const url = SKILL_URLS[`${f}/${n}-${slug(skill)}-${i}`];
-      if (url) load(url, onReady);
+  const f = slug(hero.faction), n = artName(hero);
+  // Les deux faces d'Elyth sont chargées : il en change en cours de partie.
+  const base = slug(hero.nom);
+  for (const name of new Set([n, base, `${base}-nuit`])) {
+    const all = SKILL_META[`../assets/heroes/${f}/skills/skills.json`]?.[name];
+    for (const skill of Object.keys(all ?? {})) {
+      for (let i = 1; i <= 5; i++) {
+        const url = SKILL_URLS[`${f}/${name}-${slug(skill)}-${i}`];
+        if (url) load(url, onReady);
+      }
     }
   }
 }
@@ -271,7 +290,7 @@ const GAIT_URLS = Object.fromEntries(
 const GAIT_META = import.meta.glob('../assets/heroes/*/run/run.json', { eager: true, import: 'default' });
 /** Allure dessinée à jouer ('marche' | 'course'), ou null si le héros n'a pas de cycle. */
 export function heroGait(hero, gait) {
-  const all = hero && GAIT_META[`../assets/heroes/${slug(hero.faction)}/run/run.json`]?.[slug(hero.nom)];
+  const all = hero && GAIT_META[`../assets/heroes/${slug(hero.faction)}/run/run.json`]?.[artName(hero)];
   if (!all) return null;
   return all[gait] ? gait : all.course ? 'course' : all.marche ? 'marche' : null;
 }
@@ -281,7 +300,7 @@ export function heroGait(hero, gait) {
  * ou null (pas de cycle, ou images pas encore chargées). Les cinq images sont chargées ensemble.
  */
 export function heroGaitSprite(hero, gait, step, dir, onReady) {
-  const f = slug(hero.faction), n = slug(hero.nom);
+  const f = slug(hero.faction), n = artName(hero);
   const meta = GAIT_META[`../assets/heroes/${f}/run/run.json`]?.[n]?.[gait];
   const se = SIZE_FILES[`../assets/heroes/${f}/sizes.json`]?.[`${n}-se`];
   if (!meta || !se) return null;
@@ -514,10 +533,12 @@ export function iconImage(path, onReady) {
 
 /** Symbole d'une face de dé (hit-melee, hit-ranged, crit, def, def-crit), ou undefined. */
 export const diceIconUrl = (face) => ICON_URLS[`dice/${face}`];
+/** Critique aux couleurs d'une faction (`<faction>/crit`, `<faction>/def-crit`), sinon l'icône commune des dés. */
+export const critIconUrl = (face, faction) => (faction && ICON_URLS[`${slug(faction)}/${face}`]) || ICON_URLS[`dice/${face}`];
 /** Icône d'une statistique (pv, armure, att, def, mouv, cac, dist, sort, pe, xp), ou undefined. */
 export const statIconUrl = (stat) => ICON_URLS[`stats/${stat.toLowerCase()}`];
 
-const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${view}`];
+const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${artName(hero)}-${view}`] ?? URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${view}`];
 
 // url → { img, box } une fois chargée et mesurée ; 'loading' ; ou null si l'image est illisible.
 const cache = new Map();
@@ -805,12 +826,14 @@ const SOCLE_URLS = Object.fromEntries(
 );
 /** Hauteur des pieds du héros au-dessus du bas du socle, en part de sa largeur (le milieu du plateau, un peu en avant). */
 const SOCLE_FEET = {
-  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31,
+  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31, zamba: 0.32,
+  'elfe-nuit': 0.37,
 };
 /** Socle peint de la faction du héros ({ url, feet }), s'il existe (sinon l'écran dessine un disque). */
 export const factionSocle = (hero) => {
-  const url = SOCLE_URLS[slug(hero.faction)];
-  return url && { url, feet: SOCLE_FEET[slug(hero.faction)] ?? 0.2 };
+  // Héros de nuit (Elyth) : le socle de nuit de sa faction (<faction>-nuit.webp), s'il existe.
+  const f = slug(hero.faction), key = hero.face === 'nuit' && SOCLE_URLS[`${f}-nuit`] ? `${f}-nuit` : f;
+  return SOCLE_URLS[key] && { url: SOCLE_URLS[key], feet: SOCLE_FEET[key] ?? 0.2 };
 };
 
 // Cadres de l'arbre des talents et anneau des caractéristiques, propres à chaque faction (docs/prompts-cadres.md,
@@ -829,7 +852,8 @@ export const talentFrames = (hero) => {
 // Taille du héros en présentation (sélection, fiche) : 1 = toute la place au-dessus du socle. Les petits peuples
 // (Gnomes, Scribs, Nains) y sont plus petits, sans l'écart du plateau (racine de la taille réelle, plancher 0,62) ;
 // PRESENT_SCALE corrige un héros dont l'image remplit mal la place (trop large, trop haut).
-const PRESENT_SCALE = { 'hexapoda/akito': 0.82, 'drakko/kalha': 0.88 };
+// Kumado : plus large que haut (réservoirs, éventail, flamme), réduit pour tenir entier dans la colonne.
+const PRESENT_SCALE = { 'hexapoda/akito': 0.82, 'drakko/kalha': 0.88, 'hexapoda/kumado': 0.72 };
 export function presentScale(hero) {
   if (!hero?.faction) return 1;
   const k = `${slug(hero.faction)}/${slug(hero.nom)}`;
@@ -859,6 +883,13 @@ export function heroCinematic(hero) {
 }
 
 /** Le héros a-t-il une animation pour cette compétence (nom tel que dans HerosData) ? */
+/** Vrai si le héros a de quoi remplir sa cinématique de présentation : une vidéo, des poses ou une animation de sort. */
+export function hasPresentation(hero) {
+  if (!hero) return false;
+  if (VIDEO_URLS[`${slug(hero.faction)}/${slug(hero.nom)}`]) return true;
+  const c = heroCinematic(hero);
+  return c.skills.length > 0 || Object.keys(c.poses).length > 0;
+}
 export const hasCinematic = (hero, name) => !!hero && heroCinematic(hero).skills.some((s) => s.name === name);
 
 // Vidéo d'un héros (facultative) : src/assets/heroes/<faction>/videos/<nom>.mp4|webm. Elle remplace la cinématique.
@@ -870,9 +901,9 @@ export const heroVideoUrl = (hero) => VIDEO_URLS[`${slug(hero.faction)}/${slug(h
 
 /** Illustration de l'événement propre à une arène (bison esprit, mains des trépassés, tempête, grande vague), sinon
  *  l'emblème de sa faction. Ce sont les mêmes peintures que les fenêtres d'annonce de ces événements. */
-const EVENT_ART = import.meta.glob('../assets/tiles/{kawap/bison-esprit,necro/mains-mortes,devian/tempete,nalga/vague}.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const EVENT_ART = import.meta.glob('../assets/tiles/{kawap/bison-esprit,necro/mains-mortes,devian/tempete,nalga/vague,zamba/migration-annonce}.{png,webp}', { eager: true, query: '?url', import: 'default' });
 const eventArt = (name) => Object.entries(EVENT_ART).find(([k]) => k.includes(`/${name}.`))?.[1];
-const ARENA_EVENT_ART = [['bison', 'bison-esprit'], ['hands', 'mains-mortes'], ['iceStorm', 'tempete'], ['depths', 'vague']];
+const ARENA_EVENT_ART = [['migration', 'migration-annonce'], ['bison', 'bison-esprit'], ['hands', 'mains-mortes'], ['iceStorm', 'tempete'], ['depths', 'vague']];
 export const arenaIconUrl = (map) => {
   if (!map) return null;
   const hit = ARENA_EVENT_ART.find(([flag, name]) => map[flag] && eventArt(name));

@@ -3,15 +3,16 @@
  * Purement présentatifs : ils lisent l'état du moteur et remontent des intentions.
  */
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CONDITION_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
-import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
+import { diceIconUrl, iconUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -138,6 +139,85 @@ export function Timeline({ game, onPick, onInspect, below = null }) {
 // Réserves de PE des deux joueurs
 // ---------------------------------------------------------------------------
 
+/** Le critique tel qu'il sort sur les dés (DicePanel) : l'icône peinte `dice/crit` si elle existe, sinon le même glyphe. */
+const CritMark = ({ taken }) => {
+  const url = (taken && iconUrl('zamba/critique-subi')) || diceIconUrl('crit');
+  return url ? <img className="crit-mark" src={url} alt="" draggable={false} /> : <span className="crit-mark glyph" aria-hidden>✸</span>;
+};
+
+/** Bandeau peint de la fenêtre du Chant de la terre (docs/prompts-chant-de-la-terre.md), s'il existe. */
+const SONG_ART = Object.values(import.meta.glob('../assets/ui/chant-de-la-terre.{png,webp}', { eager: true, query: '?url', import: 'default' }))[0];
+
+/** Chant de la terre (Zamba) : le détail du compteur de critiques, dans une fenêtre. */
+function SongModal({ game, team, song, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+  const up = song.made >= SONG_CRITS, down = song.taken >= SONG_CRITS;
+  const next = up && down ? 'Les deux seuils sont atteints : ils s\'annulent, rien ne change au tour suivant.'
+    : up ? 'Seuil atteint : au tour suivant, la première touche de chaque Zamba fera +1 dégât.'
+    : down ? 'Seuil subi : au tour suivant, la première touche de chaque Zamba ne fera aucun dégât.'
+    : `Encore ${SONG_CRITS - song.made} critique${SONG_CRITS - song.made > 1 ? 's' : ''} à faire pour le bonus ; ${SONG_CRITS - song.taken} à subir avant le malus.`;
+  const now = teamHeroes(game, team).filter((h) => h.alive && h.warSong);
+  const pips = (n) => <span className="sg-pips" aria-hidden>{Array.from({ length: SONG_CRITS }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>;
+  return createPortal(
+    <div className="jl-back" onClick={onClose}>
+      <div className="game-menu song-modal" role="dialog" aria-modal="true" aria-labelledby="song-title" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="sheet-close" onClick={onClose} aria-label="Fermer" autoFocus>✕</button>
+        {SONG_ART && <div className="sg-banner" aria-hidden><img src={SONG_ART} alt="" draggable={false} /></div>}
+        <h2 id="song-title">Chant de la terre</h2>
+        <p className="sg-kicker">Passif d'armée des Zamba · {TEAM_LABEL[team]}</p>
+        <section>
+          <h3>Critiques de ce tour</h3>
+          <div className="sg-counts">
+            <div className={`sg-count made ${up ? 'full' : ''}`}><CritMark /><b>{song.made}<i>/{SONG_CRITS}</i></b><span>faits</span>{pips(song.made)}</div>
+            <div className={`sg-count taken ${down ? 'full' : ''}`}><CritMark taken /><b>{song.taken}<i>/{SONG_CRITS}</i></b><span>subis</span>{pips(song.taken)}</div>
+          </div>
+          <p className="sg-next">{next}</p>
+        </section>
+        <section>
+          <h3>En cours ce tour</h3>
+          {now.length
+            ? <ul className="sg-now">{now.map((h) => <li key={h.id} className={h.warSong}><b>{h.nom}</b>{h.warSong === 'bonus' ? 'sa première touche fera +1 dégât' : 'sa première touche ne fera aucun dégât'}</li>)}</ul>
+            : <p className="sg-none">Aucun effet du chant ce tour.</p>}
+        </section>
+        <section>
+          <h3>La règle</h3>
+          <p>Les critiques se comptent pendant tout le tour de jeu, puis le compteur repart de zéro.</p>
+          <ul className="sg-rule">
+            <li className="made"><b>{SONG_CRITS} critiques faits ou plus</b> : au tour suivant, la première touche qui blesse de chaque Zamba fait <b>+1 dégât</b>.</li>
+            <li className="taken"><b>{SONG_CRITS} critiques subis ou plus</b> : au tour suivant, cette première touche ne fait <b>aucun dégât</b>.</li>
+            <li>Les deux dans le même tour s'annulent.</li>
+          </ul>
+        </section>
+      </div>
+    </div>, document.body);
+}
+
+/**
+ * Chant de la terre (Zamba) : les critiques faits et subis du tour de jeu, sous le bloc de l'équipe. Un clic ouvre
+ * le détail. Rien pour une équipe sans Zamba.
+ */
+export function SongCounter({ game, team }) {
+  const [open, setOpen] = useState(false);
+  if (!teamHeroes(game, team).some((h) => h.faction === 'zamba')) return null;
+  const song = { made: game.songCrits?.[team]?.made ?? 0, taken: game.songCrits?.[team]?.taken ?? 0 };
+  return (
+    <>
+      <button type="button" className="tg-crits" onClick={() => setOpen(true)} aria-haspopup="dialog"
+        aria-label={`Chant de la terre : ${song.made} critiques faits et ${song.taken} subis ce tour, sur ${SONG_CRITS}. Ouvrir le détail.`}
+        title="Chant de la terre : critiques faits et subis ce tour (cliquer pour le détail)">
+        <span className="tc-name">Chant de la terre</span>
+        <span className={`made ${song.made >= SONG_CRITS ? 'full' : ''}`}><CritMark /><b>{song.made}</b><i>/{SONG_CRITS}</i><em>faits</em></span>
+        <span className={`taken ${song.taken >= SONG_CRITS ? 'full' : ''}`}><CritMark taken /><b>{song.taken}</b><i>/{SONG_CRITS}</i><em>subis</em></span>
+      </button>
+      {open && <SongModal game={game} team={team} song={song} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 /** `onOrbs` : ouvre l'échange d'orbes (seulement pour l'équipe dont c'est le tour, pendant le combat). */
 export function TeamGauge({ game, team, onOrbs = null }) {
   const current = game.currentPlayer === team && game.phase !== 'END';
@@ -238,7 +318,9 @@ const framing = (h) => (h && hasFactionFrame(h)
 /** Repli des icônes de saison (src/assets/icons/saisons/). */
 const SEASON_GLYPH = { printemps: '🌸', ete: '☀️', automne: '🍂', hiver: '❄️' };
 
-export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview, stance, escape, peek }) {
+export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, placement, onPreview, stance: posture, variant, escape, peek }) {
+  // Une posture à choisir passe avant une variante de compétence ; les deux s'affichent de la même façon.
+  const stance = posture ?? variant;
   const [tip, setTip] = useState(null);
   // Infobulle rangée à gauche de la barre (largeur en px) quand l'écran laisse la place, sinon au-dessus (null).
   const [tipDock, setTipDock] = useState(null);
@@ -332,6 +414,44 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   const passives = slots.filter((s) => s.passive), actions = slots.filter((s) => !s.passive);
   // Épuisée (une compétence du même groupe a servi) : ne s'affiche que sur une compétence éveillée et pas déjà utilisée.
   const spent = (s) => s.exhausted && !s.used && !s.locked;
+  // Éveil jumelé (Elyth) : deux compétences qu'un seul point éveille ensemble. Réunies dans un cadre, avec un bouton
+  // vertical commun (deux clics, comme l'éveil ordinaire) ; chacune garde sa fiche au survol.
+  const twinOf = (s) => (s.awaken && s.twinId ? actions.find((o) => o.id === s.twinId && o.awaken) : null);
+  const twinArmed = (a) => armed === `${hero.id}/twin-${a.id}`;
+  const renderTwins = (a, b, keys) => {
+    const on = twinArmed(a), go = () => {
+      if (on) { setArmed(null); setTip(null); onSlot(a, { confirmed: true }); } else setArmed(`${hero.id}/twin-${a.id}`);
+    };
+    return (
+      <div key={`twin-${a.id}`} className={`twin-awaken ${on ? 'armed' : ''}`} onMouseLeave={() => setArmed(null)}>
+        <div className="twin-pair">
+        {[a, b].map((s, i) => (
+          <button key={s.id} type="button" data-slot={s.id} className="slot locked awakenable by-xp twin" aria-label={`${s.name} (${s.def?.face ?? ''})`}
+            onClick={go} onMouseEnter={() => { showTip(s); onPreview?.(s); }} onMouseLeave={() => { setTip(null); onPreview?.(null); }}>
+            {keys[i] != null && <span className="slot-key">{keys[i]}</span>}
+            <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={46} title="" />
+            {s.def?.face && <span className={`twin-face face-${s.def.face}`}>{s.def.face === 'nuit' ? 'Nuit' : 'Jour'}</span>}
+          </button>
+        ))}
+        </div>
+        {/* Bouton commun, à la place des deux étiquettes de coût : il court sous les deux compétences. */}
+        <button type="button" className="twin-btn" onClick={go} aria-label={`Éveil jumelé : ${a.name} et ${b.name}`}>
+          <span aria-hidden="true">✦</span> {on ? 'Confirmer' : 'Éveil jumelé'}
+        </button>
+      </div>
+    );
+  };
+  /** Les emplacements d'un groupe, les jumelles à éveiller réunies. */
+  const renderRow = (row) => {
+    const done = new Set();
+    return row.map(({ slot, n }) => {
+      if (done.has(slot.id)) return null;
+      const mate = twinOf(slot), other = mate && row.find((r) => r.slot.id === mate.id);
+      if (!other) return renderSlot(slot, n);
+      done.add(mate.id);
+      return renderTwins(slot, mate, [n, other.n]);
+    });
+  };
   const renderSlot = (s, key = null) => {
     const isArmed = !!s.awaken && armed === `${hero.id}/${s.id}`;
     const awakenCls = s.awaken ? `awakenable by-xp ${isArmed ? 'armed' : ''}` : '';
@@ -354,7 +474,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         {(!s.passive || s.awaken || s.locked) && (
           <span className="slot-cost">
             {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')
-              : s.locked ? 'Bloquée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.selected ? 'Ciblez' : s.cost}
+              : s.locked ? 'Bloquée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.unmet ? 'Manquée' : s.selected ? 'Ciblez' : s.cost}
           </span>
         )}
       </button>
@@ -435,14 +555,29 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             </div>
           </div>
           <div className="abs-choices">
-            {stance.variants.map((v, i) => (
-              <button key={v.label} type="button" className="abs-choice" onClick={() => stance.onPick(i)}>
-                <span className="slot-key">{i + 1}</span>
-                <b>{v.label}</b>
-                <small>{v.detail}</small>
-              </button>
-            ))}
+            {stance.variants.map((v, i) => {
+              const why = stance.disabled?.(v) ?? null;
+              return (
+                <button key={v.label} type="button" className={`abs-choice ${v.scar ? 'scar' : v.art?.skill ? 'art loot' : v.art ? 'art' : ''}`} disabled={!!why}
+                  title={v.tip ? undefined : why ?? v.detail} onClick={() => stance.onPick(i)}
+                  onMouseEnter={v.tip ? () => showTip(v.tip) : undefined} onMouseLeave={v.tip ? () => setTip(null) : undefined}
+                  onFocus={v.tip ? () => showTip(v.tip) : undefined} onBlur={v.tip ? () => setTip(null) : undefined}>
+                  <span className="slot-key">{i + 1}</span>
+                  {v.scar ? <ScarChoice n={v.scar} /> : v.art ? (
+                    // Choix illustré : les icônes peintes de ce qu'il change, le résultat en gros, la précision dessous.
+                    <span className="ch-art">
+                      <span className="ch-pics">{v.art.skill ? <SkillIcon url={v.art.skill.url} category={v.art.skill.category} size={40} title="" /> : v.art.icons.map((name) => <GameIcon key={name} name={name} size={30} fallback="" />)}</span>
+                      {v.art.skill
+                        // Butin (Pillage) : le nom et le coût ; coût en rouge si les PE manquent, sinon la raison en court.
+                        ? <span className="ch-text"><b>{v.art.title}</b><small className={why ? 'ch-why' : 'ch-cost'}>{why && !v.noPe ? why : v.art.sub}</small></span>
+                        : <span className="ch-text"><b>{v.art.title}</b><small>{why ?? v.art.sub}</small></span>}
+                    </span>
+                  ) : <><b>{v.label}{why ? ` (${why.toLowerCase()})` : ''}</b><small>{v.detail}</small></>}
+                </button>
+              );
+            })}
           </div>
+          {stance.onCancel && <button type="button" className="abs-cancel" onClick={stance.onCancel}>Annuler<kbd>Échap</kbd></button>}
         </div>
       ) : (
         <>
@@ -496,7 +631,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
           {groupSlots(actions).map((g) => (
             <div key={g.key} className={`ab-group ${g.key}`}>
               <div className="ab-group-title">{g.label}</div>
-              <div className="ab-group-row">{g.slots.map(({ slot, n }) => renderSlot(slot, n))}</div>
+              <div className="ab-group-row">{renderRow(g.slots)}</div>
             </div>
           ))}
         </div>
@@ -528,7 +663,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
           {tip.awaken
             ? (
               <p className="tip-awaken">
-                ✦ <b>Éveil disponible</b> (1 point d'éveil) : cliquez deux fois pour éveiller cette compétence.
+                ✦ <b>{tip.twinId ? 'Éveil jumelé' : 'Éveil disponible'}</b> (1 point d'éveil) : {tip.twinId ? 'cliquez deux fois pour éveiller ensemble sa compétence de jour et celle de nuit.' : 'cliquez deux fois pour éveiller cette compétence.'}
               </p>
             )
             : tip.reason && <p className="tip-reason">⛔ {tip.reason}</p>}
@@ -554,20 +689,30 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
 // ---------------------------------------------------------------------------
 
 /** `disabled(variante)` : raison pour laquelle une option n'est pas disponible (Kaliana : totem déjà en jeu), ou null. */
-export function VariantPicker({ def, onPick, onCancel, disabled = () => null }) {
+/**
+ * Scarification (Skara) : un choix illustré. À gauche le prix (une goutte de sang par PV perdu), à droite le gain
+ * (les dés d'attaque, pleins s'ils sont sûrs, en pointillé s'ils dépendent du jet).
+ */
+const SCAR_GAIN = { 1: { text: '+1 dé', sure: 1, maybe: 0, sub: 'd\'attaque' }, 2: { text: '+1 à 3 dés', sure: 1, maybe: 2, sub: 'd\'attaque · 1D3' }, 3: { text: '+2 à 4 dés', sure: 2, maybe: 2, sub: 'd\'attaque · 1D3+1' } };
+function ScarChoice({ n }) {
+  const g = SCAR_GAIN[n];
+  const die = (key, maybe) => (
+    <svg key={key} className={maybe ? 'maybe' : ''} viewBox="0 0 16 16" aria-hidden>
+      <rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5.2" cy="5.2" r="1.3" /><circle cx="10.8" cy="10.8" r="1.3" /><circle cx="8" cy="8" r="1.3" />
+    </svg>
+  );
   return (
-    <div className="variant-picker">
-      <div className="vp-title">{def.comp.nom} : choisissez</div>
-      {def.variants.map((v, i) => {
-        const why = disabled(v);
-        return (
-          <button key={i} type="button" className="btn" disabled={!!why} title={why ?? v.detail} onClick={() => onPick(i)}>
-            {v.label}{why ? ` (${why.toLowerCase()})` : ''}
-          </button>
-        );
-      })}
-      <button type="button" className="btn ghost" onClick={onCancel}>Annuler</button>
-    </div>
+    <span className="scar-art">
+      <span className="sc-cost">
+        <span className="sc-pics">{Array.from({ length: n }, (_, i) => <svg key={i} viewBox="0 0 16 16" aria-hidden><path d="M8 1c2.6 3.6 4.6 6.2 4.6 8.8A4.6 4.6 0 0 1 3.4 9.8C3.4 7.2 5.4 4.6 8 1z" /></svg>)}</span>
+        <b>−{n} PV</b><small>saignement</small>
+      </span>
+      <svg className="sc-arrow" viewBox="0 0 20 12" aria-hidden><path d="M1 6h15M12 2l5 4-5 4" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <span className="sc-gain">
+        <span className="sc-pics">{Array.from({ length: g.sure }, (_, i) => die(`s${i}`, false))}{Array.from({ length: g.maybe }, (_, i) => die(`m${i}`, true))}</span>
+        <b>{g.text}</b><small>{g.sub}</small>
+      </span>
+    </span>
   );
 }
 
@@ -575,10 +720,10 @@ export function VariantPicker({ def, onPick, onCancel, disabled = () => null }) 
 // Fenêtres de phase
 // ---------------------------------------------------------------------------
 
-export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null }) {
+export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null, solo = false }) {
   // Même composant pour le lancer et le choix : il garde le fil du duel de dés d'une phase à l'autre.
   if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} aiTeam={aiTeam} />;
-  if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} />;
+  if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} aiTeam={aiTeam} solo={solo} />;
   if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} feats={feats} />;
   return null;
 }
@@ -596,14 +741,32 @@ const Modal = ({ title, children, className = '' }) => (
  * Fin du tour : chaque équipe peut dépenser ses PE restants pour retirer un malus (1 PE chacun).
  * Par équipe : PE restants, puis chaque héros touché avec ses malus (icône, effet, bouton « Retirer »).
  */
-function CleanupModal({ game, dispatch }) {
+/** Fin de tour contre l'IA : temps laissé au joueur avant d'être déclaré prêt d'office. */
+const CLEANUP_SECONDS = 15;
+function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
+  const ready = game.cleanupReady ?? {};
   const removable = (h) => heroStatuses(h).filter((st) => st.tone === 'cond' && CONDITIONS[st.name]?.removable);
   const dot = (h) => h.conditions.reduce((n, c) => n + dotOf(h, c.nom), 0);
+  // Contre l'IA : le joueur a CLEANUP_SECONDS pour retirer ses malus ; à zéro, il est déclaré prêt et le tour reprend.
+  const human = aiTeam === 'A' ? 'B' : aiTeam === 'B' ? 'A' : null;
+  const waiting = !solo && !!human && !ready[human];
+  const [left, setLeft] = useState(CLEANUP_SECONDS);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const id = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => clearInterval(id);
+  }, [waiting]);
+  useEffect(() => {
+    if (waiting && left <= 0) dispatch({ type: 'READY_TDJ', team: human });
+  }, [waiting, left, human, dispatch]);
   return (
-    <Modal title={`Fin du tour ${game.tdj}`} className="cleanup-modal">
+    <div className="modal-back">
+      <div className="cu-stack">
+      <div className="modal-box cleanup-modal">
+      <h2>{`Fin du tour ${game.tdj}`}</h2>
       <p className="cu-intro">
         Les malus de dégâts s'appliquent maintenant. Chaque équipe peut dépenser ses <b>PE restants</b> pour en retirer
-        (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.
+        (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.{!solo && <> Le tour reprend quand <b>les deux camps</b> sont prêts.</>}
       </p>
       <div className="cu-teams">
         {['A', 'B'].map((team) => {
@@ -635,7 +798,7 @@ function CleanupModal({ game, dispatch }) {
                       <li key={st.key} title={st.detail} style={{ '--tone': st.color ?? st.ring }}>
                         <StateIcon name={st.iconKey} ring={st.ring} size={38} fallback={st.icon} />
                         <span className="cu-txt"><b>{st.name}</b><small>{st.short}</small></span>
-                        <button type="button" className="btn cu-btn" disabled={pe < 1}
+                        <button type="button" className="btn cu-btn" disabled={pe < 1 || ready[team] || team === aiTeam || aiTeam === 'both'}
                           onClick={() => dispatch({ type: 'CLEANSE', heroId: h.id, condition: st.name })}>
                           Retirer · 1 <StatIcon stat="pe" size={14} />
                         </button>
@@ -648,7 +811,25 @@ function CleanupModal({ game, dispatch }) {
           );
         })}
       </div>
-      <button type="button" className="btn primary cu-go" onClick={() => dispatch({ type: 'END_TDJ' })}>Appliquer les malus et continuer</button>
-    </Modal>
+      {solo && <button type="button" className="btn primary cu-go" onClick={() => dispatch({ type: 'END_TDJ' })}>Appliquer les malus et continuer</button>}
+      </div>
+      {/* Sous la fenêtre : un bouton « Je suis prêt » par camp, comme avant le combat ; validé, un sceau vert « Prêt ». */}
+      {!solo && (
+        <div className="cu-ready-row">
+          {['A', 'B'].map((team) => (ready[team]
+            // Sceau vert pour les deux camps (pas la couleur de l'équipe), avec le nom de celui qui a validé.
+            ? <span key={team} className="cu-seal"><span className="cu-check" aria-hidden="true">✓</span><span className="cu-who"><small>{TEAM_LABEL[team]}</small>Prêt</span></span>
+            : team === aiTeam || aiTeam === 'both'
+              ? <span key={team} className={`cu-pending team-${team}`}>L'IA termine…</span>
+              : (
+                <button key={team} type="button" className={`cu-ready-btn team-${team}`} onClick={() => dispatch({ type: 'READY_TDJ', team })}>
+                  <small>{TEAM_LABEL[team]}</small>Je suis prêt
+                  {team === human && <span className={`cu-left ${left <= 5 ? 'low' : ''}`} role="timer" aria-label={`Validation automatique dans ${left} secondes`}>{left}</span>}
+                </button>
+              )))}
+        </div>
+      )}
+      </div>
+    </div>
   );
 }

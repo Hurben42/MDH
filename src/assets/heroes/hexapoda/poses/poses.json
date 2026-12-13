@@ -77,6 +77,32 @@
     "ref": 299,
     "sheet": "9DEC589A-3C57-405A-AA41-5E01F0C64EBC.PNG"
   },
+  "kumado": {
+    "frames": {
+      "hurt": {
+        "ax": 160,
+        "ay": 434
+      },
+      "idle": {
+        "ax": 146,
+        "ay": 410
+      },
+      "ko": {
+        "ax": 223,
+        "ay": 190
+      },
+      "prep": {
+        "ax": 122,
+        "ay": 389
+      },
+      "strike": {
+        "ax": 137,
+        "ay": 356
+      }
+    },
+    "ref": 409,
+    "sheet": "new2.png"
+  },
   "shinzu": {
     "frames": {
       "hurt": {

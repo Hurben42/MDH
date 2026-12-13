@@ -7,7 +7,8 @@ import {
   pickupOptions, portalOptions, drainAllyTargets, activeHero,
 } from './game.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
-import { addCondition } from './core.js';
+import { addCondition, critFace } from './core.js';
+import { initialUnlocked } from './ranks.js';
 import { strike } from './combat.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
@@ -56,16 +57,21 @@ test('toutes les compétences actives se lancent sans planter', () => {
   for (const raw of HEROS) {
     raw.competences.forEach((c, index) => {
       const def = SKILL_DEFS[skillKey(raw.nom, c.nom)];
-      if (def.manual || def.stance || (def.passive && !def.activePassive)) return;
+      // Pillage (Korso) : il lui faut un butin, testé à part (korso.test.js).
+      if (def.manual || def.stance || def.pillage || (def.passive && !def.activePassive)) return;
       // Le héros au centre, un ennemi adjacent, un allié adjacent.
       let s = battle([raw, plain('Allie'), plain('Allie2')], [plain('E1'), plain('E2'), plain('E3')], {
         [`A:${raw.nom}`]: [5, 5], 'A:Allie': [5, 6], 'A:Allie2': [0, 11], 'B:E1': [6, 5], 'B:E2': [8, 5], 'B:E3': [11, 11],
       });
       // Mise en terre : il lui faut une fosse voisine de la cible.
       if (def.bury) s.map = { ...s.map, obstacles: [{ x: 6, y: 4, low: true, kind: 'fosse', pit: true }] };
+      // Marée de corail : il lui faut un corail de Toa en jeu.
+      if (def.coralTide) s.map = { ...s.map, obstacles: [{ x: 4, y: 4, low: true, kind: 'corail', pit: true, coral: true, born: 1, owner: `A:${raw.nom}`, team: 'A' }] };
       // Grand cru : il lui faut une cible qui saigne.
       if (def.needsCond) getHero(s, 'B:E1').conditions.push({ nom: def.needsCond });
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
+      // Coup de corne (Kifaru) : il lui faut une cible qui a encore de l'armure.
+      if (def.armoredOnly) getHero(s, 'B:E1').arm = 2;
       s = act(s, `A:${raw.nom}`);
       // Reflet sacrifié, Spores trompeuses : il leur faut le double de Wyrn en jeu.
       if (['guard', 'burst', 'swap'].includes(def.double)) {
@@ -76,6 +82,9 @@ test('toutes les compétences actives se lancent sans planter', () => {
       // Posture à choisir d'abord (Aata) : l'attaque gratuite, qui ne change rien au coût des compétences.
       if (stancePending(s)) s = applyAction(s, { type: 'CHOOSE_STANCE', variant: 0 });
       const h = getHero(s, `A:${raw.nom}`);
+      if (def.face) h.face = def.face;
+      // Mise à mort (Dzata) : il lui faut une proie.
+      if (def.preyOnly) h.preyId = 'B:E1';
       const variant = def.variants ? 0 : undefined;
       const blocker = skillBlocker(s, h, index);
       if (blocker) { errors.push(`${raw.nom}|${c.nom} : ${blocker}`); return; }
@@ -484,7 +493,7 @@ test('venin : le jet de chance est joint au jet d\'attaque pour le panneau de d�
   assert.ok(s.events.some((e) => e.type === 'chance'), 'repère pour retarder l\'affichage du poison');
 });
 
-test('Métamorphose (Malfuri, 3 PE) : +2 PV, +2 dés d\'ATT et +1 DEG sur chaque dé réussi jusqu\'à la fin du tour', () => {
+test('Métamorphose (Malfuri, 4 PE) : +2 PV, +2 dés d\'ATT et +1 DEG sur chaque dé réussi jusqu\'à la fin du tour', () => {
   const malfuri = byName('Malfuri');
   let s = battle([malfuri, plain('X'), plain('Y')], [plain('E', { DEF: 0, ARMURE: 0 }), plain('F'), plain('G')], { 'A:Malfuri': [5, 5], 'B:E': [6, 5] });
   getHero(s, 'A:Malfuri').pv -= 3;
@@ -494,7 +503,7 @@ test('Métamorphose (Malfuri, 3 PE) : +2 PV, +2 dés d\'ATT et +1 DEG sur chaque
   const pe = s.pe.A;
   s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(malfuri, 'Métamorphose') });
   const m = getHero(s, 'A:Malfuri');
-  assert.equal(s.pe.A, pe - 3, 'coûte 3 PE');
+  assert.equal(s.pe.A, pe - 4, 'coûte 4 PE');
   assert.equal(m.pv, pv + 2, 'régénère 2 PV');
   assert.equal(effStat(m, 'ATT'), att + 2, '+2 dés d\'ATT');
   // Attaque au CàC : tous les dés à 5 (réussites), la cible ne pare rien.
@@ -954,6 +963,13 @@ test('renforts Nains : Merlo (main-crochet, vendange, tournée générale, vin r
   // … et la prochaine attaque des alliés servis critique sur 4+ (pas celle de l'allié éloigné, ni de Merlo).
   assert.deepEqual(['A:A2', 'A:A3', 'A:Merlo'].map((id) => getHero(s, id).nextAttack?.critMin ?? 6), [4, 6, 6]);
 
+  // … et elle reste permise après une course (soutien), contrairement à la bouteille.
+  s = battle(team(), foes(), { 'A:Merlo': [5, 5], 'A:A2': [6, 6], 'B:E1': [8, 5] });
+  s = act(s, 'A:Merlo');
+  getHero(s, 'A:Merlo').ran = true;
+  assert.equal(skillBlocker(s, getHero(s, 'A:Merlo'), idx('Tournée générale')), null);
+  assert.ok(skillBlocker(s, getHero(s, 'A:Merlo'), idx('Cadavre de bouteille')));
+
   // Vin renversé : ligne de 3 cases, 1 PE perdu par ennemi touché.
   s = battle(team(), foes(), { 'A:Merlo': [5, 5], 'B:E1': [6, 5], 'B:E2': [8, 5], 'B:E3': [9, 5] });
   s = act(s, 'A:Merlo');
@@ -968,6 +984,17 @@ test('renforts Nains : Merlo (main-crochet, vendange, tournée générale, vin r
   getHero(s, 'B:E1').conditions.push({ nom: 'Saignement' });
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Grand cru'), targetId: 'B:E1' });
   assert.deepEqual([getHero(s, 'B:E1').pv, getHero(s, 'A:Merlo').pv], [17, 13]);
+
+  // Cadavre de bouteille (rang I, acquise d'office) : à 3 cases au plus, -1 PV et saignement, pour 2 PE ; pas de Vendange.
+  s = battle(team(), foes(), { 'A:Merlo': [5, 5], 'B:E1': [8, 5], 'B:E2': [9, 9] });
+  s = act(s, 'A:Merlo');
+  assert.ok(getHero(s, 'A:Merlo').unlocked.includes(idx('Cadavre de bouteille')));
+  assert.deepEqual(skillTargets(s, getHero(s, 'A:Merlo'), idx('Cadavre de bouteille')), ['B:E1']);
+  const pvBefore = getHero(s, 'B:E1').pv;
+  s = applyAction(s, { type: 'USE_SKILL', index: idx('Cadavre de bouteille'), targetId: 'B:E1' });
+  assert.equal(getHero(s, 'B:E1').pv, pvBefore - 1);
+  assert.ok(bleeds(s));
+  assert.equal(s.pe.A, TEAM_PE - 2);
 });
 
 test('renforts Scribs : Blac (rature, sans arme, désengagement gratuit) et Oka (plumage de l\'oracle, lames)', () => {
@@ -1172,9 +1199,11 @@ test('renforts Elfes : Elowen (garde du loup, appel de la meute, œil du chasseu
   s = act(s, 'A:Elowen');
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Appel de la meute'), targetId: 'A:A2' });
   assert.equal(effStat(getHero(s, 'A:A2'), 'ATT'), 3);
-  s = applyAction(s, { type: 'USE_SKILL', index: idx('Lâcher le loup'), targetId: 'B:E1' });
-  assert.equal(getHero(s, 'B:E1').pv, 17);
-  assert.equal(effStat(getHero(s, 'B:E1'), 'MOUV'), 0);
+  // … l'immobilisation se joue sur 4+ : ratée sur 3, réussie sur 4.
+  const wolf = (face) => applyAction(s, { type: 'USE_SKILL', index: idx('Lâcher le loup'), targetId: 'B:E1' }, dice(face));
+  assert.deepEqual([getHero(wolf(3), 'B:E1').pv, effStat(getHero(wolf(3), 'B:E1'), 'MOUV') > 0], [17, true]);
+  assert.deepEqual([getHero(wolf(4), 'B:E1').pv, effStat(getHero(wolf(4), 'B:E1'), 'MOUV')], [17, 0]);
+  s = wolf(4);
 
   // Œil du chasseur : les 5 deviennent des critiques, à l'attaque…
   s = battle([elowen, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Elowen': [3, 5], 'B:E1': [7, 5] });
@@ -1266,12 +1295,16 @@ test('renforts Dévian : Ulf (poings glacés, un-deux, uppercut, heure du gel) e
   const ulf = byName('Ulf'), stig = byName('Stig');
   const idx = (raw, nom) => skillIndex(raw, nom);
 
-  // Poings glacés : immobilisation et aveuglement à coup sûr, sans dégât. Un-deux : le coup de poing suivant a 6D.
+  // Poings glacés : immobilisation sur 3+ seulement (plus d'aveuglement), sans dégât. Un-deux : le coup de poing suivant a 6D.
   let s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [5, 5], 'B:E1': [6, 5] });
   s = act(s, 'A:Ulf');
-  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Poings glacés'), targetId: 'B:E1' });
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Poings glacés'), targetId: 'B:E1' }, dice(2));
+  assert.deepEqual(getHero(s, 'B:E1').conditions, [], 'sur 2 : raté');
+  s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Ulf');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Poings glacés'), targetId: 'B:E1' }, dice(3));
   const e1 = getHero(s, 'B:E1');
-  assert.deepEqual([e1.pv, effStat(e1, 'MOUV'), effStat(e1, 'DIST')], [20, 0, 0]);
+  assert.deepEqual([e1.pv, effStat(e1, 'MOUV'), e1.conditions.map((c) => c.nom)], [20, 0, ['Immobilisation']]);
   assert.ok(getHero(s, 'A:Ulf').unDeux);
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
   assert.equal(s.lastEvent.atkDice.length, 6);
@@ -1645,4 +1678,17 @@ test('malus jumeau : le même état, pas plus long, ne prend pas et ne compte pa
   addCondition(s, e, 'Aveuglement', 2, dice(1));
   assert.equal(e.conditions.find((c) => c.nom === 'Aveuglement').turns, 2);
   assert.equal(e.condCount.Aveuglement, 2);
+});
+
+test('Âme de l\'ours (Malfuri) : passif de rang III, verrouillé au départ ; éveillé, +1D ATT et critique sur 5+', () => {
+  const raw = HEROS.find((h) => h.nom === 'Malfuri'), i = raw.competences.findIndex((c) => c.nom === 'Âme de l\'ours');
+  let s = battle([raw, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Malfuri': [5, 5] });
+  const m = () => getHero(s, 'A:Malfuri');
+  // Au départ d'une vraie partie, il est verrouillé (le banc d'essai, lui, éveille tout : on le referme).
+  assert.ok(!initialUnlocked(raw.competences).includes(i));
+  m().unlocked = m().unlocked.filter((x) => x !== i);
+  assert.deepEqual([effStat(m(), 'ATT'), critFace(m())], [raw.stats.ATT, 6]);
+  m().awaken = [3];
+  s = applyAction(s, { type: 'AWAKEN', heroId: 'A:Malfuri', index: i });
+  assert.deepEqual([m().unlocked.includes(i), effStat(m(), 'ATT'), critFace(m())], [true, raw.stats.ATT + 1, 5]);
 });
