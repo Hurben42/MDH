@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { roleIcon, CONDITION_STYLE, POLARITY_COLOR } from '../ui/constants';
+import { roleIcon, CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR } from '../ui/constants';
 import { modIconKey } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
 import {
-  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
+  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -60,6 +60,25 @@ function drawTrapFallback(ctx, loop, cells, toScreen, tw, th, now, seed) {
         ctx.lineTo(px + Math.cos(a) * tw * 0.29, cy + Math.sin(a) * th * 0.29);
         ctx.stroke();
       }
+    } else if (loop === 'cible-bombe') {
+      // Bombardement (Zefyn) : la case est marquée, un losange d'alerte en pointillés qui bat et une croix de visée.
+      const pulse = Math.sin(now / 300 + seed) * 0.5 + 0.5;
+      const edge = (r) => { ctx.beginPath(); ctx.moveTo(px, cy - th * r); ctx.lineTo(px + tw * r, cy); ctx.lineTo(px, cy + th * r); ctx.lineTo(px - tw * r, cy); ctx.closePath(); };
+      edge(0.46); ctx.fillStyle = `rgba(220, 60, 30, ${0.16 + pulse * 0.14})`; ctx.fill();
+      ctx.setLineDash([tw * 0.08, tw * 0.06]); ctx.lineDashOffset = -now / 60;
+      edge(0.4); ctx.strokeStyle = `rgba(255, 170, 60, ${0.7 + pulse * 0.3})`; ctx.lineWidth = 2; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255, 225, 160, 0.85)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px - tw * 0.1, cy); ctx.lineTo(px + tw * 0.1, cy);
+      ctx.moveTo(px, cy - th * 0.1); ctx.lineTo(px, cy + th * 0.1);
+      ctx.stroke();
+    } else if (loop.startsWith('aura-')) {
+      // Aura d'une caisse de Zefyn : la case où le bonus s'applique, à la couleur de la caisse, qui respire.
+      const rgb = CRATE_STYLE[loop.slice(5)].rgb, pulse = Math.sin(now / 520 + seed) * 0.5 + 0.5;
+      const edge = (r) => { ctx.beginPath(); ctx.moveTo(px, cy - th * r); ctx.lineTo(px + tw * r, cy); ctx.lineTo(px, cy + th * r); ctx.lineTo(px - tw * r, cy); ctx.closePath(); };
+      edge(0.47); ctx.fillStyle = `rgba(${rgb}, ${0.2 + pulse * 0.1})`; ctx.fill();
+      edge(0.43); ctx.strokeStyle = `rgba(${rgb}, ${0.75 + pulse * 0.25})`; ctx.lineWidth = 2; ctx.stroke();
     } else if (loop === 'fumee') {
       // Fumée de Fenka : nappes grises qui roulent lentement.
       for (let i = 0; i < 3; i++) {
@@ -113,6 +132,29 @@ function drawTrapFallback(ctx, loop, cells, toScreen, tw, th, now, seed) {
       }
     }
   }
+  ctx.restore();
+}
+
+/**
+ * Caisse larguée (Zefyn) : une caisse de bois cerclée de cuivre, resserrée au centre de sa case. `diamond` et `faces`
+ * sont les aides du plateau (le dessus et les deux côtés visibles d'un bloc).
+ */
+function drawCrate(ctx, px, py, tw, th, diamond, faces) {
+  const k = 0.62, lift = (th * 0.95) / k;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.beginPath(); ctx.ellipse(px, py + th * 0.58, tw * 0.3, th * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(px, py + th / 2); ctx.scale(k, k); ctx.translate(-px, -(py + th / 2));
+  faces(px, py, lift, 0, '#9a6a3a', '#6f4724');
+  diamond(px, py, lift);
+  ctx.fillStyle = '#c08a4e'; ctx.fill();
+  ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 2.5; ctx.stroke();
+  // Cerclage de cuivre : les arêtes verticales et le bas des deux côtés.
+  ctx.strokeStyle = '#b87333'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const dx of [-tw / 2, 0, tw / 2]) { const y = py + th / 2 + (dx ? 0 : th / 2); ctx.moveTo(px + dx, y - lift); ctx.lineTo(px + dx, y); }
+  ctx.moveTo(px - tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px + tw / 2, py + th / 2);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -2065,6 +2107,23 @@ export default function IsoBoard({
         drawObstacleHp(ctx, px, cy - (cs ? cs.ay * ((tw * 0.74) / (2 * cs.rx)) : tw * 0.7) - tw * 0.1, tw, o.team);
         continue;
       }
+      if (o.layer === 'obstacle' && o.kind === 'caisse') {
+        // Caisse larguée (Zefyn) : son image (tiles/gnome/caisse-larguee), posée par son coin avant, ou à défaut
+        // le dessin à la main ; 1 PV, sa jauge au-dessus.
+        // Une image par sorte : assaut (caisse-melee), visée (caisse-tir), munitions (caisse-larguee, aussi le repli).
+        const crate = tileSprite('gnome', { melee: 'caisse-melee', tir: 'caisse-tir' }[o.crate] ?? 'caisse-larguee', onSpriteReady) ?? tileSprite('gnome', 'caisse-larguee', onSpriteReady);
+        const cw = tw * 0.66, chh = crate ? cw * (crate.h / crate.w) : 0;
+        ctx.save();
+        if (xray || coversFocus(depth(o.x, o.y), px - tw / 2, px + tw / 2, py - tw * 0.3, py + th)) ctx.globalAlpha = GHOST.alpha;
+        if (crate) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+          ctx.beginPath(); ctx.ellipse(px, py + th * 0.56, tw * 0.3, th * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(crate.img, px - cw * 0.49, py + th * 0.84 - chh * 0.975, cw, chh);
+        } else drawCrate(ctx, px, py, tw, th, diamond, faces);
+        ctx.restore();
+        drawObstacleHp(ctx, px, crate ? py + th * 0.84 - chh - tw * 0.06 : py - th * 0.62, tw, o.team);
+        continue;
+      }
       if (o.layer === 'obstacle' && (o.kind === 'dune' || o.kind === 'fosse')) {
         // Dune de Séí, fosse d'Oktav : l'image centrale de leur effet (l'objet entier, au repos), posée sur sa case.
         const s = fxSprite(o.kind, onSpriteReady);
@@ -3152,7 +3211,11 @@ function drawHero(ctx, h, cx, cy, tw, {
   const color = done ? '#8a8a8a' : h.team === 'A' ? C.teamA : C.teamB;
   // Hauteur au-dessus du sol : pas de marche ou bond, effets (attaque, esquive…), sursaut d'activation.
   const hop = activeFor < ACTIVATE_HOP_MS ? Math.sin((Math.PI * activeFor) / ACTIVATE_HOP_MS) * 0.06 : 0;
-  const up = (lift + (pose?.lift ?? 0) + hop) * tw;
+  // Héros volant (Zefyn) : suspendu au-dessus de sa case, avec un léger balancement ; à terre une fois K.O., ou
+  // quand il porte la bannière (il marche alors, voir `hovers` dans le moteur).
+  const air = h.alive !== false && !h.banner && !pose?.dying && poseSprite?.frame !== 'ko' ? heroFloat(h) * SPRITE_HEIGHT * size.scale : 0;
+  const bob = air ? Math.sin(now / 700 + breathPhase(h.id)) * 0.02 : 0;
+  const up = (lift + (pose?.lift ?? 0) + hop + air + bob) * tw;
   const headY = cy - r * 1.2 - up;
   ctx.save();
   if (done) ctx.globalAlpha = 0.65;
@@ -3322,7 +3385,7 @@ function drawHero(ctx, h, cx, cy, tw, {
       ctx.fillStyle = b.color; ctx.fill();
       hexPath(bs / 2 - 1);
       ctx.fillStyle = 'rgba(10,12,16,0.92)'; ctx.fill();
-      const img = b.iconKey ? icon(b.iconKey) : null;
+      const img = (b.iconKey && icon(b.iconKey)) || (b.fallbackKey ? icon(b.fallbackKey) : null);
       if (img) {
         ctx.save(); hexPath(bs / 2 - 1); ctx.clip();
         ctx.drawImage(img, bx2 - bs / 2, rowY - bs / 2, bs, bs);
@@ -3408,6 +3471,10 @@ function statusBadges(h) {
   // Porteur de Grande Bannière (bonus de position, à la couleur neutre) ; Ébranlé (il vient de la lâcher : malus).
   if (h.banner) out.push({ icon: '🚩', color: POLARITY_COLOR.neutral, iconKey: 'states/banniere' });
   if (h.shaken) out.push({ icon: '💫', color: POLARITY_COLOR.malus, iconKey: 'states/ebranle' });
+  // Siphon (Zefyn) : ses critiques vont à Zefyn.
+  if (h.siphonBy) out.push({ glyph: '▼', color: POLARITY_COLOR.malus, iconKey: 'gnome/siphon' });
+  // Caisses de Zefyn : une pastille par sorte dont il profite, à la couleur de son aura.
+  for (const type of h.crateAura ?? []) out.push({ glyph: '▲', color: CRATE_STYLE[type].color, iconKey: CRATE_STYLE[type].iconKey, fallbackKey: CRATE_STYLE[type].fallback });
   // Bonus et malus de statistique : une pastille chacun, à l'icône du premier (la fiche les détaille tous).
   const up = h.mods.find((m) => m.v > 0), down = h.mods.find((m) => m.v < 0);
   if (up || h.nextAttack) out.push({ glyph: '▲', color: POLARITY_COLOR.bonus, iconKey: up ? (up.src === 'Esprit du renard' && h.face ? `states/${h.face}` : modIconKey(up.stat, up.v)) : 'states/prepare' });

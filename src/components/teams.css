@@ -280,7 +280,7 @@
   position: absolute; left: 50%; bottom: calc(var(--stw) * var(--sink) * -1); width: var(--stw); transform: translateX(-50%); pointer-events: none;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .65));
 }
-.has-socle .sheet-art { top: auto; left: 50%; bottom: var(--lift); width: auto; max-width: none; height: var(--hh); transform: translateX(-50%); }
+.has-socle .sheet-art { top: auto; left: 50%; bottom: calc(var(--lift) + var(--float, 0px)); width: auto; max-width: none; height: var(--hh); transform: translateX(-50%); }
 .sheet-ko { position: absolute; top: 40%; font-size: 30px; font-weight: 900; color: #fca5a5; text-shadow: 0 2px 8px #000; transform: rotate(-8deg); }
 
 

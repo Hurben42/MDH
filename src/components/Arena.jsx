@@ -40,7 +40,7 @@ import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange,
-  moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding,
+  moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding,
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES,
 } from '../engine/game';
 import { seesInvisible } from '../engine/core';
@@ -318,7 +318,9 @@ function offensiveAreaSfx(caster, ev) {
 }
 
 /** Transforme les évènements du moteur en animations et textes flottants. */
-function visualsFrom(next, t0) {
+function visualsFrom(next, t0, viewer = null) {
+  // Événement secret (zone du Bombardement de Zefyn) : contre l'IA, le joueur ne voit pas celui du camp adverse.
+  if (viewer && next.events.some((ev) => ev.secret && ev.secret !== viewer)) next = { ...next, events: next.events.filter((ev) => !ev.secret || ev.secret === viewer) };
   const floaters = [], anims = [], flashes = [], heroFx = [];
   // Effets sonores, calés sur ce qu'ils accompagnent : { name, at } (src/ui/sfx.js).
   const sounds = [];
@@ -852,8 +854,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const playDeferred = useCallback(() => {
     const later = deferred.current;
     deferred.current = null;
-    if (later?.events.length) { const t0 = performance.now(); playVisuals(visualsFrom(later, t0), t0); }
-  }, [playVisuals]);
+    if (later?.events.length) { const t0 = performance.now(); playVisuals(visualsFrom(later, t0, ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : null), t0); }
+  }, [playVisuals, ai]);
 
   /** Applique une ou plusieurs actions ; affiche les refus de règle. `auto` : coup de l'adversaire du didacticiel. */
   const run = useCallback((actions, auto = false) => {
@@ -872,7 +874,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         next = applyAction(next, a, guide?.rng?.(a) ?? Math.random);
         const cut = next.events.findIndex((e) => e.type === 'tdjEnd');
         if (cut >= 0 && next.phase !== 'END') later = { ...next, events: next.events.slice(cut + 1), lastEvent: null };
-        const v = visualsFrom(cut >= 0 && next.phase !== 'END' ? { ...next, events: next.events.slice(0, cut) } : next, t0);
+        const v = visualsFrom(cut >= 0 && next.phase !== 'END' ? { ...next, events: next.events.slice(0, cut) } : next, t0, ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : null);
         for (const ev of next.events) {
           if (ev.type !== 'awaken' || ev.skill == null) continue;
           unlocked.push({ key: `${t0}-${unlocked.length}`, heroId: ev.heroId, index: ev.skill, auto: !!ev.auto });
@@ -1100,9 +1102,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant).filter(pillable(skill)) : [];
     const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant) : [];
     const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, casting(mode).hero, casting(mode).index, mode.targetId) : [];
-    // Zones posées : pièges, sceaux au sol (Bromm) et fumées (Fenka).
-    const traps = [...game.traps, ...(game.glyphs ?? []), ...(game.smokes ?? [])]
-      .map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects ?? [] }));
+    // Zones posées : pièges, sceaux au sol (Bromm), fumées (Fenka) et zones marquées par le Bombardement de Zefyn.
+    // Celles du Bombardement ne se montrent qu'au camp de Zefyn (le joueur contre l'IA, sinon le camp dont c'est le tour).
+    const bombSide = ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.currentPlayer;
+    const traps = [...game.traps, ...(game.glyphs ?? []), ...(game.smokes ?? []), ...(game.bombs ?? []).filter((b) => b.team === bombSide)]
+      .map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects ?? [] }))
+      // Caisses de Zefyn : leur aura, les 4 cases libres de décor qui les touchent par un côté.
+      .concat(game.map.obstacles.filter((o) => o.crate).map((o) => ({
+        id: `aura-${o.owner}-${o.crate}`, team: o.team, name: `Aura caisse ${o.crate}`, effects: [],
+        cells: [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: o.x + dx, y: o.y + dy }))
+          .filter((c) => c.x >= 0 && c.y >= 0 && c.x < game.map.width && c.y < game.map.height && !isObstacle(game.map, c.x, c.y)),
+      })));
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
     if (game.phase !== 'BATTLE' || !active) return { traps };
     // Fuite en cours (Poudre d'escampette) : la grille autour du héros, et dedans les cases libres où il peut se poser.
@@ -1486,7 +1496,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     slot: slots.find((sl) => sl.index === variantPick) ?? { name: variantDef.comp.nom },
     hint: variantDef.pickHint ?? 'Choisissez l\'effet',
     variants: variantDef.variants,
-    disabled: (v) => (v.totem && totemStanding(game, active, v.totem) ? 'Déjà en jeu' : null),
+    disabled: (v) => ((v.totem && totemStanding(game, active, v.totem)) || (v.crate && crateStanding(game, active, v.crate)) ? 'Déjà en jeu' : null),
     onPick: pickVariant,
     onCancel: () => setVariantPick(null),
   } : null;

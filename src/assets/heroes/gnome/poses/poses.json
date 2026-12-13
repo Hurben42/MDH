@@ -166,5 +166,34 @@
     },
     "ref": 240,
     "sheet": "gnome-poses.png"
+  },
+  "zefyn": {
+    "frames": {
+      "hurt": {
+        "ax": 174,
+        "ay": 614,
+        "manual": true
+      },
+      "idle": {
+        "ax": 189,
+        "ay": 615
+      },
+      "ko": {
+        "ax": 214,
+        "ay": 188
+      },
+      "prep": {
+        "ax": 277,
+        "ay": 614,
+        "manual": true
+      },
+      "strike": {
+        "ax": 208,
+        "ay": 614,
+        "manual": true
+      }
+    },
+    "ref": 614,
+    "sheet": "Cinq poses de Zefyn, le gnome aéronaute-vesm steampunk.png"
   }
 }

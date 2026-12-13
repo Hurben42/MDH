@@ -94,6 +94,16 @@ export function damageBonus(s, h, kind, t = null) {
 /** Rage des dieux (Stig) : enragé dès qu'il a perdu 5 PV ou plus. */
 export const enraged = (h) => hasPassive(h, 'rageDesDieux') && h.pv <= h.stats.PV - 5;
 
+/**
+ * Caisses de Zefyn : 1 si `h` se tient sur l'une des 4 cases qui touchent par un côté une caisse de cette sorte
+ * ('melee', 'tir' ou 'degats') posée par son équipe, 0 sinon. Les bonus de deux caisses de même sorte ne s'ajoutent pas.
+ */
+export const crateBonus = (s, h, type) => (s.map.obstacles.some((o) => o.crate === type && o.team === h.team
+  && Math.abs(o.x - h.x) + Math.abs(o.y - h.y) === 1) ? 1 : 0);
+
+/** Sortes de caisses de Zefyn dont `h` profite là où il se tient (les bonus de sortes différentes se cumulent). */
+export const crateAuras = (s, h) => ['melee', 'tir', 'degats'].filter((type) => crateBonus(s, h, type));
+
 export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee', plantedDice = 0 } = {}) {
   const base = dice ?? effStat(h, kind === 'ranged' ? rangedStat(h) : 'ATT') + (h.nextAttack?.att ?? 0);
   // Sang bouillant (Frym) : +2D au corps à corps à 7 PV ou moins.
@@ -125,6 +135,12 @@ export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee', plantedD
 // Les mages lancent des sorts et ne tirent pas : plus de « tir magique qui ignore l'armure ».
 export const ignoresArmor = (h, kind) => (kind === 'melee' && hasPassive(h, 'couvertureEmaillee'))
   || !!h.nextAttack?.ignoreArmor;
+
+/** Siphon (Zefyn) : le Zefyn qui siphonne `h`, s'il est encore en jeu ; sinon null. */
+const siphonOf = (s, h) => {
+  const z = h?.siphonBy ? getHero(s, h.siphonBy) : null;
+  return z?.alive && z.placed ? z : null;
+};
 
 /**
  * Frappe `t` avec `h`.
@@ -231,7 +247,9 @@ export function strike(s, h, t, opts, rng) {
   const drum = opts.basic && t.team !== h.team && hasPassive(h, 'tambourDeGuerre') && t.drummed?.[h.team] === s.tdj ? 1 : 0;
   if (drum) emit(s, { type: 'text', heroId: h.id, text: 'Tambour !' });
   if (opts.basic && t.team !== h.team) t.drummed = { ...(t.drummed ?? {}), [h.team]: s.tdj };
-  const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum });
+  // Caisse d'assaut, caisse de visée (Zefyn) : +1 dé pour l'allié posté contre la caisse.
+  const crateDie = opts.dice == null ? crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') : 0;
+  const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie });
   h.struck = { ...h.struck, [kind]: true }; // Sabre et pistolet (Korso) : genres d'attaque déjà portés ce tour
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
@@ -280,6 +298,11 @@ export function strike(s, h, t, opts, rng) {
   // Aura protectrice : aucun critique contre ce héros (ils deviennent des touches normales).
   if (crits > 0 && hasPassive(t, 'auraProtectrice')) { hits += crits; crits = 0; noteMod(t, 'auraProtectrice'); }
 
+  // Siphon (Zefyn) : les critiques d'attaque de l'ennemi siphonné deviennent des touches normales ; leur XP ira à
+  // Zefyn (plus bas). Ils ne comptent donc pour rien d'autre : Chant de la terre, Rage au ventre, Cadence de Komoh…
+  const siphon = siphonOf(s, h), defSiphon = siphonOf(s, t);
+  const siphoned = siphon ? crits : 0;
+  if (siphoned) { hits += crits; crits = 0; }
   // Chant de la terre (passif d'armée des Zamba) : les critiques faits et subis du tour de jeu sont comptés (finishTdj).
   if (crits > 0 && t.team !== h.team) {
     const count = (team, field) => { s.songCrits = { A: { made: 0, taken: 0 }, B: { made: 0, taken: 0 }, ...(s.songCrits ?? {}) }; s.songCrits[team] = { ...s.songCrits[team], [field]: s.songCrits[team][field] + crits }; };
@@ -321,7 +344,9 @@ export function strike(s, h, t, opts, rng) {
     emit(s, { type: 'text', heroId: h.id, text: song === 'bonus' ? 'Chant de la terre !' : 'Chant brisé' });
     log(s, song === 'bonus' ? `${h.nom} : Chant de la terre (+1 dégât).` : `${h.nom} : Chant brisé, sa touche ne fait aucun dégât.`, 'skill', { heroId: h.id });
   }
-  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0);
+  // Caisse de munitions (Zefyn) : +1 dégât quand l'attaque passe, pour l'allié posté contre la caisse.
+  const ammo = t.team !== h.team ? crateBonus(s, h, 'degats') : 0;
+  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0) + ammo;
   if (h.invisible && hasPassive(h, 'traqueur')) noteMod(h, 'traqueur');
   if (t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV) noteMod(h, 'charognard');
   let dmg = through > 0 && song !== 'malus' ? through + bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0;
@@ -385,7 +410,17 @@ export function strike(s, h, t, opts, rng) {
   const trunk = kind === 'ranged' && crits > 0 && hasPassive(h, 'lancerDeTronc') && triggerPassive(h, 'lancerDeTronc') ? 1 : 0;
   if (trunk) noteMod(h, 'lancerDeTronc');
   grantXp(s, h, critXp(s, h, crits) + trunk);
-  grantXp(s, t, critXp(s, t, defCrits));
+  // Siphon (Zefyn) : l'XP des critiques siphonnés, d'attaque comme de défense, va à Zefyn.
+  if (siphoned) {
+    emit(s, { type: 'text', heroId: siphon.id, text: 'Siphon !' });
+    log(s, `${siphon.nom} : Siphon, ${siphoned} critique(s) de ${h.nom} détourné(s).`, 'skill', { heroId: siphon.id, targetId: h.id });
+    grantXp(s, siphon, critXp(s, siphon, siphoned));
+  }
+  if (defSiphon && defCrits > 0) {
+    emit(s, { type: 'text', heroId: defSiphon.id, text: 'Siphon !' });
+    log(s, `${defSiphon.nom} : Siphon, ${defCrits} critique(s) de défense de ${t.nom} détourné(s).`, 'skill', { heroId: defSiphon.id, targetId: t.id });
+  }
+  grantXp(s, defSiphon ?? t, critXp(s, defSiphon ?? t, defCrits));
   damage(s, t, pvLoss, absorbed, h);
   // Proie (Dzata) : le premier ennemi qu'elle blesse devient sa proie pour toute la partie.
   if (pvLoss > 0 && t.team !== h.team && hasPassive(h, 'proie') && !h.preyId) {

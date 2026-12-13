@@ -31,6 +31,13 @@
  *  bury     la cible doit être voisine d'une fosse, qui est comblée (Mise en terre)
  *  needsCond  la cible doit subir cette condition (Grand cru : Saignement)
  *  scar     Scarification (Skara) : PV que l'allié va perdre ; il doit lui en rester au moins 1, et il ne doit pas déjà être scarifié ce tour de jeu
+ *  swap     le lanceur et la cible échangent leurs cases (Zefyn) ; `enemyCost` : coût en PE sur un ennemi
+ *  crates   Caisse larguée (Zefyn) : chaque variante pose la caisse de sa sorte (`crate` : 'melee', 'tir' ou 'degats'),
+ *           obstacle bas à 1 PV qui reste jusqu'à ce qu'on le brise ; une par tour de jeu, une de chaque sorte en jeu.
+ *           Bonus aux alliés voisins par un côté : voir crateBonus (combat.js)
+ *  detonate la case visée porte une de ses caisses, posée à un tour de jeu précédent : elle saute (Détonateur)
+ *  repeat   passive à déclencher (`activePassive`) sans limite d'usages par tour
+ *  bomb     la zone est marquée au sol ; ses effets tombent au début de la prochaine activation du lanceur (Zefyn)
  *  dune     la case visée reçoit une dune : obstacle bas (bloque le passage, pas la vue), détruit par une attaque
  *  trap     à la pose, les ennemis dans la zone prennent tous les effets ; puis la zone reste un piège qui
  *           applique ses effets sans dégâts (`dmg`) au premier ennemi qui y entre
@@ -428,6 +435,34 @@ export const SKILL_DEFS = {
   'Fenka|Jet de vapeur': { target: 'enemy', range: 2, effects: [{ ...M('DEF', -1), until: 'tdj' }, { ...MOUV(-2), until: 'tdj' }] },
   'Fenka|Vol à la tire': { passive: 'volALaTire', note: '1 fois par tour de jeu, en blessant au CàC : vole 1 PE à l\'équipe adverse.' },
   'Fenka|Tapis dans l\'ombre': { passive: 'tapisDansLOmbre', note: 'Un critique sur un ennemi durant un tour de jeu : +1D DEF pendant tout le tour de jeu suivant.' },
+  // Zefyn, l'aérostier : il gère le plateau (places, passages, zones annoncées), sans soin ni bonus.
+  'Zefyn|Nacelle': { passive: 'nacelle', note: 'Il traverse les décors bas et les héros sans s\'y arrêter. Avec la bannière, il marche comme tout le monde.' },
+  'Zefyn|Échange': {
+    target: 'other', range: 3, swap: true, enemyCost: 3,
+    note: '2 PE sur un allié, 3 PE sur un ennemi. Les deux héros quittent leurs corps à corps ; un ennemi échangé est aussitôt engagé avec les alliés de Zefyn voisins de sa case d\'arrivée. Inébranlable et Insensible au charme y résistent ; un héros immobilisé peut être échangé. Jamais avec l\'allié qui porte la bannière, ni quand Zefyn la porte.',
+  },
+  'Zefyn|Caisse larguée': {
+    crates: true, target: 'freeCell', range: 'DIST',
+    variants: [
+      { crate: 'melee', label: 'Caisse d\'assaut', detail: 'Les alliés à côté de la caisse lancent +1 dé à leurs attaques au corps à corps.', art: { icons: ['gnome/caisse-melee', 'actions/melee'], title: 'Caisse d\'assaut', sub: '+1 dé au corps à corps' } },
+      { crate: 'tir', label: 'Caisse de visée', detail: 'Les alliés à côté de la caisse lancent +1 dé à leurs tirs.', art: { icons: ['gnome/caisse-tir', 'actions/ranged'], title: 'Caisse de visée', sub: '+1 dé au tir' } },
+      { crate: 'degats', label: 'Caisse de munitions', detail: 'Les alliés à côté de la caisse font +1 dégât quand leur attaque passe.', art: { icons: ['gnome/caisse-degats', 'gnome/zefyn-3'], title: 'Caisse de munitions', sub: '+1 dégât si l\'attaque passe' } },
+    ].map((v) => ({ ...v, target: 'freeCell', range: 'DIST' })),
+    pickHint: 'Choisissez la caisse, puis sa case',
+    note: 'Une caisse par tour de jeu, une seule de chaque sorte en jeu. Obstacle bas à 1 PV : il bloque le passage, pas la vue, et reste tant qu\'il n\'est pas brisé (attaque ennemie au corps à corps, ou zone à dégâts directs). Bonus pour Zefyn et ses alliés sur l\'une des 4 cases qui touchent la caisse par un côté. Jamais sur une bannière au sol ni sur une orbe.',
+  },
+  'Zefyn|Détonateur': {
+    passive: 'detonateur', activePassive: true, repeat: true, target: 'cell', range: 99, los: false, detonate: true, afterRun: true,
+    note: 'Gratuit, sans limite de portée ni de nombre : il fait sauter une de ses caisses posée à un tour de jeu précédent (pas celle du tour en cours). La caisse disparaît sans blesser personne et sa sorte redevient disponible.',
+  },
+  'Zefyn|Siphon': {
+    target: 'enemy', range: 'DIST', effects: [{ siphon: true }],
+    note: 'Jusqu\'à la fin de la prochaine activation de la cible. Un critique siphonné ne compte pour rien d\'autre (Chant de la terre, Rage au ventre, Tapis dans l\'ombre…). Sans effet si Zefyn est hors de combat.',
+  },
+  'Zefyn|Bombardement': {
+    target: 'cell', range: 5, area: { shape: 'square', size: 2, affects: 'all' }, bomb: true, effects: [{ dmg: 3 }, { cond: 'Brûlure' }],
+    note: 'La case visée est un coin de la zone. Pas de jet de précision. La zone est secrète : seul le camp de Zefyn la voit. La bombe tombe au début de la prochaine activation de Zefyn, lui compris s\'il est dedans.',
+  },
 
   // ---------------------------------------------------------------- Elfes
   'Malfuri|Don de mère nature': { passive: 'donMereNature', note: '+1 PV à la fin de chacune de ses activations.' },
@@ -709,7 +744,7 @@ export const SKILL_DEFS = {
 
   'Sono|Poudre d\'écailles': { passive: 'poudreEcailles', note: 'Blessé au corps à corps : 1D6, sur 4+ l\'attaquant est aveuglé.' },
   'Sono|Lanterne': { target: 'self', self: [M('DIST', 2), M('SORT', 1)] },
-  'Sono|Poussière dorée': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { cond: 'Aveuglement' }] },
+  'Sono|Poussière dorée': { target: 'enemy', range: 'DIST', effects: [{ dmg: 1 }, { cond: 'Aveuglement', chance: 3 }], note: 'Le PV est perdu à coup sûr ; l\'aveuglement se joue sur 1D6, réussi sur 3+.' },
   'Sono|Danse de la lune': {
     target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' },
     effects: [{ dmg: 3 }, { cond: 'Epuisement' }],

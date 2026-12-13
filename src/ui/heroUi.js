@@ -1,5 +1,5 @@
 /** Aides d'affichage des héros : catégories de compétences (couleur des icônes) et liste des états actifs. */
-import { CONDITION_STYLE, POLARITY_COLOR } from './constants';
+import { CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR } from './constants';
 import { COUNTED_CONDITIONS, COND_RESIST_AFTER, CONDITIONS, dotOf } from '../engine/core.js';
 import { BISON_NAME, HANDS_NAME, OMENS, STORM_NAME, TIDE } from '../engine/game';
 
@@ -158,6 +158,13 @@ export function heroStatuses(h) {
     });
   }
   if (h.exposed) out.push({ key: 'exposed', icon: '👁', iconKey: 'states/debusque', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Débusqué', short: 'Débusqué', detail: 'Pris dans un effet de zone ou blessé par le terrain alors qu\'il était invisible : il ne peut pas redevenir invisible avant la fin de sa prochaine activation.' });
+  // Siphon (Zefyn) : jusqu'à la fin de sa prochaine activation.
+  if (h.siphonBy && h.alive) out.push({ key: 'siphon', icon: '▼', iconKey: 'gnome/siphon', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Siphonné', short: 'Siphonné', detail: 'Jusqu\'à la fin de sa prochaine activation : ses critiques d\'attaque ne sont que des touches normales, et l\'XP de tous ses critiques va à Zefyn.' });
+  // Caisses de Zefyn : le bonus porte la couleur de l'aura de sa caisse.
+  for (const type of h.alive ? h.crateAura ?? [] : []) {
+    const c = CRATE_STYLE[type];
+    out.push({ key: `caisse-${type}`, icon: '▲', iconKey: c.iconKey, tone: 'buff', ring: c.color, color: c.color, label: c.label, short: c.short, detail: `${c.short}, tant qu'il reste sur une des 4 cases qui touchent la caisse.` });
+  }
   if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', ring: POLARITY_COLOR.bonus, color: '#e5e7eb', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
   // Course : le héros a couru ce tour de jeu (h.ran, remis à zéro au suivant).
   if (h.ran && h.alive) out.push({ key: 'ran', icon: '🏃', iconKey: 'actions/run', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Course', short: 'A couru', detail: 'A couru ce tour-ci : plus d\'attaque ni de tir, ni de compétence qui blesse, attaque ou met un état. Seules les compétences de soutien restent possibles.' });

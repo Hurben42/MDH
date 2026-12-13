@@ -3,6 +3,18 @@
     "h": 299,
     "sheet": "tuiles.png"
   },
+  "caisse-larguee": {
+    "h": 1115,
+    "sheet": "Caisse mécanique en bois et cuivre.png"
+  },
+  "caisse-melee": {
+    "h": 830,
+    "sheet": "Caisses isométriques aux emblèmes dorés.png"
+  },
+  "caisse-tir": {
+    "h": 827,
+    "sheet": "Caisses isométriques aux emblèmes dorés.png"
+  },
   "decor-boulons": {
     "h": 146,
     "sheet": "tuiles.png"

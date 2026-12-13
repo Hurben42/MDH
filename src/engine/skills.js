@@ -92,6 +92,10 @@ export function usableAfterRun(def) {
 /** Peut-on lancer cette compétence maintenant ? Renvoie un message d'erreur ou null. */
 /** Un totem de ce type (Kaliana) est-il déjà planté par `h` ? */
 export const totemStanding = (s, h, type) => s.map.obstacles.some((o) => o.totem === type && o.owner === h.id);
+/** Une caisse de cette sorte (Zefyn) est-elle déjà posée par `h` ? */
+export const crateStanding = (s, h, type) => s.map.obstacles.some((o) => o.crate === type && o.owner === h.id);
+/** Caisses de `h` que son Détonateur peut faire sauter : celles posées à un tour de jeu précédent. */
+export const detonableCrates = (s, h) => s.map.obstacles.filter((o) => o.crate && o.owner === h.id && (o.tdj ?? 0) < s.tdj);
 
 export function skillBlocker(s, h, index) {
   const def = skillDef(h, index);
@@ -114,8 +118,13 @@ export function skillBlocker(s, h, index) {
     if (h.totemTdj === s.tdj) return 'Un seul totem par tour de jeu.';
     if (def.variants.every((v) => totemStanding(s, h, v.totem))) return 'Ses quatre totems sont déjà en jeu.';
   }
+  if (def.crates) {
+    if (h.crateTdj === s.tdj) return 'Une seule caisse par tour de jeu.';
+    if (def.variants.every((v) => crateStanding(s, h, v.crate))) return 'Ses trois caisses sont déjà en jeu.';
+  }
+  if (def.detonate && !detonableCrates(s, h).length) return 'Aucune caisse posée à un tour précédent.';
   // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
-  if (h.banner && (def.leap || def.teleport || def.escape || def.double || def.vault || def.chargeLine)) return 'Avec la bannière, on ne peut que marcher.';
+  if (h.banner && (def.leap || def.teleport || def.escape || def.double || def.vault || def.chargeLine || def.swap)) return 'Avec la bannière, on ne peut que marcher.';
   // La bannière se voit de loin : son porteur ne peut pas se rendre invisible.
   if (h.banner && [...(def.self ?? []), ...(def.effects ?? [])].some((e) => e.invisible)) return 'Avec la bannière, on ne peut pas se rendre invisible.';
   // Compétence à souffler (`rest: n`) : indisponible pendant les n tours de jeu qui suivent son usage.
@@ -128,7 +137,7 @@ export function skillBlocker(s, h, index) {
   if (tan && h.stats.ARM >= tan.max) return `Cuir au maximum (${tan.max} d'armure).`;
   if (def.preyOnly && !getHero(s, h.preyId)?.alive) return 'Aucune proie : elle doit d\'abord blesser un ennemi.';
   if (def.activePassive) {
-    if (h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
+    if (!def.repeat && h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
   } else if (h.skillsUsed.includes(index)) return 'Déjà utilisée pendant cette activation.';
   // Lame ensorcelée (Flink) : après elle, plus aucune attaque, ni de base ni par une compétence qui frappe ou blesse.
   const finalBlow = h.skillsUsed.find((j) => skillDef(h, j)?.lastAttack);
@@ -181,13 +190,18 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   const bodies = alone || !fromEitherBody(def) ? [h] : bodiesOf(s, h);
   const dist = (_, c) => Math.min(...bodies.map((b) => rawDist(b, c)));
   const sees = (c) => !needsLos(def) || bodies.some((b) => (distance(b, c) === 0 || hasLineOfSight(b, c, sight)) && rawDist(b, c) <= r);
+  // Détonateur (Zefyn) : ses caisses posées à un tour précédent, où qu'elles soient.
+  if (def.detonate) return detonableCrates(s, h).map((o) => ({ x: o.x, y: o.y }));
   if (def.target === 'cell' || def.target === 'freeCell') {
     const cells = [];
+    const loose = new Set(def.crate ? [...Object.values(s.banners ?? {}).filter((b) => b.state !== 'carried'), ...(s.groundOrbs ?? [])].map((o) => key(o.x, o.y)) : []);
     for (let x = 0; x < s.map.width; x++) {
       for (let y = 0; y < s.map.height; y++) {
         const d = dist(h, { x, y });
         if ((d === 0 && !ownCellOk(def)) || d > r || isObstacle(s.map, x, y) || offLine(def, h, { x, y })) continue;
         if (def.target === 'freeCell' && blockers.has(key(x, y))) continue;
+        // Caisse larguée (Zefyn) : jamais sur une bannière au sol ni sur une orbe, qu'elle rendrait imprenables.
+        if (def.crate && loose.has(key(x, y))) continue;
         if (sees({ x, y })) cells.push({ x, y });
       }
     }
@@ -196,6 +210,9 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   return onField(s).filter((t) => {
     // Le poids de la bannière : un allié ne peut pas attirer son porteur jusqu'à lui (Rassemblement de Drill).
     if (def.moveTarget === 'caster' && t.banner && t.team === h.team) return false;
+    // Échange (Zefyn) : pas avec l'allié qui porte la bannière, ni avec un ennemi que rien ne déplace ; sur un
+    // ennemi il coûte plus cher, il faut donc avoir de quoi payer.
+    if (def.swap && ((t.banner && t.team === h.team) || t.decoy || unmovable(t, h) || (t.team !== h.team && s.pe[h.team] < (def.enemyCost ?? def.cost)))) return false;
     if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
     // Coup de corne (Kifaru) : il perce l'armure, il lui faut donc une cible qui en a encore.
     if (def.armoredOnly && !(t.arm > 0)) return false;
@@ -227,7 +244,7 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
 /** Cases de portée à afficher (bleu / bleu pâle hors de vue). */
 export function skillRangeCells(s, h, index, variant) {
   const def = skillDef(h, index, variant);
-  if (!def || def.target === 'self') return [];
+  if (!def || def.target === 'self' || def.detonate) return [];
   const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
   const blockers = sightBlockers(s, { heroes: false });
   const cells = [];
@@ -481,6 +498,12 @@ export function applyEffects(s, h, t, effects, rng) {
       if (t.invisible) { t.invisible = false; log(s, `${t.nom} redevient visible.`); }
       emit(s, { type: 'text', heroId: t.id, text: 'Signalé' });
       log(s, `${t.nom} est signalé : +1D ATT contre lui pour l'équipe de ${h.nom}.`, 'skill');
+    }
+    // Siphon (Zefyn) : jusqu'à la fin de la prochaine activation de la cible, ses critiques vont à Zefyn (combat.js).
+    if (e.siphon && t.alive) {
+      t.siphonBy = h.id;
+      emit(s, { type: 'text', heroId: t.id, text: 'Siphonné' });
+      log(s, `${t.nom} est siphonné : ses critiques iront à ${h.nom} jusqu'à la fin de sa prochaine activation.`, 'skill', { heroId: h.id, targetId: t.id });
     }
     // Esprit du vent (Nahuk) : il se téléporte au lieu de marcher jusqu'à la fin de son activation.
     if (e.windWalk) { t.windWalk = true; emit(s, { type: 'text', heroId: t.id, text: 'Vent' }); }
@@ -795,6 +818,7 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     target = getHero(s, targetId);
   }
   if (def.totem && totemStanding(s, h, def.totem)) fail(`Un totem de ${def.totem} de ${h.nom} est déjà en jeu.`);
+  if (def.crate && crateStanding(s, h, def.crate)) fail('Cette caisse est déjà en jeu.');
   if (def.moveTarget) {
     const allowed = moveTargetCells(s, h, index, targetId);
     if (!cell2 || !allowed.some((c) => c.x === cell2.x && c.y === cell2.y)) fail('Choisissez une case d\'arrivée valide.');
@@ -817,18 +841,20 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     }
   }
   // Coût. Osselets (Drill) : 1D6 à chaque sort payant ; sur 6 il est gratuit, sur 1 il coûte 1 PE de plus (s'il reste).
-  let cost = def.cost;
+  // Échange (Zefyn) : plus cher sur un ennemi.
+  const baseCost = def.enemyCost && target && target.team !== h.team ? def.enemyCost : def.cost;
+  let cost = baseCost;
   if (cost > 0 && hasPassive(h, 'osselets')) {
     const die = roll(6, rng);
     if (die === 6) cost = 0; else if (die === 1) cost = Math.min(s.pe[h.team], cost + 1);
-    if (cost !== def.cost) emit(s, { type: 'text', heroId: h.id, text: die === 6 ? 'Osselets : gratuit !' : 'Osselets : +1 PE' });
+    if (cost !== baseCost) emit(s, { type: 'text', heroId: h.id, text: die === 6 ? 'Osselets : gratuit !' : 'Osselets : +1 PE' });
     log(s, `Osselets de ${h.nom} (${die}) : ${die === 6 ? 'le sort est gratuit' : die === 1 ? 'le sort coûte 1 PE de plus' : 'rien'}.`, 'info', { heroId: h.id, die });
   }
   s.pe[h.team] -= cost;
   h.peSpent += cost;
   track(s, h, 'pe', cost);
   track(s, h, 'skills');
-  if (def.activePassive) h.passiveUsed.push(name); else h.skillsUsed.push(index);
+  if (def.activePassive) { if (!def.repeat) h.passiveUsed.push(name); } else h.skillsUsed.push(index);
   // Compétence à souffler (`rest`, Sagaie de Dzata) : on retient le tour de jeu où elle a servi.
   if (def.rest) h.restedAt = { ...(h.restedAt ?? {}), [index]: s.tdj };
   // Dernière attaque de l'activation (Lame ensorcelée) : plus d'attaque de base ensuite.
@@ -842,6 +868,63 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     s.lastEvent = blind;
     emit(s, { type: 'chance', heroId: h.id, index: 0 });
     log(s, `${h.nom}, aveuglé, trouve ${target?.nom ?? 'sa cible'} (${blind.die}).`, 'info', { heroId: h.id, targetId: target?.id, action: 'blind', die: blind.die });
+  }
+
+  // Échange (Zefyn) : les deux héros changent de case et quittent leurs corps à corps.
+  if (def.swap) {
+    const a = { x: h.x, y: h.y }, b = { x: target.x, y: target.y };
+    relocate(s, h, b.x, b.y, 'teleport');
+    relocate(s, target, a.x, a.y, 'teleport');
+    h.leapt = true;
+    emit(s, { type: 'text', heroId: target.id, text: 'Échange !' });
+    log(s, `${h.nom} et ${target.nom} échangent leurs places.`, 'skill', { heroId: h.id, targetId: target.id });
+    afterMove(s, h, [b], rng);
+    if (target.alive) afterMove(s, target, [a], rng);
+    // Un ennemi échangé tombe au corps à corps avec les alliés de Zefyn qui touchent sa case d'arrivée.
+    if (target.alive && target.team !== h.team) {
+      const held = onField(s).filter((o) => o.team === h.team && o.id !== h.id && !o.decoy && diagDistance(o, target) <= 1);
+      for (const o of held) {
+        if (!o.engagedWith.includes(target.id)) o.engagedWith.push(target.id);
+        if (!target.engagedWith.includes(o.id)) target.engagedWith.push(o.id);
+      }
+      if (held.length) {
+        emit(s, { type: 'text', heroId: target.id, text: 'Engagé !' });
+        log(s, `${target.nom} se retrouve au corps à corps avec ${held.map((o) => o.nom).join(' et ')}.`, 'skill', { heroId: target.id });
+      }
+    }
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Caisse larguée (Zefyn) : un obstacle bas à 1 PV, qui reste tant qu'on ne le brise pas. Une par tour de jeu.
+  if (def.crate) {
+    const crate = { x: at.x, y: at.y, kind: 'caisse', crate: def.crate, low: true, dune: true, tdj: s.tdj, owner: h.id, team: h.team };
+    s.map = { ...s.map, obstacles: [...s.map.obstacles, crate] };
+    h.crateTdj = s.tdj;
+    emit(s, { type: 'area', cells: [at], heroId: h.id, name });
+    log(s, `${h.nom} largue une ${def.label.toLowerCase()}.`, 'skill', { heroId: h.id });
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Détonateur (Zefyn) : une de ses caisses saute, sans blesser personne ; sa sorte redevient disponible.
+  if (def.detonate) {
+    const blown = s.map.obstacles.find((o) => o.crate && o.owner === h.id && o.x === at.x && o.y === at.y);
+    emit(s, { type: 'area', cells: [at], heroId: h.id, name: `Éclat de caisse ${blown?.crate}` });
+    s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.crate && o.owner === h.id && o.x === at.x && o.y === at.y)) };
+    emit(s, { type: 'text', heroId: h.id, text: 'Détonateur !' });
+    log(s, `${h.nom} fait sauter une de ses caisses.`, 'skill', { heroId: h.id });
+    return;
+  }
+
+  // Bombardement (Zefyn) : la zone est marquée au sol ; la bombe tombe au début de sa prochaine activation (dropBombs).
+  if (def.bomb) {
+    const cells = clipToRange(h, def, areaCells(s, h, def.area, at, { dunes: true }));
+    s.bombs = [...(s.bombs ?? []), { id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, effects: def.effects, affects: def.area.affects, bomb: true }];
+    emit(s, { type: 'area', cells, heroId: h.id, name, secret: h.team });
+    log(s, `${h.nom} marque une zone en secret : la bombe tombera au début de sa prochaine activation.`, 'skill', { heroId: h.id });
+    applyEffects(s, h, h, def.self, rng);
+    return;
   }
 
   // Wyrn et son double.
@@ -1199,7 +1282,8 @@ function breakDunes(s, h, cells, affects, effects) {
   const broken = s.map.obstacles.filter((o) => o.dune && (affects === 'all' || o.team !== h.team) && set.has(key(o.x, o.y)));
   if (!broken.length) return;
   s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !broken.includes(o)) };
-  for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : o.coral ? 'Le corail se brise.' : 'La dune s\'effondre.', 'attack', { heroId: h.id });
+  for (const o of broken) if (o.crate) emit(s, { type: 'area', cells: [{ x: o.x, y: o.y }], heroId: h.id, name: `Éclat de caisse ${o.crate}` });
+  for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : o.coral ? 'Le corail se brise.' : o.crate ? 'La caisse éclate.' : 'La dune s\'effondre.', 'attack', { heroId: h.id });
 }
 
 export const SPRIT_KINDS = {
@@ -1319,6 +1403,25 @@ export function onActivationEnd(s, h) {
   h.bonusMove = 0;
   h.flying = false;
   h.windWalk = false;
+  delete h.siphonBy; // Siphon (Zefyn) : il tient jusqu'à la fin de la prochaine activation de sa cible
+}
+
+/**
+ * Bombardement (Zefyn), au début de son activation : chaque bombe qu'il a annoncée tombe sur sa zone. Tout héros
+ * dedans est touché, alliés et Zefyn compris ; les dunes, totems et caisses de la zone sont détruits.
+ */
+export function dropBombs(s, h, rng) {
+  const mine = (s.bombs ?? []).filter((b) => b.owner === h.id);
+  if (!mine.length) return;
+  s.bombs = s.bombs.filter((b) => b.owner !== h.id);
+  for (const b of mine) {
+    emit(s, { type: 'area', cells: b.cells, heroId: h.id, name: b.name });
+    const hit = heroesIn(s, h, b.cells, 'all');
+    if (b.cells.some((c) => c.x === h.x && c.y === h.y)) hit.push(h);
+    log(s, `${b.name} : la bombe de ${h.nom} tombe${hit.length ? ` sur ${hit.map((t) => t.nom).join(', ')}` : ', la zone est vide'}.`, 'skill', { heroId: h.id });
+    breakDunes(s, h, b.cells, 'all', b.effects);
+    hit.forEach((t) => { if (t.alive && !veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, b.effects, rng), rng); });
+  }
 }
 
 export { isEngaged, CONDITIONS, alliesOf };

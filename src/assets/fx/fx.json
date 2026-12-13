@@ -336,5 +336,29 @@
   "ax": 148,
   "ay": 263,
   "rx": 143
+ },
+ "caisse-eclat": {
+  "frames": 5,
+  "w": 292,
+  "h": 318,
+  "ax": 146,
+  "ay": 243,
+  "rx": 141
+ },
+ "caisse-melee-eclat": {
+  "frames": 5,
+  "w": 289,
+  "h": 309,
+  "ax": 142,
+  "ay": 234,
+  "rx": 140
+ },
+ "caisse-tir-eclat": {
+  "frames": 5,
+  "w": 280,
+  "h": 329,
+  "ax": 139,
+  "ay": 257,
+  "rx": 135
  }
 }

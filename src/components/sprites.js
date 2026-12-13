@@ -162,8 +162,9 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
 // celle de Sukel AVEC les écritures enflammées au-dessus de son bâton (son corps n'en fait que les trois quarts).
 const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
 // Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
+// Zefyn : seul sur sa planche, et son ballon fait les 2/5 de son image ; agrandi pour que le gnome lui-même ait la carrure de Groum.
 // Skara : seule sur sa planche et très large (coiffe d'ara, cheveux, bâton), réduite pour ne pas dominer les autres Scribs.
-const HERO_SCALE = { 'kawap/komoh': 0.8, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
+const HERO_SCALE = { 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
 // Héros larges (lance, queue) dispensés du plafond de largeur sans être agrandis pour autant.
 const WIDE_HEROES = new Set(['kawap/nahuk', 'kawap/komoh', 'elfe/elyth', 'hexapoda/kumado']);
 
@@ -453,6 +454,11 @@ export function heroSheetRatio(hero) {
   return tall(`${slug(hero.nom)}-se`) / Math.max(...Object.keys(sizes).map(tall));
 }
 
+// Héros qui volent : hauteur des pieds au-dessus du sol, en part de la hauteur du héros (socle des fiches) ; le plateau
+// s'en sert aussi (IsoBoard, drawHero). Zefyn pend sous son ballon et ne touche jamais le sol.
+const HERO_FLOAT = { 'gnome/zefyn': 0.13 };
+export const heroFloat = (hero) => HERO_FLOAT[`${slug(hero.faction)}/${slug(hero.nom)}`] ?? 0;
+
 /** Zoom d'un héros dans la rangée de l'écran des factions, appliqué à ce qui s'affiche (voir STAND_BOOST). */
 export const heroStandBoost = (hero) => STAND_BOOST[`${slug(hero.faction)}/${slug(hero.nom)}`] ?? 1;
 
@@ -464,6 +470,7 @@ export const heroStandBoost = (hero) => STAND_BOOST[`${slug(hero.faction)}/${slu
 const FACE_FOCUS = {
   'gnome/brumin': { x: 59, y: 40, zoom: 2.6 },
   'gnome/groum': { x: 58, y: 27, zoom: 1.7 },
+  'gnome/zefyn': { x: 58, y: 49, zoom: 2.6 },
   'nalga/kraama': { x: 72, y: 21, zoom: 1.7 },
   'nalga/vanatu': { x: 80, y: 40, zoom: 2.1 },
   'kawap/krimah': { x: 64, y: 11, zoom: 2 },

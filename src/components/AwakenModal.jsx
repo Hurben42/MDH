@@ -56,7 +56,7 @@ export default function AwakenModal({ hero, index, auto = false, more = 0, onClo
             <div className="aw-tags">
               <span className="aw-rank">Rang {RANK_LABEL[rank - 1]} · {RANK_NAME[rank - 1]}</span>
               <span className="aw-cat">{CATEGORY_STYLE[cat]?.label}</span>
-              <span className="aw-cost">{passive ? 'Passif' : def.activePassive ? 'Gratuit · 1/tour' : comp.pe}</span>
+              <span className="aw-cost">{passive ? 'Passif' : def.activePassive ? (def.repeat ? 'Gratuit' : 'Gratuit · 1/tour') : comp.pe}</span>
             </div>
             <p><RichText text={comp.description} /></p>
           </div>

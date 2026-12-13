@@ -428,5 +428,137 @@
       "ref": 197,
       "sheet": "gnome-competences-A.png"
     }
+  },
+  "zefyn": {
+    "Bombardement": {
+      "frames": [
+        {
+          "ax": 131,
+          "ay": 390
+        },
+        {
+          "ax": 138,
+          "ay": 390
+        },
+        {
+          "ax": 158,
+          "ay": 393
+        },
+        {
+          "ax": 142,
+          "ay": 390
+        },
+        {
+          "ax": 146,
+          "ay": 390
+        }
+      ],
+      "ref": 389,
+      "sheet": "Planche sprite steampunk _ siphon et bombardement.png"
+    },
+    "Caisse larguée": {
+      "frames": [
+        {
+          "ax": 104,
+          "ay": 286
+        },
+        {
+          "ax": 126,
+          "ay": 286
+        },
+        {
+          "ax": 159,
+          "ay": 285
+        },
+        {
+          "ax": 143,
+          "ay": 290
+        },
+        {
+          "ax": 128,
+          "ay": 287
+        }
+      ],
+      "ref": 285,
+      "sheet": "Planche sprite de gnome aviateur steampunk.png"
+    },
+    "Nacelle": {
+      "frames": [
+        {
+          "ax": 104,
+          "ay": 288
+        },
+        {
+          "ax": 106,
+          "ay": 288
+        },
+        {
+          "ax": 156,
+          "ay": 293
+        },
+        {
+          "ax": 145,
+          "ay": 278
+        },
+        {
+          "ax": 121,
+          "ay": 288
+        }
+      ],
+      "ref": 287,
+      "sheet": "Planche sprite de gnome aviateur steampunk.png"
+    },
+    "Siphon": {
+      "frames": [
+        {
+          "ax": 131,
+          "ay": 388
+        },
+        {
+          "ax": 134,
+          "ay": 387
+        },
+        {
+          "ax": 139,
+          "ay": 388
+        },
+        {
+          "ax": 140,
+          "ay": 387
+        },
+        {
+          "ax": 145,
+          "ay": 388
+        }
+      ],
+      "ref": 387,
+      "sheet": "Planche sprite steampunk _ siphon et bombardement.png"
+    },
+    "Échange": {
+      "frames": [
+        {
+          "ax": 104,
+          "ay": 286
+        },
+        {
+          "ax": 111,
+          "ay": 287
+        },
+        {
+          "ax": 139,
+          "ay": 286
+        },
+        {
+          "ax": 120,
+          "ay": 287
+        },
+        {
+          "ax": 120,
+          "ay": 287
+        }
+      ],
+      "ref": 285,
+      "sheet": "Planche sprite de gnome aviateur steampunk.png"
+    }
   }
 }

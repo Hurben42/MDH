@@ -72,6 +72,8 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
       // Coup de corne (Kifaru) : il lui faut une cible qui a encore de l'armure.
       if (def.armoredOnly) getHero(s, 'B:E1').arm = 2;
+      // Détonateur (Zefyn) : il lui faut une de ses caisses, posée à un tour précédent.
+      if (def.detonate) s.map = { ...s.map, obstacles: [{ x: 4, y: 4, low: true, kind: 'caisse', crate: 'melee', dune: true, tdj: 0, owner: `A:${raw.nom}`, team: 'A' }] };
       // Roulement final (Komoh) : il lui faut sa cadence.
       if (def.cadenceMin) getHero(s, `A:${raw.nom}`).cadence = 6;
       s = act(s, `A:${raw.nom}`);
@@ -101,7 +103,9 @@ test('toutes les compétences actives se lancent sans planter', () => {
         const next = applyAction(s, action, dice(3, 5, 6, 2, 4, 1));
         // Vol à la tire (Fenka) : en blessant au CàC, elle reprend 1 PE à l'adversaire.
         const stolen = next.pe.B < TEAM_PE && h.passives.includes('volALaTire') ? 1 : 0;
-        assert.equal(next.pe.A, TEAM_PE - skillDef(h, index).cost + stolen, `${raw.nom}|${c.nom} : coût`);
+        // Échange (Zefyn) : plus cher sur un ennemi.
+        const cost = def.enemyCost && action.targetId?.startsWith('B:') ? def.enemyCost : skillDef(h, index).cost;
+        assert.equal(next.pe.A, TEAM_PE - cost + stolen, `${raw.nom}|${c.nom} : coût`);
       } catch (e) {
         errors.push(`${raw.nom}|${c.nom} : ${e.message}`);
       }

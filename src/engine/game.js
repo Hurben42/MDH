@@ -27,10 +27,10 @@ import { emptyScore, scoreAdd,
   chanceRoll,
   flushOut, defiedBy, seesInvisible,
 } from './core.js';
-import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
+import { strike, attackDice, crateBonus, crateAuras, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
-import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace } from './skills.js';
+import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, dropBombs } from './skills.js';
 
 export {
   TEAM_PE, HEAL_COST, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
@@ -39,7 +39,7 @@ export {
 export { SEASONS } from './core.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, lootChoices, lootOptions, lootHero, rainCells,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, crateStanding, detonableCrates, lootChoices, lootOptions, lootHero, rainCells,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -127,6 +127,7 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(
     bonusXp: [], // XP de bonus déjà gagnée pendant l'activation en cours (« héros:type »)
     activations: [], // ordre des activations terminées pendant le TDJ en cours
     traps: [], // pièges posés { team, owner, name, cells, effects }
+    bombs: [], // zones marquées par le Bombardement de Zefyn { team, owner, name, cells, effects }, jusqu'à sa prochaine activation
     glyphs: [], // sceaux au sol (Sceau de lumière) { team, owner, name, cells, heal, until }
     smokes: [], // fumées de Fenka { team, owner, name, cells }, jusqu'à la fin du tour de jeu
     winner: null,
@@ -286,7 +287,9 @@ const unseenFoes = (s, h) => s.heroes.filter((e) => e.alive && e.placed && e.inv
  */
 function bumpInto(s, h, path) {
   const foes = unseenFoes(s, h);
-  const i = path.findIndex((c) => foes.some((e) => e.x === c.x && e.y === c.y));
+  // Nacelle (Zefyn) : il passe au-dessus des héros, il ne bute que sur celui qui occupe sa case d'arrivée.
+  const over = hovers(h);
+  const i = path.findIndex((c, j) => (!over || j === path.length - 1) && foes.some((e) => e.x === c.x && e.y === c.y));
   if (i < 0) return path;
   const foe = foes.find((e) => e.x === path[i].x && e.y === path[i].y);
   // On ne s'arrête pas sur une case qui ne fait que se traverser (fosse alliée, fumée…).
@@ -322,6 +325,11 @@ function teleportCells(s, h, max) {
 const ownPits = (s, h) => s.map.obstacles
   .filter((o) => o.pit && (o.owner === h.id || (o.team ?? getHero(s, o.owner)?.team) === h.team))
   .map((o) => key(o.x, o.y));
+/** Nacelle (Zefyn) : son ballon passe par-dessus les décors bas et les héros. Avec la bannière, il marche. */
+export const hovers = (h) => !!h?.passives?.includes('nacelle') && !h.banner;
+const overflown = (s, h) => (hovers(h)
+  ? [...s.map.obstacles.filter((o) => o.low), ...s.heroes.filter((o) => o.alive && o.placed && o.id !== h.id)].map((o) => key(o.x, o.y))
+  : []);
 /**
  * Cases que `h` traverse sans s'y arrêter : ses fosses (et celles de ses alliés), ses stalagmites (Ymir), et le décor
  * de sa fumée (Fenka).
@@ -329,7 +337,7 @@ const ownPits = (s, h) => s.map.obstacles
 function passThrough(s, h) {
   const spikes = s.map.obstacles.filter((o) => o.passOwner && o.owner === h.id).map((o) => key(o.x, o.y));
   const smoke = [...smokeKeys(s, h)].filter((k) => s.map.obstacles.some((o) => key(o.x, o.y) === k));
-  return [...ownPits(s, h), ...spikes, ...smoke];
+  return [...ownPits(s, h), ...spikes, ...smoke, ...overflown(s, h)];
 }
 /** Cases qui arrêtent la marche de `h` : décor et héros, moins ce qu'il traverse. */
 function walkBlocked(s, h) {
@@ -367,7 +375,8 @@ export function movePath(s, x, y, via = null) {
   if (!h || max <= 0) return [];
   // Téléportation : un seul « pas », la case d'arrivée.
   if (hops(h)) return moveOptions(s).has(key(x, y)) ? [{ x, y }] : [];
-  if (ownPits(s, h).includes(key(x, y))) return [];
+  // On ne s'arrête pas sur une case qui ne fait que se traverser (fosse alliée, décor ou héros survolé…).
+  if (passThrough(s, h).includes(key(x, y))) return [];
   const blocked = walkBlocked(s, h);
   const end = via?.at?.(-1);
   if (end && end.x === x && end.y === y && isValidPath(s.map, h, via, max, blocked)) return via.map((c) => ({ x: c.x, y: c.y }));
@@ -480,6 +489,8 @@ export function duneTargets(s) {
   // Une dune (Séí) ou un totem (Kaliana) ne s'attaque que par l'adversaire : son camp ne l'abat pas par mégarde.
   return s.map.obstacles.filter((o) => o.dune && o.team !== h.team).map((o) => {
     if (bodiesOf(s, h).some((b) => diagDistance(b, o) <= effStat(h, 'CAC')) && effStat(h, 'ATT') > 0 && canSpend(s, h, meleeCost(h))) return { x: o.x, y: o.y, kind: 'melee' };
+    // La caisse de Zefyn ne se brise qu'au corps à corps.
+    if (o.crate) return null;
     if (shoots && diagDistance(h, o) <= dist && hasLineOfSight(h, o, blockers) && canSpend(s, h, rangedCost(h))) return { x: o.x, y: o.y, kind: 'ranged' };
     return null;
   }).filter(Boolean);
@@ -541,7 +552,8 @@ export const BLIND_NEED = 4;
 export function attackPreview(s, targetId, kind) {
   const h = activeHero(s), t = getHero(s, targetId);
   if (!h || !t) return null;
-  const att = attackDice(h, t, kind === 'melee' ? meleeStrike(h) : { kind });
+  const base = kind === 'melee' ? meleeStrike(h) : { kind };
+  const att = attackDice(h, t, { ...base, extraDice: (base.extraDice ?? 0) + crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') });
   const def = effStat(t, 'DEF');
   const bonus = damageBonus(s, h, kind, t);
   const ignoreArmor = ignoresArmor(h, kind);
@@ -1723,7 +1735,7 @@ const handlers = {
     if (s.heroes.every((o) => o.placed)) startTdj(s);
   },
 
-  ACTIVATE(s, { heroId }) {
+  ACTIVATE(s, { heroId }, rng) {
     if (s.phase !== 'BATTLE') fail('Ce n\'est pas la phase de combat.');
     // Cliquer le double de Wyrn active Wyrn.
     const picked = getHero(s, heroId);
@@ -1757,6 +1769,8 @@ const handlers = {
       const n = healHero(s, h, g.heal, getHero(s, g.owner));
       if (n > 0) log(s, `${h.nom} : ${g.name} (+${n} PV).`, 'heal');
     }
+    // Bombardement (Zefyn) : la bombe annoncée à son activation d'avant tombe maintenant.
+    dropBombs(s, h, rng);
   },
 
   /** Après « Dédoublement » : le joueur dit lequel des deux est le vrai Wyrn (`swap` : il prend la case du double). Sans trace à l'écran. */
@@ -1933,11 +1947,12 @@ const handlers = {
     const dice = rollMany(attackDice(h, null, dune.kind === 'melee' ? meleeStrike(h) : { kind: 'ranged' }), 6, rng);
     const hit = dice.some((d) => d >= 4);
     const target = s.map.obstacles.find((o) => o.dune && o.x === x && o.y === y);
-    const totem = target?.totem, coral = !!target?.coral;
-    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: totem ? 'Totem' : coral ? 'Corail' : 'Dune' });
+    const totem = target?.totem, coral = !!target?.coral, crate = !!target?.crate;
+    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: totem ? 'Totem' : coral ? 'Corail' : crate ? 'Caisse' : 'Dune' });
+    if (hit && crate) emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: `Éclat de caisse ${target.crate}` });
     if (hit) s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.dune && o.x === x && o.y === y)) };
-    emit(s, { type: 'text', heroId: h.id, text: hit ? (totem ? 'Totem abattu !' : coral ? 'Corail brisé !' : 'Dune détruite !') : 'Raté !' });
-    log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : coral ? 'un corail' : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : coral ? 'il se brise' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
+    emit(s, { type: 'text', heroId: h.id, text: hit ? (totem ? 'Totem abattu !' : coral ? 'Corail brisé !' : crate ? 'Caisse brisée !' : 'Dune détruite !') : 'Raté !' });
+    log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : coral ? 'un corail' : crate ? 'une caisse' : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : coral ? 'il se brise' : crate ? 'elle éclate' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
   },
 
   HEAL(s, { targetId }, rng) {
@@ -2222,6 +2237,15 @@ export function applyAction(state, action, rng = Math.random) {
   settleAwakenings(s);
   syncLanterns(s);
   syncTotems(s);
+  // Bombardement (Zefyn) : hors de combat, plus personne n'actionne le largage.
+  if (s.bombs?.length) s.bombs = s.bombs.filter((b) => getHero(s, b.owner)?.alive);
+  // Caisses de Zefyn : chaque héros retient les sortes dont il profite (`crateAura`), pour ses pastilles et sa fiche.
+  if (s.map.obstacles.some((o) => o.crate) || s.heroes.some((o) => o.crateAura)) {
+    for (const o of s.heroes) {
+      const auras = o.alive && o.placed ? crateAuras(s, o) : [];
+      if (auras.length) o.crateAura = auras; else delete o.crateAura;
+    }
+  }
   syncDoubles(s);
   syncRunes(s);
   if (s.phase === 'BATTLE') syncCorals(s);

@@ -87,6 +87,8 @@ export const AREA_FX = {
   Fracas: ['seisme'],
   // Corail de Toa qui éclate (Barrière de corail au second tour, Marée de corail).
   'Éclat de corail': ['corail-eclat', 'explosion'],
+  // Caisses de Zefyn qui éclatent (brisées ou soufflées par son Détonateur) : une animation par sorte.
+  'Éclat de caisse degats': ['caisse-eclat', 'explosion'], 'Éclat de caisse melee': ['caisse-melee-eclat', 'explosion'], 'Éclat de caisse tir': ['caisse-tir-eclat', 'explosion'],
   // Effets de zone des nouveaux héros (docs/prompts-zones.md, planche B) : leur bande, sinon un effet existant.
   'Onde mentale': ['onde-mentale', 'onde'],
   Sonar: ['sonar', 'onde'],
@@ -141,6 +143,7 @@ export const FX_STYLE = {
   fosse: {},
   corail: {},
   'corail-eclat': { over: true },
+  'caisse-eclat': { over: true }, 'caisse-melee-eclat': { over: true }, 'caisse-tir-eclat': { over: true },
   vague: {},
   'sprit-feu': { over: true, glow: 0.3, shake: 0.02 },
   'sprit-air': { glow: 0.2 },
@@ -281,6 +284,7 @@ export const FX_SFX = {
   sable: 'terre', fosse: 'terre',
   // Corail de Toa qui éclate.
   'corail-eclat': 'eclaboussure',
+  'caisse-eclat': 'terre', 'caisse-melee-eclat': 'terre', 'caisse-tir-eclat': 'terre',
   // Souffle de feu : Souffle du balrog (Frym).
   souffle: 'impact-feu',
   // Lave (Éruption de Kalha) et colère noire de Flink.

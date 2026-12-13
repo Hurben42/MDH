@@ -1432,6 +1432,55 @@
       ]
     },
     {
+      "nom": "Zefyn",
+      "faction": "gnome",
+      "role": "Soutien",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 2,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 4,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Nacelle",
+          "pe": "Passif",
+          "description": "Porté par son ballon, il **survole les décors bas et les héros** en se déplaçant. Il doit finir sur une case libre, et reste soumis à l'engagement."
+        },
+        {
+          "nom": "Échange",
+          "pe": "2 PE",
+          "description": "Change de place avec un héros en vue à **3 cases** ou moins, sans jet. Sur un ennemi, il en coûte **3 PE**, et il arrive **engagé** avec vos alliés voisins de sa nouvelle case. Sans effet sur un ennemi que rien ne déplace, ni sur l'allié qui porte la bannière."
+        },
+        {
+          "nom": "Caisse larguée",
+          "pe": "2 PE",
+          "description": "Largue une caisse sur une case libre à portée : elle **bloque le passage**, pas la vue, et reste tant qu'elle n'est pas brisée. Trois caisses au choix, une seule de chaque en jeu : **+1 dé au corps à corps**, **+1 dé au tir** ou **+1 dégât** si l'attaque passe, pour les alliés à côté d'elle. Une caisse par tour de jeu."
+        },
+        {
+          "nom": "Siphon",
+          "pe": "2 PE",
+          "rang": 2,
+          "description": "Un ennemi à portée, jusqu'à la fin de sa prochaine activation : ses **critiques d'attaque** deviennent des touches normales, et chacun de ses critiques, d'attaque comme de défense, donne son **XP à Zefyn** au lieu de lui."
+        },
+        {
+          "nom": "Bombardement",
+          "pe": "4 PE",
+          "description": "Marque en secret une zone de **2 × 2 cases** à 5 cases au plus : **l'adversaire ne la voit pas**. La bombe tombe au début de la prochaine activation de Zefyn : **-3 PV** et la condition **brûlure** à tout héros dans la zone, alliés compris. Elle ne tombe pas si Zefyn est hors de combat."
+        },
+        {
+          "nom": "Détonateur",
+          "pe": "Passif",
+          "description": "Gratuit, autant de fois qu'il le veut : il fait **sauter une de ses caisses**, où qu'elle soit, pour pouvoir la larguer ailleurs. Jamais une caisse posée pendant ce tour de jeu."
+        }
+      ]
+    },
+    {
       "nom": "Malfuri",
       "faction": "elfe",
       "role": "Tank",
@@ -2740,7 +2789,7 @@
         {
           "nom": "Poussière dorée",
           "pe": "3 PE",
-          "description": "Un ennemi à portée : **-2 PV** et **aveuglement**."
+          "description": "Un ennemi à portée : **-1 PV**, et la condition **aveuglement** sur 3+ (1D6)."
         },
         {
           "nom": "Danse de la lune",

@@ -13,6 +13,10 @@ export const ZONE_LOOP = {
   'Sceau du châtiment': 'piege-sceau',
   'Collet du vent': 'piege-vent',
   'Fumigène à vapeur': 'fumee',
+  Bombardement: 'cible-bombe',
+  'Aura caisse melee': 'aura-melee',
+  'Aura caisse tir': 'aura-tir',
+  'Aura caisse degats': 'aura-degats',
 };
 
 /** Boucles qui masquent ce qu'elles couvrent (fumée) : dessinées par-dessus les héros, pas au sol. */

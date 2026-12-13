@@ -9,6 +9,8 @@ import './obstaclecard.css';
 const TOTEM_URLS = import.meta.glob('../assets/tiles/totems/totem-*.png', { eager: true, query: '?url', import: 'default' });
 
 /** Effet de chaque totem de Kaliana, sur ses alliés à 2 cases ou moins. */
+const CRATE_NAME = { melee: 'Caisse d\'assaut', tir: 'Caisse de visée', degats: 'Caisse de munitions' };
+const CRATE_EFFECT = { melee: '+1 dé au corps à corps', tir: '+1 dé au tir', degats: '+1 dégât si l\'attaque passe' };
 const TOTEM_EFFECT = {
   feu: '+1 ATT',
   eau: '+1 SORT',
@@ -50,9 +52,9 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
   const owner = o.owner ? getHero(game, o.owner) : null;
   const totem = o.totem, coral = !!o.coral, pit = !!o.pit && !coral;
   const armed = coral && o.born < game.tdj;
-  const spike = o.kind === 'stalagmite';
-  const name = totem ? `Totem de ${totem}` : coral ? 'Corail' : pit ? 'Fosse' : spike ? 'Stalagmite' : 'Dune';
-  const by = owner ? `${totem || coral ? 'Planté' : pit ? 'Creusée' : 'Dressée'} par ${owner.nom}` : null;
+  const spike = o.kind === 'stalagmite', crate = !!o.crate;
+  const name = totem ? `Totem de ${totem}` : coral ? 'Corail' : pit ? 'Fosse' : spike ? 'Stalagmite' : crate ? CRATE_NAME[o.crate] ?? 'Caisse' : 'Dune';
+  const by = owner ? `${totem || coral ? 'Planté' : pit ? 'Creusée' : crate ? 'Larguée' : 'Dressée'} par ${owner.nom}` : null;
   const img = totem ? TOTEM_URLS[`../assets/tiles/totems/totem-${totem}.png`] : null;
   return (
     <div className="modal-back oc-back" onClick={onClose}>
@@ -62,7 +64,7 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
           {totem
             ? img && <img src={img} alt="" draggable={false} />
             : coral ? <div className={`oc-coral ${armed ? 'armed' : ''}`} style={{ backgroundImage: `url("${coralSheet}")` }} />
-            : spike ? null
+            : spike || crate ? null
             : <div className={pit ? 'oc-pit' : 'oc-dune'} style={{ backgroundImage: `url("${pit ? pitSheet : duneSheet}")` }} />}
         </div>
         <h3>{name}</h3>
@@ -83,12 +85,14 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
           <Fact icon="pass" tone="bad" title="Passage bloqué"
             text={coral || pit ? `sauf ${owner?.nom ?? (coral ? 'Toa' : 'Oktav')} et ses alliés` : spike ? `sauf ${owner?.nom ?? 'Ymir'}` : 'pour tout le monde'} />
           <Fact icon="eye" tone="good" title="Vue libre" text={coral || pit ? 'on tire et on vole par-dessus' : 'on tire par-dessus'} />
+          {crate && <Fact icon="aura" tone="good" title={CRATE_EFFECT[o.crate]} text="alliés sur les 4 cases qui la touchent" />}
+          {crate && <Fact icon="time" title="Reste jusqu'à ce qu'on la brise" text={`ou que ${owner?.nom ?? 'Zefyn'} la fasse sauter`} />}
           {coral && <Fact icon="time" title="2 tours de jeu" text="inerte, puis armé" />}
           {coral && <Fact icon="burst" tone="bad" title="Éclate près d'un ennemi" text={<><b className="bad">−1 PV</b> ennemis voisins · <b className="good">+1 PV</b> alliés voisins</>} />}
           {pit && <Fact icon="burst" tone="bad" title="Mise en terre" text={<>ennemi voisin précipité : <b className="bad">−4 PV</b>, immobilisé ; la fosse se comble</>} />}
           {(coral || pit) && <Fact icon="stack" title="5 en jeu au plus" text={coral ? 'les plus anciens tombent' : 'les plus anciennes se comblent'} />}
-          {!pit && <Fact icon="die" tone="bad" title="1 PV : détruit sur 4+" text="attaque adverse réussie ou dégâts de zone" />}
-          {!coral && !pit && !totem && !spike && <Fact icon="burst" tone="bad" title="Tempête de sable" text={<>Séí la fait exploser : <b className="bad">−1 PV</b> par dune</>} />}
+          {!pit && <Fact icon="die" tone="bad" title="1 PV : détruit sur 4+" text={crate ? 'attaque adverse au corps à corps, ou dégâts de zone' : 'attaque adverse réussie ou dégâts de zone'} />}
+          {!coral && !pit && !totem && !spike && !crate && <Fact icon="burst" tone="bad" title="Tempête de sable" text={<>Séí la fait exploser : <b className="bad">−1 PV</b> par dune</>} />}
         </ul>
       </div>
     </div>

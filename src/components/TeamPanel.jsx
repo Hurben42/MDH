@@ -597,7 +597,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
             isPassive={(c, i) => isPassive({ def: skillDef(hero, i) })}
             isOpen={(i) => !hero.unlocked || hero.unlocked.includes(i)}
             openTag={preview ? 'Dès le début' : 'Débloquée'} lockTag={preview ? 'À éveiller' : 'Verrouillée'}
-            costLabel={(c, i) => (skillDef(hero, i)?.activePassive ? 'Gratuit · 1/tour' : null)}
+            costLabel={(c, i) => { const d = skillDef(hero, i); return d?.activePassive ? (d.repeat ? 'Gratuit' : 'Gratuit · 1/tour') : null; }}
             canAwaken={(i) => awakenOptions(hero).some((o) => o.index === i)}
             onAwaken={!preview && onAwaken ? onAwaken : null}
             extra={(n, awaken) => {

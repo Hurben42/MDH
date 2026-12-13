@@ -181,7 +181,7 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
   box-shadow: 0 0 0 2px rgba(242, 196, 107, .35), 0 6px 18px rgba(0, 0, 0, .7), 0 0 40px color-mix(in srgb, var(--fc) 35%, transparent);
 }
 .dr-figure > img:not(.dr-socle) {
-  position: absolute; z-index: 1; left: 50%; bottom: var(--lift); height: var(--hh); width: auto; max-width: none; transform: translateX(-50%);
+  position: absolute; z-index: 1; left: 50%; bottom: calc(var(--lift) + var(--float, 0px)); height: var(--hh); width: auto; max-width: none; transform: translateX(-50%);
   filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .7)) drop-shadow(0 0 22px color-mix(in srgb, var(--fc) 40%, transparent));
 }
 .dr-figure .dr-emoji { position: absolute; left: 50%; bottom: var(--lift); transform: translateX(-50%); font-size: 120px; }

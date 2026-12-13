@@ -42,6 +42,7 @@ export const HEROS_LORE = {
   Brumin: 'Tireur ancré au sol derrière sa tourelle rotative : impossible à déloger.',
   Groum: 'Mécanicien de terrain qui englue l\'ennemi, draine ses machines et fait bondir ses alliés.',
   Fenka: 'Voleuse de l\'Atelier au bandana de gangster : elle file dans ses fumigènes, à travers les murs, et plante son poignard à ressort.',
+  Zefyn: 'Aérostier de l\'Atelier, pendu à son ballon de cuivre : il redistribue les places, ferme les passages et annonce ses bombes un tour à l\'avance.',
   // Elfes
   Malfuri: 'Druide gardien qui prend la forme d\'un ours, enracine ses ennemis et protège la forêt.',
   'Nerdaël': 'Prêtresse de la source, qui soigne, accélère et endort ses ennemis sous le reflet de la lune.',
