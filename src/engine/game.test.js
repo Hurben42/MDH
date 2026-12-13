@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BISON_DAMAGE, STORM_SIZE, OMENS, augureSide, stormZones, scoreBoard, SCORE, LAST_TDJ,
+import { BISON_DAMAGE, HERD_DAMAGE, HERD_MOUV, HERD_WIDTH, STORM_SIZE, OMENS, augureSide, stormZones, scoreBoard, SCORE, LAST_TDJ,
   createGame, applyAction, getHero, moveOptions, meleeTargets, rangedTargets,
   heroOptions, addCondition, RuleError, TEAM_PE, roundSummary, gameAwards, placementCells, effStat, orbOffers,
   movePath, extendMoveTrail, attackPreview, ORB_SPAWN, pickupOptions, pickupNeedsPe, PICKUP_COST, portalExit, portalOptions, moveBudget, teleports, flies, BANNER_MAX_MOVE, BANNER_BONUS, SHAKEN, PLANT_COST, RETURN_COST, returnCost,
 } from './game.js';
 import { damage as damageHero } from './core.js';
-import { ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
+import { ARENAS, DRAFT_ARENAS, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickOtherArena } from './maps.js';
 import { resolveAttack, resolveHeal } from './dice.js';
 import { hasLineOfSight, key } from './grid.js';
 import { sightBlockers } from './core.js';
@@ -1099,6 +1099,37 @@ test('score : un K.O. compte pour l\'adversaire (même sans auteur), les dégât
   damageHero(s, brute, 99, 0, null);
   assert.equal(s.score.A.ko, 1);
   assert.equal(s.score.B.ko, 0);
+});
+
+test('savane du grand acacia : dès le tour 2, la grande migration piétine une bande de 4 rangées tirée au hasard', () => {
+  const z = DRAFT_ARENAS.zamba;
+  let s = battle({}, z, (id, i) => z.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.herdPending, 'pas de troupeau au tour 1');
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(s.tdj, 2);
+  assert.ok(s.herdPending);
+  Object.assign(getHero(s, 'A:Cap'), { x: 5, y: 2 });
+  Object.assign(getHero(s, 'B:Chef'), { x: 12, y: 3 });
+  Object.assign(getHero(s, 'A:Tireur'), { x: 5, y: 4 });
+  const pv = getHero(s, 'A:Cap').pv, mouv = effStat(getHero(s, 'A:Cap'), 'MOUV'), chef = getHero(s, 'B:Chef').pv, tireur = getHero(s, 'A:Tireur').pv;
+  // dice(1) : la bande commence à la première rangée (rangées 0 à 3).
+  s = applyAction(s, { type: 'HERD_RUN' }, dice(1));
+  const cap = getHero(s, 'A:Cap');
+  assert.equal(cap.pv, pv - HERD_DAMAGE);
+  assert.equal(effStat(cap, 'MOUV'), Math.max(0, mouv - HERD_MOUV));
+  assert.equal(getHero(s, 'B:Chef').pv, chef - HERD_DAMAGE, 'les deux camps sont piétinés');
+  assert.equal(getHero(s, 'A:Tireur').pv, tireur, 'hors de la bande : rien');
+  const ev = s.events.find((e) => e.type === 'herd');
+  assert.equal(ev.y0, 0);
+  assert.equal(ev.rows, HERD_WIDTH);
+  assert.ok(ev.hits.includes('A:Cap') && ev.cells.every((c) => c.y < HERD_WIDTH));
+  assert.ok(!ev.cells.some((c) => c.x === 6 && c.y === 2), 'les décors sont contournés');
+  assert.throws(() => applyAction(s, { type: 'HERD_RUN' }), /déjà passé/);
+  // La dernière bande possible touche la dernière rangée, jamais au-delà.
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(effStat(getHero(s, 'A:Cap'), 'MOUV'), mouv, 'le mouvement revient au tour suivant');
+  s = applyAction(s, { type: 'HERD_RUN' }, () => 0.9999);
+  assert.equal(s.events.find((e) => e.type === 'herd').y0, z.height - HERD_WIDTH);
 });
 
 test('arène du bison : dès le tour 2, la charge attend la fin de l\'annonce ; −2 PV et mouvement ÷ 2 sur la bande', () => {

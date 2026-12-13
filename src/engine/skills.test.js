@@ -70,6 +70,8 @@ test('toutes les compétences actives se lancent sans planter', () => {
       // Grand cru : il lui faut une cible qui saigne.
       if (def.needsCond) getHero(s, 'B:E1').conditions.push({ nom: def.needsCond });
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
+      // Coup de corne (Kifaru) : il lui faut une cible qui a encore de l'armure.
+      if (def.armoredOnly) getHero(s, 'B:E1').arm = 2;
       s = act(s, `A:${raw.nom}`);
       // Reflet sacrifié, Spores trompeuses : il leur faut le double de Wyrn en jeu.
       if (['guard', 'burst', 'swap'].includes(def.double)) {
@@ -1293,12 +1295,16 @@ test('renforts Dévian : Ulf (poings glacés, un-deux, uppercut, heure du gel) e
   const ulf = byName('Ulf'), stig = byName('Stig');
   const idx = (raw, nom) => skillIndex(raw, nom);
 
-  // Poings glacés : immobilisation et aveuglement à coup sûr, sans dégât. Un-deux : le coup de poing suivant a 6D.
+  // Poings glacés : immobilisation sur 3+ seulement (plus d'aveuglement), sans dégât. Un-deux : le coup de poing suivant a 6D.
   let s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [5, 5], 'B:E1': [6, 5] });
   s = act(s, 'A:Ulf');
-  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Poings glacés'), targetId: 'B:E1' });
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Poings glacés'), targetId: 'B:E1' }, dice(2));
+  assert.deepEqual(getHero(s, 'B:E1').conditions, [], 'sur 2 : raté');
+  s = battle([ulf, plain('A2'), plain('A3')], [plain('E1'), plain('E2'), plain('E3')], { 'A:Ulf': [5, 5], 'B:E1': [6, 5] });
+  s = act(s, 'A:Ulf');
+  s = applyAction(s, { type: 'USE_SKILL', index: idx(ulf, 'Poings glacés'), targetId: 'B:E1' }, dice(3));
   const e1 = getHero(s, 'B:E1');
-  assert.deepEqual([e1.pv, effStat(e1, 'MOUV'), effStat(e1, 'DIST')], [20, 0, 0]);
+  assert.deepEqual([e1.pv, effStat(e1, 'MOUV'), e1.conditions.map((c) => c.nom)], [20, 0, ['Immobilisation']]);
   assert.ok(getHero(s, 'A:Ulf').unDeux);
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E1' }, dice(4));
   assert.equal(s.lastEvent.atkDice.length, 6);

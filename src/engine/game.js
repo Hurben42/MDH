@@ -1073,6 +1073,39 @@ export function liftTo(s, floor) {
 }
 
 // ---------------------------------------------------------------------------
+// Savane du grand acacia (Zamba) : la grande migration
+// ---------------------------------------------------------------------------
+
+/** La migration commence au tour 2. */
+export const HERD_FROM_TDJ = 2;
+/** Largeur de la bande piétinée (rangées), PV perdus et MOUV perdu jusqu'à la fin du tour. */
+export const HERD_WIDTH = 4, HERD_DAMAGE = 1, HERD_MOUV = 2;
+export const HERD_NAME = 'La grande migration';
+
+/**
+ * Un troupeau de zébus traverse la savane au galop, toujours du camp bleu vers le camp rouge (le long des rangées),
+ * sur une bande de 4 rangées tirée au hasard : chaque héros dans la bande perd 1 PV (l'armure ne protège pas) et 2 de
+ * MOUV jusqu'à la fin du tour. Le troupeau contourne les décors, qui ne protègent personne.
+ */
+function herdRun(s, rng) {
+  delete s.herdPending;
+  const max = s.map.height - HERD_WIDTH;
+  const y0 = Math.min(max, Math.floor(rng() * (max + 1)));
+  const blocked = new Set((s.map.obstacles ?? []).map((o) => `${o.x},${o.y}`));
+  const cells = [];
+  for (let y = y0; y < y0 + HERD_WIDTH; y++) for (let x = 0; x < s.map.width; x++) if (!blocked.has(`${x},${y}`)) cells.push({ x, y });
+  const hits = s.heroes.filter((h) => h.alive && h.placed && h.y >= y0 && h.y < y0 + HERD_WIDTH);
+  log(s, `${HERD_NAME} : le troupeau traverse les rangées ${y0 + 1} à ${y0 + HERD_WIDTH}${hits.length ? `, ${hits.map((h) => h.nom).join(', ')} sur son passage` : ', personne sur son passage'}.`, 'info');
+  emit(s, { type: 'herd', y0, rows: HERD_WIDTH, cells, hits: hits.map((h) => h.id) });
+  for (const h of hits) {
+    flushOut(s, h); damage(s, h, HERD_DAMAGE, 0, null);
+    if (!h.alive) continue;
+    h.mods.push({ stat: 'MOUV', v: -HERD_MOUV, until: 'tdj', src: HERD_NAME });
+    emit(s, { type: 'text', heroId: h.id, text: `−${HERD_MOUV} MOUV` });
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Arène du bison : la Charge du Bison-Esprit
 // ---------------------------------------------------------------------------
 
@@ -1354,6 +1387,8 @@ function startTdj(s) {
   if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
   // Arène du bison : dès le tour 2, le bison esprit attend la fin de l'annonce pour charger (BISON_CHARGE).
   if (s.map.bison && s.tdj >= BISON_FROM_TDJ) s.bisonPending = true;
+  // Savane du grand acacia : de même, le troupeau attend la fin de l'annonce pour traverser (HERD_RUN).
+  if (s.map.migration && s.tdj >= HERD_FROM_TDJ) s.herdPending = true;
   // Nécropole : les zones éveillées au tour d'avant se rendorment ; dès le tour 2, les mains attendent la fin de
   // l'annonce pour sortir (HANDS_RISE).
   delete s.handsActive;
@@ -1593,6 +1628,10 @@ const handlers = {
     a.pos += dir;
     log(s, `${h.nom} active ${names.un} : l'augure glisse vers le camp ${dir < 0 ? 'bleu' : 'rouge'} (cran ${a.pos > 0 ? '+' : ''}${a.pos}).`, 'skill', { heroId: h.id });
     emit(s, { type: 'augure', heroId: h.id, pylon: { x, y }, from, to: a.pos });
+  },
+  HERD_RUN(s, action, rng) {
+    if (!s.herdPending) fail('Le troupeau est déjà passé ce tour-ci.');
+    herdRun(s, rng);
   },
   BISON_CHARGE(s, action, rng) {
     if (!s.bisonPending) fail('Le bison a déjà chargé ce tour-ci.');
@@ -2130,6 +2169,7 @@ export function applyAction(state, action, rng = Math.random) {
   if (state.sticky && action.type !== 'STICKY_FOLLOW') fail(`${getHero(state, state.sticky.heroId)?.nom ?? 'Shinzu'} : suit-elle l'ennemi ? Répondez d'abord.`);
   // Arène du bison : une action jouée avant la fin de l'annonce déclenche d'abord la charge.
   if (s.bisonPending && action.type !== 'BISON_CHARGE') bisonCharge(s, rng);
+  if (s.herdPending && action.type !== 'HERD_RUN') herdRun(s, rng);
   // Nécropole : de même, les mains sortent avant toute autre action.
   if (s.handsPending && action.type !== 'HANDS_RISE') handsRise(s, rng);
   // Marécage : de même, la vague ou le souffle passe avant toute autre action.

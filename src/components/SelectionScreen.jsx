@@ -25,7 +25,8 @@ import { useIsMobile } from '../ui/useMobile';
 import './mobile.css';
 
 const HEROES = herosData.HerosData;
-const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
+// Factions par ordre alphabétique.
+const FACTIONS = [...new Set(HEROES.map((h) => h.faction))].sort((a, b) => a.localeCompare(b, 'fr'));
 /** Héros de la faction ; un héros annoncé (`bientot`) n'y paraît qu'une fois son image prête. */
 const teamOf = (faction) => HEROES.filter((h) => h.faction === faction && (!h.bientot || heroImageUrl(h)));
 /** Présentation d'une faction (anneau des héros, fiches) : par ordre alphabétique, le premier mis en avant. */

@@ -504,7 +504,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Un-deux | Passif | Après avoir lancé une compétence sur un ennemi, la prochaine attaque au corps à corps d'Ulf pendant cette activation gagne +2D ATT. | ✦ Passive automatique |  |
-| Poings glacés | 2 PE | Ulf lance ses poings de glace sur un ennemi à portée de DIST : conditions immobilisation et aveuglement, à coup sûr. | un ennemi · portée DIST → Immobilisation, Aveuglement |  |
+| Poings glacés | 2 PE | Ulf lance ses poings de glace sur un ennemi à portée de DIST. 1D6 : sur 3+, condition immobilisation. | un ennemi · portée DIST → Immobilisation (3+) |  |
 | Uppercut givré | 3 PE | Ulf attaque au corps à corps avec +2D ATT ; la cible perd 2 MOUV et, si elle est blessée, est repoussée de 2 cases. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible), -2 MOUV |  |
 | L'heure du gel | 4 PE | La montre d'Ulf s'arrête : zone de 3 × 3 cases à portée de DIST, -3 PV et condition immobilisation à chaque ennemi. | une case · portée DIST · zone 3×3, ennemis → -3 PV, Immobilisation |  |
 
@@ -687,9 +687,9 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Cuir tanné | 0 PE | Gratuit, 1 fois par tour. Il durcit sa peau : lance 1D6, sur 5+ il gagne +1 armure pour toute la partie (6 au plus). | sur soi · lanceur : {"tan":{"need":5,"max":6}} | Une fois par activation. L'armure gagnée et son maximum restent jusqu'à la fin de la partie ; à 6 d'armure, la compétence ne se lance plus. |
 | Gauche-droite | Passif | Deux poings américains : à chaque attaque au corps à corps, il relance un dé raté. | ✦ Passive automatique | Un dé raté relancé à chaque attaque au corps à corps, de base ou par compétence. |
-| Coup de corne | 2 PE | Une attaque au corps à corps qui ignore l'armure. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+| Coup de corne | 2 PE | Une attaque au corps à corps qui ignore l'armure. Seulement contre un ennemi qui a encore de l'armure. | un ennemi qui a de l'armure · allonge CàC → attaque (ATT + ATT de la cible) | Seulement contre un ennemi qui a encore de l'armure. |
 | Charge | 3 PE | Il fonce en ligne droite sur un ennemi à 5 cases ou moins et le frappe au corps à corps : +1 dégât par tranche de 2 cases parcourues. | un ennemi · 5 case(s) · charge à côté de la cible → attaque (ATT + ATT de la cible) | La cible doit être en ligne droite (rang, colonne ou diagonale), en vue. Le bonus s'ajoute si l'attaque passe. |
-| Séisme | 4 PE | Il frappe le sol des deux poings : tout héros à son contact, allié comme ennemi, perd -2 PV et -2 MOUV. | sur soi · zone : allonge autour du lanceur, tous (alliés compris) → -2 PV, -2 MOUV | Les 8 cases autour de lui, alliés compris. |
+| Séisme | 4 PE | Il frappe le sol des deux poings : tout héros à 2 cases ou moins de lui, allié comme ennemi, perd -2 PV et -2 MOUV. | sur soi · zone : 2 cases autour du lanceur, tous (alliés compris) → -2 PV, -2 MOUV | À 2 cases ou moins de lui, alliés compris. |
 
 ### Takouba (Guerrière)
 
@@ -707,7 +707,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Proie | Passif | Le premier ennemi qu'elle blesse dans la partie devient sa proie : +1D contre lui. | ✦ Passive automatique | Une seule proie pour toute la partie, même si elle tombe. |
 | Hautes herbes | 2 PE | Elle se couche dans les herbes et devient invisible. | sur soi · lanceur : invisible |  |
-| Bond | 2 PE | Elle saute sur une case libre à 3 cases ou moins, par-dessus héros et obstacles. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case |  |
+| Bond | 2 PE | Elle saute sur une case libre à 3 cases ou moins, par-dessus héros et obstacles. Chaque ennemi adjacent à son arrivée perd 1 PV, puis 1D6 : sur 4+, condition saignement. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case · ennemis adjacents à l'arrivée | 1 dégât ; Saignement sur 4+ |
 | Sagaie | 3 PE | Elle lance sa lance : une attaque à distance sur un ennemi à 8 cases ou moins, avec ses dés d'ATT. Elle ne peut pas la relancer au tour suivant. | un ennemi · portée 8 → attaque à distance (dés d'ATT) | Indisponible au tour de jeu suivant. |
 | Mise à mort | 5 PE | Contre sa proie seulement : une attaque au corps à corps où chaque dé réussi est un critique. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Critique sur 4, 5 et 6. |
 

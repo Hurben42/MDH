@@ -558,7 +558,7 @@ export const SKILL_DEFS = {
   'Frigg|Purgatoire': { target: 'allyOrSelf', range: 'DIST', moveTarget: 2, effects: [{ cleanse: 2 }] },
   'Frigg|Dormez!': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { cond: 'Epuisement' }] },
   'Ulf|Un-deux': { passive: 'unDeux' },
-  'Ulf|Poings glacés': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation' }, { cond: 'Aveuglement' }] },
+  'Ulf|Poings glacés': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation', chance: 3 }], note: '1D6 : sur 3+, la cible est immobilisée.' },
   'Ulf|Uppercut givré': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, pushOnHit: 2 } }, MOUV(-2)] },
   'Ulf|L\'heure du gel': { target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
   'Stig|Rage des dieux': { passive: 'rageDesDieux' },
@@ -733,12 +733,12 @@ export const SKILL_DEFS = {
   // Kifaru : le bélier aux poings américains.
   'Kifaru|Cuir tanné': { target: 'self', self: [{ tan: { need: 5, max: 6 } }], afterRun: true, note: 'Une fois par activation. L\'armure gagnée et son maximum restent jusqu\'à la fin de la partie ; à 6 d\'armure, la compétence ne se lance plus.' },
   'Kifaru|Gauche-droite': { passive: 'gaucheDroite', note: 'Un dé raté relancé à chaque attaque au corps à corps, de base ou par compétence.' },
-  'Kifaru|Coup de corne': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true } }] },
+  'Kifaru|Coup de corne': { target: 'enemy', range: 'CAC', armoredOnly: true, effects: [{ strike: { kind: 'melee', ignoreArmor: true } }], note: 'Seulement contre un ennemi qui a encore de l\'armure.' },
   'Kifaru|Charge': {
     target: 'enemy', range: 5, straight: true, leap: 'toTarget', effects: [{ strike: { kind: 'melee', perRun: 2 } }],
     note: 'La cible doit être en ligne droite (rang, colonne ou diagonale), en vue. Le bonus s\'ajoute si l\'attaque passe.',
   },
-  'Kifaru|Séisme': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'all' }, effects: [{ dmg: 2 }, MOUV(-2)], note: 'Les 8 cases autour de lui, alliés compris.' },
+  'Kifaru|Séisme': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'all' }, effects: [{ dmg: 2 }, MOUV(-2)], note: 'À 2 cases ou moins de lui, alliés compris.' },
 
   // Takouba : la duelliste.
   'Takouba|Charognarde': { passive: 'charognard', note: '+1D ATT contre un ennemi à la moitié de ses PV ou moins.' },
@@ -750,7 +750,11 @@ export const SKILL_DEFS = {
   // Dzata : la traqueuse.
   'Dzata|Proie': { passive: 'proie', note: 'Une seule proie pour toute la partie, même si elle tombe.' },
   'Dzata|Hautes herbes': { target: 'self', self: [{ invisible: true }] },
-  'Dzata|Bond': { target: 'freeCell', range: 3, los: false, leap: 'cell' },
+  'Dzata|Bond': {
+    target: 'freeCell', range: 3, los: false, leap: 'cell',
+    area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ dmg: 1 }, { cond: 'Saignement', chance: 4 }],
+    note: 'Bond (ignore les obstacles) ; chaque ennemi adjacent à l\'arrivée perd 1 PV, puis 1D6 : sur 4+, il saigne.',
+  },
   'Dzata|Sagaie': {
     target: 'enemy', range: 8, rest: 1, effects: [{ strike: { kind: 'ranged', dice: 'ATT' } }],
     note: 'Une attaque à distance, lancée avec ses dés d\'ATT. Elle ne peut pas la relancer au tour de jeu suivant.',

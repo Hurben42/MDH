@@ -31,6 +31,7 @@ const PROFILES = {
   freesound_community: U('freesound_community-46691455'),
   lazarosv: U('lazarosv-24347528'),
   luis_humanoide: U('luis_humanoide-12661853'),
+  nakaradaalexander: U('nakaradaalexander-7260388'),
   rockot: U('rockot-1947599'),
   stageechoesmusic: U('stageechoesmusic-58301571'),
   stereo_color: U('stereo_color-54563004'),
@@ -61,6 +62,7 @@ const RAW = [
   music('nalga', 'Music For Spa', 'rockot', 'meditationspiritual-music-for-spa-184574', 'Arène Nalga : Marécage des profondeurs'),
   music('necro', 'Fantasy Worlds • Bloodmoon Castle', 'vadim_makes_sound', 'adventure-fantasy-worlds-bloodmoon-castle-569495', 'Arènes Nécro : Ossuaire des âmes, Nécropole'),
   music('scribs', 'Tribal Drums Epic Action', 'stereo_color', 'percussion-tribal-drums-epic-action-493732', 'Arène Scribs : Aire des augures'),
+  music('zamba', 'Spirit of the WIld', 'nakaradaalexander', 'adventure-spirit-of-the-wild-532703', 'Arène Zamba : Savane du grand acacia'),
 
   // --- Effets sonores ---------------------------------------------------------------------------------------
   sfx('achat-orbes', 'Level Complete', 'freesound_gamestudio', 'film-special-effects-level-complete-394515', 'Achat d\'orbes'),

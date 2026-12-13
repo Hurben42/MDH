@@ -19,7 +19,8 @@ import './rules.css';
 import './gallery.css';
 
 const HEROES = herosData.HerosData.filter((h) => !h.bientot);
-const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
+// Factions par ordre alphabétique.
+const FACTIONS = [...new Set(HEROES.map((h) => h.faction))].sort((a, b) => a.localeCompare(b, 'fr'));
 const countOf = (f) => HEROES.filter((h) => h.faction === f).length;
 
 // Bannière de la galerie (docs/prompts-accueil.md), au-dessus de « Tous les héros » si elle existe.

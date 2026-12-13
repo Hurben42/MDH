@@ -1,0 +1,9 @@
+/* Annonce de la grande migration (HerdModal) : la mise en scène du bison, aux couleurs du couchant de la savane. */
+.herd-modal .lv-rays { background: repeating-conic-gradient(from 0deg, rgba(246, 173, 85, 0.24) 0 8deg, transparent 8deg 22deg); }
+.herd-modal .lv-halo { background: radial-gradient(circle, rgba(246, 173, 85, 0.55), rgba(194, 84, 30, 0.2) 55%, transparent 70%); }
+.herd-modal h2 { color: #ffd9a0; text-shadow: 0 0 18px rgba(240, 140, 50, 0.7), 0 2px 0 #3a1608; }
+.herd-modal .lv-stage { flex-basis: 300px; height: 170px; }
+.hd-art { position: relative; z-index: 2; width: 290px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #e6b866, 0 0 24px rgba(240, 140, 50, 0.6); animation: hd-shake 0.34s ease-in-out infinite; }
+.hd-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes hd-shake { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .hd-art { animation: none; } }

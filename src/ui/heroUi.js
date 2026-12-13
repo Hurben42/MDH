@@ -142,11 +142,12 @@ export function heroStatuses(h) {
     label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: dotOf(h, c.nom) ? `−${dotOf(h, c.nom)} PV/tour` : CONDITION_SHORT[c.nom] ?? c.nom,
     detail: [dotOf(h, c.nom) > (CONDITIONS[c.nom]?.dot ?? 0) ? CONDITION_EFFECT[c.nom].replace('Perd 1 PV', `Perd ${dotOf(h, c.nom)} PV (Bois sec)`) : CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression', accoutumance(h, c.nom)].filter(Boolean).join(' '),
   }));
-  // Accoutumance : entraves déjà subies (1/3, 2/3), puis résistance pour le reste de la partie.
+  // Accoutumance : seule la résistance acquise (3/3) est un état ; elle reste jusqu'à la fin de la partie. Les
+  // entraves déjà subies (1/3, 2/3) ne s'affichent pas quand elles ne sont plus actives : leur compte se lit dans la
+  // bulle de l'entrave, tant qu'elle est en cours.
   for (const nom of COUNTED_CONDITIONS) {
     const n = h.condCount?.[nom] ?? 0;
-    // État en cours : le compte est dans sa bulle (pas de seconde icône identique à côté).
-    if (!n || !h.alive || (n < COND_RESIST_AFTER && h.conditions.some((c) => c.nom === nom))) continue;
+    if (n < COND_RESIST_AFTER || !h.alive) continue;
     const done = n >= COND_RESIST_AFTER, label = CONDITION_LABEL[nom] ?? nom;
     out.push({
       key: `r-${nom}`, icon: done ? '🛡' : CONDITION_STYLE[nom]?.icon ?? '●', iconKey: CONDITION_STYLE[nom]?.iconKey, tone: 'info',

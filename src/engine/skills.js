@@ -114,6 +114,8 @@ export function skillBlocker(s, h, index) {
   }
   // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
   if (h.banner && (def.leap || def.teleport || def.escape || def.double || def.vault || def.chargeLine)) return 'Avec la bannière, on ne peut que marcher.';
+  // La bannière se voit de loin : son porteur ne peut pas se rendre invisible.
+  if (h.banner && [...(def.self ?? []), ...(def.effects ?? [])].some((e) => e.invisible)) return 'Avec la bannière, on ne peut pas se rendre invisible.';
   // Compétence à souffler (`rest: n`) : indisponible pendant les n tours de jeu qui suivent son usage.
   const usedAt = def.rest ? h.restedAt?.[index] : null;
   if (usedAt != null && s.tdj > usedAt && s.tdj - usedAt <= def.rest) return `Lancée au tour précédent : de nouveau disponible au tour ${usedAt + def.rest + 1}.`;
@@ -190,7 +192,11 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     return cells;
   }
   return onField(s).filter((t) => {
+    // Le poids de la bannière : un allié ne peut pas attirer son porteur jusqu'à lui (Rassemblement de Drill).
+    if (def.moveTarget === 'caster' && t.banner && t.team === h.team) return false;
     if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
+    // Coup de corne (Kifaru) : il perce l'armure, il lui faut donc une cible qui en a encore.
+    if (def.armoredOnly && !(t.arm > 0)) return false;
     // Ligne de mire (Amanda) : ses compétences de tir non plus ne visent pas un ennemi à 2 cases ou moins.
     if (hasPassive(h, 'ligneDeMire') && def.effects?.some((e) => e.strike?.kind === 'ranged') && diagDistance(h, t) <= 2) return false;
     if (def.target === 'ally' && (t.team !== h.team || t.id === h.id)) return false;

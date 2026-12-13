@@ -220,7 +220,8 @@ export function strike(s, h, t, opts, rng) {
     s.lastEvent = before;
   }
   // Jets de chance montrés avec l'attaque, dans l'ordre : Rempart, puis Voile.
-  const pre = [rempart, veil].filter(Boolean);
+  // `before` : jets joués avant l'attaque ; le panneau des dés les montre d'abord, l'attaque ne roule qu'ensuite.
+  const pre = [rempart, veil].filter(Boolean).map((c) => ({ ...c, before: true }));
 
   // Essaim (passif d'armée des Hexapoda) : +1D ATT au corps à corps si un autre Hexapoda est aussi au contact de la cible.
   const swarm = kind === 'melee' && swarms(s, h, t) ? 1 : 0;

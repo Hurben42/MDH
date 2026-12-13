@@ -293,6 +293,17 @@ const BISON_SHEETS = Object.fromEntries(['galop', 'impact'].map((name) => {
   img.src = url;
   return [name, { img, ...meta }];
 }));
+// Troupeau de zébus de la grande migration (Savane du grand acacia) : zebus-galop.webp (8 images en boucle, trois zébus
+// en file tournés vers la droite) et zebus-poussiere.webp (4 images).
+const HERD_URLS = import.meta.glob('../assets/tiles/zamba/zebus-{galop,poussiere}.webp', { eager: true, query: '?url', import: 'default' });
+const HERD_META = import.meta.glob('../assets/tiles/zamba/zebus-anim.json', { eager: true, import: 'default' })['../assets/tiles/zamba/zebus-anim.json'];
+const HERD_SHEETS = Object.fromEntries(['galop', 'poussiere'].map((name) => {
+  const url = HERD_URLS[`../assets/tiles/zamba/zebus-${name}.webp`], meta = HERD_META?.[name];
+  if (!url || !meta || typeof Image === 'undefined') return [name, null];
+  const img = new Image();
+  img.src = url;
+  return [name, { img, ...meta }];
+}));
 // Part de la course où il frappe (au milieu de l'arène, quand les dégâts tombent) : planche d'impact.
 const BISON_STOMP = [0.42, 0.6];
 
@@ -1819,7 +1830,7 @@ export default function IsoBoard({
 
     // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.
     for (const f of flashes) {
-      if (!f.bison || now < f.start || now > f.until) continue;
+      if ((!f.bison && !f.herd) || now < f.start || now > f.until) continue;
       const u = (now - f.start) / (f.until - f.start);
       const glow = Math.sin(Math.PI * Math.min(1, u * 1.3));
       // La bande frappée : peinte en rouge, rayée de bandes obliques qui défilent.
@@ -1831,10 +1842,10 @@ export default function IsoBoard({
         ctx.moveTo(px, py); ctx.lineTo(px + tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px - tw / 2, py + th / 2); ctx.closePath();
         bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
       }
-      ctx.fillStyle = `rgba(200, 30, 30, ${0.45 * glow})`; ctx.fill();
+      ctx.fillStyle = f.herd ? `rgba(214, 120, 40, ${0.42 * glow})` : `rgba(200, 30, 30, ${0.45 * glow})`; ctx.fill();
       ctx.clip();
       const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
-      ctx.strokeStyle = `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
+      ctx.strokeStyle = f.herd ? `rgba(120, 58, 16, ${0.5 * glow})` : `rgba(120, 10, 10, ${0.55 * glow})`; ctx.lineWidth = tw * 0.07;
       ctx.beginPath();
       for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
       ctx.stroke();
@@ -2439,6 +2450,48 @@ export default function IsoBoard({
         drawBisonShape(ctx, hx, hy - tw * 0.32 + bob, tw, flip, ang, now);
       }
       ctx.restore();
+    }
+
+    // --- 4 bis b. La grande migration (Savane du grand acacia) ------------------
+    // (La bande est peinte au sol, en 3 bis.) Les zébus galopent en files décalées sur les rangées de la bande, du
+    // camp bleu vers le camp rouge, la poussière derrière eux. Rangées du fond d'abord : celles de devant les couvrent.
+    for (const f of flashes) {
+      if (!f.herd || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start);
+      const galop = HERD_SHEETS.galop, dust = HERD_SHEETS.poussiere;
+      const lead = 9, span = W + 3 + lead; // la tête du troupeau part de x = −2 ; sa queue sort à x = W + 1
+      const groups = [];
+      for (let r = 0; r < f.herd.rows; r++) {
+        for (let k = 0; k < 4; k++) groups.push({ y: f.herd.y0 + r, x: -2 + span * u - k * 2.6 - (r % 2) * 1.3, seed: r * 4 + k });
+      }
+      // Vue tournée : la course va vers la gauche de l'écran ; la planche (zébus tournés vers la droite) est alors
+      // retournée, pour qu'ils courent toujours tête la première. Les groupes du fond de l'écran d'abord.
+      const flip = toScreen(1, 0).px < toScreen(0, 0).px ? -1 : 1;
+      for (const gr of groups) gr.p = toScreen(gr.x, gr.y);
+      groups.sort((a, b) => a.p.py - b.p.py);
+      for (const gr of groups) {
+        if (gr.x < -2 || gr.x > W + 1) continue;
+        const gx = gr.p.px, gy = gr.p.py + th / 2 + tw * 0.12;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.scale(flip, 1);
+        if (galop?.img.complete && galop.img.naturalWidth) {
+          const k = (tw * 1.9) / galop.w, dw = galop.w * k, dh = galop.h * k;
+          if (dust?.img.complete && dust.img.naturalWidth) {
+            const dk = (tw * 2.4) / dust.w, ddw = dust.w * dk, ddh = dust.h * dk, di = (Math.floor(now / 90) + gr.seed) % dust.frames;
+            ctx.globalAlpha = 0.75;
+            ctx.drawImage(dust.img, di * dust.w, 0, dust.w, dust.h, -ddw * 0.85, -ddh * 0.9, ddw, ddh);
+            ctx.globalAlpha = 1;
+          }
+          const i = (Math.floor(now / 70) + gr.seed * 3) % galop.frames;
+          ctx.drawImage(galop.img, i * galop.w, 0, galop.w, galop.h, -dw * (galop.ax ?? 0.5), -dh, dw, dh);
+        } else {
+          ctx.fillStyle = 'rgba(90, 50, 30, 0.9)';
+          ctx.beginPath(); ctx.ellipse(0, -tw * 0.25, tw * 0.45, tw * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
     }
 
     // --- 4 ter. L'augure (Sanctuaire des augures) ------------------------------

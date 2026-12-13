@@ -25,6 +25,84 @@
     "ref": 457,
     "sheet": "Séquence de combat de Bogo en cinq poses.png"
   },
+  "bok": {
+    "frames": {
+      "hurt": {
+        "ax": 267,
+        "ay": 439
+      },
+      "idle": {
+        "ax": 183,
+        "ay": 479
+      },
+      "ko": {
+        "ax": 249,
+        "ay": 135
+      },
+      "prep": {
+        "ax": 177,
+        "ay": 469
+      },
+      "strike": {
+        "ax": 168,
+        "ay": 478
+      }
+    },
+    "ref": 478,
+    "sheet": "Séquence d’archer oryx en action.png"
+  },
+  "drill": {
+    "frames": {
+      "hurt": {
+        "ax": 201,
+        "ay": 430
+      },
+      "idle": {
+        "ax": 204,
+        "ay": 461
+      },
+      "ko": {
+        "ax": 237,
+        "ay": 146
+      },
+      "prep": {
+        "ax": 144,
+        "ay": 570
+      },
+      "strike": {
+        "ax": 153,
+        "ay": 338
+      }
+    },
+    "ref": 460,
+    "sheet": "Course de poses du chaman mandrill.png"
+  },
+  "dzata": {
+    "frames": {
+      "hurt": {
+        "ax": 112,
+        "ay": 351
+      },
+      "idle": {
+        "ax": 175,
+        "ay": 347
+      },
+      "ko": {
+        "ax": 222,
+        "ay": 96
+      },
+      "prep": {
+        "ax": 194,
+        "ay": 293
+      },
+      "strike": {
+        "ax": 205,
+        "ay": 287
+      }
+    },
+    "ref": 346,
+    "sheet": "Séquence d’attaque de la lionne guerrière.png"
+  },
   "kifaru": {
     "frames": {
       "hurt": {
@@ -50,6 +128,32 @@
     },
     "ref": 451,
     "sheet": "Fiche d’animation du guerrier rhinocéros.png"
+  },
+  "kito": {
+    "frames": {
+      "hurt": {
+        "ax": 286,
+        "ay": 474
+      },
+      "idle": {
+        "ax": 102,
+        "ay": 463
+      },
+      "ko": {
+        "ax": 230,
+        "ay": 149
+      },
+      "prep": {
+        "ax": 190,
+        "ay": 468
+      },
+      "strike": {
+        "ax": 284,
+        "ay": 397
+      }
+    },
+    "ref": 462,
+    "sheet": "Kito, guerrier serval en cinq poses.png"
   },
   "takouba": {
     "frames": {

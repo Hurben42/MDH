@@ -4,24 +4,24 @@
     "sheet": "bogo-poses"
   },
   "bok-se": {
-    "h": 1242,
-    "sheet": "Archer oryx tribal héroïque.png"
+    "h": 482,
+    "sheet": "bok-poses"
   },
   "drill-se": {
-    "h": 1227,
-    "sheet": "Sorcier mandrill tribal en plein rituel.png"
+    "h": 464,
+    "sheet": "drill-poses"
   },
   "dzata-se": {
-    "h": 893,
-    "sheet": "Lionne guerrière albinos au javelot.png"
+    "h": 350,
+    "sheet": "dzata-poses"
   },
   "kifaru-se": {
     "h": 452,
     "sheet": "kifaru-poses"
   },
   "kito-se": {
-    "h": 1210,
-    "sheet": "Guerrier serval en tourbillon magenta.png"
+    "h": 466,
+    "sheet": "kito-poses"
   },
   "takouba-se": {
     "h": 449,

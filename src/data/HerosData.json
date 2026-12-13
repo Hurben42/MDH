@@ -2110,7 +2110,7 @@
         {
           "nom": "Poings glacés",
           "pe": "2 PE",
-          "description": "Ulf lance ses poings de glace sur un ennemi à portée de **DIST** : conditions **immobilisation** et **aveuglement**, à coup sûr."
+          "description": "Ulf lance ses poings de glace sur un ennemi à portée de **DIST**. 1D6 : sur 3+, condition **immobilisation**."
         },
         {
           "nom": "Uppercut givré",
@@ -2858,7 +2858,7 @@
         "DEF": 3,
         "MOUV": 3,
         "ATT": 5,
-        "CAC": 1,
+        "CAC": 2,
         "DIST": 0,
         "SORT": 0,
         "PE": 4
@@ -2877,7 +2877,7 @@
         {
           "nom": "Coup de corne",
           "pe": "2 PE",
-          "description": "Une attaque au corps à corps qui **ignore l'armure**."
+          "description": "Une attaque au corps à corps qui **ignore l'armure**. Seulement contre un ennemi qui a encore de l'armure."
         },
         {
           "nom": "Charge",
@@ -2887,7 +2887,7 @@
         {
           "nom": "Séisme",
           "pe": "4 PE",
-          "description": "Il frappe le sol des deux poings : tout héros à son contact, **allié comme ennemi**, perd **-2 PV** et **-2 MOUV**."
+          "description": "Il frappe le sol des deux poings : tout héros à **2 cases** ou moins de lui, **allié comme ennemi**, perd **-2 PV** et **-2 MOUV**."
         }
       ]
     },
@@ -2963,7 +2963,7 @@
         {
           "nom": "Bond",
           "pe": "2 PE",
-          "description": "Elle saute sur une case libre à **3 cases** ou moins, par-dessus héros et obstacles."
+          "description": "Elle saute sur une case libre à **3 cases** ou moins, par-dessus héros et obstacles. Chaque ennemi adjacent à son arrivée perd **1 PV**, puis 1D6 : sur 4+, condition **saignement**."
         },
         {
           "nom": "Sagaie",

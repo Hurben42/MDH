@@ -20,7 +20,7 @@ Les sept héros sont dans le jeu (données, compétences et tests) ; cette fiche
 | Héros | Animal | Rôle | PV | Armure | DEF | MOUV | ATT | TIR | Allonge | Portée | SORT | PE |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Bogo | buffle | Tank | 17 | 3 | 4 | 4 | 4 | 0 | 1 | 0 | 0 | 4 |
-| Kifaru | rhinocéros | Guerrier | 18 | 0 | 3 | 3 | 5 | 0 | 1 | 0 | 0 | 4 |
+| Kifaru | rhinocéros | Guerrier | 18 | 0 | 3 | 3 | 5 | 0 | 2 | 0 | 0 | 4 |
 | Takouba | hyène | Guerrière | 14 | 0 | 5 | 3 | 5 | 0 | 1 | 0 | 0 | 3 |
 | Dzata | lionne albinos | Chasseuse | 13 | 0 | 3 | 5 | 5 | 0 | 2 | 0 | 0 | 3 |
 | Kito | serval | Chasseur | 12 | 0 | 4 | 5 | 4 | 4 | 1 | 3 | 0 | 3 |
@@ -47,9 +47,9 @@ Poings américains aux deux poignets, aucun équipement, couvert de peintures.
 |---|---|---|---|
 | Cuir tanné | I | Gratuit | **1 fois par tour** : lance 1D6, sur **5+** il gagne **+1 armure**. Cumulable toute la partie ; il commence à 0. |
 | Gauche-droite | Passif | — | Il relance **un dé d'attaque raté** par attaque. |
-| Coup de corne | I | 2 PE | Une attaque qui **ignore l'armure**. |
+| Coup de corne | I | 2 PE | Une attaque qui **ignore l'armure**. Seulement contre un ennemi qui a encore de l'armure. |
 | Charge | II | 3 PE | Fonce en ligne droite sur un ennemi jusqu'à **5 cases** : **+1 dégât par tranche de 2 cases** parcourues. |
-| Séisme | III | 4 PE | Frappe le sol : blesse et ralentit tout ce qui est autour de lui. |
+| Séisme | III | 4 PE | Frappe le sol : blesse et ralentit tout ce qui est à 2 cases ou moins de lui. |
 
 ## Takouba — Guerrière (hyène)
 
@@ -71,7 +71,7 @@ Grande lance Maasai à large lame arrondie, colliers de perles empilés.
 |---|---|---|---|
 | Proie | Passif | — | Le premier ennemi qu'elle blesse dans la partie devient sa proie : **+1D** contre lui. |
 | Hautes herbes | I | 2 PE | Elle devient **invisible**. |
-| Bond | I | 2 PE | Saute jusqu'à **3 cases** par-dessus les obstacles bas. |
+| Bond | I | 2 PE | Saute jusqu'à **3 cases** par-dessus héros et obstacles. Chaque ennemi adjacent à l'arrivée perd **1 PV**, puis saigne sur **4+**. |
 | Sagaie | II | 3 PE | Attaque à distance à **8 cases** avec ses dés d'ATT ; indisponible au tour suivant. |
 | Mise à mort | III | 5 PE | Contre sa proie uniquement : chaque dé réussi est un critique. |
 
@@ -132,7 +132,7 @@ flèche ; Rassemblement du mandrill ; armure pour la guerrière seulement (revu 
 
 - « Une-deux » de Kifaru s'appelle **Gauche-droite** dans le jeu : Ulf a déjà un passif « Un-deux ».
 - Coup de tête « étourdit » : traduit par l'état Immobilisation, le jeu n'a pas d'étourdissement.
-- Défi et Duel se lancent à 4 cases ; Séisme touche les 8 cases autour de Kifaru, alliés compris, à -2 PV et -2 MOUV.
+- Défi et Duel se lancent à 4 cases ; Séisme touche tout ce qui est à 2 cases ou moins de Kifaru, alliés compris, à -2 PV et -2 MOUV.
 - Troupeau et Cyclone : les héros sur la ligne ne sont pas déplacés ; le lanceur finit sur la dernière case libre.
 - Charge : la cible doit être en ligne droite (rang, colonne ou diagonale).
 - Sagaie : lancée avec ses dés d'ATT, à 8 cases ; elle ne peut pas être relancée au tour de jeu suivant (plus de lance à ramasser).

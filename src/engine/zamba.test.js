@@ -210,3 +210,47 @@ test('Drill : Osselets, Rassemblement, Mauvais œil', () => {
   assert.equal(E(s).pv, 18);
   assert.equal(E(s).drummed.A, s.tdj, 'la cible compte comme déjà attaquée');
 });
+
+test('Bond : 1 PV à chaque ennemi adjacent à l\'arrivée, saignement sur 4+ seulement', () => {
+  const bleeds = (s) => E(s).conditions.some((c) => c.nom === 'Saignement');
+  let s = battle(['Dzata'], { 'A:Dzata': [3, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Dzata');
+  const pv = E(s).pv + E(s).armure;
+  const low = use(s, 'Dzata', 'Bond', { cell: { x: 5, y: 5 } }, dice(3));
+  assert.deepEqual([getHero(low, 'A:Dzata').x, E(low).pv + E(low).armure, bleeds(low)], [5, pv - 1, false]);
+  const high = use(s, 'Dzata', 'Bond', { cell: { x: 5, y: 5 } }, dice(4));
+  assert.deepEqual([E(high).pv + E(high).armure, bleeds(high)], [pv - 1, true]);
+  // Sans ennemi à côté de l'arrivée : un simple bond.
+  const far = use(s, 'Dzata', 'Bond', { cell: { x: 3, y: 7 } }, dice(6));
+  assert.deepEqual([E(far).pv + E(far).armure, bleeds(far)], [pv, false]);
+});
+
+test('porteur de bannière : pas d\'invisibilité, pas de bond, et un allié ne l\'attire pas à lui', () => {
+  let s = battle(['Dzata', 'Drill'], { 'A:Dzata': [4, 4], 'A:Drill': [4, 8], 'A:X': [6, 8] });
+  s = act(s, 'A:Dzata');
+  const dzata = getHero(s, 'A:Dzata');
+  assert.equal(skillBlocker(s, dzata, idx('Dzata', 'Hautes herbes')), null);
+  dzata.banner = 'B';
+  assert.match(skillBlocker(s, dzata, idx('Dzata', 'Hautes herbes')), /invisible/);
+  assert.match(skillBlocker(s, dzata, idx('Dzata', 'Bond')), /que marcher/);
+  // Rassemblement (Drill) : le porteur n'est plus une cible, l'autre allié le reste.
+  const targets = skillTargets(s, getHero(s, 'A:Drill'), idx('Drill', 'Rassemblement')).map((t) => t.id ?? t);
+  assert.ok(!targets.includes('A:Dzata') && targets.includes('A:X'));
+});
+
+test('Kifaru : allonge 2, Séisme à 2 cases, Coup de corne seulement contre une armure', () => {
+  let s = battle(['Kifaru', 'Bogo'], { 'A:Kifaru': [5, 5], 'A:Bogo': [5, 7], 'B:E': [7, 5], 'B:F': [8, 5] });
+  s = act(s, 'A:Kifaru');
+  const kifaru = getHero(s, 'A:Kifaru');
+  assert.equal(kifaru.stats.CAC, 2);
+  // Coup de corne : E n'a pas d'armure, il n'est pas une cible ; avec de l'armure, il le devient.
+  const corne = () => skillTargets(s, kifaru, idx('Kifaru', 'Coup de corne')).map((t) => t.id ?? t);
+  assert.deepEqual(corne(), []);
+  getHero(s, 'B:E').arm = 1;
+  assert.deepEqual(corne(), ['B:E']);
+  // Séisme : E (2 cases) et Bogo (2 cases, allié) sont touchés, F (3 cases) non.
+  const pv = (id) => getHero(s, id).pv, before = { e: pv('B:E'), f: pv('B:F'), bogo: pv('A:Bogo') };
+  s.pe.A = 10;
+  s = use(s, 'Kifaru', 'Séisme');
+  assert.deepEqual([pv('B:E'), pv('B:F'), pv('A:Bogo')], [before.e - 2, before.f, before.bogo - 2]);
+});

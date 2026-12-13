@@ -13,7 +13,7 @@ import { FX_DELAY_MS, FX_MAX_CELLS, SPRIT_HOLD_MS, SPRIT_STEP_MS, BUFF_SFX, COND
 import { heldView } from '../ui/heldView';
 import { rangesFrom } from '../ui/rangePreview';
 import { arenaTheme } from '../ui/arenaThemes';
-import { arenaById, pickArena } from '../engine/maps';
+import { DRAFT_ARENAS, arenaById, pickArena } from '../engine/maps';
 import { awakenOptions, skillRank } from '../engine/ranks';
 import { HeroSheet, TeamPanel } from './TeamPanel';
 import ObstacleCard from './ObstacleCard';
@@ -24,6 +24,7 @@ import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
 import BisonModal from './BisonModal';
+import HerdModal from './HerdModal';
 import { AugureBadge, AugureScroll, AugureModal, AugurePushModal } from './AugureScroll';
 import HandsModal from './HandsModal';
 import LegalPage from './LegalPage';
@@ -462,6 +463,14 @@ function visualsFrom(next, t0) {
         break;
       // Cases à orbes : un éclat quand les orbes apparaissent au début du tour ; un médaillon « +n » à l'icône d'orbe
       // quand un héros les ramasse, à son arrivée sur la case (l'orbe reste visible jusque-là, voir IsoBoard).
+      case 'herd': {
+        // La grande migration : le troupeau traverse la bande ; les dégâts tombent quand il passe au milieu.
+        flashes.push({ cells: ev.cells, start: t0, until: t0 + HERD_RUN_MS, herd: { y0: ev.y0, rows: ev.rows }, quiet: true });
+        sounds.push({ name: 'seisme', at: t0 }, { name: 'seisme', at: t0 + 900 });
+        impactAt = t0 + HERD_HIT_MS;
+        spritWait = Math.max(spritWait, HERD_HIT_MS - delay);
+        break;
+      }
       case 'bison': {
         // Charge du Bison-Esprit : l'esprit traverse la bande ; les dégâts tombent quand il passe sur les héros.
         flashes.push({ cells: ev.cells, start: t0, until: t0 + BISON_RUN_MS, bison: { gate: ev.gate, to: ev.to }, quiet: true });
@@ -629,7 +638,8 @@ function visualsFrom(next, t0) {
 /** L'arène de la partie : tirée au sort, ou imposée pour un essai par l'adresse (« ?arene=devian »). */
 function drawArena() {
   const wanted = new URLSearchParams(window.location.search).get('arene');
-  return arenaById(wanted) ?? pickArena();
+  // Une arène en préparation (DRAFT_ARENAS) se joue par ?arene=<id> seulement : elle n'entre pas dans le tirage.
+  return arenaById(wanted) ?? DRAFT_ARENAS[wanted] ?? pickArena();
 }
 /** Fond de l'écran : un dégradé sobre aux couleurs de l'arène, pour que le plateau ressorte. Un fond peint (Atelier :
  * l'intérieur de la tour, le ciel au toit) se pose par-dessus quand il existe. */
@@ -650,6 +660,8 @@ const TIDE_MS = 1800;
 /** Lac givré : durée de la chute des pics de glace, et moment où ils touchent le sol. */
 const STORM_MS = 1700, STORM_HIT_MS = 800;
 const BISON_RUN_MS = 1500, BISON_HIT_MS = 750;
+/** La grande migration : durée de la traversée du troupeau, et moment où il piétine. */
+const HERD_RUN_MS = 2600, HERD_HIT_MS = 1300;
 /** Étreinte des Trépassés : durée de la sortie des mains, et moment où elles agrippent (Nécropole). */
 const HANDS_RISE_MS = 1600, HANDS_GRAB_MS = 700;
 const AWAKEN_SHOW_MS = 280, AWAKEN_AFTER_HIT_MS = 1100;
@@ -796,6 +808,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   const [augurePick, setAugurePick] = useState(null); // pierre levée (ou œuf) cliquée : choix du camp vers lequel pousser l'augure
   const [augureModal, setAugureModal] = useState(false); // Sanctuaire des augures : le présage annoncé, puis appliqué à la fermeture
   const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
+  const herdArena = !!game.map.migration; // Savane du grand acacia : la même annonce d'entre-tours lance la grande migration
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
@@ -815,7 +828,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   useEffect(() => () => clearTimeout(arenaTimer.current), []);
   const playVisuals = useCallback((all, t0) => {
     scheduleSfx(all.sounds);
-    const arenaEnd = Math.max(0, ...all.flashes.filter((f) => f.bison || f.hands || f.storm || f.tide).map((f) => f.until));
+    const arenaEnd = Math.max(0, ...all.flashes.filter((f) => f.bison || f.herd || f.hands || f.storm || f.tide).map((f) => f.until));
     if (arenaEnd > t0) {
       setArenaBusy(true);
       clearTimeout(arenaTimer.current);
@@ -1541,7 +1554,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     const season = seasonOf(game);
     if (season) setSeasonModal(season.id);
     // Arène du bison : la Charge du Bison-Esprit est annoncée ; elle part quand l'annonce se ferme.
-    if (game.bisonPending) setBisonModal(true);
+    if (game.bisonPending || game.herdPending) setBisonModal(true);
     // Nécropole : l'Étreinte des Trépassés est annoncée ; les mains sortent quand l'annonce se ferme.
     if (game.handsPending) setHandsModal(true);
     // Lac givré : la Tempête des glaces est annoncée ; les pics tombent quand l'annonce se ferme.
@@ -1575,9 +1588,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   }, [dispatch]);
   const closeBisonModal = useCallback(() => {
     setBisonModal(false);
-    dispatch({ type: 'BISON_CHARGE' });
+    dispatch({ type: herdArena ? 'HERD_RUN' : 'BISON_CHARGE' });
     setDeadline(Date.now() + TURN_SECONDS * 1000);
-  }, [dispatch]);
+  }, [dispatch, herdArena]);
   const closeSeasonModal = useCallback(() => {
     setSeasonModal(null);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
@@ -1947,7 +1960,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
       {stormModal && !roundModal && !seasonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} onClose={closeStormModal} />}
       {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
-      {bisonModal && !roundModal && !seasonModal && <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />}
+      {bisonModal && !roundModal && !seasonModal && (herdArena
+        ? <HerdModal key={`herd-${game.tdj}`} tdj={game.tdj} arena={game.map.nom} onClose={closeBisonModal} />
+        : <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />)}
       {pickOpen && game.augure && (
         <AugurePushModal augure={game.augure} team={active.team} tdj={game.tdj} stone={pylonNames(pickOpen).nom}
           onPush={pushAugure} onClose={() => setAugurePick(null)} />

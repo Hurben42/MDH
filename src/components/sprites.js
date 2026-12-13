@@ -533,6 +533,8 @@ export function iconImage(path, onReady) {
 
 /** Symbole d'une face de dé (hit-melee, hit-ranged, crit, def, def-crit), ou undefined. */
 export const diceIconUrl = (face) => ICON_URLS[`dice/${face}`];
+/** Critique aux couleurs d'une faction (`<faction>/crit`, `<faction>/def-crit`), sinon l'icône commune des dés. */
+export const critIconUrl = (face, faction) => (faction && ICON_URLS[`${slug(faction)}/${face}`]) || ICON_URLS[`dice/${face}`];
 /** Icône d'une statistique (pv, armure, att, def, mouv, cac, dist, sort, pe, xp), ou undefined. */
 export const statIconUrl = (stat) => ICON_URLS[`stats/${stat.toLowerCase()}`];
 
@@ -899,9 +901,9 @@ export const heroVideoUrl = (hero) => VIDEO_URLS[`${slug(hero.faction)}/${slug(h
 
 /** Illustration de l'événement propre à une arène (bison esprit, mains des trépassés, tempête, grande vague), sinon
  *  l'emblème de sa faction. Ce sont les mêmes peintures que les fenêtres d'annonce de ces événements. */
-const EVENT_ART = import.meta.glob('../assets/tiles/{kawap/bison-esprit,necro/mains-mortes,devian/tempete,nalga/vague}.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const EVENT_ART = import.meta.glob('../assets/tiles/{kawap/bison-esprit,necro/mains-mortes,devian/tempete,nalga/vague,zamba/migration-annonce}.{png,webp}', { eager: true, query: '?url', import: 'default' });
 const eventArt = (name) => Object.entries(EVENT_ART).find(([k]) => k.includes(`/${name}.`))?.[1];
-const ARENA_EVENT_ART = [['bison', 'bison-esprit'], ['hands', 'mains-mortes'], ['iceStorm', 'tempete'], ['depths', 'vague']];
+const ARENA_EVENT_ART = [['migration', 'migration-annonce'], ['bison', 'bison-esprit'], ['hands', 'mains-mortes'], ['iceStorm', 'tempete'], ['depths', 'vague']];
 export const arenaIconUrl = (map) => {
   if (!map) return null;
   const hit = ARENA_EVENT_ART.find(([flag, name]) => map[flag] && eventArt(name));

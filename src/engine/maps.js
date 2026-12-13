@@ -1109,7 +1109,7 @@ function savaneZamba() {
   return {
     id: 'zamba', nom: 'Savane du grand acacia', faction: 'Zamba', width: ZAMBA_PLAN.length, height: ZAMBA_PLAN.length,
     // Pas de portail : une bannière par camp (capture de bannière).
-    obstacles, props, deploy: 'arene', startZones, orbCells, bases,
+    obstacles, props, deploy: 'arene', startZones, orbCells, bases, migration: true,
   };
 }
 DRAFT_ARENAS.zamba = savaneZamba();

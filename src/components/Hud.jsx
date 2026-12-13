@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { CONDITION_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
-import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
+import { diceIconUrl, iconUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
@@ -139,8 +139,14 @@ export function Timeline({ game, onPick, onInspect, below = null }) {
 // Réserves de PE des deux joueurs
 // ---------------------------------------------------------------------------
 
-const CritStar = () => <svg viewBox="0 0 16 16" aria-hidden><path d="M8 0l2 5.2L16 6l-4.4 3.6L13 16 8 12.4 3 16l1.4-6.4L0 6l6-.8z" fill="currentColor" /></svg>;
-const CritShield = () => <svg viewBox="0 0 16 16" aria-hidden><path d="M8 0l6.5 2.4v5.2c0 4-2.7 7-6.5 8.4C4.2 14.6 1.5 11.6 1.5 7.6V2.4z" fill="currentColor" /></svg>;
+/** Le critique tel qu'il sort sur les dés (DicePanel) : l'icône peinte `dice/crit` si elle existe, sinon le même glyphe. */
+const CritMark = ({ taken }) => {
+  const url = (taken && iconUrl('zamba/critique-subi')) || diceIconUrl('crit');
+  return url ? <img className="crit-mark" src={url} alt="" draggable={false} /> : <span className="crit-mark glyph" aria-hidden>✸</span>;
+};
+
+/** Bandeau peint de la fenêtre du Chant de la terre (docs/prompts-chant-de-la-terre.md), s'il existe. */
+const SONG_ART = Object.values(import.meta.glob('../assets/ui/chant-de-la-terre.{png,webp}', { eager: true, query: '?url', import: 'default' }))[0];
 
 /** Chant de la terre (Zamba) : le détail du compteur de critiques, dans une fenêtre. */
 function SongModal({ game, team, song, onClose }) {
@@ -160,13 +166,14 @@ function SongModal({ game, team, song, onClose }) {
     <div className="jl-back" onClick={onClose}>
       <div className="game-menu song-modal" role="dialog" aria-modal="true" aria-labelledby="song-title" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="sheet-close" onClick={onClose} aria-label="Fermer" autoFocus>✕</button>
+        {SONG_ART && <div className="sg-banner" aria-hidden><img src={SONG_ART} alt="" draggable={false} /></div>}
         <h2 id="song-title">Chant de la terre</h2>
         <p className="sg-kicker">Passif d'armée des Zamba · {TEAM_LABEL[team]}</p>
         <section>
           <h3>Critiques de ce tour</h3>
           <div className="sg-counts">
-            <div className={`sg-count made ${up ? 'full' : ''}`}><CritStar /><b>{song.made}<i>/{SONG_CRITS}</i></b><span>faits</span>{pips(song.made)}</div>
-            <div className={`sg-count taken ${down ? 'full' : ''}`}><CritShield /><b>{song.taken}<i>/{SONG_CRITS}</i></b><span>subis</span>{pips(song.taken)}</div>
+            <div className={`sg-count made ${up ? 'full' : ''}`}><CritMark /><b>{song.made}<i>/{SONG_CRITS}</i></b><span>faits</span>{pips(song.made)}</div>
+            <div className={`sg-count taken ${down ? 'full' : ''}`}><CritMark taken /><b>{song.taken}<i>/{SONG_CRITS}</i></b><span>subis</span>{pips(song.taken)}</div>
           </div>
           <p className="sg-next">{next}</p>
         </section>
@@ -203,8 +210,8 @@ export function SongCounter({ game, team }) {
         aria-label={`Chant de la terre : ${song.made} critiques faits et ${song.taken} subis ce tour, sur ${SONG_CRITS}. Ouvrir le détail.`}
         title="Chant de la terre : critiques faits et subis ce tour (cliquer pour le détail)">
         <span className="tc-name">Chant de la terre</span>
-        <span className={`made ${song.made >= SONG_CRITS ? 'full' : ''}`}><CritStar /><b>{song.made}</b><i>/{SONG_CRITS}</i><em>faits</em></span>
-        <span className={`taken ${song.taken >= SONG_CRITS ? 'full' : ''}`}><CritShield /><b>{song.taken}</b><i>/{SONG_CRITS}</i><em>subis</em></span>
+        <span className={`made ${song.made >= SONG_CRITS ? 'full' : ''}`}><CritMark /><b>{song.made}</b><i>/{SONG_CRITS}</i><em>faits</em></span>
+        <span className={`taken ${song.taken >= SONG_CRITS ? 'full' : ''}`}><CritMark taken /><b>{song.taken}</b><i>/{SONG_CRITS}</i><em>subis</em></span>
       </button>
       {open && <SongModal game={game} team={team} song={song} onClose={() => setOpen(false)} />}
     </>
