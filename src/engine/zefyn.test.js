@@ -243,27 +243,39 @@ test('Siphon : il tient jusqu\'à la fin de la prochaine activation de la cible,
   assert.equal(getHero(next, 'B:Thorak').siphonBy, undefined);
 });
 
-test('Bombardement : la zone est marquée, la bombe tombe au début de la prochaine activation de Zefyn, alliés compris', () => {
-  const s = battle({ ...POS, 'B:Thorak': [8, 8], 'A:Muryn': [9, 8], 'B:Brumin': [12, 0] });
+test('Bombardement : zone secrète de 3 × 3 ; la bombe attend et tombe quand Zefyn le décide, à partir du tour suivant, alliés compris', () => {
+  const s = battle({ ...POS, 'B:Thorak': [8, 8], 'A:Muryn': [9, 9], 'B:Brumin': [12, 0] });
   let next = use(s, 'Bombardement', { cell: { x: 8, y: 8 } });
   assert.equal(next.pe.A, 6);
   assert.equal(next.bombs.length, 1);
-  assert.deepEqual(next.bombs[0].cells.map((c) => [c.x, c.y]).sort(), [[8, 8], [8, 9], [9, 8], [9, 9]]);
-  // Rien ne tombe tout de suite.
+  assert.equal(next.bombs[0].cells.length, 9);
+  assert.deepEqual(next.bombs[0].cells.map((c) => `${c.x},${c.y}`).sort(), ['7,7', '7,8', '7,9', '8,7', '8,8', '8,9', '9,7', '9,8', '9,9']);
+  assert.equal(next.events.find((e) => e.type === 'area').secret, 'A', 'la zone ne se montre qu\'à son camp');
+  // Rien ne tombe tout de suite, et pas le tour de jeu du marquage.
   assert.equal(getHero(next, 'B:Thorak').pv, getHero(s, 'B:Thorak').pv);
-  // À sa prochaine activation : -3 (armure d'abord) et brûlure, pour l'ennemi comme pour l'allié resté dedans.
-  const z = getHero(next, 'A:Zefyn');
-  Object.assign(z, { activated: false });
+  assert.throws(() => applyAction(next, { type: 'DROP_BOMB' }), /prochain tour/);
+  assert.match(skillBlocker(next, getHero(next, 'A:Zefyn'), idx('Bombardement')), /en attente/);
+  // Deux tours de jeu plus tard, à une nouvelle activation : rien n'est tombé tout seul.
+  next.tdj += 2;
+  Object.assign(getHero(next, 'A:Zefyn'), { activated: false });
   next.activeHeroId = null;
-  const thorakBefore = getHero(next, 'B:Thorak'), murynBefore = getHero(next, 'A:Muryn');
-  const total = (h) => h.pv + h.arm;
-  const [tb, mb] = [total(thorakBefore), total(murynBefore)];
   next = applyAction(next, { type: 'ACTIVATE', heroId: 'A:Zefyn' });
+  assert.equal(next.bombs.length, 1);
+  // Pas de seconde zone tant que la première attend.
+  assert.throws(() => use(next, 'Bombardement', { cell: { x: 4, y: 4 } }), /attend déjà/);
+  // Il la largue, gratuitement : -3 (armure d'abord) et brûlure, pour l'ennemi comme pour l'allié resté dedans.
+  const total = (h) => h.pv + h.arm;
+  const [tb, mb, pe] = [total(getHero(next, 'B:Thorak')), total(getHero(next, 'A:Muryn')), next.pe.A];
+  next = applyAction(next, { type: 'DROP_BOMB' });
   assert.equal(next.bombs.length, 0);
+  assert.equal(next.pe.A, pe);
   assert.equal(total(getHero(next, 'B:Thorak')), tb - 3);
   assert.equal(total(getHero(next, 'A:Muryn')), mb - 3);
   assert.ok(getHero(next, 'B:Thorak').conditions.some((c) => c.nom === 'Brûlure'));
   assert.ok(getHero(next, 'A:Muryn').conditions.some((c) => c.nom === 'Brûlure'));
+  // Pas de nouvelle zone pendant l'activation du largage.
+  assert.match(skillBlocker(next, getHero(next, 'A:Zefyn'), idx('Bombardement')), /Déjà utilisée/);
+  assert.throws(() => applyAction(next, { type: 'DROP_BOMB' }), /Aucune bombe/);
 });
 
 test('Bombardement : la bombe ne tombe pas si Zefyn est mis hors de combat', () => {

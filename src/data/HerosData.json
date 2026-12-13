@@ -1471,7 +1471,7 @@
         {
           "nom": "Bombardement",
           "pe": "4 PE",
-          "description": "Marque en secret une zone de **2 × 2 cases** à 5 cases au plus : **l'adversaire ne la voit pas**. La bombe tombe au début de la prochaine activation de Zefyn : **-3 PV** et la condition **brûlure** à tout héros dans la zone, alliés compris. Elle ne tombe pas si Zefyn est hors de combat."
+          "description": "Marque en secret une zone de **3 × 3 cases** à 5 cases au plus : **l'adversaire ne la voit pas**. La bombe attend. À partir du tour de jeu suivant, Zefyn la **largue quand il veut**, gratuitement, pendant son activation : **-3 PV** et la condition **brûlure** à tout héros dans la zone, alliés compris. Une seule bombe à la fois ; elle est perdue si Zefyn est hors de combat."
         },
         {
           "nom": "Détonateur",

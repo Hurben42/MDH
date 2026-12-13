@@ -92,6 +92,10 @@ export function usableAfterRun(def) {
 /** Peut-on lancer cette compétence maintenant ? Renvoie un message d'erreur ou null. */
 /** Un totem de ce type (Kaliana) est-il déjà planté par `h` ? */
 export const totemStanding = (s, h, type) => s.map.obstacles.some((o) => o.totem === type && o.owner === h.id);
+/** Bombardement (Zefyn) : la bombe de `h` qui attend au-dessus de sa zone, ou undefined. */
+export const pendingBomb = (s, h) => (s.bombs ?? []).find((b) => b.owner === h.id);
+/** Peut-il la larguer maintenant ? Seulement à partir du tour de jeu qui suit le marquage. */
+export const bombReady = (s, h) => { const b = pendingBomb(s, h); return !!b && b.tdj < s.tdj; };
 /** Une caisse de cette sorte (Zefyn) est-elle déjà posée par `h` ? */
 export const crateStanding = (s, h, type) => s.map.obstacles.some((o) => o.crate === type && o.owner === h.id);
 /** Caisses de `h` que son Détonateur peut faire sauter : celles posées à un tour de jeu précédent. */
@@ -123,6 +127,8 @@ export function skillBlocker(s, h, index) {
     if (def.variants.every((v) => crateStanding(s, h, v.crate))) return 'Ses trois caisses sont déjà en jeu.';
   }
   if (def.detonate && !detonableCrates(s, h).length) return 'Aucune caisse posée à un tour précédent.';
+  // Bombardement : une seule bombe à la fois ; marquée ce tour de jeu, elle ne peut pas encore tomber.
+  if (def.bomb && pendingBomb(s, h)) return bombReady(s, h) ? null : 'Bombe en attente : elle pourra tomber à partir du prochain tour de jeu.';
   // Le porteur de la bannière ne fait que marcher : pas de bond, de charge, de téléportation, de fuite ni de double.
   if (h.banner && (def.leap || def.teleport || def.escape || def.double || def.vault || def.chargeLine || def.swap)) return 'Avec la bannière, on ne peut que marcher.';
   // La bannière se voit de loin : son porteur ne peut pas se rendre invisible.
@@ -917,12 +923,14 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     return;
   }
 
-  // Bombardement (Zefyn) : la zone est marquée au sol ; la bombe tombe au début de sa prochaine activation (dropBombs).
+  // Bombardement (Zefyn) : la zone est marquée au sol, en secret ; la bombe tombe quand il le décide (DROP_BOMB),
+  // à partir du tour de jeu suivant.
   if (def.bomb) {
+    if (pendingBomb(s, h)) fail('Une bombe attend déjà : larguez-la d\'abord.');
     const cells = clipToRange(h, def, areaCells(s, h, def.area, at, { dunes: true }));
-    s.bombs = [...(s.bombs ?? []), { id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, effects: def.effects, affects: def.area.affects, bomb: true }];
+    s.bombs = [...(s.bombs ?? []), { id: `${h.id}-${s.log.length}`, team: h.team, owner: h.id, name, cells, effects: def.effects, affects: def.area.affects, bomb: true, tdj: s.tdj }];
     emit(s, { type: 'area', cells, heroId: h.id, name, secret: h.team });
-    log(s, `${h.nom} marque une zone en secret : la bombe tombera au début de sa prochaine activation.`, 'skill', { heroId: h.id });
+    log(s, `${h.nom} marque une zone en secret : la bombe tombera quand il le décidera.`, 'skill', { heroId: h.id });
     applyEffects(s, h, h, def.self, rng);
     return;
   }

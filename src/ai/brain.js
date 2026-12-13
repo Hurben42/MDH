@@ -14,7 +14,7 @@ import {
   activatable, orbOffers, pickupOptions, stanceSkill,
   OMENS, augureSide,
 } from '../engine/game.js';
-import { skillDef, skillBlocker, skillTargets } from '../engine/skills.js';
+import { skillDef, skillBlocker, skillTargets, pendingBomb, bombReady } from '../engine/skills.js';
 import { CONDITIONS, effStat, attackDist, rangedStat } from '../engine/core.js';
 import { diagDistance } from '../engine/grid.js';
 
@@ -144,6 +144,8 @@ export function effectActions(s) {
   h.competences.forEach((_, index) => {
     if (skillBlocker(s, h, index)) return;
     const def = skillDef(h, index);
+    // Bombardement : tant qu'une bombe attend, pas de nouvelle zone (elle se largue par DROP_BOMB, plus bas).
+    if (def?.bomb && pendingBomb(s, h)) return;
     if (!def || def.stance || def.pillage) return; // Pillage (Korso) : l'IA ne vole pas encore de compétence
     const variants = def.variants ? def.variants.map((_, i) => i) : [undefined];
     for (const variant of variants) {
@@ -221,6 +223,13 @@ export function activationStep(s, team, rng) {
   if (opts?.stancePending) {
     const variants = skillDef(h, stanceSkill(h)).variants;
     return [{ type: 'CHOOSE_STANCE', variant: Math.floor(rng() * variants.length) }];
+  }
+  // Bombardement (Zefyn) : il largue sa bombe dès que la zone tient plus d'ennemis que d'alliés (lui compris).
+  if (bombReady(s, h)) {
+    const zone = pendingBomb(s, h).cells;
+    const inZone = s.heroes.filter((o) => o.alive && o.placed && zone.some((c) => c.x === o.x && c.y === o.y));
+    const foes = inZone.filter((o) => o.team !== h.team).length;
+    if (foes > inZone.length - foes) return [{ type: 'DROP_BOMB' }];
   }
   // Faute (niveau facile) : une action d'effet au hasard, ou s'arrêter là.
   if (cfg.blunder && rng() < cfg.blunder) {

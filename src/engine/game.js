@@ -30,7 +30,7 @@ import { emptyScore, scoreAdd,
 import { strike, attackDice, crateBonus, crateAuras, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
-import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, dropBombs } from './skills.js';
+import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, dropBombs } from './skills.js';
 
 export {
   TEAM_PE, HEAL_COST, OTHER, CONDITIONS, RuleError, getHero, activeHero, teamHeroes, hasCondition, heroAt,
@@ -39,7 +39,7 @@ export {
 export { SEASONS } from './core.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, crateStanding, detonableCrates, lootChoices, lootOptions, lootHero, rainCells,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, crateStanding, detonableCrates, pendingBomb, bombReady, lootChoices, lootOptions, lootHero, rainCells,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -1735,7 +1735,7 @@ const handlers = {
     if (s.heroes.every((o) => o.placed)) startTdj(s);
   },
 
-  ACTIVATE(s, { heroId }, rng) {
+  ACTIVATE(s, { heroId }) {
     if (s.phase !== 'BATTLE') fail('Ce n\'est pas la phase de combat.');
     // Cliquer le double de Wyrn active Wyrn.
     const picked = getHero(s, heroId);
@@ -1769,8 +1769,20 @@ const handlers = {
       const n = healHero(s, h, g.heal, getHero(s, g.owner));
       if (n > 0) log(s, `${h.nom} : ${g.name} (+${n} PV).`, 'heal');
     }
-    // Bombardement (Zefyn) : la bombe annoncée à son activation d'avant tombe maintenant.
+  },
+
+  /** Bombardement (Zefyn) : le héros actif largue sa bombe en attente, gratuitement, pas avant le tour de jeu qui suit son marquage. */
+  DROP_BOMB(s, _, rng) {
+    if (s.phase !== 'BATTLE') fail('Ce n\'est pas la phase de combat.');
+    const h = activeHero(s);
+    if (!h) fail('Aucun héros actif.');
+    if (!pendingBomb(s, h)) fail('Aucune bombe en attente.');
+    if (!bombReady(s, h)) fail('La bombe pourra tomber à partir du prochain tour de jeu.');
+    emit(s, { type: 'text', heroId: h.id, text: 'Bombe larguée !' });
     dropBombs(s, h, rng);
+    // Le Bombardement a servi pour cette activation : pas de nouvelle zone avant la suivante.
+    const index = h.competences.findIndex((c) => SKILL_DEFS[skillKey(h.nom, c.nom)]?.bomb);
+    if (index >= 0 && !h.skillsUsed.includes(index)) h.skillsUsed.push(index);
   },
 
   /** Après « Dédoublement » : le joueur dit lequel des deux est le vrai Wyrn (`swap` : il prend la case du double). Sans trace à l'écran. */

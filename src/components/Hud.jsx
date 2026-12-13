@@ -504,7 +504,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
     const awakenCls = s.awaken ? `awakenable by-xp ${isArmed ? 'armed' : ''}` : '';
     return (
       <button key={s.id} type="button" data-slot={s.id}
-        className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used ? 'used' : ''} ${spent(s) ? 'exhausted' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
+        className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used && !s.bomb ? 'used' : ''} ${s.bomb ? `bomb-${s.bomb}` : ''} ${spent(s) ? 'exhausted' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
         aria-disabled={!s.enabled && !s.awaken} aria-pressed={!!s.selected} aria-label={s.awaken ? `Éveiller ${s.name}` : s.name}
         onClick={() => {
           if (!s.awaken) { onSlot(s); return; }
@@ -521,7 +521,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         {(!s.passive || s.awaken || s.locked) && (
           <span className="slot-cost">
             {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')
-              : s.locked ? 'Bloquée' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.unmet ? 'Manquée' : s.selected ? 'Ciblez' : s.cost}
+              : s.locked ? 'Bloquée' : s.bomb === 'ready' ? 'Larguer' : s.bomb === 'waiting' ? 'En attente' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.unmet ? 'Manquée' : s.selected ? 'Ciblez' : s.cost}
           </span>
         )}
       </button>

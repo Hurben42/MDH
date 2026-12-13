@@ -37,7 +37,8 @@
  *           Bonus aux alliés voisins par un côté : voir crateBonus (combat.js)
  *  detonate la case visée porte une de ses caisses, posée à un tour de jeu précédent : elle saute (Détonateur)
  *  repeat   passive à déclencher (`activePassive`) sans limite d'usages par tour
- *  bomb     la zone est marquée au sol ; ses effets tombent au début de la prochaine activation du lanceur (Zefyn)
+ *  bomb     la zone visée est marquée en secret (s.bombs) ; la bombe tombe quand son lanceur le décide (action
+ *           DROP_BOMB), à partir du tour de jeu suivant. Une seule en attente par héros
  *  dune     la case visée reçoit une dune : obstacle bas (bloque le passage, pas la vue), détruit par une attaque
  *  trap     à la pose, les ennemis dans la zone prennent tous les effets ; puis la zone reste un piège qui
  *           applique ses effets sans dégâts (`dmg`) au premier ennemi qui y entre
@@ -460,8 +461,8 @@ export const SKILL_DEFS = {
     note: 'Jusqu\'à la fin de la prochaine activation de la cible. Un critique siphonné ne compte pour rien d\'autre (Chant de la terre, Rage au ventre, Tapis dans l\'ombre…). Sans effet si Zefyn est hors de combat.',
   },
   'Zefyn|Bombardement': {
-    target: 'cell', range: 5, area: { shape: 'square', size: 2, affects: 'all' }, bomb: true, effects: [{ dmg: 3 }, { cond: 'Brûlure' }],
-    note: 'La case visée est un coin de la zone. Pas de jet de précision. La zone est secrète : seul le camp de Zefyn la voit. La bombe tombe au début de la prochaine activation de Zefyn, lui compris s\'il est dedans.',
+    target: 'cell', range: 5, area: { shape: 'square', size: 3, affects: 'all' }, bomb: true, effects: [{ dmg: 3 }, { cond: 'Brûlure' }],
+    note: 'La case visée est le centre de la zone de 3 × 3. Pas de jet de précision. La zone est secrète : seul le camp de Zefyn la voit. La bombe attend : pendant une de ses activations, à partir du tour de jeu suivant, Zefyn la largue gratuitement en recliquant sur la compétence. Une seule bombe à la fois ; elle le touche aussi s\'il est dedans.',
   },
 
   // ---------------------------------------------------------------- Elfes

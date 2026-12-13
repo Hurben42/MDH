@@ -40,7 +40,7 @@ import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange,
-  moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding,
+  moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES,
 } from '../engine/game';
 import { seesInvisible } from '../engine/core';
@@ -271,6 +271,8 @@ function buildSlots(game, hero, options, mode, veiled = []) {
       // Épuisée : une autre compétence du même groupe d'exclusion a servi pendant cette activation (assauts de Slam).
       exhausted: !passive && !!skillExhaustedBy(hero, i),
       selected: mode?.kind === 'skill' && mode.index === i,
+      // Bombardement (Zefyn) : sa bombe attend ('waiting', marquée ce tour de jeu) ou peut être larguée ('ready').
+      bomb: def.bomb && pendingBomb(game, hero) ? (bombReady(game, hero) ? 'ready' : 'waiting') : null,
       // Dune (Séí) : combien de ses dunes sont sur le plateau (une Tempête de sable les fait exploser).
       count: def.dune ? game.map.obstacles.filter((o) => o.kind === 'dune' && (o.owner ?? hero.id) === hero.id && o.team === hero.team).length : undefined,
     });
@@ -1555,6 +1557,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     else if (s.id === 'disengage') dispatch({ type: 'DISENGAGE' });
     else if (s.index !== undefined) {
       if (mode?.kind === 'skill' && mode.index === s.index) { setMode(null); return; }
+      // Bombardement en attente : le même bouton largue la bombe.
+      if (s.bomb === 'ready') { setMode(null); dispatch({ type: 'DROP_BOMB' }); return; }
       if (s.def.variants) { setVariantPick(s.index); setMode(null); return; }
       if (s.def.target === 'self') dispatch({ type: 'USE_SKILL', index: s.index });
       else setMode({ kind: 'skill', index: s.index });
