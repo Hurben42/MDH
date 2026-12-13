@@ -105,7 +105,7 @@ const HERO_STATS = [['PV', 'pv'], ['ARMURE', 'armure'], ['ATT', 'att'], ['TIR', 
 function FactionBlock({ id, words }) {
   const { open } = useContext(BookCtx);
   const info = FACTIONS_INFO[id], lore = FACTIONS_LORE[id] ?? {};
-  const heroes = RAW_HEROES.filter((h) => h.faction === id);
+  const heroes = RAW_HEROES.filter((h) => h.faction === id).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   const arena = ARENAS.find((a) => a.faction && fold(a.faction) === fold(info.nom));
   return (
     <div className="rb-faction" style={{ '--fc': info.color }}>

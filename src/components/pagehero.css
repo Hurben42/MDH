@@ -1,8 +1,6 @@
 /* Bandeau d'en-tête des pages plein écran : l'illustration en fond sur toute la largeur (PageHero.jsx). */
 
-/* La zone qui défile sous la barre de titre : le bandeau, puis le contenu de la page. */
-.pg-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
-.pg-scroll > .acp-body { flex: none; overflow: visible; padding-top: 22px; }
+.pg-hero + .acp-body { padding-top: 22px; }
 
 .pg-hero {
   position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end;
@@ -27,5 +25,5 @@
 .pg-hero-text p { margin: 6px 0 0; max-width: 62ch; font-size: 16px; color: #efe2c4; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
 .pg-hero-lead { width: 104px; height: 104px; object-fit: contain; flex: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .8)); }
 @keyframes pg-hero-in { from { opacity: 0; transform: scale(1.04); } }
-@media (prefers-reduced-motion: reduce) { .pg-hero-art, .pg-hero-text { animation: none; } .pg-scroll { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .pg-hero-art, .pg-hero-text { animation: none; } }
 @media (max-width: 760px) { .pg-hero { height: clamp(190px, 30vh, 280px); } .pg-hero-in { padding: 0 16px 4px; } .pg-hero-lead { width: 64px; height: 64px; } }

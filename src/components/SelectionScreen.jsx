@@ -25,39 +25,10 @@ import './mobile.css';
 
 const HEROES = herosData.HerosData;
 const FACTIONS = [...new Set(HEROES.map((h) => h.faction))];
-const isCaptain = (h) => h.stats.PE === 5;
-/** Tous les héros de la faction, capitaine en premier. */
-/** Héros de la faction, capitaine en premier ; un héros annoncé (`bientot`) n'y paraît qu'une fois son image prête. */
-const teamOf = (faction) => HEROES.filter((h) => h.faction === faction && (!h.bientot || heroImageUrl(h)))
-  .sort((a, b) => isCaptain(b) - isCaptain(a));
-/** Ordre d'affichage sur la scène : capitaine au centre. */
-/** Places échangées dans la rangée, pour l'équilibre visuel (un grand héros sur le bord plutôt qu'au milieu). */
-const LINEUP_SWAPS = [['Kraama', 'Vanatü']];
-/**
- * Rangées composées à la main (clé : le capitaine) : l'ordre de gauche à droite et les héros en retrait. Les Nécro :
- * Herni, le colosse, au centre derrière ; Ernest, Alfred et Slam devant lui ; Philipp et Oktav en retrait sur les bords.
- */
-const LINEUP_LAYOUTS = {
-  Alfred: { order: ['Philipp', 'Ernest', 'Alfred', 'Herni', 'Slam', 'Oktav'], back: ['Philipp', 'Herni', 'Oktav'] },
-  Sono: { order: ['Shinzu', 'Hotaru', 'Sono', 'Akito', 'Jindo', 'Wagu'], back: ['Shinzu', 'Akito', 'Wagu'] },
-  'Hönur': { order: ['Ymir', 'Frigg', 'Virgil', 'Hönur', 'Stig', 'Ulf'], back: ['Ymir', 'Frigg', 'Hönur', 'Ulf'] },
-};
-const lineupOf = ([captain, ...others]) => {
-  const layout = captain && LINEUP_LAYOUTS[captain.nom];
-  if (layout) {
-    const all = [captain, ...others];
-    // Un héros absent de la rangée composée (nouveau venu) s'ajoute au bout, pour ne jamais disparaître.
-    return [...layout.order.map((n) => all.find((h) => h.nom === n)).filter(Boolean), ...all.filter((h) => !layout.order.includes(h.nom))];
-  }
-  if (!captain) return [];
-  const half = Math.ceil(others.length / 2);
-  const row = [...others.slice(0, half), captain, ...others.slice(half)];
-  for (const [a, b] of LINEUP_SWAPS) {
-    const i = row.findIndex((h) => h.nom === a), j = row.findIndex((h) => h.nom === b);
-    if (i >= 0 && j >= 0) [row[i], row[j]] = [row[j], row[i]];
-  }
-  return row;
-};
+/** Héros de la faction ; un héros annoncé (`bientot`) n'y paraît qu'une fois son image prête. */
+const teamOf = (faction) => HEROES.filter((h) => h.faction === faction && (!h.bientot || heroImageUrl(h)));
+/** Présentation d'une faction (anneau des héros, fiches) : par ordre alphabétique, le premier mis en avant. */
+const alphaOf = (heroes) => [...heroes].sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
 const heroByName = (nom) => HEROES.find((h) => h.nom === nom);
 
 /** Emblème de la faction ; sans `size`, sa taille vient de la feuille de style (médaillons du choix de faction). */
@@ -90,7 +61,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
   // Fiche détaillée ouverte : camp et héros (brut). Les flèches passent aux autres héros de la même faction,
   // dans l'ordre de la scène, sans boucler.
   const [sheet, setSheet] = useState(null); // { team, raw }
-  const sheetLineup = sheet ? lineupOf(teamOf(sheet.raw.faction)) : [];
+  const sheetLineup = sheet ? alphaOf(teamOf(sheet.raw.faction)) : [];
   const sheetIdx = sheet ? sheetLineup.findIndex((h) => h.nom === sheet.raw.nom) : -1;
   const neighbour = (d) => {
     const raw = sheetLineup[sheetIdx + d];
@@ -181,7 +152,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
   const info = faction ? FACTIONS_INFO[faction] : null;
   const lore = faction ? FACTIONS_LORE[faction] : null;
   const members = faction ? teamOf(faction) : [];
-  const lineup = lineupOf(members);
+  const lineup = alphaOf(members);
   const bg = faction ? factionBgUrl({ faction }) : null;
 
   return (
@@ -284,11 +255,11 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
  * Les héros de la faction sur un anneau vu en perspective. Le héros au centre, devant, est en pleine lumière ; les
  * autres tournent derrière lui, plus petits et dans l'ombre (on les devine, masqués). Les deux flèches font tourner
  * l'anneau d'un cran, dans un sens ou dans l'autre ; un clic sur un héros de côté l'amène au centre, un clic sur le
- * héros du centre ouvre sa fiche. Au départ, le capitaine est au centre.
+ * héros du centre ouvre sa fiche. Au départ, le premier par ordre alphabétique est au centre.
  */
 function HeroRing({ lineup, onOpenHero, onCine }) {
   const n = lineup.length;
-  const start = Math.max(0, lineup.findIndex(isCaptain));
+  const start = 0; // le premier par ordre alphabétique
   // `target` : le cran visé (entier, sans modulo, pour tourner toujours dans le bon sens) ; `rot` : l'angle affiché.
   const [target, setTarget] = useState(start);
   const [rot, setRot] = useState(start);
@@ -540,7 +511,7 @@ function GhostFaction({ team }) {
     return FACTIONS[(r + (team === 'B' ? Math.ceil(FACTIONS.length / 2) : 0)) % FACTIONS.length];
   });
   const bg = factionBgUrl({ faction });
-  const heroes = lineupOf(teamOf(faction)).slice(0, 5);
+  const heroes = alphaOf(teamOf(faction)).slice(0, 5);
   return (
     <div className="side-ghost" aria-hidden="true">
       {bg && <span className="sg-bg" style={{ backgroundImage: `url("${bg}")` }} />}

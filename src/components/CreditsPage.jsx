@@ -60,6 +60,8 @@ export default function CreditsPage({ back = 'Accueil', onClose }) {
         <h1>Crédits</h1>
         <span />
       </header>
+      {/* Toute la page défile (barre au bord de la fenêtre), pas seulement la colonne centrale. */}
+      <div className="pg-scroll">
       <div className="acp-body cr-body">
         <section className="acp-panel cr-intro">
           <h3>Musiques et effets sonores</h3>
@@ -74,6 +76,7 @@ export default function CreditsPage({ back = 'Accueil', onClose }) {
           </p>
         </section>
         {GROUPS.map((g) => <Creator key={g.author ?? '?'} group={g} />)}
+      </div>
       </div>
     </div>
   );

@@ -502,10 +502,13 @@ export default function AccountPage({ tab: startTab = 'profil', onClose }) {
           ))}
         </nav>
       </header>
+      {/* Toute la page défile (barre au bord de la fenêtre), pas seulement la colonne centrale. */}
+      <div className="pg-scroll">
       <div className="acp-body">
         <IdCard pseudo={p.pseudo} avatar={p.avatar} createdAt={p.created_at} games={p.games} wins={p.wins}
           onEditAvatar={() => setEditAvatar(true)} />
         <div className="acp-main" key={tab}>{main}</div>
+      </div>
       </div>
       {editAvatar && <AvatarModal value={p.avatar} onClose={() => setEditAvatar(false)} />}
     </div>

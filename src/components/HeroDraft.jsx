@@ -29,16 +29,14 @@ const HEROES = herosData.HerosData;
 const TEAM_SIZE = 3;
 const TEAMS = ['A', 'B'];
 const PLAYER = TEAM_LABEL; // « Joueur 1 », ou le nom du camp contre l'IA (src/ui/constants.js)
-const isCaptain = (h) => h.stats.PE === 5;
 /** Héros annoncé (« bientôt ») : visible dans la faction, pas encore jouable (compétences à coder). */
 const soon = (h) => !!h?.bientot;
 /** « 1er choix », « 2e choix »… pour un héros déjà pris. */
 const rankShort = (n) => (n === 1 ? '1er' : `${n}e`);
 const rankLabel = (n) => `${rankShort(n)} choix`;
-/** Tous les héros de la faction, capitaine en premier. */
-/** Héros de la faction, capitaine en premier ; un héros annoncé (`bientot`) n'y paraît qu'une fois son image prête. */
+/** Héros de la faction, par ordre alphabétique ; un héros annoncé (`bientot`) n'y paraît qu'une fois son image prête. */
 const teamOf = (faction) => HEROES.filter((h) => h.faction === faction && (!h.bientot || heroImageUrl(h)))
-  .sort((a, b) => isCaptain(b) - isCaptain(a));
+  .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
 /** Caractéristiques montrées sous le héros : [clé, libellé, icône, secours, explication]. Celles à 0 sont masquées. */
 // Caractéristiques montrées en médaillons : clé, libellé, icône, symbole de secours, aide, couleur du médaillon.
