@@ -25,7 +25,7 @@ import { emptyScore, scoreAdd,
   damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
   chanceRoll,
-  flushOut,
+  flushOut, defiedBy, seesInvisible,
 } from './core.js';
 import { strike, attackDice, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
@@ -189,7 +189,7 @@ const onBonusMove = (h) => h.bonusMove > 0 && (h.moved || isEngaged(h));
 /** Déplacement en un seul « pas », sans chemin au sol : téléportation ou vol. */
 const hops = (h) => teleports(h) || flies(h);
 // Écholocation (Tavaké) : les ennemis invisibles à 3 cases ou moins restent visables.
-const canTarget = (h, t) => t.team === h.team || !t.invisible || (h.passives.includes('echolocation') && diagDistance(h, t) <= 3);
+const canTarget = (h, t) => t.team === h.team || !t.invisible || seesInvisible(h, t);
 
 /**
  * Le corps qui se déplace pendant l'activation : le héros actif, ou son double (Wyrn) quand le joueur l'a choisi
@@ -387,7 +387,7 @@ function meleeBlow(s, h, t, stance, blind, rng) {
     emit(s, { type: 'area', cells: [t, ...splash].map(({ x, y }) => ({ x, y })), heroId: h.id, name: 'Frappe du sol' });
     splash.forEach((e) => { if (h.alive && e.alive) strike(s, h, e, { ...meleeStrike(h), label: '(Frappe du sol)', consumeNext: false }, rng); });
   }
-  const result = strike(s, h, t, { ...meleeStrike(h), blind }, rng);
+  const result = strike(s, h, t, { ...meleeStrike(h), blind, basic: true }, rng);
   if (stance?.onHit && result?.damage > 0 && t.alive) {
     log(s, `${stance.nom} : ${stance.label} pour ${t.nom}.`, 'skill', { heroId: h.id, targetId: t.id });
     applyEffects(s, h, t, stance.onHit, rng);
@@ -402,9 +402,12 @@ function meleeBlow(s, h, t, stance, blind, rng) {
 export function meleeTargets(s) {
   const h = activeHero(s);
   // Sans arme (Blac) : aucune attaque au corps à corps.
-  if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape || hasPassive(h, 'sansArme')) return [];
+  // Sagaie (Dzata) : sa lance est au sol, pas d'attaque au corps à corps avant de l'avoir ramassée.
+  if (!isActive(s, h) || h.attacked || h.ran || stancePending(s, h) || h.escape || hasPassive(h, 'sansArme') || h.spearAt) return [];
+  // Défi (Bogo) : défié, il ne peut frapper au corps à corps que Bogo.
+  const rival = defiedBy(s, h);
   // Double de Wyrn : il frappe aussi les ennemis à l'allonge de son double.
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && (meleeOrigin(s, h, e) || inContact(h, e)));
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && (!rival || e.id === rival.id) && (meleeOrigin(s, h, e) || inContact(h, e)));
 }
 
 /** Le corps (le héros, ou son double) d'où `h` atteint `e` au corps à corps, le héros d'abord ; null si aucun. */
@@ -1392,6 +1395,9 @@ function endOnPoints(s) {
   log(s, `Fin du tour ${s.tdj} : ${board.A.total} points contre ${board.B.total}. ${s.winner ? `Victoire du joueur ${s.winner} !` : 'Match nul.'}`, 'end');
 }
 
+/** Chant de la terre (Zamba) : critiques faits ou subis dans un tour de jeu pour déclencher l'effet. */
+export const SONG_CRITS = 5;
+
 function finishTdj(s) {
   s.cleanupReady = null;
   // Repère pour l'interface : ce qui suit (malus de fin de tour, nouveau tour) s'anime après la fenêtre du tour.
@@ -1423,6 +1429,7 @@ function finishTdj(s) {
     // Signal (Hotaru) et Étreinte des branches (Vivécorce) : jusqu'à la fin du tour de jeu.
     delete h.markedBy;
     delete h.heldBy;
+    delete h.duelWith; // Duel (Takouba) : jusqu'à la fin du tour de jeu
     // Brise-armure : l'armure retirée revient à la fin du tour de jeu (sans dépasser le maximum).
     if (h.brokenArm) {
       const back = Math.min(h.brokenArm, h.stats.ARM - h.arm);
@@ -1440,6 +1447,18 @@ function finishTdj(s) {
   // Fumigène à vapeur : la fumée se dissipe. Sceau de lumière : il s'éteint à la fin du tour de jeu qui suit sa pose.
   s.smokes = [];
   s.glyphs = (s.glyphs ?? []).filter((g) => g.until > s.tdj);
+  // Chant de la terre (passif d'armée des Zamba) : 5 critiques faits ce tour, +1 dégât sur la première touche de
+  // chacun au tour suivant ; 5 critiques subis, cette première touche ne fait aucun dégât. Les deux s'annulent.
+  const song = s.songCrits; s.songCrits = null;
+  for (const h of s.heroes) {
+    if (!hasPassive(h, 'chantDeLaTerre')) continue;
+    const up = (song?.[h.team]?.made ?? 0) >= SONG_CRITS, down = (song?.[h.team]?.taken ?? 0) >= SONG_CRITS;
+    h.warSong = h.alive && !h.decoy && up !== down ? (up ? 'bonus' : 'malus') : null;
+    if (h.warSong) {
+      emit(s, { type: 'text', heroId: h.id, text: up ? 'Chant de la terre !' : 'Chant brisé' });
+      log(s, up ? `${h.nom} : Chant de la terre, sa première touche du prochain tour fera +1 dégât.` : `${h.nom} : Chant brisé, sa première touche du prochain tour ne fera aucun dégât.`, 'skill', { heroId: h.id });
+    }
+  }
   if (s.phase !== 'END' && s.tdj >= LAST_TDJ) endOnPoints(s);
   if (s.phase !== 'END') startTdj(s);
 }
@@ -1616,6 +1635,14 @@ const handlers = {
     h.escape = null;
     // L'invisibilité dure jusqu'à la prochaine activation du héros.
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
+    h.critsOn = null; h.steps = 0;
+    // Pique-bœufs (Bogo) : au début de son activation, ses oiseaux lui retirent un état.
+    if (hasPassive(h, 'piqueBoeufs') && h.conditions.length) {
+      const [gone, ...rest] = h.conditions;
+      h.conditions = rest;
+      emit(s, { type: 'text', heroId: h.id, text: 'Purifié' });
+      log(s, `${h.nom} : Pique-bœufs, il est libéré de : ${gone.nom}.`, 'heal', { heroId: h.id });
+    }
     // Âme en paix (Philipp) : +1 PV au début de chacune de ses activations.
     if (hasPassive(h, 'amePaisible') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Âme en paix (+1 PV).`, 'heal');
     // Sceau de lumière (Bromm) : l'allié qui commence son activation sur le sceau récupère des PV.
@@ -1682,6 +1709,7 @@ const handlers = {
     if (!path.length) fail('Case hors de portée.');
     const from = { x: h.x, y: h.y };
     if (bonus) h.bonusMove = 0;
+    h.steps = (h.steps ?? 0) + path.length;
     if (bonus || tele) breakEngagements(s, h);
     Object.assign(h, { x, y, moved: true });
     s.lastEvent = { type: 'move', heroId: h.id, path };
@@ -1776,7 +1804,13 @@ const handlers = {
     if (!rangedTargets(s).some((e) => e.id === targetId)) fail('Cible hors de portée ou hors de vue.');
     spend(s, h, rangedCost(h));
     h.attacked = true;
-    strike(s, h, t, { kind: 'ranged' }, rng);
+    strike(s, h, t, { kind: 'ranged', basic: true }, rng);
+    // Tir en course (Bok) : après son tir, il peut finir le déplacement entamé (les cases de MOUV qu'il lui reste).
+    const rest = effStat(h, 'MOUV') - (h.steps ?? 0);
+    if (h.alive && h.moved && rest > 0 && hasPassive(h, 'tirEnCourse')) {
+      h.bonusMove = Math.max(h.bonusMove ?? 0, rest);
+      log(s, `${h.nom} : Tir en course, il peut encore se déplacer de ${rest} case(s).`, 'skill', { heroId: h.id });
+    }
   },
 
   /** Attaque de base sur une dune : elle n'a qu'1 PV et ne se défend pas, un seul dé réussi (4+) la détruit. */

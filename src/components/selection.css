@@ -342,6 +342,14 @@
 .fd-sig:hover .fs-gem { transform: rotate(45deg) scale(1.1); }
 .fs-gem.big { width: 52px; height: 52px; margin: 10px 14px 10px 8px; }
 .fs-gem.big::after { inset: -34px; }
+/* Choix de l'auteur, comme dans l'arbre de talents : pas de cadre peint autour de l'icône, pour aucune faction ; carré
+   aux coins arrondis, non tourné, l'icône entière. (Les règles de cadre au-dessus ne servent plus ; ce bloc les neutralise.) */
+.fs-gem::after, .fs-gem.big::after { display: none; }
+.fs-gem { transform: none; width: 44px; height: 44px; margin: 3px; border-radius: 9px; }
+.fs-gem .skill-icon { transform: none; border-radius: 7px; --size: 40px !important; }
+.fd-sig:hover .fs-gem { transform: scale(1.08); }
+.fs-gem.big { width: 60px; height: 60px; margin: 6px 12px 6px 4px; border-radius: 11px; }
+.fs-gem.big .skill-icon { --size: 56px !important; border-radius: 9px; }
 
 .fg-label { display: none; }
 

@@ -358,7 +358,7 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 12) Slam – Ruée (dashes to an enemy and strikes): a hooded skull rushing forward with a greatsword, long speed streaks behind; teal background.
 13) Slam – Tourbillon rouillé (strikes every adjacent enemy): a rusty greatsword spinning in a full circle; deep crimson background.
 14) Slam – Exécution (huge blow, criticals on 5+): a greatsword falling like an executioner's blade above a cracked skull, a small glowing six-sided die face; deep crimson background.
-15) Necro faction passive – Voile nécrotique (may ignore enemy magic on a 5+): a pale teal spectral veil shielding a skull from a violet magic bolt that breaks against it; charcoal slate background with a thin gold frame.
+15) Necro faction passive – Voile nécrotique (may ignore enemy magic on a 6+): a pale teal spectral veil shielding a skull from a violet magic bolt that breaks against it; charcoal slate background with a thin gold frame.
 16) Slam – Fardeau maudit (drawback: a critical hit against him makes his team lose an orb): a glowing orb cracking and falling apart, a broken chain around it; charcoal slate background with a thin gold frame.
 ```
 

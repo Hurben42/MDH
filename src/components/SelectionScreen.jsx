@@ -10,7 +10,7 @@ import { FACTIONS_LORE } from '../data/factionsLore';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { CATEGORY_STYLE, skillCategory, isTwoFaced } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
-import { faceFocus, hasCinematic, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
+import { faceFocus, hasCinematic, hasPresentation, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import { HeroSheet } from './TeamPanel';
 import { RichText } from './Hud';
@@ -335,13 +335,15 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
   const twoFacedFocus = isTwoFaced(lineup[active]);
   const cineKey = `${target}:${wake}`;
   const [litKey, setLitKey] = useState(null);
+  // Héros sans vidéo, ni poses, ni animation (nouvelle faction encore sans dessins) : il reste à l'écran.
+  const canCine = hasPresentation(lineup[active]);
   useEffect(() => {
-    if (!onCine) return undefined;
+    if (!onCine || !canCine) return undefined;
     // Héros à deux faces : la cinématique attend qu'il ait montré son jour puis sa nuit.
     const t = setTimeout(() => setLitKey(cineKey), twoFacedFocus ? 2 * FACE_MS + 1500 : 2000);
     return () => clearTimeout(t);
-  }, [cineKey, onCine, twoFacedFocus]);
-  const cineOn = !!onCine && litKey === cineKey;
+  }, [cineKey, onCine, twoFacedFocus, canCine]);
+  const cineOn = !!onCine && canCine && litKey === cineKey;
   const focus = lineup[active];
   useEffect(() => { onCine?.(cineOn ? focus : null); }, [cineOn, focus, onCine]);
   useEffect(() => () => onCine?.(null), [onCine]);

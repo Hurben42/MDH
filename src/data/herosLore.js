@@ -79,4 +79,12 @@ export const HEROS_LORE = {
   Sono: 'Papillon de nuit lunaire qui sème une poudre d\'écailles dorées et danse sous la lune.',
   Kumado: 'Punaise acteur de kabuki de la Ruche d\'ambre : lent sous sa carapace de scène, il pose, s\'évente, et crache de loin un jet chimique qui brûle et empoisonne.',
   Hotaru: 'Luciole geisha de la Ruche d\'ambre : éventail et lanterne à la main, elle signale la proie et fait briller tout l\'essaim au même rythme.',
+  // Zamba
+  Bogo: 'Buffle au bouclier peint, rempart des Zamba : il défie l\'ennemi, protège ceux qui se tiennent contre lui et charge comme un troupeau.',
+  Kifaru: 'Rhinocéros boxeur couvert de peintures de guerre : sa peau durcit au fil du combat et sa charge emporte tout.',
+  Takouba: 'Hyène duelliste au sabre touareg, turban blanc et robe du désert : elle provoque, ricane et achève les blessés.',
+  Dzata: 'Lionne albinos à la grande lance : elle choisit une proie, disparaît dans les hautes herbes et ne la lâche plus.',
+  Kito: 'Serval voltigeur à la lance à deux têtes : il saute par-dessus ses ennemis et tourbillonne au milieu d\'eux.',
+  Bok: 'Antilope archer aux longues cornes : il tire en pleine course et ne se laisse jamais approcher sans rendre un coup.',
+  Drill: 'Mandrill sorcier, hilare et imprévisible : il lit l\'avenir dans ses osselets et rameute ses troupes à grands cris.',
 };

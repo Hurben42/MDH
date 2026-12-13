@@ -965,7 +965,7 @@ En gras : ce qui a été demandé. Le reste est proposé, à ajuster avant d'ent
 | Portée (DIST) / SORT | **7 (forte)** / 5 | 0 / 0 |
 | PE | 4 | 4 |
 
-Les deux portent le passif d'armée **Voile nécrotique** (sur 5+, ignore un effet magique ennemi), comme Alfred,
+Les deux portent le passif d'armée **Voile nécrotique** (sur 6+, ignore un effet magique ennemi), comme Alfred,
 Herni et Slam.
 
 **Philipp**, dans l'ordre de sa carte :

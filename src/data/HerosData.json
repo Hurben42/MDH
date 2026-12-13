@@ -2270,12 +2270,12 @@
         {
           "nom": "Ventre spectral",
           "pe": "3 PE",
-          "description": "Les tentacules de son ventre spectral attirent **tous les ennemis à 2 cases** ou moins d'**1 case** vers Herni et leur infligent **-4 MOUV**."
+          "description": "Les tentacules de son ventre spectral attirent **tous les ennemis à 2 cases** ou moins d'**1 case** vers Herni et leur infligent **-3 MOUV** et **-1 PV**."
         },
         {
           "nom": "Hachoir",
           "pe": "3 PE",
-          "description": "La prochaine attaque au corps à corps d'Herni se lance avec **+2D ATT** et inflige **+1 DMG** par critique."
+          "description": "La prochaine attaque au corps à corps d'Herni fait un **critique sur 5+** et inflige **+1 DMG** par critique."
         },
         {
           "nom": "Festin d'âmes",
@@ -2446,7 +2446,7 @@
       "nom": "Amanda",
       "faction": "nécro",
       "role": "Chasseuse",
-            "stats": {
+      "stats": {
         "PV": 12,
         "ARMURE": 0,
         "DEF": 3,
@@ -2477,7 +2477,7 @@
         {
           "nom": "Flamme témoin",
           "pe": "2 PE",
-          "description": "Elle allume un ennemi à portée : jusqu'à la fin du tour de jeu, elle et ses alliés l'attaquent avec **+1D**, et il ne peut plus être invisible."
+          "description": "Elle cible un ennemi visible à portée : jusqu'à la fin du tour de jeu, elle et ses alliés l'attaquent avec **+1D**, et il ne peut pas se rendre invisible."
         },
         {
           "nom": "Pluie de cire",
@@ -2794,6 +2794,309 @@
           "nom": "Nuage de punaise",
           "pe": "4 PE",
           "description": "Il vide ses réservoirs : sur une **ligne de 4 cases**, chaque ennemi perd **-2 PV** et subit **brûlure**."
+        }
+      ]
+    },
+    {
+      "nom": "Bogo",
+      "faction": "zamba",
+      "role": "Tank",
+      "stats": {
+        "PV": 17,
+        "ARMURE": 3,
+        "DEF": 4,
+        "MOUV": 4,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Pique-bœufs",
+          "pe": "Passif",
+          "description": "Ses oiseaux veillent sur lui : au début de chacune de ses activations, ils lui retirent **un état**."
+        },
+        {
+          "nom": "Peau de bête",
+          "pe": "Passif",
+          "description": "Derrière son bouclier : chaque allié **à son contact** défend avec **+1D DEF**."
+        },
+        {
+          "nom": "Défi",
+          "pe": "2 PE",
+          "description": "Il défie un ennemi à **4 cases** ou moins : jusqu'à la fin du tour de jeu, **au corps à corps**, cet ennemi ne peut plus attaquer que Bogo."
+        },
+        {
+          "nom": "Coup de tête",
+          "pe": "3 PE",
+          "description": "Un coup de cornes : un ennemi au contact perd **-1 PV**, recule d'**1 case** et subit **immobilisation**."
+        },
+        {
+          "nom": "Troupeau",
+          "pe": "4 PE",
+          "description": "Il charge en ligne droite sur **4 cases** : tout héros sur son passage, **allié comme ennemi**, perd **-2 PV**. Il s'arrête sur la dernière case libre."
+        }
+      ]
+    },
+    {
+      "nom": "Kifaru",
+      "faction": "zamba",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 18,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Cuir tanné",
+          "pe": "0 PE",
+          "description": "**Gratuit, 1 fois par tour.** Il durcit sa peau : lance **1D6**, sur **5+** il gagne **+1 armure** pour toute la partie (6 au plus)."
+        },
+        {
+          "nom": "Gauche-droite",
+          "pe": "Passif",
+          "description": "Deux poings américains : à chaque attaque au corps à corps, il relance **un dé raté**."
+        },
+        {
+          "nom": "Coup de corne",
+          "pe": "2 PE",
+          "description": "Une attaque au corps à corps qui **ignore l'armure**."
+        },
+        {
+          "nom": "Charge",
+          "pe": "3 PE",
+          "description": "Il fonce en ligne droite sur un ennemi à **5 cases** ou moins et le frappe au corps à corps : **+1 dégât par tranche de 2 cases** parcourues."
+        },
+        {
+          "nom": "Séisme",
+          "pe": "4 PE",
+          "description": "Il frappe le sol des deux poings : tout héros à son contact, **allié comme ennemi**, perd **-2 PV** et **-2 MOUV**."
+        }
+      ]
+    },
+    {
+      "nom": "Takouba",
+      "faction": "zamba",
+      "role": "Guerrière",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 0,
+        "DEF": 5,
+        "MOUV": 3,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Charognarde",
+          "pe": "Passif",
+          "description": "**+1D** contre un ennemi à la **moitié de ses PV** ou moins."
+        },
+        {
+          "nom": "Ricanement",
+          "pe": "Passif",
+          "description": "Si elle fait **2 critiques ou plus** sur un même ennemi pendant son activation, son équipe gagne **1 orbe**. 1 fois par tour."
+        },
+        {
+          "nom": "Duel",
+          "pe": "2 PE",
+          "description": "Elle provoque un ennemi à **4 cases** ou moins : jusqu'à la fin du tour de jeu, ils ont chacun **+1D** l'un contre l'autre et **-1D** contre tout autre."
+        },
+        {
+          "nom": "Vent de sable",
+          "pe": "3 PE",
+          "description": "Elle fait tourner sa robe : chaque ennemi à son contact subit **aveuglement**."
+        },
+        {
+          "nom": "Estocade",
+          "pe": "4 PE",
+          "description": "Une attaque au corps à corps avec **+2D**. Si elle fait un **critique**, elle rejoue un déplacement."
+        }
+      ]
+    },
+    {
+      "nom": "Dzata",
+      "faction": "zamba",
+      "role": "Chasseuse",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Proie",
+          "pe": "Passif",
+          "description": "Le **premier ennemi qu'elle blesse** dans la partie devient sa proie : **+1D** contre lui."
+        },
+        {
+          "nom": "Hautes herbes",
+          "pe": "2 PE",
+          "description": "Elle se couche dans les herbes et devient **invisible**."
+        },
+        {
+          "nom": "Bond",
+          "pe": "2 PE",
+          "description": "Elle saute sur une case libre à **3 cases** ou moins, par-dessus héros et obstacles."
+        },
+        {
+          "nom": "Sagaie",
+          "pe": "3 PE",
+          "description": "Elle lance sa lance sur un ennemi à **4 cases** ou moins, avec ses dés d'ATT. La lance reste plantée : tant qu'elle n'est pas revenue **à côté de cette case**, elle n'attaque plus."
+        },
+        {
+          "nom": "Mise à mort",
+          "pe": "5 PE",
+          "description": "Contre **sa proie** seulement : une attaque au corps à corps où **chaque dé réussi est un critique**."
+        }
+      ]
+    },
+    {
+      "nom": "Kito",
+      "faction": "zamba",
+      "role": "Chasseur",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 4,
+        "TIR": 4,
+        "CAC": 1,
+        "DIST": 3,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Oreilles dressées",
+          "pe": "Passif",
+          "description": "Il repère les ennemis **invisibles** à **2 cases** ou moins."
+        },
+        {
+          "nom": "Moulinet",
+          "pe": "2 PE",
+          "description": "Il fait tourner sa lance : une attaque au corps à corps contre **chaque ennemi à son contact**."
+        },
+        {
+          "nom": "Voltige",
+          "pe": "2 PE",
+          "description": "Il saute par-dessus un ennemi au contact, retombe de l'autre côté et le frappe dans le dos avec **+1D**."
+        },
+        {
+          "nom": "Lance tournoyante",
+          "pe": "3 PE",
+          "description": "La lance part en ligne sur **3 cases** et revient : chaque ennemi touché perd **-1 PV** et subit **saignement**."
+        },
+        {
+          "nom": "Cyclone",
+          "pe": "4 PE",
+          "description": "Il traverse une ligne de **3 cases** en tourbillonnant : une attaque au corps à corps contre chaque ennemi croisé. Il s'arrête sur la dernière case libre."
+        }
+      ]
+    },
+    {
+      "nom": "Bok",
+      "faction": "zamba",
+      "role": "Archer",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 2,
+        "TIR": 5,
+        "CAC": 1,
+        "DIST": 7,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Tir en course",
+          "pe": "Passif",
+          "description": "Après avoir tiré, il peut **finir son déplacement** : les cases de MOUV qu'il lui reste."
+        },
+        {
+          "nom": "Cornes",
+          "pe": "Passif",
+          "description": "Un ennemi dont l'attaque au corps à corps ne lui fait **aucun dégât** perd **-1 PV**."
+        },
+        {
+          "nom": "Flèche barbelée",
+          "pe": "2 PE",
+          "description": "Un tir à la pointe barbelée : si la cible est blessée, elle subit **saignement**."
+        },
+        {
+          "nom": "Ruade",
+          "pe": "2 PE",
+          "description": "Un coup de sabots : un ennemi au contact recule de **2 cases**."
+        },
+        {
+          "nom": "Volée",
+          "pe": "4 PE",
+          "description": "Trois flèches : de 1 à 3 ennemis **différents** à portée perdent chacun **-1 PV**."
+        }
+      ]
+    },
+    {
+      "nom": "Drill",
+      "faction": "zamba",
+      "role": "Mage",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 5,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Osselets",
+          "pe": "Passif",
+          "description": "À chaque sort payant, il jette ses osselets (**1D6**) : sur **6** le sort est **gratuit**, sur **1** il coûte **1 PE de plus**."
+        },
+        {
+          "nom": "Rassemblement",
+          "pe": "2 PE",
+          "description": "Il hurle et s'agite : un allié à **6 cases** ou moins, même hors de vue, vient se placer sur une case libre **autour de lui**, au choix."
+        },
+        {
+          "nom": "Grimace",
+          "pe": "2 PE",
+          "description": "Une grimace qui déconcentre : un ennemi à portée a **-1D** à sa prochaine attaque."
+        },
+        {
+          "nom": "Mauvais œil",
+          "pe": "3 PE",
+          "description": "Un ennemi à portée perd **-2 PV** et compte comme **déjà attaqué** pour le Tambour de guerre."
+        },
+        {
+          "nom": "Transe",
+          "pe": "5 PE",
+          "description": "Il entre en transe : lui et chaque allié à **3 cases** ou moins gagnent **+1D ATT** et **+1D TIR** jusqu'à la fin du tour de jeu."
         }
       ]
     }

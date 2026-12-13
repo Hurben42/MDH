@@ -46,9 +46,11 @@ export function veilIgnores(s, h, t, rng) {
   if (!t?.alive || t.team === h.team || !isMagicCaster(h)) return false;
   const veil = hasPassive(t, 'voileNecrotique') ? 'voileNecrotique' : modSum(t, 'VEIL') > 0 ? 'Posture guerrière' : null;
   if (!veil) return false;
+  // Voile nécrotique : sur 6+ ; Posture guerrière : sur 5+.
+  const need = veil === 'voileNecrotique' ? 6 : 5;
   const { die, success } = chanceRoll(s, t, {
-    passive: veil, need: 5, targetId: h.id,
-    ok: { text: 'Voile !', detail: `${t.nom} ignore la magie de ${h.nom}` }, ko: { text: 'Raté', detail: 'il fallait 5+' },
+    passive: veil, need, targetId: h.id,
+    ok: { text: 'Voile !', detail: `${t.nom} ignore la magie de ${h.nom}` }, ko: { text: 'Raté', detail: `il fallait ${need}+` },
   }, rng);
   if (success) {
     log(s, `${veil === 'voileNecrotique' ? 'Voile nécrotique' : veil} de ${t.nom} (${die}) : la magie de ${h.nom} est ignorée.`, 'info', { heroId: t.id, targetId: h.id, die });
@@ -113,7 +115,11 @@ export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee', plantedD
   const other = kind === 'ranged' ? 'melee' : 'ranged';
   const twoArms = dice == null && hasPassive(h, 'sabreEtPistolet') && h.struck?.[other] && !h.struck?.[kind] ? 1 : 0;
   const planted = kind === 'ranged' && dice == null && hasPassive(h, 'aragoto') && !h.moved && !h.leapt ? 1 : 0;
-  return Math.max(0, base + boil + twin + rage + combo + carrion + marked + stalk + planted + twoArms + still + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
+  // Duel (Takouba) : +1D l'un contre l'autre, -1D contre tout autre ennemi, jusqu'à la fin du tour de jeu.
+  const duel = h.duelWith && t && t.team !== h.team ? (t.id === h.duelWith ? 1 : -1) : 0;
+  // Proie (Dzata) : +1D contre le premier ennemi qu'elle a blessé.
+  const prey = t && h.preyId === t.id ? 1 : 0;
+  return Math.max(0, duel + prey + base + boil + twin + rage + combo + carrion + marked + stalk + planted + twoArms + still + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
 }
 
 // Les mages lancent des sorts et ne tirent pas : plus de « tir magique qui ignore l'armure ».
@@ -219,7 +225,12 @@ export function strike(s, h, t, opts, rng) {
   // Essaim (passif d'armée des Hexapoda) : +1D ATT au corps à corps si un autre Hexapoda est aussi au contact de la cible.
   const swarm = kind === 'melee' && swarms(s, h, t) ? 1 : 0;
   if (swarm) noteMod(h, 'essaim');
-  const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm });
+  // Tambour de guerre (passif d'armée des Zamba) : +1D à l'attaque de base contre un ennemi déjà visé ce tour de jeu
+  // par une attaque de base de son camp (`drummed`). Les compétences ne comptent pas, sauf Mauvais œil (Drill).
+  const drum = opts.basic && t.team !== h.team && hasPassive(h, 'tambourDeGuerre') && t.drummed?.[h.team] === s.tdj ? 1 : 0;
+  if (drum) emit(s, { type: 'text', heroId: h.id, text: 'Tambour !' });
+  if (opts.basic && t.team !== h.team) t.drummed = { ...(t.drummed ?? {}), [h.team]: s.tdj };
+  const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum });
   h.struck = { ...h.struck, [kind]: true }; // Sabre et pistolet (Korso) : genres d'attaque déjà portés ce tour
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
@@ -227,7 +238,9 @@ export function strike(s, h, t, opts, rng) {
   // Relances de dés ratés : Double lame (bonus REROLL) et Visée ajustée (1 dé, à distance). `rerolls` garde, pour
   // l'affichage, chaque dé relancé (`i`) et sa première valeur (`from`) ; `rerollBy` : la compétence qui relance.
   const skillRerolls = modSum(h, 'REROLL');
-  let rerolls = skillRerolls + (kind === 'ranged' && hasPassive(h, 'viseeAjustee') ? 1 : 0);
+  // Gauche-droite (Kifaru) : un dé raté relancé à chaque attaque au corps à corps.
+  const oneTwo = kind === 'melee' && hasPassive(h, 'gaucheDroite') ? 1 : 0;
+  let rerolls = skillRerolls + (kind === 'ranged' && hasPassive(h, 'viseeAjustee') ? 1 : 0) + oneTwo;
   const rerollMax = rerolls;
   const rerollLog = [];
   atkDice = atkDice.map((v, i) => {
@@ -236,8 +249,9 @@ export function strike(s, h, t, opts, rng) {
   });
   const rerollBy = skillRerolls > 0
     ? (h.competences ?? []).find((c) => SKILL_DEFS[skillKey(h.nom, c.nom)]?.self?.some((e) => e.mod?.stat === 'REROLL'))?.nom ?? 'Relance'
-    : 'Visée ajustée';
+    : oneTwo ? 'Gauche-droite' : 'Visée ajustée';
   if (rerolled.length && kind === 'ranged' && hasPassive(h, 'viseeAjustee')) noteMod(h, 'viseeAjustee');
+  if (rerolled.length && oneTwo) noteMod(h, 'gaucheDroite');
   // Défense renforcée : l'attaquant relance un de ses dés réussis.
   if (hasPassive(t, 'defenseRenforcee')) {
     const i = atkDice.findIndex((v) => v === 4 || v === 5);
@@ -265,7 +279,16 @@ export function strike(s, h, t, opts, rng) {
   // Aura protectrice : aucun critique contre ce héros (ils deviennent des touches normales).
   if (crits > 0 && hasPassive(t, 'auraProtectrice')) { hits += crits; crits = 0; noteMod(t, 'auraProtectrice'); }
 
-  let defDice = noDefense ? [] : rollMany(effStat(t, 'DEF'), 6, rng);
+  // Chant de la terre (passif d'armée des Zamba) : les critiques faits et subis du tour de jeu sont comptés (finishTdj).
+  if (crits > 0 && t.team !== h.team) {
+    const count = (team, field) => { s.songCrits = { A: { made: 0, taken: 0 }, B: { made: 0, taken: 0 }, ...(s.songCrits ?? {}) }; s.songCrits[team] = { ...s.songCrits[team], [field]: s.songCrits[team][field] + crits }; };
+    if (hasPassive(h, 'chantDeLaTerre')) count(h.team, 'made');
+    if (hasPassive(t, 'chantDeLaTerre')) count(t.team, 'taken');
+  }
+  // Peau de bête (Bogo) : un allié au contact de Bogo défend avec 1 dé de plus.
+  const hide = onField(s).find((a) => a.team === t.team && a.id !== t.id && a.team !== h.team && hasPassive(a, 'peauDeBete') && diagDistance(a, t) <= 1);
+  if (hide && !noDefense) noteMod(hide, 'peauDeBete');
+  let defDice = noDefense ? [] : rollMany(effStat(t, 'DEF') + (hide ? 1 : 0), 6, rng);
   // Rature (Blac) : l'ennemi qu'il attaque relance tout son jet de défense s'il est bon.
   if (hasPassive(h, 'rature') && t.team !== h.team && good(defDice) && triggerPassive(h, 'rature')) {
     log(s, `${h.nom} : Rature, ${t.nom} relance son jet de défense (${defDice.join(', ')}).`, 'skill');
@@ -289,10 +312,18 @@ export function strike(s, h, t, opts, rng) {
   // Un-deux (Ulf) : le bonus part avec cette attaque au corps à corps.
   if (kind === 'melee' && consumeNext && h.unDeux) { h.unDeux = false; noteMod(h, 'unDeux'); }
   // Bonus de dégâts de la compétence (Lance des tempêtes, Lame à ressort), et Traqueur (+1 DMG en attaquant invisible).
-  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0);
+  // Chant de la terre : au tour qui suit 5 critiques faits, sa première touche qui passe fait +1 dégât ; après 5
+  // critiques subis, elle ne fait aucun dégât. L'effet part avec cette touche.
+  const song = through > 0 && t.team !== h.team ? h.warSong ?? null : null;
+  if (song) {
+    h.warSong = null;
+    emit(s, { type: 'text', heroId: h.id, text: song === 'bonus' ? 'Chant de la terre !' : 'Chant brisé' });
+    log(s, song === 'bonus' ? `${h.nom} : Chant de la terre (+1 dégât).` : `${h.nom} : Chant brisé, sa touche ne fait aucun dégât.`, 'skill', { heroId: h.id });
+  }
+  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0);
   if (h.invisible && hasPassive(h, 'traqueur')) noteMod(h, 'traqueur');
   if (t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV) noteMod(h, 'charognard');
-  let dmg = through > 0 ? through + bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0;
+  let dmg = through > 0 && song !== 'malus' ? through + bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0;
   const ignoreArmor = ignoresArmor(h, kind) || !!opts.ignoreArmor;
   // Passifs de rôle (1D6, 4+), montrés avec les dés de l'attaque : Encaisseur (tank) ignore le premier point de dégât,
   // Brise-garde (guerrier, au corps à corps) ignore 1 point d'armure de sa cible.
@@ -349,6 +380,12 @@ export function strike(s, h, t, opts, rng) {
   grantXp(s, h, critXp(s, h, crits) + trunk);
   grantXp(s, t, critXp(s, t, defCrits));
   damage(s, t, pvLoss, absorbed, h);
+  // Proie (Dzata) : le premier ennemi qu'elle blesse devient sa proie pour toute la partie.
+  if (pvLoss > 0 && t.team !== h.team && hasPassive(h, 'proie') && !h.preyId) {
+    h.preyId = t.id;
+    emit(s, { type: 'text', heroId: t.id, text: 'Proie !' });
+    log(s, `${h.nom} : ${t.nom} devient sa proie (+1D contre lui).`, 'skill', { heroId: h.id, targetId: t.id });
+  }
   // Dédoublement (Wyrn) : un ennemi frappe le vrai Wyrn, l'illusion se brise et le double disparaît.
   if (pvLoss + absorbed > 0 && t.team !== h.team && t.double) {
     const d = doubleOf(s, t);
@@ -392,6 +429,12 @@ export function strike(s, h, t, opts, rng) {
   }
 
   afterStrike(s, h, t, kind, result, rng);
+  // Estocade (Takouba) : au moins un critique, elle rejoue un déplacement.
+  if (opts.moveOnCrit && result.crits > 0 && h.alive) {
+    h.bonusMove = Math.max(h.bonusMove ?? 0, effStat(h, 'MOUV'));
+    h.moved = true;
+    log(s, `${h.nom} : coup critique, elle peut se déplacer de nouveau.`, 'skill', { heroId: h.id });
+  }
   // Festin d'âmes : la cible tombe, le lanceur se soigne.
   if (healOnKill && !t.alive && h.alive) {
     const n = healHero(s, h, healOnKill);
@@ -534,6 +577,20 @@ function afterStrike(s, h, t, kind, r, rng) {
     const n = healHero(s, h, Math.min(r.crits, h.scar.left), getHero(s, h.scar.by));
     h.scar.left -= Math.min(r.crits, h.scar.left);
     if (n) log(s, `Pacte de sang : ${h.nom} récupère ${n} PV.`, 'heal', { heroId: h.id });
+  }
+  // Ricanement (Takouba) : 2 critiques ou plus sur un même ennemi pendant son activation, son équipe gagne 1 orbe.
+  if (r.crits > 0 && t.team !== h.team && hasPassive(h, 'ricanement')) {
+    h.critsOn = { ...(h.critsOn ?? {}), [t.id]: (h.critsOn?.[t.id] ?? 0) + r.crits };
+    if (h.critsOn[t.id] >= 2 && triggerPassive(h, 'ricanement')) {
+      s.orbs[h.team] += 1;
+      emit(s, { type: 'text', heroId: h.id, text: '+1 orbe' });
+      log(s, `${h.nom} : Ricanement (+1 orbe pour son équipe).`, 'skill', { heroId: h.id });
+    }
+  }
+  // Cornes (Bok) : l'ennemi dont l'attaque au corps à corps ne lui fait aucun dégât perd 1 PV.
+  if (kind === 'melee' && r.damage === 0 && h.alive && t.alive && t.team !== h.team && hasPassive(t, 'cornes')) {
+    log(s, `${t.nom} : Cornes, ${h.nom} s'y blesse (-1 PV).`, 'attack', { heroId: t.id, targetId: h.id });
+    damage(s, h, 1, 0, t);
   }
   // Regain victorieux : +1 PV sur un critique.
   if (r.crits > 0 && triggerPassive(h, 'regainVictorieux')) {

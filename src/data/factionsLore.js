@@ -105,4 +105,14 @@ export const FACTIONS_LORE = {
       { hero: 'Akito', index: 3, text: 'Poussée de sumo : recul de 3 cases, -2 PV' },
     ],
   },
+  zamba: {
+    tagline: 'Bêtes guerrières de la savane : la traque ou le duel, au rythme des tambours de guerre.',
+    strengths: ['Frappent à plusieurs', 'Très mobiles', 'Beaucoup de PV'],
+    weaknesses: ['Presque sans armure', 'Un seul mage', 'Blessent parfois leurs alliés'],
+    skills: [
+      { hero: 'Dzata', index: 4, text: 'Contre sa proie : chaque dé réussi est un critique' },
+      { hero: 'Bogo', index: 4, text: 'Charge sur 4 cases : -2 PV à tous sur le passage' },
+      { hero: 'Kifaru', index: 3, text: 'Charge : +1 dégât par 2 cases parcourues' },
+    ],
+  },
 };

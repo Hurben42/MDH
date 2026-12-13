@@ -607,11 +607,11 @@ export const SKILL_DEFS = {
   },
   'Herni|Ventre spectral': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' },
-    effects: [{ pullBy: 1 }, MOUV(-4)], note: 'Ennemis à 2 cases (distance de déplacement) : attirés d\'1 case vers Herni, -4 MOUV.',
+    effects: [{ pullBy: 1 }, MOUV(-3), { dmg: 1 }], note: 'Ennemis à 2 cases (distance de déplacement) : attirés d\'1 case vers Herni, -3 MOUV et -1 PV.',
   },
   'Herni|Hachoir': {
-    target: 'self', self: [{ next: { att: 2, critBonus: 1 } }],
-    note: 'Bonus préparé pour sa prochaine attaque au CàC : +2D ATT et +1 DMG par critique. Ce n\'est pas une attaque en plus.',
+    target: 'self', self: [{ next: { critMin: 5, critBonus: 1 } }],
+    note: 'Bonus préparé pour sa prochaine attaque au CàC : critique sur 5+ et +1 DMG par critique. Ce n\'est pas une attaque en plus.',
   },
   'Herni|Festin d\'âmes': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true, healOnCrit: 4 } }] },
 
@@ -711,6 +711,72 @@ export const SKILL_DEFS = {
   'Kumado|Mie': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Epuisement' }] },
   'Kumado|Jet corrosif': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', critConds: ['Poison', 'Brûlure'] } }] },
   'Kumado|Nuage de punaise': { target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }] },
+  // ---------------------------------------------------------------- Zamba
+  // Bogo : le rempart au bouclier.
+  'Bogo|Pique-bœufs': { passive: 'piqueBoeufs', note: 'Le plus ancien de ses états part au début de son activation.' },
+  'Bogo|Peau de bête': { passive: 'peauDeBete', note: 'Alliés à 1 case de lui, diagonales comprises ; lui-même n\'en profite pas.' },
+  'Bogo|Défi': { target: 'enemy', range: 4, effects: [{ defi: true }], note: 'Attaque de base au corps à corps et compétences de corps à corps ; les tirs et les sorts restent libres.' },
+  'Bogo|Coup de tête': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { push: 1 }, { cond: 'Immobilisation' }], note: '« Étourdi » : traduit par l\'état Immobilisation.' },
+  'Bogo|Troupeau': {
+    target: 'cell', range: 4, area: { shape: 'line', length: 4, stopAtWall: true, affects: 'all' }, chargeLine: true,
+    effects: [{ dmg: 2 }], note: 'La ligne s\'arrête au premier décor. Les héros ne sont pas déplacés.',
+  },
+
+  // Kifaru : le bélier aux poings américains.
+  'Kifaru|Cuir tanné': { target: 'self', self: [{ tan: { need: 5, max: 6 } }], afterRun: true, note: 'Une fois par activation. L\'armure gagnée et son maximum restent jusqu\'à la fin de la partie ; à 6 d\'armure, la compétence ne se lance plus.' },
+  'Kifaru|Gauche-droite': { passive: 'gaucheDroite', note: 'Un dé raté relancé à chaque attaque au corps à corps, de base ou par compétence.' },
+  'Kifaru|Coup de corne': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', ignoreArmor: true } }] },
+  'Kifaru|Charge': {
+    target: 'enemy', range: 5, straight: true, leap: 'toTarget', effects: [{ strike: { kind: 'melee', perRun: 2 } }],
+    note: 'La cible doit être en ligne droite (rang, colonne ou diagonale), en vue. Le bonus s\'ajoute si l\'attaque passe.',
+  },
+  'Kifaru|Séisme': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'all' }, effects: [{ dmg: 2 }, MOUV(-2)], note: 'Les 8 cases autour de lui, alliés compris.' },
+
+  // Takouba : la duelliste.
+  'Takouba|Charognarde': { passive: 'charognard', note: '+1D ATT contre un ennemi à la moitié de ses PV ou moins.' },
+  'Takouba|Ricanement': { passive: 'ricanement', note: 'Critiques de ses attaques de base et de ses compétences, sur un même ennemi, pendant une même activation.' },
+  'Takouba|Duel': { target: 'enemy', range: 4, effects: [{ duel: true }], note: 'Vaut pour toutes leurs attaques. Un nouveau duel remplace le précédent.' },
+  'Takouba|Vent de sable': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Takouba|Estocade': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, moveOnCrit: true } }], note: 'Sur un critique : un déplacement gratuit de sa MOUV, même engagée.' },
+
+  // Dzata : la traqueuse.
+  'Dzata|Proie': { passive: 'proie', note: 'Une seule proie pour toute la partie, même si elle tombe.' },
+  'Dzata|Hautes herbes': { target: 'self', self: [{ invisible: true }] },
+  'Dzata|Bond': { target: 'freeCell', range: 3, los: false, leap: 'cell' },
+  'Dzata|Sagaie': {
+    target: 'enemy', range: 4, effects: [{ strike: { kind: 'ranged', dice: 'ATT' } }, { spear: true }],
+    note: 'Lancée avec ses dés d\'ATT. Sur un ennemi au contact, elle garde sa lance. Sinon la lance reste sur la case de la cible : plus d\'attaque ni de compétence qui frappe tant qu\'elle n\'est pas revenue sur cette case ou à côté.',
+  },
+  'Dzata|Mise à mort': { target: 'enemy', range: 'CAC', preyOnly: true, effects: [{ strike: { kind: 'melee', critMin: 4 } }], note: 'Critique sur 4, 5 et 6.' },
+
+  // Kito : le voltigeur.
+  'Kito|Oreilles dressées': { passive: 'oreillesDressees', note: 'Il peut viser et attaquer un ennemi invisible à 2 cases ou moins.' },
+  'Kito|Moulinet': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }], note: 'Un jet d\'attaque par ennemi.' },
+  'Kito|Voltige': { target: 'enemy', range: 1, vault: true, effects: [{ strike: { kind: 'melee', extraDice: 1 } }], note: 'La case de l\'autre côté de la cible doit être libre.' },
+  'Kito|Lance tournoyante': {
+    target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' }, effects: [{ dmg: 1 }, { cond: 'Saignement' }],
+  },
+  'Kito|Cyclone': {
+    target: 'cell', range: 3, area: { shape: 'line', length: 3, stopAtWall: true, affects: 'enemies' }, chargeLine: true,
+    effects: [{ strike: { kind: 'melee' } }], note: 'Un jet d\'attaque par ennemi sur la ligne, qui s\'arrête au premier décor.',
+  },
+
+  // Bok : l'archer coureur.
+  'Bok|Tir en course': { passive: 'tirEnCourse', note: 'Après son attaque à distance de base, s\'il a déjà marché : un second déplacement des cases de MOUV qu\'il lui reste.' },
+  'Bok|Cornes': { passive: 'cornes', note: 'Attaque au corps à corps entièrement parée ou ratée.' },
+  'Bok|Flèche barbelée': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', condOnHit: 'Saignement' } }] },
+  'Bok|Ruade': { target: 'enemy', range: 'CAC', effects: [{ push: 2 }] },
+  'Bok|Volée': { target: 'enemy', range: 'DIST', multi: 3, effects: [{ dmg: 1 }] },
+
+  // Drill : le sorcier aux osselets.
+  'Drill|Osselets': { passive: 'osselets', note: 'Le dé est lancé au moment de payer. Sur 1, il paie 1 PE de plus si son équipe l\'a.' },
+  'Drill|Rassemblement': { target: 'ally', range: 6, los: false, moveTarget: 'caster', note: 'L\'une des 8 cases autour de Drill.' },
+  'Drill|Grimace': { target: 'enemy', range: 'DIST', effects: [{ next: { att: -1 } }], note: 'Sa prochaine attaque, quelle qu\'elle soit.' },
+  'Drill|Mauvais œil': { target: 'enemy', range: 'DIST', effects: [{ dmg: 2 }, { drum: true }] },
+  'Drill|Transe': {
+    target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), M('TIR', 1)],
+    self: [M('ATT', 1), M('TIR', 1)],
+  },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -722,7 +788,7 @@ export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
 /** Passif d'armée des Nécro : chaque héros de la faction l'a. */
 const VOILE_NECROTIQUE = {
   id: 'voileNecrotique', nom: 'Voile nécrotique', glyph: '👻',
-  description: 'Passif d\'armée. Chaque fois qu\'un effet **magique** ennemi le vise ou le prend dans sa zone, lance **1D6** : sur **5+**, il l\'ignore.',
+  description: 'Passif d\'armée. Chaque fois qu\'un effet **magique** ennemi le vise ou le prend dans sa zone, lance **1D6** : sur **6+**, il l\'ignore.',
 };
 
 /**
@@ -733,6 +799,17 @@ const REGAIN_VICTORIEUX = {
   id: 'regainVictorieux', nom: 'Regain victorieux', glyph: '💚', icon: 'nalga/aata-2',
   description: 'Passif d\'armée des Nalga : tous les Nalga l\'ont. Lorsqu\'il réalise un coup critique, il régénère **+1 PV** (1 fois par tour).',
 };
+
+/** Passifs d'armée des Zamba : chaque héros de la faction a les deux. */
+const TAMBOUR_DE_GUERRE = {
+  id: 'tambourDeGuerre', nom: 'Tambour de guerre', glyph: '🥁', icon: 'zamba/tambour-de-guerre',
+  description: 'Passif d\'armée des Zamba. **+1D** à son attaque de base contre un ennemi **déjà visé ce tour de jeu** par une attaque de base de son camp (corps à corps, tir ou magie). Les compétences ne comptent pas.',
+};
+const CHANT_DE_LA_TERRE = {
+  id: 'chantDeLaTerre', nom: 'Chant de la terre', glyph: '🔥', icon: 'zamba/chant-de-la-terre',
+  description: 'Passif d\'armée des Zamba. Si les Zamba font **5 critiques ou plus** dans un tour de jeu, la **première touche** de chacun au tour suivant fait **+1 dégât**. S\'ils en **subissent 5 ou plus**, cette première touche ne fait **aucun dégât**. Les deux s\'annulent.',
+};
+const ZAMBA = [TAMBOUR_DE_GUERRE, CHANT_DE_LA_TERRE];
 
 /** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */
 const ESSAIM = {
@@ -777,6 +854,7 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
   }],
   Tavaké: [REGAIN_VICTORIEUX], Toa: [REGAIN_VICTORIEUX],
+  Bogo: ZAMBA, Kifaru: ZAMBA, Takouba: ZAMBA, Dzata: ZAMBA, Kito: ZAMBA, Bok: ZAMBA, Drill: ZAMBA,
   Alfred: [VOILE_NECROTIQUE],
   Amanda: [VOILE_NECROTIQUE],
   Philipp: [VOILE_NECROTIQUE, {

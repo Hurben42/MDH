@@ -70,6 +70,16 @@ export const enemiesOf = (s, h) => onField(s).filter((e) => e.team !== h.team);
 export const alliesOf = (s, h) => onField(s).filter((e) => e.team === h.team && e.id !== h.id && !e.decoy);
 export const hasPassive = (h, id) => h.passives.includes(id);
 
+/** Défi (Bogo) : le héros qui a défié `h` ce tour de jeu, s'il est encore debout ; sinon null. */
+export const defiedBy = (s, h) => {
+  if (!h?.defi || h.defi.tdj !== s.tdj) return null;
+  const by = s.heroes.find((b) => b.id === h.defi.by);
+  return by?.alive && by.placed ? by : null;
+};
+/** Voit-il cet ennemi invisible ? Écholocation (Tavaké) : à 3 cases ; Oreilles dressées (Kito) : à 2 cases. */
+export const seesInvisible = (h, t) => (h.passives.includes('echolocation') && diagDistance(h, t) <= 3)
+  || (h.passives.includes('oreillesDressees') && diagDistance(h, t) <= 2);
+
 /** Somme des modificateurs actifs d'un héros pour une stat (et une portée éventuelle). */
 export function modSum(h, stat, scope) {
   return h.mods.reduce((n, m) => (m.stat === stat && (!m.scope || !scope || m.scope === scope) ? n + m.v : n), 0);

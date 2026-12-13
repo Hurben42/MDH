@@ -253,7 +253,7 @@ d'attaquer proches de Kraama.
 | Galerie d'os | 3 PE | Il se faufile sous terre et ressort sur une case libre à **4 cases** au plus, même engagé au corps à corps. |
 | Ronge-os | 3 PE | Attaque au corps à corps avec **+1D ATT** qui ignore l'armure. |
 
-**Contrairement aux autres Nécro**, il n'a pas le Voile nécrotique (la magie ennemie ignorée sur 5+). Son
+**Contrairement aux autres Nécro**, il n'a pas le Voile nécrotique (la magie ennemie ignorée sur 6+). Son
 « Insensible au charme » le remplace.
 
 **Ce que j'ai fixé et que tu peux changer** : DEF 3 (celle de Kraama), MOUV 7, ATT 4, les noms, les

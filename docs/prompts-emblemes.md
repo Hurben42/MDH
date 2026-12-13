@@ -67,6 +67,44 @@ No garland, no ribbon and no rope between the medallions, no hanging pennants, n
 rims, no drop shadow on the background, no text, no letters, no labels, no names, no numbers, no watermark, no frame.
 ```
 
+## Zamba (11ᵉ faction, 1 médaillon)
+
+Un seul médaillon, à ajouter aux dix autres. Joindre un médaillon existant, par exemple
+[kawap.png](../src/assets/factions/emblems/kawap.png), comme référence exacte du style, du cercle et de la taille.
+
+| Faction | Symbole | Fond du disque | Symbole en |
+|---|---|---|---|
+| Zamba | Un tambour de guerre devant deux lances croisées | Terre cuite sombre | Blanc d'os et rouge Maasai |
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/factions/emblems zamba
+```
+
+```text
+One single round faction emblem medallion for a fantasy tactics video game, alone and centered on a plain flat solid
+magenta background (#FF00FF), seen straight from the front. Use the attached image as the exact style reference: same
+rim, same studs, same proportions, same level of detail; only the disc color and the symbol change.
+
+The medallion: a thick round rim of warm bronze with a lighter bevel on top and a darker bevel below, eight small
+round studs evenly spaced around the rim; inside, a flat dark terracotta disc (burnt red-brown earth) with a soft
+lighter glow in its center; on the disc, one single bold symbol with a strong simple silhouette, drawn in 2 or 3
+flat bright tones, filling about two thirds of the disc and perfectly centered.
+
+The symbol (Zamba, beast-folk warriors of the savanna): an African war drum seen from the front, a goblet-shaped
+djembe with a wide round drumhead, zigzag lacing down its body and a band of small triangles, standing in front of
+two crossed spears with wide leaf-shaped blades pointing up. Bone white symbol with Maasai red details.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, forms built from a few large angular facets; no
+outlines, shapes defined only by color, 2 or 3 flat tones per material separated by hard edges; clean, bold and
+readable even at very small size (40 pixels).
+
+No garland, no ribbon, no rope, no hanging pennants, no glow or halo spilling outside the rim, no drop shadow on the
+background, no text, no letters, no labels, no names, no numbers, no watermark, no frame.
+```
+
+Si le symbole est trop chargé pour être lu en petit, remplacer la phrase du symbole par : « a tall oval hide shield
+with a vertical band of diamonds, in front of two crossed spears ».
+
 ## Variantes utiles
 
 - Si les médaillons sont reliés par une guirlande, comme sur l'illustration : « each medallion floats alone, nothing

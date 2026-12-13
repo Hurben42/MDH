@@ -1,0 +1,30 @@
+{
+  "bogo-se": {
+    "h": 1219,
+    "sheet": "75.webp"
+  },
+  "bok-se": {
+    "h": 987,
+    "sheet": "80.jpg"
+  },
+  "drill-se": {
+    "h": 982,
+    "sheet": "81.jpg"
+  },
+  "dzata-se": {
+    "h": 937,
+    "sheet": "78.jpg"
+  },
+  "kifaru-se": {
+    "h": 1214,
+    "sheet": "76.webp"
+  },
+  "kito-se": {
+    "h": 978,
+    "sheet": "79.jpg"
+  },
+  "takouba-se": {
+    "h": 1224,
+    "sheet": "77.webp"
+  }
+}

@@ -80,6 +80,8 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (stancePending(s)) s = applyAction(s, { type: 'CHOOSE_STANCE', variant: 0 });
       const h = getHero(s, `A:${raw.nom}`);
       if (def.face) h.face = def.face;
+      // Mise à mort (Dzata) : il lui faut une proie.
+      if (def.preyOnly) h.preyId = 'B:E1';
       const variant = def.variants ? 0 : undefined;
       const blocker = skillBlocker(s, h, index);
       if (blocker) { errors.push(`${raw.nom}|${c.nom} : ${blocker}`); return; }
