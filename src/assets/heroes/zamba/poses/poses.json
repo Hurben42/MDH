@@ -1,0 +1,80 @@
+{
+  "bogo": {
+    "frames": {
+      "hurt": {
+        "ax": 214,
+        "ay": 518
+      },
+      "idle": {
+        "ax": 196,
+        "ay": 458
+      },
+      "ko": {
+        "ax": 233,
+        "ay": 160
+      },
+      "prep": {
+        "ax": 155,
+        "ay": 488
+      },
+      "strike": {
+        "ax": 206,
+        "ay": 410
+      }
+    },
+    "ref": 457,
+    "sheet": "Séquence de combat de Bogo en cinq poses.png"
+  },
+  "kifaru": {
+    "frames": {
+      "hurt": {
+        "ax": 194,
+        "ay": 487
+      },
+      "idle": {
+        "ax": 182,
+        "ay": 452
+      },
+      "ko": {
+        "ax": 244,
+        "ay": 193
+      },
+      "prep": {
+        "ax": 187,
+        "ay": 440
+      },
+      "strike": {
+        "ax": 166,
+        "ay": 410
+      }
+    },
+    "ref": 451,
+    "sheet": "Fiche d’animation du guerrier rhinocéros.png"
+  },
+  "takouba": {
+    "frames": {
+      "hurt": {
+        "ax": 150,
+        "ay": 447
+      },
+      "idle": {
+        "ax": 171,
+        "ay": 446
+      },
+      "ko": {
+        "ax": 208,
+        "ay": 123
+      },
+      "prep": {
+        "ax": 168,
+        "ay": 438
+      },
+      "strike": {
+        "ax": 178,
+        "ay": 376
+      }
+    },
+    "ref": 445,
+    "sheet": "Planche de poses d’une guerrière hyène ઝડ.png"
+  }
+}

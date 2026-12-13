@@ -1,7 +1,7 @@
 {
   "bogo-se": {
-    "h": 1219,
-    "sheet": "75.webp"
+    "h": 461,
+    "sheet": "bogo-poses"
   },
   "bok-se": {
     "h": 1242,
@@ -16,15 +16,15 @@
     "sheet": "Lionne guerrière albinos au javelot.png"
   },
   "kifaru-se": {
-    "h": 1214,
-    "sheet": "76.webp"
+    "h": 452,
+    "sheet": "kifaru-poses"
   },
   "kito-se": {
     "h": 1210,
     "sheet": "Guerrier serval en tourbillon magenta.png"
   },
   "takouba-se": {
-    "h": 1224,
-    "sheet": "77.webp"
+    "h": 449,
+    "sheet": "takouba-poses"
   }
 }
