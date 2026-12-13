@@ -3,7 +3,7 @@
  * faction sur son décor : emblème, accroche, tous ses héros, forces, faiblesses et compétences signatures.
  * Une fois les deux factions validées, on passe à la sélection des héros (HeroDraft.jsx), puis au combat.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { FACTIONS_LORE } from '../data/factionsLore';
@@ -21,6 +21,9 @@ import './selection.css';
 import GameIcon from './GameIcon';
 import StatIcon from './StatIcon';
 import HeroDraft from './HeroDraft';
+import InitiativeModal from './InitiativeModal';
+import { drawArena } from '../ui/arenaDraw';
+import { initiativeRevealMs } from '../ui/initiativeTiming';
 import { useIsMobile } from '../ui/useMobile';
 import './mobile.css';
 
@@ -48,8 +51,10 @@ function Emblem({ faction, size }) {
  */
 export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) {
   const [picks, setPicks] = useState({ A: null, B: null });
-  // Étape : choix des factions, puis sélection des héros.
+  // Étapes : choix des factions, puis l'initiative sur l'arène tirée au sort, puis la sélection des héros.
   const [step, setStep] = useState('factions');
+  // Arène de la partie et jet d'initiative, joués avant le choix des héros : { map, initiative, firstPlayer }.
+  const [setup, setSetup] = useState(null);
   const pick = (team, f) => setPicks((p) => ({ ...p, [team]: f }));
   const human = aiTeam === 'A' ? 'B' : 'A';
   /** Valider : contre l'IA, c'est là qu'elle prend sa faction (une autre que celle du joueur). */
@@ -58,8 +63,34 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
       const others = FACTIONS.filter((f) => f !== picks[human]);
       setPicks((p) => ({ ...p, [aiTeam]: others[Math.floor(Math.random() * others.length)] }));
     }
-    setStep('heroes');
+    setSetup({ map: drawArena(), initiative: null, firstPlayer: null });
+    setStep('initiative');
   };
+  /** L'écran d'initiative parle au moteur par des actions : ici, le jet et le choix se jouent sans partie. */
+  const initDispatch = useCallback((action) => {
+    if (action.type === 'ROLL_INITIATIVE') {
+      const d = () => 1 + Math.floor(Math.random() * 6);
+      const ties = [];
+      let A, B;
+      for (;;) {
+        A = [d(), d()]; B = [d(), d()];
+        if (A[0] + A[1] !== B[0] + B[1] || ties.length >= 49) break;
+        ties.push({ A, B });
+      }
+      setSetup((s) => (s.initiative ? s : { ...s, initiative: { A, B, winner: A[0] + A[1] > B[0] + B[1] ? 'A' : 'B', rerolls: ties.length, ties } }));
+    } else if (action.type === 'CHOOSE_FIRST') {
+      setSetup((s) => ({ ...s, firstPlayer: action.startFirst ? s.initiative.winner : (s.initiative.winner === 'A' ? 'B' : 'A') }));
+      setStep('heroes');
+    }
+  }, []);
+  // L'IA qui gagne le jet prend l'initiative, après le temps de voir les dés et le verdict.
+  const aiWon = step === 'initiative' && !!aiTeam && setup?.initiative?.winner === aiTeam;
+  const initOf = setup?.initiative;
+  useEffect(() => {
+    if (!aiWon) return undefined;
+    const id = setTimeout(() => initDispatch({ type: 'CHOOSE_FIRST', startFirst: true }), initiativeRevealMs(initOf) + 3500);
+    return () => clearTimeout(id);
+  }, [aiWon, initOf, initDispatch]);
   // Fiche détaillée ouverte : camp et héros (brut). Les flèches passent aux autres héros de la même faction,
   // dans l'ordre de la scène, sans boucler.
   const [sheet, setSheet] = useState(null); // { team, raw }
@@ -75,8 +106,13 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
   // Vue mobile : un joueur à la fois, Joueur 1 puis Joueur 2, chacun sur son écran (contre l'IA : le joueur seul).
   const [mTeam, setMTeam] = useState(human);
 
+  if (step === 'initiative' && setup) {
+    const pseudo = { phase: setup.initiative ? 'CHOOSE_FIRST' : 'INITIATIVE', initiative: setup.initiative, map: setup.map, heroes: [] };
+    return <InitiativeModal game={pseudo} dispatch={initDispatch} aiTeam={aiTeam} factions={picks} />;
+  }
   if (step === 'heroes') {
-    return <HeroDraft factions={picks} aiTeam={aiTeam} onBack={() => { setStep('factions'); if (aiTeam) pick(aiTeam, null); }} onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b })} />;
+    return <HeroDraft factions={picks} aiTeam={aiTeam} first={setup?.firstPlayer ?? 'A'} map={setup?.map}
+      onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b }, setup)} />;
   }
 
   const sheetEl = sheetHero && (

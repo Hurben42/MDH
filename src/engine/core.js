@@ -77,7 +77,9 @@ export const defiedBy = (s, h) => {
   return by?.alive && by.placed ? by : null;
 };
 /** Voit-il cet ennemi invisible ? Écholocation (Tavaké) : à 3 cases ; Oreilles dressées (Kito) : à 2 cases. */
+// Langue fourchue (Komoh) : dans toute son aura (sa cadence).
 export const seesInvisible = (h, t) => (h.passives.includes('echolocation') && diagDistance(h, t) <= 3)
+  || (h.passives.includes('langueFourchue') && diagDistance(h, t) <= (h.cadence ?? 0))
   || (h.passives.includes('oreillesDressees') && diagDistance(h, t) <= 2);
 
 /** Somme des modificateurs actifs d'un héros pour une stat (et une portée éventuelle). */

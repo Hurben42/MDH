@@ -33,7 +33,7 @@ export function skillDef(h, index, variant) {
 // Portée d'une compétence : diagonales comprises (comme le tir), sauf au CàC et pour les charges à portée de MOUV.
 // Le corps à corps (allonge) compte les diagonales, comme les portées ; seule une portée de MOUV suit la marche.
 const rangeDistance = (range) => (range === 'MOUV' ? distance : diagDistance);
-const resolveRange = (h, r) => (r === 'DIST' ? effStat(h, 'DIST') : r === 'DIST/2' ? Math.ceil(effStat(h, 'DIST') / 2) : r === 'CAC' ? effStat(h, 'CAC') : r === 'MOUV' ? effStat(h, 'MOUV') : r ?? 0);
+const resolveRange = (h, r) => (r === 'CADENCE' ? (h.cadence ?? 0) : r === 'DIST' ? effStat(h, 'DIST') : r === 'DIST/2' ? Math.ceil(effStat(h, 'DIST') / 2) : r === 'CAC' ? effStat(h, 'CAC') : r === 'MOUV' ? effStat(h, 'MOUV') : r ?? 0);
 /**
  * Zone visée au sol (on vise des cases, pas un héros : Poussière dorée, pièges, souffles en ligne…) : la zone de portée
  * est pleine. Toute case à portée se vise, sans ligne de vue, même celle du lanceur (sauf pour une ligne, qui part de
@@ -101,6 +101,8 @@ export function skillBlocker(s, h, index) {
     return `Verrouillée (rang ${RANK_LABEL[rank - 1]}) : à éveiller avec le ${unlockHint(rank, h)}.`;
   }
   if (def.manual) return 'Effet non automatisé.';
+  // Roulement final (Komoh) : il lui faut assez de cadence.
+  if (def.cadenceMin && (h.cadence ?? 0) < def.cadenceMin) return `Il faut ${def.cadenceMin} crans de cadence (${h.cadence ?? 0}).`;
   if (def.stance) return 'Se choisit au début de l\'activation.';
   if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
   if (def.face && (h.face ?? 'jour') !== def.face) return def.face === 'jour' ? 'Seulement de jour.' : 'Seulement de nuit.';
@@ -197,6 +199,8 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
     // Coup de corne (Kifaru) : il perce l'armure, il lui faut donc une cible qui en a encore.
     if (def.armoredOnly && !(t.arm > 0)) return false;
+    // Roulement final (Komoh) : pour un allié qui a encore son activation à jouer.
+    if (def.freshOnly && (t.activated || t.extraMelee)) return false;
     // Ligne de mire (Amanda) : ses compétences de tir non plus ne visent pas un ennemi à 2 cases ou moins.
     if (hasPassive(h, 'ligneDeMire') && def.effects?.some((e) => e.strike?.kind === 'ranged') && diagDistance(h, t) <= 2) return false;
     if (def.target === 'ally' && (t.team !== h.team || t.id === h.id)) return false;
@@ -251,11 +255,12 @@ export function areaCells(s, h, area, c, { dunes = false } = {}) {
   const dune = (x, y) => dunes && s.map.obstacles.some((o) => o.dune && o.x === x && o.y === y);
   const add = (x, y) => { if (inBounds(s.map, x, y) && (!isObstacle(s.map, x, y) || dune(x, y))) cells.push({ x, y }); };
   if (area.shape === 'radius') {
-    const r = area.r === 'CAC' ? effStat(h, 'CAC') : area.r === 'DIST' ? effStat(h, 'DIST') : area.r;
+    // 'CADENCE' (Komoh) : le rayon de son aura, diagonales comprises.
+    const r = area.r === 'CADENCE' ? (h.cadence ?? 0) : area.r === 'CAC' ? effStat(h, 'CAC') : area.r === 'DIST' ? effStat(h, 'DIST') : area.r;
     const o = c ?? h;
     for (let x = o.x - r; x <= o.x + r; x++) {
       // Zone à l'allonge (« autour de vous au CàC ») ou à la portée (Synchronie) : diagonales comprises.
-      const d = area.r === 'CAC' || area.r === 'DIST' ? diagDistance : distance;
+      const d = area.r === 'CAC' || area.r === 'DIST' || area.r === 'CADENCE' ? diagDistance : distance;
       for (let y = o.y - r; y <= o.y + r; y++) if (d(o, { x, y }) <= r) add(x, y);
     }
   } else if (area.shape === 'square') {
@@ -330,6 +335,8 @@ export function applyEffects(s, h, t, effects, rng) {
       t.brokenArm = (t.brokenArm ?? 0) + t.arm;
       damage(s, t, 0, t.arm, h);
     }
+    // Roulement final (Komoh) : une seconde attaque au corps à corps pendant sa prochaine activation du tour.
+    if (e.extraMelee) { t.extraMelee = true; emit(s, { type: 'text', heroId: t.id, text: 'Roulement !' }); }
     // Armure temporaire (Posture guerrière) : le maximum monte aussi ; les deux redescendent à la fin du tour de jeu.
     if (e.tempArm) {
       t.stats.ARM += e.tempArm; t.arm += e.tempArm; t.tempArm = (t.tempArm ?? 0) + e.tempArm;
@@ -826,6 +833,7 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   if (def.rest) h.restedAt = { ...(h.restedAt ?? {}), [index]: s.tdj };
   // Dernière attaque de l'activation (Lame ensorcelée) : plus d'attaque de base ensuite.
   if (def.lastAttack) h.attacked = true;
+  if (def.cadenceCost) h.cadence = Math.max(0, (h.cadence ?? 0) - def.cadenceCost);
   log(s, `${h.nom} lance ${name}${cost ? ` (${cost} PE)` : ''}${target ? ` sur ${target.nom}` : ''}.`, 'skill', { heroId: h.id, targetId: target?.id, action: 'skill', skill: index });
   emit(s, { type: 'skill', heroId: h.id, name, targetId: target?.id });
   s.lastEvent = { type: 'skill', heroId: h.id, name, targetId: target?.id };

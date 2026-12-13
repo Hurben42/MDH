@@ -12,7 +12,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -215,6 +215,53 @@ export function SongCounter({ game, team }) {
       </button>
       {open && <SongModal game={game} team={team} song={song} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/**
+ * Cadence (Komoh, Kawap) : le cran de son tambour, sous le bloc de l'équipe, avec les bonus que donne son aura à
+ * ce cran. Rien pour une équipe sans Komoh.
+ */
+export function CadenceCounter({ game, team, onAura }) {
+  const komoh = teamHeroes(game, team).find((h) => h.passives?.includes('cadence'));
+  if (!komoh) return null;
+  const n = komoh.alive ? (komoh.cadence ?? 0) : 0;
+  // Les trois paliers, toujours visibles : atteints en couleur, à venir en grisé.
+  const steps = [
+    { key: 'mouv', at: 1, icon: 'states/mouv-bonus', label: '+1 MOUV', tip: '+1 MOUV pour le tour' },
+    { key: 'arm', at: CADENCE_ARMOR_AT, icon: 'states/armure-bonus', label: '+1 ARMURE', tip: '+1 armure pour le tour' },
+    // `states/pv-bonus` dès que l'icône existe (docs/prompts-icones.md) ; d'ici là, l'icône du soin.
+    { key: 'pv', at: CADENCE_HEAL_AT, icon: iconUrl('states/pv-bonus') ? 'states/pv-bonus' : 'ui/soin', label: '+1 PV', tip: '+1 PV rendu' },
+  ];
+  const on = steps.filter((b) => n >= b.at).map((b) => b.label);
+  const drum = iconUrl('kawap/cadence');
+  // Survol (ou focus clavier) : la zone de l'aura se dessine autour de Komoh, sur le plateau.
+  const show = () => onAura?.(komoh.id), hide = () => onAura?.(null);
+  return (
+    <div className={`tg-cadence ${n > 0 ? 'on' : ''}`} role="status" tabIndex={0}
+      onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
+      aria-label={`Cadence de ${komoh.nom} : aura de ${n} case${n > 1 ? 's' : ''}, ${on.length ? on.join(', ') : 'aucun bonus'}.`}>
+      {/* Le tambour : une vignette carrée sur toute la hauteur du bloc, collée à son bord gauche. */}
+      {drum && <img className="tgc-drum" src={drum} alt="" draggable={false} />}
+      <div className="tgc-body">
+        <span className="tgc-name">Cadence de {komoh.nom}</span>
+        <span className="tgc-sub">
+          {iconUrl('ui/case') && <img src={iconUrl('ui/case')} alt="" draggable={false} />}
+          {n > 0 ? `Aura de ${n} case${n > 1 ? 's' : ''}` : 'Aura éteinte'}
+        </span>
+        <div className="tgc-bonus">
+          {steps.map((b) => (
+            <span key={b.key} className={`tgc-badge ${n >= b.at ? '' : 'off'}`}>
+              <StateIcon name={b.icon} ring={n >= b.at ? POLARITY_COLOR.bonus : '#6b6257'} size={34} fallback="▲" />
+              <span className="tgc-tip" role="tooltip">
+                <b>{b.label}</b>
+                <small>{n >= b.at ? `${b.tip}, aux alliés dans l'aura` : `À ${b.at} crans : ${b.tip}`}</small>
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

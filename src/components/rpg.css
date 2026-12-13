@@ -1176,3 +1176,6 @@ img.face-focus.face-focus {
 .abs-tip small span::before {
   content: ''; position: absolute; left: 1px; top: .55em; width: 5px; height: 5px; rotate: 45deg; background: color-mix(in srgb, var(--ring) 75%, #fff);
 }
+
+/* Éveil gagné pendant un jet : l'annonce sur la carte du héros attend la fin de l'animation (cf. Arena, awakenHold). */
+.arena.awaken-hold .hc-cta { display: none; }

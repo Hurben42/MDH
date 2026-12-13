@@ -163,9 +163,9 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
 const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
 // Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
 // Skara : seule sur sa planche et très large (coiffe d'ara, cheveux, bâton), réduite pour ne pas dominer les autres Scribs.
-const HERO_SCALE = { 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
+const HERO_SCALE = { 'kawap/komoh': 0.8, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
 // Héros larges (lance, queue) dispensés du plafond de largeur sans être agrandis pour autant.
-const WIDE_HEROES = new Set(['kawap/nahuk', 'elfe/elyth', 'hexapoda/kumado']);
+const WIDE_HEROES = new Set(['kawap/nahuk', 'kawap/komoh', 'elfe/elyth', 'hexapoda/kumado']);
 
 // Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
 const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: true, import: 'default' });
@@ -533,8 +533,6 @@ export function iconImage(path, onReady) {
 
 /** Symbole d'une face de dé (hit-melee, hit-ranged, crit, def, def-crit), ou undefined. */
 export const diceIconUrl = (face) => ICON_URLS[`dice/${face}`];
-/** Critique aux couleurs d'une faction (`<faction>/crit`, `<faction>/def-crit`), sinon l'icône commune des dés. */
-export const critIconUrl = (face, faction) => (faction && ICON_URLS[`${slug(faction)}/${face}`]) || ICON_URLS[`dice/${face}`];
 /** Icône d'une statistique (pv, armure, att, def, mouv, cac, dist, sort, pe, xp), ou undefined. */
 export const statIconUrl = (stat) => ICON_URLS[`stats/${stat.toLowerCase()}`];
 

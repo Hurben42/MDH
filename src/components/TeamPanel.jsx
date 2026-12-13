@@ -11,7 +11,7 @@ import { hpTier } from '../ui/health';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
-import { SongCounter, TeamGauge } from './Hud';
+import { SongCounter, CadenceCounter, TeamGauge } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import './teams.css';
@@ -353,7 +353,7 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
  * joueur, PE et orbes, puis les cartes des héros. `children` se range en bas de colonne (le journal, côté droit).
  */
 
-export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick, children }) {
+export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick, onAura, children }) {
   const heroes = teamHeroes(game, team);
   const mobile = useIsMobile();
   const emblem = factionEmblemUrl(heroes[0]?.faction);
@@ -374,6 +374,7 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
             : <HeroMedal key={h.id} hero={h} side={side} active={h.id === game.activeHeroId} hovered={h.id === hoveredId} onOpen={onOpen} onPick={onPick} />))}
         </section>
         <SongCounter game={game} team={team} />
+        <CadenceCounter game={game} team={team} onAura={onAura} />
       </div>
       {children}
     </div>

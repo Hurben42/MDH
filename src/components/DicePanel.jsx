@@ -4,10 +4,10 @@
  * chaque parade annule une touche, les critiques passent ; enfin le résultat (dégâts, armure, PV).
  * Les autres jets (course, esquive, soin) gardent un affichage court.
  */
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getHero, skillDef } from '../engine/game';
 import { DICE_TIMING, DODGE_TIMING, REROLL_TIMING, beforeChances, beforeMs, chanceTimeline, diceTimeline, preRollMs, readAttackRoll } from '../ui/dice';
-import { actionIconUrl, critIconUrl, diceIconUrl, factionBgUrl, heroImageUrl, iconUrl, innateIconUrl, skillIconUrl } from './sprites';
+import { actionIconUrl, diceIconUrl, factionBgUrl, heroImageUrl, iconUrl, innateIconUrl, skillIconUrl } from './sprites';
 import { innatePassives, passiveIndex } from '../engine/skillDefs';
 import { skillCategory } from '../ui/heroUi';
 import { CONDITION_STYLE, roleIcon } from '../ui/constants';
@@ -15,6 +15,7 @@ import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import PipDie from './Die3D';
 import { RichText } from './Hud';
+import { playSfx } from '../ui/sfx';
 import './dice.css';
 
 /** Symboles de secours tant que la planche des faces n'est pas générée. */
@@ -44,15 +45,10 @@ function useElapsed(limit) {
   return t;
 }
 
-/** Factions des deux camps d'un jet ({ atk, def }) : chaque critique prend l'icône de la faction qui le lance. */
-const RollFactions = createContext({});
-const rollFactions = (game, ev) => ({ atk: getHero(game, ev.heroId)?.faction, def: getHero(game, ev.targetId)?.faction });
-
 function FaceSymbol({ face, kind, size = 26 }) {
-  const factions = useContext(RollFactions);
   const name = face === 'hit' ? (kind === 'ranged' ? 'hit-ranged' : 'hit-melee') : face;
   if (name === 'miss') return null;
-  const url = name === 'crit' ? critIconUrl(name, factions.atk) : name === 'def-crit' ? critIconUrl(name, factions.def) : diceIconUrl(name);
+  const url = diceIconUrl(name);
   if (url) return <img className="df-sym" src={url} alt="" draggable={false} style={{ width: size, height: size }} />;
   if (name === 'hit-ranged') return <TargetHit size={size} />;
   return <span className={`df-sym glyph ${name}`} style={{ fontSize: size * 0.8 }}>{FALLBACK[name]}</span>;
@@ -371,6 +367,8 @@ function passiveInfo(hero, id) {
  * `compact` : une ligne dans un autre panneau (jet d'attaque).
  */
 function ChanceBlock({ hero, name, icon, glyph, rule, description, die, success, done, ok, ko, origin = 'Passif', compact = false, equation = null, need = null }) {
+  // Un jet à un dé (course, compétence ou passif à dé, esquive…) : le dé roule, on l'entend.
+  useEffect(() => { playSfx('des'); }, []);
   if (!compact) {
     // Carte de jet : bandeau (compétence, qui la lance, la règle en pastille), puis le jet en grand (le dé et son
     // verdict, ou l'équation de la course), et enfin l'explication, en petit.
@@ -569,7 +567,6 @@ function AttackRoll({ game, ev, dock }) {
   // Voile nécrotique, Rempart : le jet raté se joue d'abord ; les jets suivants (et les dés) attendent son verdict.
   const nb = beforeChances(ev), tb = t - beforeMs(ev);
   return (
-    <RollFactions.Provider value={rollFactions(game, ev)}>
     <div className={`dice-panel dice-roll vs-roll dock-${side} ${showResult ? 'done' : ''} ${ev.dodge || ev.blind || nb ? 'has-dodge' : ''}`} style={{ '--vanish-at': `${tl.end}ms` }}>
       <VsDuel game={game} ev={ev} resultOn={showResult} />
       {/* Jets passés avant l'attaque, dans l'ordre : Aveuglement (réussi), puis esquive (ratée). */}
@@ -587,20 +584,17 @@ function AttackRoll({ game, ev, dock }) {
         <div className="dr-chances"><ChanceRows game={game} ev={ev} t={t} after={tl.result} compact only="after" /></div>
       )}
     </div>
-    </RollFactions.Provider>
   );
 }
 
 /** Jet d'attaque figé, pour le journal détaillé. */
 export function RollDetail({ roll, game }) {
   return (
-    <RollFactions.Provider value={rollFactions(game, roll)}>
     <div className="roll-detail">
       <RollRows ev={roll} t={Infinity} resolved />
       <RollModifiers game={game} mods={roll.modifiers} />
       <RollOutcome ev={roll} />
     </div>
-    </RollFactions.Provider>
   );
 }
 

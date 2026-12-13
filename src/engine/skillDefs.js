@@ -301,6 +301,20 @@ export const SKILL_DEFS = {
   'Korso|Barre toute !': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { push: 2 }] },
 
   // ---------------------------------------------------------------- Kawap
+  // Komoh, le tambour de guerre : sa cadence (h.cadence) est le rayon de son aura et la portée de ses battements.
+  'Komoh|Cadence': { passive: 'cadence', note: 'Aura en carré autour de lui (diagonales comprises). Bonus donnés au début du tour, aux alliés qui s\'y trouvent alors.' },
+  'Komoh|Langue fourchue': { passive: 'langueFourchue', note: 'Comme les Oreilles dressées de Kito, sur toute l\'aura.' },
+  'Komoh|Battement de marche': {
+    target: 'self', area: { shape: 'radius', r: 'CADENCE', at: 'self', affects: 'allies' }, effects: [{ ...MOUV(2), until: 'tdj' }], self: [{ ...MOUV(2), until: 'tdj' }],
+  },
+  'Komoh|Battement de guerre': {
+    target: 'self', area: { shape: 'radius', r: 'CADENCE', at: 'self', affects: 'allies' },
+    effects: [{ ...M('ATT', 1, 'melee'), until: 'tdj' }], self: [{ ...M('ATT', 1, 'melee'), until: 'tdj' }],
+  },
+  'Komoh|Roulement final': {
+    target: 'ally', range: 'CADENCE', los: false, cadenceMin: 3, cadenceCost: 2, freshOnly: true, effects: [{ extraMelee: true }],
+    note: 'L\'allié doit encore avoir son activation à jouer ce tour.',
+  },
   'Gramdah|Vent violent': { target: 'self', self: [MOUV(2)] },
   'Gramdah|À bout de souffle': { target: 'enemy', range: 'DIST', effects: [MOUV(-3), { pe: -1 }] },
   'Gramdah|Illumination': { target: 'enemy', range: 5, effects: [{ cond: 'Aveuglement' }] },

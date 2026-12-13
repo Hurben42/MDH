@@ -358,6 +358,12 @@ export function strike(s, h, t, opts, rng) {
   // Pour l'animation du plateau : qui frappe qui, et si le coup porte.
   emit(s, { type: 'attack', kind, magic, passive, heroId: h.id, targetId: t.id, hit: dmg > 0 });
   if (crits > 0) emit(s, { type: 'crit', heroId: t.id });
+  // Cadence (Komoh) : une attaque ennemie qui lui inflige un critique casse son rythme d'un cran.
+  if (crits > 0 && t.team !== h.team && hasPassive(t, 'cadence') && (t.cadence ?? 0) > 0) {
+    t.cadence -= 1;
+    emit(s, { type: 'text', heroId: t.id, text: 'Cadence −1' });
+    log(s, `${t.nom} : critique subi, sa cadence retombe à ${t.cadence}.`, 'skill', { heroId: t.id });
+  }
   if (dmg === 0) emit(s, { type: 'text', heroId: t.id, text: 'Paré' });
 
   const what = label ?? (kind === 'melee' ? 'attaque au CàC' : castsMagic(h) ? 'lance une attaque magique sur' : 'tire sur');

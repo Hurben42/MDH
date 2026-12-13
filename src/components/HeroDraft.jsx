@@ -7,12 +7,16 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import herosData from '../data/HerosData.json';
+import { makeHero } from '../engine/game';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
 import { roleIcon, TEAM_LABEL } from '../ui/constants';
 import { aiDraftPick } from '../ai/duel';
 import { useHeroStage } from './heroStage';
-import { faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl, talentFrames } from './sprites';
+import { arenaIconUrl, backdropUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl, plateauUrl, talentFrames } from './sprites';
+import { arenaTheme } from '../ui/arenaThemes';
+import { arenaInfo } from '../ui/arenaInfo';
+import { MapBadge, MapInfoModal } from './MapInfo';
 import SkillIcon from './SkillIcon';
 import GameIcon, { RoleIcon } from './GameIcon';
 import { HeroSheet } from './TeamPanel';
@@ -148,7 +152,10 @@ function ReadyCountdown() {
   );
 }
 
-function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
+/** Secondes laissées sur « Prêts au combat ? » : à zéro, le combat commence, prêts ou non. */
+const READY_WAIT_S = 20;
+
+function DraftReady({ factions, roster, aiTeam, onStart, map = null }) {
   const [ready, setReady] = useState(() => ({ A: aiTeam === 'A', B: aiTeam === 'B' }));
   const start = useRef(onStart);
   useEffect(() => { start.current = onStart; });
@@ -159,9 +166,48 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
     const id = setTimeout(() => start.current(), READY_MS); // un compte à rebours visible avant de changer d'écran
     return () => clearTimeout(id);
   }, [both]);
+  // 20 s pour se dire prêt : passé ce délai, les deux camps sont déclarés prêts et le combat part.
+  const [left, setLeft] = useState(READY_WAIT_S);
+  useEffect(() => {
+    if (both) return undefined;
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      const s = Math.max(0, READY_WAIT_S - Math.floor((Date.now() - t0) / 1000));
+      setLeft(s);
+      if (s === 0) { clearInterval(id); setReady({ A: true, B: true }); }
+    }, 250);
+    return () => clearInterval(id);
+  }, [both]);
+  const info = useMemo(() => (map ? arenaInfo(map, 0) : null), [map]);
+  // Fond de l'écran : celui de l'arène en jeu (fond peint, sinon le dégradé de son thème).
+  const scene = useMemo(() => {
+    if (!map) return null;
+    const painted = backdropUrl(map.id, map.lift ? `etage-${map.lift.floor}` : null);
+    const gradient = arenaTheme(map).backdrop;
+    return painted ? `center / cover no-repeat url("${painted}"), ${gradient}` : gradient;
+  }, [map]);
+  const art = map && plateauUrl(map.id);
+  const [sheet, setSheet] = useState(null); // fiche d'un héros, ouverte d'un clic sur sa carte
+  const [mapInfo, setMapInfo] = useState(false); // fiche de l'arène, par-dessus son visuel
   return (
-    <div className="dready-back">
-      <div className="dready" role="dialog" aria-modal="true" aria-labelledby="dready-title">
+    <div className={`dready-back ${map ? 'has-map' : ''}`} style={scene ? { '--arena-bg': scene } : undefined}>
+      {map && <div className="dready-scene" aria-hidden="true" />}
+      {/* L'arène, hors de la fenêtre : son plateau entier, en grand, à gauche de l'écran, sur son propre décor. */}
+      {map && (
+        <aside className="dready-arena">
+          {art && <img className="dready-plateau" src={art} alt="" draggable={false} />}
+          <header className="dready-arena-head">
+            {arenaIconUrl(map) && <img src={arenaIconUrl(map)} alt="" draggable={false} />}
+            <span><b>{map.nom}</b><small>Domaine des {map.faction} · {info.size} cases</small></span>
+          </header>
+          {info.place && <p className="dready-place">{info.place}</p>}
+          {/* Le même bouton qu'en jeu : la fiche de l'arène s'ouvre par-dessus son visuel. */}
+          <MapBadge map={map} tdj={0} onOpen={() => setMapInfo(true)} />
+          {mapInfo && <MapInfoModal map={map} tdj={0} onClose={() => setMapInfo(false)} />}
+        </aside>
+      )}
+      <div className={`dready ${map ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="dready-title">
+        <div className="dready-main">
         <small className="dready-kicker">Équipes complètes</small>
         <h2 id="dready-title">Prêts au combat ?</h2>
         <div className="dready-versus">
@@ -179,7 +225,9 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
                 {/* Mêmes cartes de héros que l'écran d'initiative (décor de faction, portrait, nom, classe). */}
                 <ul className="vx-cards dready-cards">
                   {roster(team).map((h, i) => (
-                    <li key={h.nom} className="vx-card" style={{ '--row': i, '--fc': FACTIONS_INFO[h.faction]?.color }}>
+                    <li key={h.nom} className="vx-card dready-card" style={{ '--row': i, '--fc': FACTIONS_INFO[h.faction]?.color }}
+                      role="button" tabIndex={0} title={`Voir la fiche de ${h.nom}`}
+                      onClick={() => setSheet(makeHero(h, team))} onKeyDown={(e) => { if (e.key === 'Enter') setSheet(makeHero(h, team)); }}>
                       {factionBgUrl(h) && <span className="vx-card-bg" style={{ backgroundImage: `url("${factionBgUrl(h)}")` }} aria-hidden="true" />}
                       <span className="vx-portrait"><span className="vx-face">{heroImageUrl(h) && <img {...faceFocus(h, '', true)} src={heroImageUrl(h)} alt="" draggable={false} />}</span></span>
                       <span className="vx-name"><b>{h.nom}</b><small>{h.role}</small></span>
@@ -212,13 +260,24 @@ function DraftReady({ factions, roster, aiTeam, onStart, onUndo }) {
             <Switch on={friendsTimer} onChange={(v) => setSettings({ friendsTimer: v })} label="Chrono" disabled={both} />
           </div>
         )}
-        {both ? <ReadyCountdown /> : <button type="button" className="dready-undo" onClick={onUndo}>↶ Modifier mon équipe</button>}
+        {both ? <ReadyCountdown /> : (
+          <div className="dready-wait" role="timer" aria-label={`${left} secondes avant le combat`}>
+            <span className={`turn-timer init-timer ${left <= 5 ? 'low' : ''}`} style={{ '--p': `${(left / READY_WAIT_S) * 100}%` }}><span>{left}</span></span>
+            <small>Le combat commence dans <b>{left} s</b>, prêts ou non.</small>
+          </div>
+        )}
+        </div>
       </div>
+      {sheet && <HeroSheet hero={sheet} preview onClose={() => setSheet(null)} />}
     </div>
   );
 }
 
-export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) {
+/** Secondes pour choisir un héros : passé ce délai, le héros regardé (ou le premier libre) est pris d'office. */
+const PICK_S = 30;
+
+/** `first` : le camp qui a pris l'initiative choisit son héros en premier ; `map` : l'arène de la partie, déjà tirée. */
+export default function HeroDraft({ factions, onStart, aiTeam = null, first = 'A', map = null }) {
   const mobile = useIsMobile();
   const pools = useMemo(() => ({ A: teamOf(factions.A), B: teamOf(factions.B) }), [factions.A, factions.B]);
   // Choix faits, dans l'ordre : { team, nom }. Le capitaine se choisit comme les autres : il n'est pas imposé.
@@ -229,8 +288,9 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
     if (!toPick(team)) return pools[team].filter((h) => !soon(h));
     return picks.filter((p) => p.team === team).map((p) => pools[team].find((h) => h.nom === p.nom));
   };
-  // Ordre des tours : J1, J2, J1, J2, J1, J2, sans les camps qui n'ont rien à choisir.
-  const order = Array.from({ length: TEAM_SIZE }, (_, i) => i).flatMap((round) => TEAMS.filter((t) => toPick(t) > round));
+  // Ordre des tours : celui qui a l'initiative, puis l'autre, à tour de rôle, sans les camps qui n'ont rien à choisir.
+  const turns = first === 'B' ? ['B', 'A'] : TEAMS;
+  const order = Array.from({ length: TEAM_SIZE }, (_, i) => i).flatMap((round) => turns.filter((t) => toPick(t) > round));
   const turn = order[picks.length] ?? null;
   const done = turn === null;
 
@@ -272,13 +332,40 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
     }, 900);
     return () => clearTimeout(id);
   }, [aiTeam, turn, picks, pools]);
+  // 30 s par choix (pas pour l'IA) : à zéro, le héros regardé est pris, ou le premier libre s'il ne peut pas l'être.
+  const [left, setLeft] = useState(PICK_S);
+  const auto = useRef(null);
+  useEffect(() => { auto.current = (!shownTaken && !shownSoon ? shown : free(turn)[0])?.nom ?? null; });
+  const nPicks = picks.length;
+  useEffect(() => {
+    if (!turn || turn === aiTeam) return undefined;
+    const t0 = Date.now();
+    const tick = () => {
+      const s = Math.max(0, PICK_S - Math.floor((Date.now() - t0) / 1000));
+      setLeft(s);
+      if (s === 0) {
+        clearInterval(id);
+        const nom = auto.current;
+        if (nom) { setPicks((p) => (p.length === nPicks ? [...p, { team: turn, nom }] : p)); setLooked(null); }
+      }
+    };
+    const id = setInterval(tick, 250);
+    tick();
+    return () => clearInterval(id);
+  }, [turn, aiTeam, nPicks]);
+  const pickTimer = turn && turn !== aiTeam ? (
+    <span className={`turn-timer init-timer ${left <= 5 ? 'low' : ''}`} style={{ '--p': `${(left / PICK_S) * 100}%` }}
+      role="timer" aria-label={`${left} secondes pour choisir`}><span>{left}</span></span>
+  ) : null;
+  // Fiche d'un héros déjà choisi (le sien ou celui de l'adversaire), ouverte d'un clic sur sa case en haut.
+  const [sheet, setSheet] = useState(null);
   const nth = turn ? picks.filter((p) => p.team === turn).length + 1 : 0;
   const info = FACTIONS_INFO[factions[viewTeam]];
   const bg = factionBgUrl({ faction: factions[viewTeam] });
 
   // Les deux équipes sont complètes : chaque joueur valide la sienne (« Prêt »), puis on passe à l'initiative.
   if (done) {
-    return <DraftReady factions={factions} roster={roster} aiTeam={aiTeam}
+    return <DraftReady factions={factions} roster={roster} aiTeam={aiTeam} map={map}
       onStart={() => onStart(roster('A'), roster('B'))} onUndo={undo} />;
   }
 
@@ -286,13 +373,15 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
     return (
       <MobileDraft factions={factions} pools={pools} roster={roster} turn={turn} nth={nth} viewTeam={viewTeam}
         shown={shown} shownTaken={shownTaken} canUndo={picks.length > 0}
-        onLook={(nom) => setLooked({ team: viewTeam, nom })} onConfirm={confirm} onUndo={undo} onBack={onBack} />
+        onLook={(nom) => setLooked({ team: viewTeam, nom })} onConfirm={confirm} onUndo={undo} timer={pickTimer} />
     );
   }
 
   return (
     <div className={`draft team-${viewTeam}`} style={{ '--fc': info?.color ?? '#a77a3e', '--draft-bg': bg ? `url("${bg}")` : 'none' }}>
-      <button type="button" className="sel-back" onClick={onBack}>‹ Factions</button>
+      {/* Plus de retour aux factions ici (l'initiative est jouée) : à sa place, le chrono du choix. */}
+      <div className="dr-pick-timer">{pickTimer}</div>
+      {sheet && <HeroSheet hero={sheet} preview onClose={() => setSheet(null)} />}
 
       <header className="dr-header">
         <h1>Sélection des héros</h1>
@@ -321,8 +410,7 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
                   const h = r[i];
                   const next = turn === team && i === r.length;
                   return h ? (
-                    <button key={i} type="button" className="dr-slot filled" onClick={() => setLooked({ team, nom: h.nom })}
-                      disabled={!done && turn !== team} title={h.nom}>
+                    <button key={i} type="button" className="dr-slot filled" onClick={() => setSheet(makeHero(h, team))} title={`Voir la fiche de ${h.nom}`}>
                       <span className="dr-face">{heroImageUrl(h) ? <img {...faceFocus(h, '', true)} src={heroImageUrl(h)} alt="" draggable={false} /> : <Portrait hero={h} />}</span>
                       <small>{h.nom}</small>
                     </button>
@@ -435,7 +523,7 @@ export default function HeroDraft({ factions, onBack, onStart, aiTeam = null }) 
  * équipes en miniature, puis les héros de sa faction en bande qui défile ; dessous, le héros regardé (nom, figure,
  * caractéristiques, arbre des talents) ; en bas, la barre fixe « Choisir ».
  */
-function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, shownTaken, canUndo, onLook, onConfirm, onUndo, onBack }) {
+function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, shownTaken, canUndo, onLook, onConfirm, onUndo, timer }) {
   const info = FACTIONS_INFO[factions[viewTeam]];
   const bg = factionBgUrl({ faction: factions[viewTeam] });
   const mine = roster(viewTeam);
@@ -451,7 +539,7 @@ function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, show
   return (
     <div className={`draft mobile team-${viewTeam}`} style={{ '--fc': info?.color ?? '#a77a3e', '--draft-bg': bg ? `url("${bg}")` : 'none' }}>
       <header className="m-top">
-        <button type="button" className="m-back" onClick={onBack} aria-label="Retour aux factions">‹</button>
+        <span className="m-back m-pick-timer">{timer}</span>
         <div className="m-title">
           <b>{PLAYER[turn]}</b>
           <span>choisit son {rankShort(nth)} héros · {info?.nom ?? factions[viewTeam]}</span>

@@ -89,6 +89,32 @@
     "rest": "se",
     "sheet": "kawap-poses.webp"
   },
+  "komoh": {
+    "frames": {
+      "hurt": {
+        "ax": 214,
+        "ay": 497
+      },
+      "idle": {
+        "ax": 210,
+        "ay": 494
+      },
+      "ko": {
+        "ax": 242,
+        "ay": 215
+      },
+      "prep": {
+        "ax": 186,
+        "ay": 520
+      },
+      "strike": {
+        "ax": 218,
+        "ay": 407
+      }
+    },
+    "ref": 493,
+    "sheet": "Komoh, le batteur lézard en action.png"
+  },
   "krimah": {
     "frames": {
       "hurt": {

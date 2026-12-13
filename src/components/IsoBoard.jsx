@@ -915,7 +915,7 @@ const NO_ZONES = [];
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0, augure = null,
+  level = 0, augure = null, auraFocus = null,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -1828,6 +1828,39 @@ export default function IsoBoard({
       busy = true;
     }
 
+    // --- 3 bis a. Aura de Komoh (sa cadence) : le carré de cases autour de lui, teinté d'or, sous les décors et les héros.
+    for (const k of heroes) {
+      if (!k.alive || !k.placed || !(k.cadence > 0) || !k.passives?.includes('cadence')) continue;
+      ctx.save();
+      ctx.beginPath();
+      for (let x = Math.max(0, k.x - k.cadence); x <= Math.min(W - 1, k.x + k.cadence); x++) {
+        for (let y = Math.max(0, k.y - k.cadence); y <= Math.min(H - 1, k.y + k.cadence); y++) {
+          const { px, py } = toScreen(x, y);
+          ctx.moveTo(px, py); ctx.lineTo(px + tw / 2, py + th / 2); ctx.lineTo(px, py + th); ctx.lineTo(px - tw / 2, py + th / 2); ctx.closePath();
+        }
+      }
+      // Encart « Cadence » survolé : la zone ressort (teinte plus franche, quadrillage, liseré doré sur son pourtour).
+      const focus = auraFocus === k.id;
+      ctx.fillStyle = focus ? 'rgba(255, 205, 96, .34)' : 'rgba(255, 205, 96, .16)'; ctx.fill();
+      if (focus) {
+        ctx.strokeStyle = 'rgba(255, 232, 160, .35)'; ctx.lineWidth = 1; ctx.stroke();
+        // Pourtour : les quatre sommets extrêmes des cases d'angle, quelle que soit la vue du plateau.
+        const x0 = Math.max(0, k.x - k.cadence), x1 = Math.min(W - 1, k.x + k.cadence), y0 = Math.max(0, k.y - k.cadence), y1 = Math.min(H - 1, k.y + k.cadence);
+        const pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].flatMap(([x, y]) => {
+          const { px, py } = toScreen(x, y);
+          return [[px, py], [px + tw / 2, py + th / 2], [px, py + th], [px - tw / 2, py + th / 2]];
+        });
+        const by = (f) => pts.reduce((a, p) => (f(p) > f(a) ? p : a));
+        const ring = [by((p) => -p[1]), by((p) => p[0]), by((p) => p[1]), by((p) => -p[0])];
+        ctx.beginPath();
+        ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(255, 200, 80, .9)'; ctx.shadowBlur = 14;
+        ctx.strokeStyle = '#ffd66b'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // --- 3 bis. Bande frappée par le Bison-Esprit, peinte au sol : sous les décors et les héros, qui restent devant.
     for (const f of flashes) {
       if ((!f.bison && !f.herd) || now < f.start || now > f.until) continue;
@@ -2060,7 +2093,10 @@ export default function IsoBoard({
           const has = (dx, dy) => vs.some((v) => v.x === x0 + dx && v.y === y0 + dy);
           return !has(0, 0) ? 'haut' : !has(1, 1) ? 'bas' : !has(1, 0) ? 'droite' : 'gauche';
         })() : null;
-        const lSprite = lCorner ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-${lCorner}`, skin), onSpriteReady) : null;
+        // Les images de côté portent le nom du côté où est leur angle (le poteau à la lanterne) : coin vide à gauche,
+        // angle à droite, donc l'image « droite », et inversement.
+        const lImage = { gauche: 'droite', droite: 'gauche' }[lCorner] ?? lCorner;
+        const lSprite = lCorner ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-${lImage}`, skin), onSpriteReady) : null;
         // Ses quatre images sont à la même échelle : celle au coin vide en haut (le L le plus large) sert d'étalon. Sans
         // case à gauche (ou à droite), le dessin est décalé d'un quart de case ; sans case en bas, il remonte d'une demi.
         const lRef = lSprite ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-haut`, skin), onSpriteReady) : null;

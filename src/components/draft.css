@@ -685,3 +685,47 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dready-rule > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .dready-rule b { font: 16px var(--font-title); font-variant: small-caps; color: #f6ead0; }
 .dready-rule small { font-size: 12.5px; color: #b9a47e; }
+
+/* « Prêts au combat ? » avec l'arène : l'écran prend le décor de l'arène (comme en jeu) ; le plateau entier flotte à
+   gauche, hors de la fenêtre, avec son nom ; la fenêtre, à droite, porte les équipes et les particularités en
+   vignettes. Rien ne défile. */
+.dready-back.has-map { background: #060403; overflow: hidden; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 2vw; padding: 20px 2.5vw; }
+.dready-scene { position: absolute; inset: -30px; z-index: 0; background: var(--arena-bg); filter: blur(10px) brightness(.6) saturate(1.1); animation: fade .5s ease-out; }
+.dready-back.has-map::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 45%, transparent 35%, rgba(4, 3, 2, .72)); }
+.dready-arena { position: relative; z-index: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.dready-arena .map-badge { position: static; margin-top: 6px; }
+/* La fiche de l'arène couvre le volet de gauche (le visuel), sans toucher à la fenêtre des équipes. */
+.dready-arena .jl-back { z-index: 3; background: none; backdrop-filter: none; }
+.dready-arena .map-info { width: 100%; max-width: 520px; max-height: min(640px, 78vh); text-align: left; padding-top: 0; font-size: 13px; }
+/* Le bandeau (visuel et nom de l'arène) reste en haut de la fiche ; seules les particularités défilent dessous. */
+.dready-arena .map-info .mi-banner, .dready-arena .map-info .mi-head { position: sticky; top: 0; z-index: 2; margin-top: 0; }
+.dready-arena .map-info .mi-banner { height: 120px; }
+.dready-arena .map-info .sheet-close { position: sticky; top: 8px; z-index: 3; float: right; margin: 8px -12px -40px 0; }
+.dready-arena .map-info .mi-rules .mi-art { width: 56px; height: 56px; }
+.dready-plateau { width: 100%; max-height: 58vh; object-fit: contain; filter: drop-shadow(0 26px 28px rgba(0, 0, 0, .7)); animation: dready-float 6s ease-in-out infinite; }
+@keyframes dready-float { 50% { translate: 0 -8px; } }
+.dready-arena-head { display: flex; align-items: center; gap: 12px; text-align: left; }
+.dready-arena-head img { flex: none; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 3px 5px #000); }
+.dready-arena-head span { display: flex; flex-direction: column; min-width: 0; }
+.dready-arena-head b { font-family: var(--font-title); font-variant: small-caps; font-size: clamp(24px, 2.4vw, 36px); line-height: 1.05; color: #ffe3a1; text-shadow: 0 2px 6px #000; }
+.dready-arena-head small { font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #e0d2b6; text-shadow: 0 1px 3px #000; }
+.dready-place { margin: 0; max-width: 46ch; font-size: 13.5px; line-height: 1.45; font-style: italic; color: #e6d9bc; text-shadow: 0 1px 3px #000; }
+.dready.wide { z-index: 1; width: 100%; max-width: 960px; justify-self: start; padding: 22px 26px 18px; }
+.dready.wide h2 { margin-bottom: 14px; }
+.dready.wide .dready-versus { gap: 56px; }
+.dready-card { cursor: pointer; }
+.dready-card:hover { filter: brightness(1.15); }
+.dready-wait { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+.dready-wait small { font-size: 14px; color: #e6d6b4; }
+.dready-wait b { color: var(--gold); }
+@media (max-width: 980px) {
+  .dready-back.has-map { grid-template-columns: 1fr; overflow: hidden auto; align-items: start; }
+  .dready-plateau { max-height: 24vh; }
+  .dready-place { display: none; }
+}
+
+/* Chrono du choix d'un héros (30 s), en haut à gauche, à la place de l'ancien retour aux factions. */
+.dr-pick-timer { position: absolute; top: 14px; left: 18px; z-index: 5; }
+.dr-pick-timer .turn-timer { width: 54px; height: 54px; }
+.dr-pick-timer .turn-timer span { width: 44px; height: 44px; font-size: 20px; }
+.m-pick-timer { display: grid; place-items: center; border: 0; background: none; }

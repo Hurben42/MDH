@@ -106,8 +106,8 @@ export function makeHero(raw, team) {
   };
 }
 
-export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(Math.random() * 0x100000000), orbChance = null }) {
-  return {
+export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(Math.random() * 0x100000000), orbChance = null, initiative = null, firstPlayer = null }) {
+  const s = {
     phase: 'INITIATIVE', // INITIATIVE → CHOOSE_FIRST → PLACEMENT → BATTLE ⇄ CLEANUP → END
     map,
     tdj: 0,
@@ -137,6 +137,13 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(
     log: [],
     roundStats: {}, // { [tdj]: { [heroId]: { dealt, taken, armor, healed, kills, ko, pe, skills, xp } } }
   };
+  // Initiative jouée avant la partie (écran de sélection : factions, initiative, puis choix des héros) : le jet et le
+  // choix sont repris tels quels, la partie s'ouvre au placement.
+  if (initiative && firstPlayer) {
+    Object.assign(s, { initiative, firstPlayer, currentPlayer: firstPlayer, phase: 'PLACEMENT' });
+    log(s, `Initiative : A ${initiative.A.join('+')} / B ${initiative.B.join('+')}. Le joueur ${firstPlayer} commence et place le premier héros.`);
+  }
+  return s;
 }
 
 // ---------------------------------------------------------------------------
@@ -409,6 +416,8 @@ function meleeBlow(s, h, t, stance, blind, rng) {
   spend(s, h, meleeCost(h));
   delete h.duskFree;
   h.attacked = true;
+  // Roulement final (Komoh) : cette attaque ne compte pas, il pourra frapper encore une fois au corps à corps.
+  if (h.extraMelee) { delete h.extraMelee; h.attacked = false; }
   // Frappe du sol (Vanatü) : les autres ennemis à son allonge sont frappés aussi, chacun avec son jet ;
   // la cible choisie passe en dernier, c'est son jet que les dés montrent.
   if (splash.length) {
@@ -1327,6 +1336,28 @@ function iceStorm(s, rng) {
   }
 }
 
+/** Cadence de Komoh : le bonus de MOUV dès 1 cran, l'armure dès 2, le PV dès 3. */
+export const CADENCE_ARMOR_AT = 2, CADENCE_HEAL_AT = 3;
+
+/**
+ * Cadence (Komoh), au début du tour de jeu : elle monte d'un cran, puis l'aura (carré de ce rayon autour de lui)
+ * donne ses bonus aux alliés qui s'y trouvent, lui compris.
+ */
+function cadenceBeat(s) {
+  for (const k of s.heroes) {
+    if (!hasPassive(k, 'cadence') || !k.alive || !k.placed || k.decoy) continue;
+    k.cadence = (k.cadence ?? 0) + 1;
+    emit(s, { type: 'text', heroId: k.id, text: `Cadence ${k.cadence}` });
+    const inAura = s.heroes.filter((a) => a.team === k.team && a.alive && a.placed && !a.decoy && diagDistance(k, a) <= k.cadence);
+    for (const a of inAura) {
+      addMod(s, a, { stat: 'MOUV', v: 1, until: 'tdj', src: 'Cadence' });
+      if (k.cadence >= CADENCE_ARMOR_AT) { a.stats.ARM += 1; a.arm += 1; a.tempArm = (a.tempArm ?? 0) + 1; }
+      if (k.cadence >= CADENCE_HEAL_AT) healHero(s, a, 1, k);
+    }
+    log(s, `${k.nom} : cadence ${k.cadence}, ${inAura.length} allié(s) dans l'aura.`, 'skill', { heroId: k.id });
+  }
+}
+
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
@@ -1362,6 +1393,7 @@ function startTdj(s) {
   s.heroes.forEach((h) => {
     if (h.alive && h.placed && hasPassive(h, 'peauNeuve') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Peau neuve (+1 PV).`, 'heal', { heroId: h.id });
   });
+  cadenceBeat(s);
   // Tapis dans l'ombre (Fenka) : un critique sur un ennemi au tour de jeu d'avant, +1D DEF pour tout ce tour.
   s.heroes.forEach((h) => {
     if (h.tapisTdj === undefined) return;
@@ -1495,6 +1527,7 @@ function finishTdj(s) {
     delete h.markedBy;
     delete h.heldBy;
     delete h.duelWith; // Duel (Takouba) : jusqu'à la fin du tour de jeu
+    delete h.extraMelee; // Roulement final (Komoh) : perdu s'il n'a pas servi
     // Brise-armure : l'armure retirée revient à la fin du tour de jeu (sans dépasser le maximum).
     if (h.brokenArm) {
       const back = Math.min(h.brokenArm, h.stats.ARM - h.arm);

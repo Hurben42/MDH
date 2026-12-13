@@ -33,6 +33,7 @@ export const HEROS_LORE = {
   Bawal: 'Chef de meute insaisissable, chargé de foudre, qui court-circuite les lignes adverses.',
   Krimah: 'Guerrier bouclier vivant : il brise les armures et tient sa posture quoi qu\'il arrive.',
   'Séí': 'Mage des sables qui façonne des dunes sur le champ de bataille, puis les fait exploser dans la tempête.',
+  Komoh: 'Tambour de guerre de la tribu : tant que rien ne brise sa cadence, son battement porte chaque tour un peu plus loin.',
   Nahuk: 'Chasseur des plaines, enfant du vent : il pose ses collets, disparaît dans une rafale et frappe d\'une lance en corne de bison.',
   // Gnomes
   Muryn: 'Artificière tenace qui pilonne la zone sous un déluge de projectiles explosifs.',

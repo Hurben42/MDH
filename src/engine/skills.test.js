@@ -72,6 +72,8 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
       // Coup de corne (Kifaru) : il lui faut une cible qui a encore de l'armure.
       if (def.armoredOnly) getHero(s, 'B:E1').arm = 2;
+      // Roulement final (Komoh) : il lui faut sa cadence.
+      if (def.cadenceMin) getHero(s, `A:${raw.nom}`).cadence = 6;
       s = act(s, `A:${raw.nom}`);
       // Reflet sacrifié, Spores trompeuses : il leur faut le double de Wyrn en jeu.
       if (['guard', 'burst', 'swap'].includes(def.double)) {

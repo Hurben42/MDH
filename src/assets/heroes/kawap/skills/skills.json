@@ -187,6 +187,138 @@
       "sheet": "kawap-competences-B.png"
     }
   },
+  "komoh": {
+    "Battement de guerre": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 193
+        },
+        {
+          "ax": 121,
+          "ay": 190
+        },
+        {
+          "ax": 152,
+          "ay": 182
+        },
+        {
+          "ax": 134,
+          "ay": 178
+        },
+        {
+          "ax": 105,
+          "ay": 193
+        }
+      ],
+      "ref": 192,
+      "sheet": "Guerrier lézard, cinq rythmes tribaux.png"
+    },
+    "Battement de marche": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 197
+        },
+        {
+          "ax": 120,
+          "ay": 170
+        },
+        {
+          "ax": 145,
+          "ay": 176
+        },
+        {
+          "ax": 139,
+          "ay": 178
+        },
+        {
+          "ax": 106,
+          "ay": 197
+        }
+      ],
+      "ref": 196,
+      "sheet": "Guerrier lézard, cinq rythmes tribaux.png"
+    },
+    "Cadence": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 201
+        },
+        {
+          "ax": 91,
+          "ay": 208
+        },
+        {
+          "ax": 133,
+          "ay": 188
+        },
+        {
+          "ax": 150,
+          "ay": 187
+        },
+        {
+          "ax": 137,
+          "ay": 202
+        }
+      ],
+      "ref": 200,
+      "sheet": "Guerrier lézard, cinq rythmes tribaux.png"
+    },
+    "Langue fourchue": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 198
+        },
+        {
+          "ax": 116,
+          "ay": 175
+        },
+        {
+          "ax": 142,
+          "ay": 178
+        },
+        {
+          "ax": 124,
+          "ay": 181
+        },
+        {
+          "ax": 106,
+          "ay": 197
+        }
+      ],
+      "ref": 197,
+      "sheet": "Guerrier lézard, cinq rythmes tribaux.png"
+    },
+    "Roulement final": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 195
+        },
+        {
+          "ax": 119,
+          "ay": 193
+        },
+        {
+          "ax": 175,
+          "ay": 187
+        },
+        {
+          "ax": 160,
+          "ay": 180
+        },
+        {
+          "ax": 136,
+          "ay": 175
+        }
+      ],
+      "ref": 194,
+      "sheet": "Guerrier lézard, cinq rythmes tribaux.png"
+    }
+  },
   "krimah": {
     "Brise-armure": {
       "frames": [

@@ -40,6 +40,27 @@ export function MapBadge({ map, tdj, onOpen, children = null }) {
 }
 
 /** Fiche de l'arène : le lieu, sa taille, et toutes ses particularités (bonus en vert, malus en rouge). */
+/** Les particularités d'une arène en cartes (bandeau, illustration, texte) : la fiche en jeu et l'écran « Prêts au combat ? ». */
+export function MapRules({ map, info }) {
+  return (
+    <ul className="mi-rules">
+      {info.rules.map((r, i) => (
+        <li key={i} className={`k-${r.kind}`}>
+          {/* Comme une compétence : un bandeau (titre, bonus / malus), puis l'illustration et le texte. */}
+          <b className="mi-band">{r.title}{r.kind !== 'regle' && <em>{r.kind === 'bonus' ? 'Bonus' : 'Malus'}</em>}</b>
+          <div className="mi-body">
+            <RuleArt map={map} rule={r} season={info.seasons?.find((se) => se.current)?.id} glyph={r.glyph} />
+            <span>
+              <small>{r.text}</small>
+              {r.points && <ul className="mi-points">{r.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function MapInfoModal({ map, tdj, augure = null, onClose }) {
   const info = useMemo(() => arenaInfo(map, tdj), [map, tdj]);
   useEffect(() => {
@@ -88,21 +109,7 @@ export function MapInfoModal({ map, tdj, augure = null, onClose }) {
           </section>
         )}
         <h3>Particularités</h3>
-        <ul className="mi-rules">
-          {info.rules.map((r, i) => (
-            <li key={i} className={`k-${r.kind}`}>
-              {/* Comme une compétence : un bandeau (titre, bonus / malus), puis l'illustration et le texte. */}
-              <b className="mi-band">{r.title}{r.kind !== 'regle' && <em>{r.kind === 'bonus' ? 'Bonus' : 'Malus'}</em>}</b>
-              <div className="mi-body">
-                <RuleArt map={map} rule={r} season={info.seasons?.find((se) => se.current)?.id} glyph={r.glyph} />
-                <span>
-                  <small>{r.text}</small>
-                  {r.points && <ul className="mi-points">{r.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <MapRules map={map} info={info} />
       </div>
     </div>
   );
@@ -148,7 +155,7 @@ function MapBanner({ map, seasons, children }) {
  * Vignette d'une particularité : l'image du jeu sur le décor de la faction (portail animé, bannière, socle d'orbe et
  * son orbe qui flotte, pics, décor bas), à la saison du tour s'il y a lieu. Sinon, son symbole.
  */
-function RuleArt({ map, rule, season, glyph }) {
+export function RuleArt({ map, rule, season, glyph }) {
   const bg = factionBgUrl({ faction: map.faction });
   const style = bg ? { '--mi-bg': `url("${bg}")` } : undefined;
   let art = null, full = false;

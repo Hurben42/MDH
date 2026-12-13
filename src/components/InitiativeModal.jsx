@@ -18,6 +18,8 @@ import GameIcon from './GameIcon';
 import Die3D from './Die3D';
 import MusicControl from './MusicControl';
 import ToolIcon from './ToolIcons';
+import { MapInfoModal } from './MapInfo';
+import herosData from '../data/HerosData.json';
 import './initiative.css';
 
 /** Présentation de l'arène avant le lancer, durée d'un lancer (dés posés), annonce d'une égalité, silence avant le verdict. */
@@ -54,11 +56,28 @@ function shuffleReel(fromId, target) {
  * Camp d'un joueur, façon écran de versus : son nom et son emblème, ses trois héros en cartes coupées en biais
  * (le décor de leur faction en fond, portrait, nom, rôle).
  */
-function Side({ game, team, state, outcome }) {
+function Side({ game, team, state, outcome, faction: pre = null }) {
   const heroes = teamHeroes(game, team);
-  const faction = heroes[0]?.faction;
+  const faction = pre ?? heroes[0]?.faction;
   const emblem = factionEmblemUrl(faction);
-  const cls = ['vx-side', `team-${team}`, state, outcome].filter(Boolean).join(' ');
+  const cls = ['vx-side', `team-${team}`, state, outcome, pre && 'pre'].filter(Boolean).join(' ');
+  // Avant le choix des héros : un champion de la faction, tiré une fois, à la place des trois cartes.
+  const [champion] = useState(() => {
+    if (!pre) return null;
+    const pool = herosData.HerosData.filter((h) => h.faction === pre && !h.bientot && heroImageUrl(h));
+    return pool[Math.floor(Math.random() * pool.length)] ?? null;
+  });
+  if (pre) {
+    return (
+      <div className={cls}>
+        <div className="vx-head">
+          {emblem && <img className="vx-emblem" src={emblem} alt="" draggable={false} />}
+          <span><b>{TEAM_LABEL[team]}</b><small>{FACTIONS_INFO[faction]?.nom ?? faction}</small></span>
+        </div>
+        {champion && <img className="vx-champion" src={heroImageUrl(champion)} alt="" draggable={false} />}
+      </div>
+    );
+  }
   return (
     <div className={cls}>
       <div className="vx-head">
@@ -104,7 +123,7 @@ const ARENA_TITLES = Object.fromEntries(Object.entries(
 ).map(([path, url]) => [path.split('/').pop().replace(/\.\w+$/, ''), url]));
 
 /** L'arène, au centre : son plateau peint derrière le VS, son nom et la faction qui y règne au-dessus. */
-function ArenaTitle({ map, label = 'Arène tirée au sort', mode }) {
+function ArenaTitle({ map, label = 'Arène tirée au sort', mode, onInfo = null }) {
   const emblem = arenaIconUrl(map); // l'événement de l'arène (le bison…), sinon l'emblème de sa faction
   return (
     // Plaque de l'arène, comme l'en-tête d'une fiche de héros : l'emblème de la faction dans un médaillon, le nom de
@@ -119,12 +138,21 @@ function ArenaTitle({ map, label = 'Arène tirée au sort', mode }) {
           : <h3 key={map?.id}>{map?.nom}</h3>}
         <small>{label}{map?.faction && <> · Domaine des <b>{map.faction}</b></>}</small>
       </span>
+      {/* Avant la partie : la fiche de l'arène (règles, événement d'entre-tours), comme en jeu. */}
+      {onInfo && <button type="button" className="vx-info" onClick={onInfo}>Règles de l'arène</button>}
     </div>
   );
 }
 
 /** `aiTeam` : camp joué par l'IA ('both' en démo). Quand elle gagne l'initiative, c'est elle qui choisit : pas de boutons. */
-export default function InitiativeModal({ game, dispatch, aiTeam = null }) {
+/**
+ * `factions` ({ A, B }) : l'initiative se joue AVANT le choix des héros (écran de sélection). Chaque camp montre alors
+ * sa faction et un champion ; le vainqueur choisit entre prendre l'initiative (il joue et choisit ses héros en
+ * premier) et jouer second (il déploie et choisit en second) ; l'arène ne se change plus, sa fiche s'ouvre d'un bouton.
+ */
+export default function InitiativeModal({ game, dispatch, aiTeam = null, factions = null }) {
+  const pre = !!factions;
+  const [info, setInfo] = useState(false);
   // 'intro' (présentation de l'arène) → 'rolling' → 'tie' (puis manche suivante) ou 'judging' → 'verdict'
   // → (changement d'arène) 'shuffle' (les arènes défilent) → 'swapped' (la nouvelle, et qui commence).
   const [stage, setStage] = useState('intro');
@@ -212,13 +240,14 @@ export default function InitiativeModal({ game, dispatch, aiTeam = null }) {
             map={shownMap}
             mode={stage === 'shuffle' ? 'shuffling' : stage === 'swapped' ? 'swapped' : undefined}
             label={stage === 'shuffle' ? 'Changement d\'arène…' : stage === 'swapped' ? 'Nouvelle arène' : undefined}
+            onInfo={pre && shownMap ? () => setInfo(true) : null}
           />
         </header>
         {/* La règle, à titre indicatif : un badge dans le coin. */}
         <aside className="init-rule vx-rule">
           {round > 0 && <b className="vx-rule-round">Relance n° {round}</b>}
           <span><b>2D6</b> pour chaque joueur</span>
-          <small>Le plus haut score commence, ou change d'arène et laisse l'autre commencer.</small>
+          <small>{pre ? 'Le plus haut score choisit : jouer et choisir ses héros en premier, ou en second.' : 'Le plus haut score commence, ou change d\'arène et laisse l\'autre commencer.'}</small>
         </aside>
         <div className="vx-center">
           {/* Ellipses tournantes derrière le plateau (dans le DOM avant lui : elles passent dessous). */}
@@ -226,8 +255,8 @@ export default function InitiativeModal({ game, dispatch, aiTeam = null }) {
           <span className="vx-ring" aria-hidden="true" />
           {art && <img key={`art-${shownMap.id}`} className="vx-map" src={art} alt="" draggable={false} />}
         </div>
-        <Side game={game} team="A" state={sideState} outcome={outcome('A')} />
-        <Side game={game} team="B" state={sideState} outcome={outcome('B')} />
+        <Side game={game} team="A" state={sideState} outcome={outcome('A')} faction={factions?.A} />
+        <Side game={game} team="B" state={sideState} outcome={outcome('B')} faction={factions?.B} />
         {/* Barre des scores, au centre sous le plateau : chaque camp lance ses deux dés de son côté. */}
         <div className="vx-dice">
           <Roll team="A" state={sideState} dice={current?.A} round={round} outcome={outcome('A')} />
@@ -249,18 +278,25 @@ export default function InitiativeModal({ game, dispatch, aiTeam = null }) {
               <div className="init-ask-row">
                 <span className={`turn-timer init-timer ${left <= 3 ? 'low' : ''}`} style={{ '--p': `${(left / CHOICE_S) * 100}%` }}
                   role="timer" aria-label={`${left} secondes pour choisir`}><span>{left}</span></span>
-                <p className="init-ask">À toi de choisir. Sans réponse, {TEAM_LABEL[loser]} commence.</p>
+                <p className="init-ask">À toi de choisir. Sans réponse, {pre ? 'tu joues second' : `${TEAM_LABEL[loser]} commence`}.</p>
               </div>
               <div className="modal-actions vx-actions">
                 <span className="drr-glow">
                   <button type="button" className="drr-start vx-go" onClick={() => choose(true)} autoFocus>
-                    <span className="drr-sword l" aria-hidden="true">⚔</span>Je commence<span className="drr-sword r" aria-hidden="true">⚔</span>
+                    <span className="drr-sword l" aria-hidden="true">⚔</span>{pre ? 'Prendre l\'initiative' : 'Je commence'}<span className="drr-sword r" aria-hidden="true">⚔</span>
                   </button>
                 </span>
-                <button type="button" className="vx-swap" onClick={changeArena}>
-                  <span>Changer d'arène</span><small>{TEAM_LABEL[loser]} commence</small>
-                </button>
+                {pre ? (
+                  <button type="button" className="vx-swap" onClick={() => choose(false)}>
+                    <span>Jouer second</span><small>Déployer et choisir ses héros en second</small>
+                  </button>
+                ) : (
+                  <button type="button" className="vx-swap" onClick={changeArena}>
+                    <span>Changer d'arène</span><small>{TEAM_LABEL[loser]} commence</small>
+                  </button>
+                )}
               </div>
+              {pre && <p className="vx-choice-note">Prendre l'initiative : tu joues et déploies en premier, et tu choisis tes héros en premier.</p>}
               </>)}
             </>
           )}
@@ -273,6 +309,7 @@ export default function InitiativeModal({ game, dispatch, aiTeam = null }) {
           )}
         </div>
       </div>
+      {info && shownMap && <MapInfoModal map={shownMap} tdj={0} onClose={() => setInfo(false)} />}
     </div>
   );
 }

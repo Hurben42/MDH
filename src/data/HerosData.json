@@ -1137,6 +1137,49 @@
       ]
     },
     {
+      "nom": "Komoh",
+      "faction": "kawap",
+      "role": "Soutien",
+      "stats": {
+        "PV": 16,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 3,
+        "ATT": 3,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Cadence",
+          "pe": "Passif",
+          "description": "Au début de chaque tour de jeu, la **cadence** de Komoh monte d'**1 cran** : son aura s'étend d'**1 case** autour de lui. Les alliés dans l'aura (lui compris) reçoivent alors **+1 MOUV** pour le tour ; à partir de **2 crans**, aussi **+1 armure** pour le tour ; à partir de **3 crans**, aussi **+1 PV**. Chaque attaque qui lui inflige un **critique** fait retomber la cadence d'**1 cran**."
+        },
+        {
+          "nom": "Langue fourchue",
+          "pe": "Passif",
+          "description": "Komoh flaire les ennemis **invisibles** dans son aura : il les voit, les montre à son équipe et peut les viser."
+        },
+        {
+          "nom": "Battement de marche",
+          "pe": "2 PE",
+          "description": "Les alliés dans l'aura (lui compris) gagnent **+2 MOUV** jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Battement de guerre",
+          "pe": "3 PE",
+          "description": "Les alliés dans l'aura (lui compris) gagnent **+1D ATT** au corps à corps jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Roulement final",
+          "pe": "5 PE",
+          "description": "Il faut **3 crans** de cadence. Un allié dans l'aura qui n'a pas encore joué ce tour pourra frapper **deux fois** au corps à corps pendant son activation. La cadence retombe de **2 crans**."
+        }
+      ]
+    },
+    {
       "nom": "Muryn",
       "faction": "gnome",
       "role": "Archer",

@@ -761,3 +761,24 @@
 .song-modal .sg-banner { margin: -18px -22px 4px; aspect-ratio: 3 / 1; border-radius: 12px 12px 0 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
 .song-modal .sg-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .song-modal .sheet-close { z-index: 2; }
+
+/* Cadence de Komoh, sous le bloc de l'équipe : le tambour en grand avec le cran dessus, puis le nom, le rayon de
+   l'aura et les trois paliers de bonus. Au survol, la zone se dessine sur le plateau. */
+.tg-cadence { display: flex; align-items: stretch; min-height: 84px; border-radius: 6px; overflow: visible; color: #efe4cf; cursor: help; outline: none;
+  background: linear-gradient(180deg, rgba(34, 24, 14, .95), rgba(14, 10, 6, .96));
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .4), 0 4px 12px rgba(0, 0, 0, .5); transition: box-shadow .18s; }
+.tg-cadence:hover, .tg-cadence:focus-visible { box-shadow: inset 0 0 0 1px var(--gold), 0 0 14px rgba(242, 196, 107, .45); }
+.tgc-drum { flex: none; align-self: stretch; width: 84px; aspect-ratio: 1; object-fit: cover; border-radius: 6px 0 0 6px; filter: saturate(.35) brightness(.7); transition: filter .3s;
+  -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); mask-image: linear-gradient(90deg, #000 72%, transparent); }
+.tg-cadence.on .tgc-drum { filter: none; }
+.tgc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 8px 10px 8px 6px; }
+.tgc-name { font-family: var(--font-title); font-variant: small-caps; font-size: 15px; line-height: 1.1; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tgc-sub { display: flex; align-items: center; gap: 5px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #c9a25a; }
+.tgc-sub img { width: 16px; height: 16px; object-fit: contain; }
+.tgc-bonus { display: flex; gap: 5px; margin-top: 3px; }
+.tgc-badge { position: relative; display: inline-grid; place-items: center; }
+.tgc-badge.off .state-hex { filter: grayscale(1) brightness(.6); opacity: .55; }
+.tgc-tip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 60; display: none; flex-direction: column; gap: 2px; width: max-content; max-width: 230px; padding: 7px 10px; border-radius: 6px; text-align: left; background: rgba(10, 7, 4, .97); box-shadow: inset 0 0 0 1px rgba(95, 217, 127, .6), 0 8px 20px rgba(0, 0, 0, .7); pointer-events: none; }
+.tgc-badge:hover .tgc-tip { display: flex; }
+.tgc-tip b { font-size: 13px; font-weight: 900; color: #5fd97f; }
+.tgc-tip small { font-size: 11.5px; line-height: 1.35; color: #e0d2b6; white-space: normal; }

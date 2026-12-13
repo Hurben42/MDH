@@ -13,7 +13,7 @@ import { FX_DELAY_MS, FX_MAX_CELLS, SPRIT_HOLD_MS, SPRIT_STEP_MS, BUFF_SFX, COND
 import { heldView } from '../ui/heldView';
 import { rangesFrom } from '../ui/rangePreview';
 import { arenaTheme } from '../ui/arenaThemes';
-import { DRAFT_ARENAS, arenaById, pickArena } from '../engine/maps';
+import { drawArena } from '../ui/arenaDraw';
 import { awakenOptions, skillRank } from '../engine/ranks';
 import { HeroSheet, TeamPanel } from './TeamPanel';
 import ObstacleCard from './ObstacleCard';
@@ -635,12 +635,6 @@ function visualsFrom(next, t0) {
   return { floaters, anims, flashes, heroFx, holds, sounds, impactAt: attacks ? impactAt : t0 };
 }
 
-/** L'arène de la partie : tirée au sort, ou imposée pour un essai par l'adresse (« ?arene=devian »). */
-function drawArena() {
-  const wanted = new URLSearchParams(window.location.search).get('arene');
-  // Une arène en préparation (DRAFT_ARENAS) se joue par ?arene=<id> seulement : elle n'entre pas dans le tirage.
-  return arenaById(wanted) ?? DRAFT_ARENAS[wanted] ?? pickArena();
-}
 /** Fond de l'écran : un dégradé sobre aux couleurs de l'arène, pour que le plateau ressorte. Un fond peint (Atelier :
  * l'intérieur de la tour, le ciel au toit) se pose par-dessus quand il existe. */
 const arenaBackdrop = (map, tdj) => {
@@ -735,10 +729,11 @@ function QuickTools({ open, onOpen, items }) {
   );
 }
 
-export default function Arena({ teamA, teamB, onExit, guide = null, ai = null }) {
+export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, setup = null }) {
   // `?orbes` dans l'adresse (essais) : des orbes apparaissent sur toutes les cases à orbes, à chaque tour de jeu.
   const [game, setGame] = useState(() => guide?.initialGame ?? createGame({
-    teamA: teamA.heroes, teamB: teamB.heroes, map: drawArena(),
+    // `setup` : arène et initiative déjà jouées sur l'écran de sélection ; la partie s'ouvre alors au placement.
+    teamA: teamA.heroes, teamB: teamB.heroes, map: setup?.map ?? drawArena(), initiative: setup?.initiative, firstPlayer: setup?.firstPlayer,
     orbChance: new URLSearchParams(window.location.search).has('orbes') ? 1 : null,
   }));
   const [error, setError] = useState(null);
@@ -758,7 +753,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   // Aperçu d'un héros qu'on ne peut pas activer (déjà joué, ou du camp adverse) : sa barre d'action, grisée.
   const [peekId, setPeekId] = useState(null);
   // Réglages de départ (page du compte) ; ce qu'on change en partie est retenu pour la suivante.
-  const [zoom, setZoom] = useState(() => settings().zoom);
+  // Chaque partie s'ouvre en vue à 100 % : le plateau entier, cadré.
+  const [zoom, setZoom] = useState(1);
+  // Encart « Cadence de Komoh » survolé : sa zone ressort sur le plateau.
+  const [auraFocus, setAuraFocus] = useState(null);
   const [toolsOpen, setToolsOpen] = useState(false); // menu des réglages rapides (barre du haut)
   const soundOff = useSoundOff();
   const [fx, setFx] = useState({ floaters: [], anims: [], flashes: [], heroFx: [] });
@@ -823,6 +821,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   /** Lance des animations (textes flottants, déplacements, éclats, poses des héros, jauges retenues, sons). */
   // Animation d'arène en cours (bison, mains, tempête, vague, souffle) : la fenêtre d'éveil attend qu'elle finisse.
   const [arenaBusy, setArenaBusy] = useState(false);
+  // Éveil gagné sur un jet : les boutons « Éveiller » n'apparaissent qu'une fois l'animation du jet terminée (sinon
+  // ils dévoilent le résultat avant les dés).
+  const [awakenHold, setAwakenHold] = useState(false);
+  const awakenHoldTimer = useRef(null);
+  useEffect(() => () => clearTimeout(awakenHoldTimer.current), []);
   const fxUntil = useRef(0); // fin des animations du dernier geste joué : l'IA attend jusque-là (performance.now())
   const arenaTimer = useRef(null);
   useEffect(() => () => clearTimeout(arenaTimer.current), []);
@@ -899,6 +902,12 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
           ? t0 + preRollMs(next.lastEvent) + Math.max(diceRevealMs(next.lastEvent), AI_ROLL_MS) + AI_RESULT_MS : t0,
       );
       fxUntil.current = Math.max(fxUntil.current, shown);
+      const awakenPts = (g) => g.heroes.reduce((n, h) => n + (h.awaken?.length ?? 0), 0);
+      if (awakenPts(next) > awakenPts(game) && shown > performance.now()) {
+        setAwakenHold(true);
+        clearTimeout(awakenHoldTimer.current);
+        awakenHoldTimer.current = setTimeout(() => setAwakenHold(false), shown - performance.now());
+      }
       // Une annonce d'arène qui se ferme lance son propre geste : les effets encore en attente ne sont pas perdus.
       deferred.current = later ?? deferred.current;
       if (turnKey(next) !== turnKey(game)) setDeadline(Date.now() + (next.phase === 'PLACEMENT' ? PLACE_SECONDS : TURN_SECONDS) * 1000);
@@ -1432,7 +1441,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
     if (active && highlights.move?.has(`${x},${y}`)) dispatch({ type: 'MOVE', x, y, path: movePath(game, x, y, trailCells) });
   };
 
-  const slots = active && options ? buildSlots(game, active, options, mode, veiled) : [];
+  const slots = (active && options ? buildSlots(game, active, options, mode, veiled) : [])
+    .map((sl) => (awakenHold && sl.awaken ? { ...sl, awaken: null } : sl));
   // Barre d'aperçu : les options du héros comme s'il était actif, toutes désactivées (on regarde, on ne joue pas).
   const peekHero = game.phase === 'BATTLE' && peekId && peekId !== active?.id ? getHero(game, peekId) : null;
   const peekOptions = peekHero?.alive ? heroOptions({ ...game, activeHeroId: peekHero.id, currentPlayer: peekHero.team }, peekHero.id) : null;
@@ -1832,13 +1842,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
   );
 
   return (
-    <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'}`} data-view={boardTurn} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
+    <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'} ${awakenHold ? 'awaken-hold' : ''}`} data-view={boardTurn} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <IsoBoard
           map={game.map} heroes={boardHeroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}
           // Contre l'IA, l'écran est celui du joueur : ce que l'IA cache (vrai corps de Wyrn…) reste caché, même à son tour.
           revealTeam={ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.phase === 'BATTLE' ? game.currentPlayer : null}
-          highlights={highlights} hover={hover} zoom={zoom}
+          highlights={highlights} hover={hover} zoom={zoom} auraFocus={auraFocus}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} sidePanels xray={xrayOn || xrayHold}
           view={boardTurn}
@@ -1878,8 +1888,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null })
 
       {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}
       {!PREPARATION_PHASES.includes(game.phase) && <>
-        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} />
-        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} />
+        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} onAura={setAuraFocus} />
+        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} onAura={setAuraFocus} />
       </>}
       <AttackPreview preview={preview} target={hovered} />
 
