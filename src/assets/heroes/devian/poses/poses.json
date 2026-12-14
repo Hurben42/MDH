@@ -52,6 +52,32 @@
     "sheet": "frigg-poses.webp",
     "walkSheet": "devian-marche.png"
   },
+  "grim": {
+    "frames": {
+      "hurt": {
+        "ax": 176,
+        "ay": 440
+      },
+      "idle": {
+        "ax": 170,
+        "ay": 471
+      },
+      "ko": {
+        "ax": 246,
+        "ay": 134
+      },
+      "prep": {
+        "ax": 200,
+        "ay": 427
+      },
+      "strike": {
+        "ax": 196,
+        "ay": 376
+      }
+    },
+    "ref": 470,
+    "sheet": "Cinq poses d’un ancien druide cornu.png"
+  },
   "honur": {
     "frames": {
       "hurt": {

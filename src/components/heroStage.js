@@ -7,6 +7,7 @@ import { factionSocle, heroFloat, heroImageUrl, presentScale } from './sprites';
 // case (unités cqh/cqw : la case doit être `container-type: size`) ; les pieds sont au milieu du plateau.
 const STAGE_K = 0.85; // largeur du socle / hauteur du héros, pour un héros de silhouette ordinaire
 const MAX_WIDE = 0.85; // largeur du héros / largeur du socle, au plus
+const OVERHANG = new Set(['Azrok']); // héros dont la silhouette prend toute la largeur du socle (ailes)
 const ROOM_H = 0.86, ROOM_W = 0.98; // part de la case que la scène peut occuper
 
 const aspects = new Map(); // url → largeur / hauteur de l'image, une fois chargée
@@ -34,7 +35,9 @@ export function useHeroStage(hero, { sink = 0 } = {}) {
   const socle = factionSocle(hero);
   const feet = socle?.feet ?? 0.2;
   const hs = presentScale(hero);
-  const k = Math.max(STAGE_K, ar / MAX_WIDE);
+  // Azrok : ses ailes d'encre vont jusqu'aux bords du socle, sans la marge des autres héros larges (sinon il paraît petit).
+  const over = OVERHANG.has(hero?.nom);
+  const k = Math.max(STAGE_K, ar / (over ? 1 : MAX_WIDE));
   const lift = k * (feet - sink); // hauteur du sol (le plateau du socle), en part de la hauteur du héros
   const float = heroFloat(hero); // héros volant : ses pieds restent au-dessus du plateau
   const r = (n) => +n.toFixed(4);

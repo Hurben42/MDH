@@ -161,12 +161,12 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
 // Scribs : petit peuple chétif, de la taille des Gnomes et des Nains. La hauteur de base de leur planche est
 // celle de Sukel AVEC les écritures enflammées au-dessus de son bâton (son corps n'en fait que les trois quarts).
 const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
-// Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
+// Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Azrok : réduit de 30 % puis encore de 10 % (0,82), sans plafond de largeur à cause de ses ailes d'encre. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
 // Zefyn : seul sur sa planche, et son ballon fait les 2/5 de son image ; agrandi pour que le gnome lui-même ait la carrure de Groum.
 // Skara : seule sur sa planche et très large (coiffe d'ara, cheveux, bâton), réduite pour ne pas dominer les autres Scribs.
-const HERO_SCALE = { 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
+const HERO_SCALE = { 'drakko/azrok': 0.82, 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
 // Héros larges (lance, queue) dispensés du plafond de largeur sans être agrandis pour autant.
-const WIDE_HEROES = new Set(['kawap/nahuk', 'kawap/komoh', 'elfe/elyth', 'hexapoda/kumado']);
+const WIDE_HEROES = new Set(['drakko/azrok', 'kawap/nahuk', 'kawap/komoh', 'elfe/elyth', 'hexapoda/kumado']);
 
 // Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
 const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: true, import: 'default' });
@@ -361,6 +361,24 @@ export function spritSprite(kind, onReady) {
   return img.complete && img.naturalWidth ? img : null;
 }
 
+// Étoiles des Kosmo posées sur le plateau (docs/prompts-kosmo.md, § 12) : src/assets/fx/kosmo/etoile-<héros>.png.
+const STAR_FILES = import.meta.glob('../assets/fx/kosmo/etoile-*.png', { eager: true, query: '?url', import: 'default' });
+const STAR_IMAGES = new Map();
+/** Image du jeton d'étoile du héros `nom` (« Altaïr » → etoile-altair), ou null tant qu'elle n'est pas chargée. */
+export function starSprite(nom, onReady) {
+  const slug = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const url = STAR_FILES[`../assets/fx/kosmo/etoile-${slug}.png`];
+  if (!url) return null;
+  let img = STAR_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => onReady?.();
+    img.src = url;
+    STAR_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? img : null;
+}
+
 /** Charge d'avance toutes les bandes d'effets : pas d'image manquante au premier sort lancé. */
 export const preloadFx = (onReady) => Object.keys(FX_META).forEach((name) => fxSprite(name, onReady));
 
@@ -456,7 +474,12 @@ export function heroSheetRatio(hero) {
 
 // Héros qui volent : hauteur des pieds au-dessus du sol, en part de la hauteur du héros (socle des fiches) ; le plateau
 // s'en sert aussi (IsoBoard, drawHero). Zefyn pend sous son ballon et ne touche jamais le sol.
-const HERO_FLOAT = { 'gnome/zefyn': 0.13 };
+// Les Kosmo n'ont pas de jambes : ils flottent tous un peu au-dessus du sol.
+const KOSMO_FLOAT = 0.05;
+const HERO_FLOAT = {
+  'gnome/zefyn': 0.13,
+  ...Object.fromEntries(['vega', 'altair', 'rigel', 'sirius', 'mira', 'deneb', 'algol'].map((n) => [`kosmo/${n}`, KOSMO_FLOAT])),
+};
 export const heroFloat = (hero) => HERO_FLOAT[`${slug(hero.faction)}/${slug(hero.nom)}`] ?? 0;
 
 /** Zoom d'un héros dans la rangée de l'écran des factions, appliqué à ce qui s'affiche (voir STAND_BOOST). */
@@ -476,7 +499,7 @@ const FACE_FOCUS = {
   'kawap/krimah': { x: 64, y: 11, zoom: 2 },
   'kawap/sei': { x: 60, y: 14, zoom: 2.3 },
   'devian/ulf': { x: 68, y: 17, zoom: 2.4 }, 'devian/stig': { x: 38, y: 19, zoom: 2.8 },
-  'drakko/kalha': { x: 55, y: 35, zoom: 2.4 }, 'drakko/mouza': { x: 68, y: 33, zoom: 2.4 }, 'drakko/flink': { x: 73, y: 39, zoom: 2.6 },
+  'drakko/azrok': { x: 63, y: 17, zoom: 2.6 }, 'drakko/kalha': { x: 55, y: 35, zoom: 2.4 }, 'drakko/mouza': { x: 68, y: 33, zoom: 2.4 }, 'drakko/flink': { x: 73, y: 39, zoom: 2.6 },
   'elfe/wyrn': { x: 66, y: 32, zoom: 2.2 }, 'elfe/elowen': { x: 62, y: 26, zoom: 2.4 },
   'scribs/blac': { x: 68, y: 40, zoom: 2.4 },
   'scribs/oka': { x: 70, y: 16, zoom: 2.6 },
@@ -831,7 +854,7 @@ const SOCLE_URLS = Object.fromEntries(
 );
 /** Hauteur des pieds du héros au-dessus du bas du socle, en part de sa largeur (le milieu du plateau, un peu en avant). */
 const SOCLE_FEET = {
-  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31, zamba: 0.32,
+  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31, zamba: 0.32, kosmo: 0.41,
   'elfe-nuit': 0.37,
 };
 /** Socle peint de la faction du héros ({ url, feet }), s'il existe (sinon l'écran dessine un disque). */
@@ -858,7 +881,11 @@ export const talentFrames = (hero) => {
 // (Gnomes, Scribs, Nains) y sont plus petits, sans l'écart du plateau (racine de la taille réelle, plancher 0,62) ;
 // PRESENT_SCALE corrige un héros dont l'image remplit mal la place (trop large, trop haut).
 // Kumado : plus large que haut (réservoirs, éventail, flamme), réduit pour tenir entier dans la colonne.
-const PRESENT_SCALE = { 'hexapoda/akito': 0.82, 'drakko/kalha': 0.88, 'hexapoda/kumado': 0.72 };
+// Kosmo : Mira, Rigel, Sirius et Vega, tout en hauteur, paraissaient trop grands.
+const PRESENT_SCALE = {
+  'hexapoda/akito': 0.82, 'drakko/kalha': 0.88, 'hexapoda/kumado': 0.72,
+  'kosmo/mira': 0.9, 'kosmo/rigel': 0.97, 'kosmo/sirius': 0.97, 'kosmo/vega': 0.9,
+};
 export function presentScale(hero) {
   if (!hero?.faction) return 1;
   const k = `${slug(hero.faction)}/${slug(hero.nom)}`;

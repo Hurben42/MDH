@@ -1,5 +1,5 @@
 /**
- * Présentation courte de chaque héros (une à deux lignes), affichée sous son nom à l'écran de sélection.
+ * Présentation courte de chaque héros (une à deux lignes), affichée sous son nom à l'écran de sélection et sur sa fiche.
  * Clé : le nom du héros tel qu'il est écrit dans HerosData.json.
  */
 export const HEROS_LORE = {
@@ -57,6 +57,7 @@ export const HEROS_LORE = {
   Brakkar: 'Guerrier à la couverture émaillée, qui enfume la mêlée et tend ses pièges de feu.',
   Kalha: 'Colosse de lave : sa massue fend le sol et y ouvre des crevasses en fusion.',
   Flink: 'Assassin à la lame ensorcelée, qui bannit ses ennemis d\'un souffle et tourbillonne de colère.',
+  Azrok: 'Le seul Drakko qui a des ailes et ne vole pas : cigare au bec, ce chasseur des enfers règle tout au fusil à double canon, et de près.',
   Mouza: 'Minuscule dragon de l\'Empire du feu, vraie pile électrique : il bondit de partout en crépitant, ses grandes moustaches au vent.',
   // Dévian
   'Hönur': 'Colosse du grand Nord, porte-étendard de son clan : il encaisse tout et entraîne ses alliés dans son sillage glacé.',
@@ -64,6 +65,7 @@ export const HEROS_LORE = {
   Frigg: 'Prophétesse des glaces aux chants envoûtants, qui endort l\'ennemi et lui promet le purgatoire.',
   Ulf: 'Pugiliste du givre : un-deux, uppercut glacé, et l\'heure du gel sonne pour l\'adversaire.',
   Stig: 'Faucheur du grand Nord qui porte la rage des dieux et la morsure du gel jusqu\'à la mort blanche.',
+  Grim: 'Voyant colossal à la couronne de bois de cerf : son œil rouge lit l\'avenir, son œil noir le passé, et aucun des deux ne voit le présent.',
   Ymir: 'Viking taillé dans la glace, couvert de runes qui brillent : il s\'enferme derrière ses stalagmites et fait pleuvoir les stalactites.',
   // Nécro
   Amanda: 'Vampire tireuse d\'élite, le visage caché sous un chapeau de sorcière : elle tue de très loin, à la lueur rose de la bougie fixée à son fusil, et ne laisse jamais personne l\'approcher.',
@@ -89,4 +91,12 @@ export const HEROS_LORE = {
   Kito: 'Serval voltigeur à la lance à deux têtes : il saute par-dessus ses ennemis et tourbillonne au milieu d\'eux.',
   Bok: 'Antilope archer aux longues cornes : il tire en pleine course et ne se laisse jamais approcher sans rendre un coup.',
   Drill: 'Mandrill sorcier, hilare et imprévisible : il lit l\'avenir dans ses osselets et rameute ses troupes à grands cris.',
+  // Kosmo
+  Vega: 'Cartographe du ciel : elle pose deux étoiles quand les autres n\'en ont qu\'une, les déplace au compas et fait rayonner toute la constellation.',
+  'Altaïr': 'Le tireur des Kosmo, aux ailes de plaques : ses flèches de lumière passent par-dessus les obstacles et rebondissent d\'étoile en étoile.',
+  Rigel: 'Maître des puits de gravité aux ailes griffues : ses étoiles attirent, repoussent, puis écrasent ceux qui s\'en approchent.',
+  Sirius: 'Le passeur filiforme à la tête d\'étoile : lui seul ouvre les portails, et il échange deux héros d\'une étoile à l\'autre.',
+  Mira: 'Prêtresse de la lune sous sa capuche de carreaux : elle soigne, voile ses alliés dans la nuit et peut forcer la pleine lune.',
+  Deneb: 'La comète, tout en lames : la seule Kosmo qui va au-devant de l\'ennemi, filant d\'une étoile à l\'autre avant de tirer de près.',
+  Algol: 'L\'éclipse, énorme coque blanche à l\'œil en losange : il ne frappe pas, il fige, il aveugle, et effondre une étoile en trou noir.',
 };

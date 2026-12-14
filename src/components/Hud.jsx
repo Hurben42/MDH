@@ -12,7 +12,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, MOON, moonOf, starsOf, isKosmo, STAR_CURSE } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -291,6 +291,59 @@ export function CrateCounter({ game, team, onCrate }) {
                 <span className="tgc-tip" role="tooltip">
                   <b style={{ color: c.color }}>{c.label}</b>
                   <small>{c.short}, pour les alliés autour d'elle.{on ? '' : ' Pas encore larguée.'}</small>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const MOON_ICON = { nouvelle: 'kosmo/lune-nouvelle', croissante: 'kosmo/lune-croissante', pleine: 'kosmo/lune-pleine', decroissante: 'kosmo/lune-decroissante' };
+const kosmoSlug = (nom) => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Bloc des Kosmo sous le bloc de l'équipe : la lune du tour de jeu (les
+ * quatre phases) et les étoiles (une pastille par Kosmo, allumée quand son étoile est posée). Rien sans Kosmo.
+ */
+export function KosmoCounter({ game, team, onStar }) {
+  const crew = teamHeroes(game, team).filter(isKosmo);
+  if (!crew.length) return null;
+  const now = moonOf(game) ?? MOON[0], stars = starsOf(game, team);
+  return (
+    <div className="tg-kosmo" role="group" aria-label={`Kosmo : ${now.nom}, ${now.effet}. ${stars.length} étoile${stars.length > 1 ? 's' : ''} sur le plateau.`}>
+      <div className="tgk-moon">
+        <div className="tgk-path" style={{ '--at': MOON.findIndex((x) => x.id === now.id) }}>
+          {MOON.map((m, i) => {
+            const at = MOON.findIndex((x) => x.id === now.id), on = i === at, url = iconUrl(MOON_ICON[m.id]);
+            return (
+              <span key={m.id} className={`tgc-badge tgk-step ${on ? 'on' : i < at ? 'past' : 'off'}`} tabIndex={0} aria-label={`${m.nom} : ${m.effet}.${on ? ' Phase en cours.' : ''}`}>
+                {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b>{m.nom[0]}</b>}
+                <span className="tgc-tip" role="tooltip">
+                  <b>{m.nom}</b>
+                  <small>{m.effet[0].toUpperCase() + m.effet.slice(1)}.{on ? ' Phase en cours.' : ''}</small>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+        <span className="tgc-name">{now.nom}</span>
+      </div>
+      <div className="tgk-row">
+        <span className="tgc-name">Étoiles</span>
+        <div className="tgc-bonus">
+          {crew.map((h) => {
+            const n = stars.filter((o) => o.owner === h.id).length, on = n > 0, url = iconUrl(`kosmo/${kosmoSlug(h.nom)}-2`);
+            return (
+              <span key={h.id} className={`tgc-badge ${on ? '' : 'off'}`} tabIndex={0} aria-label={`Étoile de ${h.nom} : ${on ? `${n} sur le plateau` : 'pas posée'}.`}
+                onMouseEnter={() => on && onStar?.({ team, star: h.id })} onMouseLeave={() => onStar?.(null)} onFocus={() => on && onStar?.({ team, star: h.id })} onBlur={() => onStar?.(null)}>
+                {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b>{h.nom[0]}</b>}
+                {n > 1 && <i className="tgc-count">{n}</i>}
+                <span className="tgc-tip" role="tooltip">
+                  <b>Étoile de {h.nom}</b>
+                  <small>Un ennemi qui franchit un trait de cette étoile subit <b>{STAR_CURSE[h.nom]?.effet}</b>, et {h.nom} regagne 1 PV.{on ? '' : ' Pas encore posée.'}</small>
                 </span>
               </span>
             );

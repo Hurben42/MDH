@@ -23,6 +23,7 @@ import OrbShop from './OrbShop';
 import AwakenModal from './AwakenModal';
 import LevelModal from './LevelModal';
 import SeasonModal from './SeasonModal';
+import MoonModal from './MoonModal';
 import BisonModal from './BisonModal';
 import HerdModal from './HerdModal';
 import { AugureBadge, AugureScroll, AugureModal, AugurePushModal } from './AugureScroll';
@@ -41,7 +42,7 @@ import {
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
-  seasonOf, depthOf, HEAL_COST, PYLON_NAMES,
+  seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf, STAR_CURSE,
 } from '../engine/game';
 import { seesInvisible } from '../engine/core';
 import { innatePassives } from '../engine/skillDefs';
@@ -813,6 +814,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const [augureModal, setAugureModal] = useState(false); // Sanctuaire des augures : le présage annoncé, puis appliqué à la fermeture
   const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
   const herdArena = !!game.map.migration; // Savane du grand acacia : la même annonce d'entre-tours lance la grande migration
+  const [moonModal, setMoonModal] = useState(null); // lune du tour (Kosmo), annoncée après la saison
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
@@ -963,7 +965,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // Partie contre l'IA : elle joue son camp un geste à la fois, le temps de voir chacun, et attend que les fenêtres
   // (nouveau tour, annonces d'arène, éveil) soient fermées. Un geste refusé termine son activation : la partie
   // ne reste jamais bloquée.
-  const aiBusy = !!(roundModal || levelModal != null || seasonModal || bannerModal || stormModal || handsModal || bisonModal || augureModal || awakened.length);
+  const aiBusy = !!(roundModal || levelModal != null || seasonModal || moonModal || bannerModal || stormModal || handsModal || bisonModal || augureModal || awakened.length);
   // Fin de partie : l'écran de victoire attend que le dernier geste se voie en entier (jet de dés, coup, héros mis
   // K.O.), puis encore un instant : le coup de grâce ne se joue pas derrière la fenêtre.
   const [endShown, setEndShown] = useState(false);
@@ -1111,6 +1113,19 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     const bombSide = ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.currentPlayer;
     const traps = [...game.traps, ...(game.glyphs ?? []), ...(game.smokes ?? []), ...(game.bombs ?? []).filter((b) => b.team === bombSide)]
       .map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects ?? [] }))
+      // Kosmo : les étoiles posées, les traits qui les relient et les traits changés en murs (Trait de lumière).
+      .concat((game.stars ?? []).map((o) => ({ id: o.id, team: o.team, name: `Étoile de ${o.nom}`, effects: [], cells: [{ x: o.x, y: o.y }], star: o.nom })))
+      .concat(['A', 'B'].flatMap((team) => starLinks(game, team).map((l) => ({
+        id: `trait-${l.a.id}-${l.b.id}`, team, name: `Trait ${l.a.nom}–${l.b.nom} : ${[l.a, l.b].map((o) => STAR_CURSE[o.nom]?.nom).filter(Boolean).join(' + ')}`, effects: [], cells: l.cells.slice(1, -1), link: [l.cells[0], l.cells[l.cells.length - 1]], colors: [l.a.nom, l.b.nom],
+      }))).filter((z) => z.cells.length))
+      .concat((game.lightWalls ?? []).filter((w) => w.until >= game.tdj).map((w) => ({ id: w.id, team: w.team, name: 'Mur de lumière', effects: [], cells: w.cells })))
+      // Étoile survolée (sur le plateau, ou sa pastille dans le bloc Kosmo) : les cases à côté d'elle, là où jouent
+      // la lune et la Constellation.
+      .concat((game.stars ?? []).filter((o) => (hover && sameCell(hover, o)) || (crateFocus?.star && crateFocus.star === o.owner)).map((o) => ({
+        id: `halo-${o.id}`, team: o.team, name: `Autour de l'étoile de ${o.nom}`, effects: [],
+        cells: [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: o.x + dx, y: o.y + dy }))).filter((c) => c.x !== o.x || c.y !== o.y)
+          .filter((c) => c.x >= 0 && c.y >= 0 && c.x < game.map.width && c.y < game.map.height && !isObstacle(game.map, c.x, c.y)),
+      })))
       // Caisse de Zefyn survolée dans le bloc « Caisses » de son équipe : son aura, les cases à 2 ou moins d'elle.
       .concat(game.map.obstacles.filter((o) => o.crate && crateFocus && o.team === crateFocus.team && o.crate === crateFocus.type).map((o) => ({
         id: `aura-${o.owner}-${o.crate}`, team: o.team, name: `Aura caisse ${o.crate}`, effects: [],
@@ -1563,6 +1578,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       if (s.bomb === 'ready') { setMode(null); dispatch({ type: 'DROP_BOMB' }); return; }
       if (s.def.variants) { setVariantPick(s.index); setMode(null); return; }
       if (s.def.target === 'self') dispatch({ type: 'USE_SKILL', index: s.index });
+      // Sort d'étoile (Attraction, Trou noir…) avec une seule étoile à portée : il part aussitôt, sans la désigner.
+      else if (s.def.starCells === 'star' && skillTargets(game, active, s.index).length === 1) dispatch({ type: 'USE_SKILL', index: s.index, cell: skillTargets(game, active, s.index)[0] });
       else setMode({ kind: 'skill', index: s.index });
     } else setMode((m) => (m?.kind === s.id ? null : { kind: s.id }));
   };
@@ -1579,6 +1596,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     // Clairière des saisons : la saison du tour et son effet sont annoncés.
     const season = seasonOf(game);
     if (season) setSeasonModal(season.id);
+    // Kosmo en jeu : la lune du tour et son effet sont annoncés.
+    const moon = moonOf(game);
+    if (moon) setMoonModal(moon.id);
     // Arène du bison : la Charge du Bison-Esprit est annoncée ; elle part quand l'annonce se ferme.
     if (game.bisonPending || game.herdPending) setBisonModal(true);
     // Nécropole : l'Étreinte des Trépassés est annoncée ; les mains sortent quand l'annonce se ferme.
@@ -1593,10 +1613,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // annonces d'entre-tours fermées (nouveau tour, niveau, monte-charge, saison, bison, mains, tempête, présage),
   // sinon l'annonce de l'arène les masque.
   useEffect(() => {
-    if (!deferredDue.current || roundModal || levelModal != null || liftModal || seasonModal || bisonModal || handsModal || stormModal || augureModal) return;
+    if (!deferredDue.current || roundModal || levelModal != null || liftModal || seasonModal || moonModal || bisonModal || handsModal || stormModal || augureModal) return;
     deferredDue.current = false;
     playDeferred();
-  }, [roundModal, levelModal, liftModal, seasonModal, bisonModal, handsModal, stormModal, augureModal, playDeferred]);
+  }, [roundModal, levelModal, liftModal, seasonModal, moonModal, bisonModal, handsModal, stormModal, augureModal, playDeferred]);
   const closeStormModal = useCallback(() => {
     setStormModal(false);
     dispatch({ type: 'ICE_STORM' });
@@ -1617,6 +1637,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     dispatch({ type: herdArena ? 'HERD_RUN' : 'BISON_CHARGE' });
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [dispatch, herdArena]);
+  const closeMoonModal = useCallback(() => {
+    setMoonModal(null);
+    setDeadline(Date.now() + TURN_SECONDS * 1000);
+  }, []);
   const closeSeasonModal = useCallback(() => {
     setSeasonModal(null);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
@@ -1637,13 +1661,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   useEffect(() => {
     if (!ai?.demo) return undefined;
     const close = roundModal ? closeRoundModal : stormModal ? closeStormModal : handsModal ? closeHandsModal
-      : bisonModal ? closeBisonModal : augureModal ? closeAugureModal : seasonModal ? closeSeasonModal : levelModal != null ? closeLevelModal
+      : bisonModal ? closeBisonModal : augureModal ? closeAugureModal : seasonModal ? closeSeasonModal : moonModal ? closeMoonModal : levelModal != null ? closeLevelModal
         : bannerModal ? () => setBannerModal(null) : awakened.length ? () => setAwakened((q) => q.slice(1)) : null;
     if (!close) return undefined;
     const t = setTimeout(close, 1400);
     return () => clearTimeout(t);
-  }, [ai, roundModal, stormModal, handsModal, bisonModal, augureModal, seasonModal, levelModal, bannerModal, awakened, closeRoundModal,
-    closeStormModal, closeHandsModal, closeBisonModal, closeAugureModal, closeSeasonModal, closeLevelModal]);
+  }, [ai, roundModal, stormModal, handsModal, bisonModal, augureModal, seasonModal, moonModal, levelModal, bannerModal, awakened, closeRoundModal,
+    closeStormModal, closeHandsModal, closeBisonModal, closeAugureModal, closeSeasonModal, closeMoonModal, closeLevelModal]);
 
   const closeJournal = useCallback(() => setJournalOpen(false), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -1683,7 +1707,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       }
     };
   });
-  const betweenTurns = !!roundModal || levelModal != null || !!liftModal || !!seasonModal || bisonModal || handsModal || stormModal || augureModal;
+  const betweenTurns = !!roundModal || levelModal != null || !!liftModal || !!seasonModal || !!moonModal || bisonModal || handsModal || stormModal || augureModal;
   useEffect(() => {
     if (!timerOn || !(game.phase === 'BATTLE' || humanPlacing) || !deadline) return undefined;
     // Annonce d'entre-tours ouverte (nouveau tour et ses statistiques, niveau, saison, bison…) : le chrono du tour ne
@@ -1727,7 +1751,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // --- Clavier : 1-9 sorts, Échap annule, Espace fin d'activation, R tourne le plateau -----------
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || bisonModal || augureModal || handsModal || stormModal || journalOpen || rulesOpen || legalOpen || creditsOpen || awakened.length) return;
+      if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || moonModal || bisonModal || augureModal || handsModal || stormModal || journalOpen || rulesOpen || legalOpen || creditsOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
       if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
@@ -1984,9 +2008,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
-      {stormModal && !roundModal && !seasonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} onClose={closeStormModal} />}
-      {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
-      {bisonModal && !roundModal && !seasonModal && (herdArena
+      {stormModal && !roundModal && !seasonModal && !moonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} onClose={closeStormModal} />}
+      {handsModal && !roundModal && !seasonModal && !moonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
+      {bisonModal && !roundModal && !seasonModal && !moonModal && (herdArena
         ? <HerdModal key={`herd-${game.tdj}`} tdj={game.tdj} arena={game.map.nom} onClose={closeBisonModal} />
         : <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />)}
       {pickOpen && game.augure && (
@@ -1994,9 +2018,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           onPush={pushAugure} onClose={() => setAugurePick(null)} />
       )}
       {augureModal && !roundModal && game.augure && <AugureModal key={`augure-${game.tdj}`} tdj={game.tdj} augure={game.augure} onClose={closeAugureModal} />}
+      {moonModal && !seasonModal && !roundModal && <MoonModal key={`moon-${game.tdj}`} moon={moonModal} tdj={game.tdj} onClose={closeMoonModal} />}
       {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}
       {/* Éveil : après l'animation d'arène et les autres fenêtres (tour, saison, arène, bannière), jamais par-dessus. */}
-      {awakened[0] && getHero(game, awakened[0].heroId) && !arenaBusy && !roundModal && !seasonModal && levelModal == null && !liftModal
+      {awakened[0] && getHero(game, awakened[0].heroId) && !arenaBusy && !roundModal && !seasonModal && !moonModal && levelModal == null && !liftModal
         && !stormModal && !handsModal && !bisonModal && !augureModal && !bannerModal && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}
           auto={awakened[0].auto} more={awakened.length - 1} onClose={closeAwakened} />

@@ -7,9 +7,11 @@ const FALLBACK = { pv: '♥', armure: '🛡', arm: '🛡', att: '⚔', tir: '�
 
 export default function StatIcon({ stat, size = 20, className = '' }) {
   const key = stat.toLowerCase() === 'arm' ? 'armure' : stat.toLowerCase();
-  // TIR n'a pas d'icône de statistique : il prend celle de l'action « Tir ».
-  const url = key === 'tir' ? actionIconUrl('ranged') : statIconUrl(key);
+  // TIR : son icône de statistique (stats/tir.png) si elle existe ; sinon celle de l'action « Tir », carrée, arrondie
+  // pour tenir dans les cadres ronds.
+  const own = statIconUrl(key);
+  const url = own ?? (key === 'tir' ? actionIconUrl('ranged') : undefined);
   return url
-    ? <img className={`stat-ico ${className}`} src={url} alt="" draggable={false} style={{ width: size, height: size }} />
+    ? <img className={`stat-ico ${own ? '' : 'squared'} ${className}`} src={url} alt="" draggable={false} style={{ width: size, height: size }} />
     : <span className={`stat-ico emoji ${className}`} style={{ fontSize: size * 0.8 }}>{FALLBACK[key] ?? '•'}</span>;
 }

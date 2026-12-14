@@ -29,6 +29,7 @@ import { emptyScore, scoreAdd,
 } from './core.js';
 import { strike, attackDice, crateBonus, crateAuras, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
+import { moonOf, hiddenByNewMoon, syncStars, sheltered, nearStar, isKosmo, shining } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
 
@@ -37,6 +38,7 @@ export {
   effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat, seasonOf, attackDist, dotOf,
 };
 export { SEASONS } from './core.js';
+export { MOON, moonOf, starsOf, starLinks, isKosmo, STAR_CURSE } from './kosmo.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
   skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, crateStanding, detonableCrates, pendingBomb, bombReady, lootChoices, lootOptions, lootHero, rainCells,
@@ -474,7 +476,8 @@ export function rangedTargets(s) {
   const blockers = sightBlockers(s, { heroes: !castsMagic(h) });
   // Ligne de mire (Amanda) : pas de tir sur un ennemi à 2 cases ou moins.
   const tooClose = (e) => hasPassive(h, 'ligneDeMire') && diagDistance(h, e) <= 2;
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && !tooClose(e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
+  // Nouvelle lune : un Kosmo ne peut pas être visé à plus de 4 cases.
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && !tooClose(e) && !hiddenByNewMoon(s, h, e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
 }
 
 /**
@@ -1373,6 +1376,8 @@ function cadenceBeat(s) {
 function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
+  // Œil d'Urd (Grim) : la case de chacun au début du tour de jeu.
+  for (const h of onField(s)) h.tdjStart = { x: h.x, y: h.y };
   // Ébranlé (il a lâché la bannière) : jusqu'à la fin du tour de jeu suivant.
   for (const h of s.heroes) if (h.shaken < s.tdj) delete h.shaken;
   // Clairière des saisons : l'été, chaque faction n'a que 5 PE.
@@ -1426,6 +1431,12 @@ function startTdj(s) {
     emit(s, { type: 'season', season: season.id });
     // Printemps : +2 MOUV jusqu'à la fin du tour de jeu.
     if (season.id === 'printemps') s.heroes.forEach((h) => { if (h.alive) h.mods.push({ stat: 'MOUV', v: SPRING_MOUV, until: 'tdj', src: 'Printemps' }); });
+  }
+  // La lune des Kosmo : une phase par tour de jeu.
+  const moon = moonOf(s);
+  if (moon) {
+    log(s, `${moon.nom} : ${moon.effet}.`, 'info');
+    emit(s, { type: 'moon', moon: moon.id });
   }
   if (s.tdj === 1) initBanners(s);
   if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
@@ -1753,7 +1764,17 @@ const handlers = {
     h.escape = null;
     // L'invisibilité dure jusqu'à la prochaine activation du héros.
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
-    h.critsOn = null; h.steps = 0;
+    h.critsOn = null; h.steps = 0; h.wake = false;
+    // Lune décroissante : un Kosmo qui commence son activation sur une étoile ou à côté récupère 1 PV.
+    if (isKosmo(h) && moonOf(s)?.id === 'decroissante' && nearStar(s, h) && healHero(s, h, 1) > 0) log(s, `${h.nom} : lune décroissante (+1 PV).`, 'heal');
+    // Pesanteur (Rigel) : -1 MOUV pour l'ennemi qui commence son activation à 2 cases ou moins de son étoile.
+    const heavy = s.heroes.find((o) => o.alive && o.team !== h.team && hasPassive(o, 'pesanteur')
+      && (s.stars ?? []).some((st) => st.owner === o.id && Math.max(Math.abs(st.x - h.x), Math.abs(st.y - h.y)) <= 2));
+    if (heavy) {
+      h.mods.push({ stat: 'MOUV', v: -1, until: 'tdj', src: 'Pesanteur' });
+      emit(s, { type: 'text', heroId: h.id, text: 'Pesanteur' });
+      log(s, `${h.nom} : Pesanteur de ${heavy.nom} (-1 MOUV).`, 'info', { heroId: h.id });
+    }
     // Pique-bœufs (Bogo) : au début de son activation, ses oiseaux lui retirent un état.
     if (hasPassive(h, 'piqueBoeufs') && h.conditions.length) {
       const [gone, ...rest] = h.conditions;
@@ -2259,6 +2280,28 @@ export function applyAction(state, action, rng = Math.random) {
       const auras = o.alive && o.placed ? crateAuras(s, o) : [];
       if (auras.length) o.crateAura = auras; else delete o.crateAura;
     }
+  }
+  // Kosmo : étoiles des héros tombés, murs passés, et Œil d'aigle (Altaïr : +2 de portée sur une étoile ou un trait).
+  syncStars(s);
+  // Repères pour l'écran : `starShelter` (sur une étoile ou un trait : +1D de défense), `starMoon` (Kosmo à côté
+  // d'une étoile alliée, à la pleine lune ou à la lune décroissante), `starShine` / `starDim` (allié / ennemi à côté
+  // d'une étoile qui rayonne : Constellation).
+  const moonNow = moonOf(s)?.id;
+  for (const o of s.heroes) {
+    const live = o.alive && o.placed && s.phase === 'BATTLE', foe = o.team === 'A' ? 'B' : 'A';
+    const flags = {
+      starShelter: live && sheltered(s, o),
+      starMoon: live && isKosmo(o) && nearStar(s, o) && (moonNow === 'pleine' || moonNow === 'decroissante') ? moonNow : false,
+      starShine: live && shining(s, o.team) && nearStar(s, o),
+      starDim: live && shining(s, foe) && nearStar(s, o, 1, foe),
+    };
+    for (const [k, v] of Object.entries(flags)) { if (v) o[k] = v; else delete o[k]; }
+  }
+  for (const o of s.heroes) {
+    if (!hasPassive(o, 'oeilDAigle')) continue;
+    const on = o.alive && o.placed && sheltered(s, o), has = o.mods.some((m) => m.eagle);
+    if (on && !has) o.mods.push({ stat: 'DIST', v: 2, until: 'partie', src: 'Œil d\'aigle', eagle: true });
+    else if (!on && has) o.mods = o.mods.filter((m) => !m.eagle);
   }
   syncDoubles(s);
   syncRunes(s);

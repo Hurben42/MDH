@@ -53,6 +53,138 @@
       "sheet": "devian-competences-B.png"
     }
   },
+  "grim": {
+    "Aveugle au présent": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 197
+        },
+        {
+          "ax": 103,
+          "ay": 185
+        },
+        {
+          "ax": 154,
+          "ay": 198
+        },
+        {
+          "ax": 133,
+          "ay": 194
+        },
+        {
+          "ax": 119,
+          "ay": 197
+        }
+      ],
+      "ref": 196,
+      "sheet": "Grille d’animations du sage aux bois.png"
+    },
+    "Cercle des Nornes": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 198
+        },
+        {
+          "ax": 123,
+          "ay": 191
+        },
+        {
+          "ax": 166,
+          "ay": 197
+        },
+        {
+          "ax": 155,
+          "ay": 188
+        },
+        {
+          "ax": 136,
+          "ay": 225
+        }
+      ],
+      "ref": 197,
+      "sheet": "Grille d’animations du sage aux bois.png"
+    },
+    "Déjà-vu": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 198
+        },
+        {
+          "ax": 114,
+          "ay": 197
+        },
+        {
+          "ax": 150,
+          "ay": 196
+        },
+        {
+          "ax": 131,
+          "ay": 194
+        },
+        {
+          "ax": 106,
+          "ay": 198
+        }
+      ],
+      "ref": 197,
+      "sheet": "Grille d’animations du sage aux bois.png"
+    },
+    "Œil d'Urd": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 197
+        },
+        {
+          "ax": 111,
+          "ay": 194
+        },
+        {
+          "ax": 144,
+          "ay": 197
+        },
+        {
+          "ax": 129,
+          "ay": 196
+        },
+        {
+          "ax": 106,
+          "ay": 208
+        }
+      ],
+      "ref": 196,
+      "sheet": "Grille d’animations du sage aux bois.png"
+    },
+    "Œil de Skuld": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 197
+        },
+        {
+          "ax": 113,
+          "ay": 202
+        },
+        {
+          "ax": 147,
+          "ay": 195
+        },
+        {
+          "ax": 126,
+          "ay": 196
+        },
+        {
+          "ax": 106,
+          "ay": 197
+        }
+      ],
+      "ref": 196,
+      "sheet": "Grille d’animations du sage aux bois.png"
+    }
+  },
   "honur": {
     "Hurlement barbare": {
       "frames": [

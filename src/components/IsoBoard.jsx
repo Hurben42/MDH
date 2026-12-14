@@ -3,7 +3,7 @@ import { roleIcon, CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR } from '../ui/co
 import { modIconKey } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
 import {
-  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite,
+  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite, starSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -1732,6 +1732,18 @@ export default function IsoBoard({
     }
     drawFx(false);
 
+    // Traits des Kosmo : leur ombre au sol, qui dit par quelles cases passe chaque trait (l'arc lui-même est dessiné
+    // plus bas, par-dessus le décor et derrière les héros).
+    for (const t of traps) {
+      if (!t.link) continue;
+      const [ga, gb] = t.link.map((c) => { const p = toScreen(c.x, c.y); return [p.px, p.py + th / 2]; });
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ga[0], ga[1]); ctx.lineTo(gb[0], gb[1]);
+      ctx.lineWidth = tw * 0.05; ctx.strokeStyle = 'rgba(8, 12, 30, 0.35)'; ctx.stroke();
+      ctx.restore();
+    }
+
     // Chemin de déplacement : un chevron par case, pointé vers la case suivante (dessiné à plat sur le sol, en
     // coordonnées de plateau, donc juste aussi en vue opposée). La dernière case porte le nombre de cases.
     if (path.length > 1) {
@@ -1988,6 +2000,8 @@ export default function IsoBoard({
       ...(portalArt ? (map.portals ?? []).map((p) => ({ ...p, layer: 'portal' })) : []),
       ...heroDraw,
       ...spritDraw,
+      // Étoiles des Kosmo : un jeton par étoile posée, trié en profondeur avec les héros et le décor.
+      ...traps.filter((t) => t.star).map((t) => ({ x: t.cells[0].x, y: t.cells[0].y, star: t.star, team: t.team, layer: 'star' })),
       // Vue dégagée : le voile coloré de chaque case bloquante, dessiné juste après son décor, à sa profondeur. Un
       // héros placé devant le recouvre donc (il ne passe plus par-dessus sa tête).
       ...(xray ? [...blockKind].filter(([, kind]) => BLOCK_CODES[kind].edge).map(([k, kind]) => {
@@ -2020,6 +2034,7 @@ export default function IsoBoard({
     const offBoard = ({ x, y }) => x < 0 || y < 0 || x >= W || y >= H || holes.has(`${x},${y}`);
     const atFront = (x, y) => { const v = toView(x, y); return offBoard(fromView(v.x + 1, v.y)) || offBoard(fromView(v.x, v.y + 1)); };
 
+    const heroShapes = []; // ce qu'il faut pour redessiner chaque héros (silhouettes qui masquent les traits des Kosmo)
     for (const o of objects) {
       const { px, py } = toScreen(o.x, o.y);
       if (o.layer === 'veil') {
@@ -2049,6 +2064,21 @@ export default function IsoBoard({
         // Sur un bord avant, son socle déborde sur le muret : le muret repasse devant.
         if (frontRim) { const v = toView(o.x, o.y); if (v.x === W - 1 || v.y === H - 1) frontRim(); }
         if (!calm) busy = true;
+        continue;
+      }
+      if (o.layer === 'star') {
+        // Le socle posé sur la case, le symbole qui flotte un peu au-dessus (léger va-et-vient).
+        const img = starSprite(o.star, onSpriteReady), cy = py + th / 2;
+        if (img) {
+          const bob = calm ? 0 : Math.sin(now / 700 + hash(o.x, o.y, 7) * 6) * tw * 0.015;
+          ctx.save();
+          if (xray || coversFocus(depth(o.x, o.y), px - tw / 2, px + tw / 2, cy - tw, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
+          // Image détourée au ras du jeton : son socle (bas de l'image) centré sur la case.
+          const w = tw * 0.6, h = w * img.naturalHeight / img.naturalWidth;
+          ctx.drawImage(img, px - w / 2, cy + w * 0.2 - h + bob, w, h);
+          ctx.restore();
+          if (!calm) busy = true;
+        }
         continue;
       }
       if (o.layer === 'sprit') {
@@ -2278,7 +2308,7 @@ export default function IsoBoard({
           const k = Math.min(1.2, Math.max(0.55, size.body));
           drawBanner(ctx, px + o.pose.sx * tw + back * tw * 0.2 * k, feet - tw * SPRITE_HEIGHT * k * 0.5, tw, carried.team, art, { scale: 0.72 * k, tilt: back * 0.14 });
         }
-        drawHero(ctx, o.h, px + o.pose.sx * tw, feet, tw, {
+        const heroArgs = [o.h, px + o.pose.sx * tw, feet, tw, {
           active, picked: highlights.picked === o.h.id, target: targets.has(o.h.id) || heal.has(o.h.id), hovered, moving: o.moving, now, sprite, poseSprite,
           size, ghost: ghost ? GHOST[o.h.team] : null, icon: (path) => iconImage(path, onSpriteReady),
           lift: o.lift, pose: o.pose, activeFor: active ? now - activeSince.current.at : Infinity,
@@ -2286,10 +2316,61 @@ export default function IsoBoard({
           twin: o.h.team !== revealTeam ? null : o.h.decoy ? 'fake' : o.h.double ? 'real' : null,
           pick: pickMarks.find((c) => c.x === o.h.x && c.y === o.h.y) ?? null, onPick: (b) => pickBadges.push(b),
           pointed: pointHeroes.includes(o.h.id),
-        });
+        }];
+        drawHero(ctx, ...heroArgs);
+        heroShapes.push(heroArgs);
       }
     }
 
+    // Traits des Kosmo : une ligne de constellation qui flotte d'une étoile à l'autre, à la hauteur de leurs symboles.
+    // Un arc électrique (ligne brisée qui tressaille), dégradé de la couleur d'une étoile à celle de l'autre, les
+    // deux couleurs se fondant au milieu. Il traverse tout le décor (dessiné par-dessus) mais passe derrière les
+    // héros : les arcs sont tracés à part, les silhouettes des héros y sont découpées, puis le tout est posé.
+    if (traps.some((t) => t.link)) {
+      const off = (linkLayer ??= document.createElement('canvas'));
+      if (off.width !== canvas.width || off.height !== canvas.height) { off.width = canvas.width; off.height = canvas.height; }
+      const c = off.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, off.width, off.height);
+      c.setTransform(ctx.getTransform());
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (const t of traps) {
+        if (!t.link) continue;
+        const [ga, gb] = t.link.map((p0) => { const p = toScreen(p0.x, p0.y); return [p.px, p.py + th / 2]; });
+        const lift = tw * 0.4, a = [ga[0], ga[1] - lift], b = [gb[0], gb[1] - lift];
+        const [ca, cb] = (t.colors ?? []).map((n) => STAR_RGB[n] ?? '200, 220, 255');
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
+        const grad = (alpha) => {
+          const g = c.createLinearGradient(a[0], a[1], b[0], b[1]);
+          g.addColorStop(0, `rgba(${ca}, ${alpha})`); g.addColorStop(0.42, `rgba(${ca}, ${alpha})`);
+          g.addColorStop(0.58, `rgba(${cb}, ${alpha})`); g.addColorStop(1, `rgba(${cb}, ${alpha})`);
+          return g;
+        };
+        // Deux arcs : un large et calme, un fin et nerveux. Ils changent de forme plusieurs fois par seconde.
+        const tick = calm ? 0 : Math.floor(now / 85), seed = t.link[0].x * 7 + t.link[0].y * 13 + t.link[1].x * 17 + t.link[1].y * 19;
+        const steps = Math.max(4, Math.round(len / (tw * 0.22)));
+        const bolt = (amp, salt) => {
+          c.beginPath(); c.moveTo(a[0], a[1]);
+          for (let k = 1; k < steps; k++) {
+            const u = k / steps, o2 = (hash(seed + k, tick + salt, 41) - 0.5) * 2 * amp * Math.sin(u * Math.PI);
+            c.lineTo(a[0] + (b[0] - a[0]) * u + nx * o2, a[1] + (b[1] - a[1]) * u + ny * o2);
+          }
+          c.lineTo(b[0], b[1]);
+        };
+        const pulse = calm ? 1 : 0.85 + 0.15 * Math.sin(now / 260 + seed);
+        bolt(tw * 0.05, 0); c.lineWidth = tw * 0.13; c.strokeStyle = grad(0.3 * pulse); c.stroke();
+        bolt(tw * 0.05, 0); c.lineWidth = tw * 0.05; c.strokeStyle = grad(0.85 * pulse); c.stroke();
+        bolt(tw * 0.11, 7); c.lineWidth = tw * 0.018; c.strokeStyle = grad(0.9); c.stroke();
+        bolt(tw * 0.05, 0); c.lineWidth = tw * 0.014; c.strokeStyle = 'rgba(255, 255, 255, 0.9)'; c.stroke();
+      }
+      c.globalCompositeOperation = 'destination-out';
+      for (const [h, cx, cy, w, opts] of heroShapes) drawHero(c, h, cx, cy, w, { ...opts, onPick: () => {} });
+      c.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(off, 0, 0);
+      ctx.restore();
+      if (!calm) busy = true;
+    }
     drawFx(true);
 
     // Zones qui masquent (fumée de Fenka) : par-dessus les héros qu'elles cachent.
@@ -2768,6 +2849,15 @@ const SPRIT_POP_MS = 240, SPRIT_SWELL_MS = 200;
 const SPRIT_COLORS = {
   feu: { deep: '#9a3412', body: '#f97316', core: '#fde68a', glow: '249, 115, 22' },
   air: { deep: '#0f766e', body: '#5eead4', core: '#ecfeff', glow: '94, 234, 212' },
+};
+
+/** Calque hors écran où sont tracés les traits des Kosmo avant d'y découper les héros. */
+let linkLayer = null;
+
+/** Couleur du symbole de chaque étoile des Kosmo (docs/prompts-kosmo.md) : celle de son bout du trait. */
+const STAR_RGB = {
+  Vega: '240, 240, 255', Altaïr: '70, 220, 140', Rigel: '255, 80, 80', Sirius: '255, 214, 64',
+  Mira: '110, 225, 255', Deneb: '255, 150, 50', Algol: '90, 150, 255',
 };
 
 /**

@@ -14,7 +14,8 @@ import {
   activatable, orbOffers, pickupOptions, stanceSkill,
   OMENS, augureSide,
 } from '../engine/game.js';
-import { skillDef, skillBlocker, skillTargets, pendingBomb, bombReady } from '../engine/skills.js';
+import { skillDef, skillBlocker, skillTargets, moveTargetCells, pendingBomb, bombReady } from '../engine/skills.js';
+import { starLinks, isKosmo } from '../engine/kosmo.js';
 import { CONDITIONS, effStat, attackDist, rangedStat } from '../engine/core.js';
 import { diagDistance } from '../engine/grid.js';
 
@@ -80,6 +81,30 @@ function augureValue(s, team) {
 const pylonsNear = (s, c) => (s.augure?.awake ? s.map.augure.pylons.filter((p) => diagDistance(p, c) <= 1 && !s.augure.used.includes(`${p.x},${p.y}`)) : []);
 
 /** Note de l'état pour l'équipe `team` (plus haut = mieux). */
+/**
+ * Kosmo : ce que valent les étoiles d'une équipe. Une étoile posée compte un peu, davantage près des ennemis (c'est là
+ * que frappent Attraction, Effondrement, Trou noir…) ; un trait entre deux étoiles aussi ; et un Kosmo sur une étoile
+ * ou un trait (abrité), ou à côté d'une étoile, est mieux placé. Sans cette note, poser une étoile ne rapporte rien
+ * à l'IA et elle n'en pose jamais.
+ */
+function starValue(s, team) {
+  const stars = (s.stars ?? []).filter((o) => o.team === team);
+  if (!stars.length) return 0;
+  const foes = s.heroes.filter((e) => e.alive && e.placed && e.team !== team && !e.decoy);
+  let v = 0;
+  for (const o of stars) {
+    const d = foes.length ? Math.min(...foes.map((e) => diagDistance(o, e))) : 9;
+    v += 0.03 + 0.02 * Math.min(2, foes.filter((e) => diagDistance(o, e) <= 2).length) - 0.004 * Math.max(0, d - 3);
+  }
+  v += 0.02 * starLinks(s, team).length;
+  for (const h of s.heroes) {
+    if (h.team !== team || !h.alive || !h.placed || !isKosmo(h)) continue;
+    if (h.starShelter) v += 0.03;
+    else if (stars.some((o) => diagDistance(o, h) <= 1)) v += 0.015;
+  }
+  return v;
+}
+
 export function evaluate(s, team) {
   if (s.phase === 'END') return s.winner === team ? 1000 : s.winner ? -1000 : 0;
   let v = 0;
@@ -97,6 +122,7 @@ export function evaluate(s, team) {
   }
   v += 0.02 * ((s.orbs?.[team] ?? 0) - (s.orbs?.[team === 'A' ? 'B' : 'A'] ?? 0));
   v += augureValue(s, team);
+  if (s.stars?.length) v += starValue(s, team) - starValue(s, team === 'A' ? 'B' : 'A');
   return v;
 }
 
@@ -155,7 +181,15 @@ export function effectActions(s) {
       try { targets = skillTargets(s, h, index, variant); } catch { continue; }
       if (!targets?.length) continue;
       if (typeof targets[0] === 'string' || targets[0]?.id) {
-        for (const t of targets) acts.push({ type: 'USE_SKILL', index, variant, targetId: typeof t === 'string' ? t : t.id });
+        for (const t of targets) {
+          const targetId = typeof t === 'string' ? t : t.id;
+          // Compétence en deux temps (Portail de Sirius…) : le héros, puis sa case d'arrivée.
+          if (vdef.kosmo && vdef.moveTarget) {
+            let cells = [];
+            try { cells = moveTargetCells(s, h, index, targetId); } catch { /* rien */ }
+            for (const c of usefulCells(s, cells, h).slice(0, 3)) acts.push({ type: 'USE_SKILL', index, variant, targetId, cell2: c });
+          } else acts.push({ type: 'USE_SKILL', index, variant, targetId });
+        }
       } else {
         for (const c of usefulCells(s, targets, h)) {
           if (vdef.sprits) {

@@ -1179,3 +1179,8 @@ img.face-focus.face-focus {
 
 /* Éveil gagné pendant un jet : l'annonce sur la carte du héros attend la fin de l'animation (cf. Arena, awakenHold). */
 .arena.awaken-hold .hc-cta { display: none; }
+
+/* Fiche du héros : la phrase de présentation, sous la plaque du nom. */
+.sheet-lore { margin: 6px 8px 0; font-size: 13px; line-height: 1.4; font-style: italic; color: #d9c9a3; text-shadow: 0 1px 3px #000; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-lore { order: 1; width: 440px; margin: -26px 0 0 4px; }
+.sheet-back:not(.mobile) .hero-sheet .sheet-head-states { order: 2; }

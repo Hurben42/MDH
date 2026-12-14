@@ -442,6 +442,34 @@ Background: pure flat magenta (#FF00FF), no gradient, no floor, no cast shadow o
 text, no watermark.
 ```
 
+### Kosmo
+
+Fichier : `src/assets/ui/socles/kosmo.webp`. Joindre un socle déjà fait, par exemple
+[devian.webp](../src/assets/ui/socles/devian.webp), et un héros Kosmo (`src/assets/heroes/kosmo/vega-se.png`).
+Les Kosmo flottent : le dessus du socle reste vide et lisse, ils sont dessinés un peu au-dessus.
+
+```text
+Game UI asset: a wide, low, round hero pedestal seen from a 3/4 high angle, flat top surface above which a floating
+character will hover, same camera angle and proportions as the reference pedestal. Art style: exactly the same as the
+attached hero image, flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per
+material separated by hard straight edges, no gradients, no texture, no painted details, soft light from the upper
+left. Large simple shapes only: few big ornaments, no tiny details.
+Design: the dial of a night-sky observatory. A thick round drum of off-white stone built from large square tiles,
+with one band of polished gold running around its side, engraved with a row of big tick marks like a compass dial.
+The top surface is a disc of polished midnight blue glass, dark and smooth like a mirror, inlaid with two thin gold
+concentric circles and four thin gold lines crossing at the center; on this disc, five small bright white
+four-pointed stars joined by thin pale gold lines draw a simple constellation near the edge. A wide flat gold ring,
+tilted, circles the whole pedestal like the ring of an armillary sphere, passing behind it at the back and in front
+of it low on the front. Two slender off-white pillars rise from the back corners, each topped by a gold crescent
+moon. On the front of the rim, one large bright white four-pointed star set in a gold diamond frame. A few small
+midnight blue diamond shards float around the base. A cold pale blue glow on the top surface.
+The center of the top surface stays flat and empty, with a soft glow in the middle. One large ornament on the
+front of the rim, nothing on the far side. Single object, centered, full pedestal visible, nothing cut off.
+Never any pink, magenta, violet or purple on the pedestal.
+Background: pure flat magenta (#FF00FF), no gradient, no floor, no cast shadow on the background, no character, no
+text, no watermark.
+```
+
 ## Cadres de talents par faction (roue des caractéristiques, losange actif, rond passif)
 
 Une planche par faction (3 cadres, bien espacés), à copier telle quelle. Joindre **les trois cadres dorés actuels**

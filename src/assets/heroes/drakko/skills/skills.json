@@ -1,4 +1,136 @@
 {
+  "azrok": {
+    "Braise au bec": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 183
+        },
+        {
+          "ax": 104,
+          "ay": 179
+        },
+        {
+          "ax": 129,
+          "ay": 180
+        },
+        {
+          "ax": 112,
+          "ay": 179
+        },
+        {
+          "ax": 95,
+          "ay": 183
+        }
+      ],
+      "ref": 182,
+      "sheet": "Démon Azrok, cinq attaques en action.png"
+    },
+    "Coup de crosse": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 183
+        },
+        {
+          "ax": 108,
+          "ay": 173
+        },
+        {
+          "ax": 122,
+          "ay": 170
+        },
+        {
+          "ax": 98,
+          "ay": 174
+        },
+        {
+          "ax": 95,
+          "ay": 183
+        }
+      ],
+      "ref": 182,
+      "sheet": "Démon Azrok, cinq attaques en action.png"
+    },
+    "Double détente": {
+      "frames": [
+        {
+          "ax": 80,
+          "ay": 184
+        },
+        {
+          "ax": 108,
+          "ay": 175
+        },
+        {
+          "ax": 125,
+          "ay": 178
+        },
+        {
+          "ax": 117,
+          "ay": 178
+        },
+        {
+          "ax": 95,
+          "ay": 184
+        }
+      ],
+      "ref": 183,
+      "sheet": "Démon Azrok, cinq attaques en action.png"
+    },
+    "Gueule de l'enfer": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 184
+        },
+        {
+          "ax": 136,
+          "ay": 188
+        },
+        {
+          "ax": 157,
+          "ay": 181
+        },
+        {
+          "ax": 134,
+          "ay": 161
+        },
+        {
+          "ax": 193,
+          "ay": 182
+        }
+      ],
+      "ref": 183,
+      "sheet": "Démon Azrok, cinq attaques en action.png"
+    },
+    "Recul": {
+      "frames": [
+        {
+          "ax": 79,
+          "ay": 184
+        },
+        {
+          "ax": 97,
+          "ay": 174
+        },
+        {
+          "ax": 134,
+          "ay": 190
+        },
+        {
+          "ax": 124,
+          "ay": 184
+        },
+        {
+          "ax": 106,
+          "ay": 149
+        }
+      ],
+      "ref": 183,
+      "sheet": "Démon Azrok, cinq attaques en action.png"
+    }
+  },
   "brakkar": {
     "Enfumage": {
       "frames": [

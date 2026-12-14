@@ -1,0 +1,151 @@
+# Kosmo, la faction du ciel étoilé (12ᵉ faction)
+
+*Des êtres de nuit étoilée, sans visage et sans jambes, qui flottent au-dessus du sol. Ils ne frappent jamais au
+corps à corps : ils posent des étoiles sur le plateau, les relient en constellations et s'en servent comme portails,
+comme puits de gravité et comme murs. Fragiles, lents à s'installer, redoutables une fois leur dessin tracé.*
+
+**Fiche validée par l'auteur le 14 décembre 2026.** Les prompts d'image sont dans
+[prompts-kosmo.md](prompts-kosmo.md).
+
+## Règles de l'armée
+
+### Les étoiles
+
+| Règle | Détail |
+|---|---|
+| Poser | Chaque Kosmo a la même compétence de rang I, **« Étoile de… »** (1 PE) : il pose son étoile sur une case libre à **3 cases ou moins**. |
+| Une par héros | Chaque Kosmo n'a qu'**une étoile en jeu** : en poser une nouvelle retire l'ancienne. Seule Vega en a **deux**, et peut poser les deux dans le même tour. |
+| Sur le plateau | Une étoile ne gêne **ni le passage ni la vue**. Elle porte le symbole et la couleur de son héros. |
+| Éteindre | Un ennemi qui **termine son déplacement** sur une étoile l'éteint. Être poussé ou tiré dessus ne l'éteint pas. L'étoile s'éteint aussi si son héros est mis hors de combat. |
+| Trait | **Toutes les étoiles d'une équipe sont reliées entre elles** par des traits de lumière, sans condition d'alignement ni de distance : trois étoiles ferment un triangle. |
+| Trait croisé | Un ennemi dont le déplacement passe par un trait subit **les malus des deux étoiles** qui le portent, et les deux héros qui les ont posées **regagnent 1 PV**. Un même trait ne joue qu'une fois par tour de jeu sur un héros, et le malus d'une même étoile aussi. |
+| Malus de Vega | **Ébloui** : −1D en défense. |
+| Malus d'Altaïr | **Décharge** : perd 1 PV. |
+| Malus de Rigel | **Pesanteur** : −1 en mouvement. |
+| Malus de Sirius | **Brûlure**. |
+| Malus de Mira | **Engourdi** : −1D d'attaque (corps à corps, tir et magie). |
+| Malus de Deneb | **Saignement**. |
+| Malus d'Algol | **Aveuglement**. |
+| Durée | Les malus de caractéristique tiennent jusqu'à la fin du tour de jeu suivant. |
+| Abri | Un Kosmo sur une étoile ou sur un trait gagne **+1D en défense**. |
+
+### Défaut d'armée : sans arme
+
+Aucun Kosmo n'a d'attaque au corps à corps (ATT 0). Un Kosmo **au contact d'un ennemi** ne peut pas être téléporté
+par un Portail.
+
+### Passif d'armée : le pouvoir lunaire
+
+La lune change de phase à chaque tour de jeu, toujours dans le même ordre, en commençant par la nouvelle lune. Un
+bloc à l'écran montre la phase du tour et la suivante, comme les saisons des Elfes.
+
+| Tour | Phase | Effet pour les Kosmo |
+|---|---|---|
+| 1, 5, 9… | Nouvelle lune | Un Kosmo ne peut pas être visé à **plus de 4 cases**. |
+| 2, 6, 10… | Lune croissante | Poser son étoile **ne coûte pas de PE**. |
+| 3, 7, 11… | Pleine lune | **+1D** aux tirs et à la magie d'un Kosmo sur une étoile ou à côté d'une étoile. |
+| 4, 8, 12… | Lune décroissante | Un Kosmo qui commence son activation à côté d'une étoile récupère **1 PV**. |
+
+## Caractéristiques
+
+| Héros | Symbole | Rôle | PV | Armure | DEF | MOUV | ATT | TIR | Allonge | Portée | SORT | PE |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Vega | étoile blanche | Soutien | 12 | 0 | 3 | 4 | 0 | 0 | 1 | 5 | 3 | 4 |
+| Altaïr | flèche verte | Archer | 11 | 0 | 3 | 4 | 0 | 5 | 1 | 6 | 0 | 3 |
+| Rigel | cible rouge | Mage | 12 | 0 | 3 | 3 | 0 | 0 | 1 | 5 | 5 | 5 |
+| Sirius | losange jaune | Soutien | 12 | 0 | 4 | 4 | 0 | 0 | 1 | 5 | 3 | 4 |
+| Mira | croissant cyan | Mage | 11 | 0 | 3 | 4 | 0 | 0 | 1 | 5 | 4 | 5 |
+| Deneb | comète orange | Chasseuse | 12 | 0 | 4 | 5 | 0 | 4 | 1 | 3 | 0 | 3 |
+| Algol | œil bleu | Tank | 23 | 0 | 4 | 3 | 0 | 0 | 1 | 3 | 3 | 4 |
+
+## Vega — Soutien (la cartographe)
+
+Elle dessine la carte : plus d'étoiles, plus loin, et elle les déplace.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Carte du ciel | Passif | — | Elle peut avoir **deux étoiles** en jeu et les poser dans le même tour. |
+| Étoile de la Lyre | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
+| Compas | I | 2 PE | Déplace **une étoile alliée** de 3 cases ou moins, vers une case libre. |
+| Trait de lumière | II | 3 PE | Un trait devient un **mur** jusqu'à la fin du tour : les ennemis ne peuvent pas le traverser. Il ne bloque pas la vue. |
+| Constellation | III | 4 PE | Jusqu'à la fin du tour suivant, chaque étoile alliée rayonne : un allié sur une étoile ou à côté gagne **+1D en attaque et en défense** ; un ennemi à côté d'une étoile a **-1D en défense**. |
+
+## Altaïr — Archer (le tireur)
+
+Le seul vrai tireur de l'armée ; ses flèches suivent les étoiles.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Œil d'aigle | Passif | — | Sur une étoile ou sur un trait, il tire à **+2 de portée**. |
+| Étoile de l'Aigle | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
+| Flèche filante | I | 2 PE | Un tir **sans ligne de vue** : la flèche passe au-dessus des obstacles et des héros. |
+| Ricochet | II | 3 PE | Il vise une étoile à portée : attaque de tir à **3 dés** contre chaque ennemi à côté de cette étoile, puis à côté de chaque étoile qui lui est reliée. |
+| Pluie d'étoiles | III | 4 PE | Zone de 3 × 3 à portée : **-2 PV** à chaque ennemi, **-3 PV** si une étoile est dans la zone. |
+
+## Rigel — Mage (le maître des puits)
+
+Il fait de chaque étoile un puits de gravité. Lent, beaucoup de PE.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Pesanteur | Passif | — | Un ennemi qui commence son activation à 2 cases ou moins de **l'étoile de Rigel** a **-1 MOUV**. |
+| Étoile d'Orion | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
+| Attraction | I | 2 PE | Une étoile à portée tire vers elle, d'**une case**, chaque ennemi à 2 cases ou moins. |
+| Répulsion | II | 3 PE | Une étoile à portée repousse de **2 cases** chaque ennemi à 2 cases ou moins. Un ennemi arrêté par un obstacle ou un héros perd **1 PV**. |
+| Effondrement | III | 4 PE | Chaque ennemi à côté d'une étoile à portée perd **3 PV** et subit **Immobilisation**. |
+
+## Sirius — Soutien (le passeur)
+
+Il ouvre les portails. Sans lui, l'armée ne se téléporte pas.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Passeur | Passif | — | Un allié qu'il téléporte gagne **+1D en défense** jusqu'à la fin du tour. |
+| Étoile du Grand Chien | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
+| Portail | I | 2 PE | Lui-même ou un allié à portée, placé sur une étoile ou à côté, est téléporté **à côté d'une autre étoile**. Impossible pour un héros au contact d'un ennemi. |
+| Conjonction | II | 3 PE | Échange de place deux héros, **alliés ou ennemis**, chacun à côté d'une étoile différente. **Impossible** si l'un des deux porte une bannière, ou si un ennemi visé est insensible au contrôle. |
+| Grand passage | III | 4 PE | Chaque Kosmo allié peut se téléporter tout de suite à côté de l'étoile de son choix, **même au contact** d'un ennemi. |
+
+## Mira — Mage (la lunaire)
+
+Soigne et protège ; elle seule peut forcer la lune.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Marée | Passif | — | Lune croissante et pleine lune : ses soins rendent **+1 PV**. Lune décroissante et nouvelle lune : son attaque de magie inflige **+1 dégât** si elle blesse. |
+| Étoile de la Baleine | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
+| Clair de lune | I | 2 PE | Un allié à portée récupère **2 PV**. S'il est à côté d'une étoile, il perd aussi **un malus**. |
+| Voile de nuit | II | 3 PE | Un allié à portée devient **invisible** jusqu'au début de sa prochaine activation. |
+| Pleine lune | III | 4 PE | La lune passe **tout de suite en pleine lune** pour le reste du tour, et chaque ennemi à côté d'une étoile perd **2 PV**. |
+
+## Deneb — Chasseuse (la comète)
+
+La seule Kosmo qui va au-devant de l'ennemi : elle file d'étoile en étoile et tire de près.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Sillage | Passif | — | Après une Filante, son prochain tir du tour inflige **Brûlure** s'il blesse. |
+| Étoile du Cygne | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
+| Filante | I | 2 PE | Sur une étoile ou à côté, elle file le long d'un trait jusqu'à l'autre étoile : **-1 PV** à chaque ennemi sur le trait ou à côté. Possible même au contact d'un ennemi. |
+| Lame de comète | II | 3 PE | Une lame part en ligne droite sur **4 cases** et traverse tout : attaque de tir contre chaque ennemi sur la ligne. |
+| Impact | III | 4 PE | Elle s'abat sur une case libre à 4 cases ou moins : chaque ennemi à côté perd **2 PV** et recule d'une case. |
+
+## Algol — Tank (l'éclipse)
+
+Pas d'armure, mais 23 PV (changé le 14 décembre 2026). Il ne frappe pas : il fige, il aveugle, il aspire.
+
+| Compétence | Rang | PE | Effet |
+|---|---|---|---|
+| Coque | Passif | — | La **première blessure** qu'il subit à chaque tour de jeu est réduite de 1. |
+| Étoile de Méduse | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
+| Regard fixe | I | 2 PE | Un ennemi à portée : lance 1D6, sur **3+** il subit **Immobilisation**. |
+| Éclipse | II | 3 PE | Chaque ennemi à 2 cases ou moins de lui subit **Aveuglement**. |
+| Trou noir | III | 4 PE | Il effondre une étoile alliée à portée : chaque ennemi à 2 cases ou moins est tiré contre elle, puis chaque ennemi à côté perd **3 PV**. L'étoile est détruite. |
+
+## Faiblesses voulues
+
+- **Pas de corps à corps** : un ennemi collé à un Kosmo ne risque que son tir ou sa magie, et le bloque hors des portails.
+- **Fragiles** : 11 à 12 PV, et aucune armure dans toute l'armée ; seul Algol encaisse, avec 23 PV.
+- **Dépendants des étoiles** : presque toutes leurs compétences demandent une étoile en jeu, et l'adversaire les éteint en s'arrêtant dessus.
+- **Lents à démarrer** : le premier tour sert à poser. La lune croissante (tour 2) les y aide.
+- **Sans Sirius, pas de téléportation** : seule Deneb se déplace par les étoiles, et seulement le long d'un trait.

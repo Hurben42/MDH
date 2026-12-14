@@ -115,4 +115,14 @@ export const FACTIONS_LORE = {
       { hero: 'Kifaru', index: 3, text: 'Charge : +1 dégât par 2 cases parcourues' },
     ],
   },
+  kosmo: {
+    tagline: 'Êtres de nuit étoilée : ils tracent des constellations sur le plateau et frappent de loin, au rythme de la lune.',
+    strengths: ['Maîtres du terrain', 'Téléportation par les étoiles', 'Tirs et sorts à longue portée'],
+    weaknesses: ['Aucun corps à corps', 'Très fragiles', 'Dépendent de leurs étoiles'],
+    skills: [
+      { hero: 'Sirius', index: 3, text: 'Échange deux héros d\'une étoile à l\'autre' },
+      { hero: 'Algol', index: 4, text: 'Trou noir : aspire les ennemis, -3 PV' },
+      { hero: 'Vega', index: 4, text: 'Toutes les étoiles rayonnent : +1D pour les alliés' },
+    ],
+  },
 };

@@ -68,7 +68,8 @@
 .galp-card:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px var(--gold, #f2c46b), 0 0 18px rgba(242, 196, 107, .3), 0 14px 28px rgba(0, 0, 0, .45); }
 .galp-art {
   position: relative; height: 190px; display: grid; place-items: end center; overflow: hidden;
-  background: linear-gradient(180deg, transparent 50%, rgba(28, 20, 12, .95)), var(--card-bg, none) center / cover, #241a10;
+  /* Le décor de la faction à 30 % sur du noir (voile noir à 70 % par-dessus), pour que le héros se détache. */
+  background: linear-gradient(180deg, transparent 50%, rgba(28, 20, 12, .95)), linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, .7)), var(--card-bg, none) center / cover, #000;
 }
 .galp-art img { height: 92%; width: auto; max-width: 95%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .6)); transition: transform .25s; }
 .galp-card:hover .galp-art img { transform: scale(1.05); }

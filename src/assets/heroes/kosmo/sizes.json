@@ -1,0 +1,30 @@
+{
+  "algol-se": {
+    "h": 1234,
+    "sheet": "Entité cosmique aux yeux cyan.png"
+  },
+  "altair-se": {
+    "h": 1231,
+    "sheet": "Archer céleste au cœur d’émeraude.png"
+  },
+  "deneb-se": {
+    "h": 1233,
+    "sheet": "Ange mécanique aux ailes d’orange céleste.png"
+  },
+  "mira-se": {
+    "h": 1231,
+    "sheet": "Prêtresse cosmique au croissant lumineux.png"
+  },
+  "rigel-se": {
+    "h": 1175,
+    "sheet": "Gardien cosmique aux ailes géométriques.png"
+  },
+  "sirius-se": {
+    "h": 1229,
+    "sheet": "Gardien cosmique aux rubans étoilés.png"
+  },
+  "vega-se": {
+    "h": 1218,
+    "sheet": "Cartographe céleste aux anneaux dorés.png"
+  }
+}

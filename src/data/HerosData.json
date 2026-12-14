@@ -1284,8 +1284,8 @@
       "competences": [
         {
           "nom": "Double lame",
-          "pe": "2 PE",
-          "description": "Permet de relancer jusqu'à deux dés échoués lors d'une attaque."
+          "pe": "Passif",
+          "description": "À chacune de ses attaques, relance jusqu'à **deux dés ratés**."
         },
         {
           "nom": "Casse genoux",
@@ -1296,6 +1296,11 @@
           "nom": "Droit dans les yeux",
           "pe": "1 PE",
           "description": "Cible immobilisée par le regard : condition **immobilisation**."
+        },
+        {
+          "nom": "Volte-face",
+          "pe": "3 PE",
+          "description": "Frappe devant et derrière elle, sur **2 cases** de chaque côté : une **attaque au CàC** contre chaque ennemi de la ligne. Les alliés ne sont pas touchés."
         }
       ]
     },
@@ -1761,7 +1766,11 @@
         "SORT": 0,
         "PE": 3
       },
-      "paliersXp": [4, 7, 10],
+      "paliersXp": [
+        4,
+        7,
+        10
+      ],
       "competences": [
         {
           "nom": "Esprit du renard",
@@ -2056,6 +2065,55 @@
       ]
     },
     {
+      "nom": "Azrok",
+      "faction": "drakko",
+      "role": "Chasseur",
+      "stats": {
+        "PV": 16,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 0,
+        "TIR": 5,
+        "CAC": 1,
+        "DIST": 4,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Aura protectrice",
+          "pe": "Passif",
+          "description": "Aucun coup critique ne peut être généré contre lui."
+        },
+        {
+          "nom": "Braise au bec",
+          "pe": "Passif",
+          "description": "Un ennemi **blessé par son tir** à **2 cases** ou moins reçoit la condition **brûlure**."
+        },
+        {
+          "nom": "Recul",
+          "pe": "1 PE",
+          "description": "Il tire au sol et le recul le propulse sur une **case libre à 2 cases** ou moins, où il veut. Il quitte le corps à corps."
+        },
+        {
+          "nom": "Coup de crosse",
+          "pe": "2 PE",
+          "description": "Un ennemi sur l'une des **8 cases autour de lui** est **repoussé de 2 cases**. Aucun dégât."
+        },
+        {
+          "nom": "Double détente",
+          "pe": "3 PE",
+          "description": "Les deux canons, l'un après l'autre : **deux attaques de tir**, la première à **5 dés**, la seconde à **3 dés**, sur le même ennemi ou sur deux ennemis à portée."
+        },
+        {
+          "nom": "Gueule de l'enfer",
+          "pe": "4 PE",
+          "description": "Décharge en éventail devant lui, **3 cases de large sur 2 de profondeur** : **-2 PV**, la condition **brûlure** sur **3+** et un **recul d'1 case** pour **tous les héros** de la zone, amis comme ennemis. Lui-même **recule d'1 case**."
+        }
+      ]
+    },
+    {
       "nom": "Hönur",
       "faction": "dévian",
       "role": "Tank",
@@ -2295,6 +2353,49 @@
           "nom": "Poings de glace",
           "pe": "2 PE",
           "description": "Ses poings se couvrent de glace jusqu'à la fin du tour de jeu : chaque **critique** au corps à corps inflige **+2 DMG**."
+        }
+      ]
+    },
+    {
+      "nom": "Grim",
+      "faction": "dévian",
+      "role": "Mage",
+      "stats": {
+        "PV": 18,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 5,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Aveugle au présent",
+          "pe": "Passif",
+          "description": "Il ne voit que le passé et l'avenir : il ignore les conditions **aveuglement** et **immobilisation**."
+        },
+        {
+          "nom": "Œil de Skuld",
+          "pe": "2 PE",
+          "description": "Son œil rouge lit l'avenir : il annonce le coup à venir sur un ennemi à portée. Jusqu'à la fin du tour de jeu, **chaque attaque contre lui relance un dé raté**."
+        },
+        {
+          "nom": "Œil d'Urd",
+          "pe": "2 PE",
+          "description": "Son œil noir lit le passé : un héros à portée **retourne sur la case où il se trouvait au début du tour de jeu**, si elle est libre. Sur un ennemi, il en coûte **3 PE**. Sans effet sur le porteur de la bannière, ni sur un ennemi que rien ne déplace."
+        },
+        {
+          "nom": "Déjà-vu",
+          "pe": "3 PE",
+          "description": "Un ennemi à portée revit la dernière attaque qui l'a touché pendant ce tour de jeu : il en subit de nouveau les dégâts, **3 au plus**."
+        },
+        {
+          "nom": "Cercle des Nornes",
+          "pe": "4 PE",
+          "description": "Le cercle de runes grandit autour de lui, à **2 cases** : chaque ennemi dedans perd **2 PV**. Jusqu'à la fin du tour de jeu, lui et ses alliés dans le cercle gagnent **+1D DEF** et ignorent **aveuglement** et **immobilisation**."
         }
       ]
     },
@@ -3198,6 +3299,307 @@
           "nom": "Transe",
           "pe": "5 PE",
           "description": "Il entre en transe : lui et chaque allié à **3 cases** ou moins gagnent **+1D ATT** et **+1D TIR** jusqu'à la fin du tour de jeu."
+        }
+      ]
+    },
+    {
+      "nom": "Vega",
+      "faction": "kosmo",
+      "role": "Soutien",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 3,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Carte du ciel",
+          "pe": "Passif",
+          "description": "Elle peut avoir **deux étoiles** en jeu et les poser dans le même tour."
+        },
+        {
+          "nom": "Étoile de la Lyre",
+          "pe": "1 PE",
+          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Elle en a deux en jeu : la troisième remplace la plus ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+        },
+        {
+          "nom": "Compas",
+          "pe": "2 PE",
+          "description": "Elle choisit une case libre à portée : l'**étoile alliée la plus proche**, à 3 cases ou moins de cette case, vient s'y poser."
+        },
+        {
+          "nom": "Trait de lumière",
+          "pe": "3 PE",
+          "description": "Elle choisit une case d'un trait à portée : ce trait devient un **mur** jusqu'à la fin du tour de jeu. Les ennemis ne peuvent pas le traverser ; il ne bloque pas la vue."
+        },
+        {
+          "nom": "Constellation",
+          "pe": "4 PE",
+          "description": "Jusqu'à la fin du tour de jeu suivant, chaque étoile alliée rayonne : un allié sur une étoile ou à côté gagne **+1D en attaque et en défense** ; un ennemi à côté d'une étoile a **-1D en défense**."
+        }
+      ]
+    },
+    {
+      "nom": "Altaïr",
+      "faction": "kosmo",
+      "role": "Archer",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 0,
+        "TIR": 5,
+        "CAC": 1,
+        "DIST": 6,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Œil d'aigle",
+          "pe": "Passif",
+          "description": "Sur une étoile ou sur un trait, il tire à **+2 de portée**."
+        },
+        {
+          "nom": "Étoile de l'Aigle",
+          "pe": "1 PE",
+          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+        },
+        {
+          "nom": "Flèche filante",
+          "pe": "2 PE",
+          "description": "Un tir **sans ligne de vue** : la flèche passe au-dessus des obstacles et des héros."
+        },
+        {
+          "nom": "Ricochet",
+          "pe": "3 PE",
+          "description": "Il vise une étoile alliée à portée : attaque de tir à **3 dés** contre chaque ennemi à côté de cette étoile, puis à côté de chaque étoile qui lui est reliée."
+        },
+        {
+          "nom": "Pluie d'étoiles",
+          "pe": "4 PE",
+          "description": "Zone de 3 × 3 à portée : **-2 PV** à chaque ennemi, **-3 PV** si une étoile alliée est dans la zone."
+        }
+      ]
+    },
+    {
+      "nom": "Rigel",
+      "faction": "kosmo",
+      "role": "Mage",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 3,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 5,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Pesanteur",
+          "pe": "Passif",
+          "description": "Un ennemi qui commence son activation à 2 cases ou moins de **l'étoile de Rigel** a **-1 MOUV** pour cette activation."
+        },
+        {
+          "nom": "Étoile d'Orion",
+          "pe": "1 PE",
+          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+        },
+        {
+          "nom": "Attraction",
+          "pe": "2 PE",
+          "description": "Une étoile alliée à portée tire vers elle, d'**une case**, chaque ennemi à 2 cases ou moins."
+        },
+        {
+          "nom": "Répulsion",
+          "pe": "3 PE",
+          "description": "Une étoile alliée à portée repousse de **2 cases** chaque ennemi à 2 cases ou moins. Un ennemi arrêté par un obstacle ou un héros perd **1 PV**."
+        },
+        {
+          "nom": "Effondrement",
+          "pe": "4 PE",
+          "description": "Chaque ennemi à côté d'une étoile alliée à portée perd **3 PV** et subit **Immobilisation**."
+        }
+      ]
+    },
+    {
+      "nom": "Sirius",
+      "faction": "kosmo",
+      "role": "Soutien",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 4,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 3,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Passeur",
+          "pe": "Passif",
+          "description": "Un allié qu'il téléporte gagne **+1D en défense** jusqu'à la fin du tour de jeu."
+        },
+        {
+          "nom": "Étoile du Grand Chien",
+          "pe": "1 PE",
+          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+        },
+        {
+          "nom": "Portail",
+          "pe": "2 PE",
+          "description": "Lui-même ou un allié à portée, placé sur une étoile ou à côté, est téléporté sur une case libre **à côté d'une autre étoile**. Impossible pour un héros au contact d'un ennemi, ou qui porte la bannière."
+        },
+        {
+          "nom": "Conjonction",
+          "pe": "3 PE",
+          "description": "Il choisit deux héros, **alliés ou ennemis**, chacun à côté d'une étoile différente : ils échangent leurs places. **Impossible** si l'un des deux porte une bannière, ou si un ennemi visé est insensible au contrôle."
+        },
+        {
+          "nom": "Grand passage",
+          "pe": "4 PE",
+          "description": "Il choisit une étoile alliée : chaque Kosmo allié est téléporté à côté d'elle, **même au contact** d'un ennemi. Le porteur de la bannière reste où il est."
+        }
+      ]
+    },
+    {
+      "nom": "Mira",
+      "faction": "kosmo",
+      "role": "Mage",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 4,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Marée",
+          "pe": "Passif",
+          "description": "Lune croissante et pleine lune : ses soins rendent **+1 PV**. Lune décroissante et nouvelle lune : son attaque de magie inflige **+1 dégât** si elle blesse."
+        },
+        {
+          "nom": "Étoile de la Baleine",
+          "pe": "1 PE",
+          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Elle n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+        },
+        {
+          "nom": "Clair de lune",
+          "pe": "2 PE",
+          "description": "Un allié à portée, ou elle-même, récupère **2 PV**. S'il est sur une étoile ou à côté, il perd aussi **un malus**."
+        },
+        {
+          "nom": "Voile de nuit",
+          "pe": "3 PE",
+          "description": "Un allié à portée devient **invisible** : il ne peut pas être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque."
+        },
+        {
+          "nom": "Pleine lune",
+          "pe": "4 PE",
+          "description": "La lune passe **tout de suite en pleine lune** pour le reste du tour de jeu, et chaque ennemi à côté d'une étoile alliée perd **2 PV**."
+        }
+      ]
+    },
+    {
+      "nom": "Deneb",
+      "faction": "kosmo",
+      "role": "Chasseuse",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 0,
+        "TIR": 4,
+        "CAC": 1,
+        "DIST": 3,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Sillage",
+          "pe": "Passif",
+          "description": "Après une Filante, son prochain tir de l'activation inflige **Brûlure** s'il blesse."
+        },
+        {
+          "nom": "Étoile du Cygne",
+          "pe": "1 PE",
+          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Elle n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+        },
+        {
+          "nom": "Filante",
+          "pe": "2 PE",
+          "description": "Sur une étoile ou à côté, elle file le long d'un trait jusqu'à l'autre étoile : **-1 PV** à chaque ennemi sur le trait ou à côté. Possible même au contact d'un ennemi."
+        },
+        {
+          "nom": "Lame de comète",
+          "pe": "3 PE",
+          "description": "Une lame part en ligne droite sur **4 cases** et traverse tout : attaque de tir contre chaque ennemi sur la ligne."
+        },
+        {
+          "nom": "Impact",
+          "pe": "4 PE",
+          "description": "Elle s'abat sur une case libre à 4 cases ou moins : chaque ennemi à côté perd **2 PV** et recule d'une case."
+        }
+      ]
+    },
+    {
+      "nom": "Algol",
+      "faction": "kosmo",
+      "role": "Tank",
+      "stats": {
+        "PV": 23,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 3,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 3,
+        "SORT": 3,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Coque",
+          "pe": "Passif",
+          "description": "La **première blessure** qu'il subit à chaque tour de jeu est réduite de 1."
+        },
+        {
+          "nom": "Étoile de Méduse",
+          "pe": "1 PE",
+          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+        },
+        {
+          "nom": "Regard fixe",
+          "pe": "2 PE",
+          "description": "Un ennemi à portée : lance 1D6, sur **3+** il subit **Immobilisation**."
+        },
+        {
+          "nom": "Éclipse",
+          "pe": "3 PE",
+          "description": "Chaque ennemi à 2 cases ou moins de lui subit **Aveuglement**."
+        },
+        {
+          "nom": "Trou noir",
+          "pe": "4 PE",
+          "description": "Il effondre une étoile alliée à portée : chaque ennemi à 2 cases ou moins est tiré contre elle, puis chaque ennemi à côté perd **3 PV**. L'étoile est détruite."
         }
       ]
     }

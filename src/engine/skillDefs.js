@@ -10,9 +10,12 @@
  *  los      ligne de vue requise (défaut : oui, sauf portée CàC et 'self')
  *  area     { shape: 'radius', r (nombre | 'CAC'), at: 'self' } — autour du lanceur
  *           { shape: 'square', size } — zone visée (jet de précision)
- *           { shape: 'line', length } — ligne depuis le lanceur vers la case visée
+ *           { shape: 'cone', length, width } — éventail devant le lanceur, vers la case visée (Gueule de l'enfer) ;
+ *           `blast` : chaque héros touché recule d'autant de cases dans le sens du tir ; `recoil` : le lanceur recule
+ *           { shape: 'line', length } — ligne depuis le lanceur vers la case visée ; `both` : aussi dans son dos (Volte-face)
  *           affects : 'enemies' | 'allies' | 'all' (tous sauf le lanceur)
  *           healAllies : chaque allié de la zone récupère le total des PV perdus par les héros touchés
+ *           allies : effets appliqués au lanceur et à ses alliés de la zone (Cercle des Nornes)
  *           selfIfAllies : effets appliqués en plus au lanceur si au moins un allié est dans la zone
  *  effects  appliqués à la cible ou à chaque héros de la zone
  *  self     appliqués au lanceur
@@ -31,11 +34,15 @@
  *  bury     la cible doit être voisine d'une fosse, qui est comblée (Mise en terre)
  *  needsCond  la cible doit subir cette condition (Grand cru : Saignement)
  *  scar     Scarification (Skara) : PV que l'allié va perdre ; il doit lui en rester au moins 1, et il ne doit pas déjà être scarifié ce tour de jeu
+ *  rewind   la cible retourne sur sa case du début du tour de jeu (Œil d'Urd) ; `enemyCost` : coût en PE sur un ennemi
+ *  dejaVu   la cible subit de nouveau les dégâts de la dernière attaque reçue ce tour de jeu, ce nombre au plus
  *  swap     le lanceur et la cible échangent leurs cases (Zefyn) ; `enemyCost` : coût en PE sur un ennemi
  *  crates   Caisse larguée (Zefyn) : chaque variante pose la caisse de sa sorte (`crate` : 'melee', 'tir' ou 'degats'),
  *           obstacle bas à 1 PV qui reste jusqu'à ce qu'on le brise ; une par tour de jeu, une de chaque sorte en jeu.
  *           Bonus aux alliés voisins par un côté : voir crateBonus (combat.js)
  *  detonate la case visée porte une de ses caisses, posée à un tour de jeu précédent : elle saute (Détonateur)
+ *  multiSame  avec `multi` : la même cible peut être prise plusieurs fois ; une seule cible choisie les reçoit toutes
+ *  multiDice  avec `multi` : dés imposés à l'attaque (`strike`) de chaque cible, dans l'ordre (Double détente : 5 puis 3)
  *  repeat   passive à déclencher (`activePassive`) sans limite d'usages par tour
  *  bomb     la zone visée est marquée en secret (s.bombs) ; la bombe tombe quand son lanceur le décide (action
  *           DROP_BOMB), à partir du tour de jeu suivant. Une seule en attente par héros
@@ -423,9 +430,13 @@ export const SKILL_DEFS = {
     effects: [{ dmg: 1 }, { cond: 'Poison' }],
   },
 
-  'Duna|Double lame': { target: 'self', self: [{ mod: { stat: 'REROLL', v: 2 }, until: 'activation' }] },
+  'Duna|Double lame': { passive: 'doubleLame', note: 'Deux dés ratés relancés à chacune de ses attaques, de base ou par compétence.' },
   'Duna|Casse genoux': { target: 'enemy', range: 'MOUV', los: false, leap: 'toTarget', effects: [{ dmg: 1 }, MOUV(-4)], note: 'Charge à portée de MOUV.' },
   'Duna|Droit dans les yeux': { target: 'enemy', range: 3, effects: [{ cond: 'Immobilisation' }], note: 'Duna n\'a pas de DIST : portée 3 avec ligne de vue.' },
+  'Duna|Volte-face': {
+    target: 'cell', range: 2, area: { shape: 'line', length: 2, both: true, affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }],
+    note: 'Ligne droite qui la traverse : 2 cases devant, 2 cases derrière. Son allonge passe à 2 pour cette frappe ; Double lame relance à chaque attaque.',
+  },
 
   'Fenka|Fumigène à vapeur': {
     target: 'cell', range: 'DIST', area: { shape: 'square', size: 2, affects: 'enemies' }, smoke: true, effects: [{ cond: 'Aveuglement' }],
@@ -572,6 +583,19 @@ export const SKILL_DEFS = {
   },
   'Brakkar|Regain': { target: 'allyOrSelf', range: 5, effects: [{ heal: 1 }, { cleanse: 'all' }] },
 
+  'Azrok|Aura protectrice': { passive: 'auraProtectrice' },
+  'Azrok|Braise au bec': { passive: 'braiseAuBec', note: 'Tir de base ou par compétence, dès qu\'il fait perdre de l\'armure ou des PV à 2 cases ou moins (diagonales comprises).' },
+  'Azrok|Recul': { target: 'freeCell', range: 2, los: false, leap: 'cell', note: 'Bond : ignore les obstacles et l\'engagement.' },
+  'Azrok|Coup de crosse': { target: 'enemy', range: 1, los: false, effects: [{ push: 2 }], note: 'Diagonales comprises. Sans effet sur un ennemi que rien ne déplace.' },
+  'Azrok|Double détente': {
+    target: 'enemy', range: 'DIST', multi: 2, multiSame: true, multiDice: [5, 3], effects: [{ strike: { kind: 'ranged' } }],
+    note: 'Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 5 puis 3 dés, quels que soient ses dés de tir.',
+  },
+  'Azrok|Gueule de l\'enfer': {
+    target: 'cell', range: 2, area: { shape: 'cone', length: 2, width: 3, affects: 'all', blast: 1, recoil: 1 },
+    effects: [{ dmg: 2 }, { cond: 'Brûlure', chance: 3 }],
+    note: 'On vise une case droit devant lui pour donner la direction. Tous les héros de la zone sont repoussés d\'1 case dans le sens du tir, alliés compris ; lui recule d\'1 case dans l\'autre sens.',
+  },
   'Mouza|Aura protectrice': { passive: 'auraProtectrice' },
   'Mouza|Étincelle': { passive: 'etincelle', note: 'Critique sur 5+ (cumulable avec les autres bonus de critique).' },
   'Mouza|Saut du pétard': {
@@ -617,6 +641,21 @@ export const SKILL_DEFS = {
   'Stig|Mort blanche': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, ignoreArmor: true, healOnKill: 3 } }] },
   'Frigg|Chant envoutant': { target: 'enemy', range: 'DIST', moveTarget: 'MOUV', effects: [], note: 'Vous déplacez la cible (jusqu\'à votre MOUV).' },
 
+  'Grim|Aveugle au présent': { passive: 'aveugleAuPresent', note: 'Aveuglement et immobilisation ne prennent jamais sur lui.' },
+  'Grim|Œil d\'Urd': {
+    target: 'other', range: 'DIST', rewind: true, enemyCost: 3,
+    note: '2 PE sur un allié, 3 PE sur un ennemi. La case du début du tour de jeu doit être libre ; le héros quitte son corps à corps. Inébranlable y résiste.',
+  },
+  'Grim|Œil de Skuld': { target: 'enemy', range: 'DIST', effects: [{ foreseen: true }], note: 'Un dé raté relancé par attaque, de base ou par compétence, quel que soit l\'attaquant.' },
+  'Grim|Déjà-vu': {
+    target: 'enemy', range: 'DIST', dejaVu: 3,
+    note: 'Compte la dernière attaque (jet de dés) qui lui a retiré de l\'armure ou des PV pendant ce tour de jeu. Dégâts directs, sans jet.',
+  },
+  'Grim|Cercle des Nornes': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies', allies: [{ ...M('DEF', 1), until: 'tdj' }, { norns: true }] },
+    effects: [{ dmg: 2 }],
+    note: 'Les alliés dans le cercle au moment du lancer gardent le bonus jusqu\'à la fin du tour de jeu, même s\'ils en sortent.',
+  },
   'Ymir|Muraille de stalagmites': {
     target: 'self', stalagmites: true,
     note: 'Une stalagmite sur chaque case libre autour de lui (diagonales comprises) : 1 PV, bloque le passage (sauf pour Ymir), pas la vue.',
@@ -839,6 +878,57 @@ export const SKILL_DEFS = {
     target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), M('TIR', 1)],
     self: [M('ATT', 1), M('TIR', 1)],
   },
+
+  // ---------------------------------------------------------------- Kosmo (voir kosmo.js et castKosmo, skills.js)
+  // `kosmo` : compétence d'étoile, jouée par castKosmo. `starCells` : les cases visées sont des étoiles alliées
+  // ('star'), les cases d'un trait ('trait') ou les étoiles reliées à celle où se tient le lanceur ('dash').
+  'Vega|Carte du ciel': { passive: 'carteDuCiel', note: 'Deux étoiles en jeu, posées au besoin dans le même tour ; ses étoiles se relient à 6 cases.' },
+  'Vega|Étoile de la Lyre': { kosmo: 'star', target: 'freeCell', range: 3, los: false, repeatStar: true },
+  'Vega|Compas': { kosmo: 'compas', target: 'freeCell', range: 'DIST', los: false, note: 'L\'étoile alliée la plus proche de la case choisie (3 cases au plus) vient s\'y poser.' },
+  'Vega|Trait de lumière': { kosmo: 'wall', target: 'cell', starCells: 'trait', range: 'DIST', los: false, note: 'Le mur tient jusqu\'à la fin du tour de jeu : les ennemis ne le traversent pas et ne s\'y posent pas.' },
+  'Vega|Constellation': { kosmo: 'constellation', target: 'self' },
+
+  'Altaïr|Œil d\'aigle': { passive: 'oeilDAigle', note: '+2 de portée tant qu\'il se tient sur une étoile ou un trait de son équipe.' },
+  'Altaïr|Étoile de l\'Aigle': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
+  'Altaïr|Flèche filante': { target: 'enemy', range: 'DIST', los: false, effects: [{ strike: { kind: 'ranged' } }] },
+  'Altaïr|Ricochet': { kosmo: 'ricochet', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false },
+  'Altaïr|Pluie d\'étoiles': {
+    kosmo: 'starRain', target: 'cell', range: 'DIST', afterRun: false,
+    area: { shape: 'square', size: 3, affects: 'enemies' },
+  },
+
+  'Rigel|Pesanteur': { passive: 'pesanteur', note: 'Compté au début de l\'activation de l\'ennemi, à 2 cases ou moins de l\'étoile de Rigel (diagonales comprises).' },
+  'Rigel|Étoile d\'Orion': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
+  'Rigel|Attraction': { kosmo: 'attract', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 5, affects: 'enemies' } },
+  'Rigel|Répulsion': { kosmo: 'repel', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 5, affects: 'enemies' } },
+  'Rigel|Effondrement': { kosmo: 'collapse', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 3, affects: 'enemies' } },
+
+  'Sirius|Passeur': { passive: 'passeur' },
+  'Sirius|Étoile du Grand Chien': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
+  'Sirius|Portail': { kosmo: 'portal', target: 'allyOrSelf', range: 'DIST', los: false, moveTarget: 'portal' },
+  'Sirius|Conjonction': { kosmo: 'conjunction', target: 'other', range: 'DIST', los: false, multi: 2, exact: 2, note: 'Choisissez deux héros, chacun à côté d\'une étoile différente de son équipe.' },
+  'Sirius|Grand passage': { kosmo: 'passage', target: 'cell', starCells: 'star', range: 99, los: false },
+
+  'Mira|Marée': { passive: 'maree' },
+  'Mira|Étoile de la Baleine': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
+  'Mira|Clair de lune': { kosmo: 'moonlight', target: 'allyOrSelf', range: 'DIST' },
+  'Mira|Voile de nuit': { target: 'ally', range: 'DIST', effects: [{ invisible: true }] },
+  'Mira|Pleine lune': { kosmo: 'fullMoon', target: 'self', afterRun: false },
+
+  'Deneb|Sillage': { passive: 'sillage' },
+  'Deneb|Étoile du Cygne': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
+  'Deneb|Filante': { kosmo: 'dash', target: 'cell', starCells: 'dash', range: 99, los: false, teleport: true, afterRun: false },
+  'Deneb|Lame de comète': {
+    target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' },
+    effects: [{ strike: { kind: 'ranged' } }],
+  },
+  'Deneb|Impact': { kosmo: 'impact', target: 'freeCell', range: 4, los: false, teleport: true, afterRun: false },
+
+  'Algol|Coque': { passive: 'coque', note: 'Sur la première attaque qui le blesse à chaque tour de jeu.' },
+  'Algol|Étoile de Méduse': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
+  'Algol|Regard fixe': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation', chance: 3 }] },
+  'Algol|Éclipse': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Algol|Trou noir': { kosmo: 'blackHole', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 5, affects: 'enemies' } },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -873,6 +963,21 @@ const CHANT_DE_LA_TERRE = {
 };
 const ZAMBA = [TAMBOUR_DE_GUERRE, CHANT_DE_LA_TERRE];
 
+/** Kosmo : le passif d'armée (la lune) et le défaut commun (aucun corps à corps), sur chaque héros de la faction. */
+const POUVOIR_LUNAIRE = {
+  id: 'pouvoirLunaire', nom: 'Pouvoir lunaire', glyph: '☾', icon: 'kosmo/pouvoir-lunaire',
+  description: 'Passif d\'armée des Kosmo. La lune change à chaque tour de jeu. **Nouvelle lune** : impossible de le viser à plus de 4 cases. **Lune croissante** : poser son étoile est gratuit. **Pleine lune** : **+1D** à ses tirs et à sa magie près d\'une étoile. **Lune décroissante** : **+1 PV** s\'il commence son activation près d\'une étoile.',
+};
+const ETOILES = {
+  id: 'etoiles', nom: 'Étoiles', glyph: '✦', icon: 'kosmo/vega-2',
+  description: '**Toutes les étoiles de son équipe sont reliées entre elles** par des traits : trois étoiles ferment un triangle. Un ennemi qui **croise un trait** subit les malus de ses deux étoiles, et les deux héros qui les ont posées **regagnent 1 PV** (une fois par trait et par tour de jeu). Sur une étoile ou sur un trait, il gagne **+1D en défense**. Un ennemi qui termine son déplacement sur une étoile l\'éteint.',
+};
+const KOSMO_SANS_ARME = {
+  id: 'sansArme', nom: 'Sans arme', glyph: '✖', icon: 'kosmo/sans-arme',
+  description: 'Défaut des Kosmo. Il n\'a **pas d\'attaque au corps à corps**, et ne peut pas prendre un Portail **au contact d\'un ennemi**.',
+};
+const KOSMO = [POUVOIR_LUNAIRE, ETOILES, KOSMO_SANS_ARME];
+
 /** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */
 const ESSAIM = {
   id: 'essaim', nom: 'Essaim', glyph: '🐝',
@@ -883,6 +988,10 @@ export const INNATE_PASSIVES = {
   Flink: [{
     id: 'ailesDuDemon', nom: 'Ailes du démon', glyph: '🦇',
     description: 'Il se déplace **en volant** : il passe **par-dessus les héros et les obstacles**, même bloquants, et se pose sur une case libre.',
+  }],
+  Azrok: [{
+    id: 'sansArme', nom: 'Fusil au poing', glyph: '✖',
+    description: 'Défaut. Il n\'a **pas d\'attaque au corps à corps** : il n\'attaque qu\'au tir.',
   }],
   Blac: [{
     id: 'feuilleVolante', nom: 'Feuille volante', glyph: '🍃',
@@ -916,6 +1025,7 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
   }],
   Tavaké: [REGAIN_VICTORIEUX], Toa: [REGAIN_VICTORIEUX],
+  Vega: KOSMO, 'Altaïr': KOSMO, Rigel: KOSMO, Sirius: KOSMO, Mira: KOSMO, Deneb: KOSMO, Algol: KOSMO,
   Bogo: ZAMBA, Kifaru: ZAMBA, Takouba: ZAMBA, Dzata: ZAMBA, Kito: ZAMBA, Bok: ZAMBA, Drill: ZAMBA,
   Alfred: [VOILE_NECROTIQUE],
   Amanda: [VOILE_NECROTIQUE],

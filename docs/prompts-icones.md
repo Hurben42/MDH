@@ -527,6 +527,29 @@ Découpe (mode transparent, pas `--opaque`) :
 python3 scripts/slice-sheet.py <planche> src/assets/icons/stats pv armure att def mouv cac dist sort pe xp
 ```
 
+### Icône de la statistique TIR (1 icône, à ajouter)
+
+La planche d'origine n'a pas d'icône pour le TIR : le jeu prenait celle de l'action « Tir », carrée à fond rouge, qui
+dépasse des cadres ronds (fiche du héros). Une seule icône, dans le style exact des dix autres. Joindre
+[def.png](../src/assets/icons/stats/def.png) et [dist.png](../src/assets/icons/stats/dist.png) comme références.
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/icons/stats tir
+```
+
+```text
+One single small game UI icon for a fantasy tactics video game, alone and centered, in exactly the same style as the
+attached reference icons: hand-painted game UI icon, chunky simplified shapes with large clean facets, 2 or 3 flat
+tones per material, a light upper-left facet and a darker lower-right facet, a thin dark brown outline around the
+whole symbol, small white highlight; vivid saturated colors; extremely simple silhouette, readable when shrunk to 20
+pixels. One single bold symbol, no background shape, no square, no frame, no badge, no text, no letters, no numbers.
+
+The symbol (ranged attack dice): a round archery target seen from the front, red and white rings with a gold center,
+with one wooden arrow with white feathers stuck in its center at a slight angle.
+
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```
+
 ## Planche Faces de dés (5 icônes — jets d'attaque et de défense)
 
 Les symboles des règles, affichés sur les faces des dés pendant l'animation de jet et dans le résultat.

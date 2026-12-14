@@ -11,9 +11,10 @@ import { hpTier } from '../ui/health';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
-import { SongCounter, CadenceCounter, CrateCounter, TeamGauge } from './Hud';
+import { SongCounter, CadenceCounter, CrateCounter, KosmoCounter, TeamGauge } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
+import { HEROS_LORE } from '../data/herosLore';
 import './teams.css';
 import './mobile.css';
 import { useIsMobile } from '../ui/useMobile';
@@ -376,6 +377,7 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
         <SongCounter game={game} team={team} />
         <CadenceCounter game={game} team={team} onAura={onAura} />
         <CrateCounter game={game} team={team} onCrate={onCrate} />
+        <KosmoCounter game={game} team={team} onStar={onCrate} />
       </div>
       {children}
     </div>
@@ -546,6 +548,8 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                 </span>
               </div>
             </div>
+            {/* Une phrase qui présente le héros, sous son nom. */}
+            {HEROS_LORE[hero.nom] && <p className="sheet-lore">{HEROS_LORE[hero.nom]}</p>}
           </header>
 
           {fold('stats', 'Caractéristiques')}

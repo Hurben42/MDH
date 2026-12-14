@@ -10,6 +10,7 @@ import {
   alliesOf, enemiesOf, onField, breakEngagements, autoRetreat, dispelDouble, doubleOf, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
 } from './core.js';
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
+import { starAttack, starDefense, moonOf } from './kosmo.js';
 
 export { chanceRoll };
 
@@ -251,17 +252,23 @@ export function strike(s, h, t, opts, rng) {
   if (opts.basic && t.team !== h.team) t.drummed = { ...(t.drummed ?? {}), [h.team]: s.tdj };
   // Caisse d'assaut, caisse de visée (Zefyn) : +1 dé pour l'allié posté contre la caisse.
   const crateDie = opts.dice == null ? crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') : 0;
-  const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie });
+  // Kosmo : pleine lune (+1D aux tirs et à la magie près d'une étoile) et Constellation (+1D près d'une étoile).
+  const starDie = opts.dice == null ? starAttack(s, h, kind) : 0;
+  const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie });
   h.struck = { ...h.struck, [kind]: true }; // Sabre et pistolet (Korso) : genres d'attaque déjà portés ce tour
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
 
-  // Relances de dés ratés : Double lame (bonus REROLL) et Visée ajustée (1 dé, à distance). `rerolls` garde, pour
+  // Relances de dés ratés : bonus REROLL, Double lame et Visée ajustée (1 dé, à distance). `rerolls` garde, pour
   // l'affichage, chaque dé relancé (`i`) et sa première valeur (`from`) ; `rerollBy` : la compétence qui relance.
+  // Double lame (Duna) : deux dés ratés relancés à chaque attaque.
+  const twin = hasPassive(h, 'doubleLame') ? 2 : 0;
   const skillRerolls = modSum(h, 'REROLL');
   // Gauche-droite (Kifaru) : un dé raté relancé à chaque attaque au corps à corps.
   const oneTwo = kind === 'melee' && hasPassive(h, 'gaucheDroite') ? 1 : 0;
-  let rerolls = skillRerolls + (kind === 'ranged' && hasPassive(h, 'viseeAjustee') ? 1 : 0) + oneTwo;
+  // Œil de Skuld (Grim) : toute attaque contre l'ennemi dont il a lu l'avenir relance un dé raté.
+  const foreseen = t.foreseen === s.tdj && t.team !== h.team ? 1 : 0;
+  let rerolls = skillRerolls + twin + foreseen + (kind === 'ranged' && hasPassive(h, 'viseeAjustee') ? 1 : 0) + oneTwo;
   const rerollMax = rerolls;
   const rerollLog = [];
   atkDice = atkDice.map((v, i) => {
@@ -270,9 +277,10 @@ export function strike(s, h, t, opts, rng) {
   });
   const rerollBy = skillRerolls > 0
     ? (h.competences ?? []).find((c) => SKILL_DEFS[skillKey(h.nom, c.nom)]?.self?.some((e) => e.mod?.stat === 'REROLL'))?.nom ?? 'Relance'
-    : oneTwo ? 'Gauche-droite' : 'Visée ajustée';
+    : twin ? 'Double lame' : oneTwo ? 'Gauche-droite' : kind === 'ranged' && hasPassive(h, 'viseeAjustee') ? 'Visée ajustée' : 'Œil de Skuld';
   if (rerolled.length && kind === 'ranged' && hasPassive(h, 'viseeAjustee')) noteMod(h, 'viseeAjustee');
   if (rerolled.length && oneTwo) noteMod(h, 'gaucheDroite');
+  if (rerolled.length && twin) noteMod(h, 'doubleLame');
   // Défense renforcée : l'attaquant relance un de ses dés réussis.
   if (hasPassive(t, 'defenseRenforcee')) {
     const i = atkDice.findIndex((v) => v === 4 || v === 5);
@@ -314,7 +322,7 @@ export function strike(s, h, t, opts, rng) {
   // Peau de bête (Bogo) : un allié au contact de Bogo défend avec 1 dé de plus.
   const hide = onField(s).find((a) => a.team === t.team && a.id !== t.id && a.team !== h.team && hasPassive(a, 'peauDeBete') && diagDistance(a, t) <= 1);
   if (hide && !noDefense) noteMod(hide, 'peauDeBete');
-  let defDice = noDefense ? [] : rollMany(effStat(t, 'DEF') + (hide ? 1 : 0), 6, rng);
+  let defDice = noDefense ? [] : rollMany(Math.max(0, effStat(t, 'DEF') + (hide ? 1 : 0) + starDefense(s, t)), 6, rng);
   // Rature (Blac) : l'ennemi qu'il attaque relance tout son jet de défense s'il est bon.
   if (hasPassive(h, 'rature') && t.team !== h.team && good(defDice) && triggerPassive(h, 'rature')) {
     log(s, `${h.nom} : Rature, ${t.nom} relance son jet de défense (${defDice.join(', ')}).`, 'skill');
@@ -348,7 +356,10 @@ export function strike(s, h, t, opts, rng) {
   }
   // Caisse de munitions (Zefyn) : +1 dégât quand l'attaque passe, pour l'allié posté contre la caisse.
   const ammo = t.team !== h.team ? crateBonus(s, h, 'degats') : 0;
-  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0) + ammo;
+  // Marée (Mira) : lune décroissante ou nouvelle, son attaque de magie fait +1 dégât quand elle blesse.
+  const tide = opts.basic && kind === 'ranged' && t.team !== h.team && hasPassive(h, 'maree') && ['decroissante', 'nouvelle'].includes(moonOf(s)?.id) ? 1 : 0;
+  if (tide && through > 0) noteMod(h, 'maree');
+  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0) + ammo + tide;
   if (h.invisible && hasPassive(h, 'traqueur')) noteMod(h, 'traqueur');
   if (t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV) noteMod(h, 'charognard');
   let dmg = through > 0 && song !== 'malus' ? through + bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0;
@@ -362,6 +373,11 @@ export function strike(s, h, t, opts, rng) {
     return success;
   };
   const foe = t.team !== h.team;
+  // Coque (Algol) : la première blessure de chaque tour de jeu est réduite de 1.
+  if (dmg > 0 && foe && hasPassive(t, 'coque') && t.coqueTdj !== s.tdj) {
+    t.coqueTdj = s.tdj; dmg -= 1;
+    emit(s, { type: 'text', heroId: t.id, text: 'Coque !' });
+  }
   if (dmg > 0 && foe && hasPassive(t, 'roleTank')
     && roleRoll(t, 'roleTank', { text: 'Encaissé !', detail: `${t.nom} ignore 1 dégât` }, h.id)) dmg -= 1;
   const breach = dmg > 0 && foe && kind === 'melee' && !ignoreArmor && t.arm > 0 && hasPassive(h, 'roleGuerrier')
@@ -374,6 +390,8 @@ export function strike(s, h, t, opts, rng) {
     bonus: through > 0 ? bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0, rerolled, ignoreArmor,
     ...(rerollLog.length ? { rerolls: rerollLog, rerollBy, rerollMax } : {}),
   };
+  // Déjà-vu (Grim) : la dernière attaque qui l'a blessé pendant ce tour de jeu.
+  if (dmg > 0) t.lastBlow = { tdj: s.tdj, dmg };
   const magic = kind === 'ranged' && castsMagic(h);
   s.lastEvent = {
     type: 'attack', kind, magic, heroId: h.id, targetId: t.id, label, skill, passive, modifiers, dodge, critMin, ...result,
@@ -640,6 +658,19 @@ function afterStrike(s, h, t, kind, r, rng) {
   if (r.crits > 0 && triggerPassive(h, 'regainVictorieux')) {
     healHero(s, h, 1);
     log(s, `${h.nom} : Regain victorieux (+1 PV).`, 'heal');
+  }
+  // Braise au bec (Azrok) : un ennemi blessé par son tir à 2 cases ou moins brûle.
+  if (kind === 'ranged' && r.damage > 0 && t.alive && t.team !== h.team && hasPassive(h, 'braiseAuBec') && diagDistance(h, t) <= 2) {
+    log(s, `${h.nom} : Braise au bec, ${t.nom} brûle.`, 'condition', { heroId: h.id, targetId: t.id });
+    addCondition(s, t, 'Brûlure', undefined, rng);
+  }
+  // Sillage (Deneb) : après une Filante, son prochain tir de l'activation brûle s'il blesse.
+  if (kind === 'ranged' && h.wake && hasPassive(h, 'sillage')) {
+    h.wake = false;
+    if (r.damage > 0 && t.alive && t.team !== h.team) {
+      log(s, `${h.nom} : Sillage, ${t.nom} brûle.`, 'condition', { heroId: h.id, targetId: t.id });
+      addCondition(s, t, 'Brûlure', undefined, rng);
+    }
   }
   // Œil du dragon : un critique à distance prépare +1 DMG sur la prochaine attaque.
   if (kind === 'ranged' && r.crits > 0 && triggerPassive(h, 'oeilDuDragon')) {

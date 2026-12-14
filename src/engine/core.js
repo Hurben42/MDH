@@ -6,6 +6,7 @@
 import { roll } from './dice.js';
 import { ROLE_NEED } from './skillDefs.js';
 import { key, distance, diagDistance, reachableCells, DIRS, inBounds } from './grid.js';
+import { wallKeys } from './kosmo.js';
 import { tiersOf, MASTERY_TIER, tierMaxRank, RANK_LABEL, pointUsable } from './ranks.js';
 
 export const TEAM_PE = 10;
@@ -168,6 +169,11 @@ export function blockedCells(s, exceptId = null) {
   const standing = Object.values(s.banners ?? {}).filter((b) => b.state === 'base' || b.state === 'captured');
   const set = new Set([...s.map.obstacles, ...(s.map.portals ?? []), ...standing].map((o) => key(o.x, o.y)));
   s.heroes.forEach((h) => { if (h.alive && h.placed && h.id !== exceptId) set.add(key(h.x, h.y)); });
+  // Trait de lumière (Vega) : un trait changé en mur arrête les héros de l'autre équipe.
+  if (s.lightWalls?.length && exceptId != null) {
+    const mover = s.heroes.find((h) => h.id === exceptId);
+    if (mover) wallKeys(s, mover.team).forEach((k) => set.add(k));
+  }
   return set;
 }
 /**
@@ -478,6 +484,12 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   if (condResistant(h, nom)) {
     emit(s, { type: 'text', heroId: h.id, text: 'Résistant' });
     log(s, `${h.nom} y est habitué : ${nom} ne prend plus (déjà subie ${COND_RESIST_AFTER} fois).`, 'condition');
+    return;
+  }
+  // Aveugle au présent (Grim), ou un allié pris dans son Cercle des Nornes ce tour de jeu.
+  if (['Aveuglement', 'Immobilisation'].includes(nom) && (hasPassive(h, 'aveugleAuPresent') || h.norns === s.tdj)) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} ignore ${nom} (${h.norns === s.tdj && !hasPassive(h, 'aveugleAuPresent') ? 'Cercle des Nornes' : 'Aveugle au présent'}).`, 'condition');
     return;
   }
   if (nom === 'Poison' && hasPassive(h, 'immunisePoison')) {

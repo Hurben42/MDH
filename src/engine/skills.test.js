@@ -74,8 +74,21 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.armoredOnly) getHero(s, 'B:E1').arm = 2;
       // Détonateur (Zefyn) : il lui faut une de ses caisses, posée à un tour précédent.
       if (def.detonate) s.map = { ...s.map, obstacles: [{ x: 4, y: 4, low: true, kind: 'caisse', crate: 'melee', dune: true, tdj: 0, owner: `A:${raw.nom}`, team: 'A' }] };
+      // Déjà-vu (Grim) : il lui faut une attaque subie pendant ce tour de jeu.
+      if (def.dejaVu) getHero(s, 'B:E1').lastBlow = { tdj: s.tdj, dmg: 2 };
+      // Œil d'Urd (Grim) : il lui faut un héros qui a quitté sa case du début du tour de jeu.
+      if (def.rewind) getHero(s, 'B:E1').tdjStart = { x: 9, y: 9 };
       // Roulement final (Komoh) : il lui faut sa cadence.
       if (def.cadenceMin) getHero(s, `A:${raw.nom}`).cadence = 6;
+      // Kosmo : trois étoiles alliées en jeu, deux reliées près du héros, une près de l'allié resté loin des ennemis.
+      if (def.kosmo) {
+        s.stars = [[4, 5], [4, 8], [1, 11]].map(([x, y], i) => ({ id: `star-${i}`, x, y, owner: `A:${raw.nom}`, team: 'A', nom: raw.nom, tdj: 0, seq: i }));
+      }
+      // Portail, Conjonction (Sirius) : personne au contact de l'allié à téléporter, un ennemi près de la deuxième étoile.
+      if (def.kosmo === 'portal' || def.kosmo === 'conjunction') {
+        Object.assign(getHero(s, 'B:E1'), { x: 9, y: 9 });
+        Object.assign(getHero(s, 'B:E2'), { x: 5, y: 8 });
+      }
       s = act(s, `A:${raw.nom}`);
       // Reflet sacrifié, Spores trompeuses : il leur faut le double de Wyrn en jeu.
       if (['guard', 'burst', 'swap'].includes(def.double)) {
@@ -96,6 +109,8 @@ test('toutes les compétences actives se lancent sans planter', () => {
       const action = { type: 'USE_SKILL', index, variant };
       if (def.target === 'cell' || def.target === 'freeCell') action.cell = targets.find((t) => t.x === 6 && t.y === 5) ?? targets[0];
       else if (def.target !== 'self') action.targetId = targets.includes('B:E1') ? 'B:E1' : targets[0];
+      // Conjonction (Sirius) : deux héros, chacun près d'une étoile différente.
+      if (def.exact) { delete action.targetId; action.targetIds = ['A:Allie', 'B:E2']; }
       if (def.moveTarget) action.cell2 = moveTargetCells(s, h, index, action.targetId)[0];
       if (def.drainTo) action.allyId = drainAllyTargets(s, h, index)[0];
       if (def.sprits) action.sprits = targets.slice(0, def.sprits).map((c, i) => ({ x: c.x, y: c.y, kind: i % 2 ? 'air' : 'feu' }));

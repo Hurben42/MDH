@@ -1,4 +1,30 @@
 {
+  "azrok": {
+    "frames": {
+      "hurt": {
+        "ax": 202,
+        "ay": 443
+      },
+      "idle": {
+        "ax": 175,
+        "ay": 459
+      },
+      "ko": {
+        "ax": 235,
+        "ay": 160
+      },
+      "prep": {
+        "ax": 186,
+        "ay": 454
+      },
+      "strike": {
+        "ax": 171,
+        "ay": 454
+      }
+    },
+    "ref": 458,
+    "sheet": "Azrok _ séquence d’attaque démoniaque.png"
+  },
   "brakkar": {
     "frames": {
       "hurt": {

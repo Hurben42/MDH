@@ -789,3 +789,33 @@
 .arena .slot.bomb-ready { outline: 2px solid #ffaa3c; outline-offset: 2px; animation: bomb-ready 1.1s ease-in-out infinite; }
 @keyframes bomb-ready { 50% { outline-color: #ff5a2a; box-shadow: 0 0 14px rgba(255, 110, 40, .75); } }
 @media (prefers-reduced-motion: reduce) { .arena .slot.bomb-ready { animation: none; } }
+
+/* Kosmo : un seul bloc sous celui de l'équipe : une ligne pour la lune et une pour les étoiles
+   (le nom à gauche, les pastilles alignées à droite). */
+.tg-kosmo { display: flex; flex-direction: column; gap: 7px; padding: 9px 10px; border-radius: 6px; overflow: visible; color: #efe4cf;
+  background: linear-gradient(180deg, rgba(20, 28, 54, .92), rgba(12, 14, 26, .95)); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .35), 0 4px 12px rgba(0, 0, 0, .5); }
+.tgk-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.tgk-row .tgc-name { flex: 1; min-width: 0; font-size: 13.5px; white-space: normal; overflow: visible; }
+.tgk-row .tgc-bonus { flex: none; margin-top: 0; gap: 6px; }
+.tg-kosmo .tgc-badge img.tgc-ico { width: 26px; height: 26px; }
+/* La lune : un chemin de quatre médaillons ronds reliés par un trait ; la phase du tour est cerclée d'or, celles déjà
+   passées restent claires, celles à venir sont éteintes. Le nom de la phase en cours dessous. */
+.tgk-moon { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 7px; border-bottom: 1px solid rgba(242, 196, 107, .2); }
+.tgk-moon .tgc-name { font-size: 13.5px; }
+.tgk-path { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.tgk-step { flex: none; }
+.tgk-path { position: relative; padding: 4px 3px; }
+.tgk-path::before, .tgk-path::after { content: ''; position: absolute; left: 19px; top: 50%; height: 2px; margin-top: -1px; pointer-events: none; }
+.tgk-path::before { right: 19px; background: #3a4468; }
+.tgk-path::after { width: calc((100% - 38px) * var(--at, 0) / 3); background: var(--gold, #f2c46b); }
+.tg-kosmo .tgk-step img.tgc-ico { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 0 0 2px #3a4468; }
+.tg-kosmo .tgk-step.past img.tgc-ico { filter: brightness(.8); box-shadow: 0 0 0 2px #a8894a; }
+.tg-kosmo .tgk-step.off img.tgc-ico { filter: grayscale(.6) brightness(.5); }
+.tg-kosmo .tgk-step.on img.tgc-ico { width: 38px; height: 38px; box-shadow: 0 0 0 2px var(--gold, #f2c46b), 0 0 10px rgba(242, 196, 107, .7); }
+.tgc-badge img.tgc-ico { width: 28px; height: 28px; }
+.tgc-badge img.tgc-ico { display: block; width: 34px; height: 34px; border-radius: 4px; box-shadow: 0 0 0 2px #7fb2ff; }
+.tgc-badge.off img.tgc-ico { filter: grayscale(.85) brightness(.6); box-shadow: 0 0 0 2px #6b6257; }
+.tgc-badge .tgc-count { position: absolute; right: -4px; bottom: -4px; min-width: 14px; padding: 0 3px; border-radius: 7px; font-style: normal; font-size: 10px; line-height: 14px; text-align: center; color: #0b1020; background: #f2c46b; }
+
+/* Icône carrée servant de statistique (TIR, faute de la sienne) : arrondie pour tenir dans les cadres ronds. */
+.stat-ico.squared { border-radius: 50%; }

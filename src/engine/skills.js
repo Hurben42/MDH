@@ -9,7 +9,7 @@ export const BLIND_SKILL_NEED = 4;
 import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reachableCells, DIRS } from './grid.js';
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
-  triggerPassive, damage, healHero, addCondition, addMod, push, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
+  triggerPassive, damage, healHero, addCondition, addMod, push, slide, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
   hasCondition,
   flushOut, defiedBy, seesInvisible, isFree,
@@ -17,6 +17,9 @@ import {
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
+import {
+  isKosmo, moonIs, hiddenByNewMoon, starsOf, starAt, nearStar, starLimit, starLinks, linkedStars, linkAt, around, removeStar, crossTraits,
+} from './kosmo.js';
 
 /** Définition (éventuellement la variante choisie) de la compétence n°`index` du héros. */
 export function skillDef(h, index, variant) {
@@ -41,10 +44,12 @@ const resolveRange = (h, r) => (r === 'CADENCE' ? (h.cadence ?? 0) : r === 'DIST
  */
 export const groundArea = (def) => def?.target === 'cell' && !!def.area;
 const needsLos = (def) => def.los ?? (def.range !== 'CAC' && !groundArea(def));
+/** Zones qui partent du lanceur dans une direction : la case visée ne donne que le sens. */
+const DIRECTED = ['line', 'cone'];
 /** La case du lanceur se vise-t-elle ? Zone au sol (pas une ligne, qui a besoin d'une direction). */
-const ownCellOk = (def) => groundArea(def) && def.area.shape !== 'line';
+const ownCellOk = (def) => groundArea(def) && !DIRECTED.includes(def.area.shape);
 /** Ligne (Bourrasque, Nodachi…) : on vise une case dans l'une des 4 directions droites, à `length` cases au plus. */
-const offLine = (def, h, c) => def.area?.shape === 'line'
+const offLine = (def, h, c) => DIRECTED.includes(def.area?.shape)
   && ((h.x !== c.x && h.y !== c.y) || Math.abs(c.x - h.x) + Math.abs(c.y - h.y) > def.area.length);
 
 /**
@@ -144,7 +149,9 @@ export function skillBlocker(s, h, index) {
   if (def.preyOnly && !getHero(s, h.preyId)?.alive) return 'Aucune proie : elle doit d\'abord blesser un ennemi.';
   if (def.activePassive) {
     if (!def.repeat && h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
-  } else if (h.skillsUsed.includes(index)) return 'Déjà utilisée pendant cette activation.';
+  } else if (h.skillsUsed.filter((i) => i === index).length >= (def.repeatStar ? starLimit(h) : 1)) return 'Déjà utilisée pendant cette activation.';
+  if ((def.kosmo === 'constellation' || def.kosmo === 'fullMoon') && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
+  if (def.starCells && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
   // Lame ensorcelée (Flink) : après elle, plus aucune attaque, ni de base ni par une compétence qui frappe ou blesse.
   const finalBlow = h.skillsUsed.find((j) => skillDef(h, j)?.lastAttack);
   if (finalBlow != null && isAttackSkill(def)) return `${h.competences[finalBlow].nom} a été sa dernière attaque de l'activation.`;
@@ -198,6 +205,18 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   const sees = (c) => !needsLos(def) || bodies.some((b) => (distance(b, c) === 0 || hasLineOfSight(b, c, sight)) && rawDist(b, c) <= r);
   // Détonateur (Zefyn) : ses caisses posées à un tour précédent, où qu'elles soient.
   if (def.detonate) return detonableCrates(s, h).map((o) => ({ x: o.x, y: o.y }));
+  // Kosmo : compétences qui visent une étoile alliée, une case de trait, ou l'étoile au bout d'un trait (Filante).
+  if (def.starCells) {
+    const mine = starsOf(s, h.team), near = (c) => rawDist(h, c) <= r;
+    if (def.starCells === 'star') return mine.filter(near).map((o) => ({ x: o.x, y: o.y }));
+    if (def.starCells === 'trait') {
+      const seen = new Set();
+      return starLinks(s, h.team).flatMap((l) => l.cells).filter((c) => near(c) && !seen.has(key(c.x, c.y)) && seen.add(key(c.x, c.y)));
+    }
+    return mine.filter((o) => diagDistance(o, h) <= 1).flatMap((o) => linkedStars(s, o))
+      .filter((o, i, all) => all.indexOf(o) === i && diagDistance(o, h) > 1 && starLanding(s, o, h))
+      .map((o) => ({ x: o.x, y: o.y }));
+  }
   if (def.target === 'cell' || def.target === 'freeCell') {
     const cells = [];
     const loose = new Set(def.crate ? [...Object.values(s.banners ?? {}).filter((b) => b.state !== 'carried'), ...(s.groundOrbs ?? [])].map((o) => key(o.x, o.y)) : []);
@@ -208,6 +227,9 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
         if (def.target === 'freeCell' && blockers.has(key(x, y))) continue;
         // Caisse larguée (Zefyn) : jamais sur une bannière au sol ni sur une orbe, qu'elle rendrait imprenables.
         if (def.crate && loose.has(key(x, y))) continue;
+        // Kosmo : une étoile ne se pose pas sur une autre ; le Compas veut une étoile alliée à 3 cases ou moins.
+        if ((def.kosmo === 'star' || def.kosmo === 'compas') && starAt(s, x, y)) continue;
+        if (def.kosmo === 'compas' && !starsOf(s, h.team).some((o) => diagDistance(o, { x, y }) <= 3)) continue;
         if (sees({ x, y })) cells.push({ x, y });
       }
     }
@@ -219,7 +241,18 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     // Échange (Zefyn) : pas avec l'allié qui porte la bannière, ni avec un ennemi que rien ne déplace ; sur un
     // ennemi il coûte plus cher, il faut donc avoir de quoi payer.
     if (def.swap && ((t.banner && t.team === h.team) || t.decoy || unmovable(t, h) || (t.team !== h.team && s.pe[h.team] < (def.enemyCost ?? def.cost)))) return false;
+    // Œil d'Urd (Grim) : il faut une case de départ, libre, ailleurs que là où il est ; jamais le porteur de la bannière.
+    if (def.rewind && (t.decoy || t.banner || !t.tdjStart || (t.tdjStart.x === t.x && t.tdjStart.y === t.y) || !isFree(s, t.tdjStart.x, t.tdjStart.y)
+      || (t.team !== h.team && (unmovable(t, h) || s.pe[h.team] < (def.enemyCost ?? def.cost))))) return false;
+    // Déjà-vu (Grim) : il lui faut une attaque subie pendant ce tour de jeu.
+    if (def.dejaVu && !(t.lastBlow?.tdj === s.tdj && t.lastBlow.dmg > 0)) return false;
     if (def.target === 'enemy' && (t.team === h.team || !visibleTo(h, t))) return false;
+    // Nouvelle lune : un Kosmo ennemi ne peut pas être visé à plus de 4 cases.
+    if (t.team !== h.team && hiddenByNewMoon(s, h, t)) return false;
+    // Portail (Sirius) : un allié sur une étoile ou à côté, sans ennemi à son contact, sans bannière, avec une autre étoile où arriver.
+    if (def.kosmo === 'portal' && (t.decoy || t.banner || !nearStar(s, t) || enemiesOf(s, t).some((e) => diagDistance(e, t) <= 1) || !portalCells(s, t).length)) return false;
+    // Conjonction (Sirius) : chacun à côté d'une étoile de Sirius ; ni porteur de bannière, ni ennemi que rien ne déplace.
+    if (def.kosmo === 'conjunction' && (t.decoy || t.banner || !nearStar(s, t, 1, h.team) || (t.team !== h.team && unmovable(t, h)))) return false;
     // Coup de corne (Kifaru) : il perce l'armure, il lui faut donc une cible qui en a encore.
     if (def.armoredOnly && !(t.arm > 0)) return false;
     // Roulement final (Komoh) : pour un allié qui a encore son activation à jouer.
@@ -269,6 +302,9 @@ export function skillRangeCells(s, h, index, variant) {
   return cells;
 }
 
+/** Sens (sx, sy) d'une zone dirigée : du lanceur vers la case visée, sur l'axe dominant. */
+const aimDir = (h, c) => { const dx = c.x - h.x, dy = c.y - h.y; return Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; };
+
 /**
  * Cases touchées par une zone centrée sur `c` (ou autour de `origin` pour les rayons). Le décor en est exclu, sauf
  * avec `dunes` : les dunes et totems (1 PV) y restent, pour qu'une zone de dégâts puisse les abattre.
@@ -298,6 +334,13 @@ export function areaCells(s, h, area, c, { dunes = false } = {}) {
       if (area.stopAtWall && (!inBounds(s.map, h.x + sx * i, h.y + sy * i) || (isObstacle(s.map, h.x + sx * i, h.y + sy * i) && !dune(h.x + sx * i, h.y + sy * i)))) break;
       add(h.x + sx * i, h.y + sy * i);
     }
+    // `both` (Volte-face) : la même ligne dans le dos du lanceur.
+    if (area.both) for (let i = 1; i <= area.length; i++) add(h.x - sx * i, h.y - sy * i);
+  } else if (area.shape === 'cone') {
+    // Éventail (Gueule de l'enfer) : `width` cases de large, sur `length` cases devant le lanceur.
+    const [sx, sy] = aimDir(h, c);
+    const half = Math.floor((area.width - 1) / 2);
+    for (let i = 1; i <= area.length; i++) for (let w = -half; w <= half; w++) add(h.x + sx * i + sy * w, h.y + sy * i + sx * w);
   }
   return cells;
 }
@@ -308,7 +351,7 @@ export function areaCells(s, h, area, c, { dunes = false } = {}) {
  */
 export function clipToRange(h, def, cells) {
   // Une ligne part du lanceur : la case visée n'en donne que la direction (Nodachi), elle n'est pas rognée.
-  if (!['cell', 'freeCell'].includes(def?.target) || def.area?.at === 'self' || def.area?.shape === 'line' || def.range == null) return cells;
+  if (!['cell', 'freeCell'].includes(def?.target) || def.area?.at === 'self' || DIRECTED.includes(def.area?.shape) || def.range == null) return cells;
   const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
   return cells.filter((c) => { const d = dist(h, c); return (d > 0 || ownCellOk(def)) && d <= r; });
 }
@@ -399,6 +442,9 @@ export function applyEffects(s, h, t, effects, rng) {
       emit(s, { type: 'text', heroId: t.id, text: 'Purifié' });
     }
     if (e.scarify) scarify(s, h, t, e.scarify, rng);
+    // Œil de Skuld et Cercle des Nornes (Grim) : valables pour le tour de jeu en cours.
+    if (e.foreseen) { t.foreseen = s.tdj; emit(s, { type: 'text', heroId: t.id, text: 'Présage' }); log(s, `${h.nom} lit l'avenir de ${t.nom} : chaque attaque contre lui relance un dé raté.`, 'skill', { heroId: h.id, targetId: t.id }); }
+    if (e.norns) { t.norns = s.tdj; emit(s, { type: 'text', heroId: t.id, text: 'Nornes' }); }
     if (e.next) {
       const cur = t.nextAttack ?? {};
       t.nextAttack = {
@@ -817,8 +863,10 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     targetIds = targetIds ?? (targetId ? [targetId] : []);
     const allowed = skillTargets(s, h, index, variant);
     if (!Array.isArray(targetIds) || !targetIds.length || targetIds.length > def.multi) fail(`Choisissez de 1 à ${def.multi} cible(s).`);
-    if (new Set(targetIds).size !== targetIds.length) fail('Choisissez des cibles différentes.');
+    if (!def.multiSame && new Set(targetIds).size !== targetIds.length) fail('Choisissez des cibles différentes.');
     if (targetIds.some((id) => !allowed.includes(id))) fail('Cible invalide ou hors de portée.');
+    if (def.exact && targetIds.length !== def.exact) fail(`Choisissez ${def.exact} héros.`);
+    if (def.kosmo === 'conjunction' && !conjunctionOk(s, h, targetIds.map((id) => getHero(s, id)))) fail('Les deux héros doivent être à côté de deux étoiles différentes.');
   } else if (def.target !== 'self') {
     if (!skillTargets(s, h, index, variant).includes(targetId)) fail('Cible invalide ou hors de portée.');
     target = getHero(s, targetId);
@@ -848,7 +896,9 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   }
   // Coût. Osselets (Drill) : 1D6 à chaque sort payant ; sur 6 il est gratuit, sur 1 il coûte 1 PE de plus (s'il reste).
   // Échange (Zefyn) : plus cher sur un ennemi.
-  const baseCost = def.enemyCost && target && target.team !== h.team ? def.enemyCost : def.cost;
+  // Lune croissante : un Kosmo pose son étoile sans dépenser de PE.
+  const baseCost = def.kosmo === 'star' && isKosmo(h) && moonIs(s, 'croissante') ? 0
+    : def.enemyCost && target && target.team !== h.team ? def.enemyCost : def.cost;
   let cost = baseCost;
   if (cost > 0 && hasPassive(h, 'osselets')) {
     const die = roll(6, rng);
@@ -876,6 +926,24 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     log(s, `${h.nom}, aveuglé, trouve ${target?.nom ?? 'sa cible'} (${blind.die}).`, 'info', { heroId: h.id, targetId: target?.id, action: 'blind', die: blind.die });
   }
 
+  // Œil d'Urd (Grim) : la cible retourne sur sa case du début du tour de jeu.
+  if (def.rewind) {
+    const back = { ...target.tdjStart };
+    relocate(s, target, back.x, back.y, 'teleport');
+    emit(s, { type: 'text', heroId: target.id, text: 'Retour !' });
+    log(s, `${target.nom} retourne où il était au début du tour de jeu.`, 'skill', { heroId: h.id, targetId: target.id });
+    if (target.alive) afterMove(s, target, [back], rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+  // Déjà-vu (Grim) : la cible subit de nouveau la dernière attaque reçue ce tour de jeu.
+  if (def.dejaVu) {
+    if (veilIgnores(s, h, target, rng)) return;
+    const n = Math.min(def.dejaVu, target.lastBlow.dmg);
+    log(s, `${target.nom} revit le coup : ${n} dégât(s).`, 'skill', { heroId: h.id, targetId: target.id });
+    applyEffects(s, h, target, afterGuard(s, h, target, [{ dmg: n }], rng), rng);
+    return;
+  }
   // Échange (Zefyn) : les deux héros changent de case et quittent leurs corps à corps.
   if (def.swap) {
     const a = { x: h.x, y: h.y }, b = { x: target.x, y: target.y };
@@ -901,6 +969,8 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     applyEffects(s, h, h, def.self, rng);
     return;
   }
+
+  if (def.kosmo) { castKosmo(s, h, def, { at, target, targets: (targetIds ?? []).map((id) => getHero(s, id)), cell2 }, rng); return; }
 
   // Caisse larguée (Zefyn) : un obstacle bas à 1 PV, qui reste tant qu'on ne le brise pas. Une par tour de jeu.
   if (def.crate) {
@@ -958,7 +1028,9 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
 
   // Plusieurs cibles : effets sur chacune, ou un jet de dés dont chaque réussite va à une cible.
   if (def.multi) {
-    castMulti(s, h, def, targetIds.map((id) => getHero(s, id)), rng);
+    // `multiSame` : une seule cible choisie reçoit tout (Double détente : les deux tirs).
+    const ids = def.multiSame && targetIds.length === 1 ? Array(def.multi).fill(targetIds[0]) : targetIds;
+    castMulti(s, h, def, ids.map((id) => getHero(s, id)), rng);
     applyEffects(s, h, h, def.self, rng);
     return;
   }
@@ -1099,6 +1171,21 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     const pvBefore = hit.reduce((n, t) => n + t.pv, 0);
     hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng); });
     if (def.area.duneStorm) duneStorm(s, h, hit, rng);
+    // Cercle des Nornes (Grim) : le lanceur et ses alliés de la zone reçoivent leurs propres effets.
+    if (def.area.allies) for (const a of [h, ...heroesIn(s, h, cells, 'allies')]) applyEffects(s, h, a, def.area.allies, rng);
+    // Gueule de l'enfer : tous les héros touchés reculent dans le sens du tir (les plus loin d'abord, pour ne pas
+    // se gêner), puis le lanceur recule dans l'autre sens.
+    if (def.area.blast || def.area.recoil) {
+      const [sx, sy] = aimDir(h, at);
+      const far = (t) => (t.x - h.x) * sx + (t.y - h.y) * sy;
+      for (const t of [...hit].sort((a, b) => far(b) - far(a))) {
+        if (!def.area.blast || !t.alive || unmovable(t, h)) continue;
+        const from = { x: t.x, y: t.y };
+        slide(s, t, sx, sy, def.area.blast);
+        if (t.x !== from.x || t.y !== from.y) log(s, `${t.nom} est repoussé de ${Math.abs(t.x - from.x) + Math.abs(t.y - from.y)} case(s).`);
+      }
+      if (def.area.recoil && h.alive) slide(s, h, -sx, -sy, def.area.recoil);
+    }
     // Charge en ligne (Troupeau, Cyclone) : le lanceur finit sur la dernière case libre de la ligne.
     if (def.chargeLine && h.alive) {
       const spot = [...cells].reverse().find((c) => isFree(s, c.x, c.y));
@@ -1182,10 +1269,12 @@ function castMulti(s, h, def, targets, rng) {
     }
   } else hits.push(...targets);
   emit(s, { type: 'area', cells: targets.map((t) => ({ x: t.x, y: t.y })), heroId: h.id, name: def.comp.nom });
-  for (const t of hits) {
-    if (!t.alive || veilIgnores(s, h, t, rng)) continue;
+  for (const [i, t] of hits.entries()) {
+    if (!t.alive || !h.alive || veilIgnores(s, h, t, rng)) continue;
     const frozen = hasCondition(t, 'Immobilisation');
-    applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng);
+    // `multiDice` : dés imposés à l'attaque de la i-ème cible.
+    const effects = def.multiDice ? def.effects.map((e) => (e.strike ? { ...e, strike: { ...e.strike, dice: def.multiDice[i] } } : e)) : def.effects;
+    applyEffects(s, h, t, afterGuard(s, h, t, effects, rng), rng);
     if (def.coldBlood && !frozen && hasCondition(t, 'Immobilisation') && h.alive && hasPassive(h, 'sangGlace') && healHero(s, h, 2, h) > 0) {
       log(s, `${h.nom} : Sang glacé (+2 PV).`, 'heal');
     }
@@ -1340,6 +1429,7 @@ export function moveTargetCells(s, h, index, targetId) {
   if (!def?.moveTarget || !t) return [];
   // Rassemblement (Drill) : l'allié arrive sur une case libre autour du lanceur.
   if (def.moveTarget === 'caster') return freeAround(s, h, t, t.id);
+  if (def.moveTarget === 'portal') return portalCells(s, t);
   const n = def.moveTarget === 'MOUV' ? effStat(h, 'MOUV') : def.moveTarget;
   return [...reachableCells(s.map, t, n, blockedCells(s, t.id)).values()].map(({ x, y }) => ({ x, y }));
 }
@@ -1357,6 +1447,16 @@ export function afterMove(s, mover, path, rng) {
     emit(s, { type: 'text', heroId: mover.id, text: 'Lance reprise' });
     log(s, `${mover.nom} reprend sa lance.`, 'info', { heroId: mover.id });
   }
+  if (!mover.alive) return;
+  // Kosmo : l'ennemi qui termine son propre déplacement sur une étoile l'éteint (un déplacement subi ne compte pas).
+  const snuffed = activeHero(s)?.id === mover.id && (s.stars ?? []).find((o) => o.team !== mover.team && o.x === mover.x && o.y === mover.y);
+  if (snuffed) {
+    removeStar(s, snuffed);
+    emit(s, { type: 'text', heroId: mover.id, text: 'Étoile éteinte' });
+    log(s, `${mover.nom} éteint l'étoile de ${snuffed.nom}.`, 'info', { heroId: mover.id });
+  }
+  // Kosmo : les traits ennemis croisés en chemin (malus des deux étoiles, 1 PV rendu à leurs poseurs).
+  crossTraits(s, mover, path, rng);
   if (!mover.alive) return;
   // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
   const pathKeys = new Set((hasPassive(mover, 'pasSpectral') || mover.windWalk) && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));
@@ -1445,3 +1545,183 @@ export function dropBombs(s, h, rng) {
 }
 
 export { isEngaged, CONDITIONS, alliesOf };
+
+// ---------------------------------------------------------------------------
+// Kosmo : compétences d'étoile (voir kosmo.js)
+// ---------------------------------------------------------------------------
+
+/** Case où arriver près de l'étoile `star` : elle-même si elle est libre, sinon la case libre voisine la plus proche de `near`. */
+function starLanding(s, star, near) {
+  return around(s, star, 1).filter((c) => isFree(s, c.x, c.y))
+    .sort((a, b) => (diagDistance(a, star) - diagDistance(b, star)) || (distance(a, near) - distance(b, near)))[0] ?? null;
+}
+/** Portail : cases libres sur une étoile de l'équipe de `t` ou à côté, hors de celles où il se tient déjà. */
+function portalCells(s, t) {
+  const seen = new Set();
+  return starsOf(s, t.team).filter((o) => diagDistance(o, t) > 1).flatMap((o) => around(s, o, 1))
+    .filter((c) => isFree(s, c.x, c.y) && !seen.has(key(c.x, c.y)) && seen.add(key(c.x, c.y)));
+}
+/** Conjonction : les deux héros sont-ils chacun à côté d'une étoile différente de l'équipe de `h` ? */
+function conjunctionOk(s, h, [a, b]) {
+  if (!a || !b || a.id === b.id) return false;
+  const stars = starsOf(s, h.team), sa = stars.filter((o) => diagDistance(o, a) <= 1), sb = stars.filter((o) => diagDistance(o, b) <= 1);
+  return sa.some((x) => sb.some((y) => x !== y));
+}
+
+function castKosmo(s, h, def, { at, target, targets, cell2 }, rng) {
+  const name = def.comp.nom;
+  const star = at ? starAt(s, at.x, at.y, h.team) : null;
+  const foes = (cells) => heroesIn(s, h, cells, 'enemies');
+  const hurt = (t, effects) => { if (t.alive && !veilIgnores(s, h, t, rng)) applyEffects(s, h, t, afterGuard(s, h, t, effects, rng), rng); };
+  const show = (cells) => emit(s, { type: 'area', cells, heroId: h.id, name });
+  const warp = (t, c) => {
+    relocate(s, t, c.x, c.y, 'teleport');
+    if (t.team === h.team && hasPassive(h, 'passeur')) t.ferried = s.tdj;
+    if (t.alive) afterMove(s, t, [c], rng);
+  };
+  switch (def.kosmo) {
+    case 'star': {
+      const mine = (s.stars ?? []).filter((o) => o.owner === h.id).sort((a, b) => a.seq - b.seq);
+      while (mine.length >= starLimit(h)) removeStar(s, mine.shift());
+      s.stars = [...(s.stars ?? []), { id: `star-${h.id}-${s.log.length}`, x: at.x, y: at.y, owner: h.id, team: h.team, nom: h.nom, tdj: s.tdj, seq: s.log.length }];
+      show([at]);
+      break;
+    }
+    case 'compas': {
+      const moved = starsOf(s, h.team).filter((o) => diagDistance(o, at) <= 3).sort((a, b) => (diagDistance(a, at) - diagDistance(b, at)) || (a.seq - b.seq))[0];
+      s.stars = s.stars.map((o) => (o === moved ? { ...o, x: at.x, y: at.y } : o));
+      show([at]);
+      log(s, `L'étoile de ${moved.nom} se déplace.`, 'skill', { heroId: h.id });
+      break;
+    }
+    case 'wall': {
+      const link = linkAt(s, h.team, at);
+      s.lightWalls = [...(s.lightWalls ?? []), { id: `wall-${s.log.length}`, team: h.team, cells: link.cells, until: s.tdj }];
+      show(link.cells);
+      break;
+    }
+    case 'constellation':
+      s.constellation = { ...(s.constellation ?? {}), [h.team]: s.tdj + 1 };
+      show(starsOf(s, h.team).flatMap((o) => around(s, o, 1)));
+      emit(s, { type: 'text', heroId: h.id, text: 'Constellation !' });
+      break;
+    case 'ricochet': {
+      const hops = [star, ...linkedStars(s, star)];
+      const cells = hops.flatMap((o) => around(s, o, 1));
+      show(cells);
+      for (const t of foes(cells)) if (h.alive) hurt(t, [{ strike: { kind: 'ranged', dice: 3 } }]);
+      break;
+    }
+    case 'starRain': {
+      const cells = areaCells(s, h, def.area, at);
+      const lit = cells.some((c) => starAt(s, c.x, c.y, h.team));
+      show(cells);
+      for (const t of foes(cells)) hurt(t, [{ dmg: lit ? 3 : 2 }]);
+      break;
+    }
+    case 'attract': {
+      const cells = around(s, star, 2);
+      show(cells);
+      for (const t of foes(cells).sort((a, b) => distance(a, star) - distance(b, star))) {
+        if (unmovable(t, h) || veilIgnores(s, h, t, rng)) continue;
+        if (drawToward(s, t, star, 1)) afterMove(s, t, [{ x: t.x, y: t.y }], rng);
+      }
+      break;
+    }
+    case 'repel': {
+      const cells = around(s, star, 2);
+      show(cells);
+      for (const t of foes(cells).sort((a, b) => distance(b, star) - distance(a, star))) {
+        if (unmovable(t, h) || veilIgnores(s, h, t, rng) || (t.x === star.x && t.y === star.y)) continue;
+        const moved = push(s, t, star, 2);
+        if (moved < 2) applyEffects(s, h, t, afterGuard(s, h, t, [{ dmg: 1 }], rng), rng);
+        if (t.alive && moved) afterMove(s, t, [{ x: t.x, y: t.y }], rng);
+      }
+      break;
+    }
+    case 'collapse': {
+      const cells = around(s, star, 1);
+      show(cells);
+      for (const t of foes(cells)) hurt(t, [{ dmg: 3 }, { cond: 'Immobilisation' }]);
+      break;
+    }
+    case 'portal':
+      warp(target, cell2);
+      if (target.id === h.id) h.leapt = true;
+      break;
+    case 'conjunction': {
+      const [a, b] = targets, pa = { x: a.x, y: a.y }, pb = { x: b.x, y: b.y };
+      relocate(s, a, pb.x, pb.y, 'teleport');
+      relocate(s, b, pa.x, pa.y, 'teleport');
+      for (const t of [a, b]) if (t.team === h.team && hasPassive(h, 'passeur')) t.ferried = s.tdj;
+      if ([a, b].some((t) => t.id === h.id)) h.leapt = true;
+      emit(s, { type: 'text', heroId: a.id, text: 'Conjonction !' });
+      log(s, `${a.nom} et ${b.nom} échangent leurs places.`, 'skill', { heroId: h.id });
+      if (a.alive) afterMove(s, a, [pb], rng);
+      if (b.alive) afterMove(s, b, [pa], rng);
+      break;
+    }
+    case 'passage': {
+      show(around(s, star, 1));
+      const crew = onField(s).filter((t) => t.team === h.team && isKosmo(t) && !t.decoy && !t.banner && diagDistance(t, star) > 1)
+        .sort((a, b) => distance(a, star) - distance(b, star));
+      for (const t of crew) {
+        const c = starLanding(s, star, t);
+        if (!c) break;
+        warp(t, c);
+        if (t.id === h.id) h.leapt = true;
+      }
+      break;
+    }
+    case 'moonlight': {
+      const n = 2 + (hasPassive(h, 'maree') && (moonIs(s, 'croissante') || moonIs(s, 'pleine')) ? 1 : 0);
+      applyEffects(s, h, target, [{ heal: n }, ...(nearStar(s, target) ? [{ cleanse: 1 }] : [])], rng);
+      break;
+    }
+    case 'fullMoon': {
+      s.moonForced = s.tdj;
+      const cells = starsOf(s, h.team).flatMap((o) => around(s, o, 1));
+      show(cells);
+      emit(s, { type: 'text', heroId: h.id, text: 'Pleine lune !' });
+      log(s, 'La lune passe en pleine lune pour le reste du tour de jeu.', 'info', { heroId: h.id });
+      for (const t of foes(cells)) hurt(t, [{ dmg: 2 }]);
+      break;
+    }
+    case 'dash': {
+      const link = starLinks(s, h.team).find((l) => (l.a === star || l.b === star) && diagDistance(l.a === star ? l.b : l.a, h) <= 1);
+      const land = starLanding(s, star, h);
+      const cells = link.cells.flatMap((c) => around(s, c, 1));
+      show(link.cells);
+      relocate(s, h, land.x, land.y, 'teleport');
+      h.leapt = true; h.wake = true;
+      for (const t of foes(cells)) hurt(t, [{ dmg: 1 }]);
+      if (h.alive) afterMove(s, h, [land], rng);
+      break;
+    }
+    case 'impact': {
+      relocate(s, h, at.x, at.y, 'leap');
+      h.leapt = true;
+      const cells = around(s, at, 1, { self: false });
+      show(cells);
+      for (const t of foes(cells)) {
+        hurt(t, [{ dmg: 2 }]);
+        if (t.alive && !unmovable(t, h) && push(s, t, at, 1)) afterMove(s, t, [{ x: t.x, y: t.y }], rng);
+      }
+      if (h.alive) afterMove(s, h, [at], rng);
+      break;
+    }
+    case 'blackHole': {
+      const cells = around(s, star, 2);
+      show(cells);
+      for (const t of foes(cells).sort((a, b) => distance(a, star) - distance(b, star))) {
+        if (unmovable(t, h) || veilIgnores(s, h, t, rng)) continue;
+        if (drawToward(s, t, star, 2)) afterMove(s, t, [{ x: t.x, y: t.y }], rng);
+      }
+      for (const t of foes(around(s, star, 1))) hurt(t, [{ dmg: 3 }]);
+      removeStar(s, star);
+      log(s, `L'étoile de ${star.nom} s'effondre.`, 'skill', { heroId: h.id });
+      break;
+    }
+    default: break;
+  }
+}

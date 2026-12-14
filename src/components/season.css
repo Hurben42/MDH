@@ -46,3 +46,7 @@
   30% { opacity: .9; }
   100% { transform: translateY(-140px); opacity: 0; }
 }
+
+/* Annonce de la lune (Kosmo) : la même fenêtre, avec l'icône ronde de la phase. */
+.moon-modal { --lv: #7fb2ff; }
+.moon-modal .mn-ico { display: block; width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 0 0 2px #f2c46b, 0 0 18px rgba(127, 178, 255, .8); }

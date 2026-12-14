@@ -10,5 +10,6 @@ export const FACTIONS_INFO = {
   nain: { nom: 'Nain', icon: '⚒️', color: '#a16207', orientation: 'Grands bagarreurs au CàC comme à moyenne distance. Leurs armures compensent leur lenteur.' },
   nalga: { nom: 'Nalga', icon: '🪓', color: '#2f8fe0', orientation: 'Guerriers qui se régénèrent sur un critique au CàC, avec une allonge exceptionnelle.' },
   zamba: { nom: 'Zamba', icon: '🥁', color: '#e2552f', orientation: 'Bêtes guerrières de la savane : ils traquent leur proie ou la défient en duel, et frappent plus fort à plusieurs sur la même cible.' },
+  kosmo: { nom: 'Kosmo', icon: '✦', color: '#7fb2ff', orientation: 'Êtres de nuit étoilée, sans corps à corps : ils posent des étoiles sur le plateau et s\'en servent comme portails, puits de gravité et murs, au rythme de la lune.' },
   scribs: { nom: 'Scribs', icon: '📜', color: '#a78bfa', orientation: 'Mobiles comme les elfes, ils jouent à distance par la magie et le contrôle des ennemis.' },
 };
