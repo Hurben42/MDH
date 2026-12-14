@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ARENAS, DRAFT_ARENAS } from '../engine/maps.js';
 import { arenaInfo } from '../ui/arenaInfo';
-import { arenaIconUrl, factionBgUrl, factionEmblemUrl, hasArenaArt, plateauUrl } from './sprites';
+import { arenaIconUrl, factionBgUrl, factionEmblemUrl, hasArenaArt, iconUrl, plateauUrl } from './sprites';
 import { MapBanner, MapRules, RuleArt } from './MapInfo';
 import SeasonIcon from './SeasonIcon';
 import { OmenIcon, Paper } from './AugureScroll';
@@ -63,6 +63,38 @@ function Seasons({ map, seasons }) {
 }
 
 /** Sanctuaire : le rouleau, comment on le dispute, et les quatre présages avec ce qu'ils font à chaque cran. */
+/**
+ * Bandeau du Sanctuaire : les quatre présages en bandes obliques (comme les saisons de la Clairière), chacun avec sa
+ * peinture d'annonce.
+ */
+// Les peintures des présages, celles des annonces en partie.
+const OMEN_ART = import.meta.glob('../assets/tiles/scribs/presage-*.webp', { eager: true, query: '?url', import: 'default' });
+const omenArt = (id) => OMEN_ART[`../assets/tiles/scribs/presage-${id}.webp`];
+
+function OmenBanner({ map }) {
+  const ids = Object.keys(OMENS), n = ids.length, SKEW = 6, bg = plateauUrl(map.id);
+  const band = (i) => {
+    const l0 = i === 0 ? -10 : (i / n) * 100, l1 = i === n - 1 ? 110 : ((i + 1) / n) * 100;
+    return `polygon(${l0 + SKEW}% 0, ${l1 + SKEW}% 0, ${l1 - SKEW}% 100%, ${l0 - SKEW}% 100%)`;
+  };
+  return (
+    <div className="arp-event art omens">
+      {bg && <span className="arp-event-bg" style={{ backgroundImage: `url("${bg}")` }} />}
+      {ids.map((id, i) => (
+        <div key={id} className={`arp-omen-band ${OMENS[id].bonus ? 'bonus' : 'malus'}`} style={{ clipPath: band(i) }}>
+          <span className="arp-omen-art" style={{ backgroundImage: `url("${omenArt(id) ?? iconUrl(`arenes/${id}`)}")`, left: `${((i + 0.5) / n) * 100}%` }} />
+        </div>
+      ))}
+      <svg className="mib-cuts" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {ids.slice(1).map((id, k) => {
+          const x = ((k + 1) / n) * 100;
+          return <line key={id} x1={x + SKEW} y1="0" x2={x - SKEW} y2="100" />;
+        })}
+      </svg>
+    </div>
+  );
+}
+
 function Augure() {
   return (
     <section className="arp-card arp-augure">
@@ -142,8 +174,15 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
           {/* Sans illustration d'événement, le bandeau montre le plateau peint, au même format ; sur la Clairière,
               découpé en quatre saisons comme en partie. */}
           {hasArenaArt(map)
-            ? <img className="arp-event" src={arenaIconUrl(map)} alt="" draggable={false} />
-            : <div className={`arp-event seasons ${info.seasons ? '' : 'plain'}`}><MapBanner map={map} seasons={info.seasons} /></div>}
+            ? (
+              // Les illustrations détourées (bison, mains, tempête, vague) se posent sur le plateau de l'arène, flouté.
+              <div className="arp-event art">
+                {plateauUrl(map.id) && <span className="arp-event-bg" style={{ backgroundImage: `url("${plateauUrl(map.id)}")` }} />}
+                <img src={arenaIconUrl(map)} alt="" draggable={false} />
+              </div>
+            )
+            : map.augure ? <OmenBanner map={map} />
+            : <div className="arp-event seasons"><MapBanner map={map} seasons={info.seasons} /></div>}
           <h3>Le lieu</h3>
           {info.place && <p className="arp-place">{info.place}</p>}
           <dl className="arp-facts">
