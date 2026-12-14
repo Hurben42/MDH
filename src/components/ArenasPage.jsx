@@ -7,8 +7,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ARENAS, DRAFT_ARENAS } from '../engine/maps.js';
 import { arenaInfo } from '../ui/arenaInfo';
-import { factionBgUrl, factionEmblemUrl, plateauUrl } from './sprites';
-import { MapRules, RuleArt } from './MapInfo';
+import { arenaIconUrl, factionBgUrl, factionEmblemUrl, hasArenaArt, plateauUrl } from './sprites';
+import { MapBanner, MapRules, RuleArt } from './MapInfo';
 import SeasonIcon from './SeasonIcon';
 import { OmenIcon, Paper } from './AugureScroll';
 import { OMENS } from '../engine/game';
@@ -138,6 +138,12 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
 
       <main className="arp-main">
         <aside className="arp-side left" key={`l-${map.id}`}>
+          {/* L'illustration de l'événement de l'arène (charge du bison, grande migration…), en bandeau. */}
+          {/* Sans illustration d'événement, le bandeau montre le plateau peint, au même format ; sur la Clairière,
+              découpé en quatre saisons comme en partie. */}
+          {hasArenaArt(map)
+            ? <img className="arp-event" src={arenaIconUrl(map)} alt="" draggable={false} />
+            : <div className="arp-event seasons"><MapBanner map={map} seasons={info.seasons} /></div>}
           <h3>Le lieu</h3>
           {info.place && <p className="arp-place">{info.place}</p>}
           <dl className="arp-facts">

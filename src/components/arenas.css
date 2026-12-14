@@ -153,3 +153,8 @@
 .arp-omens li.malus { box-shadow: inset 0 0 0 1px rgba(239, 68, 68, .45); }
 .arp-omens b { font: 13px/1.15 var(--font-title); font-variant: small-caps; color: #f6ead0; }
 .arp-omens small { font-size: 11.5px; font-weight: 800; color: #fff; }
+
+/* Bandeau du panneau de gauche : l'illustration de l'événement de l'arène. */
+.arp-event { display: block; width: calc(100% + 36px); margin: -16px -18px 14px; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 4px 4px 0 0; box-shadow: 0 1px 0 rgba(242, 196, 107, .45); }
+.arp-event.seasons { overflow: hidden; }
+.arp-event.seasons .mi-banner { height: 100%; margin: 0; border: 0; border-radius: 0; }

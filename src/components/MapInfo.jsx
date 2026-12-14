@@ -120,7 +120,7 @@ export function MapInfoModal({ map, tdj, augure = null, onClose }) {
  * Bandeau illustré de la fiche : le plateau peint de l'arène. Sur la Clairière, l'image est découpée en quatre bandes
  * obliques, une par saison (printemps → hiver, de gauche à droite), chacune tirée de son plateau peint.
  */
-function MapBanner({ map, seasons, children }) {
+export function MapBanner({ map, seasons, children }) {
   const layers = seasons
     ? seasons.map((se, i) => ({ id: se.id, nom: se.nom, url: plateauUrl(map.id, se.id === 'printemps' ? null : se.id), i, n: seasons.length }))
     : [{ id: 'base', url: plateauUrl(map.id), i: 0, n: 1 }];
@@ -147,7 +147,7 @@ function MapBanner({ map, seasons, children }) {
           })}
         </svg>
       )}
-      <div className="mib-title">{children}</div>
+      {children && <div className="mib-title">{children}</div>}
     </header>
   );
 }
