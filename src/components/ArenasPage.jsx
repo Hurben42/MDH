@@ -143,7 +143,7 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
               découpé en quatre saisons comme en partie. */}
           {hasArenaArt(map)
             ? <img className="arp-event" src={arenaIconUrl(map)} alt="" draggable={false} />
-            : <div className="arp-event seasons"><MapBanner map={map} seasons={info.seasons} /></div>}
+            : <div className={`arp-event seasons ${info.seasons ? '' : 'plain'}`}><MapBanner map={map} seasons={info.seasons} /></div>}
           <h3>Le lieu</h3>
           {info.place && <p className="arp-place">{info.place}</p>}
           <dl className="arp-facts">

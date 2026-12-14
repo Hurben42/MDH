@@ -158,3 +158,5 @@
 .arp-event { display: block; width: calc(100% + 36px); margin: -16px -18px 14px; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 4px 4px 0 0; box-shadow: 0 1px 0 rgba(242, 196, 107, .45); }
 .arp-event.seasons { overflow: hidden; }
 .arp-event.seasons .mi-banner { height: 100%; margin: 0; border: 0; border-radius: 0; }
+/* Sans illustration d'événement : le plateau de l'arène, légèrement flouté et agrandi pour cacher les bords du flou. */
+.arp-event.plain .mib-layer { background-size: cover; background-position: center 40%; filter: blur(2px) brightness(.92); transform: scale(1.12); }
