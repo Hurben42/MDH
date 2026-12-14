@@ -21,8 +21,8 @@ const DRAFT_IDS = new Set(Object.keys(DRAFT_ARENAS));
 const LIST = [...ARENAS, ...Object.values(DRAFT_ARENAS).filter((d) => !ARENAS.some((a) => a.id === d.id))]
   .sort((a, b) => a.faction.localeCompare(b.faction, 'fr') || a.nom.localeCompare(b.nom, 'fr'));
 
-/** L'effet d'un présage au cran `n`, en abrégé. */
-const OMEN_SHORT = { ibis: (n) => `+${n} PV`, aigle: (n) => `+${n} MOUV`, serpent: (n) => `−${n} PV`, vautours: (n) => `−${n} PE` };
+/** L'effet d'un présage selon le cran (1, 2 ou 3), en abrégé. */
+const OMEN_SHORT = { ibis: '+1/2/3 PV', aigle: '+1/2/3 MOUV', serpent: '−1/2/3 PV', vautours: '−1/2/3 PE' };
 // Ordre des éléments du plateau, à gauche.
 const BOARD_ORDER = ['high', 'low', 'murs', 'orbs', 'bases', 'portals'];
 // Petits films des événements d'arène : src/assets/arenes/<arène>-<règle>.mp4 (kawap-bison, zamba-migration…).
@@ -79,7 +79,7 @@ function Augure() {
             <OmenIcon id={id} size={52} />
             <b>{o.nom}</b>
             <em>{o.bonus ? 'Bonus' : 'Malus'}</em>
-            <small>{[1, 2, 3].map((k) => OMEN_SHORT[id](k)).join(' · ')}</small>
+            <small>{OMEN_SHORT[id]}</small>
           </li>
         ))}
       </ul>
