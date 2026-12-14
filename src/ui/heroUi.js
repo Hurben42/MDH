@@ -14,8 +14,8 @@ export const STAR_RGB = {
 };
 
 /** Ciel étoilé des Kosmo : bonus (alliés) et malus (ennemis) selon le nombre d'étoiles en jeu. */
-const STAR_UP = ['+1 MOUV', '+1 MOUV, +1 PORTÉE', '+1 MOUV, +1 PORTÉE, +1D ATT'];
-const STAR_DOWN = ['−1 MOUV', '−1 MOUV, −1 PORTÉE', '−1 MOUV, −1 PORTÉE, −1D ATT'];
+const STAR_UP = ['+1 MOUV', '+1 MOUV, +1D SORT', '+1 MOUV, +1D SORT, +1D ATT'];
+const STAR_DOWN = ['−1 MOUV', '−1 MOUV, −1D SORT', '−1 MOUV, −1D SORT, −1D ATT'];
 
 export const CATEGORY_STYLE = {
   damage: { bg: '#8f1d2c', glyph: '⚔️', label: 'Dégâts' },
@@ -177,7 +177,7 @@ export function heroStatuses(h) {
   }
   // Kosmo : ce que les étoiles donnent au héros, là où il se tient.
   if (h.starShelter) out.push({ key: 'star-shelter', icon: '✦', iconKey: 'kosmo/vega-2', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bfe0ff', label: 'Abrité', short: '+1D DEF', detail: 'Sur une étoile alliée ou sur un trait entre deux étoiles : 1 dé de défense en plus tant qu\'il y reste.' });
-  if (h.starUp) out.push({ key: 'star-up', icon: '✦', iconKey: 'kosmo/vega-2', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bfe0ff', label: 'Ciel étoilé', short: STAR_UP[h.starUp - 1], detail: `Dans la zone des étoiles alliées (3 × 3 autour d'une étoile, une case de chaque côté d'un trait) : ${STAR_UP[h.starUp - 1]}. Une étoile donne le mouvement, deux la portée, trois l'attaque.` });
+  if (h.starUp) out.push({ key: 'star-up', icon: '✦', iconKey: 'kosmo/vega-2', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bfe0ff', label: 'Ciel étoilé', short: STAR_UP[h.starUp - 1], detail: `Dans la zone des étoiles alliées (3 × 3 autour d'une étoile, une case de chaque côté d'un trait) : ${STAR_UP[h.starUp - 1]}. Une étoile donne le mouvement, deux le sort, trois l'attaque.` });
   if (h.starDown) out.push({ key: 'star-down', icon: '✦', iconKey: 'kosmo/vega-2', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Ciel étoilé', short: STAR_DOWN[h.starDown - 1], detail: `Dans la zone des étoiles ennemies (3 × 3 autour d'une étoile, une case de chaque côté d'un trait) : ${STAR_DOWN[h.starDown - 1]}. Il suffit d'en sortir.` });
   if (h.starMoon === 'pleine') out.push({ key: 'star-moon', icon: '●', iconKey: 'kosmo/lune-pleine', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bfe0ff', label: 'Pleine lune', short: '+1D tir / sort', detail: 'Dans la zone de 3 × 3 d\'une étoile alliée pendant la pleine lune : 1 dé de plus à ses tirs et à ses sorts.' });
   if (h.starShine) out.push({ key: 'star-shine', icon: '✦', iconKey: 'kosmo/vega-5', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#ffe08a', label: 'Constellation', short: '+1D ATT / DEF', detail: 'Dans la zone de 3 × 3 d\'une étoile qui rayonne (Constellation de Vega) : 1 dé de plus en attaque et en défense.' });
@@ -189,11 +189,18 @@ export function heroStatuses(h) {
   if (h.banner) out.push({ key: 'banner', icon: '🚩', iconKey: 'states/banniere', tone: 'info', ring: POLARITY_COLOR.neutral, color: '#ffd54a', label: 'Porteur de Grande Bannière', short: 'Bannière', detail: 'Porte la bannière adverse : ne court pas, se déplace de 5 cases au plus (moins si sa MOUV est plus basse), insensible à l\'immobilisation. La lâche s\'il passe sous la moitié de ses PV. La planter sur sa base (1 PE) donne un bonus à toute l\'équipe jusqu\'à la fin de la partie.' });
   if (h.shaken) out.push({ key: 'shaken', icon: '💫', iconKey: 'states/ebranle', tone: 'cond', ring: POLARITY_COLOR.malus, color: '#ff6b6b', label: 'Ébranlé', short: 'Ébranlé', detail: 'A lâché la bannière, trop blessé : ne peut plus la porter jusqu\'à la fin du tour suivant.' });
   if (h.engagedWith.length) out.push({ key: 'engaged', icon: '⚔️', iconKey: 'states/engage', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Engagé', short: 'Au CàC', detail: 'Au corps à corps : désengagement nécessaire pour marcher.' });
+  // Cadence de Komoh : tout ce que son aura a donné à ce héros au début du tour de jeu, en un seul état.
+  if (h.cadenceAura && h.alive) {
+    const c = h.cadenceAura;
+    const short = ['+1 MOUV', c.arm && '+1 ARMURE', c.pv && '+1 PV'].filter(Boolean).join(', ');
+    out.push({ key: 'cadence', icon: '♪', iconKey: 'kawap/cadence', tone: 'buff', ring: POLARITY_COLOR.bonus, label: `Cadence de ${c.by}`, short,
+      detail: `Dans l'aura de ${c.by} au début du tour de jeu : ${short}${c.pv ? ' (soin déjà reçu)' : ''}. Jusqu'à la fin du tour de jeu.` });
+  }
   // Bonus et malus de caractéristique : ceux d'une même caractéristique et de même signe s'additionnent en une seule
   // pastille (« +2 MOUV », pas deux fois « +1 MOUV »). Ceux du ciel étoilé des Kosmo ont déjà la leur, plus haut.
   const groups = new Map();
   h.mods.forEach((m) => {
-    if (m.stat === 'CAC_MAX' || m.starAura || !m.v) return; // plafond d'allonge (Allonge) : seul le bonus de CAC s'affiche
+    if (m.stat === 'CAC_MAX' || m.starAura || (m.src === 'Cadence' && h.cadenceAura) || !m.v) return; // plafond d'allonge (Allonge) : seul le bonus de CAC s'affiche
     // Esprit du renard (Elyth) : l'état porte le nom et l'icône de sa face, Jour ou Nuit, et reste à part.
     const faced = m.src === 'Esprit du renard' && h.face ? (h.face === 'nuit' ? 'Nuit' : 'Jour') : null;
     const k = `${m.stat}|${m.scope ?? ''}|${m.v > 0 ? 'up' : 'down'}|${faced ?? ''}`;

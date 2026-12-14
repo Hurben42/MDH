@@ -67,7 +67,8 @@ frame, no watermark.
 Les deux arènes arrivées après la planche des dix : la **Savane du grand acacia** (Zamba) et la **Verrière des
 constellations** (Kosmo). Même style « marques au sol » que la version 3, sur une petite planche de 2 colonnes
 × 2 lignes : colonne 1 = Zamba, colonne 2 = Kosmo ; ligne 1 = éteinte, ligne 2 = chargée. À découper en
-`src/assets/tiles/zamba/orbe.png` et `src/assets/tiles/kosmo/orbe.png` (`scripts/orb-sheet.py`, à régler sur 2 × 2).
+`src/assets/tiles/zamba/orbe.png` et `src/assets/tiles/kosmo/orbe.png` :
+`python3 scripts/orb-sheet.py --ordre=zamba,kosmo --cols=2 <planche>`. Installé le 14 décembre.
 
 Aucune image à joindre.
 

@@ -119,13 +119,13 @@ export function syncStars(s) {
 /**
  * Le ciel d'une équipe : ses étoiles, communes à toute la faction (aucune n'a d'effet propre à son héros). Selon le
  * nombre d'étoiles en jeu, les alliés dans la zone gagnent un bonus et les ennemis y subissent le malus inverse :
- * une étoile, le mouvement ; deux, la portée ; trois, les dés d'attaque (corps à corps, tir et magie). Les paliers
+ * une étoile, le mouvement ; deux, les dés de sort ; trois, les dés d'attaque (corps à corps et tir). Les paliers
  * s'ajoutent. La zone : le carré de 3 × 3 autour de chaque étoile, et une case de chaque côté de chaque trait.
  */
 export const STAR_AURA = [
   { stars: 1, stats: ['MOUV'], nom: 'mouvement', bonus: '+1 MOUV', malus: '−1 MOUV' },
-  { stars: 2, stats: ['DIST'], nom: 'portée', bonus: '+1 PORTÉE', malus: '−1 PORTÉE' },
-  { stars: 3, stats: ['ATT', 'SORT'], nom: 'attaque', bonus: '+1D ATT', malus: '−1D ATT' },
+  { stars: 2, stats: ['SORT'], nom: 'sort', bonus: '+1D SORT', malus: '−1D SORT' },
+  { stars: 3, stats: ['ATT'], nom: 'attaque', bonus: '+1D ATT', malus: '−1D ATT' },
 ];
 export const STAR_AURA_NAME = 'Ciel étoilé';
 /** Paliers atteints par une équipe, selon son nombre d'étoiles en jeu. */

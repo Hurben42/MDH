@@ -41,7 +41,7 @@ import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange, kosmoPreview, starZoneCells,
-  moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
+  moveTargetCells, drainAllyTargets, castsMagic, hasCondition, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf,
 } from '../engine/game';
 import { seesInvisible } from '../engine/core';
@@ -150,7 +150,9 @@ function rangedSlot(hero, options, mode) {
   const dice = magic ? hero.stats.SORT : hero.stats.TIR;
   const can = dice > 0 && hero.stats.DIST > 0;
   const what = magic ? 'd\'attaque magique' : 'de tir';
+  const blind = hasCondition(hero, 'Aveuglement');
   const reason = !can ? null
+    : blind ? `${hero.nom} est aveuglé : pas ${what} jusqu'à la fin du tour. Il ne frappe plus qu'au contact.`
     : hero.ran ? `${hero.nom} a couru : plus ${what} ce tour.`
       : options.engaged ? `${hero.nom} est engagé au corps à corps : pas ${what}. Attaquez au CàC ou désengagez-vous (1 PE).`
         : hero.attacked ? `${hero.nom} a déjà attaqué pendant cette activation.`
@@ -163,6 +165,7 @@ function rangedSlot(hero, options, mode) {
       : magic
         ? `Attaque de base à distance par la magie : **${dice} dés** (SORT), portée ${hero.stats.DIST}, ligne de vue requise. Impossible au corps à corps.`
         : `Attaque de base à distance : **${dice} dés**, portée ${hero.stats.DIST}, ligne de vue requise. Impossible au corps à corps.`,
+    note: can && blind ? 'Aveuglé : sa portée tombe à 0 jusqu\'à la fin du tour.' : undefined,
     enabled: options.ranged, selected: mode?.kind === 'ranged',
     reason: options.ranged ? null : reason,
   };
@@ -183,6 +186,11 @@ function buildSlots(game, hero, options, mode, veiled = []) {
   // Aveuglé : allonge de 1 case, et un 1D6 à réussir avant de frapper.
   const blind = hero.conditions.some((c) => c.nom === 'Aveuglement');
   const reach = blind ? 1 : hero.stats.CAC;
+  // Le même héros sans son aveuglement, pour savoir ce que l'aveuglement seul lui interdit.
+  const seeing = blind ? (() => {
+    const h2 = { ...hero, conditions: hero.conditions.filter((c) => c.nom !== 'Aveuglement') };
+    return { hero: h2, game: { ...game, heroes: game.heroes.map((o) => (o.id === hero.id ? h2 : o)) } };
+  })() : null;
   const slots = [
     {
       id: 'melee', icon: '⚔️', name: 'Corps à corps', cost: options.meleeCost === 0 ? 'Gratuit' : `${options.meleeCost} PE`,
@@ -244,7 +252,10 @@ function buildSlots(game, hero, options, mode, veiled = []) {
     // Une posture (Tranchoir courroucé) se range avec les passifs : elle se choisit au début de l'activation.
     const passive = (def.passive && !def.activePassive) || !!def.stance;
     const hidden = veiled.includes(`${hero.id}/${i}`);
-    const blocker = passive || def.manual ? null : hidden ? 'Verrouillée.' : skillBlocker(game, hero, i);
+    const blocked = passive || def.manual ? null : hidden ? 'Verrouillée.' : skillBlocker(game, hero, i);
+    // Bloquée seulement parce qu'il est aveuglé (portée tombée à 0) : on le dit, plutôt que « aucune cible ».
+    const blocker = blocked && !hidden && blind && seeing && !skillBlocker(seeing.game, seeing.hero, i)
+      ? `${hero.nom} est aveuglé : sa portée tombe à 0 jusqu'à la fin du tour.` : blocked;
     slots.push({
       id: `skill-${i}`, index: i, def,
       // Éveil jumelé (Elyth) : l'emplacement de la compétence qui s'éveille avec celle-ci.
@@ -446,7 +457,7 @@ function visualsFrom(next, t0, viewer = null) {
         float(ev.heroId, 'K.O.', '#ffffff', true);
         pose(ev.heroId, 'ko', impactAt + 140, awayFromAttacker(ev.heroId));
         // Cri du héros qui tombe, quand il s'effondre.
-        sounds.push({ name: koSfx(getHero(next, ev.heroId)?.nom), at: impactAt + 140 });
+        sounds.push({ name: koSfx(getHero(next, ev.heroId)), at: impactAt + 140 });
         if (impactAt > t0) holds.push({ heroId: ev.heroId, alive: true, until: impactAt + 140 });
         break;
       case 'text': {
@@ -496,7 +507,7 @@ function visualsFrom(next, t0, viewer = null) {
       case 'storm': {
         // Tempête des glaces : les pics tombent sur les deux zones ; les dégâts quand ils touchent le sol.
         flashes.push({ cells: ev.zones.flat(), start: t0, until: t0 + STORM_MS, storm: { zones: ev.zones, meteor: !!ev.meteor, shield: !!ev.shield }, quiet: true });
-        sounds.push({ name: 'seisme', at: t0 + STORM_HIT_MS - 100 });
+        sounds.push({ name: ev.meteor ? 'kosmo-impact' : 'seisme', at: t0 + STORM_HIT_MS - 100 });
         impactAt = t0 + STORM_HIT_MS;
         spritWait = Math.max(spritWait, STORM_HIT_MS - delay);
         break;
@@ -1103,6 +1114,12 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
 
   // Ce qui est surligné sur la carte pour un mode donné : le mode en cours, ou à défaut l'action survolée
   // dans la barre (aperçu de la portée et de la zone sans cliquer).
+  // Action survolée mais impossible (aveuglé, engagé, déjà attaqué, plus de PE…) : sa portée reste montrée, grise et
+  // rayée. Aveuglé, la portée affichée est celle qu'il aurait sans l'aveuglement (sinon elle vaut 0).
+  const previewOff = !mode && !!previewMode && previewSlot?.enabled === false;
+  const sighted = (h) => (h && hasCondition(h, 'Aveuglement') ? { ...h, conditions: h.conditions.filter((c) => c.nom !== 'Aveuglement') } : h);
+  const sightedGame = previewOff && active && hasCondition(active, 'Aveuglement')
+    ? { ...game, heroes: game.heroes.map((o) => (o.id === active.id ? sighted(o) : o)) } : game;
   const highlightsFor = (mode) => {
     const skill = mode?.kind === 'skill' && active ? skillDef(casting(mode).hero, casting(mode).index, mode.variant) : null;
     const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant).filter(pillable(skill)) : [];
@@ -1164,7 +1181,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       const inList = hoveredTarget && list.some((t) => t.id === hoveredTarget.id);
       return {
         traps,
-        range: actionRangeCells(game, mode.kind),
+        range: actionRangeCells(mode.kind === 'ranged' ? sightedGame : game, mode.kind),
         // Portée d'une attaque en rouge, d'une attaque magique en violet.
         tone: rgbOf(mode.kind === 'ranged' && castsMagic(active) ? GROUND_COLOR.magic : GROUND_COLOR.attack),
         targets: new Set(list.map((h) => h.id)),
@@ -1197,7 +1214,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           move: new Set(moveTargetOptions.map((c) => `${c.x},${c.y}`)), path: hover && moveTargetOptions.some((c) => sameCell(c, hover)) ? [hover] : [],
         };
       }
-      const range = skillRangeCells(game, casting(mode).hero, casting(mode).index, mode.variant);
+      const range = skillRangeCells(sightedGame, previewOff ? sighted(casting(mode).hero) : casting(mode).hero, casting(mode).index, mode.variant);
       // Sprits d'Alfred : chaque case visée en reçoit un, qui explosera sur les 3 × 3 cases autour.
       if (skill.sprits) {
         const placed = mode.sprits ?? [];
@@ -1258,6 +1275,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         const cells = kosmoPreview(game, active, skill, skill.target === 'self' ? null : hover && skillCellTargets.some((c) => sameCell(c, hover)) ? hover : null);
         if (cells.length || skill.target !== 'self') area = cells;
       }
+      // Sort d'étoile (Attraction, Répulsion, Trou noir…) : dès le bouton, la zone de chaque étoile qu'on peut viser
+      // est montrée, pour choisir l'étoile en voyant qui elle prendrait. L'étoile survolée garde la zone pleine.
+      const areaHints = skill.kosmo && skill.starCells === 'star'
+        ? skillCellTargets.filter((c) => !(hover && sameCell(c, hover))).map((c) => kosmoPreview(game, active, skill, c)).filter((cells) => cells.length)
+        : [];
       if (skill.trap && hover && skillCellTargets.some((c) => sameCell(c, hover))) area = clipToRange(active, skill, areaCells(game, active, skill.area, hover));
       const enemyTargets = skillHeroTargets.filter((id) => getHero(game, id).team !== active.team);
       const allyTargets = skillHeroTargets.filter((id) => getHero(game, id).team === active.team);
@@ -1269,7 +1291,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       // Drain mécanique, étape 1 : l'ennemi survolé montre la pastille rouge n° 1 en aperçu.
       const drainFoe = skill.drainTo && hovered && enemyTargets.includes(hovered.id) ? hovered : null;
       return {
-        traps, range, area, areaTrap: !!skill.trap, tone: rgbOf(skillGroundColor(skill)),
+        traps, range, area, areaHints, areaTrap: !!skill.trap, tone: rgbOf(skillGroundColor(skill)),
         targets: new Set(enemyTargets), heal: new Set(allyTargets),
         cellTargets: skillCellTargets, landingMarks,
         ...(drainFoe ? { pickMarks: [{ x: drainFoe.x, y: drainFoe.y, n: 1, side: 'foe', preview: true }] } : {}),
@@ -1295,7 +1317,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const pointHeroes = game.phase === 'BATTLE' && game.currentPlayer === 'A' ? (guide?.point ?? []).filter((id) => id !== game.activeHeroId) : [];
   // Compétence ou soin en cours de visée : une flèche au-dessus de chaque héros qu'on peut choisir.
   const aimMarks = mode?.kind === 'skill' || mode?.kind === 'heal';
-  const highlights = { ...highlightsFor(mode ?? previewMode), aimMarks, ...(guide ? { goalMarks: guide.goals ?? [], pointHeroes } : {}) };
+  const highlights = { ...highlightsFor(mode ?? previewMode), aimMarks, rangeOff: previewOff, ...(guide ? { goalMarks: guide.goals ?? [], pointHeroes } : {}) };
 
   // Quelle attaque partirait sur l'ennemi survolé ?
   const attackKindOn = (h) => {
@@ -1586,8 +1608,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       if (s.bomb === 'ready') { setMode(null); dispatch({ type: 'DROP_BOMB' }); return; }
       if (s.def.variants) { setVariantPick(s.index); setMode(null); return; }
       if (s.def.target === 'self') dispatch({ type: 'USE_SKILL', index: s.index });
-      // Sort d'étoile (Attraction, Trou noir…) avec une seule étoile à portée : il part aussitôt, sans la désigner.
-      else if (s.def.starCells === 'star' && skillTargets(game, active, s.index).length === 1) dispatch({ type: 'USE_SKILL', index: s.index, cell: skillTargets(game, active, s.index)[0] });
+      // (Sort d'étoile, même avec une seule étoile à portée : il se lance en deux temps, le bouton montre la zone de
+      // chaque étoile, puis on désigne l'étoile.)
       else setMode({ kind: 'skill', index: s.index });
     } else setMode((m) => (m?.kind === s.id ? null : { kind: s.id }));
   };

@@ -20,10 +20,10 @@ const SLOTS = META?.rouleau?.slots ?? [-3, -2, -1, 0, 1, 2, 3].map((pos) => ({ p
 const CAMP = { A: 'bleu', B: 'rouge' };
 
 /** L'effet du présage en abrégé, au cran `n` (bandeau du haut, carte du présage). */
-const SHORT = { ibis: (n) => `+${n} PV`, aigle: (n) => `+${n} MOUV`, serpent: (n) => `−${n} PV`, vautours: (n) => `−${n} PE` };
+const OMEN_SHORT = { ibis: (n) => `+${n} PV`, aigle: (n) => `+${n} MOUV`, serpent: (n) => `−${n} PV`, vautours: (n) => `−${n} PE` };
 
 /** Icône du présage (src/assets/icons/arenes/<id>.png), cerclée de vert (bonus) ou de rouge (malus). */
-function OmenIcon({ id, size = 30 }) {
+export function OmenIcon({ id, size = 30 }) {
   const o = OMENS[id], url = iconUrl(`arenes/${id}`) ?? art(`presage-${id}`);
   return (
     <span className={`ag-ico ${o?.bonus ? 'bonus' : 'malus'}`} style={{ '--s': `${size}px` }}>
@@ -50,14 +50,14 @@ function OmenCard({ augure, tdj = null }) {
         <small>Frappera au début du {tdj ? `tour ${tdj + 1}` : 'prochain tour'}</small>
         <h4>{o.nom} <span className={`ag-tag ${o.bonus ? 'bonus' : 'malus'}`}>{o.bonus ? 'Bonus' : 'Malus'}</span></h4>
         <OmenTarget id={id} pos={augure.pos} />
-        <p className="ag-scale">Plus l'augure est loin du centre, plus c'est fort : {[1, 2, 3].map((k) => `cran ${k} ${SHORT[id](k)}`).join(' · ')}</p>
+        <p className="ag-scale">Plus l'augure est loin du centre, plus c'est fort : {[1, 2, 3].map((k) => `cran ${k} ${OMEN_SHORT[id](k)}`).join(' · ')}</p>
       </div>
     </div>
   );
 }
 
 /** Le papyrus : la croix sur le cercle du cran de l'augure, les cercles allumés de son côté. */
-function Paper({ augure, ghost = null, className = '' }) {
+export function Paper({ augure, ghost = null, className = '' }) {
   const slot = SLOTS.find((s) => s.pos === augure.pos) ?? SLOTS[3];
   const side = augureSide(augure.pos), n = Math.abs(augure.pos);
   return (
@@ -125,7 +125,7 @@ export function AugureBadge({ augure, tdj = null }) {
         <b>{o.nom.replace(/^(L'|Le |La |Les )/, '')}</b>
         <span className="ag-hud-hit">
           {side
-            ? <><i className={`team-${side}`}>Camp {CAMP[side]}</i><em className={o.bonus ? 'bonus' : 'malus'}>{SHORT[id]?.(n)}</em></>
+            ? <><i className={`team-${side}`}>Camp {CAMP[side]}</i><em className={o.bonus ? 'bonus' : 'malus'}>{OMEN_SHORT[id]?.(n)}</em></>
             : <i className="none">Personne (au centre)</i>}
         </span>
       </span>
@@ -223,7 +223,7 @@ export function AugurePushModal({ augure, team, stone, tdj = null, onPush, onClo
           <b>{mine ? 'Tirer vers nous' : 'Pousser chez eux'}</b>
           {end ? <small>Déjà au bout de la voie</small> : (
             <span className="agp-res">
-              {side ? <><i>Camp {CAMP[side]}</i><em className={o.bonus ? 'bonus' : 'malus'}>{SHORT[id](Math.abs(pos))}</em></> : <i>Personne</i>}
+              {side ? <><i>Camp {CAMP[side]}</i><em className={o.bonus ? 'bonus' : 'malus'}>{OMEN_SHORT[id](Math.abs(pos))}</em></> : <i>Personne</i>}
             </span>
           )}
           {!end && <span className={`agp-verdict ${verdict === true ? 'good' : verdict === false ? 'bad' : ''}`}>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import herosData from '../data/HerosData.json' with { type: 'json' };
-import { createGame, applyAction, getHero, skillBlocker, skillTargets } from './game.js';
+import { createGame, applyAction, getHero, skillBlocker, skillTargets, startTdj } from './game.js';
 import { effStat, seesInvisible } from './core.js';
 
 const byName = (n) => herosData.HerosData.find((h) => h.nom === n);
@@ -39,4 +39,18 @@ test('Komoh : la cadence monte à chaque tour, l\'aura donne ses bonus par palie
   const beat = applyAction(next, { type: 'USE_SKILL', index: 2 }, () => 0.5);
   assert.equal(mouv(beat, 'A:Krimah'), before.kr + 2);
   assert.equal(mouv(beat, 'A:Bawal'), before.ba);
+});
+
+test('Cadence : chaque allié dans l\'aura garde ce qu\'elle lui a donné ce tour (MOUV, armure, PV), pour l\'état « Cadence de Komoh »', () => {
+  const s = battle({ 'A:Komoh': [5, 5], 'A:Krimah': [6, 5], 'A:Bawal': [12, 5], 'B:Korso': [14, 12], 'B:Thorak': [15, 12], 'B:Faria': [16, 12] });
+  s.map = { ...s.map, obstacles: [], portals: [], bases: [] };
+  const krimah = getHero(s, 'A:Krimah');
+  krimah.pv -= 2;
+  getHero(s, 'A:Komoh').cadence = 2;
+  s.tdj = 3;
+  startTdj(s);
+  assert.deepEqual(krimah.cadenceAura, { by: 'Komoh', mouv: 1, arm: 1, pv: 1 });
+  assert.equal(getHero(s, 'A:Bawal').cadenceAura, undefined, 'hors de l\'aura (3 cases) : rien');
+  // Le +1 MOUV de la cadence est marqué : l'écran le range dans l'état « Cadence de Komoh », pas à part.
+  assert.ok(krimah.mods.some((m) => m.src === 'Cadence' && m.stat === 'MOUV' && m.v === 1));
 });

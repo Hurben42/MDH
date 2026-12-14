@@ -970,7 +970,7 @@ const POUVOIR_LUNAIRE = {
 };
 const ETOILES = {
   id: 'etoiles', nom: 'Étoiles', glyph: '✦', icon: 'kosmo/vega-2',
-  description: '**Toutes les étoiles de son équipe sont reliées entre elles** par des traits. Dans leur zone (**3 × 3** autour de chaque étoile, **une case de chaque côté** de chaque trait), les alliés gagnent un bonus et les ennemis subissent le malus inverse, selon le nombre d\'étoiles en jeu. **1 étoile** : ±1 MOUV. **2 étoiles** : ±1 de portée en plus. **3 étoiles** : ±1D d\'attaque en plus (corps à corps, tir et magie). Un ennemi qui **franchit un trait ou s\'y arrête** perd **1 PV** (une fois par tour de jeu). Sur une étoile ou sur un trait, il gagne **+1D en défense**. Un ennemi qui termine son déplacement sur une étoile l\'éteint.',
+  description: '**Toutes les étoiles de son équipe sont reliées entre elles** par des traits. Dans leur zone (**3 × 3** autour de chaque étoile, **une case de chaque côté** de chaque trait), les alliés gagnent un bonus et les ennemis subissent le malus inverse, selon le nombre d\'étoiles en jeu. **1 étoile** : ±1 MOUV. **2 étoiles** : ±1D de SORT en plus. **3 étoiles** : ±1D d\'ATT en plus (corps à corps et tir). Un ennemi qui **franchit un trait ou s\'y arrête** perd **1 PV** (une fois par tour de jeu). Sur une étoile ou sur un trait, il gagne **+1D en défense**. Un ennemi qui termine son déplacement sur une étoile l\'éteint.',
 };
 const KOSMO_SANS_ARME = {
   id: 'sansArme', nom: 'Sans arme', glyph: '✖', icon: 'kosmo/sans-arme',

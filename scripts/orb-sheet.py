@@ -3,6 +3,7 @@
 Découpe la planche des socles d'orbes (docs/prompts-orbes.md) en src/assets/tiles/<arène>/orbe.png.
 
     python3 scripts/orb-sheet.py <planche>
+    python3 scripts/orb-sheet.py --ordre=zamba,kosmo --cols=2 <planche>     (planche complémentaire, 2 × 2)
 
 Planche : 4 lignes × 5 colonnes sur fond magenta ; lignes 1 et 3 = socle vide, lignes 2 et 4 = le même, chargé.
 Chaque orbe.png est une bande de 2 images carrées de FRAME px (vide, chargée). Le socle vide est mis à l'échelle pour
@@ -40,9 +41,25 @@ def key(px, w, x, y):
 
 
 def cell(px, w, h, col, row):
+    """Case de la planche, fond magenta retiré. Seul le magenta relié au bord de la case est du fond : une couleur
+    proche à l'intérieur du dessin (le violet de l'orbe chargée) reste opaque."""
     cw, ch = w / COLS, h / ROWS
     x0, y0, x1, y1 = int(col * cw), int(row * ch), int((col + 1) * cw), int((row + 1) * ch)
-    return [[key(px, w, x, y) for x in range(x0, x1)] for y in range(y0, y1)]
+    img = [[key(px, w, x, y) for x in range(x0, x1)] for y in range(y0, y1)]
+    H, W = len(img), len(img[0])
+    seen = [[False] * W for _ in range(H)]
+    todo = [(x, y) for x in range(W) for y in (0, H - 1)] + [(x, y) for y in range(H) for x in (0, W - 1)]
+    while todo:
+        x, y = todo.pop()
+        if x < 0 or y < 0 or x >= W or y >= H or seen[y][x] or img[y][x][3] == 255: continue
+        seen[y][x] = True
+        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    for y in range(H):
+        for x in range(W):
+            if img[y][x][3] < 255 and not seen[y][x]:
+                o = ((y0 + y) * w + x0 + x) * 4
+                img[y][x] = (px[o], px[o + 1], px[o + 2], 255)
+    return img
 
 
 def bbox(img, minrun=12):
@@ -108,7 +125,14 @@ def slope(img):
 
 
 def main():
-    sheet = sys.argv[1]
+    global ORDER, COLS, ROWS
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    for opt in (a for a in sys.argv[1:] if a.startswith('--')):
+        k, _, v = opt[2:].partition('=')
+        if k == 'ordre': ORDER = v.split(',')
+        elif k == 'cols': COLS = int(v)
+    ROWS = 2 * -(-len(ORDER) // COLS)
+    sheet = args[0]
     root = os.path.join(HERE, '..', 'src', 'assets', 'tiles')
     w, h, px = ss.read_rgba(sheet)
     for i, arena in enumerate(ORDER):

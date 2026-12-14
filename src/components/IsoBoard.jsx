@@ -25,6 +25,7 @@ import { seasonOf } from '../engine/core';
  *
  * highlights = {
  *   move: Set<"x,y">, path: [{x,y}], zone: [{x,y}], zoneTeam,
+ *   rangeOff: la portée est montrée pour mémoire (action impossible), grise et rayée ;
  *   range: [{x,y,los}], tone: « r, g, b » couleur de l'action (portée, zone ; bleu par défaut), targets: Set<heroId>, heal: Set<heroId>, los: {from,to}|null,
  *   rings: [{cells, color}] (contours de portée, voir ui/rangePreview.js), ringTargets: Map<heroId, color>,
  * }
@@ -1140,11 +1141,13 @@ export default function IsoBoard({
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
       area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone, pitMarks = [], pickMarks = [],
-      pickedMove = false, goalMarks = [], pointHeroes = [], aimMarks = false,
+      pickedMove = false, goalMarks = [], pointHeroes = [], aimMarks = false, rangeOff = false, areaHints = [],
     } = highlights;
     // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
     const tone = theme.tones?.[rawTone] ?? rawTone;
     const areaSet = new Set(area.map((c) => `${c.x},${c.y}`));
+    // Zones possibles d'un sort d'étoile (une par étoile qu'on peut viser) : plus pâles que la zone visée.
+    const hintSet = new Set(areaHints.flat().map((c) => `${c.x},${c.y}`));
     const cellTargetSet = new Set(cellTargets.map((c) => `${c.x},${c.y}`));
     const trapCells = new Map();
     // Zones d'aura (ciel étoilé des Kosmo) : un voile de couleur, pas des hachures de piège.
@@ -1437,8 +1440,10 @@ export default function IsoBoard({
       if (zoneSet.has(k)) overlay = zoneTeam === 'B' ? theme.zoneB ?? C.zoneB : theme.zoneA ?? C.zoneA;
       const rc = rangeMap.get(k);
       // Couleur de l'action (`tone`, « r, g, b ») : attaque rouge, magie violette, soin vert, état de la compétence…
-      if (rc) overlay = tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
+      // Portée d'une action impossible pour l'instant (`rangeOff`) : grise, et rayée plus bas.
+      if (rc) overlay = rangeOff ? `rgba(150, 156, 168, ${rc.los ? 0.34 : 0.14})` : tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
       if (cellTargetSet.has(k)) overlay = tone ? `rgba(${tone}, 0.5)` : C.range;
+      if (hintSet.has(k)) overlay = `rgba(${tone ?? '255, 140, 40'}, 0.6)`;
       if (areaSet.has(k)) overlay = tone ? `rgba(${tone}, 0.72)` : areaTrap ? C.trapPreview : C.area;
       // Case d'arrivée d'un bond ou d'une fuite (pickedMove) : jaune, ou la teinte de déplacement de l'arène quand le
       // jaune se perd dans son sol (sable).
@@ -1462,6 +1467,15 @@ export default function IsoBoard({
         for (let i = -tw; i < tw; i += 7) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
         ctx.restore();
         if (block.edge) { diamond(px, py, 0, 1.5); ctx.lineWidth = 2; ctx.strokeStyle = block.edge; ctx.stroke(); }
+      }
+      // Portée montrée pour mémoire (action impossible : aveuglé, engagé, plus de PE…) : rayée de gris.
+      if (rangeOff && rc) {
+        ctx.save();
+        diamond(px, py, 0, 2); ctx.clip();
+        ctx.strokeStyle = `rgba(30, 34, 44, ${rc.los ? 0.6 : 0.3})`;
+        ctx.lineWidth = 2;
+        for (let i = -tw; i < tw; i += 7) { ctx.beginPath(); ctx.moveTo(px + i, py); ctx.lineTo(px + i + th, py + th); ctx.stroke(); }
+        ctx.restore();
       }
       // Pièges posés : hachures orange.
       const trapTeam = trapCells.get(k);
@@ -1742,10 +1756,11 @@ export default function IsoBoard({
       ctx.lineWidth = width * 2; ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'; ctx.stroke();
       ctx.lineWidth = width; ctx.strokeStyle = '#fff4d6'; ctx.stroke();
     };
-    if (area.length || (tone && range.length)) {
+    if (area.length || areaHints.length || (tone && range.length && !rangeOff)) {
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      if (tone && range.length) whiteEdge(range, 2);
+      if (tone && range.length && !rangeOff) whiteEdge(range, 2);
+      for (const cells of areaHints) whiteEdge(cells, 2);
       if (area.length) whiteEdge(area, 3);
       ctx.restore();
     }

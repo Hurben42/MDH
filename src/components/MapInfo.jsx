@@ -41,7 +41,7 @@ export function MapBadge({ map, tdj, onOpen, children = null }) {
 
 /** Fiche de l'arène : le lieu, sa taille, et toutes ses particularités (bonus en vert, malus en rouge). */
 /** Les particularités d'une arène en cartes (bandeau, illustration, texte) : la fiche en jeu et l'écran « Prêts au combat ? ». */
-export function MapRules({ map, info }) {
+export function MapRules({ map, info, media = null }) {
   return (
     <ul className="mi-rules">
       {info.rules.map((r, i) => (
@@ -55,6 +55,7 @@ export function MapRules({ map, info }) {
               {r.points && <ul className="mi-points">{r.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>}
             </span>
           </div>
+          {media?.(r)}
         </li>
       ))}
     </ul>
@@ -190,11 +191,19 @@ export function RuleArt({ map, rule, season, glyph }) {
     // Événement d'arène (bison, mains, vague, souffle) : son icône occupe toute la case, sans décor derrière.
     art = <img className="mia-img" src={iconUrl(rule.iconKey)} alt="" />;
     full = true;
-  } else if (rule.key === 'low') {
+  } else if (rule.key === 'murs') {
+    // Barrières et colonnes (Marécage) : une des colonnades en L.
+    const url = tileUrl(map.id, 'colonnade-haut');
+    if (url) art = <img className="mia-img" src={url} alt="" />;
+  } else if ((rule.key === 'migration' || rule.key === 'meteors') && hasArenaArt(map)) {
+    // Événement sans icône à lui : l'illustration de son annonce, sur toute la case.
+    art = <img className="mia-img" src={arenaIconUrl(map)} alt="" />;
+    full = true;
+  } else if (rule.key === 'low' || rule.key === 'high') {
     const theme = arenaTheme(map, season);
-    const url = (rule.lowKinds ?? []).map((k) => theme.obstacles[k]?.tile).filter(Boolean)
+    const url = (rule.lowKinds ?? rule.highKinds ?? []).map((k) => theme.obstacles[k]?.tile).filter(Boolean)
       .map((t) => tileUrl(map.id, seasonalTile(map.id, t, season))).find(Boolean);
-    if (url) art = <img className="mia-img low" src={url} alt="" />;
+    if (url) art = <img className={`mia-img ${rule.key === 'low' ? 'low' : ''}`} src={url} alt="" />;
   }
   return (
     <span className={`mi-art ${art ? '' : 'glyph'} ${full ? 'full' : ''}`} style={full ? undefined : style} aria-hidden="true">

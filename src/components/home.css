@@ -367,3 +367,5 @@ button.hp-card:not(.guest) { padding-bottom: 8px; }
 .hp-drop .hp-caret { translate: 0 -2px; }
 .hp-drop.open .hp-caret { rotate: 225deg; translate: 0 2px; }
 button.hp-card:hover .hp-drop, .hp-drop.open { background: rgba(242, 196, 107, .16); }
+/* « Arènes » : les plateaux peints remplissent leur tranche, resserrés sur le plateau. */
+.hm-tile.arenas .hmo-slice { background-size: 150% auto; background-position: center 45%; background-repeat: no-repeat; background-color: #120c07; }

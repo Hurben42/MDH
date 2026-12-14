@@ -229,11 +229,33 @@ export const SKILL_SFX = {
   'Brumin|Salve rotative': 'salve-rotative',
   // Feu : la hache et le souffle de Frym.
   'Frym|Hache embrasée': 'impact-feu',
+  // Zamba : les cris des bêtes. Le buffle mugit (Bogo), le rhinocéros charge (Kifaru), la lionne rugit (Dzata).
+  'Bogo|Défi': 'zamba-mugissement', 'Bogo|Troupeau': 'zamba-mugissement', 'Bogo|Coup de tête': 'coup-lourd',
+  'Kifaru|Coup de corne': 'zamba-rhino', 'Kifaru|Charge': 'zamba-rhino', 'Kifaru|Gauche-droite': 'coup-double',
+  'Dzata|Mise à mort': 'zamba-rugissement', 'Dzata|Hautes herbes': 'herbes',
+  // La lance de Kito qui tournoie, la ruade de Bok, la transe de Drill.
+  'Kito|Moulinet': 'souffle-lance', 'Kito|Lance tournoyante': 'souffle-lance', 'Kito|Cyclone': 'souffle-lance',
+  'Bok|Ruade': 'coup-lourd', 'Drill|Transe': 'transe',
+  // Tavaké, le cachalot : son sonar, ses ondes, son coup de tête.
+  'Tavaké|Sonar': 'sonar', 'Tavaké|Onde mentale': 'onde', 'Tavaké|Suggestion': 'sonar-ping', 'Tavaké|Coup de melon': 'coup-double',
+  // Toa : le corail qui pousse, le chant de la conque (un chant de baleine).
+  'Toa|Barrière de corail': 'corail-pousse', 'Toa|Chant de la conque': 'baleine',
+  // Kosmo : chaque héros a la note de son étoile (le même tintement, du plus grave, Algol, au plus aigu, Altaïr).
+  'Vega|Étoile de la Lyre': 'etoile-vega', 'Altaïr|Étoile de l\'Aigle': 'etoile-altair', 'Rigel|Étoile d\'Orion': 'etoile-rigel',
+  'Sirius|Étoile du Grand Chien': 'etoile-sirius', 'Mira|Étoile de la Baleine': 'etoile-mira', 'Deneb|Étoile du Cygne': 'etoile-deneb',
+  'Algol|Étoile de Méduse': 'etoile-algol',
+  // Gravité : l'étoile qui tire à elle ou s'effondre (chute de basse) ; ce qui frappe ou repousse (impact de basse).
+  'Rigel|Attraction': 'kosmo-gravite', 'Rigel|Effondrement': 'kosmo-gravite', 'Algol|Trou noir': 'kosmo-gravite',
+  'Rigel|Répulsion': 'kosmo-impact', 'Deneb|Impact': 'kosmo-impact', 'Altaïr|Pluie d\'étoiles': 'kosmo-impact',
+  // Éclipse d'Algol : la lumière qui tombe. Compas de Vega : le mécanisme qui déplace l'étoile.
+  'Algol|Éclipse': 'kosmo-eclipse', 'Vega|Compas': 'kosmo-mecanisme',
 };
 
 /** Héroïnes (aucune pour l'instant) : leur K.O. a un cri de femme (`mort-femme`), celui des autres un cri d'homme (`mort-homme`). */
 export const HEROINES = new Set([]);
-export const koSfx = (nom) => (HEROINES.has(nom) ? 'mort-femme' : 'mort-homme');
+/** K.O. d'un héros : les Kosmo s'éteignent (`kosmo-mort`), les Zamba grondent (`zamba-mort`), au lieu de crier. */
+const FACTION_KO_SFX = { kosmo: 'kosmo-mort', zamba: 'zamba-mort' };
+export const koSfx = (hero) => (FACTION_KO_SFX[hero?.faction] ? FACTION_KO_SFX[hero.faction] : HEROINES.has(hero?.nom) ? 'mort-femme' : 'mort-homme');
 /** Héros touché (PV perdus) : grognement d'homme ; pas encore de son pour les héroïnes. */
 export const hurtSfx = (hero) => (HEROINES.has(hero?.nom) ? null : factionSfx('touche', hero));
 
@@ -245,7 +267,7 @@ export const FACTION_SFX = {
   // Bonus reçu : scintillement magique (sinon le son « holographique »).
   amelioration: { elfe: 'amelioration-eclat', scribs: 'amelioration-eclat', 'dévian': 'amelioration-eclat', kawap: 'amelioration-eclat' },
   // Héros touché : voix plus jeune (sinon le grognement).
-  touche: { elfe: 'touche-jeune', scribs: 'touche-jeune', kawap: 'touche-jeune', nalga: 'touche-jeune' },
+  touche: { elfe: 'touche-jeune', scribs: 'touche-jeune', kawap: 'touche-jeune', nalga: 'touche-jeune', kosmo: 'kosmo-touche', zamba: 'zamba-touche' },
   // Tir : impact sec (sinon la corde de l'arc).
   arc: { gnome: 'arc-impact', drakko: 'arc-impact' },
   // Attaque magique sans son de faction : incantation arcanique (sinon le sort).
@@ -256,6 +278,8 @@ export const factionSfx = (name, hero) => FACTION_SFX[name]?.[hero?.faction] ?? 
 /** Corps à corps d'un héros qui ne se bat pas à l'épée : héros → son. Marama, l'assassin, frappe au couteau. */
 export const MELEE_SFX = {
   Marama: 'couteau',
+  // Kifaru, le rhinocéros boxeur : il frappe du poing.
+  Kifaru: 'coup-poing',
   // Vanatü, le colosse de récif : chaque coup fait exploser la terre.
   'Vanatü': 'terre',
 };
@@ -307,6 +331,8 @@ export const FACTION_AURA_SFX = {
   kawap: 'aura-flute',
   'nécro': 'necromancie',
   hexapoda: 'aura-foret',
+  kosmo: 'kosmo-aura',
+  zamba: 'aura-zamba',
 };
 /** Héros dont l'aura a son propre son, à la place de celui de sa faction. */
 export const HERO_AURA_SFX = {
@@ -321,6 +347,7 @@ export const fxSfx = (fx, hero) => (fx === 'aura' ? auraSfx(hero) : FX_SFX[fx]);
 export const COND_SFX = {
   Immobilisation: 'immobilisation',
   Poison: 'poison',
+  'Brûlure': 'brulure',
 };
 
 /** Son d'un bonus reçu selon la caractéristique (sinon `amelioration`) : bouclier pour la défense. */
@@ -339,16 +366,20 @@ export const TEXT_SFX = {
 export const MAGIC_SFX = {
   'dévian': 'glace',
   'nécro': 'necromancie',
+  kosmo: 'kosmo-sort',
 };
 
 /** Son des tirs (pas des attaques magiques) par faction du tireur : faction → son. */
 export const RANGED_SFX = {
   nain: 'fusil',
+  kosmo: 'kosmo-tir',
 };
 
 /** Son des tirs propre à un héros, à la place de celui de sa faction : héros → son. Brumin tire à la mitrailleuse. */
 export const RANGED_HERO_SFX = {
   Brumin: 'mitrailleuse',
+  // Deneb, la chasseuse : un tir de plasma plus court, à bout portant.
+  Deneb: 'kosmo-tir-court',
 };
 
 /** Sprits : délai entre deux Sprits qui apparaissent, puis temps avant qu'ils n'explosent tous ensemble (ms). */

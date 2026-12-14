@@ -156,7 +156,7 @@ export const FACTIONS_LORE = {
     army: {
       style: 'Posez vos étoiles, puis battez-vous autour : c\'est la constellation qui fait le travail.',
       rules: [
-        { nom: 'Étoiles', icon: 'kosmo/vega-2', text: 'Chaque héros pose une étoile (1 PE), toutes reliées par des traits. Autour d\'elles, vos héros gagnent et les ennemis perdent : 1 MOUV avec une étoile, 1 de portée avec deux, 1D d\'attaque avec trois. Franchir un trait coûte 1 PV à l\'ennemi.' },
+        { nom: 'Étoiles', icon: 'kosmo/vega-2', text: 'Chaque héros pose une étoile (1 PE), toutes reliées par des traits. Autour d\'elles, vos héros gagnent et les ennemis perdent : 1 MOUV avec une étoile, 1D de SORT avec deux, 1D d\'ATT avec trois. Franchir un trait coûte 1 PV à l\'ennemi.' },
         { nom: 'Pouvoir lunaire', icon: 'kosmo/pouvoir-lunaire', text: 'La lune change à chaque tour de jeu : protection de loin, étoile gratuite, +1D près d\'une étoile, +1 PE pour l\'armée.' },
         { nom: 'Yeux de nuit', icon: 'kosmo/yeux-de-nuit', text: 'Jamais aveuglés.' },
         { nom: 'Sans arme', icon: 'kosmo/sans-arme', text: 'Aucune attaque au corps à corps.' },

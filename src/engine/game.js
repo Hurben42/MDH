@@ -1417,8 +1417,11 @@ function cadenceBeat(s) {
     const inAura = s.heroes.filter((a) => a.team === k.team && a.alive && a.placed && !a.decoy && diagDistance(k, a) <= k.cadence);
     for (const a of inAura) {
       addMod(s, a, { stat: 'MOUV', v: 1, until: 'tdj', src: 'Cadence' });
-      if (k.cadence >= CADENCE_ARMOR_AT) { a.stats.ARM += 1; a.arm += 1; a.tempArm = (a.tempArm ?? 0) + 1; }
-      if (k.cadence >= CADENCE_HEAL_AT) healHero(s, a, 1, k);
+      const armor = k.cadence >= CADENCE_ARMOR_AT;
+      if (armor) { a.stats.ARM += 1; a.arm += 1; a.tempArm = (a.tempArm ?? 0) + 1; }
+      const healed = k.cadence >= CADENCE_HEAL_AT ? healHero(s, a, 1, k) : 0;
+      // Pour l'écran : ce que la cadence lui a donné ce tour de jeu (état « Cadence de Komoh »).
+      a.cadenceAura = { by: k.nom, mouv: 1, arm: armor ? 1 : 0, pv: healed > 0 ? 1 : 0 };
     }
     log(s, `${k.nom} : cadence ${k.cadence}, ${inAura.length} allié(s) dans l'aura.`, 'skill', { heroId: k.id });
   }
@@ -1623,6 +1626,7 @@ function finishTdj(s) {
       h.stats.ARM -= h.tempArm; h.arm = Math.min(h.arm, h.stats.ARM);
       delete h.tempArm;
     }
+    delete h.cadenceAura;
     // `tdj+1` (Désorientation) : le malus tient encore tout le tour de jeu suivant.
     h.mods = h.mods.filter((m) => m.until !== 'tdj').map((m) => (m.until === 'tdj+1' ? { ...m, until: 'tdj' } : m));
   }
@@ -2342,7 +2346,7 @@ export function applyAction(state, action, rng = Math.random) {
   }
   // Kosmo : étoiles des héros tombés, murs passés, et Œil d'aigle (Altaïr : +2 de portée sur une étoile ou un trait).
   syncStars(s);
-  // Ciel étoilé : bonus et malus de mouvement, de portée et d'attaque dans la zone des étoiles, selon leur nombre.
+  // Ciel étoilé : bonus et malus de mouvement, de sort et d'attaque dans la zone des étoiles, selon leur nombre.
   syncStarAura(s);
   // Repères pour l'écran : `starShelter` (sur une étoile ou un trait : +1D de défense), `starMoon` (Kosmo à côté
   // d'une étoile alliée, à la pleine lune ou à la lune décroissante), `starShine` / `starDim` (allié / ennemi à côté

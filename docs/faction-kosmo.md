@@ -20,8 +20,8 @@ comme puits de gravité et comme murs. Fragiles, lents à s'installer, redoutabl
 | Trait | **Toutes les étoiles d'une équipe sont reliées entre elles** par des traits de lumière, sans condition d'alignement ni de distance : trois étoiles ferment un triangle. |
 | Zone des étoiles | Le carré de **3 × 3** autour de chaque étoile, et **une case de chaque côté** de chaque trait. |
 | 1 étoile en jeu | Dans la zone : **+1 MOUV** pour les alliés, **−1 MOUV** pour les ennemis. |
-| 2 étoiles en jeu | En plus : **+1 de portée** pour les alliés, **−1 de portée** pour les ennemis. |
-| 3 étoiles en jeu | En plus : **+1D d'attaque** pour les alliés, **−1D d'attaque** pour les ennemis (corps à corps, tir et magie). |
+| 2 étoiles en jeu | En plus : **+1D de SORT** pour les alliés, **−1D de SORT** pour les ennemis. |
+| 3 étoiles en jeu | En plus : **+1D d'ATT** pour les alliés, **−1D d'ATT** pour les ennemis (corps à corps et tir). |
 | Bonus génériques | Peu importe quel héros a posé l'étoile : seul leur **nombre** compte. Bonus et malus valent tant que le héros est dans la zone, et cessent dès qu'il en sort. |
 | Trait franchi | Un ennemi dont le déplacement (marche, course ou compétence) **franchit un trait ou s'y arrête** perd **1 PV**, une fois par tour de jeu. Aucun effet pour les Kosmo. |
 | Abri | Un Kosmo sur une étoile ou sur un trait gagne **+1D en défense**. |

@@ -250,7 +250,7 @@ test('Trait franchi : −1 PV pour l\'ennemi, une fois par tour de jeu, rien pou
   assert.equal(life(s, 'A:Vega'), pv);
 });
 
-test('Ciel étoilé : une étoile le mouvement, deux la portée, trois l\'attaque, dans la zone seulement', () => {
+test('Ciel étoilé : une étoile le mouvement, deux le sort, trois l\'attaque, dans la zone seulement', () => {
   const s = battle(['Vega', 'Rigel', 'Sirius'], 'Vega', { 'A:Vega': [4, 7], 'A:Rigel': [0, 10], 'A:Sirius': [0, 12], 'B:Thorak': [5, 5], 'B:Faria': [6, 7] });
   const v = getHero(s, 'A:Vega'), t = getHero(s, 'B:Thorak'), f = getHero(s, 'B:Faria'), r = getHero(s, 'A:Rigel');
   const base = (h) => ['MOUV', 'DIST', 'ATT', 'TIR', 'SORT'].map((k) => effStat(h, k));
@@ -261,10 +261,10 @@ test('Ciel étoilé : une étoile le mouvement, deux la portée, trois l\'attaqu
   assert.deepEqual(delta(v, v0), [1, 0, 0, 0, 0]);
   assert.deepEqual(delta(t, t0), [-1, 0, 0, 0, 0]);
   assert.deepEqual(delta(f, f0), [0, 0, 0, 0, 0]);
-  // Deux étoiles : le trait (4, 6)–(8, 6) passe à une case de Faria. La portée s'ajoute.
+  // Deux étoiles : le trait (4, 6)–(8, 6) passe à une case de Faria. Les dés de sort s'ajoutent, la portée ne bouge pas.
   star(s, 'Rigel', 8, 6, 1); syncStarAura(s);
-  assert.deepEqual(delta(v, v0).slice(0, 2), [1, 1]);
-  assert.deepEqual(delta(f, f0).slice(0, 2), [-1, f0[1] > 0 ? -1 : 0]);
+  assert.deepEqual(delta(v, v0), [1, 0, 0, 0, 1]);
+  assert.deepEqual(delta(f, f0), [-1, 0, 0, 0, f0[4] > 0 ? -1 : 0]);
   // Trois étoiles : l'attaque, pour tous les types que le héros a.
   star(s, 'Sirius', 4, 9, 2); syncStarAura(s);
   assert.equal(effStat(t, 'ATT'), t0[2] - 1);

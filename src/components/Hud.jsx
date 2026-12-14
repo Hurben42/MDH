@@ -66,6 +66,15 @@ export const RichText = ({ text }) => (
   })}</>
 );
 
+/** Dans le détail d'un état : les bonus, les malus (« +1 MOUV », « −1D ATT », « +2 PV ») et les zones (« 3 × 3 »). */
+const EMPH = /((?:[+−-]|±)\d+D?(?: (?:d['’]|de )?(?:MOUV|PORTÉE|SORT|ATT|DEF|TIR|ARMURE|ALLONGE|PV|PE|XP)\b)?|\b\d+ × \d+\b)/g;
+/** Détail d'un état, bonus et zones en gras blanc (un `**gras**` écrit à la main reste possible). */
+export const StatusText = ({ text }) => (
+  <>{text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2
+    ? <b key={i} className="st-em">{part}</b>
+    : part.split(EMPH).map((p, j) => (j % 2 ? <b key={`${i}-${j}`} className="st-em">{p}</b> : p))))}</>
+);
+
 export function Portrait({ hero, size = 44, onClick, title }) {
   const pct = Math.round((hero.pv / hero.stats.PV) * 100);
   return (
@@ -762,7 +771,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                           <b>{st.label}</b>
                         </span>
                       </span>
-                      {st.detail && <small>{st.detail.split(' · ').map((d) => <span key={d}>{d}</span>)}</small>}
+                      {st.detail && <small>{st.detail.split(' · ').map((d) => <span key={d}><StatusText text={d} /></span>)}</small>}
                     </span>
                   </span>
                 ))}
@@ -960,6 +969,16 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
       {/* Sous la fenêtre : un bouton « Je suis prêt » par camp, comme avant le combat ; validé, un sceau vert « Prêt ». */}
       {!solo && (
         <div className="cu-ready-row">
+          {/* Entre les deux boutons : le chrono du joueur, le même cadran que celui des activations. */}
+          <span className="cu-clock">
+            {waiting && (
+              <span key={left <= 5 ? `c${left}` : 'clock'} className={`turn-timer cu-timer ${left <= 10 ? 'low' : ''} ${left <= 5 ? 'urgent' : ''}`}
+                style={{ '--p': `${(left / CLEANUP_SECONDS) * 100}%` }} role="timer" aria-label={`Validation automatique dans ${left} secondes`}
+                title="À zéro, vous êtes déclaré prêt et le tour reprend">
+                <span>{left}</span>
+              </span>
+            )}
+          </span>
           {['A', 'B'].map((team) => (ready[team]
             // Sceau vert pour les deux camps (pas la couleur de l'équipe), avec le nom de celui qui a validé.
             ? <span key={team} className="cu-seal"><span className="cu-check" aria-hidden="true">✓</span><span className="cu-who"><small>{TEAM_LABEL[team]}</small>Prêt</span></span>
@@ -968,7 +987,6 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
               : (
                 <button key={team} type="button" className={`cu-ready-btn team-${team}`} onClick={() => dispatch({ type: 'READY_TDJ', team })}>
                   <small>{TEAM_LABEL[team]}</small>Je suis prêt
-                  {team === human && <span className={`cu-left ${left <= 5 ? 'low' : ''}`} role="timer" aria-label={`Validation automatique dans ${left} secondes`}>{left}</span>}
                 </button>
               )))}
         </div>

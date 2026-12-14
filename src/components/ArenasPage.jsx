@@ -1,0 +1,198 @@
+/**
+ * Page « Arènes » (accueil) : un grand carrousel, bâti comme l'écran d'initiative. Le plateau peint de l'arène au
+ * centre sur ses ellipses dorées, son décor flouté en fond ; à gauche le lieu et sa fiche, à droite ses
+ * particularités (les mêmes cartes que la fiche d'arène en jeu, sans fenêtre) ; en bas, toutes les arènes, rangées
+ * par ordre alphabétique de leur faction.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ARENAS, DRAFT_ARENAS } from '../engine/maps.js';
+import { arenaInfo } from '../ui/arenaInfo';
+import { factionBgUrl, factionEmblemUrl, plateauUrl } from './sprites';
+import { MapRules, RuleArt } from './MapInfo';
+import SeasonIcon from './SeasonIcon';
+import { OmenIcon, Paper } from './AugureScroll';
+import { OMENS } from '../engine/game';
+import './initiative.css';
+import './mapinfo.css';
+import './arenas.css';
+
+// Arènes en cours de peinture (pas encore tirées au sort en partie) : montrées avec la mention « Bientôt ».
+const DRAFT_IDS = new Set(Object.keys(DRAFT_ARENAS));
+const LIST = [...ARENAS, ...Object.values(DRAFT_ARENAS).filter((d) => !ARENAS.some((a) => a.id === d.id))]
+  .sort((a, b) => a.faction.localeCompare(b.faction, 'fr') || a.nom.localeCompare(b.nom, 'fr'));
+
+/** L'effet d'un présage au cran `n`, en abrégé. */
+const OMEN_SHORT = { ibis: (n) => `+${n} PV`, aigle: (n) => `+${n} MOUV`, serpent: (n) => `−${n} PV`, vautours: (n) => `−${n} PE` };
+// Ordre des éléments du plateau, à gauche.
+const BOARD_ORDER = ['high', 'low', 'murs', 'orbs', 'bases', 'portals'];
+// Petits films des événements d'arène : src/assets/arenes/<arène>-<règle>.mp4 (kawap-bison, zamba-migration…).
+const CLIPS = import.meta.glob('../assets/arenes/*.{mp4,webm}', { eager: true, query: '?url', import: 'default' });
+const clipOf = (map, key) => Object.entries(CLIPS).find(([path]) => path.includes(`/${map.id}-${key}.`))?.[1];
+
+/** Film d'une particularité, sous sa carte : en boucle, muet. */
+function Clip({ src, label }) {
+  return <video className="arp-clip" src={src} autoPlay loop muted playsInline preload="metadata" aria-label={label} />;
+}
+
+/** Clairière : le plateau qui passe d'une saison à l'autre, en fondu, et l'effet de chaque saison. */
+function Seasons({ map, seasons }) {
+  const [n, setN] = useState(0);
+  useEffect(() => { const id = setInterval(() => setN((k) => (k + 1) % seasons.length), 2600); return () => clearInterval(id); }, [seasons.length]);
+  return (
+    <section className="arp-card arp-seasons">
+      <b className="mi-band">Une saison par tour</b>
+      <div className="arp-season-view">
+        {seasons.map((se, k) => {
+          const url = plateauUrl(map.id, se.id === 'printemps' ? null : se.id);
+          return url && <img key={se.id} className={k === n ? 'on' : ''} src={url} alt="" draggable={false} />;
+        })}
+        <span>{seasons[n].nom}</span>
+      </div>
+      <ol>
+        {seasons.map((se, k) => (
+          <li key={se.id} className={`${se.bonus ? 'bonus' : 'malus'} ${k === n ? 'on' : ''}`} onMouseEnter={() => setN(k)}>
+            <SeasonIcon season={se.id} size={34} />
+            <span><b>{se.nom}</b><small>{se.effet}</small></span>
+            <em>{se.bonus ? 'Bonus' : 'Malus'}</em>
+          </li>
+        ))}
+      </ol>
+      <small className="arp-note">Le même effet pour les deux camps, puis le cycle reprend.</small>
+    </section>
+  );
+}
+
+/** Sanctuaire : le rouleau, comment on le dispute, et les quatre présages avec ce qu'ils font à chaque cran. */
+function Augure() {
+  return (
+    <section className="arp-card arp-augure">
+      <b className="mi-band">Rouleau des augures</b>
+      <Paper augure={{ pos: 2, omens: ['ibis'] }} className="arp-paper" />
+      <ol className="arp-steps">
+        <li><b>Tour 1</b><span>L'augure dort au centre du rouleau.</span></li>
+        <li><b>Tour 2</b><span>Il s'éveille et annonce un présage. Un héros à côté d'un pylône le pousse d'un cran, gratuitement, vers le camp de son choix.</span></li>
+        <li><b>Tour 3 et suivants</b><span>Le présage frappe le camp où plane l'augure, avec la force de son cran (1 à 3). L'augure revient au centre et un nouveau présage est à disputer.</span></li>
+      </ol>
+      <ul className="arp-omens">
+        {Object.entries(OMENS).map(([id, o]) => (
+          <li key={id} className={o.bonus ? 'bonus' : 'malus'}>
+            <OmenIcon id={id} size={52} />
+            <b>{o.nom}</b>
+            <em>{o.bonus ? 'Bonus' : 'Malus'}</em>
+            <small>{[1, 2, 3].map((k) => OMEN_SHORT[id](k)).join(' · ')}</small>
+          </li>
+        ))}
+      </ul>
+      <small className="arp-note">Un bonus se tire vers son camp, un malus se pousse chez l'adversaire. Neuf pylônes, chacun une fois par tour.</small>
+    </section>
+  );
+}
+
+export default function ArenasPage({ back = 'Accueil', onClose }) {
+  const [i, setI] = useState(0);
+  const [dir, setDir] = useState(1); // sens du dernier changement : le plateau entre du côté où l'on va
+  const go = useCallback((n) => setI((cur) => { const next = (n + LIST.length) % LIST.length; setDir(next > cur ? 1 : -1); return next; }), []);
+  const step = useCallback((d) => setI((cur) => { setDir(d); return (cur + d + LIST.length) % LIST.length; }), []);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose, step]);
+  const map = LIST[i];
+  const info = useMemo(() => arenaInfo(map, 0, { full: true }), [map]);
+  // Règles qu'on retrouve d'une arène à l'autre (bannière, orbes, décors bas) : à gauche, en icônes comme des
+  // compétences. Ce qui est propre à l'arène reste à droite, en cartes.
+  const common = info.rules.filter((r) => r.group === 'plateau').sort((a, b) => BOARD_ORDER.indexOf(a.key) - BOARD_ORDER.indexOf(b.key));
+  const own = info.rules.filter((r) => r.group !== 'plateau' && r.key !== 'augure');
+  const special = own.length > 0 || !!info.seasons || !!map.augure;
+  const art = plateauUrl(map.id), scene = art ?? factionBgUrl({ faction: map.faction });
+  // La vignette de l'arène choisie reste visible dans la bande du bas.
+  const strip = useRef(null);
+  // (Défilement de la bande seule : `scrollIntoView` ferait aussi glisser toute la page.)
+  useEffect(() => {
+    const bar = strip.current, on = bar?.querySelector('[aria-current="true"]');
+    if (on) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [i]);
+
+  return (
+    <div className="arp" role="dialog" aria-modal="true" aria-label="Arènes">
+      {scene && <div key={`bg-${map.id}`} className="vx-bg arp-bg" style={{ backgroundImage: `url("${scene}")` }} aria-hidden="true" />}
+      <span className="vx-cave" aria-hidden="true" />
+      <header className="arp-top">
+        <button type="button" className="acp-back" onClick={onClose}><span aria-hidden="true">‹</span> {back}</button>
+        <h1>Arènes</h1>
+        <small className="arp-count">{i + 1} / {LIST.length}</small>
+      </header>
+
+      <div className="arp-plaque" key={`pl-${map.id}`}>
+        {factionEmblemUrl(map.faction) && <img src={factionEmblemUrl(map.faction)} alt="" draggable={false} />}
+        <span>
+          <h2>{map.nom}</h2>
+          <small>Domaine des <b>{map.faction}</b> · {info.size} cases{DRAFT_IDS.has(map.id) && <em>Bientôt</em>}</small>
+        </span>
+      </div>
+
+      <main className="arp-main">
+        <aside className="arp-side left" key={`l-${map.id}`}>
+          <h3>Le lieu</h3>
+          {info.place && <p className="arp-place">{info.place}</p>}
+          <dl className="arp-facts">
+            <div><dt>Faction</dt><dd>{map.faction}</dd></div>
+            <div><dt>Plateau</dt><dd>{info.size} cases</dd></div>
+          </dl>
+          {common.length > 0 && (
+            <section className="arp-common">
+              <h3>Sur le plateau</h3>
+              <ul>
+                {common.map((r) => (
+                  <li key={r.key} tabIndex={0}>
+                    <RuleArt map={map} rule={r} glyph={r.glyph} />
+                    <b>{r.title}</b>
+                    <span className="arp-tip" role="tooltip">
+                      <b>{r.title}</b>
+                      <small>{r.text}</small>
+                      {r.points && <ul>{r.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+
+        <div className="arp-center">
+          <button type="button" className="arp-nav prev" onClick={() => step(-1)} aria-label="Arène précédente"><span aria-hidden="true">‹</span></button>
+          <div className="arp-board">
+            <span className="vx-ring wave" aria-hidden="true" />
+            <span className="vx-ring" aria-hidden="true" />
+            {art && <img key={`art-${map.id}`} className={`arp-map ${dir > 0 ? 'from-right' : 'from-left'}`} src={art} alt={`Plateau : ${map.nom}`} draggable={false} />}
+          </div>
+          <button type="button" className="arp-nav next" onClick={() => step(1)} aria-label="Arène suivante"><span aria-hidden="true">›</span></button>
+        </div>
+
+        <aside className="arp-side right" key={`r-${map.id}`}>
+          <h3>Particularités</h3>
+          {info.seasons && <Seasons map={map} seasons={info.seasons} />}
+          {map.augure && <Augure />}
+          {own.length > 0 && <MapRules map={map} info={{ ...info, rules: own }} media={(r) => clipOf(map, r.key) && <Clip src={clipOf(map, r.key)} label={r.title} />} />}
+          {!special && <p className="arp-none">Pas encore d'événement propre à cette arène : un plateau sans surprise.</p>}
+        </aside>
+      </main>
+
+      {/* Toutes les arènes, par ordre alphabétique de leur faction. */}
+      <nav className="arp-strip" aria-label="Toutes les arènes" ref={strip}>
+        {LIST.map((a, n) => (
+          <button key={a.id} type="button" className={n === i ? 'on' : ''} aria-current={n === i} onClick={() => go(n)} title={a.nom}>
+            <span className="arp-thumb">{plateauUrl(a.id) && <img src={plateauUrl(a.id)} alt="" loading="lazy" draggable={false} />}</span>
+            <b>{a.faction}</b>
+            <small>{a.nom}</small>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

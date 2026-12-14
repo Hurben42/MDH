@@ -193,3 +193,41 @@ Background: plain flat solid magenta (#FF00FF). Square, 1024 x 1024.
 ```
 
 Fichier : `src/assets/ui/logo-court.png`, découpé de la même façon.
+
+## Icône du jeu : le diamant violet d'expérience
+
+L'icône de l'application (mobile, tablette, ordinateur, onglet du navigateur) : le diamant violet de l'XP, celui qui
+fait évoluer et éveiller les compétences, dans le style de l'orbe du logo. **Joindre deux images** : la première
+version de l'icône (l'orbe violet et ses éclats sur fond nuit) pour le style, et l'icône d'XP du jeu
+(`src/assets/icons/stats/xp.png`) pour la forme du diamant.
+
+```text
+App icon for a fantasy tactics game, square, 1024 x 1024. Two reference images are attached.
+Image 1 (purple faceted orb with crystal shards on a dark violet background) is the STYLE reference: keep exactly
+its low-poly faceted painted look, its violet and pink-lilac palette, its soft glow, its white sparkle, its flying
+crystal shards and its dark faceted background.
+Image 2 (small purple gem) is the SHAPE reference for the main subject.
+
+Subject: replace the round orb with one large cut diamond, seen from the front, perfectly centered: the classic
+brilliant-cut gem silhouette of image 2, a flat table on top, a wide slanted crown with a sharp girdle at its widest
+point, then a pavilion narrowing down to a single point at the bottom. It is wider than tall, about 5 wide for 4
+high. Clean triangular and trapezoid facets: deep violet in the shadows, bright purple and pink-lilac on the lit
+facets of the crown and the upper left, one white four-point sparkle on the upper left edge of the table.
+
+Around it, the same four sharp violet crystal shards as in image 1, flying outward along a loose spiral: two on the
+upper left, two on the lower right, kept close to the diamond. A soft violet glow right behind the diamond only.
+
+The diamond and its shards stay inside the central 70 % of the square: nothing important near the edges or the
+corners, because phones crop the icon to a rounded square or a circle.
+
+Background: the same as image 1, full-bleed, edge to edge, no transparency: deep indigo-violet at the center fading
+to near black in the corners, with a faint tone-on-tone pattern of large faceted triangles, barely visible. No
+frame, no border, no rounded corners drawn in the image.
+
+Bold, simple, instantly readable when shrunk to 48 pixels: one big shape, strong contrast.
+No dark outline around the gem, no golden setting, no ring, no text, no letters, no numbers, no character, no
+watermark, no signature.
+```
+
+Fichier : `src/assets/ui/icone-jeu.png` (carré, sans transparence). Les tailles de l'application installable
+(`public/icons/`) en sont tirées par `scripts/make-icons.mjs`.

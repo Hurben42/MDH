@@ -289,7 +289,7 @@ export const ARENA_THEMES = {
     ground: ['#16224a', '#131d42'], alt: ['#1c2c5e', '#192856'], grid: 'rgba(214, 226, 255, 0.28)',
     obstacles: {
       cristal: { ...img('cristal', 0.7, 2.1, 0.86), foot: true, ...tall(['#eef2ff', '#aebcf0', '#5d6fc0'], 2.2) },
-      lunette: { ...img('lunette', 0.95, 1.9, 0.86), foot: true, ...tall(['#f1d27a', '#c99a3a', '#7d5a1c'], 2.6) },
+      lunette: { ...img('lunette', 0.475, 0.95, 0.86), foot: true, ...tall(['#f1d27a', '#c99a3a', '#7d5a1c'], 2.6) },
     },
     decor: [],
     animated: [],

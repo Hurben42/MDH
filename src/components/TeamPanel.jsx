@@ -11,7 +11,7 @@ import { hpTier } from '../ui/health';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
-import { SongCounter, CadenceCounter, CrateCounter, KosmoCounter, TeamGauge } from './Hud';
+import { SongCounter, CadenceCounter, CrateCounter, KosmoCounter, TeamGauge, StatusText } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
@@ -125,7 +125,7 @@ function StatusLine({ st }) {
   return (
     <li className={`hs-line hs-${st.tone}`} style={st.ring ? { '--ring': st.ring } : undefined}>
       <StateIcon name={st.iconKey} ring={st.ring} size={24} fallback={st.icon} />
-      <span><b>{st.label}</b>{st.detail && <em>{st.detail}</em>}</span>
+      <span><b>{st.label}</b>{st.detail && <em><StatusText text={st.detail} /></em>}</span>
     </li>
   );
 }
@@ -138,7 +138,7 @@ function StatusChips({ hero, detailed = false }) {
       <div className="sheet-states">
         {list.map((s) => (
           <span key={s.key} className={`st st-${s.tone}`} style={s.ring ? { '--ring': s.ring } : undefined} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
-            <i>{s.iconKey ? <StateIcon name={s.iconKey} ring={s.ring} size={20} fallback={s.icon} /> : s.icon}</i><b>{s.label}</b>{s.detail && <em>{s.detail}</em>}
+            <i>{s.iconKey ? <StateIcon name={s.iconKey} ring={s.ring} size={20} fallback={s.icon} /> : s.icon}</i><b>{s.label}</b>{s.detail && <em><StatusText text={s.detail} /></em>}
           </span>
         ))}
       </div>
@@ -417,8 +417,8 @@ function StateBadges({ hero }) {
           {/* Détail au survol (ou au focus clavier) : effet, durée, source, règle complète. */}
           <span className="sr-tip" role="tooltip">
             <b>{st.label}</b>
-            {sub && <span className="sr-sub">{sub}</span>}
-            {st.detail && st.detail !== sub && <span>{st.detail}</span>}
+            {sub && <span className="sr-sub"><StatusText text={sub} /></span>}
+            {st.detail && st.detail !== sub && <span><StatusText text={st.detail} /></span>}
           </span>
         </li>
       ))}

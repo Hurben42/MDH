@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
-import { bannerArtUrl, factionBgUrl, factionEmblemUrl, heroImageUrl, logoUrl } from './sprites';
+import { factionBgUrl, factionEmblemUrl, heroImageUrl, logoUrl, plateauUrl } from './sprites';
 import { profile } from '../ui/profile';
 import GameIcon from './GameIcon';
 import HeroGallery from './HeroGallery';
@@ -18,7 +18,7 @@ import tutoShot from '../assets/ui/didacticiel-banniere.webp';
 // Illustrations peintes des cartes (docs/prompts-accueil.md) : `src/assets/ui/accueil-<carte>.webp`, prise si elle existe.
 const CARD_ARTS = import.meta.glob('../assets/ui/accueil-*.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' });
 const cardArt = (id) => Object.entries(CARD_ARTS).find(([path]) => path.includes(`/accueil-${id}.`))?.[1];
-const CAMPAIGN_ART = cardArt('campagne'), HEROES_ART = cardArt('heros'), RULES_ART = cardArt('regles'), ACCOUNT_ART = cardArt('compte');
+const CAMPAIGN_ART = cardArt('campagne'), HEROES_ART = cardArt('heros'), RULES_ART = cardArt('regles');
 // Illustration de « Duel » (même document) : prise si elle existe, sinon un héros seul.
 const DUEL_ART = Object.values(import.meta.glob('../assets/ui/duel.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 const FRIENDS_ART = Object.values(import.meta.glob('../assets/ui/entre-amis.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
@@ -28,6 +28,7 @@ import ruleCapture from '../assets/rules/capture.webp';
 import rulePlateau from '../assets/rules/plateau.webp';
 import LegalPage from './LegalPage';
 import CreditsPage from './CreditsPage';
+import ArenasPage from './ArenasPage';
 import AccountPage, { RankBadge } from './AccountPage';
 import AccountModal from './AccountModal';
 import { useSettings, setSettings } from '../ui/settings';
@@ -166,7 +167,8 @@ function MontageTile({ className = '', layers, title, sub, soon = false, onClick
 const heroLayer = (nom) => { const h = byName(nom); return h && { bg: factionBgUrl(h), img: heroImageUrl(h) }; };
 const HEROES_MONTAGE = ['Groum', 'Kaliana', 'Brakkar', 'Elowen'].map(heroLayer).filter(Boolean);
 const RULES_MONTAGE = [ruleInitiative, ruleAttack, rulePlateau, ruleCapture].map((bg) => ({ bg }));
-const ACCOUNT_MONTAGE = ['elfe', 'nain', 'nécro'].map((f) => ({ bg: factionBgUrl({ faction: f }), img: bannerArtUrl(null, f), kind: 'banner' }));
+// « Arènes » : trois plateaux peints, coupés en biais comme les saisons sur la fiche de la Clairière.
+const ARENAS_MONTAGE = ['elfe', 'drakko', 'devian'].map((id) => ({ bg: plateauUrl(id) })).filter((l) => l.bg);
 
 /**
  * Vignette « À deux » : bleu contre rouge. Deux moitiés coupées en biais, chacune sur le décor de sa faction teinté
@@ -206,7 +208,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
   const pending = (account.status === 'signed' && account.needsPseudo) || account.recovery;
   const [later, setLater] = useState(false); // fenêtre refermée par le joueur : elle ne se rouvre plus seule
   const showSignIn = signIn || (pending && !later);
-  const openAccount = (tab = 'profil') => { if (signed) setAccountTab(tab); else setSignIn(true); };
+  const [arenas, setArenas] = useState(false); // page « Arènes »
   const [menu, setMenu] = useState(false); // menu du compte (Compte, Paramètres, Se déconnecter)
   useEffect(() => {
     if (!menu) return undefined;
@@ -318,9 +320,9 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
           <Tile className="campaign" faction="drakko" shot={CAMPAIGN_ART} heroes={CAMPAIGN_ART ? [] : [byName('Brakkar')]} title="Campagne" soon />
           {/* Les entrées secondaires : petites, sur une bande en dessous. */}
           <div className="hm-small">
-            {HEROES_ART ? <Tile className="small" shot={HEROES_ART} title="Héros" onClick={() => setGallery({ faction: null })} /> : <MontageTile className="small" layers={HEROES_MONTAGE} title="Héros" onClick={() => setGallery({ faction: null })} />}
             {RULES_ART ? <Tile className="small rules" shot={RULES_ART} title="Règles" onClick={onRules} /> : <MontageTile className="small" layers={RULES_MONTAGE} title="Règles" onClick={onRules} />}
-            {ACCOUNT_ART ? <Tile className="small account" shot={ACCOUNT_ART} title="Compte" onClick={() => openAccount()} /> : <MontageTile className="small" layers={ACCOUNT_MONTAGE} title="Compte" onClick={() => openAccount()} />}
+            {HEROES_ART ? <Tile className="small" shot={HEROES_ART} title="Héros" onClick={() => setGallery({ faction: null })} /> : <MontageTile className="small" layers={HEROES_MONTAGE} title="Héros" onClick={() => setGallery({ faction: null })} />}
+            <MontageTile className="small arenas" layers={ARENAS_MONTAGE} title="Arènes" onClick={() => setArenas(true)} />
           </div>
         </div>
       </main>
@@ -336,6 +338,7 @@ export default function HomeScreen({ onPlay, onRules, onTutorial }) {
         <i aria-hidden="true" />
         <button type="button" onClick={() => setLegal('credits')}>Crédits</button>
       </nav>
+      {arenas && <ArenasPage onClose={() => setArenas(false)} />}
       {legal === 'credits' && <CreditsPage onClose={() => setLegal(null)} />}
       {legal && legal !== 'credits' && <LegalPage page={legal} onClose={() => setLegal(null)} />}
       {accountTab && signed && <AccountPage tab={accountTab} onClose={() => setAccountTab(null)} />}

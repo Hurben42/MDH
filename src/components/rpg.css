@@ -605,7 +605,15 @@ img.face-focus.face-focus {
    « Prêts au combat ? ». Le tour reprend quand les deux camps ont validé. */
 .cu-stack { display: flex; flex-direction: column; align-items: stretch; gap: 14px; width: min(800px, 94vw); }
 .cu-stack .modal-box.cleanup-modal { width: 100%; max-height: 76vh; }
-.cu-ready-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; justify-items: center; align-items: center; min-height: 52px; }
+.cu-ready-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; justify-items: center; align-items: center; min-height: 64px; }
+/* Le chrono, au milieu : le camp A à sa gauche, le camp B à sa droite. */
+.cu-ready-row > .cu-clock { grid-column: 2; grid-row: 1; width: 64px; height: 64px; display: grid; place-items: center; }
+.cu-ready-row > :nth-child(2) { grid-column: 1; grid-row: 1; }
+.cu-ready-row > :nth-child(3) { grid-column: 3; grid-row: 1; }
+.turn-timer.cu-timer { width: 60px; height: 60px; box-shadow: 0 0 0 2px #0c0f14, 0 4px 14px rgba(0, 0, 0, .6); }
+.turn-timer.cu-timer span { width: 50px; height: 50px; font-size: 22px; color: #f3e5c4; }
+.turn-timer.cu-timer.low span { font-size: 24px; color: #fca5a5; }
+.turn-timer.cu-timer.urgent span { font-size: 26px; }
 .cu-ready-btn {
   display: inline-flex; flex-direction: column; align-items: center; min-width: 210px; padding: 7px 34px 9px; border: 0; cursor: pointer;
   font-family: var(--font-title); font-variant: small-caps; font-size: 19px; font-weight: 700; letter-spacing: .06em; line-height: 1.1;
@@ -1184,3 +1192,6 @@ img.face-focus.face-focus {
 .sheet-lore { margin: 6px 8px 0; font-size: 13px; line-height: 1.4; font-style: italic; color: #d9c9a3; text-shadow: 0 1px 3px #000; }
 .sheet-back:not(.mobile) .hero-sheet .sheet-lore { order: 1; width: 440px; margin: -26px 0 0 4px; }
 .sheet-back:not(.mobile) .hero-sheet .sheet-head-states { order: 2; }
+
+/* Détail d'un état : bonus, malus et zones (« +1 MOUV », « 3 × 3 ») en gras blanc. */
+b.st-em, .abp-state b.st-em, .sr-tip b.st-em { color: #fff !important; font-weight: 800; font-style: normal; }

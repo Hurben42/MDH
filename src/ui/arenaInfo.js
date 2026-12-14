@@ -20,9 +20,15 @@ const PLACES = {
   scribs: 'Un sanctuaire de grès flottant au-dessus des nuages, où les chamanes lisent l\'avenir dans le vol d\'un esprit d\'aigle.',
   necro: 'Une nécropole close de grilles rouillées, où les morts tendent les mains vers les vivants qui s\'attardent sur les zones maudites.',
   hexapoda: 'Une ruche d\'ambre, ses cocons et ses obélisques brisés.',
+  zamba: 'Une savane d\'herbes hautes sous un acacia géant, que traverse au galop un troupeau de zébus.',
+  kosmo: 'Une verrière suspendue dans la nuit, pavée de constellations, où les météorites tombent du ciel.',
 };
 
-export function arenaInfo(map, tdj = 0) {
+/**
+ * `full` (page « Arènes ») : ajoute les décors hauts. Les éléments qu'on retrouve d'un plateau à l'autre (décors,
+ * orbes, bannières, portails) portent `group: 'plateau'` ; le reste est propre à l'arène.
+ */
+export function arenaInfo(map, tdj = 0, { full = false } = {}) {
   const rules = [];
   // Saisons (Clairière) : à part, affichées en ligne dans la fiche, la saison du tour en évidence.
   const current = map.seasons && tdj > 0 ? SEASONS[(tdj - 1) % SEASONS.length] : null;
@@ -88,7 +94,7 @@ export function arenaInfo(map, tdj = 0) {
       points: ['Tous les héros : +1 MOUV jusqu\'à la fin du tour'],
     });
     rules.push({
-      key: 'murs', kind: 'regle', glyph: '▟', title: 'Barrières et colonnes',
+      key: 'murs', group: 'plateau', kind: 'regle', glyph: '▟', title: 'Barrières et colonnes',
       text: 'Quatre décors en L entourent le centre, aux deux niveaux.',
       points: ['Ils bloquent le passage et la vue', 'On s\'abrite dans leur creux'],
     });
@@ -108,19 +114,19 @@ export function arenaInfo(map, tdj = 0) {
   if (map.portals?.length) {
     rules.push(map.portalCost
       ? {
-        key: 'portals', kind: 'regle', glyph: '⟳', title: 'Portes',
+        key: 'portals', group: 'plateau', kind: 'regle', glyph: '⟳', title: 'Portes',
         text: `Passer une porte coûte ${map.portalCost} PE.`,
         points: ['Une seule porte par héros et par tour', 'Une porte franchie se ferme jusqu\'à la fin du tour'],
       }
       : {
-        key: 'portals', kind: 'regle', glyph: '⟳', title: 'Portails',
+        key: 'portals', group: 'plateau', kind: 'regle', glyph: '⟳', title: 'Portails',
         text: `Un portail mène à son jumeau, pour ${PORTAL_COST} PE.`,
         points: ['À la sortie : immobilisé jusqu\'à la fin du tour', '1D6 sur 1 ou 2 : aussi aveuglé', 'Mages et tireurs résistent sur 4+'],
       });
   }
   if (map.bases?.length) {
     rules.push({
-      key: 'bases', kind: 'regle', glyph: '⚑', title: 'Capture de bannière',
+      key: 'bases', group: 'plateau', kind: 'regle', glyph: '⚑', title: 'Capture de bannière',
       text: `Volez la bannière adverse et plantez-la sur votre base (${PLANT_COST} PE).`,
       points: [
         `Toute l'équipe : +1 dé d'attaque, +1 DEF, +1 SORT, +${BANNER_BONUS.PV} PV`,
@@ -131,12 +137,16 @@ export function arenaInfo(map, tdj = 0) {
   }
   if (map.orbCells?.length) {
     rules.push({
-      key: 'orbs', kind: 'regle', glyph: '◆', title: 'Orbes',
+      key: 'orbs', group: 'plateau', kind: 'regle', glyph: '◆', title: 'Orbes',
       text: `${map.orbCells.length} case${map.orbCells.length > 1 ? 's' : ''} à orbes : des orbes peuvent y apparaître au début de chaque tour.`,
     });
   }
   if (map.obstacles.some((o) => o.low && !o.void)) {
-    rules.push({ key: 'low', lowKinds: [...new Set(map.obstacles.filter((o) => o.low && !o.void).map((o) => o.kind))], kind: 'regle', glyph: '◌', title: 'Décors bas', text: 'Certains décors (buissons, tas d\'os, souches…) bloquent le passage, mais on voit et on tire par-dessus.' });
+    rules.push({ key: 'low', group: 'plateau', lowKinds: [...new Set(map.obstacles.filter((o) => o.low && !o.void).map((o) => o.kind))], kind: 'regle', glyph: '◌', title: 'Décors bas', text: 'Certains décors (buissons, tas d\'os, souches…) bloquent le passage, mais on voit et on tire par-dessus.' });
+  }
+  const highKinds = [...new Set(map.obstacles.filter((o) => !o.low && !o.void && !o.pit && o.kind).map((o) => o.kind))];
+  if (full && highKinds.length) {
+    rules.push({ key: 'high', group: 'plateau', highKinds, kind: 'regle', glyph: '▲', title: 'Décors hauts', text: 'Les grands décors bloquent le passage et la vue.', points: ['On ne les traverse pas', 'On ne tire pas à travers : ils servent d\'abri'] });
   }
   return { nom: map.nom, faction: map.faction, size: `${map.width} × ${map.height}`, place: PLACES[map.id] ?? '', rules, seasons };
 }
