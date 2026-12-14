@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ARENAS, DRAFT_ARENAS } from '../engine/maps.js';
 import { arenaInfo } from '../ui/arenaInfo';
-import { arenaIconUrl, factionBgUrl, factionEmblemUrl, hasArenaArt, iconUrl, plateauUrl } from './sprites';
+import { arenaIconUrl, factionBgUrl, factionEmblemUrl, hasArenaArt, iconUrl, plateauUrl, tileUrl } from './sprites';
 import { MapBanner, MapRules, RuleArt } from './MapInfo';
 import SeasonIcon from './SeasonIcon';
 import { OmenIcon, Paper } from './AugureScroll';
@@ -64,15 +64,15 @@ function Seasons({ map, seasons }) {
 
 /** Sanctuaire : le rouleau, comment on le dispute, et les quatre présages avec ce qu'ils font à chaque cran. */
 /**
- * Bandeau du Sanctuaire : les quatre présages en bandes obliques (comme les saisons de la Clairière), chacun avec sa
- * peinture d'annonce.
+ * Bandeau en bandes obliques (comme les saisons de la Clairière), une image par bande sur le plateau flouté : les
+ * quatre présages du Sanctuaire avec leur peinture d'annonce, les deux états des pics des Terres de lave.
  */
 // Les peintures des présages, celles des annonces en partie.
 const OMEN_ART = import.meta.glob('../assets/tiles/scribs/presage-*.webp', { eager: true, query: '?url', import: 'default' });
 const omenArt = (id) => OMEN_ART[`../assets/tiles/scribs/presage-${id}.webp`];
 
-function OmenBanner({ map }) {
-  const ids = Object.keys(OMENS), n = ids.length, SKEW = 6, bg = plateauUrl(map.id);
+function BandBanner({ map, items }) {
+  const n = items.length, SKEW = 6, bg = plateauUrl(map.id);
   const band = (i) => {
     const l0 = i === 0 ? -10 : (i / n) * 100, l1 = i === n - 1 ? 110 : ((i + 1) / n) * 100;
     return `polygon(${l0 + SKEW}% 0, ${l1 + SKEW}% 0, ${l1 - SKEW}% 100%, ${l0 - SKEW}% 100%)`;
@@ -80,20 +80,23 @@ function OmenBanner({ map }) {
   return (
     <div className="arp-event art omens">
       {bg && <span className="arp-event-bg" style={{ backgroundImage: `url("${bg}")` }} />}
-      {ids.map((id, i) => (
-        <div key={id} className={`arp-omen-band ${OMENS[id].bonus ? 'bonus' : 'malus'}`} style={{ clipPath: band(i) }}>
-          <span className="arp-omen-art" style={{ backgroundImage: `url("${omenArt(id) ?? iconUrl(`arenes/${id}`)}")`, left: `${((i + 0.5) / n) * 100}%` }} />
+      {items.map((it, i) => (
+        <div key={it.id} className="arp-omen-band" style={{ clipPath: band(i) }}>
+          <span className={`arp-omen-art ${it.sprite ? 'sprite' : ''}`} style={{ backgroundImage: `url("${it.url}")`, left: `${((i + 0.5) / n) * 100}%`, width: `${100 / n + 21}%` }} />
         </div>
       ))}
       <svg className="mib-cuts" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        {ids.slice(1).map((id, k) => {
+        {items.slice(1).map((it, k) => {
           const x = ((k + 1) / n) * 100;
-          return <line key={id} x1={x + SKEW} y1="0" x2={x - SKEW} y2="100" />;
+          return <line key={it.id} x1={x + SKEW} y1="0" x2={x - SKEW} y2="100" />;
         })}
       </svg>
     </div>
   );
 }
+const OMEN_BANDS = Object.keys(OMENS).map((id) => ({ id, url: omenArt(id) ?? iconUrl(`arenes/${id}`) }));
+// Terres de lave : le pic rentré puis le pic sorti, détourés sur le plateau flouté.
+const SPIKE_BANDS = [{ id: 'bas', url: tileUrl('drakko', 'pics-bas'), sprite: true }, { id: 'haut', url: tileUrl('drakko', 'pics'), sprite: true }];
 
 function Augure() {
   return (
@@ -181,7 +184,8 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
                 <img src={arenaIconUrl(map)} alt="" draggable={false} />
               </div>
             )
-            : map.augure ? <OmenBanner map={map} />
+            : map.augure ? <BandBanner map={map} items={OMEN_BANDS} />
+            : map.id === 'drakko' && SPIKE_BANDS.every((b) => b.url) ? <BandBanner map={map} items={SPIKE_BANDS} />
             : <div className="arp-event seasons"><MapBanner map={map} seasons={info.seasons} /></div>}
           <h3>Le lieu</h3>
           {info.place && <p className="arp-place">{info.place}</p>}
