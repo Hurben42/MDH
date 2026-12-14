@@ -40,9 +40,9 @@ import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
-  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange,
+  actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange, kosmoPreview, starZoneCells,
   moveTargetCells, drainAllyTargets, castsMagic, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
-  seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf, STAR_CURSE,
+  seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf,
 } from '../engine/game';
 import { seesInvisible } from '../engine/core';
 import { innatePassives } from '../engine/skillDefs';
@@ -495,7 +495,7 @@ function visualsFrom(next, t0, viewer = null) {
       }
       case 'storm': {
         // Tempête des glaces : les pics tombent sur les deux zones ; les dégâts quand ils touchent le sol.
-        flashes.push({ cells: ev.zones.flat(), start: t0, until: t0 + STORM_MS, storm: { zones: ev.zones }, quiet: true });
+        flashes.push({ cells: ev.zones.flat(), start: t0, until: t0 + STORM_MS, storm: { zones: ev.zones, meteor: !!ev.meteor, shield: !!ev.shield }, quiet: true });
         sounds.push({ name: 'seisme', at: t0 + STORM_HIT_MS - 100 });
         impactAt = t0 + STORM_HIT_MS;
         spritWait = Math.max(spritWait, STORM_HIT_MS - delay);
@@ -1116,16 +1116,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       // Kosmo : les étoiles posées, les traits qui les relient et les traits changés en murs (Trait de lumière).
       .concat((game.stars ?? []).map((o) => ({ id: o.id, team: o.team, name: `Étoile de ${o.nom}`, effects: [], cells: [{ x: o.x, y: o.y }], star: o.nom })))
       .concat(['A', 'B'].flatMap((team) => starLinks(game, team).map((l) => ({
-        id: `trait-${l.a.id}-${l.b.id}`, team, name: `Trait ${l.a.nom}–${l.b.nom} : ${[l.a, l.b].map((o) => STAR_CURSE[o.nom]?.nom).filter(Boolean).join(' + ')}`, effects: [], cells: l.cells.slice(1, -1), link: [l.cells[0], l.cells[l.cells.length - 1]], colors: [l.a.nom, l.b.nom],
+        id: `trait-${l.a.id}-${l.b.id}`, team, name: `Trait ${l.a.nom}–${l.b.nom} : −1 PV à l'ennemi qui le franchit`, effects: [], cells: l.cells.slice(1, -1), link: [l.cells[0], l.cells[l.cells.length - 1]], colors: [l.a.nom, l.b.nom],
       }))).filter((z) => z.cells.length))
       .concat((game.lightWalls ?? []).filter((w) => w.until >= game.tdj).map((w) => ({ id: w.id, team: w.team, name: 'Mur de lumière', effects: [], cells: w.cells })))
-      // Étoile survolée (sur le plateau, ou sa pastille dans le bloc Kosmo) : les cases à côté d'elle, là où jouent
-      // la lune et la Constellation.
-      .concat((game.stars ?? []).filter((o) => (hover && sameCell(hover, o)) || (crateFocus?.star && crateFocus.star === o.owner)).map((o) => ({
-        id: `halo-${o.id}`, team: o.team, name: `Autour de l'étoile de ${o.nom}`, effects: [],
-        cells: [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: o.x + dx, y: o.y + dy }))).filter((c) => c.x !== o.x || c.y !== o.y)
-          .filter((c) => c.x >= 0 && c.y >= 0 && c.x < game.map.width && c.y < game.map.height && !isObstacle(game.map, c.x, c.y)),
-      })))
+      // Ciel étoilé : la zone de chaque équipe (3 × 3 autour des étoiles, une case de chaque côté des traits), en
+      // voile léger ; plus marquée quand on survole une de ses étoiles, un de ses traits ou sa pastille du bloc Kosmo.
+      .concat(['A', 'B'].filter((team) => (game.stars ?? []).some((o) => o.team === team)).map((team) => {
+        const cells = starZoneCells(game, team);
+        const lit = (crateFocus?.star && crateFocus.team === team)
+          || (hover && ((game.stars ?? []).some((o) => o.team === team && sameCell(hover, o)) || starLinks(game, team).some((l) => l.cells.some((c) => sameCell(c, hover)))));
+        return { id: `ciel-${team}`, team, name: 'Ciel étoilé', effects: [], cells, aura: lit ? 'lit' : 'soft' };
+      }))
       // Caisse de Zefyn survolée dans le bloc « Caisses » de son équipe : son aura, les cases à 2 ou moins d'elle.
       .concat(game.map.obstacles.filter((o) => o.crate && crateFocus && o.team === crateFocus.team && o.crate === crateFocus.type).map((o) => ({
         id: `aura-${o.owner}-${o.crate}`, team: o.team, name: `Aura caisse ${o.crate}`, effects: [],
@@ -1252,6 +1253,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           area = areaCells(game, active, skill.area, hovered);
         }
       }
+      // Kosmo : la zone exacte de la compétence (étoiles reliées, trait, future zone d'une étoile qu'on pose).
+      if (skill.kosmo) {
+        const cells = kosmoPreview(game, active, skill, skill.target === 'self' ? null : hover && skillCellTargets.some((c) => sameCell(c, hover)) ? hover : null);
+        if (cells.length || skill.target !== 'self') area = cells;
+      }
       if (skill.trap && hover && skillCellTargets.some((c) => sameCell(c, hover))) area = clipToRange(active, skill, areaCells(game, active, skill.area, hover));
       const enemyTargets = skillHeroTargets.filter((id) => getHero(game, id).team !== active.team);
       const allyTargets = skillHeroTargets.filter((id) => getHero(game, id).team === active.team);
@@ -1287,7 +1293,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   };
   // Didacticiel : cases à atteindre (goalMarks) et héros à activer (pointHeroes, tant qu'il n'est pas actif).
   const pointHeroes = game.phase === 'BATTLE' && game.currentPlayer === 'A' ? (guide?.point ?? []).filter((id) => id !== game.activeHeroId) : [];
-  const highlights = guide ? { ...highlightsFor(mode ?? previewMode), goalMarks: guide.goals ?? [], pointHeroes } : highlightsFor(mode ?? previewMode);
+  // Compétence ou soin en cours de visée : une flèche au-dessus de chaque héros qu'on peut choisir.
+  const aimMarks = mode?.kind === 'skill' || mode?.kind === 'heal';
+  const highlights = { ...highlightsFor(mode ?? previewMode), aimMarks, ...(guide ? { goalMarks: guide.goals ?? [], pointHeroes } : {}) };
 
   // Quelle attaque partirait sur l'ennemi survolé ?
   const attackKindOn = (h) => {
@@ -1660,8 +1668,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // Démo : les fenêtres se ferment seules, après le temps de les voir.
   useEffect(() => {
     if (!ai?.demo) return undefined;
-    const close = roundModal ? closeRoundModal : stormModal ? closeStormModal : handsModal ? closeHandsModal
-      : bisonModal ? closeBisonModal : augureModal ? closeAugureModal : seasonModal ? closeSeasonModal : moonModal ? closeMoonModal : levelModal != null ? closeLevelModal
+    // Dans l'ordre où elles s'affichent : la saison et la lune passent avant l'annonce de l'arène, qui attend derrière.
+    const close = roundModal ? closeRoundModal : seasonModal ? closeSeasonModal : moonModal ? closeMoonModal : stormModal ? closeStormModal : handsModal ? closeHandsModal
+      : bisonModal ? closeBisonModal : augureModal ? closeAugureModal : levelModal != null ? closeLevelModal
         : bannerModal ? () => setBannerModal(null) : awakened.length ? () => setAwakened((q) => q.slice(1)) : null;
     if (!close) return undefined;
     const t = setTimeout(close, 1400);
@@ -2008,7 +2017,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
-      {stormModal && !roundModal && !seasonModal && !moonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} onClose={closeStormModal} />}
+      {stormModal && !roundModal && !seasonModal && !moonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} meteor={!!game.map.meteors} onClose={closeStormModal} />}
       {handsModal && !roundModal && !seasonModal && !moonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
       {bisonModal && !roundModal && !seasonModal && !moonModal && (herdArena
         ? <HerdModal key={`herd-${game.tdj}`} tdj={game.tdj} arena={game.map.nom} onClose={closeBisonModal} />

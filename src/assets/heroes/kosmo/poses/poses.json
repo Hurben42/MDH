@@ -1,0 +1,185 @@
+{
+  "algol": {
+    "frames": {
+      "hurt": {
+        "ax": 185,
+        "ay": 499,
+        "manual": true
+      },
+      "idle": {
+        "ax": 176,
+        "ay": 518
+      },
+      "ko": {
+        "ax": 237,
+        "ay": 168
+      },
+      "prep": {
+        "ax": 198,
+        "ay": 505
+      },
+      "strike": {
+        "ax": 166,
+        "ay": 469
+      }
+    },
+    "ref": 517,
+    "sheet": "Cinq poses d’un golem céleste.png"
+  },
+  "altair": {
+    "frames": {
+      "hurt": {
+        "ax": 230,
+        "ay": 495
+      },
+      "idle": {
+        "ax": 210,
+        "ay": 598
+      },
+      "ko": {
+        "ax": 253,
+        "ay": 131
+      },
+      "prep": {
+        "ax": 156,
+        "ay": 612
+      },
+      "strike": {
+        "ax": 147,
+        "ay": 535
+      }
+    },
+    "ref": 597,
+    "sheet": "Séquence de tir de l’archer céleste.png"
+  },
+  "deneb": {
+    "frames": {
+      "hurt": {
+        "ax": 145,
+        "ay": 525
+      },
+      "idle": {
+        "ax": 170,
+        "ay": 590
+      },
+      "ko": {
+        "ax": 274,
+        "ay": 107
+      },
+      "prep": {
+        "ax": 149,
+        "ay": 537
+      },
+      "strike": {
+        "ax": 164,
+        "ay": 576
+      }
+    },
+    "ref": 589,
+    "sheet": "Séquence d’attaque du guerrier ailé.png"
+  },
+  "mira": {
+    "frames": {
+      "hurt": {
+        "ax": 70,
+        "ay": 506
+      },
+      "idle": {
+        "ax": 142,
+        "ay": 585
+      },
+      "ko": {
+        "ax": 236,
+        "ay": 111
+      },
+      "prep": {
+        "ax": 132,
+        "ay": 521
+      },
+      "strike": {
+        "ax": 94,
+        "ay": 522
+      }
+    },
+    "ref": 584,
+    "sheet": "Mira, mystique lunaire en cinq poses.png"
+  },
+  "rigel": {
+    "frames": {
+      "hurt": {
+        "ax": 140,
+        "ay": 518
+      },
+      "idle": {
+        "ax": 156,
+        "ay": 553
+      },
+      "ko": {
+        "ax": 275,
+        "ay": 132
+      },
+      "prep": {
+        "ax": 177,
+        "ay": 534
+      },
+      "strike": {
+        "ax": 55,
+        "ay": 524
+      }
+    },
+    "ref": 552,
+    "sheet": "Séquence d’animation du sentinelle ailé.png"
+  },
+  "sirius": {
+    "frames": {
+      "hurt": {
+        "ax": 96,
+        "ay": 497
+      },
+      "idle": {
+        "ax": 192,
+        "ay": 621
+      },
+      "ko": {
+        "ax": 294,
+        "ay": 113
+      },
+      "prep": {
+        "ax": 132,
+        "ay": 576
+      },
+      "strike": {
+        "ax": 147,
+        "ay": 580
+      }
+    },
+    "ref": 620,
+    "sheet": "Sirius, gardien astral en mouvement.png"
+  },
+  "vega": {
+    "frames": {
+      "hurt": {
+        "ax": 202,
+        "ay": 517
+      },
+      "idle": {
+        "ax": 173,
+        "ay": 594
+      },
+      "ko": {
+        "ax": 258,
+        "ay": 133
+      },
+      "prep": {
+        "ax": 179,
+        "ay": 556
+      },
+      "strike": {
+        "ax": 158,
+        "ay": 525
+      }
+    },
+    "ref": 593,
+    "sheet": "Cinq poses d’un être stellaire.png"
+  }
+}

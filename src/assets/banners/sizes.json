@@ -1,0 +1,18 @@
+{
+  "kosmo-bleu": {
+    "h": 884,
+    "sheet": "Bannières Kosmo bleue et rouge.png"
+  },
+  "kosmo-bleu-portee": {
+    "h": 461,
+    "sheet": "Bannières Kosmo bleue et rouge.png"
+  },
+  "kosmo-rouge": {
+    "h": 884,
+    "sheet": "Bannières Kosmo bleue et rouge.png"
+  },
+  "kosmo-rouge-portee": {
+    "h": 461,
+    "sheet": "Bannières Kosmo bleue et rouge.png"
+  }
+}

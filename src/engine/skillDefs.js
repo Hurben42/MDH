@@ -884,7 +884,7 @@ export const SKILL_DEFS = {
   // ('star'), les cases d'un trait ('trait') ou les étoiles reliées à celle où se tient le lanceur ('dash').
   'Vega|Carte du ciel': { passive: 'carteDuCiel', note: 'Deux étoiles en jeu, posées au besoin dans le même tour ; ses étoiles se relient à 6 cases.' },
   'Vega|Étoile de la Lyre': { kosmo: 'star', target: 'freeCell', range: 3, los: false, repeatStar: true },
-  'Vega|Compas': { kosmo: 'compas', target: 'freeCell', range: 'DIST', los: false, note: 'L\'étoile alliée la plus proche de la case choisie (3 cases au plus) vient s\'y poser.' },
+  'Vega|Compas': { kosmo: 'compas', target: 'freeCell', range: 'DIST', los: false, note: 'L\'étoile alliée la plus proche de la case choisie vient s\'y poser, si elle est dans le carré de 7 × 7 centré sur cette case.' },
   'Vega|Trait de lumière': { kosmo: 'wall', target: 'cell', starCells: 'trait', range: 'DIST', los: false, note: 'Le mur tient jusqu\'à la fin du tour de jeu : les ennemis ne le traversent pas et ne s\'y posent pas.' },
   'Vega|Constellation': { kosmo: 'constellation', target: 'self' },
 
@@ -897,7 +897,7 @@ export const SKILL_DEFS = {
     area: { shape: 'square', size: 3, affects: 'enemies' },
   },
 
-  'Rigel|Pesanteur': { passive: 'pesanteur', note: 'Compté au début de l\'activation de l\'ennemi, à 2 cases ou moins de l\'étoile de Rigel (diagonales comprises).' },
+  'Rigel|Pesanteur': { passive: 'pesanteur', note: 'Compté au début de l\'activation de l\'ennemi, dans le carré de 5 × 5 centré sur l\'étoile de Rigel.' },
   'Rigel|Étoile d\'Orion': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
   'Rigel|Attraction': { kosmo: 'attract', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 5, affects: 'enemies' } },
   'Rigel|Répulsion': { kosmo: 'repel', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 5, affects: 'enemies' } },
@@ -906,7 +906,7 @@ export const SKILL_DEFS = {
   'Sirius|Passeur': { passive: 'passeur' },
   'Sirius|Étoile du Grand Chien': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
   'Sirius|Portail': { kosmo: 'portal', target: 'allyOrSelf', range: 'DIST', los: false, moveTarget: 'portal' },
-  'Sirius|Conjonction': { kosmo: 'conjunction', target: 'other', range: 'DIST', los: false, multi: 2, exact: 2, note: 'Choisissez deux héros, chacun à côté d\'une étoile différente de son équipe.' },
+  'Sirius|Conjonction': { kosmo: 'conjunction', target: 'other', range: 'DIST', los: false, multi: 2, exact: 2, note: 'Choisissez deux héros, chacun dans la zone de 3 × 3 d\'une étoile alliée différente.' },
   'Sirius|Grand passage': { kosmo: 'passage', target: 'cell', starCells: 'star', range: 99, los: false },
 
   'Mira|Marée': { passive: 'maree' },
@@ -963,20 +963,24 @@ const CHANT_DE_LA_TERRE = {
 };
 const ZAMBA = [TAMBOUR_DE_GUERRE, CHANT_DE_LA_TERRE];
 
-/** Kosmo : le passif d'armée (la lune) et le défaut commun (aucun corps à corps), sur chaque héros de la faction. */
+/** Kosmo : les passifs d'armée (la lune, les étoiles, jamais aveuglés) et le défaut commun (aucun corps à corps), sur chaque héros de la faction. */
 const POUVOIR_LUNAIRE = {
   id: 'pouvoirLunaire', nom: 'Pouvoir lunaire', glyph: '☾', icon: 'kosmo/pouvoir-lunaire',
-  description: 'Passif d\'armée des Kosmo. La lune change à chaque tour de jeu. **Nouvelle lune** : impossible de le viser à plus de 4 cases. **Lune croissante** : poser son étoile est gratuit. **Pleine lune** : **+1D** à ses tirs et à sa magie près d\'une étoile. **Lune décroissante** : **+1 PV** s\'il commence son activation près d\'une étoile.',
+  description: 'Passif d\'armée des Kosmo. La lune change à chaque tour de jeu. **Nouvelle lune** : impossible de le viser à plus de 4 cases. **Lune croissante** : poser son étoile est gratuit. **Pleine lune** : **+1D** à ses tirs et à sa magie près d\'une étoile. **Lune décroissante** : son armée a **+1 PE** pour ce tour de jeu.',
 };
 const ETOILES = {
   id: 'etoiles', nom: 'Étoiles', glyph: '✦', icon: 'kosmo/vega-2',
-  description: '**Toutes les étoiles de son équipe sont reliées entre elles** par des traits : trois étoiles ferment un triangle. Un ennemi qui **croise un trait** subit les malus de ses deux étoiles, et les deux héros qui les ont posées **regagnent 1 PV** (une fois par trait et par tour de jeu). Sur une étoile ou sur un trait, il gagne **+1D en défense**. Un ennemi qui termine son déplacement sur une étoile l\'éteint.',
+  description: '**Toutes les étoiles de son équipe sont reliées entre elles** par des traits. Dans leur zone (**3 × 3** autour de chaque étoile, **une case de chaque côté** de chaque trait), les alliés gagnent un bonus et les ennemis subissent le malus inverse, selon le nombre d\'étoiles en jeu. **1 étoile** : ±1 MOUV. **2 étoiles** : ±1 de portée en plus. **3 étoiles** : ±1D d\'attaque en plus (corps à corps, tir et magie). Un ennemi qui **franchit un trait ou s\'y arrête** perd **1 PV** (une fois par tour de jeu). Sur une étoile ou sur un trait, il gagne **+1D en défense**. Un ennemi qui termine son déplacement sur une étoile l\'éteint.',
 };
 const KOSMO_SANS_ARME = {
   id: 'sansArme', nom: 'Sans arme', glyph: '✖', icon: 'kosmo/sans-arme',
   description: 'Défaut des Kosmo. Il n\'a **pas d\'attaque au corps à corps**, et ne peut pas prendre un Portail **au contact d\'un ennemi**.',
 };
-const KOSMO = [POUVOIR_LUNAIRE, ETOILES, KOSMO_SANS_ARME];
+const YEUX_DE_NUIT = {
+  id: 'yeuxDeNuit', nom: 'Yeux de nuit', glyph: '◉', icon: 'kosmo/yeux-de-nuit',
+  description: 'Passif d\'armée des Kosmo. Nés de la nuit, ils ne sont **jamais aveuglés** : l\'**Aveuglement** ne prend pas sur eux, d\'où qu\'il vienne.',
+};
+const KOSMO = [POUVOIR_LUNAIRE, ETOILES, YEUX_DE_NUIT, KOSMO_SANS_ARME];
 
 /** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */
 const ESSAIM = {

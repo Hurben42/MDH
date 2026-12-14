@@ -28,6 +28,7 @@ const S = (slug) => `${P}/sound-effects/${slug}/`;
 const PROFILES = {
   'alex-morgan': U('alex-morgan-54692529'),
   daviddumaisaudio: U('daviddumaisaudio-41768500'),
+  fidelfortune: U('fidelfortune-40635205'),
   freesound_community: U('freesound_community-46691455'),
   lazarosv: U('lazarosv-24347528'),
   luis_humanoide: U('luis_humanoide-12661853'),
@@ -63,6 +64,7 @@ const RAW = [
   music('necro', 'Fantasy Worlds • Bloodmoon Castle', 'vadim_makes_sound', 'adventure-fantasy-worlds-bloodmoon-castle-569495', 'Arènes Nécro : Ossuaire des âmes, Nécropole'),
   music('scribs', 'Tribal Drums Epic Action', 'stereo_color', 'percussion-tribal-drums-epic-action-493732', 'Arène Scribs : Aire des augures'),
   music('zamba', 'Spirit of the WIld', 'nakaradaalexander', 'adventure-spirit-of-the-wild-532703', 'Arène Zamba : Savane du grand acacia'),
+  music('kosmo', 'Cyberpunk, synthwave', 'fidelfortune', 'synthwave-cyberpunk-synthwave-351505', 'Arène Kosmo : Verrière des constellations'),
 
   // --- Effets sonores ---------------------------------------------------------------------------------------
   sfx('achat-orbes', 'Level Complete', 'freesound_gamestudio', 'film-special-effects-level-complete-394515', 'Achat d\'orbes'),

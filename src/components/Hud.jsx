@@ -9,10 +9,10 @@ import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
 import { diceIconUrl, iconUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
 import { FACTIONS_INFO } from '../data/factionsInfo';
-import { CATEGORY_STYLE, heroStatuses, MOD_STAT } from '../ui/heroUi';
+import { CATEGORY_STYLE, heroStatuses, MOD_STAT, STAR_RGB } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, MOON, moonOf, starsOf, isKosmo, STAR_CURSE } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, MOON, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -342,8 +342,16 @@ export function KosmoCounter({ game, team, onStar }) {
                 {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b>{h.nom[0]}</b>}
                 {n > 1 && <i className="tgc-count">{n}</i>}
                 <span className="tgc-tip" role="tooltip">
-                  <b>Étoile de {h.nom}</b>
-                  <small>Un ennemi qui franchit un trait de cette étoile subit <b>{STAR_CURSE[h.nom]?.effet}</b>, et {h.nom} regagne 1 PV.{on ? '' : ' Pas encore posée.'}</small>
+                  <b className="tgc-plain">Étoile de <span style={{ color: `rgb(${STAR_RGB[h.nom] ?? '255, 255, 255'})` }}>{h.nom}</span></b>
+                  <small>
+                    {on ? 'Sur le plateau.' : 'Pas encore posée.'} {stars.length} étoile{stars.length > 1 ? 's' : ''} en jeu.{' '}
+                    {stars.length ? (
+                      <>
+                        Dans la zone : <b className="tgc-up">{STAR_AURA.filter((t) => stars.length >= t.stars).map((t) => t.bonus).join(', ')}</b> pour les alliés,{' '}
+                        <b className="tgc-down">{STAR_AURA.filter((t) => stars.length >= t.stars).map((t) => t.malus).join(', ')}</b> pour les ennemis.
+                      </>
+                    ) : 'Aucun bonus.'}
+                  </small>
                 </span>
               </span>
             );
@@ -366,7 +374,7 @@ export function TeamGauge({ game, team, onOrbs = null }) {
         {/* Une gemme par PE de l'équipe : pleine (disponible) ou éteinte (dépensée). */}
         <div className="tg-pe-gems" role="meter" aria-valuemin={0} aria-valuemax={TEAM_PE}
           aria-valuenow={game.pe[team]} aria-label="Points d'énergie de l'équipe" title="Points d'énergie de l'équipe pour ce tour">
-          {Array.from({ length: TEAM_PE }, (_, i) => <i key={i} className={i < game.pe[team] ? 'on' : ''} />)}
+          {Array.from({ length: Math.max(TEAM_PE, game.pe[team]) }, (_, i) => <i key={i} className={i < game.pe[team] ? 'on' : ''} />)}
         </div>
         <span className="tg-pe">{game.pe[team]} PE</span>
       </div>

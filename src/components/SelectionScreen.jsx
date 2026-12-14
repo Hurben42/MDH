@@ -237,6 +237,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
           <>
             <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} onCine={previewing ? undefined : setCine} />
 
+            {lore?.army && <FactionArmy key={`army-${faction}`} army={lore.army} info={info} />}
             {lore && <FactionTiles key={`tiles-${faction}`} faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />}
           </>
         ) : (
@@ -435,6 +436,27 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
         </span>
       </button>
     </div>
+  );
+}
+
+/**
+ * Cadre en haut à droite du camp : ce que toute l'armée a en commun (passifs d'armée, mécanique de faction), en bref.
+ * Absent pour une faction sans règle commune.
+ */
+function FactionArmy({ army, info }) {
+  return (
+    <aside className="fd-army" style={{ '--fc': info?.color }} aria-label="Règles communes à l'armée">
+      <h4>L'armée</h4>
+      {army.style && <p className="fa-style">{army.style}</p>}
+      <ul>
+        {army.rules.map((r) => (
+          <li key={r.nom}>
+            <span className="fa-ico"><GameIcon name={r.icon} size={30} fallback="" /></span>
+            <span><b>{r.nom}</b>{r.text}</span>
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 

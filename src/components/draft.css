@@ -702,6 +702,9 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dready-arena .map-info .mi-banner { height: 120px; }
 .dready-arena .map-info .sheet-close { position: sticky; top: 8px; z-index: 3; float: right; margin: 8px -12px -40px 0; }
 .dready-arena .map-info .mi-rules .mi-art { width: 56px; height: 56px; }
+/* Fiche de l'arène ouverte : le plateau et son titre s'effacent derrière elle. */
+.dready-arena > :not(.jl-back) { transition: opacity .2s; }
+.dready-arena.info-open > :not(.jl-back) { opacity: .2; }
 .dready-plateau { width: 100%; max-height: 58vh; object-fit: contain; filter: drop-shadow(0 26px 28px rgba(0, 0, 0, .7)); animation: dready-float 6s ease-in-out infinite; }
 @keyframes dready-float { 50% { translate: 0 -8px; } }
 .dready-arena-head { display: flex; align-items: center; gap: 12px; text-align: left; }

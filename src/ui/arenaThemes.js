@@ -283,6 +283,18 @@ export const ARENA_THEMES = {
     ambient: { move: 'drift', count: 26, colors: ['#f6d58a', '#f59e0b'], size: 1.4, speed: 1.1, shape: 'streak' },
     mist: { color: '245, 190, 90', every: 14, lasts: 5, radius: 2.4 },
   },
+  // Verrière des constellations (Kosmo, en préparation) : un sol de verre bleu nuit, quadrillé comme une carte du ciel.
+  kosmo: {
+    backdrop: 'radial-gradient(ellipse at 50% 40%, #1b2a5c 0%, #0b1230 55%, #04060f 100%)',
+    ground: ['#16224a', '#131d42'], alt: ['#1c2c5e', '#192856'], grid: 'rgba(214, 226, 255, 0.28)',
+    obstacles: {
+      cristal: { ...img('cristal', 0.7, 2.1, 0.86), foot: true, ...tall(['#eef2ff', '#aebcf0', '#5d6fc0'], 2.2) },
+      lunette: { ...img('lunette', 0.95, 1.9, 0.86), foot: true, ...tall(['#f1d27a', '#c99a3a', '#7d5a1c'], 2.6) },
+    },
+    decor: [],
+    animated: [],
+    ambient: { move: 'drift', count: 30, colors: ['#ffffff', '#f1d27a', '#9fc4ff'], size: 1.2, speed: 0.5, shape: 'streak' },
+  },
   // Savane du grand acacia (Zamba, en préparation) : herbe verte du Kenya, plaques de terre rouge, soleil couchant.
   zamba: {
     backdrop: 'linear-gradient(180deg, #f0a45a 0%, #c9703e 38%, #4f6a2a 70%, #2c3f1c 100%)',

@@ -3,6 +3,9 @@
  * Atouts et faiblesses : trois au plus, courts (une ligne chacun), tirés des statistiques moyennes des 3 héros (moyenne générale entre parenthèses
  * dans les commentaires) et de leurs compétences. `skills` : { hero, index } dans HerosData, avec une phrase courte : les sorts
  * les plus spectaculaires, ceux qui racontent la faction.
+ * `army` (facultatif) : ce que toute l'armée a en commun (passifs d'armée, mécanique de faction), affiché dans un
+ * cadre en haut à droite du camp. `style` : une phrase sur la façon de la jouer ; `rules` : { nom, icon, text },
+ * une ou deux lignes chacune, sans chiffres de détail.
  */
 export const FACTIONS_LORE = {
   scribs: {
@@ -19,6 +22,12 @@ export const FACTIONS_LORE = {
     tagline: 'Guerriers des abysses : allonge démesurée et regain de vie sur les coups critiques.',
     strengths: ['Armure massive', 'Grande allonge', 'Soin sur critique'],
     weaknesses: ['Presque aucun tir', 'Les plus lents', 'Peu de magie'],
+    army: {
+      style: 'Plus ils frappent fort, plus ils tiennent longtemps.',
+      rules: [
+        { nom: 'Regain victorieux', icon: 'nalga/aata-2', text: 'Un Nalga qui réussit un coup critique regagne 1 PV, une fois par tour.' },
+      ],
+    },
     skills: [
       { hero: 'Kraama', index: 4, text: 'Se téléporte sur chaque ennemi de la zone et frappe' },
       { hero: 'Hunapo', index: 3, text: 'Bain de sang : -2 PV et saignement autour' },
@@ -69,6 +78,12 @@ export const FACTIONS_LORE = {
     tagline: 'Dragonniers ailés : frappe exceptionnelle et feu, pour finir vite le combat.',
     strengths: ['Meilleure attaque', 'Les plus rapides', 'Immunisés aux critiques'],
     weaknesses: ['Défense très basse', 'Presque sans armure', 'Aucune magie'],
+    army: {
+      style: 'Ils encaissent sans mauvaise surprise : pas de coup de chance contre eux.',
+      rules: [
+        { nom: 'Aura protectrice', icon: 'drakko/trakna-2', text: 'Aucun coup critique contre un Drakko : un 6 adverse ne compte que comme une simple touche, qui peut être parée.' },
+      ],
+    },
     skills: [
       { hero: 'Kalha', index: 3, text: 'La lave jaillit : -2 PV, brûlure, recul' },
       { hero: 'Trakna', index: 3, text: 'Souffle de feu qui aveugle en ligne' },
@@ -89,6 +104,12 @@ export const FACTIONS_LORE = {
     tagline: 'Nécromants et revenants : esprits invoqués, contrôle du terrain et corps à corps tranchant.',
     strengths: ['Résistent à la magie', 'Invocations de zone', 'Frappes lourdes'],
     weaknesses: ['Peu de points de vie', 'Peu de tir', 'Peu d\'armure'],
+    army: {
+      style: 'Une armée qui craint peu les mages adverses.',
+      rules: [
+        { nom: 'Voile nécrotique', icon: 'necro/alfred-voileNecrotique', text: 'Chaque effet magique ennemi qui touche un Nécro est ignoré sur un 6 au dé.' },
+      ],
+    },
     skills: [
       { hero: 'Alfred', index: 4, text: 'Invoque 3 Sprits de feu ou d\'air' },
       { hero: 'Oktav', index: 3, text: 'Jette l\'ennemi dans une fosse : -4 PV' },
@@ -99,6 +120,12 @@ export const FACTIONS_LORE = {
     tagline: 'Insectes samouraïs de la Ruche d\'ambre : ils frappent en essaim et ne lâchent jamais leur proie.',
     strengths: ['Frappent en essaim', 'Bonne armure', 'Achèvent les blessés'],
     weaknesses: ['Presque aucun tir', 'Mages fragiles', 'Akito très lent'],
+    army: {
+      style: 'Attaquez à plusieurs la même cible, au contact.',
+      rules: [
+        { nom: 'Essaim', icon: 'hexapoda/akito-essaim', text: '+1D au corps à corps quand un autre Hexapoda est lui aussi au contact de la cible.' },
+      ],
+    },
     skills: [
       { hero: 'Jindo', index: 3, text: 'KO immédiat d\'un ennemi à 4 PV ou moins' },
       { hero: 'Sono', index: 3, text: 'Zone 3×3 : -3 PV et épuisement' },
@@ -109,6 +136,13 @@ export const FACTIONS_LORE = {
     tagline: 'Bêtes guerrières de la savane : la traque ou le duel, au rythme des tambours de guerre.',
     strengths: ['Frappent à plusieurs', 'Très mobiles', 'Beaucoup de PV'],
     weaknesses: ['Presque sans armure', 'Un seul mage', 'Blessent parfois leurs alliés'],
+    army: {
+      style: 'Concentrez vos attaques de base sur la même cible, et cherchez les critiques.',
+      rules: [
+        { nom: 'Tambour de guerre', icon: 'zamba/tambour-de-guerre', text: '+1D à l\'attaque de base contre un ennemi déjà visé ce tour par une attaque de base de votre camp.' },
+        { nom: 'Chant de la terre', icon: 'zamba/chant-de-la-terre', text: '4 critiques réussis dans un tour : +1 dégât à la première touche de chacun au tour suivant. 4 critiques subis : cette touche ne fait rien.' },
+      ],
+    },
     skills: [
       { hero: 'Dzata', index: 4, text: 'Contre sa proie : chaque dé réussi est un critique' },
       { hero: 'Bogo', index: 4, text: 'Charge sur 4 cases : -2 PV à tous sur le passage' },
@@ -119,6 +153,15 @@ export const FACTIONS_LORE = {
     tagline: 'Êtres de nuit étoilée : ils tracent des constellations sur le plateau et frappent de loin, au rythme de la lune.',
     strengths: ['Maîtres du terrain', 'Téléportation par les étoiles', 'Tirs et sorts à longue portée'],
     weaknesses: ['Aucun corps à corps', 'Très fragiles', 'Dépendent de leurs étoiles'],
+    army: {
+      style: 'Posez vos étoiles, puis battez-vous autour : c\'est la constellation qui fait le travail.',
+      rules: [
+        { nom: 'Étoiles', icon: 'kosmo/vega-2', text: 'Chaque héros pose une étoile (1 PE), toutes reliées par des traits. Autour d\'elles, vos héros gagnent et les ennemis perdent : 1 MOUV avec une étoile, 1 de portée avec deux, 1D d\'attaque avec trois. Franchir un trait coûte 1 PV à l\'ennemi.' },
+        { nom: 'Pouvoir lunaire', icon: 'kosmo/pouvoir-lunaire', text: 'La lune change à chaque tour de jeu : protection de loin, étoile gratuite, +1D près d\'une étoile, +1 PE pour l\'armée.' },
+        { nom: 'Yeux de nuit', icon: 'kosmo/yeux-de-nuit', text: 'Jamais aveuglés.' },
+        { nom: 'Sans arme', icon: 'kosmo/sans-arme', text: 'Aucune attaque au corps à corps.' },
+      ],
+    },
     skills: [
       { hero: 'Sirius', index: 3, text: 'Échange deux héros d\'une étoile à l\'autre' },
       { hero: 'Algol', index: 4, text: 'Trou noir : aspire les ennemis, -3 PV' },

@@ -516,10 +516,10 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
     log(s, `${h.nom} ignore ${nom} (Porteur de Grande Bannière).`, 'condition');
     return;
   }
-  // Écholocation (Tavaké) : jamais aveuglé.
-  if (nom === 'Aveuglement' && hasPassive(h, 'echolocation')) {
+  // Écholocation (Tavaké), Yeux de nuit (toute l'armée des Kosmo) : jamais aveuglé.
+  if (nom === 'Aveuglement' && (hasPassive(h, 'echolocation') || hasPassive(h, 'yeuxDeNuit'))) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
-    log(s, `${h.nom} ignore ${nom} (Écholocation).`, 'condition');
+    log(s, `${h.nom} ignore ${nom} (${hasPassive(h, 'echolocation') ? 'Écholocation' : 'Yeux de nuit'}).`, 'condition');
     return;
   }
   // Cœur de braise (Frym) : jamais immobilisé.

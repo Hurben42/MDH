@@ -217,7 +217,12 @@ def main():
         norm = sum(v * v for v in fb) or 1
         a = max(0.0, min(1.0, sum((c[k] - bg[k]) * fb[k] for k in range(3)) / norm))
         if a > 0.04:
+            o = c
             c = tuple(max(0, min(255, round(bg[k] + (c[k] - bg[k]) / a))) for k in range(3))
+            # Retirer le fond ne doit pas inventer du vert : un pixel qui n'était pas vert (trait fin et sombre sur
+            # fond magenta, sans voisin intérieur fiable) ne ressort pas plus vert que rouge ou bleu.
+            if o[1] <= max(o[0], o[2]) and c[1] > max(c[0], c[2]):
+                c = (c[0], max(c[0], c[2]), c[2])
         fixes.append((p, c, a))
     for p, c, a in fixes:
         i = p * 4

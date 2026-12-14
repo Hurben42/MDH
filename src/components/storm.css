@@ -19,3 +19,9 @@
 @keyframes st-flake { from { transform: translate(calc((var(--i) - 6) * 12px), 0); opacity: 0.9; } to { transform: translate(calc((var(--i) - 6) * 12px - 20px), 110px); opacity: 0; } }
 .st-effect { max-width: 340px; }
 @media (prefers-reduced-motion: reduce) { .st-shard, .st-snow i { animation: none; } }
+
+/* Pluie de météorites (Verrière des constellations) : la peinture en 16:9, encadrée d'or, sans la neige. */
+.meteor-modal .lv-stage { flex-basis: 300px; height: 170px; }
+.st-art.st-wide { width: 290px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #e6b866, 0 0 24px rgba(255, 170, 60, 0.6); }
+.st-art.st-wide img { width: 100%; height: 100%; object-fit: cover; display: block; filter: none; }
+.meteor-modal .st-snow { display: none; }

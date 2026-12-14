@@ -29,7 +29,7 @@ import { emptyScore, scoreAdd,
 } from './core.js';
 import { strike, attackDice, crateBonus, crateAuras, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
-import { moonOf, hiddenByNewMoon, syncStars, sheltered, nearStar, isKosmo, shining } from './kosmo.js';
+import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
 
@@ -38,10 +38,10 @@ export {
   effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat, seasonOf, attackDist, dotOf,
 };
 export { SEASONS } from './core.js';
-export { MOON, moonOf, starsOf, starLinks, isKosmo, STAR_CURSE } from './kosmo.js';
+export { MOON, WANING_PE, moonOf, starsOf, starLinks, isKosmo, STAR_AURA, STAR_AURA_NAME, starTiers, starZoneCells } from './kosmo.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export {
-  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, crateStanding, detonableCrates, pendingBomb, bombReady, lootChoices, lootOptions, lootHero, rainCells,
+  skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, kosmoPreview, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, crateStanding, detonableCrates, pendingBomb, bombReady, lootChoices, lootOptions, lootHero, rainCells,
 } from './skills.js';
 
 // ---------------------------------------------------------------------------
@@ -1336,6 +1336,7 @@ export function stormZones(map, rng) {
  * tient perd 1 PV et 1 de mouvement jusqu'à la fin du tour.
  */
 function iceStorm(s, rng) {
+  if (s.map.meteors) return meteorRain(s, rng);
   delete s.stormPending;
   const zones = stormZones(s.map, rng);
   const cells = zones.map((z) => Array.from({ length: STORM_SIZE * STORM_SIZE }, (_, i) => ({ x: z.x + (i % STORM_SIZE), y: z.y + Math.floor(i / STORM_SIZE) })));
@@ -1348,6 +1349,56 @@ function iceStorm(s, rng) {
     if (!h.alive) continue;
     h.mods.push({ stat: 'MOUV', v: -1, until: 'tdj', src: STORM_NAME });
     emit(s, { type: 'text', heroId: h.id, text: '-1 MOUV' });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Verrière des constellations : la Pluie de météorites
+// ---------------------------------------------------------------------------
+
+export const METEOR_NAME = 'Pluie de météorites';
+export const METEOR_SHIELD = 'Protection étoilée';
+/** Côté des zones frappées, et leur nombre. */
+export const METEOR_SIZE = 3, METEOR_ZONES = 3;
+
+/** Trois zones de 3 × 3 tirées au hasard sur le sol du plateau (hors cases vides), sans se chevaucher. */
+export function meteorZones(map, rng) {
+  const voids = new Set(map.obstacles.filter((o) => o.void).map((o) => `${o.x},${o.y}`));
+  const cellsOf = (z) => Array.from({ length: METEOR_SIZE * METEOR_SIZE }, (_, i) => ({ x: z.x + (i % METEOR_SIZE), y: z.y + Math.floor(i / METEOR_SIZE) }));
+  const all = [];
+  for (let y = 0; y + METEOR_SIZE <= map.height; y++) for (let x = 0; x + METEOR_SIZE <= map.width; x++) {
+    if (cellsOf({ x, y }).every((c) => !voids.has(`${c.x},${c.y}`))) all.push({ x, y });
+  }
+  const zones = [];
+  let left = all;
+  while (zones.length < METEOR_ZONES && left.length) {
+    const z = left[Math.min(left.length - 1, Math.floor(rng() * left.length))];
+    zones.push(z);
+    left = left.filter((o) => Math.abs(o.x - z.x) >= METEOR_SIZE || Math.abs(o.y - z.y) >= METEOR_SIZE);
+  }
+  return zones.map(cellsOf);
+}
+
+/**
+ * Trois météorites frappent chacune une zone de 3 × 3 tirée au hasard : chaque héros qui s'y tient perd 1 PV et subit
+ * Aveuglement. Protection étoilée : si l'une des trois tombe sur une étoile posée (de n'importe quelle équipe), les
+ * Kosmo ne subissent rien de la pluie de ce tour. Sans étoile touchée, ils la subissent comme les autres.
+ */
+function meteorRain(s, rng) {
+  delete s.stormPending;
+  const zones = meteorZones(s.map, rng);
+  const inside = new Set(zones.flat().map((c) => `${c.x},${c.y}`));
+  const under = s.heroes.filter((h) => h.alive && h.placed && inside.has(`${h.x},${h.y}`));
+  const shield = (s.stars ?? []).some((o) => inside.has(`${o.x},${o.y}`));
+  const spared = shield ? under.filter(isKosmo) : [];
+  const hits = under.filter((h) => !spared.includes(h));
+  log(s, `${METEOR_NAME} : trois météorites s'abattent${hits.length ? ` sur ${hits.map((h) => h.nom).join(', ')}` : ', personne n\'est blessé'}.`, 'info');
+  if (shield) log(s, `${METEOR_SHIELD} : une météorite a frappé une étoile${spared.length ? `, ${spared.map((h) => h.nom).join(', ')} ne subit rien` : ''}.`, 'info');
+  emit(s, { type: 'storm', meteor: true, zones, hits: hits.map((h) => h.id), shield });
+  for (const h of spared) emit(s, { type: 'text', heroId: h.id, text: METEOR_SHIELD });
+  for (const h of hits) {
+    flushOut(s, h); damage(s, h, 1, 0, null);
+    if (h.alive) addCondition(s, h, 'Aveuglement', undefined, rng);
   }
 }
 
@@ -1373,7 +1424,7 @@ function cadenceBeat(s) {
   }
 }
 
-function startTdj(s) {
+export function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
   // Œil d'Urd (Grim) : la case de chacun au début du tour de jeu.
@@ -1384,6 +1435,14 @@ function startTdj(s) {
   const season = seasonOf(s);
   const pe = season?.id === 'ete' ? SUMMER_PE : TEAM_PE;
   s.pe = { A: pe, B: pe };
+  // Lune décroissante : l'armée des Kosmo a 1 PE de plus pour ce tour de jeu.
+  if (moonOf(s)?.id === 'decroissante') {
+    for (const team of ['A', 'B']) {
+      if (!s.heroes.some((h) => isKosmo(h) && h.team === team && h.alive)) continue;
+      s.pe[team] += WANING_PE;
+      log(s, `Lune décroissante : +${WANING_PE} PE pour les Kosmo ce tour.`, 'info');
+    }
+  }
   s.healUsed = { A: false, B: false };
   s.currentPlayer = s.firstPlayer;
   s.activeHeroId = null;
@@ -1452,6 +1511,8 @@ function startTdj(s) {
   if (s.map.depths && s.tdj >= 2) s.tidePending = depthOf(s.tdj) ? 'vague' : 'souffle';
   // Lac givré : dès le tour 2, la tempête attend la fin de l'annonce (ICE_STORM).
   if (s.map.iceStorm && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
+  // Verrière des constellations : de même pour la pluie de météorites, qui passe par la même attente (ICE_STORM).
+  if (s.map.meteors && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
   // Sanctuaire des augures : les pylônes se rallument ; dès le tour 2, le présage attend la fin de l'annonce (AUGURE_OMEN).
   // (L'augure lui-même est posé par applyAction au premier tour, qui a les dés.)
   if (s.map.augure && s.augure) { s.augure.used = []; s.augure.usedBy = {}; }
@@ -1765,8 +1826,6 @@ const handlers = {
     // L'invisibilité dure jusqu'à la prochaine activation du héros.
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
     h.critsOn = null; h.steps = 0; h.wake = false;
-    // Lune décroissante : un Kosmo qui commence son activation sur une étoile ou à côté récupère 1 PV.
-    if (isKosmo(h) && moonOf(s)?.id === 'decroissante' && nearStar(s, h) && healHero(s, h, 1) > 0) log(s, `${h.nom} : lune décroissante (+1 PV).`, 'heal');
     // Pesanteur (Rigel) : -1 MOUV pour l'ennemi qui commence son activation à 2 cases ou moins de son étoile.
     const heavy = s.heroes.find((o) => o.alive && o.team !== h.team && hasPassive(o, 'pesanteur')
       && (s.stars ?? []).some((st) => st.owner === o.id && Math.max(Math.abs(st.x - h.x), Math.abs(st.y - h.y)) <= 2));
@@ -2283,6 +2342,8 @@ export function applyAction(state, action, rng = Math.random) {
   }
   // Kosmo : étoiles des héros tombés, murs passés, et Œil d'aigle (Altaïr : +2 de portée sur une étoile ou un trait).
   syncStars(s);
+  // Ciel étoilé : bonus et malus de mouvement, de portée et d'attaque dans la zone des étoiles, selon leur nombre.
+  syncStarAura(s);
   // Repères pour l'écran : `starShelter` (sur une étoile ou un trait : +1D de défense), `starMoon` (Kosmo à côté
   // d'une étoile alliée, à la pleine lune ou à la lune décroissante), `starShine` / `starDim` (allié / ennemi à côté
   // d'une étoile qui rayonne : Constellation).
@@ -2291,7 +2352,7 @@ export function applyAction(state, action, rng = Math.random) {
     const live = o.alive && o.placed && s.phase === 'BATTLE', foe = o.team === 'A' ? 'B' : 'A';
     const flags = {
       starShelter: live && sheltered(s, o),
-      starMoon: live && isKosmo(o) && nearStar(s, o) && (moonNow === 'pleine' || moonNow === 'decroissante') ? moonNow : false,
+      starMoon: live && isKosmo(o) && nearStar(s, o) && moonNow === 'pleine' ? moonNow : false,
       starShine: live && shining(s, o.team) && nearStar(s, o),
       starDim: live && shining(s, foe) && nearStar(s, o, 1, foe),
     };

@@ -1,0 +1,928 @@
+{
+  "algol": {
+    "Coque": {
+      "frames": [
+        {
+          "ax": 69,
+          "ay": 177
+        },
+        {
+          "ax": 83,
+          "ay": 171
+        },
+        {
+          "ax": 114,
+          "ay": 182
+        },
+        {
+          "ax": 112,
+          "ay": 176
+        },
+        {
+          "ax": 108,
+          "ay": 177
+        }
+      ],
+      "ref": 176,
+      "sheet": "Golem mystique _ cinq pouvoirs animés.png"
+    },
+    "Regard fixe": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 176
+        },
+        {
+          "ax": 109,
+          "ay": 164
+        },
+        {
+          "ax": 150,
+          "ay": 168
+        },
+        {
+          "ax": 128,
+          "ay": 174
+        },
+        {
+          "ax": 108,
+          "ay": 176
+        }
+      ],
+      "ref": 175,
+      "sheet": "Golem mystique _ cinq pouvoirs animés.png"
+    },
+    "Trou noir": {
+      "frames": [
+        {
+          "ax": 72,
+          "ay": 176
+        },
+        {
+          "ax": 112,
+          "ay": 165
+        },
+        {
+          "ax": 163,
+          "ay": 178
+        },
+        {
+          "ax": 126,
+          "ay": 169
+        },
+        {
+          "ax": 108,
+          "ay": 175
+        }
+      ],
+      "ref": 175,
+      "sheet": "Golem mystique _ cinq pouvoirs animés.png"
+    },
+    "Éclipse": {
+      "frames": [
+        {
+          "ax": 72,
+          "ay": 177
+        },
+        {
+          "ax": 94,
+          "ay": 161
+        },
+        {
+          "ax": 168,
+          "ay": 220
+        },
+        {
+          "ax": 130,
+          "ay": 192
+        },
+        {
+          "ax": 111,
+          "ay": 182
+        }
+      ],
+      "ref": 176,
+      "sheet": "Golem mystique _ cinq pouvoirs animés.png"
+    },
+    "Étoile de Méduse": {
+      "frames": [
+        {
+          "ax": 69,
+          "ay": 175
+        },
+        {
+          "ax": 89,
+          "ay": 166
+        },
+        {
+          "ax": 116,
+          "ay": 175
+        },
+        {
+          "ax": 121,
+          "ay": 175
+        },
+        {
+          "ax": 108,
+          "ay": 175
+        }
+      ],
+      "ref": 174,
+      "sheet": "Golem mystique _ cinq pouvoirs animés.png"
+    }
+  },
+  "altair": {
+    "Flèche filante": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 189
+        },
+        {
+          "ax": 105,
+          "ay": 189
+        },
+        {
+          "ax": 144,
+          "ay": 170
+        },
+        {
+          "ax": 116,
+          "ay": 153
+        },
+        {
+          "ax": 207,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "Sprite sheet d’archer angélique céleste.png"
+    },
+    "Pluie d'étoiles": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 189
+        },
+        {
+          "ax": 106,
+          "ay": 191
+        },
+        {
+          "ax": 148,
+          "ay": 196
+        },
+        {
+          "ax": 213,
+          "ay": 174
+        },
+        {
+          "ax": 105,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "Sprite sheet d’archer angélique céleste.png"
+    },
+    "Ricochet": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 188
+        },
+        {
+          "ax": 107,
+          "ay": 170
+        },
+        {
+          "ax": 132,
+          "ay": 168
+        },
+        {
+          "ax": 112,
+          "ay": 163
+        },
+        {
+          "ax": 104,
+          "ay": 189
+        }
+      ],
+      "ref": 187,
+      "sheet": "Sprite sheet d’archer angélique céleste.png"
+    },
+    "Étoile de l'Aigle": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 191
+        },
+        {
+          "ax": 105,
+          "ay": 170
+        },
+        {
+          "ax": 121,
+          "ay": 169
+        },
+        {
+          "ax": 111,
+          "ay": 173
+        },
+        {
+          "ax": 105,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "Sprite sheet d’archer angélique céleste.png"
+    },
+    "Œil d'aigle": {
+      "frames": [
+        {
+          "ax": 89,
+          "ay": 190
+        },
+        {
+          "ax": 104,
+          "ay": 174
+        },
+        {
+          "ax": 110,
+          "ay": 174
+        },
+        {
+          "ax": 109,
+          "ay": 171
+        },
+        {
+          "ax": 105,
+          "ay": 190
+        }
+      ],
+      "ref": 189,
+      "sheet": "Sprite sheet d’archer angélique céleste.png"
+    }
+  },
+  "deneb": {
+    "Filante": {
+      "frames": [
+        {
+          "ax": 65,
+          "ay": 186
+        },
+        {
+          "ax": 124,
+          "ay": 133
+        },
+        {
+          "ax": 182,
+          "ay": 124
+        },
+        {
+          "ax": 133,
+          "ay": 165
+        },
+        {
+          "ax": 140,
+          "ay": 185
+        }
+      ],
+      "ref": 179,
+      "sheet": "Planche de sprites _ Lame céleste en action.png"
+    },
+    "Impact": {
+      "frames": [
+        {
+          "ax": 54,
+          "ay": 181
+        },
+        {
+          "ax": 83,
+          "ay": 178
+        },
+        {
+          "ax": 173,
+          "ay": 182
+        },
+        {
+          "ax": 155,
+          "ay": 171
+        },
+        {
+          "ax": 90,
+          "ay": 181
+        }
+      ],
+      "ref": 174,
+      "sheet": "Planche de sprites _ Lame céleste en action.png"
+    },
+    "Lame de comète": {
+      "frames": [
+        {
+          "ax": 54,
+          "ay": 177
+        },
+        {
+          "ax": 98,
+          "ay": 171
+        },
+        {
+          "ax": 155,
+          "ay": 174
+        },
+        {
+          "ax": 122,
+          "ay": 176
+        },
+        {
+          "ax": 88,
+          "ay": 177
+        }
+      ],
+      "ref": 170,
+      "sheet": "Planche de sprites _ Lame céleste en action.png"
+    },
+    "Sillage": {
+      "frames": [
+        {
+          "ax": 54,
+          "ay": 170
+        },
+        {
+          "ax": 84,
+          "ay": 161
+        },
+        {
+          "ax": 171,
+          "ay": 172
+        },
+        {
+          "ax": 108,
+          "ay": 172
+        },
+        {
+          "ax": 119,
+          "ay": 170
+        }
+      ],
+      "ref": 169,
+      "sheet": "Planche de sprites _ Lame céleste en action.png"
+    },
+    "Étoile du Cygne": {
+      "frames": [
+        {
+          "ax": 54,
+          "ay": 176
+        },
+        {
+          "ax": 88,
+          "ay": 178
+        },
+        {
+          "ax": 104,
+          "ay": 178
+        },
+        {
+          "ax": 123,
+          "ay": 169
+        },
+        {
+          "ax": 88,
+          "ay": 176
+        }
+      ],
+      "ref": 169,
+      "sheet": "Planche de sprites _ Lame céleste en action.png"
+    }
+  },
+  "mira": {
+    "Clair de lune": {
+      "frames": [
+        {
+          "ax": 57,
+          "ay": 195
+        },
+        {
+          "ax": 93,
+          "ay": 176
+        },
+        {
+          "ax": 118,
+          "ay": 175
+        },
+        {
+          "ax": 112,
+          "ay": 174
+        },
+        {
+          "ax": 110,
+          "ay": 196
+        }
+      ],
+      "ref": 169,
+      "sheet": "Grille de sorts du prêtre lunaire.png"
+    },
+    "Marée": {
+      "frames": [
+        {
+          "ax": 57,
+          "ay": 191
+        },
+        {
+          "ax": 74,
+          "ay": 190
+        },
+        {
+          "ax": 104,
+          "ay": 197
+        },
+        {
+          "ax": 101,
+          "ay": 176
+        },
+        {
+          "ax": 110,
+          "ay": 190
+        }
+      ],
+      "ref": 170,
+      "sheet": "Grille de sorts du prêtre lunaire.png"
+    },
+    "Pleine lune": {
+      "frames": [
+        {
+          "ax": 58,
+          "ay": 197
+        },
+        {
+          "ax": 87,
+          "ay": 179
+        },
+        {
+          "ax": 117,
+          "ay": 194
+        },
+        {
+          "ax": 105,
+          "ay": 188
+        },
+        {
+          "ax": 111,
+          "ay": 186
+        }
+      ],
+      "ref": 170,
+      "sheet": "Grille de sorts du prêtre lunaire.png"
+    },
+    "Voile de nuit": {
+      "frames": [
+        {
+          "ax": 57,
+          "ay": 195
+        },
+        {
+          "ax": 78,
+          "ay": 177
+        },
+        {
+          "ax": 138,
+          "ay": 176
+        },
+        {
+          "ax": 114,
+          "ay": 174
+        },
+        {
+          "ax": 110,
+          "ay": 195
+        }
+      ],
+      "ref": 168,
+      "sheet": "Grille de sorts du prêtre lunaire.png"
+    },
+    "Étoile de la Baleine": {
+      "frames": [
+        {
+          "ax": 57,
+          "ay": 196
+        },
+        {
+          "ax": 93,
+          "ay": 168
+        },
+        {
+          "ax": 126,
+          "ay": 163
+        },
+        {
+          "ax": 115,
+          "ay": 181
+        },
+        {
+          "ax": 110,
+          "ay": 196
+        }
+      ],
+      "ref": 169,
+      "sheet": "Grille de sorts du prêtre lunaire.png"
+    }
+  },
+  "rigel": {
+    "Attraction": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 189
+        },
+        {
+          "ax": 123,
+          "ay": 186
+        },
+        {
+          "ax": 120,
+          "ay": 185
+        },
+        {
+          "ax": 120,
+          "ay": 183
+        },
+        {
+          "ax": 88,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "Planche de sprites du mage astral Rigel.png"
+    },
+    "Effondrement": {
+      "frames": [
+        {
+          "ax": 76,
+          "ay": 187
+        },
+        {
+          "ax": 100,
+          "ay": 195
+        },
+        {
+          "ax": 117,
+          "ay": 173
+        },
+        {
+          "ax": 111,
+          "ay": 174
+        },
+        {
+          "ax": 87,
+          "ay": 193
+        }
+      ],
+      "ref": 186,
+      "sheet": "Planche de sprites du mage astral Rigel.png"
+    },
+    "Pesanteur": {
+      "frames": [
+        {
+          "ax": 77,
+          "ay": 189
+        },
+        {
+          "ax": 104,
+          "ay": 186
+        },
+        {
+          "ax": 110,
+          "ay": 173
+        },
+        {
+          "ax": 101,
+          "ay": 175
+        },
+        {
+          "ax": 88,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "Planche de sprites du mage astral Rigel.png"
+    },
+    "Répulsion": {
+      "frames": [
+        {
+          "ax": 77,
+          "ay": 187
+        },
+        {
+          "ax": 96,
+          "ay": 185
+        },
+        {
+          "ax": 136,
+          "ay": 190
+        },
+        {
+          "ax": 129,
+          "ay": 185
+        },
+        {
+          "ax": 88,
+          "ay": 187
+        }
+      ],
+      "ref": 186,
+      "sheet": "Planche de sprites du mage astral Rigel.png"
+    },
+    "Étoile d'Orion": {
+      "frames": [
+        {
+          "ax": 77,
+          "ay": 187
+        },
+        {
+          "ax": 110,
+          "ay": 181
+        },
+        {
+          "ax": 111,
+          "ay": 184
+        },
+        {
+          "ax": 114,
+          "ay": 184
+        },
+        {
+          "ax": 88,
+          "ay": 187
+        }
+      ],
+      "ref": 186,
+      "sheet": "Planche de sprites du mage astral Rigel.png"
+    }
+  },
+  "sirius": {
+    "Conjonction": {
+      "frames": [
+        {
+          "ax": 71,
+          "ay": 189
+        },
+        {
+          "ax": 98,
+          "ay": 189
+        },
+        {
+          "ax": 125,
+          "ay": 189
+        },
+        {
+          "ax": 121,
+          "ay": 188
+        },
+        {
+          "ax": 131,
+          "ay": 189
+        }
+      ],
+      "ref": 188,
+      "sheet": "Sprite céleste, gestes magiques en grille.png"
+    },
+    "Grand passage": {
+      "frames": [
+        {
+          "ax": 76,
+          "ay": 212
+        },
+        {
+          "ax": 82,
+          "ay": 212
+        },
+        {
+          "ax": 122,
+          "ay": 207
+        },
+        {
+          "ax": 100,
+          "ay": 192
+        },
+        {
+          "ax": 121,
+          "ay": 212
+        }
+      ],
+      "ref": 211,
+      "sheet": "Sprite céleste, gestes magiques en grille.png"
+    },
+    "Passeur": {
+      "frames": [
+        {
+          "ax": 70,
+          "ay": 197
+        },
+        {
+          "ax": 93,
+          "ay": 186
+        },
+        {
+          "ax": 107,
+          "ay": 193
+        },
+        {
+          "ax": 105,
+          "ay": 186
+        },
+        {
+          "ax": 115,
+          "ay": 197
+        }
+      ],
+      "ref": 196,
+      "sheet": "Sprite céleste, gestes magiques en grille.png"
+    },
+    "Portail": {
+      "frames": [
+        {
+          "ax": 70,
+          "ay": 186
+        },
+        {
+          "ax": 109,
+          "ay": 186
+        },
+        {
+          "ax": 135,
+          "ay": 191
+        },
+        {
+          "ax": 132,
+          "ay": 186,
+          "manual": true
+        },
+        {
+          "ax": 115,
+          "ay": 186
+        }
+      ],
+      "ref": 185,
+      "sheet": "Sprite céleste, gestes magiques en grille.png"
+    },
+    "Étoile du Grand Chien": {
+      "frames": [
+        {
+          "ax": 70,
+          "ay": 193
+        },
+        {
+          "ax": 112,
+          "ay": 181
+        },
+        {
+          "ax": 149,
+          "ay": 179
+        },
+        {
+          "ax": 131,
+          "ay": 193,
+          "manual": true
+        },
+        {
+          "ax": 115,
+          "ay": 193
+        }
+      ],
+      "ref": 192,
+      "sheet": "Sprite céleste, gestes magiques en grille.png"
+    }
+  },
+  "vega": {
+    "Carte du ciel": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 196
+        },
+        {
+          "ax": 86,
+          "ay": 185
+        },
+        {
+          "ax": 96,
+          "ay": 185
+        },
+        {
+          "ax": 142,
+          "ay": 191
+        },
+        {
+          "ax": 106,
+          "ay": 196
+        }
+      ],
+      "ref": 195,
+      "sheet": "Mage céleste _ grimoire animé des étoiles.png"
+    },
+    "Compas": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 192
+        },
+        {
+          "ax": 113,
+          "ay": 185
+        },
+        {
+          "ax": 139,
+          "ay": 184
+        },
+        {
+          "ax": 122,
+          "ay": 185
+        },
+        {
+          "ax": 105,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "Mage céleste _ grimoire animé des étoiles.png"
+    },
+    "Constellation": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 192
+        },
+        {
+          "ax": 104,
+          "ay": 182
+        },
+        {
+          "ax": 138,
+          "ay": 203
+        },
+        {
+          "ax": 124,
+          "ay": 184
+        },
+        {
+          "ax": 132,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "Mage céleste _ grimoire animé des étoiles.png"
+    },
+    "Trait de lumière": {
+      "frames": [
+        {
+          "ax": 66,
+          "ay": 193
+        },
+        {
+          "ax": 128,
+          "ay": 182
+        },
+        {
+          "ax": 154,
+          "ay": 187
+        },
+        {
+          "ax": 135,
+          "ay": 189
+        },
+        {
+          "ax": 106,
+          "ay": 192
+        }
+      ],
+      "ref": 192,
+      "sheet": "Mage céleste _ grimoire animé des étoiles.png"
+    },
+    "Étoile de la Lyre": {
+      "frames": [
+        {
+          "ax": 67,
+          "ay": 192
+        },
+        {
+          "ax": 104,
+          "ay": 197
+        },
+        {
+          "ax": 149,
+          "ay": 179
+        },
+        {
+          "ax": 122,
+          "ay": 184
+        },
+        {
+          "ax": 106,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "Mage céleste _ grimoire animé des étoiles.png"
+    }
+  }
+}

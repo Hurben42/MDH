@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import herosData from '../data/HerosData.json' with { type: 'json' };
-import { createGame, applyAction, getHero, skillTargets, skillBlocker, effStat } from './game.js';
-import { hasCondition, blockedCells } from './core.js';
+import { createGame, applyAction, getHero, skillTargets, skillBlocker, effStat, startTdj } from './game.js';
+import { hasCondition, blockedCells, addCondition } from './core.js';
 import { key } from './grid.js';
 import { afterMove } from './skills.js';
-import { moonOf, starLinks, starDefense, starAttack, sheltered } from './kosmo.js';
+import { moonOf, starLinks, starDefense, starAttack, sheltered, syncStarAura } from './kosmo.js';
 
 const byName = (n) => herosData.HerosData.find((h) => h.nom === n);
 const INIT = { A: [6, 6], B: [1, 1], winner: 'A', rerolls: 0, ties: [] };
@@ -65,6 +65,30 @@ test('Étoiles : une par héros, deux pour Vega ; alignées à 4 cases elles se 
   r = star(r, 'Rigel', 9, 9);
   r = use(r, 'Rigel', 'Étoile d\'Orion', { cell: { x: 5, y: 6 } });
   assert.deepEqual(r.stars.map((o) => [o.x, o.y]), [[5, 6]]);
+});
+
+test('Yeux de nuit : aucun Kosmo n\'est aveuglé, les autres états prennent, et l\'adversaire reste aveuglable', () => {
+  for (const nom of KOSMO) {
+    const s = battle([nom, ...KOSMO.filter((n) => n !== nom).slice(0, 2)], nom, {});
+    const h = getHero(s, `A:${nom}`);
+    addCondition(s, h, 'Aveuglement');
+    assert.equal(hasCondition(h, 'Aveuglement'), false, nom);
+  }
+  const s = battle(['Vega', 'Rigel', 'Sirius'], 'Vega', {});
+  addCondition(s, getHero(s, 'A:Vega'), 'Immobilisation');
+  assert.equal(hasCondition(getHero(s, 'A:Vega'), 'Immobilisation'), true);
+  addCondition(s, getHero(s, 'B:Thorak'), 'Aveuglement');
+  assert.equal(hasCondition(getHero(s, 'B:Thorak'), 'Aveuglement'), true);
+});
+
+test('Lune décroissante : +1 PE pour l\'armée des Kosmo ce tour de jeu, pas pour l\'adversaire', () => {
+  const s = battle(['Vega', 'Rigel', 'Sirius'], 'Vega', {}, 3);
+  assert.equal(moonOf(s, 4).id, 'decroissante');
+  startTdj(s);
+  assert.equal(s.tdj, 4);
+  assert.deepEqual(s.pe, { A: 11, B: 10 });
+  startTdj(s);
+  assert.deepEqual(s.pe, { A: 10, B: 10 });
 });
 
 test('Lune croissante : poser son étoile ne coûte rien', () => {
@@ -204,20 +228,87 @@ test('Repères d\'écran : Abrité sur l\'étoile, Pleine lune à côté, plus r
   assert.equal(getHero(s, 'A:Rigel').starShelter, true);
 });
 
-test('Trait croisé : les malus des deux étoiles, 1 PV rendu à leurs poseurs, une fois par tour de jeu', () => {
-  let s = battle(['Vega', 'Rigel', 'Sirius'], 'Vega', { 'A:Vega': [0, 9], 'A:Rigel': [0, 10], 'B:Thorak': [6, 4] });
-  s = star(star(s, 'Vega', 4, 6, 0), 'Rigel', 8, 6, 1);
+test('Trait franchi : −1 PV pour l\'ennemi, une fois par tour de jeu, rien pour les Kosmo', () => {
+  const s = battle(['Vega', 'Rigel', 'Sirius'], 'Vega', { 'A:Vega': [0, 9], 'A:Rigel': [0, 10], 'B:Thorak': [6, 4] });
+  star(star(s, 'Vega', 4, 6, 0), 'Rigel', 8, 6, 1);
   getHero(s, 'A:Vega').pv = 5; getHero(s, 'A:Rigel').pv = 5;
-  const t = getHero(s, 'B:Thorak'), def = effStat(t, 'DEF'), mouv = effStat(t, 'MOUV');
+  const t = getHero(s, 'B:Thorak'), before = life(s, 'B:Thorak'), def = effStat(t, 'DEF');
   afterMove(s, t, [{ x: 6, y: 5 }, { x: 6, y: 6 }, { x: 6, y: 7 }], () => 0.5);
-  assert.equal(effStat(t, 'DEF'), def - 1);
-  assert.equal(effStat(t, 'MOUV'), mouv - 1);
-  assert.deepEqual([getHero(s, 'A:Vega').pv, getHero(s, 'A:Rigel').pv], [6, 6]);
+  assert.equal(life(s, 'B:Thorak'), before - 1);
+  assert.equal(effStat(t, 'DEF'), def, 'plus de malus propre à une étoile');
+  assert.deepEqual([getHero(s, 'A:Vega').pv, getHero(s, 'A:Rigel').pv], [5, 5], 'les poseurs ne regagnent rien');
+  // S'arrêter sur le trait dans le même tour de jeu ne coûte plus rien ; au tour suivant, si.
   afterMove(s, t, [{ x: 6, y: 6 }], () => 0.5);
-  assert.equal(effStat(t, 'DEF'), def - 1);
-  assert.equal(getHero(s, 'A:Vega').pv, 6);
-  // Un allié des Kosmo ne subit rien.
-  const v = getHero(s, 'A:Vega'), d2 = effStat(v, 'DEF');
+  assert.equal(life(s, 'B:Thorak'), before - 1);
+  s.tdj += 1;
+  Object.assign(t, { x: 6, y: 6 });
+  afterMove(s, t, [{ x: 6, y: 6 }], () => 0.5);
+  assert.equal(life(s, 'B:Thorak'), before - 2);
+  // Un Kosmo franchit ses traits sans rien subir.
+  const v = getHero(s, 'A:Vega'), pv = life(s, 'A:Vega');
   afterMove(s, v, [{ x: 6, y: 6 }], () => 0.5);
-  assert.equal(effStat(v, 'DEF'), d2);
+  assert.equal(life(s, 'A:Vega'), pv);
+});
+
+test('Ciel étoilé : une étoile le mouvement, deux la portée, trois l\'attaque, dans la zone seulement', () => {
+  const s = battle(['Vega', 'Rigel', 'Sirius'], 'Vega', { 'A:Vega': [4, 7], 'A:Rigel': [0, 10], 'A:Sirius': [0, 12], 'B:Thorak': [5, 5], 'B:Faria': [6, 7] });
+  const v = getHero(s, 'A:Vega'), t = getHero(s, 'B:Thorak'), f = getHero(s, 'B:Faria'), r = getHero(s, 'A:Rigel');
+  const base = (h) => ['MOUV', 'DIST', 'ATT', 'TIR', 'SORT'].map((k) => effStat(h, k));
+  const v0 = base(v), t0 = base(t), f0 = base(f), r0 = base(r);
+  const delta = (h, b) => base(h).map((n, i) => n - b[i]);
+  // Une étoile en (4, 6) : Vega et Thorak sont dans son carré de 3 × 3, Faria non.
+  star(s, 'Vega', 4, 6, 0); syncStarAura(s);
+  assert.deepEqual(delta(v, v0), [1, 0, 0, 0, 0]);
+  assert.deepEqual(delta(t, t0), [-1, 0, 0, 0, 0]);
+  assert.deepEqual(delta(f, f0), [0, 0, 0, 0, 0]);
+  // Deux étoiles : le trait (4, 6)–(8, 6) passe à une case de Faria. La portée s'ajoute.
+  star(s, 'Rigel', 8, 6, 1); syncStarAura(s);
+  assert.deepEqual(delta(v, v0).slice(0, 2), [1, 1]);
+  assert.deepEqual(delta(f, f0).slice(0, 2), [-1, f0[1] > 0 ? -1 : 0]);
+  // Trois étoiles : l'attaque, pour tous les types que le héros a.
+  star(s, 'Sirius', 4, 9, 2); syncStarAura(s);
+  assert.equal(effStat(t, 'ATT'), t0[2] - 1);
+  assert.equal(effStat(f, 'TIR'), Math.max(0, f0[3] - 1));
+  assert.equal(effStat(v, 'TIR') + effStat(v, 'SORT'), v0[3] + v0[4] + (v0[3] > 0 ? 1 : 0) + 1);
+  // Hors de la zone, rien ; et tout disparaît avec les étoiles.
+  assert.deepEqual(delta(r, r0), [0, 0, 0, 0, 0]);
+  s.stars = []; syncStarAura(s);
+  assert.deepEqual(delta(t, t0), [0, 0, 0, 0, 0]);
+  assert.deepEqual(delta(v, v0), [0, 0, 0, 0, 0]);
+});
+
+test('Verrière des constellations : la pluie de météorites et la Protection étoilée', async () => {
+  const { DRAFT_ARENAS } = await import('./maps.js');
+  const { meteorZones } = await import('./game.js');
+  const map = DRAFT_ARENAS.kosmo;
+  assert.equal(map.width, 18);
+  // Trois zones de 3 × 3, sans chevauchement, quel que soit le tirage.
+  for (let seed = 0; seed < 50; seed++) {
+    let n = seed * 7919 + 1;
+    const rng = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+    const zones = meteorZones(map, rng);
+    assert.equal(zones.length, 3);
+    assert.equal(new Set(zones.flat().map((c) => `${c.x},${c.y}`)).size, 27);
+    assert.ok(zones.flat().every((c) => c.x >= 0 && c.y >= 0 && c.x < 18 && c.y < 18));
+  }
+
+  // Tirage à 0 : les météorites tombent en (0,0), (3,0) et (6,0), chacune sur 3 × 3.
+  const setup = (withStar) => {
+    let s = battle(['Vega', 'Rigel', 'Sirius'], 'Vega', { 'A:Vega': [2, 0], 'A:Rigel': [9, 9], 'B:Brumin': [0, 1] }, 2);
+    s.map = { ...s.map, width: 18, height: 18, meteors: true };
+    s.stormPending = true;
+    if (withStar) star(s, 'Rigel', 5, 1);
+    return s;
+  };
+  const before = setup(true);
+  let s = applyAction(before, { type: 'ICE_STORM' }, () => 0);
+  assert.equal(life(s, 'A:Vega'), life(before, 'A:Vega'), 'étoile touchée : Vega ne subit rien');
+  assert.ok(!hasCondition(getHero(s, 'A:Vega'), 'Aveuglement'));
+  assert.equal(life(s, 'B:Brumin'), life(before, 'B:Brumin') - 1, 'les autres factions subissent quand même');
+  assert.ok(hasCondition(getHero(s, 'B:Brumin'), 'Aveuglement'));
+  assert.equal(life(s, 'A:Rigel'), life(before, 'A:Rigel'), 'hors zone : rien');
+  assert.ok(!s.stormPending);
+  s = applyAction(setup(false), { type: 'ICE_STORM' }, () => 0);
+  assert.equal(life(s, 'A:Vega'), life(before, 'A:Vega') - 1, 'aucune étoile touchée : les Kosmo perdent le PV comme les autres');
+  assert.ok(!hasCondition(getHero(s, 'A:Vega'), 'Aveuglement'), 'mais Yeux de nuit : jamais aveuglés');
 });

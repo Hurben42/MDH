@@ -1114,6 +1114,51 @@ function savaneZamba() {
 }
 DRAFT_ARENAS.zamba = savaneZamba();
 
+/**
+ * Verrière des constellations (Kosmo), 18 × 18, EN PRÉPARATION (14 décembre) : seulement dans DRAFT_ARENAS, elle se
+ * joue par ?arene=kosmo. Un plateau carré de verre posé sur le ciel ; c'est le décor peint autour (le socle) qui
+ * dessine une étoile, symétrique autour du plateau. Symétrique par le centre ((x, y) → (17 - x, 17 - y)).
+ * Une chaîne par rangée (y = 0 en premier) :
+ *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `O` orbe · `A` / `B` base de bannière du joueur 1 / 2 ·
+ *   `C` cristal d'étoile · `T` lunette d'or (télescope).
+ */
+export const KOSMO_PLAN = [
+  '..................',
+  '.T..............T.',
+  '.........b........',
+  '...O.........C....',
+  '.....C..........B.',
+  '..........T.......',
+  'aaa.....b......bbb',
+  'aaa............bbb',
+  'aaa......O.C...bbb',
+  'aaa...C.O......bbb',
+  'aaa............bbb',
+  'aaa......a.....bbb',
+  '.......T..........',
+  '.A..........C.....',
+  '....C.........O...',
+  '........a.........',
+  '.T..............T.',
+  '..................',
+];
+const KOSMO_KINDS = { C: 'cristal', T: 'lunette' };
+function verriereKosmo() {
+  const obstacles = [], orbCells = [], bases = [], startZones = { A: [], B: [] };
+  KOSMO_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (KOSMO_KINDS[ch]) obstacles.push({ x, y, kind: KOSMO_KINDS[ch] });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'A' || ch === 'B') bases.push({ x, y, team: ch });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+  }));
+  return {
+    id: 'kosmo', nom: 'Verrière des constellations', faction: 'Kosmo', width: KOSMO_PLAN.length, height: KOSMO_PLAN.length,
+    // Pluie de météorites : dès le tour 2, trois météorites frappent chacune une zone de 3 × 3 (voir game.js).
+    obstacles, props: [], deploy: 'arene', startZones, orbCells, bases, meteors: true,
+  };
+}
+DRAFT_ARENAS.kosmo = verriereKosmo();
+
 export const ARENAS = BASE_ARENAS.map((a) => insetFromRim(ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
 
 export const arenaById = (id) => ARENAS.find((a) => a.id === id);

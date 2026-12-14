@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roleIcon, CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR } from '../ui/constants';
-import { modIconKey } from '../ui/heroUi';
+import { modIconKey, STAR_RGB } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
 import {
   heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite, starSprite,
@@ -346,6 +346,19 @@ const HERD_SHEETS = Object.fromEntries(['galop', 'poussiere'].map((name) => {
   img.src = url;
   return [name, { img, ...meta }];
 }));
+// Météorite de la Verrière des constellations : meteorite-chute.webp (4 images en boucle, la pointe du rocher en bas à
+// gauche, la traîne vers le haut à droite) et meteorite-impact.webp (6 images, ancrées sur le point d'impact au sol).
+const METEOR_URLS = import.meta.glob('../assets/tiles/kosmo/meteorite-{chute,impact}.webp', { eager: true, query: '?url', import: 'default' });
+const METEOR_META = import.meta.glob('../assets/tiles/kosmo/meteorite-anim.json', { eager: true, import: 'default' })['../assets/tiles/kosmo/meteorite-anim.json'];
+const METEOR_SHEETS = Object.fromEntries(['chute', 'impact'].map((name) => {
+  const url = METEOR_URLS[`../assets/tiles/kosmo/meteorite-${name}.webp`], meta = METEOR_META?.[name];
+  if (!url || !meta || typeof Image === 'undefined') return [name, null];
+  const img = new Image();
+  img.src = url;
+  return [name, { img, ...meta }];
+}));
+/** Largeur, dans la planche d'impact, de l'onde à son plus large : elle couvre la zone visée. */
+const METEOR_RING = 295;
 // Part de la course où il frappe (au milieu de l'arène, quand les dégâts tombent) : planche d'impact.
 const BISON_STOMP = [0.42, 0.6];
 
@@ -1127,14 +1140,16 @@ export default function IsoBoard({
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
       area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone, pitMarks = [], pickMarks = [],
-      pickedMove = false, goalMarks = [], pointHeroes = [],
+      pickedMove = false, goalMarks = [], pointHeroes = [], aimMarks = false,
     } = highlights;
     // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
     const tone = theme.tones?.[rawTone] ?? rawTone;
     const areaSet = new Set(area.map((c) => `${c.x},${c.y}`));
     const cellTargetSet = new Set(cellTargets.map((c) => `${c.x},${c.y}`));
     const trapCells = new Map();
-    traps.forEach((t) => t.cells.forEach((c) => trapCells.set(`${c.x},${c.y}`, t.team)));
+    // Zones d'aura (ciel étoilé des Kosmo) : un voile de couleur, pas des hachures de piège.
+    const auraCells = new Map();
+    traps.forEach((t) => t.cells.forEach((c) => (t.aura ? auraCells.set(`${c.x},${c.y}`, t) : t.link ? null : trapCells.set(`${c.x},${c.y}`, t.team))));
     const zoneSet = new Set(zone.map((c) => `${c.x},${c.y}`));
     const pathSet = new Set(path.map((c) => `${c.x},${c.y}`));
     const rangeMap = new Map(range.map((c) => [`${c.x},${c.y}`, c]));
@@ -1461,6 +1476,21 @@ export default function IsoBoard({
       diamond(px, py);
       ctx.lineWidth = 1; ctx.strokeStyle = theme.grid ?? C.grid; ctx.stroke();
     }
+    // Ciel étoilé des Kosmo : seul le contour de la zone, discret ; survolée (étoile, trait, pastille), elle se remplit
+    // d'un voile léger et son contour s'affirme. Ni hachures ni bulles : les étoiles et leurs traits suffisent.
+    for (const [k, zone] of auraCells) {
+      const [x, y] = k.split(',').map(Number), { px, py } = toScreen(x, y);
+      const rgb = zone.team === 'A' ? '120, 180, 255' : '255, 160, 90', lit = zone.aura === 'lit';
+      if (lit) { diamond(px, py, 0, 1); ctx.fillStyle = `rgba(${rgb}, 0.12)`; ctx.fill(); }
+      const corners = [[px, py], [px + tw / 2, py + th / 2], [px, py + th], [px - tw / 2, py + th / 2]];
+      ctx.strokeStyle = `rgba(${rgb}, ${lit ? 0.85 : 0.4})`; ctx.lineWidth = lit ? 2 : 1.25;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (auraCells.get(`${x + dx},${y + dy}`)?.team === zone.team) continue;
+        const n = toScreen(x + dx, y + dy), mx = (px + n.px) / 2, my = (py + n.py) / 2 + th / 2;
+        const [p, q] = [...corners].sort((u, v) => Math.hypot(u[0] - mx, u[1] - my) - Math.hypot(v[0] - mx, v[1] - my));
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+    }
     // Vue dégagée : le ruisseau (peint sur le plateau, sans case de sol) retrouve son quadrillage, en gris rayé,
     // pour qu'on voie d'un coup d'œil qu'on ne le traverse qu'aux gués.
     if (xray) {
@@ -1559,6 +1589,7 @@ export default function IsoBoard({
       ctx.restore();
     }
     if (pickMarks.some((c) => !c.preview)) busy = true;
+    if (aimMarks && (targets.size || heal.size)) busy = true;
 
     // Bases de bannière : un socle rond aux couleurs de l'équipe. Les bannières elles-mêmes se dessinent plus bas,
     // par-dessus les décors et les héros, pour qu'un décor voisin ne les cache jamais.
@@ -1643,7 +1674,7 @@ export default function IsoBoard({
         drawTrapFallback(ctx, loop, trap.cells, toScreen, tw, th, calm ? 0 : now, seed);
       }
     };
-    for (const trap of traps) if (!zoneAbove(trap)) drawZone(trap);
+    for (const trap of traps) if (!zoneAbove(trap) && !trap.aura && !trap.link) drawZone(trap);
 
     // Aperçu des portées : contour de chaque portée (bords entre une case dedans et une case dehors),
     // et les ennemis atteignables cerclés de la couleur de leur portée. Les coins se calculent en coordonnées
@@ -2315,7 +2346,11 @@ export default function IsoBoard({
           // Double de Wyrn : vert sur le vrai, rouge sur le leurre, seulement pendant le tour de son camp.
           twin: o.h.team !== revealTeam ? null : o.h.decoy ? 'fake' : o.h.double ? 'real' : null,
           pick: pickMarks.find((c) => c.x === o.h.x && c.y === o.h.y) ?? null, onPick: (b) => pickBadges.push(b),
-          pointed: pointHeroes.includes(o.h.id),
+          // Flèche au-dessus du héros : dorée au didacticiel ; rouge (ennemi) ou verte (allié) sur ceux qu'on peut
+          // viser avec la compétence en cours, sauf ceux déjà choisis.
+          pointed: pointHeroes.includes(o.h.id) ? 'guide'
+            : aimMarks && !pickMarks.some((c) => !c.preview && c.x === o.h.x && c.y === o.h.y) && highlights.picked !== o.h.id
+              ? (targets.has(o.h.id) ? 'foe' : heal.has(o.h.id) ? 'ally' : false) : false,
         }];
         drawHero(ctx, ...heroArgs);
         heroShapes.push(heroArgs);
@@ -2463,6 +2498,63 @@ export default function IsoBoard({
       if (!f.storm || now < f.start || now > f.until) continue;
       busy = true;
       const u = (now - f.start) / (f.until - f.start);
+      if (f.storm.meteor) {
+        // Pluie de météorites (Verrière des constellations) : une seule grosse météorite par zone de 3 × 3, qui tombe en
+        // biais, frappe au moment des dégâts (HIT), puis une onde et des éclats.
+        const HIT = 0.47;
+        f.storm.zones.forEach((zone, zi) => {
+          let gx = 0, gy = 0;
+          for (const c of zone) { const { px, py } = toScreen(c.x, c.y); gx += px / zone.length; gy += (py + th / 2) / zone.length; }
+          const t0 = zi * 0.05, r = tw * 0.42;
+          ctx.save();
+          const fall = METEOR_SHEETS.chute, hit = METEOR_SHEETS.impact;
+          if (fall?.img.complete && fall.img.naturalWidth && hit?.img.complete && hit.img.naturalWidth) {
+            const k = (tw * 1.15 * Math.sqrt(zone.length)) / METEOR_RING;
+            if (u < HIT) {
+              const v = Math.max(0, (u - t0) / (HIT - t0));
+              if (v > 0) {
+                // Elle arrive du haut à droite, dans l'axe de sa traîne, et accélère.
+                const d = 1 - v * v, mx = gx + d * tw * 5.5, my = gy - d * tw * 6.5, i = Math.floor(now / 70) % fall.frames;
+                ctx.drawImage(fall.img, i * fall.w, 0, fall.w, fall.h, mx - fall.ax * k, my - fall.ay * k, fall.w * k, fall.h * k);
+              }
+            } else {
+              const q = Math.min(0.999, (u - HIT) / (1 - HIT)) * hit.frames, i = Math.floor(q);
+              if (i === hit.frames - 1) ctx.globalAlpha = 1 - (q - i);
+              ctx.drawImage(hit.img, i * hit.w, 0, hit.w, hit.h, gx - hit.ax * k, gy + th * 0.35 - hit.ay * k, hit.w * k, hit.h * k);
+            }
+            ctx.restore();
+            return;
+          }
+          if (u < HIT) {
+            const v = Math.max(0, (u - t0) / (HIT - t0));
+            if (v > 0) {
+              const k = 1 - v * v, mx = gx - k * tw * 2.6, my = gy - k * tw * 6;
+              // Traîne de feu, puis le rocher à facettes.
+              const tail = ctx.createLinearGradient(mx, my, mx - tw * 1.1, my - tw * 2.5);
+              tail.addColorStop(0, 'rgba(255, 190, 90, 0.9)'); tail.addColorStop(1, 'rgba(255, 90, 30, 0)');
+              ctx.fillStyle = tail;
+              ctx.beginPath(); ctx.moveTo(mx - r * 0.9, my); ctx.lineTo(mx - tw * 1.1, my - tw * 2.5); ctx.lineTo(mx + r * 0.9, my - r * 0.4); ctx.closePath(); ctx.fill();
+              ctx.fillStyle = '#2a2140';
+              ctx.beginPath(); ctx.moveTo(mx - r, my - r * 0.2); ctx.lineTo(mx - r * 0.3, my - r); ctx.lineTo(mx + r * 0.7, my - r * 0.7); ctx.lineTo(mx + r, my + r * 0.2); ctx.lineTo(mx + r * 0.2, my + r); ctx.lineTo(mx - r * 0.7, my + r * 0.6); ctx.closePath(); ctx.fill();
+              ctx.fillStyle = '#ff9a3c';
+              ctx.beginPath(); ctx.moveTo(mx - r * 0.7, my + r * 0.6); ctx.lineTo(mx + r * 0.2, my + r); ctx.lineTo(mx + r, my + r * 0.2); ctx.lineTo(mx + r * 0.1, my + r * 0.35); ctx.closePath(); ctx.fill();
+            }
+          } else {
+            const k = Math.min(1, (u - HIT) / (1 - HIT));
+            ctx.globalAlpha = 1 - k;
+            ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = Math.max(2, tw * 0.08 * (1 - k));
+            ctx.beginPath(); ctx.ellipse(gx, gy, tw * (0.4 + k * 1.1), th * (0.4 + k * 1.1), 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = k < 0.25 ? '#ffffff' : '#ff9a3c';
+            for (let i = 0; i < 9; i++) {
+              const a = (i / 9) * Math.PI * 2 + zi;
+              const sx = gx + Math.cos(a) * k * tw * 1.1, sy = gy + Math.sin(a) * k * th * 1.1 - Math.sin(k * Math.PI) * tw * 0.5;
+              ctx.beginPath(); ctx.moveTo(sx, sy - tw * 0.07); ctx.lineTo(sx + tw * 0.05, sy); ctx.lineTo(sx, sy + tw * 0.07); ctx.lineTo(sx - tw * 0.05, sy); ctx.closePath(); ctx.fill();
+            }
+          }
+          ctx.restore();
+        });
+        continue;
+      }
       ctx.save();
       const sheet = STORM_SHEET?.complete && STORM_SHEET.naturalWidth;
       const cells = f.cells.filter((c) => hash(c.x, c.y, 61) < (sheet ? 0.4 : 0.6)).sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
@@ -2854,11 +2946,6 @@ const SPRIT_COLORS = {
 /** Calque hors écran où sont tracés les traits des Kosmo avant d'y découper les héros. */
 let linkLayer = null;
 
-/** Couleur du symbole de chaque étoile des Kosmo (docs/prompts-kosmo.md) : celle de son bout du trait. */
-const STAR_RGB = {
-  Vega: '240, 240, 255', Altaïr: '70, 220, 140', Rigel: '255, 80, 80', Sirius: '255, 214, 64',
-  Mira: '110, 225, 255', Deneb: '255, 150, 50', Algol: '90, 150, 255',
-};
 
 /**
  * Un Sprit posé sur sa case (`cy` : centre de la case à l'écran) : son image (src/assets/fx/sprits/) ou, à défaut,
@@ -3507,18 +3594,20 @@ function drawHero(ctx, h, cx, cy, tw, {
   if (pick && onPick) onPick({ x: cx, tipY: top - 4, r, pick });
   // Didacticiel : flèche dorée qui rebondit au-dessus du héros à choisir (« Clique sur Bawal »).
   if (pointed) {
-    const R = Math.max(r, 18); // lisible même plateau dézoomé
+    const aim = pointed !== 'guide' && pointed !== true;
+    const tint = pointed === 'foe' ? ['#ff5a4a', 'rgba(255, 90, 74, 0.9)', '#5a100a'] : pointed === 'ally' ? ['#5fd97f', 'rgba(95, 217, 127, 0.9)', '#0f4a22'] : ['#ffc940', 'rgba(255, 201, 64, 0.9)', '#5a3a08'];
+    const R = Math.max(r, 18) * (aim ? 0.72 : 1); // lisible même plateau dézoomé ; plus petite sur les cibles
     const bob = reducedMotion() ? 0 : Math.abs(Math.sin(now / 260)) * R * 0.5;
     const aw = R * 0.55, ah = R * 0.75, tip = top - 6 - bob, shaft = R * 0.28;
     ctx.globalAlpha = 1;
     ctx.save();
-    ctx.shadowColor = 'rgba(255, 201, 64, 0.9)'; ctx.shadowBlur = 12;
+    ctx.shadowColor = tint[1]; ctx.shadowBlur = 12;
     ctx.beginPath();
     ctx.moveTo(cx, tip); ctx.lineTo(cx + aw, tip - ah); ctx.lineTo(cx + shaft, tip - ah);
     ctx.lineTo(cx + shaft, tip - ah * 1.9); ctx.lineTo(cx - shaft, tip - ah * 1.9); ctx.lineTo(cx - shaft, tip - ah);
     ctx.lineTo(cx - aw, tip - ah); ctx.closePath();
-    ctx.fillStyle = '#ffc940'; ctx.fill();
-    ctx.shadowBlur = 0; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = '#5a3a08'; ctx.stroke();
+    ctx.fillStyle = tint[0]; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = tint[2]; ctx.stroke();
     ctx.restore();
   }
   ctx.restore();

@@ -8,7 +8,7 @@
  *  s.moonForced     tour de jeu passé de force en pleine lune (Pleine lune de Mira)
  */
 import { key, inBounds, isObstacle } from './grid.js';
-import { hasPassive, addCondition, addMod, damage, healHero, log, emit } from './core.js';
+import { hasPassive, damage, log, emit } from './core.js';
 
 export const isKosmo = (h) => h?.faction === 'kosmo';
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -17,9 +17,11 @@ const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 export const MOON = [
   { id: 'nouvelle', nom: 'Nouvelle lune', effet: 'un Kosmo ne peut pas être visé à plus de 4 cases' },
   { id: 'croissante', nom: 'Lune croissante', effet: 'poser son étoile ne coûte pas de PE' },
-  { id: 'pleine', nom: 'Pleine lune', effet: '+1D aux tirs et à la magie d\'un Kosmo sur une étoile ou à côté' },
-  { id: 'decroissante', nom: 'Lune décroissante', effet: 'un Kosmo qui commence son activation à côté d\'une étoile récupère 1 PV' },
+  { id: 'pleine', nom: 'Pleine lune', effet: '+1D aux tirs et à la magie d\'un Kosmo dans la zone de 3 × 3 d\'une étoile' },
+  { id: 'decroissante', nom: 'Lune décroissante', effet: 'l\'armée des Kosmo a +1 PE pour ce tour de jeu' },
 ];
+/** PE en plus pour l'armée des Kosmo pendant la lune décroissante. */
+export const WANING_PE = 1;
 /** Portée de la nouvelle lune : au-delà, un Kosmo ne peut pas être visé. */
 export const NEW_MOON_RANGE = 4;
 
@@ -115,44 +117,71 @@ export function syncStars(s) {
 }
 
 /**
- * Malus des étoiles : chaque étoile a le sien, selon son héros. Un ennemi qui croise un trait subit les malus des
- * deux étoiles qui le portent. Les malus de caractéristique tiennent jusqu'à la fin du tour de jeu suivant.
+ * Le ciel d'une équipe : ses étoiles, communes à toute la faction (aucune n'a d'effet propre à son héros). Selon le
+ * nombre d'étoiles en jeu, les alliés dans la zone gagnent un bonus et les ennemis y subissent le malus inverse :
+ * une étoile, le mouvement ; deux, la portée ; trois, les dés d'attaque (corps à corps, tir et magie). Les paliers
+ * s'ajoutent. La zone : le carré de 3 × 3 autour de chaque étoile, et une case de chaque côté de chaque trait.
  */
-const curseMod = (stats, src) => (s, t) => stats.forEach((stat) => addMod(s, t, { stat, v: -1, until: 'tdj+1', src }));
-export const STAR_CURSE = {
-  Vega: { nom: 'Ébloui', effet: '−1D de défense', apply: curseMod(['DEF'], 'Ébloui') },
-  Altaïr: { nom: 'Décharge', effet: '−1 PV', apply: (s, t, rng, owner) => damage(s, t, 1, 0, owner) },
-  Rigel: { nom: 'Pesanteur', effet: '−1 de mouvement', apply: curseMod(['MOUV'], 'Pesanteur') },
-  Sirius: { nom: 'Brûlure', effet: 'Brûlure', apply: (s, t, rng) => addCondition(s, t, 'Brûlure', undefined, rng) },
-  Mira: { nom: 'Engourdi', effet: '−1D d\'attaque (corps à corps, tir et magie)', apply: (s, t) => curseMod(['ATT', 'TIR', 'SORT'].filter((k) => (t.stats[k] ?? 0) > 0), 'Engourdi')(s, t) },
-  Deneb: { nom: 'Saignement', effet: 'Saignement', apply: (s, t, rng) => addCondition(s, t, 'Saignement', undefined, rng) },
-  Algol: { nom: 'Aveuglement', effet: 'Aveuglement', apply: (s, t, rng) => addCondition(s, t, 'Aveuglement', undefined, rng) },
-};
+export const STAR_AURA = [
+  { stars: 1, stats: ['MOUV'], nom: 'mouvement', bonus: '+1 MOUV', malus: '−1 MOUV' },
+  { stars: 2, stats: ['DIST'], nom: 'portée', bonus: '+1 PORTÉE', malus: '−1 PORTÉE' },
+  { stars: 3, stats: ['ATT', 'SORT'], nom: 'attaque', bonus: '+1D ATT', malus: '−1D ATT' },
+];
+export const STAR_AURA_NAME = 'Ciel étoilé';
+/** Paliers atteints par une équipe, selon son nombre d'étoiles en jeu. */
+export const starTiers = (s, team) => { const n = starsOf(s, team).length; return STAR_AURA.filter((t) => n >= t.stars); };
+/** La case est-elle dans la zone des étoiles de cette équipe (3 × 3 autour d'une étoile, une case autour d'un trait) ? */
+export function inStarZone(s, team, c) {
+  if (starsOf(s, team).some((o) => cheb(o, c) <= 1)) return true;
+  return starLinks(s, team).some((l) => l.cells.some((p) => cheb(p, c) <= 1));
+}
+/** Cases de la zone des étoiles d'une équipe, ou de celle que donneraient ces étoiles-là (`stars`, pour un aperçu). */
+export function starZoneCells(s, team, stars = starsOf(s, team)) {
+  const out = new Map(), add = (c) => { if (inBounds(s.map, c.x, c.y) && !isObstacle(s.map, c.x, c.y)) out.set(key(c.x, c.y), { x: c.x, y: c.y }); };
+  const ring = (c) => { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) add({ x: c.x + dx, y: c.y + dy }); };
+  stars.forEach(ring);
+  for (let i = 0; i < stars.length; i++) for (let j = i + 1; j < stars.length; j++) if (cheb(stars[i], stars[j]) > 0) lineCells(stars[i], stars[j]).forEach(ring);
+  return [...out.values()];
+}
 
 /**
- * `mover` vient de se déplacer par `path` : pour chaque trait ennemi croisé, les malus de ses deux étoiles, et 1 PV
- * rendu à chacun des deux héros qui les ont posées. Par tour de jeu, un même trait ne joue qu'une fois sur un héros,
- * et le malus d'une même étoile aussi (deux traits partis de la même étoile ne le doublent pas).
+ * Pose sur chaque héros les bonus et malus du ciel étoilé qui valent là où il se tient (`m.starAura`), et retire
+ * ceux qui ne valent plus. À rappeler après chaque action : la zone bouge avec les étoiles et les héros avec elle.
  */
-export function crossTraits(s, mover, path, rng) {
-  if (!mover.alive || mover.decoy || !path?.length) return;
-  const foe = mover.team === 'A' ? 'B' : 'A', keys = new Set(path.map((c) => key(c.x, c.y)));
-  if (mover.crossed?.tdj !== s.tdj) mover.crossed = { tdj: s.tdj, links: [], stars: [] };
-  for (const l of starLinks(s, foe)) {
-    const id = `${l.a.id}|${l.b.id}`;
-    if (!mover.alive) return;
-    if (mover.crossed.links.includes(id) || !l.cells.some((c) => keys.has(key(c.x, c.y)))) continue;
-    mover.crossed.links.push(id);
-    const hits = [];
-    for (const star of [l.a, l.b]) {
-      const owner = s.heroes.find((h) => h.id === star.owner), curse = STAR_CURSE[star.nom];
-      if (owner?.alive) healHero(s, owner, 1);
-      if (!curse || mover.crossed.stars.includes(star.id) || !mover.alive) continue;
-      mover.crossed.stars.push(star.id);
-      curse.apply(s, mover, rng, owner);
-      hits.push(curse.nom);
+export function syncStarAura(s) {
+  for (const h of s.heroes) {
+    const had = h.mods.some((m) => m.starAura);
+    const want = [];
+    if (h.alive && h.placed && !h.decoy && s.phase === 'BATTLE') {
+      for (const team of ['A', 'B']) {
+        const tiers = starTiers(s, team);
+        if (!tiers.length || !inStarZone(s, team, h)) continue;
+        const v = team === h.team ? 1 : -1;
+        for (const t of tiers) for (const stat of t.stats) want.push({ stat, v, until: 'partie', src: STAR_AURA_NAME, starAura: true });
+      }
     }
-    emit(s, { type: 'text', heroId: mover.id, text: hits.length ? hits.join(' · ') : 'Trait croisé' });
-    log(s, `${mover.nom} croise le trait ${l.a.nom}–${l.b.nom}${hits.length ? ` : ${hits.join(', ')}` : ''}. ${l.a.nom} et ${l.b.nom} regagnent 1 PV.`, 'attack', { heroId: mover.id });
+    if (!had && !want.length) continue;
+    h.mods = [...h.mods.filter((m) => !m.starAura), ...want];
+    const up = want.filter((m) => m.v > 0).length, down = want.filter((m) => m.v < 0).length;
+    if (up) h.starUp = starTiers(s, h.team).length; else delete h.starUp;
+    if (down) h.starDown = starTiers(s, h.team === 'A' ? 'B' : 'A').length; else delete h.starDown;
   }
+}
+
+/** PV perdus par un ennemi qui franchit un trait, ou s'y arrête : une fois par tour de jeu. */
+export const TRAIT_DMG = 1;
+/**
+ * `mover` vient de se déplacer par `path` (marche, course ou compétence) : si son chemin croise un trait ennemi, ou
+ * s'y termine, il perd 1 PV, une seule fois par tour de jeu quel que soit le nombre de traits. Les Kosmo franchissent
+ * les leurs sans rien subir ni rien gagner.
+ */
+export function crossTraits(s, mover, path) {
+  if (!mover.alive || mover.decoy || !path?.length || mover.traitHit === s.tdj) return;
+  const foe = mover.team === 'A' ? 'B' : 'A', keys = new Set([...path, mover].map((c) => key(c.x, c.y)));
+  const l = starLinks(s, foe).find((o) => o.cells.some((c) => keys.has(key(c.x, c.y))));
+  if (!l) return;
+  mover.traitHit = s.tdj;
+  emit(s, { type: 'text', heroId: mover.id, text: 'Trait franchi' });
+  log(s, `${mover.nom} franchit le trait ${l.a.nom}–${l.b.nom} : −${TRAIT_DMG} PV.`, 'attack', { heroId: mover.id });
+  damage(s, mover, TRAIT_DMG, 0, s.heroes.find((h) => h.id === l.a.owner && h.alive) ?? null);
 }

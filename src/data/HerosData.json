@@ -3326,22 +3326,22 @@
         {
           "nom": "Étoile de la Lyre",
           "pe": "1 PE",
-          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Elle en a deux en jeu : la troisième remplace la plus ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+          "description": "Choisissez une case libre à **3 cases ou moins** de Vega : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Vega en a **deux** en jeu : la troisième remplace la plus ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
         },
         {
           "nom": "Compas",
           "pe": "2 PE",
-          "description": "Elle choisit une case libre à portée : l'**étoile alliée la plus proche**, à 3 cases ou moins de cette case, vient s'y poser."
+          "description": "Déplace une étoile. Choisissez une case libre à portée : l'étoile alliée la plus proche de cette case vient s'y poser, si elle est dans le carré de **7 × 7** centré sur la case. Les traits et la zone du ciel étoilé suivent."
         },
         {
           "nom": "Trait de lumière",
           "pe": "3 PE",
-          "description": "Elle choisit une case d'un trait à portée : ce trait devient un **mur** jusqu'à la fin du tour de jeu. Les ennemis ne peuvent pas le traverser ; il ne bloque pas la vue."
+          "description": "Choisissez un trait entre deux étoiles alliées, à portée : il devient un **mur** jusqu'à la fin du tour de jeu. Les ennemis ne peuvent ni le traverser ni s'y arrêter ; il ne bloque pas la vue."
         },
         {
           "nom": "Constellation",
           "pe": "4 PE",
-          "description": "Jusqu'à la fin du tour de jeu suivant, chaque étoile alliée rayonne : un allié sur une étoile ou à côté gagne **+1D en attaque et en défense** ; un ennemi à côté d'une étoile a **-1D en défense**."
+          "description": "Jusqu'à la fin du tour de jeu suivant, toutes les étoiles alliées rayonnent. Dans le carré de **3 × 3** centré sur une étoile : un allié gagne **+1D en attaque et en défense**, un ennemi a **-1D en défense**."
         }
       ]
     },
@@ -3369,7 +3369,7 @@
         {
           "nom": "Étoile de l'Aigle",
           "pe": "1 PE",
-          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+          "description": "Choisissez une case libre à **3 cases ou moins** de Altaïr : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'**une** en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
         },
         {
           "nom": "Flèche filante",
@@ -3379,12 +3379,12 @@
         {
           "nom": "Ricochet",
           "pe": "3 PE",
-          "description": "Il vise une étoile alliée à portée : attaque de tir à **3 dés** contre chaque ennemi à côté de cette étoile, puis à côté de chaque étoile qui lui est reliée."
+          "description": "Choisissez une étoile alliée à portée. Il tire à **3 dés** sur chaque ennemi du carré de **3 × 3** centré sur cette étoile, puis sur chaque ennemi du carré de **3 × 3** de toutes les étoiles reliées à elle."
         },
         {
           "nom": "Pluie d'étoiles",
           "pe": "4 PE",
-          "description": "Zone de 3 × 3 à portée : **-2 PV** à chaque ennemi, **-3 PV** si une étoile alliée est dans la zone."
+          "description": "Choisissez une case à portée : chaque ennemi du carré de **3 × 3** centré sur elle perd **2 PV**, ou **3 PV** si une étoile alliée est dans ce carré."
         }
       ]
     },
@@ -3407,27 +3407,27 @@
         {
           "nom": "Pesanteur",
           "pe": "Passif",
-          "description": "Un ennemi qui commence son activation à 2 cases ou moins de **l'étoile de Rigel** a **-1 MOUV** pour cette activation."
+          "description": "Un ennemi qui commence son activation dans le carré de **5 × 5** centré sur **l'étoile de Rigel** a **-1 MOUV** pour cette activation."
         },
         {
           "nom": "Étoile d'Orion",
           "pe": "1 PE",
-          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+          "description": "Choisissez une case libre à **3 cases ou moins** de Rigel : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'**une** en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
         },
         {
           "nom": "Attraction",
           "pe": "2 PE",
-          "description": "Une étoile alliée à portée tire vers elle, d'**une case**, chaque ennemi à 2 cases ou moins."
+          "description": "Choisissez une étoile alliée à portée. Chaque ennemi du carré de **5 × 5** centré sur cette étoile est tiré d'**une case** vers elle."
         },
         {
           "nom": "Répulsion",
           "pe": "3 PE",
-          "description": "Une étoile alliée à portée repousse de **2 cases** chaque ennemi à 2 cases ou moins. Un ennemi arrêté par un obstacle ou un héros perd **1 PV**."
+          "description": "Choisissez une étoile alliée à portée. Chaque ennemi du carré de **5 × 5** centré sur cette étoile est repoussé de **2 cases** loin d'elle. S'il est arrêté par un obstacle ou un héros, il perd **1 PV**."
         },
         {
           "nom": "Effondrement",
           "pe": "4 PE",
-          "description": "Chaque ennemi à côté d'une étoile alliée à portée perd **3 PV** et subit **Immobilisation**."
+          "description": "Choisissez une étoile alliée à portée. Chaque ennemi du carré de **3 × 3** centré sur cette étoile perd **3 PV** et subit **Immobilisation**. L'étoile reste en place."
         }
       ]
     },
@@ -3455,22 +3455,22 @@
         {
           "nom": "Étoile du Grand Chien",
           "pe": "1 PE",
-          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+          "description": "Choisissez une case libre à **3 cases ou moins** de Sirius : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'**une** en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
         },
         {
           "nom": "Portail",
           "pe": "2 PE",
-          "description": "Lui-même ou un allié à portée, placé sur une étoile ou à côté, est téléporté sur une case libre **à côté d'une autre étoile**. Impossible pour un héros au contact d'un ennemi, ou qui porte la bannière."
+          "description": "Téléporte un héros d'une étoile à une autre. Choisissez Sirius ou un allié à portée, placé dans le carré de **3 × 3** d'une étoile alliée, puis une case libre du carré de **3 × 3** d'une **autre** étoile alliée : il y apparaît. Impossible pour un héros au contact d'un ennemi, ou qui porte la bannière."
         },
         {
           "nom": "Conjonction",
           "pe": "3 PE",
-          "description": "Il choisit deux héros, **alliés ou ennemis**, chacun à côté d'une étoile différente : ils échangent leurs places. **Impossible** si l'un des deux porte une bannière, ou si un ennemi visé est insensible au contrôle."
+          "description": "Échange deux héros. Choisissez deux héros, **alliés ou ennemis**, chacun dans le carré de **3 × 3** d'une étoile alliée **différente** : ils échangent leurs places. **Impossible** si l'un des deux porte une bannière, ou si un ennemi visé est insensible au contrôle."
         },
         {
           "nom": "Grand passage",
           "pe": "4 PE",
-          "description": "Il choisit une étoile alliée : chaque Kosmo allié est téléporté à côté d'elle, **même au contact** d'un ennemi. Le porteur de la bannière reste où il est."
+          "description": "Rassemble l'équipe. Choisissez une étoile alliée : tous les Kosmo alliés sont téléportés dans le carré de **3 × 3** centré sur elle, **même au contact** d'un ennemi. Le porteur de la bannière reste où il est."
         }
       ]
     },
@@ -3498,12 +3498,12 @@
         {
           "nom": "Étoile de la Baleine",
           "pe": "1 PE",
-          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Elle n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+          "description": "Choisissez une case libre à **3 cases ou moins** de Mira : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Elle n'en a qu'**une** en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
         },
         {
           "nom": "Clair de lune",
           "pe": "2 PE",
-          "description": "Un allié à portée, ou elle-même, récupère **2 PV**. S'il est sur une étoile ou à côté, il perd aussi **un malus**."
+          "description": "Un allié à portée, ou elle-même, récupère **2 PV**. S'il est dans le carré de **3 × 3** d'une étoile alliée, il est aussi libéré d'**un état néfaste**."
         },
         {
           "nom": "Voile de nuit",
@@ -3513,7 +3513,7 @@
         {
           "nom": "Pleine lune",
           "pe": "4 PE",
-          "description": "La lune passe **tout de suite en pleine lune** pour le reste du tour de jeu, et chaque ennemi à côté d'une étoile alliée perd **2 PV**."
+          "description": "La lune passe **tout de suite en pleine lune** pour le reste du tour de jeu. Chaque ennemi du carré de **3 × 3** centré sur une étoile alliée perd **2 PV**."
         }
       ]
     },
@@ -3541,12 +3541,12 @@
         {
           "nom": "Étoile du Cygne",
           "pe": "1 PE",
-          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Elle n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+          "description": "Choisissez une case libre à **3 cases ou moins** de Deneb : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Elle n'en a qu'**une** en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
         },
         {
           "nom": "Filante",
           "pe": "2 PE",
-          "description": "Sur une étoile ou à côté, elle file le long d'un trait jusqu'à l'autre étoile : **-1 PV** à chaque ennemi sur le trait ou à côté. Possible même au contact d'un ennemi."
+          "description": "Deneb doit être dans le carré de **3 × 3** d'une étoile alliée. Choisissez une étoile reliée à celle-ci : Deneb file le long du trait et arrive près de cette étoile. Chaque ennemi sur le trait, ou sur une case qui le touche, perd **1 PV**. Possible même au contact d'un ennemi."
         },
         {
           "nom": "Lame de comète",
@@ -3556,7 +3556,7 @@
         {
           "nom": "Impact",
           "pe": "4 PE",
-          "description": "Elle s'abat sur une case libre à 4 cases ou moins : chaque ennemi à côté perd **2 PV** et recule d'une case."
+          "description": "Choisissez une case libre à **4 cases ou moins** : Deneb s'y abat. Chaque ennemi du carré de **3 × 3** centré sur cette case perd **2 PV** et recule d'une case."
         }
       ]
     },
@@ -3584,7 +3584,7 @@
         {
           "nom": "Étoile de Méduse",
           "pe": "1 PE",
-          "description": "Pose son étoile sur une case libre à **3 cases ou moins**. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
+          "description": "Choisissez une case libre à **3 cases ou moins** de Algol : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'**une** en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint."
         },
         {
           "nom": "Regard fixe",
@@ -3594,12 +3594,12 @@
         {
           "nom": "Éclipse",
           "pe": "3 PE",
-          "description": "Chaque ennemi à 2 cases ou moins de lui subit **Aveuglement**."
+          "description": "Chaque ennemi du carré de **5 × 5** centré sur Algol subit **Aveuglement**."
         },
         {
           "nom": "Trou noir",
           "pe": "4 PE",
-          "description": "Il effondre une étoile alliée à portée : chaque ennemi à 2 cases ou moins est tiré contre elle, puis chaque ennemi à côté perd **3 PV**. L'étoile est détruite."
+          "description": "Choisissez une étoile alliée à portée : elle s'effondre. Chaque ennemi du carré de **5 × 5** centré sur elle est tiré de **2 cases** vers elle, puis chaque ennemi du carré de **3 × 3** perd **3 PV**. L'étoile est détruite."
         }
       ]
     }

@@ -62,6 +62,57 @@ On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borde
 frame, no watermark.
 ```
 
+## Complément : Zamba et Kosmo (14 décembre)
+
+Les deux arènes arrivées après la planche des dix : la **Savane du grand acacia** (Zamba) et la **Verrière des
+constellations** (Kosmo). Même style « marques au sol » que la version 3, sur une petite planche de 2 colonnes
+× 2 lignes : colonne 1 = Zamba, colonne 2 = Kosmo ; ligne 1 = éteinte, ligne 2 = chargée. À découper en
+`src/assets/tiles/zamba/orbe.png` et `src/assets/tiles/kosmo/orbe.png` (`scripts/orb-sheet.py`, à régler sur 2 × 2).
+
+Aucune image à joindre.
+
+```text
+Sprite sheet for a fantasy tactics board game: 2 small "orb spot" ground markings, one per arena, each drawn in 2
+states (dormant and charged), 4 drawings in all. Stylised hand-painted game art: crisp edges, chunky readable shapes,
+gentle highlights, soft light from the upper left. Each marking must look like it belongs to the ground of its own
+arena: its materials, colours and motifs come from that arena.
+
+Layout: a strict grid of 2 rows and 2 columns of equal square cells. Image format: square, 1:1.
+Row 1: arena 1 then arena 2, DORMANT. Row 2: the same arena 1 then arena 2, CHARGED, each directly under its
+dormant version.
+
+Shape and camera: true 2:1 isometric projection, seen from above like one floor tile of an isometric game board. This
+is NOT an object and NOT a slab: it is a pattern set flush into the ground, almost flat, with no visible thickness, no
+side faces, no raised rim, no frame and no border line. It is made of a few separate pieces with small gaps of empty
+background between them, arranged around a central round mark where a magic orb will sit. All the pieces are
+flattened by the isometric view (twice as wide as tall) and together they fill a diamond (rhombus) area exactly twice
+as wide as it is tall, reaching close to its four corners (up, down, left, right), about four fifths of the width of
+the cell, centred, at exactly the same place, size and angle in the 4 cells. Nothing stands up and nothing hangs: no
+pillar, no orb, no flame, no cloth, no plants sticking out, no character. Do not draw the floor around the pieces.
+
+The two states of one arena are the SAME drawing, same pieces, same outline, pixel for pixel; only the light changes:
+- DORMANT: the central mark is dark and empty, the pieces are unlit, colours slightly dull.
+- CHARGED: the central mark shines bright violet (#8b5cf6) with a white star facet, the carved lines of the pieces are
+  lit in pale lilac (#efe5ff), and five tiny violet sparks float just above the central mark.
+
+The 2 arenas, in order:
+1) Savanna of the great acacia (humanoid savanna animals, Maasai-inspired): a ring of flat red-ochre earth tiles
+   and smooth river pebbles pressed into the ground, with big hoof prints and paw prints between them, a circle of
+   small white, red and blue beads laid flat around the central mark, and white clay dots and short dashes painted
+   on the tiles.
+2) Glass observatory of the constellations (beings of starry night): flat inlays of polished gold and off-white set
+   flush in dark midnight-blue glass: a thin gold ring around the central mark, four small gold triangles pointing
+   up, down, left and right like a compass rose, and between them four tiny off-white four-pointed stars joined to
+   the ring by thin gold lines, like a small constellation.
+
+Opaque shapes with clean edges: brightness is painted with lighter flat colours, not with glow. No soft glow, no halo,
+no blur, no transparency, no cast shadow. Wide empty gaps between the cells; nothing touches or crosses into another
+cell.
+
+On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borders, no text, no labels, no numbers, no
+frame, no watermark.
+```
+
 ## Version 2 : socles carrés (losange de la case), plus fins (remplacée)
 
 Même planche et même découpe que la version 1 (ci-dessous), mais chaque socle suit la forme d'une case isométrique

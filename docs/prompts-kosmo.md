@@ -603,6 +603,27 @@ No pink, no purple, no violet.
 6) Kosmo – Sans arme (flaw: they have no melee attack at all): two open hands of midnight blue night with slender pointed fingers and a pale star-chart grid, palms up and empty, a small plain grey sword above them crossed out by a bold red diagonal bar; dark slate grey-blue background.
 ```
 
+### Complément : Yeux de nuit (1 icône, 14 décembre)
+
+Le passif d'armée ajouté après la planche : les Kosmo ne sont jamais aveuglés. Même référence de style à joindre
+(une icône Kosmo déjà faite, par exemple `src/assets/icons/kosmo/pouvoir-lunaire.png`). À installer en
+`src/assets/icons/kosmo/yeux-de-nuit.png`.
+
+```text
+One single square game ability icon, filling the whole image. Image format: square 1:1.
+
+Icon style, identical to the reference icon: modern flat vector game UI icon, a square with a solid rich colored
+background with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges; one
+single bold, simple, centered symbol with a strong readable silhouette; flat shapes with 2 or 3 tones and crisp
+edges, a soft glow only on the parts made of light; readable even when shrunk to 48 pixels; no text, no letters, no
+numbers, no words. A thin gold frame around the icon. No pink, no purple, no violet.
+
+Kosmo – Yeux de nuit (army passive: born of the night, they can never be blinded): one large wide-open eye seen
+from the front, its outline drawn in bright gold, the white of the eye in off-white, the iris a disc of midnight
+blue night sky with a few tiny white stars in it and one bright white four-pointed star as the pupil; three short
+gold rays above the eye. Deep indigo-blue background, never pure black.
+```
+
 ## 12. Les sept étoiles posées sur le plateau (7 jetons) <a id="etoiles"></a>
 
 Ce sont les étoiles que les héros posent sur les cases. Fond **magenta** cette fois, car elles sont détourées et

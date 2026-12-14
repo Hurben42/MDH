@@ -69,6 +69,13 @@ export function arenaInfo(map, tdj = 0) {
       points: ['Dans une zone : −1 PV et −1 MOUV jusqu\'à la fin du tour'],
     });
   }
+  if (map.meteors) {
+    rules.push({
+      key: 'meteors', kind: 'malus', glyph: '☄', title: 'Pluie de météorites',
+      text: 'Dès le tour 2, trois météorites frappent chacune une zone de 3 × 3 tirée au hasard.',
+      points: ['Sous une météorite : −1 PV et Aveuglement (les Kosmo ne sont jamais aveuglés)', 'Protection étoilée : si l\'une d\'elles frappe une étoile, les Kosmo ne subissent rien ce tour'],
+    });
+  }
   if (map.depths) {
     rules.push({
       key: 'vague', kind: 'bonus', glyph: '🌊', iconKey: 'arenes/vague', title: 'La Grande Vague',

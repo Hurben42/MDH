@@ -99,3 +99,47 @@ triangles.
 No characters, no ground, no text, no letters, no labels, no numbers, no signature, no watermark, no frame, no grid lines.
 Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
 ```
+
+## Kosmo (12ᵉ faction, 4 bannières)
+
+Les Kosmo n'ont pas encore de bannière : sans image, le jeu la dessine lui-même. Une planche de 4 bannières, à
+joindre avec le médaillon Kosmo ([kosmo.png](../src/assets/factions/emblems/kosmo.png)) et, pour le style et les
+proportions, une bannière déjà faite ([devian-bleu.png](../src/assets/banners/devian-bleu.png)).
+
+Fichiers : `src/assets/banners/kosmo-bleu.png`, `kosmo-rouge.png`, `kosmo-bleu-portee.png`, `kosmo-rouge-portee.png`.
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/banners kosmo-bleu kosmo-rouge kosmo-bleu-portee kosmo-rouge-portee
+```
+
+```text
+Game asset sheet for a fantasy tactics video game: exactly 4 war banners in a single row, all separated by wide empty
+gaps: no banner touches or overlaps another one. Every banner entirely visible, nothing cropped, all seen in a 3/4
+view from slightly above. From left to right: 1) blue PLANTED banner, 2) red PLANTED banner, 3) blue CARRIED banner,
+4) red CARRIED banner. The two planted banners are large; the two carried banners are about two thirds of their size.
+Use the attached banner as the exact reference for the shape, the proportions and the rendering.
+
+Art style: stylized low-poly game asset, large clean facets, 2 or 3 flat tones per material, crisp edges, no outlines,
+no gradients, no glow; soft light from the upper left.
+
+The banner, the same design for all 4: a tall vertical hanging war banner, not a flag. A long rectangular cloth hangs
+straight down from an ornate horizontal crossbar; the cloth ends in two points (swallowtail), with a wide pale gold
+trim, a row of small gold studs under the crossbar and two gold tassels. In the middle of the cloth, the Kosmo emblem
+taken from the attached medallion, redrawn flat in pale gold and off-white, large and centered. Blue banners: royal
+blue cloth (#3b82f6). Red banners: red cloth (#e0493c). A blue banner and its red twin are identical except for the
+cloth color.
+
+PLANTED: the crossbar sits on a slender pole that ends in a small round foot.
+CARRIED: the same cloth and crossbar on a short back mount with two leather straps; no pole below, no foot.
+
+Faction style (Kosmo, a people made of starry night, astronomers' instruments of gold): the crossbar is a straight
+bar of polished gold with sharp angular ends, a small off-white four-pointed star standing at each end; the pole is
+smooth midnight blue, almost black, marked with a thin regular grid of pale straight lines like a star chart, with
+three thin gold rings along it; on top of the pole, a small gold armillary sphere made of two thin crossed gold rings
+around one off-white four-pointed star; a narrow band of off-white square tiles hangs under the crossbar on each
+side of the cloth; the foot of the planted banner is a round flat midnight blue disc ringed with gold, engraved with
+a thin gold circle and four small off-white dots. No pink, no purple, no violet anywhere.
+
+No characters, no ground, no text, no letters, no labels, no numbers, no signature, no watermark, no frame, no grid lines.
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```

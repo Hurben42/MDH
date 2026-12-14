@@ -18,7 +18,7 @@ import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './com
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 import {
-  isKosmo, moonIs, hiddenByNewMoon, starsOf, starAt, nearStar, starLimit, starLinks, linkedStars, linkAt, around, removeStar, crossTraits,
+  isKosmo, moonIs, hiddenByNewMoon, starsOf, starAt, nearStar, starLimit, starLinks, linkedStars, linkAt, around, removeStar, crossTraits, starZoneCells,
 } from './kosmo.js';
 
 /** Définition (éventuellement la variante choisie) de la compétence n°`index` du héros. */
@@ -1434,6 +1434,39 @@ export function moveTargetCells(s, h, index, targetId) {
   return [...reachableCells(s.map, t, n, blockedCells(s, t.id)).values()].map(({ x, y }) => ({ x, y }));
 }
 
+/**
+ * Aperçu d'une compétence Kosmo : les cases qu'elle touchera si on vise `at` (ou tout de suite, pour une compétence
+ * sur soi). Pour une étoile posée ou déplacée, c'est la zone que le ciel étoilé couvrira ensuite. [] sans aperçu.
+ */
+export function kosmoPreview(s, h, def, at) {
+  const mine = starsOf(s, h.team), star = at && starAt(s, at.x, at.y, h.team);
+  const rings = (list, r = 1) => list.flatMap((o) => around(s, o, r));
+  switch (def?.kosmo) {
+    case 'star': {
+      if (!at) return [];
+      const own = mine.filter((o) => o.owner === h.id);
+      const kept = [...mine.filter((o) => o.owner !== h.id), ...own.slice(Math.max(0, own.length - starLimit(h) + 1))];
+      return starZoneCells(s, h.team, [...kept, { x: at.x, y: at.y }]);
+    }
+    case 'compas': {
+      if (!at) return [];
+      const moved = mine.filter((o) => diagDistance(o, at) <= 3).sort((a, b) => (diagDistance(a, at) - diagDistance(b, at)) || (a.seq - b.seq))[0];
+      return starZoneCells(s, h.team, [...mine.filter((o) => o !== moved), { x: at.x, y: at.y }]);
+    }
+    case 'wall': return at ? (linkAt(s, h.team, at)?.cells ?? []) : [];
+    case 'constellation': case 'fullMoon': return rings(mine);
+    case 'ricochet': return star ? rings([star, ...linkedStars(s, star)]) : [];
+    case 'passage': case 'collapse': return star ? rings([star]) : [];
+    case 'attract': case 'repel': case 'blackHole': return star ? rings([star], 2) : [];
+    case 'dash': {
+      const link = star && starLinks(s, h.team).find((l) => (l.a === star || l.b === star) && diagDistance(l.a === star ? l.b : l.a, h) <= 1);
+      return link ? rings(link.cells) : [];
+    }
+    case 'impact': return at ? around(s, at, 1, { self: false }) : [];
+    default: return [];
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Passives déclenchées
 // ---------------------------------------------------------------------------
@@ -1455,8 +1488,8 @@ export function afterMove(s, mover, path, rng) {
     emit(s, { type: 'text', heroId: mover.id, text: 'Étoile éteinte' });
     log(s, `${mover.nom} éteint l'étoile de ${snuffed.nom}.`, 'info', { heroId: mover.id });
   }
-  // Kosmo : les traits ennemis croisés en chemin (malus des deux étoiles, 1 PV rendu à leurs poseurs).
-  crossTraits(s, mover, path, rng);
+  // Kosmo : un trait ennemi croisé en chemin, ou sur lequel il s'arrête, lui coûte 1 PV (une fois par tour de jeu).
+  crossTraits(s, mover, path);
   if (!mover.alive) return;
   // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
   const pathKeys = new Set((hasPassive(mover, 'pasSpectral') || mover.windWalk) && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));

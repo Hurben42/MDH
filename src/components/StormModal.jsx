@@ -6,12 +6,15 @@
  * Image : src/assets/tiles/devian/tempete.png (ou .webp) si elle existe, sinon des mains dessinées.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { STORM_NAME } from '../engine/game';
+import { METEOR_NAME, METEOR_SHIELD, STORM_NAME } from '../engine/game';
 import './level.css';
 import './storm.css';
 
 /** Illustration de la tempête, une fois générée (src/assets/tiles/devian/tempete.png ou .webp). */
 const ART = Object.values(import.meta.glob('../assets/tiles/devian/tempete.{png,webp}', { eager: true, query: '?url', import: 'default' }))[0];
+
+/** Illustration de la pluie de météorites (src/assets/tiles/kosmo/meteorites-annonce.webp), sinon des météorites dessinées. */
+const METEOR_ART = Object.values(import.meta.glob('../assets/tiles/kosmo/meteorites-annonce.{png,webp}', { eager: true, query: '?url', import: 'default' }))[0];
 
 const SHOW_MS = 3200;
 const FADE_MS = 400;
@@ -28,7 +31,20 @@ function Shard({ x, h, delay }) {
   );
 }
 
-export default function StormModal({ tdj, onClose }) {
+/** Une météorite qui tombe (en attendant l'illustration). */
+function Meteor({ x, r, delay }) {
+  return (
+    <g transform={`translate(${x} 0)`}>
+      <g className="st-shard" style={{ '--d': `${delay}s` }}>
+        <path fill="#ff9a3c" opacity=".7" d={`M${-r} ${112 - r} L${-r * 2.4} ${40 - r} L${r} ${108 - r} Z`} />
+        <path fill="#2a2140" d={`M${-r} ${118 - r} L${-r * 0.3} ${120 - 2 * r} L${r * 0.8} ${120 - 1.7 * r} L${r} ${122 - r} L${r * 0.2} 122 L${-r * 0.7} ${120 - r * 0.3} Z`} />
+        <path fill="#ff9a3c" d={`M${-r * 0.7} ${120 - r * 0.3} L${r * 0.2} 122 L${r} ${122 - r} L0 ${121 - r * 0.6} Z`} />
+      </g>
+    </g>
+  );
+}
+
+export default function StormModal({ tdj, meteor = false, onClose }) {
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -46,13 +62,17 @@ export default function StormModal({ tdj, onClose }) {
   }, [leaving, leave, onClose]);
 
   return (
-    <div className={`lv-modal storm-modal ${leaving ? 'out' : ''}`} role="status" aria-labelledby="st-title"
+    <div className={`lv-modal storm-modal ${meteor ? 'meteor-modal' : ''} ${leaving ? 'out' : ''}`} role="status" aria-labelledby="st-title"
       style={{ '--fade': `${FADE_MS}ms` }} onClick={leave}>
       <div className="lv-stage">
         <span className="lv-rays" />
         <span className="lv-halo" />
-        <span className="st-art">
-          {ART ? <img src={ART} alt="" /> : (
+        <span className={`st-art ${meteor && METEOR_ART ? 'st-wide' : ''}`}>
+          {meteor && METEOR_ART ? <img src={METEOR_ART} alt="" /> : meteor ? (
+            <svg viewBox="-80 0 160 130" aria-hidden="true">
+              {[[-42, 13, 0.3], [4, 18, 0], [46, 12, 0.5]].map(([x, r, d]) => <Meteor key={x} x={x} r={r} delay={d} />)}
+            </svg>
+          ) : ART ? <img src={ART} alt="" /> : (
             <svg viewBox="-80 0 160 130" aria-hidden="true">
               {[[-55, 70, 0.2], [-28, 95, 0], [0, 80, 0.35], [26, 100, 0.12], [52, 72, 0.45]].map(([x, h, d]) => <Shard key={x} x={x} h={h} delay={d} />)}
               <path className="st-ground" d="M-80 122 C-50 116 -20 126 10 118 C40 112 60 124 80 118 L80 130 L-80 130 Z" />
@@ -64,12 +84,26 @@ export default function StormModal({ tdj, onClose }) {
         </span>
       </div>
       <div className="lv-text">
-        <small>Tour de jeu {tdj} · Lac givré</small>
-        <h2 id="st-title">{STORM_NAME}</h2>
-        <p>Le ciel se fend : des pics de glace s'abattent sur deux zones du lac, au hasard.</p>
-        <div className="sn-effect malus st-effect">
-          <b>Sous les pics</b> −1 PV et −1 mouvement jusqu'à la fin du tour
-        </div>
+        <small>Tour de jeu {tdj} · {meteor ? 'Verrière des constellations' : 'Lac givré'}</small>
+        <h2 id="st-title">{meteor ? METEOR_NAME : STORM_NAME}</h2>
+        {meteor ? (
+          <>
+            <p>Trois météorites tombent du ciel, chacune sur une zone de 3 × 3, au hasard.</p>
+            <div className="sn-effect malus st-effect">
+              <b>Sous une météorite</b> −1 PV et Aveuglement
+            </div>
+            <div className="sn-effect bonus st-effect">
+              <b>{METEOR_SHIELD}</b> si l'une d'elles frappe une étoile, les Kosmo ne subissent rien ce tour
+            </div>
+          </>
+        ) : (
+          <>
+            <p>Le ciel se fend : des pics de glace s'abattent sur deux zones du lac, au hasard.</p>
+            <div className="sn-effect malus st-effect">
+              <b>Sous les pics</b> −1 PV et −1 mouvement jusqu'à la fin du tour
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

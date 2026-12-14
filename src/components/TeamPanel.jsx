@@ -548,8 +548,8 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                 </span>
               </div>
             </div>
-            {/* Une phrase qui présente le héros, sous son nom. */}
-            {HEROS_LORE[hero.nom] && <p className="sheet-lore">{HEROS_LORE[hero.nom]}</p>}
+            {/* Une phrase qui présente le héros, sous son nom : hors partie seulement (en jeu, les états actifs prennent la place). */}
+            {preview && HEROS_LORE[hero.nom] && <p className="sheet-lore">{HEROS_LORE[hero.nom]}</p>}
           </header>
 
           {fold('stats', 'Caractéristiques')}

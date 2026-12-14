@@ -194,7 +194,7 @@ function DraftReady({ factions, roster, aiTeam, onStart, map = null }) {
       {map && <div className="dready-scene" aria-hidden="true" />}
       {/* L'arène, hors de la fenêtre : son plateau entier, en grand, à gauche de l'écran, sur son propre décor. */}
       {map && (
-        <aside className="dready-arena">
+        <aside className={`dready-arena ${mapInfo ? 'info-open' : ''}`}>
           {art && <img className="dready-plateau" src={art} alt="" draggable={false} />}
           <header className="dready-arena-head">
             {arenaIconUrl(map) && <img src={arenaIconUrl(map)} alt="" draggable={false} />}

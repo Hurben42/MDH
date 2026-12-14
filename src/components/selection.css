@@ -45,7 +45,7 @@
     radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--fc) 18%, transparent) 0%, transparent 60%),
     linear-gradient(180deg, rgba(14, 9, 6, .6) 0%, rgba(14, 9, 6, .15) 30%, rgba(14, 9, 6, .3) 62%, rgba(14, 9, 6, .9) 100%);
 }
-.side-main { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+.side-main { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
 .sel-side.previewing .faction-title, .sel-side.previewing .lineup, .sel-side.previewing .faction-details { opacity: .82; }
 .preview-tag {
   margin-left: 10px; vertical-align: middle; font-family: system-ui, sans-serif; font-variant: normal; font-size: 11px; font-weight: 800;
@@ -642,3 +642,23 @@
 .hs-art img.face-day, .hs-art img.face-night { transition: opacity 1.3s ease-in-out, transform .15s, filter .15s; }
 .hs-art img.face-night { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
 .hs-art img.face-day.off, .hs-art img.face-night.off { opacity: 0; }
+
+/* Cadre « L'armée » : en haut à droite du camp, les règles communes à toute la faction, en bref. */
+.fd-army {
+  position: absolute; top: 4px; right: 4px; z-index: 6; width: clamp(210px, 17vw, 270px); box-sizing: border-box; padding: 10px 12px 12px;
+  background: linear-gradient(180deg, rgba(20, 14, 9, .88), rgba(12, 8, 5, .92));
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(0, 0, 0, .6);
+  font-family: system-ui, sans-serif; font-size: 12px; line-height: 1.35; color: #e9dcc0; text-align: left;
+}
+.fd-army h4 {
+  margin: 0 0 4px; font-family: var(--font-title); font-variant: small-caps; font-size: 15px; letter-spacing: .08em; color: var(--gold);
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); padding-bottom: 4px;
+}
+.fd-army .fa-style { margin: 0 0 8px; font-style: italic; color: #cdbf9f; }
+.fd-army ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fd-army li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: start; }
+.fd-army .fa-ico { width: 30px; height: 30px; display: grid; place-items: center; }
+.fd-army .fa-ico img { width: 30px; height: 30px; object-fit: contain; border-radius: 4px; }
+.fd-army b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 13px; letter-spacing: .04em; color: #f3e5c4; }
+.selection.mobile .fd-army { position: static; width: auto; }
