@@ -192,5 +192,35 @@
     },
     "ref": 371,
     "sheet": "46.webp"
+  },
+  "wakinya": {
+    "frames": {
+      "hurt": {
+        "ax": 250,
+        "ay": 508,
+        "manual": true
+      },
+      "idle": {
+        "ax": 185,
+        "ay": 523,
+        "manual": true
+      },
+      "ko": {
+        "ax": 214,
+        "ay": 174
+      },
+      "prep": {
+        "ax": 190,
+        "ay": 543,
+        "manual": true
+      },
+      "strike": {
+        "ax": 178,
+        "ay": 518,
+        "manual": true
+      }
+    },
+    "ref": 522,
+    "sheet": "wak-1.png"
   }
 }

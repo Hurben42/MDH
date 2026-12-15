@@ -47,7 +47,7 @@ test('Ligne de mire : pas de tir sur un ennemi à 2 cases ou moins', () => {
 test('Sang-froid : critique sur 5 si aucun ennemi à 3 cases ou moins', () => {
   let s = act(battle(far), 'A:Amanda');
   s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(5, 1));
-  assert.equal(s.lastEvent.atkDice.length, 6);
+  assert.equal(s.lastEvent.atkDice.length, 5);
   assert.equal(s.lastEvent.critMin, 5);
   s = act(battle({ ...far, 'B:E': [5, 5] }), 'A:Amanda');
   s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(5, 1));
@@ -64,7 +64,7 @@ test('Flamme témoin : +1D contre l\'ennemi allumé', () => {
   let s = act(battle(far), 'A:Amanda');
   s = use(s, 'Flamme témoin', { targetId: 'B:E' });
   s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(1));
-  assert.equal(s.lastEvent.atkDice.length, 7);
+  assert.equal(s.lastEvent.atkDice.length, 6);
 });
 
 test('Pluie de cire : 3 zones de 2 × 2, -1 PV et -2 MOUV, une seule fois par ennemi', () => {
@@ -81,17 +81,18 @@ test('Pluie de cire : 3 zones de 2 × 2, -1 PV et -2 MOUV, une seule fois par en
 test('Souffle retenu : +2D sans déplacement, impossible sinon', () => {
   let s = act(battle(far), 'A:Amanda');
   s = use(s, 'Souffle retenu', { targetId: 'B:E' }, dice(1));
-  assert.equal(s.lastEvent.atkDice.length, 8);
+  assert.equal(s.lastEvent.atkDice.length, 7);
   s = act(battle(far), 'A:Amanda');
   s = applyAction(s, { type: 'MOVE', x: 2, y: 4 });
   assert.throws(() => use(s, 'Souffle retenu', { targetId: 'B:E' }, dice(1)), /déplacement/);
 });
 
-test('Veillée funèbre : critique sur 4+, +1 PV par critique', () => {
+test('Veillée funèbre : 3 dés, critique sur 3+, +1 PV par critique', () => {
   let s = act(battle(far), 'A:Amanda');
   s.pe.A = 9; amanda(s).pv = 5;
-  s = use(s, 'Veillée funèbre', { targetId: 'B:E' }, dice(4, 4, 6, 1, 1, 1, 1));
-  assert.equal(s.lastEvent.critMin, 4);
-  assert.equal(amanda(s).pv, 5 + s.lastEvent.crits);
-  assert.ok(s.lastEvent.crits >= 3);
+  s = use(s, 'Veillée funèbre', { targetId: 'B:E' }, dice(3, 4, 2, 1, 1, 1, 1));
+  assert.equal(s.lastEvent.atkDice.length, 3);
+  assert.equal(s.lastEvent.critMin, 3);
+  assert.equal(s.lastEvent.crits, 2);
+  assert.equal(amanda(s).pv, 5 + 2);
 });

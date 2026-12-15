@@ -360,5 +360,63 @@
   "ax": 139,
   "ay": 257,
   "rx": 135
+ },
+ "bulle-air": {
+  "frames": 4,
+  "w": 344,
+  "h": 240,
+  "ax": 170,
+  "ay": 126,
+  "rx": 200,
+  "manual": true
+ },
+ "mare": {
+  "frames": 4,
+  "w": 409,
+  "h": 268,
+  "ax": 204,
+  "ay": 164,
+  "rx": 199
+ },
+ "bulle-eclat": {
+  "frames": 5,
+  "w": 231,
+  "h": 175,
+  "ax": 121,
+  "ay": 108,
+  "rx": 110
+ },
+ "courant": {
+  "frames": 5,
+  "w": 234,
+  "h": 128,
+  "ax": 118,
+  "ay": 68,
+  "rx": 110
+ },
+ "brume": {
+  "frames": 5,
+  "w": 234,
+  "h": 185,
+  "ax": 116,
+  "ay": 124,
+  "rx": 112
+ },
+ "grande-brume": {
+  "frames": 5,
+  "w": 265,
+  "h": 165,
+  "ax": 133,
+  "ay": 96,
+  "rx": 128
+ },
+ "surgissement": {
+  "frames": 5,
+  "w": 210,
+  "h": 169,
+  "ax": 118,
+  "ay": 121,
+  "rx": 150,
+  "manual": true
  }
 }

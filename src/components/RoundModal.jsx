@@ -127,7 +127,7 @@ export function StatsTable({ game, summary: shown }) {
 /** Un champion par camp, tiré au sort une fois (héros vivant, pas un leurre). */
 function pickChampions(game) {
   return Object.fromEntries(['A', 'B'].map((team) => {
-    const list = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy);
+    const list = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy && !h.minion);
     return [team, list[Math.floor(Math.random() * list.length)] ?? null];
   }));
 }

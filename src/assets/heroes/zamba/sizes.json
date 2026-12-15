@@ -23,6 +23,10 @@
     "h": 466,
     "sheet": "kito-poses"
   },
+  "sobek-se": {
+    "h": 1215,
+    "sheet": "sobek.png"
+  },
   "takouba-se": {
     "h": 449,
     "sheet": "takouba-poses"

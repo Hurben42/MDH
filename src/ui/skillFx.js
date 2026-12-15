@@ -75,6 +75,8 @@ export const SKILL_FX = {
   'Ernest|Galopade': 'vent', 'Ernest|Ronge-os': 'taillade',
   'Hotaru|Synchronie': 'aura',
   'Kumado|Jet corrosif': 'poison', 'Kumado|Nuage de punaise': 'poison',
+  // Huitièmes héros (docs/prompts-huitiemes-heros.md § 10).
+  'Wakinya|Brume': 'brume', 'Wakinya|Foudre': 'foudre', 'Snaer|Tempête blanche': 'blizzard',
   'Skara|Poupée d\'encre': 'sang', 'Skara|Parade de l\'ara': 'plumes', 'Skara|Cicatrisation': 'feuilles',
 };
 
@@ -97,6 +99,12 @@ export const AREA_FX = {
   Bourrasque: ['bourrasque', 'vent'],
   Piétinement: ['pietinement', 'seisme'],
   'Éclair': ['eclair', 'explosion'],
+  // Onu : la bulle qui se referme, le courant qui aspire. Félix : une invocation sort de terre.
+  'Bulle d\'air (éclate)': ['bulle-eclat', 'eau'],
+  Courant: ['courant', 'eau'],
+  Surgissement: ['surgissement'],
+  // Grande brume de Wakinya (4 × 4) : sa bande, sinon celle de la Brume (2 × 2) étirée.
+  'Grande brume': ['grande-brume', 'brume'],
 };
 
 /**
@@ -154,6 +162,11 @@ export const FX_STYLE = {
   bourrasque: {},
   pietinement: { shake: 0.05 },
   eclair: { over: true, glow: 0.45 },
+  'bulle-eclat': { over: true },
+  courant: {},
+  brume: { over: true },
+  'grande-brume': { over: true },
+  surgissement: {},
 };
 
 /** Durée de chaque image (ms) : départ, montée, apogée, retombée, dernières traces (qui s'effacent). */
@@ -227,6 +240,45 @@ export const SKILL_SFX = {
   'Kalha|Crevasse de lave': 'terre',
   // Salve rotative de Brumin : la rafale de son canon rotatif.
   'Brumin|Salve rotative': 'salve-rotative',
+  // Eau : la goutte des soins d'eau claire, les bulles d'Onu et de la mare de Sobek, l'éclat bref d'un coup d'eau,
+  // et le grand remous des bulles qui aspirent.
+  'Brenna|Rosée': 'goutte', 'Nerdaël|Eau de source': 'goutte',
+  'Onu|Bulle d\'air': 'bulles', 'Sobek|Point d\'eau': 'bulles',
+  'Brenna|Trempe': 'eclat-eau', 'Toa|Remous': 'eclat-eau', 'Onu|Marteau de corail': 'eclat-eau',
+  'Onu|Ressac': 'eclaboussure', 'Onu|Maelström': 'eclaboussure',
+  // Fauves des Zamba : la lionne Dzata rugit en bondissant et feule en lançant sa sagaie, le serval Kito attaque
+  // en voltige ; Marama, la prédatrice des Nalga, feule en sortant les griffes.
+  'Dzata|Bond': 'fauve-rugissement', 'Dzata|Sagaie': 'fauve-feulement', 'Kito|Voltige': 'fauve-attaque',
+  'Marama|Griffes acérées': 'fauve-feulement',
+  // Gel : ce qui fige et ce qui pousse en glace.
+  'Stig|Morsure du gel': 'gel', 'Ymir|Muraille de stalagmites': 'gel', 'Ymir|Chute de stalactites': 'gel',
+  'Ulf|L\'heure du gel': 'gel', 'Snaer|Crocs de givre': 'gel',
+  // Souffles de feu.
+  'Brenna|Souffle de braise': 'souffle-feu', 'Trakna|Souffle aveuglant': 'souffle-feu', 'Kaliana|Rayon brûlant': 'souffle-feu',
+  'Jikh|Enflammade': 'souffle-feu',
+  // Vent : les bourrasques de Nahuk et de Gramdah, la robe de Takouba.
+  'Nahuk|Bourrasque': 'bourrasque', 'Nahuk|Lance des tempêtes': 'bourrasque', 'Nahuk|Collet du vent': 'bourrasque',
+  'Gramdah|Vent violent': 'bourrasque', 'Takouba|Vent de sable': 'bourrasque',
+  // Lumière : le miroir de Mitsuki, les éclairs et signaux de Hotaru, la lanterne de Sono.
+  'Mitsuki|Soleil levant': 'lumiere', 'Mitsuki|Reflet': 'lumiere', 'Hotaru|Éclair': 'lumiere', 'Gramdah|Illumination': 'lumiere',
+  'Hotaru|Signal': 'lumiere-douce', 'Hotaru|Faux signal': 'lumiere-douce', 'Sono|Lanterne': 'lumiere-douce',
+  // Sorts : la magie scintillante de Sono, le sort bref des devins et des illusionnistes.
+  'Sono|Poussière dorée': 'sort-scintillant', 'Sono|Danse de la lune': 'sort-scintillant', 'Sono|Pluie d\'écailles': 'sort-scintillant',
+  'Kaliana|Planté totémique': 'sort-scintillant',
+  'Grim|Œil d\'Urd': 'sort-bref', 'Grim|Cercle des Nornes': 'sort-bref', 'Drill|Mauvais œil': 'sort-bref', 'Wyrn|Dédoublement': 'sort-bref',
+  // Sacré : les sceaux de Bromm, et les sorts de purification.
+  'Bromm|Sceau de pureté': 'sceau', 'Bromm|Sceau de protection': 'sceau', 'Bromm|Sceau du châtiment': 'sceau',
+  'Bromm|Grand sceau sacré': 'sort-sacre', 'Bromm|Marteau consacré': 'sort-sacre', 'Gramdah|Purificateur': 'sort-sacre',
+  'Frigg|Purgatoire': 'sort-sacre',
+  // Sobek, le crocodile : il gronde en s'enfonçant et en bondissant, il rugit dans sa roulade.
+  'Sobek|Eaux troubles': 'crocodile-grondement', 'Sobek|Embûche': 'crocodile-grondement', 'Sobek|Roulade de la mort': 'crocodile-rugissement',
+  // Voix des morts : le rire du marionnettiste, la voix d'outre-tombe des âmes clouées, renvoyées ou déplacées.
+  'Alfred|Marionnette': 'rire-sinistre',
+  'Philipp|Clouage d\'âme': 'voix-spectrale', 'Alfred|Téléportation majeure': 'voix-spectrale', 'Félix|Renvoi': 'voix-spectrale',
+  // Le cri de Slam qui fond sur sa proie, le grognement d'Ernest qui ronge.
+  'Slam|Ruée': 'voix-monstre', 'Ernest|Ronge-os': 'grognement-guttural',
+  // Os et chair qui se remettent en place : les morts que Félix fait sortir de terre.
+  'Félix|Levée des morts': 'invocation-morts', 'Félix|Goule': 'invocation-morts', 'Félix|Charnier': 'invocation-morts',
   // Feu : la hache et le souffle de Frym.
   'Frym|Hache embrasée': 'impact-feu',
   // Zamba : les cris des bêtes. Le buffle mugit (Bogo), le rhinocéros charge (Kifaru), la lionne rugit (Dzata).
@@ -282,6 +334,10 @@ export const MELEE_SFX = {
   Kifaru: 'coup-poing',
   // Vanatü, le colosse de récif : chaque coup fait exploser la terre.
   'Vanatü': 'terre',
+  // Le Charnier de Félix : un grognement de mort-vivant à chaque coup.
+  Charnier: 'charnier-attaque',
+  // Sa goule : un grondement rauque quand elle baffe.
+  Goule: 'goule-attaque',
 };
 
 /** Attaques d'un passif qui ont leur propre son (au lieu de l'épée) : héros → son. Bec et ongle : le faucon. */

@@ -787,6 +787,21 @@
 .tgc-tip small b.tgc-down { color: #ff7a6b; }
 .tgc-tip small { font-size: 11.5px; line-height: 1.35; color: #e0d2b6; white-space: normal; }
 
+/* Cortège de Félix : ses invocations, une ligne chacune (image, nom, barre de PV). Vert fluo de sa lanterne. */
+.tg-minions { cursor: default; min-height: 0; }
+.tg-minions .tgc-body { padding: 6px 8px 8px; }
+.tg-minions .tgc-name { display: block; text-align: center; }
+/* Une seule ligne, à parts égales : un médaillon par invocation. */
+.tgm-list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 5px; }
+.tgm-item { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 5px 2px 4px; border-radius: 6px; color: #efe4cf; background: linear-gradient(rgba(124, 255, 58, .09), rgba(124, 255, 58, .02)); box-shadow: inset 0 0 0 1px rgba(124, 255, 58, .18); }
+.tgm-item.idle { opacity: .85; }
+.tgm-item.idle .portrait { cursor: default; }
+.tgm-item.sel { box-shadow: inset 0 0 0 1px #7cff3a, 0 0 10px rgba(124, 255, 58, .45); }
+.tgm-item:not(.idle):hover { box-shadow: inset 0 0 0 1px rgba(124, 255, 58, .7); }
+.tgm-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; font-weight: 800; letter-spacing: .02em; line-height: 1.1; }
+.tgm-pv { display: flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; line-height: 1; color: #6fe38a; }
+.tgm-pv small { font-size: 9px; font-weight: 600; color: #c9bfa8; }
+
 /* Bombardement (Zefyn) : la bombe attend (pointillés orange), puis peut être larguée (le bouton bat). */
 .arena .slot.bomb-waiting { outline: 2px dashed rgba(255, 170, 60, .8); outline-offset: 2px; }
 .arena .slot.bomb-waiting .slot-cost, .arena .slot.bomb-ready .slot-cost { color: #ffd9a0; box-shadow: inset 0 0 0 1px rgba(255, 170, 60, .7); }

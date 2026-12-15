@@ -9,6 +9,8 @@ export const BLIND_SKILL_NEED = 4;
 import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reachableCells, DIRS } from './grid.js';
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
+  honeyUnder, stickHoney,
+  MINIONS, isPawn, minionsOf, spawnMinion, dispelMinion, bubblesOf,
   triggerPassive, damage, healHero, addCondition, addMod, push, slide, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
   hasCondition,
@@ -146,6 +148,12 @@ export function skillBlocker(s, h, index) {
   // Cuir tanné (Kifaru) : au plafond d'armure, la compétence ne se lance plus.
   const tan = (def.self ?? []).find((e) => e.tan)?.tan;
   if (tan && h.stats.ARM >= tan.max) return `Cuir au maximum (${tan.max} d'armure).`;
+  // Embûche (Sobek) : seulement s'il a passé le changement de tour sous l'eau, invisible.
+  if (def.ambush && !h.ambush) return 'Il doit avoir commencé le tour de jeu invisible.';
+  if (def.dismiss && !minionsOf(s, h).length) return 'Aucune invocation à renvoyer.';
+  if (def.suck && !bubblesOf(s, h).length) return 'Aucune bulle d\'air en jeu.';
+  if (def.summon === 'revenant' && minionsOf(s, h).filter((m) => m.minion === 'revenant').length >= MINIONS.revenant.max) return 'Il a déjà ses trois revenants.';
+  if (def.summon === 'revenant' && !summonSpots(s, h).length) return 'Aucune case libre autour de lui.';
   if (def.preyOnly && !getHero(s, h.preyId)?.alive) return 'Aucune proie : elle doit d\'abord blesser un ennemi.';
   if (def.activePassive) {
     if (!def.repeat && h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
@@ -186,6 +194,12 @@ export function vaultCell(s, h, t) {
   const c = { x: 2 * t.x - h.x, y: 2 * t.y - h.y };
   return isFree(s, c.x, c.y) ? c : null;
 }
+/** Roulade de la mort (Sobek) : la case dans le dos de Sobek, à l'opposé de `t`, où il le rejette ; null si elle n'est pas libre. */
+export function tossCell(s, h, t) {
+  if (diagDistance(h, t) !== 1) return null;
+  const c = { x: 2 * h.x - t.x, y: 2 * h.y - t.y };
+  return isFree(s, c.x, c.y) ? c : null;
+}
 /** Charge (Kifaru) : la cible est sur une ligne droite, en rang, en colonne ou en diagonale. */
 const aligned = (h, t) => h.x === t.x || h.y === t.y || Math.abs(h.x - t.x) === Math.abs(h.y - t.y);
 
@@ -203,6 +217,8 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   const bodies = alone || !fromEitherBody(def) ? [h] : bodiesOf(s, h);
   const dist = (_, c) => Math.min(...bodies.map((b) => rawDist(b, c)));
   const sees = (c) => !needsLos(def) || bodies.some((b) => (distance(b, c) === 0 || hasLineOfSight(b, c, sight)) && rawDist(b, c) <= r);
+  // Ressac (Onu) : n'importe quelle case d'une de ses bulles, où qu'elle soit.
+  if (def.suck && !def.suck.all) return bubblesOf(s, h).flatMap((b) => b.cells);
   // Détonateur (Zefyn) : ses caisses posées à un tour précédent, où qu'elles soient.
   if (def.detonate) return detonableCrates(s, h).map((o) => ({ x: o.x, y: o.y }));
   // Kosmo : compétences qui visent une étoile alliée, une case de trait, ou l'étoile au bout d'un trait (Filante).
@@ -266,6 +282,7 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     if (def.target === 'enemy' && def.range === 'CAC' && defiedBy(s, h) && defiedBy(s, h).id !== t.id) return false;
     if (def.preyOnly && h.preyId !== t.id) return false;
     if (def.vault && !vaultCell(s, h, t)) return false;
+    if (def.toss && !tossCell(s, h, t)) return false;
     if (def.straight && !aligned(h, t)) return false;
     // Précision chirurgicale : une fois par partie et par héros (seulement si elle a réussi).
     if (def.oncePerTarget && (h.surgical ?? []).includes(t.id)) return false;
@@ -356,6 +373,38 @@ export function clipToRange(h, def, cells) {
   return cells.filter((c) => { const d = dist(h, c); return (d > 0 || ownCellOk(def)) && d <= r; });
 }
 
+/** Une bulle d'Onu se referme sur `caught` : elle éclate, chacun perd 1 PV et, sur 4+, est immobilisé. */
+function burstBubble(s, h, b, caught, rng) {
+  s.glyphs = (s.glyphs ?? []).filter((g) => g !== b && g.id !== b.id);
+  emit(s, { type: 'area', cells: b.cells, heroId: h.id, name: 'Bulle d\'air (éclate)' });
+  log(s, `La bulle d'air se referme sur ${caught.map((t) => t.nom).join(', ')} et éclate.`, 'skill', { heroId: h.id });
+  caught.forEach((t) => { if (t.alive) applyEffects(s, h, t, [{ dmg: 1 }, { cond: 'Immobilisation', chance: 4 }], rng); });
+}
+/**
+ * Courant d'Onu : la bulle `b` aspire de `pull` cases chaque ennemi à `reach` cases ou moins de son centre (les plus
+ * proches d'abord). Ceux qui finissent dedans sont pris, et la bulle éclate.
+ */
+function suckInto(s, h, b, { reach, pull }, rng, only = null) {
+  const foes = enemiesOf(s, h).filter((e) => diagDistance(e, b) <= reach && (!only || only.includes(e.id))).sort((x, y) => diagDistance(x, b) - diagDistance(y, b));
+  emit(s, { type: 'area', cells: b.cells, heroId: h.id, name: 'Courant' });
+  for (const e of foes) {
+    if (unmovable(e, h)) { emit(s, { type: 'text', heroId: e.id, text: 'Inébranlable' }); continue; }
+    flushOut(s, e);
+    const n = drawToward(s, e, b, pull);
+    if (n) log(s, `${e.nom} est aspiré de ${n} case(s) vers la bulle.`, 'skill', { heroId: h.id, targetId: e.id });
+  }
+  const caught = enemiesOf(s, h).filter((e) => b.cells.some((c) => c.x === e.x && c.y === e.y));
+  if (caught.length) burstBubble(s, h, b, caught, rng);
+  else log(s, 'Le courant ne prend personne : la bulle reste.');
+}
+
+/** Cases libres à 2 cases ou moins de Félix, les plus proches d'abord : où sortent ses revenants. */
+function summonSpots(s, h) {
+  const spots = [];
+  for (let x = h.x - 2; x <= h.x + 2; x++) for (let y = h.y - 2; y <= h.y + 2; y++) if (isFree(s, x, y)) spots.push({ x, y });
+  return spots.sort((a, b) => diagDistance(a, h) - diagDistance(b, h) || distance(a, h) - distance(b, h));
+}
+
 /**
  * Héros d'une zone filtrés selon `affects`, lanceur exclu. Une zone ne vise personne : elle touche aussi les
  * invisibles. L'ennemi invisible pris dedans est débusqué (voir flushOut).
@@ -395,6 +444,30 @@ export function applyEffects(s, h, t, effects, rng) {
     // KO direct (Point final) : tous ses PV restants, armure ignorée.
     if (e.ko) { log(s, `${h.nom} met ${t.nom} KO.`, 'attack'); emit(s, { type: 'text', heroId: t.id, text: 'KO !' }); damage(s, t, t.pv, 0, h); }
     if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
+    // Rosée (Brenna) : jusqu'à la fin du tour de jeu, chaque critique du porteur en attaque lui rend 1 PV (combat.js).
+    if (e.rosee) {
+      for (const o of s.heroes) if (o.rosee?.by === h.id) delete o.rosee;
+      t.rosee = { by: h.id, tdj: s.tdj };
+      emit(s, { type: 'text', heroId: t.id, text: 'Rosée' });
+      log(s, `${t.nom} porte la Rosée de ${h.nom}.`, 'skill', { heroId: h.id, targetId: t.id });
+    }
+    // Trempe (Brenna) : le feu sur un ennemi (plus fort s'il brûle déjà, et la brûlure s'éteint), l'eau sur un allié.
+    if (e.trempe) {
+      if (t.team !== h.team) {
+        const burning = t.conditions.some((c) => c.nom === 'Brûlure');
+        if (burning) t.conditions = t.conditions.filter((c) => c.nom !== 'Brûlure');
+        const n = e.trempe.dmg + (burning ? e.trempe.burning : 0) + spellBonus(s, h, t);
+        log(s, `${t.nom} perd ${n} PV${burning ? ' (sa brûlure s\'éteint)' : ''}.`, 'attack');
+        damage(s, t, n, 0, h);
+      } else {
+        if (healHero(s, t, e.trempe.heal, h) > 0) bonusXp(s, h, 'heal');
+        if (t.conditions.length) {
+          log(s, `${t.nom} est libéré de : ${t.conditions.map((c) => c.nom).join(', ')}.`, 'heal');
+          t.conditions = [];
+          emit(s, { type: 'text', heroId: t.id, text: 'Purifié' });
+        }
+      }
+    }
     // Brise-armure : l'armure tombe jusqu'à la fin du tour de jeu (`brokenArm`, rendue par finishTdj).
     if (e.breakArmor && t.arm > 0) {
       log(s, `${t.nom} perd toute son armure (${t.arm}) jusqu'à la fin du tour de jeu.`, 'attack');
@@ -412,9 +485,11 @@ export function applyEffects(s, h, t, effects, rng) {
     if (e.veil) addMod(s, t, { stat: 'VEIL', v: 1, until: 'tdj', src: h.nom });
     if (e.arm) { const before = t.arm; t.arm = Math.min(t.stats.ARM, t.arm + e.arm); if (t.arm > before) emit(s, { type: 'text', heroId: t.id, text: `+${t.arm - before} 🛡` }); }
     // `chance` : la condition ne prend que sur un jet de 1D6 réussi (Flaque gluante : poison sur 4+).
+    // `honeyChance` (Alvéole) : le jet est plus facile sur une cible prise dans le miel.
+    const need = e.honeyChance && honeyUnder(s, t) ? e.honeyChance : e.chance;
     const takes = !e.cond || !e.chance || chanceRoll(s, h, {
-      passive: h.lastSkill, need: e.chance, targetId: t.id,
-      ok: { text: `${e.cond} !`, detail: `${t.nom} est touché` }, ko: { text: 'Raté', detail: `il fallait ${e.chance}+` },
+      passive: h.lastSkill, need, targetId: t.id,
+      ok: { text: `${e.cond} !`, detail: `${t.nom} est touché` }, ko: { text: 'Raté', detail: `il fallait ${need}+` },
     }, rng).success;
     if (e.cond && takes) { addCondition(s, t, e.cond, e.turns, rng, { self: t.team === h.team }); if (t.team !== h.team && t.alive) bonusXp(s, h, 'cond'); }
     if (e.disengage && t.engagedWith.length) { breakEngagements(s, t); log(s, `${t.nom} quitte le corps à corps.`); }
@@ -460,6 +535,11 @@ export function applyEffects(s, h, t, effects, rng) {
       log(s, `${t.nom} est inébranlable : il ne bouge pas.`);
       continue;
     }
+    if (e.toss) {
+      const spot = tossCell(s, h, t);
+      if (unmovable(t, h)) emit(s, { type: 'text', heroId: t.id, text: 'Inébranlable' });
+      else if (spot) { relocate(s, t, spot.x, spot.y, 'pull'); log(s, `${h.nom} roule avec ${t.nom} et le rejette dans son dos.`); }
+    }
     if (e.push) { const n = push(s, t, h, e.push); log(s, `${t.nom} est repoussé de ${n} case(s).`); }
     if (e.pull) {
       // `pull: 'around'` (Croc de chaîne) : n'importe quelle case libre autour du lanceur, diagonales comprises.
@@ -473,6 +553,7 @@ export function applyEffects(s, h, t, effects, rng) {
     if (e.strike) {
       const extra = (e.strike.extraFromTarget ? effStat(t, 'ATT') : 0) + (e.strike.extraDice ?? 0);
       const before = t.pv + t.arm, pvBefore = t.pv;
+      delete t.guarded;
       strike(s, h, t, {
         // `dice: 'HALF'` (Visée mécanique) : la moitié de son ATT, arrondie au-dessus.
         kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice === 'ATT' ? effStat(h, 'ATT') : e.strike.dice,
@@ -484,11 +565,16 @@ export function applyEffects(s, h, t, effects, rng) {
       // Lame ensorcelée (Flink) : il récupère les PV retirés.
       if (e.strike.lifesteal && pvBefore > t.pv && healHero(s, h, pvBefore - t.pv) > 0) log(s, `${h.nom} se nourrit de la blessure.`, 'heal');
       // Sasumata : la cible blessée subit un état.
-      if (e.strike.condOnHit && t.alive && t.pv + t.arm < before) addCondition(s, t, e.strike.condOnHit, undefined, rng);
+      if (e.strike.condOnHit && t.alive && (t.pv + t.arm < before || t.guarded)) addCondition(s, t, e.strike.condOnHit, undefined, rng);
       // Coup de pelle : la cible blessée est repoussée.
       if (e.strike.pushOnHit && t.alive && t.pv + t.arm < before) {
         if (unmovable(t, h)) emit(s, { type: 'text', heroId: t.id, text: 'Inébranlable' });
-        else log(s, `${t.nom} est repoussé de ${push(s, t, h, e.strike.pushOnHit)} case(s).`);
+        else {
+          log(s, `${t.nom} est repoussé de ${push(s, t, h, e.strike.pushOnHit)} case(s).`);
+          // Onu : repoussée dans une de ses bulles, la cible la fait éclater.
+          const b = bubblesOf(s, h).find((g) => g.cells.some((c) => c.x === t.x && c.y === t.y));
+          if (b) burstBubble(s, h, b, [t], rng);
+        }
       }
     }
     // Défi (Bogo) : jusqu'à la fin du tour de jeu, la cible ne peut frapper au corps à corps que lui.
@@ -653,7 +739,7 @@ export function burstCoral(s, o, { dmg = 1, heal = 1 } = {}) {
  */
 export function syncCorals(s) {
   for (const o of s.map.obstacles.filter((c) => c.coral && c.born < s.tdj)) {
-    if (onField(s).some((t) => t.team !== o.team && !t.decoy && diagDistance(t, o) <= 1)) burstCoral(s, o);
+    if (onField(s).some((t) => t.team !== o.team && !isPawn(t) && diagDistance(t, o) <= 1)) burstCoral(s, o);
   }
 }
 
@@ -825,7 +911,7 @@ export function castSkill(s, args, rng) {
   return actFrom(h, mine ? null : bodies[1], () => castSkillFrom(s, args, rng));
 }
 
-function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, allyId, sprits, cells }, rng) {
+function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, allyId, sprits, cells, drop }, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
   const def = skillDef(h, index, variant);
@@ -1062,6 +1148,123 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     return;
   }
 
+  // Bulle d'air (Onu) : une zone 3 × 3, sans PV, qui reste en jeu. Deux au plus : `drop` (ids des bulles qui
+  // disparaissent, sans éclater) est exigé quand les deux sont déjà posées.
+  if (def.bubble) {
+    const mine = bubblesOf(s, h), gone = (drop ?? []).filter((id) => mine.some((b) => b.id === id));
+    if (mine.length - gone.length >= def.bubble.max) fail('Deux bulles sont déjà en jeu : choisissez celle qui disparaît.');
+    s.glyphs = (s.glyphs ?? []).filter((g) => !gone.includes(g.id));
+    if (gone.length) log(s, `${h.nom} laisse se dissiper ${gone.length > 1 ? 'ses deux bulles' : 'une bulle'}.`, 'skill');
+    const cells = areaCells(s, h, def.area, at).filter((c) => !isObstacle(s.map, c.x, c.y));
+    s.bubbleSeq = (s.bubbleSeq ?? 0) + 1;
+    s.glyphs = [...(s.glyphs ?? []), { id: `bulle-${h.id}-${s.bubbleSeq}`, team: h.team, owner: h.id, name, cells, x: at.x, y: at.y, heal: 0, until: 9999, bubble: true }];
+    emit(s, { type: 'area', cells, heroId: h.id, name });
+    log(s, `${h.nom} pose une bulle d'air.`, 'skill', { heroId: h.id });
+    return;
+  }
+  // Ressac et Maelström (Onu) : une bulle, ou toutes, aspirent les ennemis alentour.
+  if (def.suck) {
+    const mine = bubblesOf(s, h);
+    const picked = def.suck.all ? mine : mine.filter((b) => b.cells.some((c) => c.x === at.x && c.y === at.y)).slice(0, 1);
+    if (def.suck.heal) {
+      const inside = onField(s).filter((t) => t.team === h.team && !isPawn(t) && picked.some((b) => b.cells.some((c) => c.x === t.x && c.y === t.y)));
+      inside.forEach((t) => applyEffects(s, h, t, [{ heal: def.suck.heal }], rng));
+    }
+    // Maelström : chaque ennemi n'est aspiré que par la bulle la plus proche de lui.
+    const nearest = (e) => picked.filter((b) => diagDistance(e, b) <= def.suck.reach).sort((x, y) => diagDistance(e, x) - diagDistance(e, y))[0];
+    const share = new Map(picked.map((b) => [b.id, []]));
+    enemiesOf(s, h).forEach((e) => { const b = nearest(e); if (b) share.get(b.id).push(e.id); });
+    picked.forEach((b) => suckInto(s, h, b, def.suck, rng, share.get(b.id)));
+    return;
+  }
+  // Renvoi (Félix) : toutes ses invocations disparaissent, sans rien blesser.
+  if (def.dismiss) {
+    minionsOf(s, h).forEach((m) => dispelMinion(s, m));
+    return;
+  }
+  // Félix : revenants (jusqu'à trois, sur les cases libres les plus proches), goule (une seule), Charnier (les autres
+  // invocations éclatent sans dégâts).
+  if (def.summon) {
+    const mine = minionsOf(s, h);
+    if (def.summon === 'revenant') {
+      const n = MINIONS.revenant.max - mine.filter((m) => m.minion === 'revenant').length;
+      const born = summonSpots(s, h).slice(0, n).map((c) => spawnMinion(s, h, 'revenant', c));
+      emit(s, { type: 'area', cells: born.map((m) => ({ x: m.x, y: m.y })), heroId: h.id, name });
+      log(s, `${h.nom} : ${born.length} revenant(s) sortent de terre.`, 'skill', { heroId: h.id });
+      return;
+    }
+    mine.filter((m) => def.summon === 'charnier' || m.minion === def.summon).forEach((m) => dispelMinion(s, m, 'éclate'));
+    const m = spawnMinion(s, h, def.summon, at);
+    emit(s, { type: 'area', cells: [at], heroId: h.id, name });
+    log(s, `${h.nom} invoque ${m.nom === 'Goule' ? 'une goule' : 'le Charnier'}.`, 'skill', { heroId: h.id });
+    return;
+  }
+
+  // Brume (Wakinya) : lui et ses alliés dans la zone deviennent invisibles ; `fog.need` : un dé à réussir d'abord.
+  if (def.fog) {
+    const cells = areaCells(s, h, def.area, at);
+    emit(s, { type: 'area', cells, heroId: h.id, name });
+    if (def.fog.need && !chanceRoll(s, h, { passive: name, need: def.fog.need, ok: 'La brume se lève', ko: 'Rien' }, rng).success) {
+      log(s, `${h.nom} : ${name}, la brume ne prend pas.`, 'skill');
+      return;
+    }
+    const inside = (t) => cells.some((c) => c.x === t.x && c.y === t.y);
+    const hidden = onField(s).filter((t) => t.team === h.team && !t.decoy && inside(t));
+    if (!hidden.length) log(s, 'La brume ne cache personne.');
+    hidden.forEach((t) => applyEffects(s, h, t, [{ invisible: true }], rng));
+    return;
+  }
+
+  // Foudre (Wakinya) : `bolts.n` éclairs de `bolts.size` × `bolts.size` cases tombent au hasard dans la zone, sans se
+  // recouvrir. Chacun blesse tout héros dessous (lanceur excepté) ; un seul dé par éclair pour l'aveuglement.
+  if (def.bolts) {
+    const zone = areaCells(s, h, def.area, at), inZone = new Set(zone.map((c) => key(c.x, c.y)));
+    const { n, size, blind } = def.bolts;
+    const square = (c) => Array.from({ length: size * size }, (_, i) => ({ x: c.x + (i % size), y: c.y + Math.floor(i / size) }));
+    let spots = zone.filter((c) => square(c).every((q) => inZone.has(key(q.x, q.y))));
+    emit(s, { type: 'area', cells: zone, heroId: h.id, name });
+    for (let b = 0; b < n && spots.length; b++) {
+      const cells = square(spots[roll(spots.length, rng) - 1]);
+      const taken = new Set(cells.map((c) => key(c.x, c.y)));
+      spots = spots.filter((c) => square(c).every((q) => !taken.has(key(q.x, q.y))));
+      emit(s, { type: 'area', cells, heroId: h.id, name: `${name} (éclair)` });
+      const hit = heroesIn(s, h, cells, 'all');
+      if (!hit.length) { log(s, `Un éclair de ${name} tombe sans toucher personne.`); continue; }
+      breakDunes(s, h, cells, 'all', def.effects);
+      hit.forEach((t) => applyEffects(s, h, t, afterGuard(s, h, t, def.effects, rng), rng));
+      const dazed = hit.filter((t) => t.alive);
+      if (dazed.length && chanceRoll(s, h, { passive: name, need: blind, ok: 'Aveuglés', ko: 'Rien' }, rng).success) {
+        dazed.forEach((t) => addCondition(s, t, 'Aveuglement', undefined, rng));
+      }
+    }
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Miel (Mitsuki) : une nappe au sol jusqu'à la fin du tour de jeu suivant, deux au plus (la plus ancienne part).
+  if (def.honey) {
+    const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
+    const mine = (s.glyphs ?? []).filter((g) => g.honey && g.owner === h.id);
+    const drop = new Set(mine.slice(0, Math.max(0, mine.length - (def.honey.max - 1))).map((g) => g.id));
+    s.honeySeq = (s.honeySeq ?? 0) + 1;
+    s.glyphs = [...(s.glyphs ?? []).filter((g) => !drop.has(g.id)),
+      { id: `miel-${h.id}-${s.honeySeq}`, team: h.team, owner: h.id, name, cells, heal: 0, until: s.tdj + 1, honey: true, mouv: def.honey.mouv }];
+    emit(s, { type: 'area', cells, heroId: h.id, name });
+    log(s, `${h.nom} répand ${name}.`, 'skill');
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Point d'eau (Sobek) : une mare au sol, une seule à la fois ; il n'y reçoit aucun état (voir addCondition).
+  if (def.pond) {
+    const cells = areaCells(s, h, def.area, at);
+    s.glyphs = [...(s.glyphs ?? []).filter((g) => !(g.pond && g.owner === h.id)), { id: `mare-${h.id}`, team: h.team, owner: h.id, name, cells, heal: 0, until: 9999, pond: true }];
+    emit(s, { type: 'area', cells, heroId: h.id, name });
+    log(s, `${h.nom} creuse ${name}.`, 'skill');
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Sceau de lumière (Bromm) : un sceau au sol qui soigne les alliés qui y commencent leur activation.
   if (def.glyph) {
     const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
@@ -1165,7 +1368,9 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     const origin = def.area.at === 'self' ? null : at;
     const cells = clipToRange(h, def, areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : at)));
     emit(s, { type: 'area', cells, heroId: h.id, name });
-    const hit = heroesIn(s, h, cells, def.area.affects);
+    // `los` (Soleil levant) : seuls ceux que le lanceur voit, le décor coupant la vue.
+    const seen = def.area.los ? sightBlockers(s, { heroes: false }) : null;
+    const hit = heroesIn(s, h, cells, def.area.affects).filter((t) => !seen || hasLineOfSight(h, t, seen));
     if (!hit.length) log(s, 'La zone ne touche personne.');
     breakDunes(s, h, clipToRange(h, def, areaCells(s, h, def.area, origin ?? (def.area.shape === 'radius' ? null : at), { dunes: true })), def.area.affects, def.effects);
     const pvBefore = hit.reduce((n, t) => n + t.pv, 0);
@@ -1419,7 +1624,7 @@ function summonSprits(s, h, sprits, rng) {
 export function drainAllyTargets(s, h, index) {
   const def = skillDef(h, index);
   if (!def?.drainTo) return [];
-  return onField(s).filter((t) => t.team === h.team && !t.decoy && diagDistance(h, t) <= def.drainTo).map((t) => t.id);
+  return onField(s).filter((t) => t.team === h.team && !isPawn(t) && diagDistance(h, t) <= def.drainTo).map((t) => t.id);
 }
 
 /** Cases d'arrivée possibles pour un déplacement imposé (Mauvais présage, Purgatoire…). */
@@ -1491,6 +1696,8 @@ export function afterMove(s, mover, path, rng) {
   // Kosmo : un trait ennemi croisé en chemin, ou sur lequel il s'arrête, lui coûte 1 PV (une fois par tour de jeu).
   crossTraits(s, mover, path);
   if (!mover.alive) return;
+  // Miel (Mitsuki) : traversé à pied, ou à l'arrivée pour qui vole ou se téléporte.
+  stickHoney(s, mover, [...path, mover]);
   // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
   const pathKeys = new Set((hasPassive(mover, 'pasSpectral') || mover.windWalk) && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));
   for (const trap of [...s.traps]) {
@@ -1696,7 +1903,7 @@ function castKosmo(s, h, def, { at, target, targets, cell2 }, rng) {
     }
     case 'passage': {
       show(around(s, star, 1));
-      const crew = onField(s).filter((t) => t.team === h.team && isKosmo(t) && !t.decoy && !t.banner && diagDistance(t, star) > 1)
+      const crew = onField(s).filter((t) => t.team === h.team && isKosmo(t) && !isPawn(t) && !t.banner && diagDistance(t, star) > 1)
         .sort((a, b) => distance(a, star) - distance(b, star));
       for (const t of crew) {
         const c = starLanding(s, star, t);

@@ -119,6 +119,36 @@
     "scale": 1.06,
     "sheet": "nalga-poses.png"
   },
+  "onu": {
+    "frames": {
+      "hurt": {
+        "ax": 240,
+        "ay": 386,
+        "manual": true
+      },
+      "idle": {
+        "ax": 245,
+        "ay": 396,
+        "manual": true
+      },
+      "ko": {
+        "ax": 227,
+        "ay": 172
+      },
+      "prep": {
+        "ax": 185,
+        "ay": 482,
+        "manual": true
+      },
+      "strike": {
+        "ax": 155,
+        "ay": 400,
+        "manual": true
+      }
+    },
+    "ref": 405,
+    "sheet": "onu-a.png"
+  },
   "tavake": {
     "frames": {
       "hurt": {

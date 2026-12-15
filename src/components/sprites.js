@@ -137,7 +137,8 @@ export const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
  * Nom des images du héros. Elyth a deux apparences : sous sa face de nuit (`hero.face === 'nuit'`), ses images portent
  * le suffixe `-nuit` (elyth-nuit-se.png, poses et animations « elyth-nuit »).
  */
-const artName = (hero) => slug(hero.nom) + (hero.face === 'nuit' ? '-nuit' : '');
+// `skin` : variante d'apparence d'une même unité (les trois revenants de Félix : revenant, revenant-2, revenant-3).
+const artName = (hero) => slug(hero.nom) + (hero.face === 'nuit' ? '-nuit' : '') + (hero.skin ? `-${hero.skin}` : '');
 
 /**
  * Nom des images d'une animation de compétence. Crépuscule retourne la face d'Elyth : quand l'animation se joue, il
@@ -164,9 +165,9 @@ const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
 // Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Azrok : réduit de 30 % puis encore de 10 % (0,82), sans plafond de largeur à cause de ses ailes d'encre. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
 // Zefyn : seul sur sa planche, et son ballon fait les 2/5 de son image ; agrandi pour que le gnome lui-même ait la carrure de Groum.
 // Skara : seule sur sa planche et très large (coiffe d'ara, cheveux, bâton), réduite pour ne pas dominer les autres Scribs.
-const HERO_SCALE = { 'drakko/azrok': 0.82, 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
+const HERO_SCALE = { 'drakko/azrok': 0.82, 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'nalga/onu': 0.8, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'devian/grim': 0.9, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
 // Héros larges (lance, queue) dispensés du plafond de largeur sans être agrandis pour autant.
-const WIDE_HEROES = new Set(['drakko/azrok', 'kawap/nahuk', 'kawap/komoh', 'elfe/elyth', 'hexapoda/kumado']);
+const WIDE_HEROES = new Set(['drakko/azrok', 'kawap/nahuk', 'kawap/komoh', 'elfe/elyth', 'hexapoda/kumado', 'hexapoda/mitsuki']);
 
 // Hauteur de chaque héros sur sa planche (écrite par scripts/slice-sheet.py) : `{ "<nom>-se": { sheet, h } }`.
 const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: true, import: 'default' });
@@ -333,10 +334,13 @@ export function fxSprite(name, onReady) {
   if (!img) {
     img = new Image();
     img.onload = () => onReady?.();
-    img.src = url;
+    // En développement, une bande redécoupée garde son adresse : sans ce suffixe, le navigateur ressert l'ancienne
+    // image avec les nouvelles mesures, et l'animation glisse d'une image sur l'autre.
+    img.src = import.meta.env.DEV ? `${url}${url.includes('?') ? '&' : '?'}v=${meta.frames}x${meta.w}x${meta.h}` : url;
     FX_IMAGES.set(url, img);
   }
-  return img.complete && img.naturalWidth ? { img, ...meta } : null;
+  // Une bande qui ne fait pas la largeur annoncée (image et mesures désaccordées) ne se dessine pas.
+  return img.complete && img.naturalWidth === meta.w * meta.frames ? { img, ...meta } : null;
 }
 /** Un effet a-t-il sa bande d'images (src/assets/fx/<nom>.png) ? */
 export const hasFx = (name) => !!(FX_FILES[`../assets/fx/${name}.png`] && FX_META[name]);
@@ -456,7 +460,7 @@ export const factionEmblemUrl = (faction) => EMBLEM_URLS[slug(faction)];
  * Taille d'un héros dans la rangée de l'écran des factions seulement (le plateau n'en tient pas compte) :
  * Akito, le colosse, domine les Hexapoda ; Shinzu et Hotaru, plus frêles ; Jindo et Wagu un peu plus massifs.
  */
-const STAND_SCALE = { 'hexapoda/akito': 1.5, 'hexapoda/shinzu': 0.8, 'hexapoda/hotaru': 0.8, 'hexapoda/jindo': 1.2, 'hexapoda/wagu': 1.1 };
+const STAND_SCALE = { 'hexapoda/akito': 1.5, 'hexapoda/shinzu': 0.8, 'hexapoda/hotaru': 0.8, 'hexapoda/jindo': 1.2, 'hexapoda/wagu': 1.1, 'nalga/onu': 1.25, 'devian/grim': 1 / 0.9 };
 /** Zoom après coup, sans rapetisser le reste de la faction : le héros grandit depuis ses pieds et déborde de sa place. */
 const STAND_BOOST = { 'gnome/brumin': 2, 'kawap/bawal': 1.6, 'kawap/gramdah': 1.2, 'kawap/krimah': 0.85, 'kawap/nahuk': 1.2, 'drakko/kalha': 2, 'nalga/vanatu': 2, 'elfe/wyrn': 2, 'elfe/vivecorce': 2.64, 'necro/philipp': 0.8, 'necro/herni': 2, 'hexapoda/akito': 1.6, 'devian/honur': 1.2 };
 
@@ -478,6 +482,8 @@ export function heroSheetRatio(hero) {
 const KOSMO_FLOAT = 0.05;
 const HERO_FLOAT = {
   'gnome/zefyn': 0.13,
+  // Mitsuki vole : ses pattes pendent au-dessus du sol.
+  'hexapoda/mitsuki': 0.13,
   ...Object.fromEntries(['vega', 'altair', 'rigel', 'sirius', 'mira', 'deneb', 'algol'].map((n) => [`kosmo/${n}`, KOSMO_FLOAT])),
 };
 export const heroFloat = (hero) => HERO_FLOAT[`${slug(hero.faction)}/${slug(hero.nom)}`] ?? 0;
@@ -492,6 +498,16 @@ export const heroStandBoost = (hero) => STAND_BOOST[`${slug(hero.faction)}/${slu
  */
 const FACE_FOCUS = {
   'gnome/brumin': { x: 59, y: 40, zoom: 2.6 },
+  // Brenna : le visage, à droite du bâton et de la chevelure.
+  'nain/brenna': { x: 58, y: 34, zoom: 2.4 },
+  // Mitsuki : la tête sous la couronne, entre les ailes et le bouclier.
+  'hexapoda/mitsuki': { x: 60, y: 21, zoom: 2.4 },
+  // Invocations de Félix (médaillons du Cortège) ; les trois revenants ont chacun leur image.
+  'necro/revenant': { x: 68, y: 15, zoom: 2.6 },
+  'necro/revenant-2': { x: 61, y: 10, zoom: 2.6 },
+  'necro/revenant-3': { x: 82, y: 13, zoom: 2.6 },
+  'necro/goule': { x: 77, y: 23, zoom: 2.4 },
+  'necro/charnier': { x: 70, y: 20, zoom: 2.6 },
   'gnome/groum': { x: 58, y: 27, zoom: 1.7 },
   'gnome/zefyn': { x: 58, y: 49, zoom: 2.6 },
   'nalga/kraama': { x: 72, y: 21, zoom: 1.7 },
@@ -522,7 +538,7 @@ const AUTO_ZOOM = 2.2;
 export function faceFocus(hero, className = '', auto = false) {
   const key = `${slug(hero.faction)}/${slug(hero.nom)}`;
   const a = auto && FACE_AUTO[key];
-  const f = FACE_FOCUS[key] ?? (a ? { ...a, zoom: AUTO_ZOOM } : null);
+  const f = (hero.skin && FACE_FOCUS[`${key}-${hero.skin}`]) ?? FACE_FOCUS[key] ?? (a ? { ...a, zoom: AUTO_ZOOM } : null);
   if (!f) return { className };
   return { className: `${className} face-focus`.trim(), style: { '--fx': `${f.x}%`, '--fy': `${f.y}%`, '--fz': f.zoom } };
 }
@@ -915,13 +931,29 @@ export function heroCinematic(hero) {
 }
 
 /** Le héros a-t-il une animation pour cette compétence (nom tel que dans HerosData) ? */
+
+// Animation de sélection (scripts/signature-sheet.mjs) : src/assets/heroes/<faction>/anim/<nom>-selection-<images>-<ms>ms.webp,
+// une rangée d'images de même largeur, le héros calé sur ses pieds d'une image à l'autre.
+const SELECTION_ANIMS = Object.fromEntries(
+  Object.entries(import.meta.glob('../assets/heroes/*/anim/*-selection-*.webp', { eager: true, query: '?url', import: 'default' }))
+    .map(([path, url]) => {
+      const m = path.match(/heroes\/([^/]+)\/anim\/(.+)-selection-(\d+)(?:-(\d+)ms)?\.webp$/);
+      return m && [`${m[1]}/${m[2]}`, { url, frames: Number(m[3]), ms: Number(m[4] ?? 170) }];
+    }).filter(Boolean),
+);
+/** Animation de sélection du héros ({ url, frames, ms }), ou undefined. */
+export const heroSelectionAnim = (hero) => hero && SELECTION_ANIMS[`${slug(hero.faction)}/${artName(hero)}`];
+
 /** Vrai si le héros a de quoi remplir sa cinématique de présentation : une vidéo, des poses ou une animation de sort. */
 export function hasPresentation(hero) {
   if (!hero) return false;
   if (VIDEO_URLS[`${slug(hero.faction)}/${slug(hero.nom)}`]) return true;
+  if (heroSelectionAnim(hero)) return true;
   const c = heroCinematic(hero);
   return c.skills.length > 0 || Object.keys(c.poses).length > 0;
 }
+/** Le héros a-t-il ses poses d'élan et de frappe (l'enchaînement de combat de sa présentation) ? */
+export const hasFightPoses = (hero) => { const { poses } = heroCinematic(hero); return !!(poses.prep && poses.strike); };
 export const hasCinematic = (hero, name) => !!hero && heroCinematic(hero).skills.some((s) => s.name === name);
 
 // Vidéo d'un héros (facultative) : src/assets/heroes/<faction>/videos/<nom>.mp4|webm. Elle remplace la cinématique.

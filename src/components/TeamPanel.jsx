@@ -11,7 +11,9 @@ import { hpTier } from '../ui/health';
 import VitalBars from './VitalBars';
 import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
-import { SongCounter, CadenceCounter, CrateCounter, KosmoCounter, TeamGauge, StatusText } from './Hud';
+import { CortegeSwitch, CortegeRule } from './Cortege';
+import { hasCortege, cortegeFigure } from './cortegeHero';
+import { SongCounter, CadenceCounter, CrateCounter, MinionCounter, KosmoCounter, TeamGauge, StatusText } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
@@ -37,7 +39,12 @@ function HeroPortrait({ hero, big = false }) {
 }
 
 /** Le héros sur le socle de sa faction, à sa taille (heroStage.js). */
-function SheetStage({ hero, children = null }) {
+/** Invocation de Félix : ces caractéristiques s'affichent même à 0 (0 en défense, 0 en mouvement : ça compte). */
+const MINION_STATS = ['ATT', 'DEF', 'MOUV', 'CAC'];
+
+function SheetStage({ hero: owner, kind = null, onKind, children = null }) {
+  // Félix : la bascule au-dessus de lui pose une de ses invocations sur le socle.
+  const hero = cortegeFigure(owner, kind);
   const { socle, style } = useHeroStage(hero);
   const ko = !hero.alive ? heroKoPose(hero) : null;
   const [koK, setKoK] = useState(null);
@@ -55,6 +62,7 @@ function SheetStage({ hero, children = null }) {
       {/* Hors combat : la même tête de mort et le même « K.O. » blanc que la colonne d'équipe, en sceau au-dessus du corps. */}
       {!hero.alive && <KoBlood />}
       {!hero.alive && <span className="sheet-ko"><GameIcon name="ui/ko" size={44} fallback="☠" /><b>K.O.</b><small>Hors combat</small></span>}
+      {owner.alive !== false && hasCortege(owner) && <CortegeSwitch hero={owner} kind={kind} onPick={onKind} />}
       {children}
     </section>
   );
@@ -354,7 +362,7 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
  * joueur, PE et orbes, puis les cartes des héros. `children` se range en bas de colonne (le journal, côté droit).
  */
 
-export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick, onAura, onCrate, children }) {
+export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick, onAura, onCrate, minionId, onMinion, children }) {
   const heroes = teamHeroes(game, team);
   const mobile = useIsMobile();
   const emblem = factionEmblemUrl(heroes[0]?.faction);
@@ -377,6 +385,7 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
         <SongCounter game={game} team={team} />
         <CadenceCounter game={game} team={team} onAura={onAura} />
         <CrateCounter game={game} team={team} onCrate={onCrate} />
+        <MinionCounter game={game} team={team} picked={minionId} onMinion={onMinion} />
         <KosmoCounter game={game} team={team} onStar={onCrate} />
       </div>
       {children}
@@ -480,6 +489,10 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
   // changer à la partie. Elle revient à sa face en cours quand on change de héros.
   const heroKey = hero?.id ?? hero?.nom;
   const [faceOf, setFaceOf] = useState(null);
+  // Félix : l'invocation choisie par la bascule au-dessus de lui ; ses caractéristiques remplacent les siennes.
+  const [kindOf, setKindOf] = useState(null);
+  const kind = kindOf?.key === heroKey ? kindOf.kind : null;
+  const statHero = cortegeFigure(hero, kind);
   const twoFaced = isTwoFaced(hero);
   const face = twoFaced ? (faceOf?.key === heroKey ? faceOf.face : hero.face ?? 'jour') : null;
   const fold = (key, label) => mobile && (
@@ -556,16 +569,16 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
           {shows('stats') && <section className="sheet-left">
             {!mobile && <h3 className="sheet-col-title">Caractéristiques</h3>}
             <div className="sheet-vitals">
-              <VitalBars hero={hero} className="sheet-vbars" />
+              <VitalBars hero={statHero} className="sheet-vbars" />
             </div>
             <ul className="sheet-stats">
               {/* Une caractéristique à 0 de base n'est pas affichée, sauf si un bonus la relève. Tombée à 0 par un état
                 (immobilisation…), elle reste affichée. */}
-              {STATS.filter(([k]) => baseStat(hero, k) > 0 || effStat(hero, k) > 0).map(([k, label, hint, dice, color]) => {
-                const v = effStat(hero, k), base = baseStat(hero, k);
+              {STATS.filter(([k]) => baseStat(statHero, k) > 0 || effStat(statHero, k) > 0 || (statHero.minion && MINION_STATS.includes(k))).map(([k, label, hint, dice, color]) => {
+                const v = effStat(statHero, k), base = baseStat(statHero, k);
                 const unit = dice ? `dé${v > 1 ? 's' : ''}` : `case${v > 1 ? 's' : ''}`;
                 return (
-                  <li key={k} className={`sheet-stat ${v > base ? 'bonus' : v < base ? 'malus' : ''}`} style={{ '--c': color }} title={`${label} : ${hint}`}>
+                  <li key={k} className={`sheet-stat ${v > base ? 'bonus' : v < base ? 'malus' : ''} ${statHero.minion && v === 0 ? 'zero' : ''}`} style={{ '--c': color }} title={`${label} : ${hint}`}>
                     <span className="ss-medal"><StatIcon stat={k} size={26} /></span>
                     <span className="ss-label"><b>{label}</b><small>{hint}</small></span>
                     <span className="ss-val" title={`${v} ${unit}`}>
@@ -580,10 +593,11 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
               <span><GameIcon name="ui/des" size={14} fallback="🎲" /> dés lancés</span>
               <span><CaseIcon size={14} /> distance en cases</span>
             </p>
+            <CortegeRule kind={kind} />
           </section>}
         </div>
 
-        <SheetStage hero={twoFaced ? { ...hero, face } : hero} key={`${heroKey}-${face ?? ''}`}>
+        <SheetStage hero={twoFaced ? { ...hero, face } : hero} key={`${heroKey}-${face ?? ''}`} kind={kind} onKind={(k) => setKindOf({ key: heroKey, kind: k })}>
           {twoFaced && hero.alive !== false && <FaceSwitch hero={hero} face={face} onPick={(f) => setFaceOf({ key: heroKey, face: f })} className="over-hero" />}
         </SheetStage>
 

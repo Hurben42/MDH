@@ -7,7 +7,7 @@ import {
   pickupOptions, portalOptions, drainAllyTargets, activeHero,
 } from './game.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
-import { addCondition, critFace } from './core.js';
+import { addCondition, critFace, spawnMinion } from './core.js';
 import { initialUnlocked } from './ranks.js';
 import { strike } from './combat.js';
 
@@ -78,6 +78,12 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.dejaVu) getHero(s, 'B:E1').lastBlow = { tdj: s.tdj, dmg: 2 };
       // Œil d'Urd (Grim) : il lui faut un héros qui a quitté sa case du début du tour de jeu.
       if (def.rewind) getHero(s, 'B:E1').tdjStart = { x: 9, y: 9 };
+      // Ressac et Maelström (Onu) : il lui faut une bulle d'air, ici autour de l'ennemi voisin.
+      if (def.suck) s.glyphs = [{ id: 'bulle-test', team: 'A', owner: `A:${raw.nom}`, name: 'Bulle d\'air', x: 7, y: 5, cells: [6, 7, 8].flatMap((x) => [4, 5, 6].map((y) => ({ x, y }))), heal: 0, until: 9999, bubble: true }];
+      // Renvoi (Félix) : il lui faut une invocation.
+      if (def.dismiss) spawnMinion(s, getHero(s, `A:${raw.nom}`), 'revenant', { x: 4, y: 4 });
+      // Embûche (Sobek) : il lui faut un changement de tour passé invisible.
+      if (def.ambush) getHero(s, `A:${raw.nom}`).lurking = getHero(s, `A:${raw.nom}`).invisible = true;
       // Roulement final (Komoh) : il lui faut sa cadence.
       if (def.cadenceMin) getHero(s, `A:${raw.nom}`).cadence = 6;
       // Kosmo : trois étoiles alliées en jeu, deux reliées près du héros, une près de l'allié resté loin des ennemis.

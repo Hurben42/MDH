@@ -10,11 +10,11 @@ import { FACTIONS_LORE } from '../data/factionsLore';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { CATEGORY_STYLE, skillCategory, isTwoFaced } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
-import { faceFocus, hasCinematic, hasPresentation, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
+import { faceFocus, heroSelectionAnim, hasFightPoses, hasCinematic, hasPresentation, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import { HeroSheet } from './TeamPanel';
 import { RichText } from './Hud';
-import { CinePlayer } from './HeroCinematic';
+import { CinePlayer, SelectionPlayer } from './HeroCinematic';
 import ghostDuelUrl from '../assets/ui/selection/fantome-duel.png';
 import './rpg.css';
 import './selection.css';
@@ -575,7 +575,7 @@ function SkillSpotlight({ hero: nom, index, onClose, onOpenHero }) {
 
 /**
  * Cinématique du héros en focus, en fond du camp : le décor de sa faction s'approche lentement, et le héros enchaîne
- * ses compétences (son sort signature d'abord). Une vidéo du héros (src/assets/heroes/<faction>/videos/<nom>.mp4),
+ * son animation de sélection puis ses poses de combat ; sans l'une ni l'autre, ses compétences dessinées. Une vidéo du héros (src/assets/heroes/<faction>/videos/<nom>.mp4),
  * si elle existe, la remplace.
  */
 function HeroCinematic({ hero, first }) {
@@ -584,7 +584,8 @@ function HeroCinematic({ hero, first }) {
   return (
     <div className="cine" aria-hidden="true">
       {bg && <span className="cine-bg" style={{ backgroundImage: `url("${bg}")` }} />}
-      {video ? <video className="cine-video" src={video} autoPlay muted loop playsInline /> : <CinePlayer hero={hero} first={first} />}
+      {video ? <video className="cine-video" src={video} autoPlay muted loop playsInline />
+        : heroSelectionAnim(hero) || hasFightPoses(hero) ? <SelectionPlayer hero={hero} /> : <CinePlayer hero={hero} first={first} />}
     </div>
   );
 }

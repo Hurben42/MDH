@@ -34,12 +34,13 @@ import StormModal from './StormModal';
 import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
 import SpritPanel, { TargetPanel } from './SpritPanel';
-import { actionIconUrl, backdropUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl } from './sprites';
+import { actionIconUrl, iconUrl, backdropUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl } from './sprites';
+import { MINIONS } from '../engine/core.js';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
   createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
-  movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
+  movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, minionTargets, minionMoveCells, bubblesOf, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange, kosmoPreview, starZoneCells,
   moveTargetCells, drainAllyTargets, castsMagic, hasCondition, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf,
@@ -745,6 +746,9 @@ function QuickTools({ open, onOpen, items }) {
   );
 }
 
+/** Nom de l'attaque de chaque invocation de Félix, sur sa barre d'action. */
+const MINION_ATTACK_NAME = { revenant: 'Griffer', goule: 'Baffer', charnier: 'Étriper' };
+
 export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, setup = null }) {
   // `?orbes` dans l'adresse (essais) : des orbes apparaissent sur toutes les cases à orbes, à chaque tour de jeu.
   const [game, setGame] = useState(() => guide?.initialGame ?? createGame({
@@ -759,6 +763,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // null | { kind: 'melee' | 'ranged' | 'heal' } | { kind: 'skill', index, variant?, targetId? }
   const [mode, setMode] = useState(null);
   const [variantPick, setVariantPick] = useState(null);
+  // Bulle d'air (Onu) avec deux bulles en jeu : la compétence dont on choisit la bulle à faire disparaître, et la
+  // bulle survolée dans la barre d'action (mise en lumière sur le plateau).
+  const [bubblePick, setBubblePick] = useState(null);
+  const [bubbleFocus, setBubbleFocus] = useState(null);
   // Course : tant que son 1D6 roule dans le panneau des dés, la portée de déplacement reste cachée.
   const [runRolling, setRunRolling] = useState(false);
   const [placingId, setPlacingId] = useState(null);
@@ -768,6 +776,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const [obstacleAt, setObstacleAt] = useState(null);
   // Aperçu d'un héros qu'on ne peut pas activer (déjà joué, ou du camp adverse) : sa barre d'action, grisée.
   const [peekId, setPeekId] = useState(null);
+  // Invocation de Félix choisie (sur le plateau ou dans son bloc) : on la replace ou on la fait frapper.
+  const [minionId, setMinionId] = useState(null);
+  // Action de l'invocation choisie dans sa barre : 'attack', 'move', ou null (les deux se montrent sur le plateau).
+  const [minionAct, setMinionAct] = useState(null);
   // Réglages de départ (page du compte) ; ce qu'on change en partie est retenu pour la suivante.
   // Chaque partie s'ouvre en vue à 100 % : le plateau entier, cadré.
   const [zoom, setZoom] = useState(1);
@@ -1120,6 +1132,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const sighted = (h) => (h && hasCondition(h, 'Aveuglement') ? { ...h, conditions: h.conditions.filter((c) => c.nom !== 'Aveuglement') } : h);
   const sightedGame = previewOff && active && hasCondition(active, 'Aveuglement')
     ? { ...game, heroes: game.heroes.map((o) => (o.id === active.id ? sighted(o) : o)) } : game;
+  const minion = minionId && active && !mode ? game.heroes.find((m) => m.id === minionId && m.alive && m.ownerId === active.id) ?? null : null;
+  const minionAllCells = minion ? minionMoveCells(game, minion.id) : [], minionAllFoes = minion ? minionTargets(game, minion.id) : [];
+  const minionCells = minionAct === 'attack' ? [] : minionAllCells, minionFoes = minionAct === 'move' ? [] : minionAllFoes;
+  const pickMinion = (id) => { setMode(null); setMinionAct(null); setMinionId((cur) => (cur === id ? null : id)); };
   const highlightsFor = (mode) => {
     const skill = mode?.kind === 'skill' && active ? skillDef(casting(mode).hero, casting(mode).index, mode.variant) : null;
     const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant).filter(pillable(skill)) : [];
@@ -1150,8 +1166,18 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         cells: [-2, -1, 0, 1, 2].flatMap((dx) => [-2, -1, 0, 1, 2].map((dy) => ({ x: o.x + dx, y: o.y + dy }))).filter((c) => c.x !== o.x || c.y !== o.y)
           .filter((c) => c.x >= 0 && c.y >= 0 && c.x < game.map.width && c.y < game.map.height && !isObstacle(game.map, c.x, c.y)),
       })));
+    // Bulle d'air (Onu) : la bulle qui va disparaître (survolée dans la barre, ou déjà choisie) est mise en lumière.
+    const doomed = bubbleFocus ?? (mode?.kind === 'skill' ? mode.drop : null) ?? [];
+    for (const g of game.glyphs ?? []) if (doomed.includes(g.id)) traps.push({ id: `${g.id}-focus`, team: g.team, name: g.name, effects: [], cells: g.cells, aura: 'lit' });
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
     if (game.phase !== 'BATTLE' || !active) return { traps };
+    // Invocation de Félix choisie : les cases où la replacer, et les ennemis qu'elle peut frapper.
+    if (minion) {
+      return {
+        traps, tone: rgbOf(GROUND_COLOR.move), range: minionCells.map((c) => ({ ...c, los: true })), cellTargets: minionCells,
+        targets: new Set(minionFoes.map((e) => e.id)), path: hover && minionCells.some((c) => sameCell(c, hover)) ? [hover] : [],
+      };
+    }
     // Fuite en cours (Poudre d'escampette) : la grille autour du héros, et dedans les cases libres où il peut se poser.
     if (active.escape) {
       const cells = escapeCells(game, active);
@@ -1337,7 +1363,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
 
   /** Sprits : le genre du prochain Sprit posé (feu ou air). */
   const setSpritKind = (spritKind) => setMode((m) => (m?.kind === 'skill' ? { ...m, spritKind } : m));
-  const castSkill = (extra) => dispatch({ type: 'USE_SKILL', index: mode.index, variant: mode.variant, loot: mode.loot, ...extra });
+  const castSkill = (extra) => dispatch({ type: 'USE_SKILL', index: mode.index, variant: mode.variant, loot: mode.loot, drop: mode.drop, ...extra });
 
   // Pourquoi ce héros n'est pas une cible de la compétence choisie : le dire, plutôt qu'un « Cible invalide » muet.
   const whyNotTarget = (h, skill) => {
@@ -1362,6 +1388,16 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     }
     if (game.phase !== 'BATTLE') return;
     const h = seenAt(x, y);
+    // Invocation de Félix choisie : un ennemi à son contact est frappé, une case libre la replace ; tout autre clic la lâche.
+    if (minion) {
+      if (h && minionFoes.some((e) => e.id === h.id)) dispatch({ type: 'MINION_ATTACK', minionId: minion.id, targetId: h.id });
+      else if (!h && minionCells.some((c) => sameCell(c, cell))) dispatch({ type: 'MINION_MOVE', minionId: minion.id, x, y });
+      else if (h?.minion && h.ownerId === active.id && h.id !== minion.id) { setMinionId(h.id); return; }
+      else setMinionId(null);
+      return;
+    }
+    // Une invocation du héros actif : la cliquer la choisit.
+    if (!mode && h?.minion && active && h.ownerId === active.id) { pickMinion(h.id); return; }
 
     // Fuite en cours : le clic choisit la case d'arrivée, rien d'autre.
     if (active?.escape) {
@@ -1475,7 +1511,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           return;
         }
         // Le double de Wyrn n'est pas un héros à part : le cliquer, c'est cliquer Wyrn (activation, aperçu).
-        const own = h.decoy ? getHero(game, h.ownerId) ?? h : h;
+        const own = h.decoy || h.minion ? getHero(game, h.ownerId) ?? h : h;
         if (own.id === active?.id) { setPeekId(null); return; }
         // Déjà joué : on montre sa barre en aperçu au lieu de refuser l'activation.
         if (!activatable(game).some((x) => x.id === own.id)) { setPeekId((id) => (id === own.id ? null : own.id)); return; }
@@ -1541,14 +1577,30 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // avec un bouton pour renoncer. Les totems gardent leur fenêtre (TotemPicker).
   const variantDef = variantPick !== null && active ? skillDef(active, variantPick) : null;
   const pickVariant = (v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); };
-  const variantChoice = variantDef && !variantDef.totems ? {
+  // Bulle d'air (Onu) : avec deux bulles en jeu, on désigne celle qui disparaît (ou les deux) avant de poser la
+  // nouvelle. Survoler un choix met sa bulle en lumière sur le plateau.
+  const myBubbles = bubblePick !== null && active ? bubblesOf(game, active) : [];
+  const bubbleOptions = myBubbles.length >= 2 ? [
+    ...myBubbles.map((b, i) => ({ label: `Bulle ${i + 1}`, detail: `${i ? 'La plus récente' : 'La plus ancienne'} : elle disparaît sans éclater.`, ids: [b.id] })),
+    { label: 'Les deux', detail: 'Les deux bulles disparaissent sans éclater.', ids: myBubbles.map((b) => b.id) },
+  ] : null;
+  const bubbleChoice = bubbleOptions ? {
+    slot: slots.find((sl) => sl.index === bubblePick) ?? { name: 'Bulle d\'air' },
+    hint: 'Quelle bulle disparaît ?',
+    variants: bubbleOptions,
+    disabled: () => null,
+    onHover: (i) => setBubbleFocus(i == null ? null : bubbleOptions[i].ids),
+    onPick: (i) => { setMode({ kind: 'skill', index: bubblePick, drop: bubbleOptions[i].ids }); setBubblePick(null); setBubbleFocus(null); },
+    onCancel: () => { setBubblePick(null); setBubbleFocus(null); },
+  } : null;
+  const variantChoice = bubbleChoice ?? (variantDef && !variantDef.totems ? {
     slot: slots.find((sl) => sl.index === variantPick) ?? { name: variantDef.comp.nom },
     hint: variantDef.pickHint ?? 'Choisissez l\'effet',
     variants: variantDef.variants,
     disabled: (v) => ((v.totem && totemStanding(game, active, v.totem)) || (v.crate && crateStanding(game, active, v.crate)) ? 'Déjà en jeu' : null),
     onPick: pickVariant,
     onCancel: () => setVariantPick(null),
-  } : null;
+  } : null);
   // Pillage (Korso) : une fois l'ennemi désigné, le butin se choisit dans la barre d'action. Chaque compétence éveillée
   // de la victime y figure ; celles qu'il ne peut pas voler ou lancer tout de suite sont grisées, avec la raison.
   const lootVictim = skill?.pillage && mode?.lootFrom ? getHero(game, mode.lootFrom) : null;
@@ -1586,6 +1638,30 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     slot: slots.find((sl) => sl.index === active.escape.index),
     range: active.escape.range, max: active.escape.max, nom: active.nom, disengaged: active.escape.disengaged,
   };
+  // Invocation de Félix choisie : sa propre barre d'action, avec son attaque et son déplacement (gratuits, une fois
+  // par tour de jeu chacun). Cliquer une action ne montre plus que ses cibles ou ses cases sur le plateau.
+  const minionSlots = minion ? (() => {
+    const d = MINIONS[minion.minion], hit = minion.hitTdj === game.tdj, moved = minion.movedTdj === game.tdj;
+    return [
+      {
+        id: 'minion-attack', act: 'attack', icon: '⚔️', name: MINION_ATTACK_NAME[minion.minion] ?? 'Corps à corps', cost: 'Gratuit', dice: minion.stats.ATT,
+        // Icône propre à l'invocation (goule, Charnier) dès qu'elle existe ; sinon la griffe commune.
+        category: ACTION_CATEGORY.melee, iconUrl: iconUrl(`necro/invocation-attaque-${minion.minion}`) ?? iconUrl('necro/invocation-attaque'),
+        desc: `Attaque un ennemi à **${minion.stats.CAC} case${minion.stats.CAC > 1 ? 's' : ''}** ou moins, à **${minion.stats.ATT} dés**. Gratuite, une fois par tour de jeu.${minion.minion === 'revenant' ? ' Les revenants **frappent ensemble** : tous ceux qui ont la cible à portée l\'attaquent, les autres perdent leur attaque du tour.' : ''}${d.leash ? ` Il frappe aussi avec ${active.nom} quand celui-ci attaque au corps à corps un ennemi à sa portée.` : ''}`,
+        used: hit, enabled: !hit && minionAllFoes.length > 0, selected: minionAct === 'attack',
+        reason: hit ? `${minion.nom} a déjà frappé ce tour de jeu.` : minionAllFoes.length ? null : 'Aucun ennemi à sa portée.',
+      },
+      {
+        id: 'minion-move', act: 'move', icon: '🏃', name: d.leash ? 'Se replacer' : 'Déplacement', cost: 'Gratuit',
+        category: ACTION_CATEGORY.run, iconUrl: iconUrl('necro/invocation-deplacement'),
+        desc: d.leash ? `Se replace sur une case libre à **${d.leash} cases** ou moins de ${active.nom}. Gratuit, une fois par tour de jeu.`
+          : `Se déplace de **${minion.stats.MOUV} cases**. Gratuit, une fois par tour de jeu.`,
+        used: moved, enabled: !moved && minionAllCells.length > 0, selected: minionAct === 'move',
+        reason: moved ? `${minion.nom} a déjà bougé ce tour de jeu.` : minionAllCells.length ? null : 'Aucune case libre où aller.',
+      },
+    ];
+  })() : null;
+  const onMinionSlot = (s) => { if (s.enabled) setMinionAct((cur) => (cur === s.act ? null : s.act)); };
   const onSlot = (s, { confirmed = false } = {}) => {
     if (stanceChoice || escapeChoice) return;
     // Compétence éveillable : la barre demande deux clics (armer, confirmer) ; au clavier, on ouvre la fiche du héros.
@@ -1606,6 +1682,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       if (mode?.kind === 'skill' && mode.index === s.index) { setMode(null); return; }
       // Bombardement en attente : le même bouton largue la bombe.
       if (s.bomb === 'ready') { setMode(null); dispatch({ type: 'DROP_BOMB' }); return; }
+      // Bulle d'air (Onu) : deux bulles déjà en jeu, on choisit d'abord celle qui disparaît.
+      if (s.def.bubble && bubblesOf(game, active).length >= s.def.bubble.max) { setBubblePick(s.index); setMode(null); return; }
       if (s.def.variants) { setVariantPick(s.index); setMode(null); return; }
       if (s.def.target === 'self') dispatch({ type: 'USE_SKILL', index: s.index });
       // (Sort d'étoile, même avec une seule étoile à portée : il se lance en deux temps, le bouton montre la zone de
@@ -1785,7 +1863,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || moonModal || bisonModal || augureModal || handsModal || stormModal || journalOpen || rulesOpen || legalOpen || creditsOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
-      if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); }
+      if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); setMinionId(null); setMinionAct(null); }
+      // Invocation choisie : 1 et 2 sont son attaque et son déplacement, pas les compétences de Félix.
+      if (minionSlots && /^[1-9]$/.test(e.key)) { const sl = minionSlots[Number(e.key) - 1]; if (sl) onMinionSlot(sl); return; }
       // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
       // Fosse : Entrée creuse les cases déjà choisies (moins de 3).
@@ -1959,8 +2039,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
 
       {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}
       {!PREPARATION_PHASES.includes(game.phase) && <>
-        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} onAura={setAuraFocus} onCrate={setCrateFocus} />
-        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} onAura={setAuraFocus} onCrate={setCrateFocus} />
+        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
+        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
       </>}
       <AttackPreview preview={preview} target={hovered} />
 
@@ -1988,13 +2068,14 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           </div>
         )}
         <ActionBar
-          game={game} hero={peekOptions ? peekHero : game.phase === 'BATTLE' ? active : null}
-          options={peekOptions ?? options} slots={peekOptions ? peekSlots : slots}
-          peek={peekOptions ? { activated: peekHero.activated, back: active?.nom, onClose: () => setPeekId(null) } : null}
-          onSlot={peekOptions ? () => {} : onSlot} timer={timer}
+          game={game} hero={minionSlots ? minion : peekOptions ? peekHero : game.phase === 'BATTLE' ? active : null}
+          options={minionSlots ? {} : peekOptions ?? options} slots={minionSlots ?? (peekOptions ? peekSlots : slots)}
+          peek={minionSlots ? { live: true, back: active.nom, note: 'Invocation · Échap', onClose: () => setMinionId(null) }
+            : peekOptions ? { activated: peekHero.activated, back: active?.nom, onClose: () => setPeekId(null) } : null}
+          onSlot={minionSlots ? onMinionSlot : peekOptions ? () => {} : onSlot} timer={timer}
           // Tour de l'IA : pas de bouton « Fin d'activation ».
           onEnd={ai && (ai.team === 'both' || game.currentPlayer === ai.team) ? null : endActivation}
-          stance={peekOptions ? null : stanceChoice} variant={peekOptions ? null : variantChoice ?? lootChoice} escape={peekOptions ? null : escapeChoice}
+          stance={peekOptions || minionSlots ? null : stanceChoice} variant={peekOptions || minionSlots ? null : variantChoice ?? lootChoice} escape={peekOptions || minionSlots ? null : escapeChoice}
           onPreview={(s) => setPreviewSlot(s && active ? { ...s, heroId: active.id } : null)}
           placement={game.phase === 'PLACEMENT' ? {
             heroes: teamHeroes(game, game.currentPlayer), selectedId: toPlace?.id, onSelect: setPlacingId,

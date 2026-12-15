@@ -232,6 +232,22 @@ export const SKILL_DEFS = {
   'Tavaké|Écholocation': { passive: 'echolocation', note: 'Jamais aveuglé ; il voit et vise les ennemis invisibles à 3 cases ou moins.' },
 
   // Toa : l'axolotl à la conque et ses barrières de corail.
+  // Onu : la tortue des courants. Ses bulles d'air sont des pièges (zones au sol `bubble`), ses courants y jettent l'ennemi.
+  'Onu|À contre-courant': { passive: 'aContreCourant' },
+  'Onu|Bulle d\'air': {
+    target: 'cell', range: 4, los: false, area: { shape: 'square', size: 3, affects: 'none' }, bubble: { max: 2 }, afterRun: true,
+    note: 'La bulle se pose sur n\'importe quelle case, occupée ou non. Elle ne fait rien tant qu\'un courant d\'Onu n\'y jette personne. Une bulle posée par activation. Avec deux bulles en jeu, on désigne d\'abord celle qui disparaît, ou les deux.',
+  },
+  'Onu|Ressac': {
+    target: 'cell', los: false, suck: { reach: 4, pull: 3 },
+    note: 'On désigne une de ses bulles, où qu\'elle soit. La distance se compte depuis le centre de la bulle. Un ennemi inébranlable ne bouge pas ; un ennemi déjà dans la bulle est pris aussi. Un dé par ennemi pris. La bulle n\'éclate que si elle a pris quelqu\'un.',
+  },
+  'Onu|Marteau de corail': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', pushOnHit: 2 } }] },
+  'Onu|Maelström': {
+    target: 'self', suck: { reach: 3, pull: 2, all: true, heal: 1 },
+    note: 'Les alliés (Onu compris) qui se tiennent dans une bulle regagnent 1 PV avant qu\'elle n\'aspire.',
+  },
+
   'Toa|Peau neuve': { passive: 'peauNeuve', note: '+1 PV au début de chaque tour de jeu.' },
   'Toa|Barrière de corail': {
     target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, coral: true,
@@ -275,6 +291,24 @@ export const SKILL_DEFS = {
   'Frym|Souffle du balrog': {
     target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' },
     effects: [{ dmg: 3 }, { cond: 'Brûlure' }], note: 'Ligne de 4 cases dans la direction visée ; les alliés sont épargnés.',
+  },
+
+  'Brenna|Fille de la forge': { passive: 'filleDeLaForge', note: 'Ni aveuglement ni immobilisation ; les malus de MOUV s\'appliquent.' },
+  'Brenna|Rosée': {
+    target: 'allyOrSelf', range: 'DIST', effects: [{ rosee: true }],
+    note: 'Jusqu\'à la fin du tour de jeu : +1 PV par critique réussi en attaquant (corps à corps ou tir). Une seule Rosée par lanceuse : la précédente tombe.',
+  },
+  'Brenna|Souffle de braise': {
+    target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'all' },
+    effects: [{ dmg: 2 }, { cond: 'Brûlure', chance: 3 }], note: 'Ligne de 3 cases dans la direction visée ; les alliés sont touchés aussi. Un dé par héros touché.',
+  },
+  'Brenna|Danse des enclumes': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'allies' }, effects: [{ arm: 1 }],
+    note: 'Alliés à 2 cases ou moins, sans dépasser leur armure de départ. Brenna n\'a pas d\'armure : elle n\'y gagne rien.',
+  },
+  'Brenna|Trempe': {
+    target: 'other', range: 'DIST', effects: [{ trempe: { dmg: 2, burning: 2, heal: 2 } }],
+    note: 'Ennemi : -2 PV, et -2 de plus s\'il brûle (la Brûlure est retirée). Allié : +2 PV et toutes ses conditions retirées. Pas sur elle-même.',
   },
 
   'Merlo|Vendange': { passive: 'vendange', note: '+1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu.' },
@@ -330,6 +364,21 @@ export const SKILL_DEFS = {
     target: 'ally', range: 'CADENCE', los: false, cadenceMin: 3, cadenceCost: 2, freshOnly: true, effects: [{ extraMelee: true }],
     note: 'L\'allié doit encore avoir son activation à jouer ce tour.',
   },
+  // Wakinya : le sorcier du nuage d'orage. Il vole et voit par-dessus tout.
+  'Wakinya|Nuage d\'orage': { passive: 'nuageDorage', note: 'Il traverse héros et décors, hauts comme bas, et finit sur une case libre ; il reste soumis à l\'engagement. Avec la bannière, il marche comme tout le monde.' },
+  'Wakinya|Brume': {
+    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 2, affects: 'allies' }, fog: { need: 4 }, afterRun: true,
+    note: 'Sur 1 à 3, la brume ne prend pas et les PE sont dépensés. L\'invisibilité suit la règle habituelle : jusqu\'à la prochaine activation de chacun, ou sa prochaine attaque.',
+  },
+  'Wakinya|Foudre': {
+    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 6, affects: 'all' }, bolts: { n: 3, size: 2, blind: 4 },
+    effects: [{ dmg: 1 }],
+    note: 'Les trois éclairs tombent au hasard dans la zone, sans se recouvrir. Wakinya lui-même n\'est pas touché. Un dé par éclair, lancé seulement s\'il touche quelqu\'un.',
+  },
+  'Wakinya|Grande brume': {
+    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 4, affects: 'allies' }, fog: {}, afterRun: true,
+  },
+
   'Gramdah|Vent violent': { target: 'self', self: [MOUV(2)] },
   'Gramdah|À bout de souffle': { target: 'enemy', range: 'DIST', effects: [MOUV(-3), { pe: -1 }] },
   'Gramdah|Illumination': { target: 'enemy', range: 5, effects: [{ cond: 'Aveuglement' }] },
@@ -635,6 +684,18 @@ export const SKILL_DEFS = {
   'Ulf|Poings glacés': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation', chance: 3 }], note: '1D6 : sur 3+, la cible est immobilisée.' },
   'Ulf|Uppercut givré': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, pushOnHit: 2 } }, MOUV(-2)] },
   'Ulf|L\'heure du gel': { target: 'cell', range: 'DIST', area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [{ dmg: 3 }, { cond: 'Immobilisation' }] },
+  // Snaer : la panthère des neiges, assassin. Il frappe, disparaît et se retire.
+  'Snaer|Patte de velours': { passive: 'patteDeVelours', note: 'Attaque de base ou compétence, pendant son activation. Le déplacement gratuit vaut même engagé. Il ne devient pas invisible s\'il porte la bannière ou s\'il a été débusqué.' },
+  'Snaer|Crocs de givre': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee' } }, MOUV(-2)], note: 'Le malus tombe même si l\'attaque est parée.' },
+  'Snaer|Lames au venin': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', condOnHit: 'Poison' } }] },
+  'Snaer|Saut des cimes': {
+    target: 'freeCell', range: 4, los: false, leap: 'cell',
+    area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Immobilisation', chance: 4 }],
+    note: 'Bond (ignore les obstacles) ; un dé par ennemi au contact de sa case d\'arrivée.',
+  },
+  'Snaer|Tempête blanche': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 1 }, { cond: 'Aveuglement' }], self: [{ invisible: true }],
+  },
   'Stig|Rage des dieux': { passive: 'rageDesDieux' },
   'Stig|Morsure du gel': { target: 'enemy', range: 3, effects: [{ dmg: 1 }, MOUV(-3)] },
   'Stig|Fauchaison': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ strike: { kind: 'melee' } }] },
@@ -675,12 +736,12 @@ export const SKILL_DEFS = {
   'Amanda|Mèche courte': { target: 'freeCell', range: 2, los: false, leap: 'cell', note: 'Compte comme un déplacement pour Souffle retenu.' },
   'Amanda|Flamme témoin': { target: 'enemy', range: 'DIST', effects: [{ mark: true }] },
   'Amanda|Pluie de cire': {
-    target: 'cell', range: 6, los: false, pits: 3, rain: 2,
+    target: 'cell', range: 5, los: false, pits: 3, rain: 2,
     effects: [{ dmg: 1 }, { ...MOUV(-2), until: 'tdj+1' }],
     note: 'De 1 à 3 zones : on choisit la case du coin de chaque zone, qui couvre 2 × 2 cases. Les zones peuvent se chevaucher.',
   },
   'Amanda|Souffle retenu': { target: 'enemy', range: 'DIST', still: true, effects: [{ strike: { kind: 'ranged', plantedDice: 2 } }], note: 'Ne se lance que si elle ne s\'est pas déplacée (ni marche ni Mèche courte) pendant son activation.' },
-  'Amanda|Veillée funèbre': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', critMin: 4, healPerCrit: 1 } }] },
+  'Amanda|Veillée funèbre': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', dice: 3, critMin: 3, healPerCrit: 1 } }], note: 'Toujours 3 dés, quels que soient ses dés de TIR ; critique sur 3+.' },
   'Alfred|Pas spectral': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases, distance de déplacement) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
   'Alfred|Sprit errant': {
     target: 'freeCell', range: 1, los: false, sprits: 1,
@@ -697,6 +758,12 @@ export const SKILL_DEFS = {
     note: '3 Sprits sur 3 cases libres différentes du carré 5×5 autour d\'Alfred ; ils explosent ensemble (3×3 chacun, les zones se cumulent).',
   },
 
+  // Félix : le nécromancien. Ses invocations sont des pièces sur le plateau (voir MINIONS, core.js).
+  'Félix|Cortège': { passive: 'cortege', note: 'Revenants et goule restent à 2 cases ou moins de Félix : s\'il s\'éloigne, ils le rejoignent. On replace un revenant sur une case libre au contact de Félix, la goule à 2 cases ou moins ; le Charnier marche de 4 cases, sauf s\'il est engagé. Les invocations ne rapportent ni XP ni point, ne se soignent pas et tombent toutes avec lui.' },
+  'Félix|Levée des morts': { target: 'self', summon: 'revenant', afterRun: true, note: 'Les revenants sortent sur les cases libres les plus proches de lui. Ils peuvent attaquer et se replacer dès ce tour.' },
+  'Félix|Renvoi': { target: 'self', dismiss: true, afterRun: true, note: 'Une fois par activation.' },
+  'Félix|Goule': { target: 'freeCell', range: 2, los: false, summon: 'goule', afterRun: true },
+  'Félix|Charnier': { target: 'freeCell', range: 2, los: false, summon: 'charnier', afterRun: true },
   'Herni|Grognement': { passive: 'grognement', note: 'Après sa première attaque au CàC du tour : +1D DEF jusqu\'à la fin du tour de jeu.' },
   'Herni|Croc de chaîne': {
     target: 'enemy', range: 4, los: false, blindCheck: true, effects: [{ pull: 'around' }, { engage: 'contact' }, { cond: 'Saignement' }],
@@ -808,6 +875,22 @@ export const SKILL_DEFS = {
   'Kumado|Mie': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Epuisement' }] },
   'Kumado|Jet corrosif': { target: 'enemy', range: 'DIST', effects: [{ strike: { kind: 'ranged', critConds: ['Poison', 'Brûlure'] } }] },
   'Kumado|Nuage de punaise': { target: 'cell', range: 4, area: { shape: 'line', length: 4, affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }] },
+  // Mitsuki (reine abeille au miroir de bronze) : elle tient le terrain par le miel et la lumière.
+  'Mitsuki|Vol de la reine': { passive: 'volDeLaReine', note: 'Elle traverse héros et décors et finit sur une case libre ; elle reste soumise à l\'engagement. Avec la bannière, elle marche comme tout le monde.' },
+  'Mitsuki|Gelée royale': { passive: 'geleeRoyale', note: 'Une de ses nappes de miel, au début de son activation.' },
+  'Mitsuki|Miel': {
+    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 2, affects: 'none' }, honey: { max: 2, mouv: -2 }, afterRun: true,
+    note: 'Le miel ne gêne ni le passage ni la vue. Un ennemi n\'est englué qu\'une fois à la fois : le malus dure jusqu\'à la fin de sa prochaine activation. Un héros qui vole ou se téléporte n\'est pris que s\'il se pose dedans.',
+  },
+  'Mitsuki|Reflet': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Aveuglement', chance: 3 }] },
+  'Mitsuki|Alvéole': {
+    target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation', chance: 4, honeyChance: 2 }],
+    note: 'Un seul dé. Dans le miel de Mitsuki ou d\'une autre reine de son camp, il suffit d\'un 2.',
+  },
+  'Mitsuki|Soleil levant': {
+    target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'enemies', los: true }, effects: [{ cond: 'Aveuglement' }, { dmg: 1 }],
+    note: 'Le décor coupe la lumière ; les héros, non.',
+  },
   // ---------------------------------------------------------------- Zamba
   // Bogo : le rempart au bouclier.
   'Bogo|Pique-bœufs': { passive: 'piqueBoeufs', note: 'Le plus ancien de ses états part au début de son activation.' },
@@ -860,6 +943,22 @@ export const SKILL_DEFS = {
   'Kito|Cyclone': {
     target: 'cell', range: 3, area: { shape: 'line', length: 3, stopAtWall: true, affects: 'enemies' }, chargeLine: true,
     effects: [{ strike: { kind: 'melee' } }], note: 'Un jet d\'attaque par ennemi sur la ligne, qui s\'arrête au premier décor.',
+  },
+
+  // Sobek : le crocodile du Nil, guerrier d'embuscade.
+  'Sobek|Point d\'eau': {
+    target: 'cell', range: 3, los: false, area: { shape: 'square', size: 2, affects: 'none' }, pond: true, afterRun: true,
+    note: 'Une seule mare à la fois, qui reste jusqu\'à ce qu\'il en creuse une autre. Elle ne gêne ni le passage ni la vue. Sur une de ses cases, Sobek ne reçoit aucun nouvel état ; ceux qu\'il subit déjà restent.',
+  },
+  'Sobek|Eaux troubles': { target: 'self', self: [{ invisible: true }] },
+  'Sobek|Embûche': {
+    target: 'enemy', range: 3, leap: 'toTarget', ambush: true,
+    effects: [{ strike: { kind: 'melee', dice: 3, critMin: 4, critBonus: 1, critConds: ['Saignement'] } }],
+    note: 'Il doit avoir été invisible au début du tour de jeu et l\'être resté jusqu\'à son activation. Il bondit par-dessus les obstacles et retombe au contact de la cible. 3 dés, quels que soient ses bonus d\'ATT.',
+  },
+  'Sobek|Roulade de la mort': {
+    target: 'enemy', range: 'CAC', toss: true, effects: [{ toss: true }, { dmg: 2 }],
+    note: 'La case opposée à la cible, de l\'autre côté de Sobek, doit être libre. Inébranlable et Insensible au charme y résistent : la cible ne bouge pas mais perd ses 2 PV.',
   },
 
   // Bok : l'archer coureur.
@@ -969,7 +1068,7 @@ const POUVOIR_LUNAIRE = {
   description: 'Passif d\'armée des Kosmo. La lune change à chaque tour de jeu. **Nouvelle lune** : impossible de le viser à plus de 4 cases. **Lune croissante** : poser son étoile est gratuit. **Pleine lune** : **+1D** à ses tirs et à sa magie près d\'une étoile. **Lune décroissante** : son armée a **+1 PE** pour ce tour de jeu.',
 };
 const ETOILES = {
-  id: 'etoiles', nom: 'Étoiles', glyph: '✦', icon: 'kosmo/vega-2',
+  id: 'etoiles', nom: 'Étoiles', glyph: '✦', icon: 'kosmo/etoiles',
   description: '**Toutes les étoiles de son équipe sont reliées entre elles** par des traits. Dans leur zone (**3 × 3** autour de chaque étoile, **une case de chaque côté** de chaque trait), les alliés gagnent un bonus et les ennemis subissent le malus inverse, selon le nombre d\'étoiles en jeu. **1 étoile** : ±1 MOUV. **2 étoiles** : ±1D de SORT en plus. **3 étoiles** : ±1D d\'ATT en plus (corps à corps et tir). Un ennemi qui **franchit un trait ou s\'y arrête** perd **1 PV** (une fois par tour de jeu). Sur une étoile ou sur un trait, il gagne **+1D en défense**. Un ennemi qui termine son déplacement sur une étoile l\'éteint.',
 };
 const KOSMO_SANS_ARME = {
@@ -989,6 +1088,10 @@ const ESSAIM = {
 };
 
 export const INNATE_PASSIVES = {
+  Félix: [VOILE_NECROTIQUE, {
+    id: 'sansCourse', nom: 'Pas compté', glyph: '✖',
+    description: 'Défaut. Il ne peut pas **courir** : son cortège ne suivrait pas.',
+  }],
   Flink: [{
     id: 'ailesDuDemon', nom: 'Ailes du démon', glyph: '🦇',
     description: 'Il se déplace **en volant** : il passe **par-dessus les héros et les obstacles**, même bloquants, et se pose sur une case libre.',
@@ -1030,7 +1133,7 @@ export const INNATE_PASSIVES = {
   }],
   Tavaké: [REGAIN_VICTORIEUX], Toa: [REGAIN_VICTORIEUX],
   Vega: KOSMO, 'Altaïr': KOSMO, Rigel: KOSMO, Sirius: KOSMO, Mira: KOSMO, Deneb: KOSMO, Algol: KOSMO,
-  Bogo: ZAMBA, Kifaru: ZAMBA, Takouba: ZAMBA, Dzata: ZAMBA, Kito: ZAMBA, Bok: ZAMBA, Drill: ZAMBA,
+  Bogo: ZAMBA, Kifaru: ZAMBA, Takouba: ZAMBA, Dzata: ZAMBA, Kito: ZAMBA, Bok: ZAMBA, Drill: ZAMBA, Sobek: ZAMBA,
   Alfred: [VOILE_NECROTIQUE],
   Amanda: [VOILE_NECROTIQUE],
   Philipp: [VOILE_NECROTIQUE, {

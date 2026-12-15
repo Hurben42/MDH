@@ -226,7 +226,7 @@ function VsDuel({ game, ev, resultOn }) {
         )}
         <small className="vs-kind">{comp ? comp.nom : ev.magic ? 'Attaque magique' : ev.kind === 'ranged' ? 'Tir' : 'Corps à corps'}</small>
       </div>
-      <VsSide hero={target} side="right" label="Défense" dice={ev.defDice?.length} ev={resultOn ? ev : null} resultOn={resultOn} />
+      <VsSide hero={target} side="right" label="Défense" dice={ev.defDice?.length} ev={ev} resultOn={resultOn} />
     </div>
   );
 }

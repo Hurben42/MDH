@@ -7,9 +7,21 @@
     "h": 1238,
     "sheet": "amanda.png"
   },
+  "charnier-se": {
+    "h": 853,
+    "sheet": "felix-invocations.png"
+  },
   "ernest-se": {
     "h": 1200,
     "sheet": "se.png"
+  },
+  "felix-se": {
+    "h": 1230,
+    "sheet": "felix.png"
+  },
+  "goule-se": {
+    "h": 478,
+    "sheet": "felix-invocations.png"
   },
   "herni-se": {
     "h": 771,
@@ -22,6 +34,18 @@
   "philipp-se": {
     "h": 976,
     "sheet": "51.webp"
+  },
+  "revenant-2-se": {
+    "h": 442,
+    "sheet": "felix-invocations.png"
+  },
+  "revenant-3-se": {
+    "h": 466,
+    "sheet": "felix-invocations.png"
+  },
+  "revenant-se": {
+    "h": 466,
+    "sheet": "felix-invocations.png"
   },
   "slam-se": {
     "h": 692,

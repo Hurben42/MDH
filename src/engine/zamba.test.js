@@ -37,9 +37,9 @@ const use = (s, hero, comp, extra = {}, rng = dice(6)) => applyAction(s, { type:
 const idx = (hero, comp) => byName(hero).competences.findIndex((c) => c.nom === comp);
 const E = (s) => getHero(s, 'B:E');
 
-test('les sept Zamba existent, avec les deux passifs d\'armée', () => {
+test('les huit Zamba existent, avec les deux passifs d\'armée', () => {
   const zamba = HEROS.filter((h) => h.faction === 'zamba');
-  assert.deepEqual(zamba.map((h) => h.nom), ['Bogo', 'Kifaru', 'Takouba', 'Dzata', 'Kito', 'Bok', 'Drill']);
+  assert.deepEqual(zamba.map((h) => h.nom), ['Bogo', 'Kifaru', 'Takouba', 'Dzata', 'Kito', 'Bok', 'Drill', 'Sobek']);
   const s = battle(['Bogo', 'Kifaru', 'Takouba']);
   for (const h of s.heroes.filter((x) => x.team === 'A')) {
     assert.ok(h.passives.includes('tambourDeGuerre') && h.passives.includes('chantDeLaTerre'), h.nom);

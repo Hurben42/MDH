@@ -33,7 +33,7 @@ export function addGame(stats, game, { mode, me = null }) {
   const s = normalizeStats(stats);
   s.modes = bump(s.modes, mode);
   if (mode !== 'ia' || !me) return s;
-  const real = game.heroes.filter((h) => !h.decoy);
+  const real = game.heroes.filter((h) => !h.decoy && !h.minion);
   const mine = real.filter((h) => h.team === me);
   const theirs = real.filter((h) => h.team !== me);
   const myFactions = [...new Set(mine.map((h) => h.faction))];

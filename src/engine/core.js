@@ -55,8 +55,64 @@ export const emit = (s, ev) => { s.events.push(ev); };
 
 export const getHero = (s, id) => s.heroes.find((h) => h.id === id);
 export const activeHero = (s) => (s.activeHeroId ? getHero(s, s.activeHeroId) : null);
-// Le double de Wyrn (`decoy`) est une pièce sur le plateau, pas un héros de l'équipe.
-export const teamHeroes = (s, team) => s.heroes.filter((h) => h.team === team && !h.decoy);
+/**
+ * Invocations de Félix : des pièces à part entière sur le plateau (`h.minion` : leur sorte, `h.ownerId` : Félix).
+ * `leash` : distance à garder avec Félix (elles le suivent) ; `place` : rayon autour de lui où on la replace ; `MOUV` : déplacement libre (Charnier) ; `burst` : à sa
+ * mort, un dé, et sur ce résultat ou plus Félix perd 1 PV ; `pack` : ses dés d'attaque valent le nombre d'invocations de ce genre
+ * que son maître a en jeu (trois revenants : 3 dés chacun), qu'elles soient à portée de la cible ou non ; `guard` : à cette distance de Félix, elle prend ses coups.
+ */
+export const MINIONS = {
+  revenant: { nom: 'Revenant', PV: 1, ATT: 1, pack: true, DEF: 0, MOUV: 0, reach: 2, leash: 2, place: 1, max: 3, burst: 5, skins: [null, '2', '3'] },
+  goule: { nom: 'Goule', PV: 3, ATT: 4, DEF: 0, MOUV: 0, leash: 2, place: 2, max: 1 },
+  charnier: { nom: 'Charnier', PV: 8, ATT: 5, DEF: 0, MOUV: 4, max: 1, guard: 1 },
+};
+/** Pièce du plateau qui n'est pas un héros de l'équipe : le double de Wyrn (`decoy`) ou une invocation (`minion`). */
+export const isPawn = (h) => !!(h?.decoy || h?.minion);
+/** Bulles d'air d'Onu (`owner`) en jeu, de la plus ancienne à la plus récente. */
+export const bubblesOf = (s, owner) => (s.glyphs ?? []).filter((g) => g.bubble && g.owner === owner?.id);
+/** Invocations de `owner` encore debout, dans l'ordre de leur apparition. */
+export const minionsOf = (s, owner) => s.heroes.filter((m) => m.minion && m.ownerId === owner?.id && m.alive);
+/** Meute (`pack`) : les dés d'attaque de chaque invocation de ce genre valent leur nombre en jeu. À rappeler quand il change. */
+export function syncPack(s, owner, kind) {
+  if (!MINIONS[kind]?.pack) return;
+  const pack = minionsOf(s, owner).filter((m) => m.minion === kind);
+  for (const m of pack) m.stats.ATT = pack.length;
+}
+/** Fait apparaître une invocation de `owner` sur la case `at` : une pièce complète, sans compétence ni PE. */
+export function spawnMinion(s, owner, kind, at) {
+  const d = MINIONS[kind];
+  s.minionSeq = (s.minionSeq ?? 0) + 1;
+  // Apparence : la première que ne porte aucune invocation du même genre encore debout (trois revenants différents).
+  const worn = s.heroes.filter((o) => o.alive && o.minion === kind && o.ownerId === owner.id).map((o) => o.skin ?? null);
+  const skin = (d.skins ?? [null]).find((k) => !worn.includes(k)) ?? null;
+  const m = {
+    id: `${owner.id}-${kind}-${s.minionSeq}`, nom: d.nom, skin, faction: owner.faction, role: null, team: owner.team,
+    minion: kind, ownerId: owner.id, isCaptain: false, isMage: false, rangedCost: 1, heal: null,
+    stats: { PV: d.PV, ARM: 0, ATT: d.ATT, TIR: 0, DEF: d.DEF, MOUV: d.MOUV, CAC: d.reach ?? 1, DIST: 0, SORT: 0, PE: 0 },
+    competences: [], passives: [], unlocked: [], xpTiers: null, awaken: [], mastery: false,
+    pv: d.PV, arm: 0, x: at.x, y: at.y, placed: true, alive: true, xp: 0,
+    conditions: [], condCount: {}, engagedWith: [], mods: [], nextAttack: null, stance: null, escape: null, invisible: false,
+    passiveUsed: [], skillsUsed: [], bonusMove: 0, lastSkill: null,
+    activated: true, moved: false, leapt: false, struck: null, ran: false, attacked: false, peSpent: 0, runRange: null,
+  };
+  // Une invocation de ce genre a déjà frappé ce tour de jeu : la nouvelle venue n'a pas d'attaque avant le tour suivant.
+  if (owner.minionHit?.[kind] === s.tdj) m.hitTdj = s.tdj;
+  s.heroes.push(m);
+  syncPack(s, owner, kind);
+  emit(s, { type: 'summon', heroId: m.id, ownerId: owner.id, x: at.x, y: at.y });
+  // La terre se fend sous l'invocation (effet au sol, sans conséquence de règle).
+  emit(s, { type: 'area', cells: [{ x: at.x, y: at.y }], heroId: owner.id, name: 'Surgissement' });
+  return m;
+}
+/** Une invocation disparaît sans rien blesser (Renvoi, Charnier, Félix hors de combat). */
+export function dispelMinion(s, m, why = 'disparaît') {
+  if (!m.alive) return;
+  breakEngagements(s, m);
+  m.alive = false;
+  emit(s, { type: 'ko', heroId: m.id });
+  log(s, `${m.nom} ${why}.`, 'skill');
+}
+export const teamHeroes = (s, team) => s.heroes.filter((h) => h.team === team && !isPawn(h));
 // Lanterne du veilleur (Oktav) : un héros dans sa lumière (`h.lantern`) ignore l'Aveuglement.
 export const hasCondition = (h, nom) => !(nom === 'Aveuglement' && h.lantern) && h.conditions.some((c) => c.nom === nom);
 export const heroAt = (s, x, y) => s.heroes.find((h) => h.alive && h.placed && h.x === x && h.y === y);
@@ -68,7 +124,7 @@ export const isEngaged = (h) => h.engagedWith.length > 0;
 export const inContact = (h, e) => h.engagedWith.includes(e.id) && diagDistance(h, e) <= 1;
 export const onField = (s) => s.heroes.filter((h) => h.alive && h.placed);
 export const enemiesOf = (s, h) => onField(s).filter((e) => e.team !== h.team);
-export const alliesOf = (s, h) => onField(s).filter((e) => e.team === h.team && e.id !== h.id && !e.decoy);
+export const alliesOf = (s, h) => onField(s).filter((e) => e.team === h.team && e.id !== h.id && !isPawn(e));
 export const hasPassive = (h, id) => h.passives.includes(id);
 
 /** Défi (Bogo) : le héros qui a défié `h` ce tour de jeu, s'il est encore debout ; sinon null. */
@@ -207,7 +263,7 @@ export function track(s, h, field, n = 1) {
 /** XP gagnée par `h`. `orb: false` : pas d'orbe en retour (XP achetée avec des orbes). */
 export function grantXp(s, h, amount, { orb = true } = {}) {
   // Sans gloire (Krimah) : jamais d'XP.
-  if (amount <= 0 || !h || hasPassive(h, 'sansGloire')) return;
+  if (amount <= 0 || !h || h.minion || hasPassive(h, 'sansGloire')) return;
   const before = h.xp;
   h.xp += amount;
   track(s, h, 'xp', amount);
@@ -298,6 +354,33 @@ export function flushOut(s, t) {
 export function damage(s, target, pvLoss, armorLoss, source) {
   if (!target.alive) return;
   if (target.decoy) { dispelDouble(s, target); return; }
+  // Charnier (Félix) : à portée de garde, il prend à sa place les dégâts d'un ennemi. Les états restent à Félix.
+  if (source && source.team !== target.team && pvLoss + armorLoss > 0) {
+    const guard = minionsOf(s, target).find((m) => MINIONS[m.minion]?.guard && diagDistance(m, target) <= MINIONS[m.minion].guard);
+    if (guard) {
+      target.guarded = true;
+      emit(s, { type: 'text', heroId: guard.id, text: 'Garde du corps' });
+      log(s, `${guard.nom} s'interpose : il prend les dégâts à la place de ${target.nom}.`, 'skill', { heroId: guard.id, targetId: target.id });
+      damage(s, guard, pvLoss + armorLoss, 0, source);
+      return;
+    }
+  }
+  // Une invocation : ni points ni XP ; à sa mort elle éclate (réglé après l'action, voir settleMinions).
+  if (target.minion) {
+    const done = Math.min(target.pv, pvLoss);
+    target.pv = Math.max(0, target.pv - pvLoss);
+    if (pvLoss > 0) emit(s, { type: 'damage', heroId: target.id, pv: pvLoss, arm: 0, lost: { pv: done, arm: 0 } });
+    if (source && source.team !== target.team) track(s, source, 'dealt', done);
+    if (target.pv === 0) {
+      target.alive = false;
+      breakEngagements(s, target);
+      emit(s, { type: 'ko', heroId: target.id });
+      log(s, `☠ ${target.nom} tombe.`, 'death');
+      if (target.minion) syncPack(s, { id: target.ownerId }, target.minion);
+      if (MINIONS[target.minion]?.burst) s.minionBursts = [...(s.minionBursts ?? []), { ownerId: target.ownerId, nom: target.nom, need: MINIONS[target.minion].burst }];
+    }
+    return;
+  }
   const pvDone = Math.min(target.pv, pvLoss), armDone = Math.min(target.arm, armorLoss);
   target.arm = Math.max(0, target.arm - armorLoss);
   target.pv = Math.max(0, target.pv - pvLoss);
@@ -315,14 +398,16 @@ export function damage(s, target, pvLoss, armorLoss, source) {
     // Le K.O. rapporte des points au camp adverse, quelle qu'en soit la cause (coup, piège, poison, vapeur).
     scoreAdd(s, target.team === 'A' ? 'B' : 'A', 'ko');
     if (byEnemy) track(s, source, 'kills');
-    if (byEnemy) grantXp(s, source, XP_KILL);
+    if (byEnemy && !source.minion) grantXp(s, source, XP_KILL);
+    // Félix tombe : ses invocations tombent avec lui.
+    minionsOf(s, target).forEach((m) => dispelMinion(s, m, 's\'effondre avec son maître'));
     checkVictory(s);
   }
 }
 
 /** Soigne `h` ; les PV rendus sont comptés au soigneur (`healer`, par défaut le héros lui-même). */
 export function healHero(s, h, amount, healer = h) {
-  if (!h.alive || h.decoy || amount <= 0) return 0;
+  if (!h.alive || isPawn(h) || amount <= 0) return 0;
   const before = h.pv;
   h.pv = Math.min(h.stats.PV, h.pv + amount);
   if (h.pv > before) emit(s, { type: 'heal', heroId: h.id, amount: h.pv - before });
@@ -406,7 +491,7 @@ export const LANTERN_PV = 3;
 export function syncLanterns(s) {
   const keepers = onField(s).filter((k) => hasPassive(k, 'lanterneVeilleur'));
   s.heroes.forEach((h) => {
-    const lit = h.alive && h.placed && !h.decoy && keepers.some((k) => k.team === h.team && k.id !== h.id && diagDistance(k, h) <= 1);
+    const lit = h.alive && h.placed && !isPawn(h) && keepers.some((k) => k.team === h.team && k.id !== h.id && diagDistance(k, h) <= 1);
     if (lit && !h.lantern) {
       h.lantern = true; h.stats.PV += LANTERN_PV; h.pv += LANTERN_PV;
       emit(s, { type: 'text', heroId: h.id, text: `+${LANTERN_PV} PV (lanterne)` });
@@ -434,7 +519,7 @@ export function syncTotems(s) {
   s.heroes.forEach((h) => {
     const before = new Set(h.mods.filter((m) => m.until === 'totem').map((m) => m.stat));
     h.mods = h.mods.filter((m) => m.until !== 'totem');
-    if (!h.alive || !h.placed || h.decoy) return;
+    if (!h.alive || !h.placed || isPawn(h)) return;
     const stats = new Set(totems.filter((t) => t.team === h.team && diagDistance(t, h) <= TOTEM_RANGE).map((t) => TOTEM_BONUS[t.totem]));
     for (const stat of stats) {
       h.mods.push({ stat, v: 1, until: 'totem', src: 'totem' });
@@ -497,6 +582,12 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
     log(s, `${h.nom} est immunisé contre le poison.`, 'condition');
     return;
   }
+  // Point d'eau (Sobek) : dans sa mare, aucun état ne prend sur lui.
+  if (!self && (s.glyphs ?? []).some((g) => g.pond && g.owner === h.id && g.cells.some((c) => c.x === h.x && c.y === h.y))) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} est dans sa mare : ${nom} ne prend pas.`, 'condition');
+    return;
+  }
   // Plumage de l'oracle (Oka) : aucun état pendant qu'on lui tire dessus (`shotGuard`, posé par strike).
   if (h.shotGuard) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
@@ -520,6 +611,12 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   if (nom === 'Aveuglement' && (hasPassive(h, 'echolocation') || hasPassive(h, 'yeuxDeNuit'))) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
     log(s, `${h.nom} ignore ${nom} (${hasPassive(h, 'echolocation') ? 'Écholocation' : 'Yeux de nuit'}).`, 'condition');
+    return;
+  }
+  // Fille de la forge (Brenna) : ni aveuglée ni immobilisée.
+  if ((nom === 'Aveuglement' || nom === 'Immobilisation') && hasPassive(h, 'filleDeLaForge')) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} ignore ${nom} (Fille de la forge).`, 'condition');
     return;
   }
   // Cœur de braise (Frym) : jamais immobilisé.
@@ -549,7 +646,7 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
     log(s, `${h.nom} tente de résister à ${nom} (${die}) : raté.`, 'condition');
   }
   // Veille (rôle des soutiens) : un soutien allié à 1 case (diagonales comprises) l'en protège sur 4+.
-  const keeper = !self && onField(s).find((g) => g.team === h.team && g.id !== h.id && !g.decoy && hasPassive(g, 'roleSoutien') && diagDistance(g, h) <= 1);
+  const keeper = !self && onField(s).find((g) => g.team === h.team && g.id !== h.id && !isPawn(g) && hasPassive(g, 'roleSoutien') && diagDistance(g, h) <= 1);
   if (keeper) {
     const { die, success } = chanceRoll(s, keeper, {
       passive: 'roleSoutien', targetId: h.id,
@@ -578,6 +675,23 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   log(s, `${h.nom} subit ${nom}.`, 'condition');
 }
 
+/** Le héros se tient-il dans une nappe de miel ennemie (Mitsuki) ? Renvoie la nappe, ou undefined. */
+export const honeyUnder = (s, h, cells = [h]) => (s.glyphs ?? []).find((g) => g.honey && g.team !== h.team
+  && g.cells.some((c) => cells.some((p) => p.x === c.x && p.y === c.y)));
+
+/**
+ * Miel (Mitsuki) : l'ennemi qui passe par une nappe (`cells` : son chemin) ou s'y trouve est englué, -2 MOUV
+ * jusqu'à la fin de sa prochaine activation. Un seul malus de miel à la fois.
+ */
+export function stickHoney(s, h, cells = [h]) {
+  const g = honeyUnder(s, h, cells);
+  if (!g || !h.alive || h.mods.some((m) => m.src === g.name)) return false;
+  addMod(s, h, { stat: 'MOUV', v: g.mouv ?? -2, until: 'next', src: g.name });
+  emit(s, { type: 'text', heroId: h.id, text: 'Englué' });
+  log(s, `${h.nom} s'englue dans ${g.name} (${g.mouv ?? -2} MOUV).`, 'info', { heroId: h.id });
+  return true;
+}
+
 /**
  * Ajoute un bonus/malus temporaire.
  * until : 'tdj' (fin du tour de jeu), 'activation' (fin de l'activation en cours du héros),
@@ -602,7 +716,8 @@ export function triggerPassive(h, id) {
 
 /** Inébranlable (Brumin) : aucun ennemi ne peut le repousser, l'attirer ni le déplacer. */
 // Insensible au charme (Ernest) : même effet.
-export const unmovable = (h, by) => (hasPassive(h, 'inebranlable') || hasPassive(h, 'insensibleCharme')) && (!by?.team || by.team !== h.team);
+// À contre-courant (Onu) : même effet.
+export const unmovable = (h, by) => (hasPassive(h, 'inebranlable') || hasPassive(h, 'insensibleCharme') || hasPassive(h, 'aContreCourant')) && (!by?.team || by.team !== h.team);
 
 /** Place un héros sur une case (sans contrôle) et casse ses engagements. */
 export function relocate(s, h, x, y, kind = 'forced') {

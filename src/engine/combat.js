@@ -497,6 +497,19 @@ export function strike(s, h, t, opts, rng) {
     h.moved = true;
     log(s, `${h.nom} : coup critique, elle peut se déplacer de nouveau.`, 'skill', { heroId: h.id });
   }
+  // Patte de velours (Snaer) : au moins un critique au corps à corps pendant son activation ; sur 4+ il disparaît,
+  // puis il se retire d'un déplacement gratuit, même engagé. Une fois par tour de jeu.
+  if (kind === 'melee' && result.crits > 0 && h.alive && s.activeHeroId === h.id && hasPassive(h, 'patteDeVelours') && !h.passiveUsed.includes('patteDeVelours')) {
+    h.passiveUsed.push('patteDeVelours');
+    if (!h.banner && !h.exposed && chanceRoll(s, h, { passive: 'Patte de velours', need: 4, ok: 'Invisible', ko: 'Toujours visible' }, rng).success) {
+      h.invisible = true;
+      emit(s, { type: 'text', heroId: h.id, text: 'Invisible' });
+      log(s, `${h.nom} : Patte de velours, il disparaît dans la neige.`, 'skill', { heroId: h.id });
+    }
+    h.bonusMove = Math.max(h.bonusMove ?? 0, effStat(h, 'MOUV'));
+    h.moved = true;
+    log(s, `${h.nom} : coup critique, il se retire d'un déplacement gratuit.`, 'skill', { heroId: h.id });
+  }
   // Festin d'âmes : la cible tombe, le lanceur se soigne.
   if (healOnKill && !t.alive && h.alive) {
     const n = healHero(s, h, healOnKill);
@@ -653,6 +666,10 @@ function afterStrike(s, h, t, kind, r, rng) {
   if (kind === 'melee' && r.damage === 0 && h.alive && t.alive && t.team !== h.team && hasPassive(t, 'cornes')) {
     log(s, `${t.nom} : Cornes, ${h.nom} s'y blesse (-1 PV).`, 'attack', { heroId: t.id, targetId: h.id });
     damage(s, h, 1, 0, t);
+  }
+  // Rosée (Brenna) : le porteur récupère 1 PV par critique, jusqu'à la fin du tour de jeu où elle a été posée.
+  if (r.crits > 0 && h.alive && h.rosee?.tdj === s.tdj && healHero(s, h, r.crits) > 0) {
+    log(s, `${h.nom} : Rosée (+${r.crits} PV).`, 'heal');
   }
   // Regain victorieux : +1 PV sur un critique.
   if (r.crits > 0 && triggerPassive(h, 'regainVictorieux')) {

@@ -109,7 +109,7 @@ export function evaluate(s, team) {
   if (s.phase === 'END') return s.winner === team ? 1000 : s.winner ? -1000 : 0;
   let v = 0;
   for (const h of s.heroes) {
-    if (h.decoy) continue;
+    if (h.decoy || h.minion) continue;
     const sign = h.team === team ? 1 : -1;
     v += sign * heroWorth(h);
     if (!h.alive) continue;
@@ -313,7 +313,7 @@ export function playActivation(s, team, rng) {
 /** Points d'éveil : éveille la compétence verrouillée du rang le plus haut possible. */
 export function awaken(s, rng) {
   for (const h of s.heroes) {
-    if (!h.alive || h.decoy || !h.awaken?.length) continue;
+    if (!h.alive || h.decoy || h.minion || !h.awaken?.length) continue;
     const locked = h.competences.map((_, i) => i).filter((i) => !h.unlocked.includes(i)).reverse();
     for (const index of locked) { const n = tryAct(s, { type: 'AWAKEN', heroId: h.id, index }, rng); if (n) { s = n; break; } }
   }

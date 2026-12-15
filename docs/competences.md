@@ -145,6 +145,16 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Chant de la conque | 3 PE | Toa souffle dans sa conque : chaque allié à 3 cases ou moins gagne +1D DEF jusqu'à la fin du tour de jeu et perd 1 état. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 DEF, retire 1 condition(s) |  |
 | Marée de corail | 4 PE | Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : -2 PV à chaque ennemi voisin d'un corail, +2 PV à chaque allié voisin. | sur soi | Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin). |
 
+### Onu (Soutien)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| À contre-courant | Passif | Aucun ennemi ne peut le repousser, l'attirer ni le déplacer. | ✦ Passive automatique |  |
+| Bulle d'air | 2 PE | Pose une bulle d'air à 4 cases ou moins : elle couvre 3 × 3 cases. C'est un piège, sans PV, qui reste jusqu'à ce qu'il se referme. Deux bulles au plus : avec deux bulles en jeu, il choisit d'abord laquelle disparaît (ou les deux), sans éclater ni blesser. | une case · 4 case(s) · sans ligne de vue · zone 3×3, undefined | La bulle se pose sur n'importe quelle case, occupée ou non. Elle ne fait rien tant qu'un courant d'Onu n'y jette personne. Une bulle posée par activation. Avec deux bulles en jeu, on désigne d'abord celle qui disparaît, ou les deux. |
+| Ressac | 2 PE | Une de ses bulles aspire tous les ennemis à 4 cases ou moins d'elle : chacun est tiré de 3 cases vers elle. Ceux qui finissent dedans perdent 1 PV et, sur 4+, sont immobilisés ; la bulle éclate. | une case · sans ligne de vue | On désigne une de ses bulles, où qu'elle soit. La distance se compte depuis le centre de la bulle. Un ennemi inébranlable ne bouge pas ; un ennemi déjà dans la bulle est pris aussi. Un dé par ennemi pris. La bulle n'éclate que si elle a pris quelqu'un. |
+| Marteau de corail | 3 PE | Attaque au corps à corps. Si elle blesse, la cible est repoussée de 2 cases. Repoussée dans une de ses bulles, elle la fait éclater : -1 PV et, sur 4+, immobilisée. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+| Maelström | 4 PE | Toutes ses bulles aspirent en même temps : chaque ennemi à 3 cases ou moins d'une bulle est tiré de 2 cases vers elle, et pris comme avec le Ressac s'il finit dedans. Chaque allié dans une bulle regagne 1 PV. | sur soi | Les alliés (Onu compris) qui se tiennent dans une bulle regagnent 1 PV avant qu'elle n'aspire. |
+
 ## Nain
 
 ### Faria (Guerrier, capitaine)
@@ -217,6 +227,16 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Abordage | 3 PE | Il bondit sur un ennemi à 3 cases ou moins et le frappe au corps à corps, avec +1D. | un ennemi · 3 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible), engagés au CàC |  |
 | Barre toute ! | 4 PE | Il fait tourner la barre : chaque ennemi à 2 cases ou moins perd -2 PV et est repoussé de 2 cases. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -2 PV, repousse de 2 |  |
 
+### Brenna (Mage)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Fille de la forge | Passif | Élevée devant les fourneaux : elle ignore les conditions aveuglement et immobilisation. | ✦ Passive automatique | Ni aveuglement ni immobilisation ; les malus de MOUV s'appliquent. |
+| Rosée | 2 PE | Des gouttelettes s'accrochent à vous ou à un allié à portée, jusqu'à la fin du tour de jeu : chaque critique qu'il réussit en attaquant lui rend +1 PV. Une seule Rosée à la fois. | un allié ou soi · portée DIST → {"rosee":true} | Jusqu'à la fin du tour de jeu : +1 PV par critique réussi en attaquant (corps à corps ou tir). Une seule Rosée par lanceuse : la précédente tombe. |
+| Souffle de braise | 2 PE | Elle souffle le feu sur une ligne de 3 cases : -2 PV à chaque héros touché, alliés compris. Sur 3+, il subit la condition brûlure. | une case · 3 case(s) · ligne de 3 case(s), tous (alliés compris) → -2 PV, Brûlure | Ligne de 3 cases dans la direction visée ; les alliés sont touchés aussi. Un dé par héros touché. |
+| Danse des enclumes | 3 PE | Marteaux et enclumes dansent autour d'elle : chaque allié à 2 cases ou moins regagne +1 ARMURE. | sur soi · zone : 2 case(s) autour du lanceur, alliés → +1 ARM | Alliés à 2 cases ou moins, sans dépasser leur armure de départ. Brenna n'a pas d'armure : elle n'y gagne rien. |
+| Trempe | 4 PE | Le feu puis l'eau, sur un autre héros à portée. Ennemi : -2 PV, et -2 PV de plus s'il brûle (la brûlure s'éteint). Allié : +2 PV et ses conditions sont retirées. | portée DIST → {"trempe":{"dmg":2,"burning":2,"heal":2}} | Ennemi : -2 PV, et -2 de plus s'il brûle (la Brûlure est retirée). Allié : +2 PV et toutes ses conditions retirées. Pas sur elle-même. |
+
 ## Kawap
 
 ### Gramdah (Mage, capitaine)
@@ -284,6 +304,15 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Battement de guerre | 3 PE | Les alliés dans l'aura (lui compris) gagnent +1D ATT au corps à corps jusqu'à la fin du tour de jeu. | sur soi · zone : CADENCE case(s) autour du lanceur, alliés → +1 ATT (CàC) · lanceur : +1 ATT (CàC) |  |
 | Roulement final | 5 PE | Il faut 3 crans de cadence. Un allié dans l'aura qui n'a pas encore joué ce tour pourra frapper deux fois au corps à corps pendant son activation. La cadence retombe de 2 crans. | un allié · CADENCE case(s) · sans ligne de vue → {"extraMelee":true} | L'allié doit encore avoir son activation à jouer ce tour. |
 
+### Wakinya (Mage, capitaine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Nuage d'orage | Passif | Assis sur son nuage, il vole : il passe par-dessus les héros et tous les décors, et voit par-dessus tout. Son attaque magique n'a pas besoin de ligne de vue. | ✦ Passive automatique | Il traverse héros et décors, hauts comme bas, et finit sur une case libre ; il reste soumis à l'engagement. Avec la bannière, il marche comme tout le monde. |
+| Brume | 2 PE | 1D6 : sur 4+, une brume couvre une zone de 2 × 2 cases à portée. Lui et ses alliés qui s'y trouvent deviennent invisibles. | une case · portée DIST · sans ligne de vue · zone 2×2, alliés | Sur 1 à 3, la brume ne prend pas et les PE sont dépensés. L'invisibilité suit la règle habituelle : jusqu'à la prochaine activation de chacun, ou sa prochaine attaque. |
+| Foudre | 3 PE | Vise une zone de 6 × 6 cases à portée : trois éclairs y tombent, chacun sur un carré de 2 × 2 cases. Tout héros pris sous un éclair, allié comme ennemi, perd 1 PV. Un seul dé par éclair : sur 4+, tous ceux qu'il a touchés sont aveuglés. | une case · portée DIST · sans ligne de vue · zone 6×6, tous (alliés compris) → -1 PV | Les trois éclairs tombent au hasard dans la zone, sans se recouvrir. Wakinya lui-même n'est pas touché. Un dé par éclair, lancé seulement s'il touche quelqu'un. |
+| Grande brume | 4 PE | La même brume sur une zone de 4 × 4 cases, sans jet : lui et ses alliés qui s'y trouvent deviennent invisibles. | une case · portée DIST · sans ligne de vue · zone 4×4, alliés |  |
+
 ## Gnome
 
 ### Muryn (Archer, capitaine)
@@ -310,9 +339,10 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Double lame | 2 PE | Permet de relancer jusqu'à deux dés échoués lors d'une attaque. | sur soi · lanceur : +2 REROLL |  |
+| Double lame | Passif | À chacune de ses attaques, relance jusqu'à deux dés ratés. | ✦ Passive automatique | Deux dés ratés relancés à chacune de ses attaques, de base ou par compétence. |
 | Casse genoux | 3 PE | Charge un ennemi : inflige -1PV et -4 MOUV. | un ennemi · portée = MOUV · sans ligne de vue · charge à côté de la cible → -1 PV, -4 MOUV | Charge à portée de MOUV. |
 | Droit dans les yeux | 1 PE | Cible immobilisée par le regard : condition immobilisation. | un ennemi · 3 case(s) → Immobilisation | Duna n'a pas de DIST : portée 3 avec ligne de vue. |
+| Volte-face | 3 PE | Frappe devant et derrière elle, sur 2 cases de chaque côté : une attaque au CàC contre chaque ennemi de la ligne. Les alliés ne sont pas touchés. | une case · 2 case(s) · ligne de 2 case(s), ennemis → attaque (ATT + ATT de la cible) | Ligne droite qui la traverse : 2 cases devant, 2 cases derrière. Son allonge passe à 2 pour cette frappe ; Double lame relance à chaque attaque. |
 
 ### Brumin (Archer)
 
@@ -489,6 +519,17 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Griffes de lanterne | 2 PE | Sa prochaine attaque au corps à corps inflige +2 DMG une fois, et la condition brûlure si elle blesse. | sur soi · lanceur : prochaine attaque : +2 DMG, Brûlure | S'applique à la prochaine attaque. |
 | Nuage de poudre | 2 PE | Un pétard éclate en fumée rouge : il quitte le corps à corps, devient invisible et gagne +2 MOUV. | sur soi · lanceur : {"disengage":true}, invisible, +2 MOUV |  |
 
+### Azrok (Chasseur)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Aura protectrice | Passif | Aucun coup critique ne peut être généré contre lui. | ✦ Passive automatique |  |
+| Braise au bec | Passif | Un ennemi blessé par son tir à 2 cases ou moins reçoit la condition brûlure. | ✦ Passive automatique | Tir de base ou par compétence, dès qu'il fait perdre de l'armure ou des PV à 2 cases ou moins (diagonales comprises). |
+| Recul | 1 PE | Il tire au sol et le recul le propulse sur une case libre à 2 cases ou moins, où il veut. Il quitte le corps à corps. | une case libre · 2 case(s) · sans ligne de vue · bond sur la case | Bond : ignore les obstacles et l'engagement. |
+| Coup de crosse | 2 PE | Un ennemi sur l'une des 8 cases autour de lui est repoussé de 2 cases. Aucun dégât. | un ennemi · 1 case(s) · sans ligne de vue → repousse de 2 | Diagonales comprises. Sans effet sur un ennemi que rien ne déplace. |
+| Double détente | 3 PE | Les deux canons, l'un après l'autre : deux attaques de tir, la première à 5 dés, la seconde à 3 dés, sur le même ennemi ou sur deux ennemis à portée. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) | Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 5 puis 3 dés, quels que soient ses dés de tir. |
+| Gueule de l'enfer | 4 PE | Décharge en éventail devant lui, 3 cases de large sur 2 de profondeur : -2 PV, la condition brûlure sur 3+ et un recul d'1 case pour tous les héros de la zone, amis comme ennemis. Lui-même recule d'1 case. | une case · 2 case(s) · ligne de 2 case(s), tous (alliés compris) → -2 PV, Brûlure | On vise une case droit devant lui pour donner la direction. Tous les héros de la zone sont repoussés d'1 case dans le sens du tir, alliés compris ; lui recule d'1 case dans l'autre sens. |
+
 ## Dévian
 
 ### Hönur (Tank, capitaine)
@@ -547,6 +588,26 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Runes de givre | Passif | Chaque stalagmite encore debout à son contact (diagonales comprises) lui donne +1 ARMURE. | ✦ Passive automatique | +1 ARMURE par stalagmite encore debout à son contact. |
 | Sang glacé | Passif | Chaque fois qu'un ennemi est immobilisé par ses stalactites, il récupère +2 PV. | ✦ Passive automatique | +2 PV par ennemi immobilisé par ses stalactites. |
 | Poings de glace | 2 PE | Ses poings se couvrent de glace jusqu'à la fin du tour de jeu : chaque critique au corps à corps inflige +2 DMG. | sur soi · lanceur : +2 CRIT_DMG (CàC) | +2 DMG par critique au corps à corps, jusqu'à la fin du tour de jeu. |
+
+### Grim (Mage)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Aveugle au présent | Passif | Il ne voit que le passé et l'avenir : il ignore les conditions aveuglement et immobilisation. | ✦ Passive automatique | Aveuglement et immobilisation ne prennent jamais sur lui. |
+| Œil de Skuld | 2 PE | Son œil rouge lit l'avenir : il annonce le coup à venir sur un ennemi à portée. Jusqu'à la fin du tour de jeu, chaque attaque contre lui relance un dé raté. | un ennemi · portée DIST → {"foreseen":true} | Un dé raté relancé par attaque, de base ou par compétence, quel que soit l'attaquant. |
+| Œil d'Urd | 2 PE | Son œil noir lit le passé : un héros à portée retourne sur la case où il se trouvait au début du tour de jeu, si elle est libre. Sur un ennemi, il en coûte 3 PE. Sans effet sur le porteur de la bannière, ni sur un ennemi que rien ne déplace. | portée DIST | 2 PE sur un allié, 3 PE sur un ennemi. La case du début du tour de jeu doit être libre ; le héros quitte son corps à corps. Inébranlable y résiste. |
+| Déjà-vu | 3 PE | Un ennemi à portée revit la dernière attaque qui l'a touché pendant ce tour de jeu : il en subit de nouveau les dégâts, 3 au plus. | un ennemi · portée DIST | Compte la dernière attaque (jet de dés) qui lui a retiré de l'armure ou des PV pendant ce tour de jeu. Dégâts directs, sans jet. |
+| Cercle des Nornes | 4 PE | Le cercle de runes grandit autour de lui, à 2 cases : chaque ennemi dedans perd 2 PV. Jusqu'à la fin du tour de jeu, lui et ses alliés dans le cercle gagnent +1D DEF et ignorent aveuglement et immobilisation. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -2 PV | Les alliés dans le cercle au moment du lancer gardent le bonus jusqu'à la fin du tour de jeu, même s'ils en sortent. |
+
+### Snaer (Assassin)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Patte de velours | Passif | Après une attaque au corps à corps où il fait au moins un critique : 1D6, sur 4+ il devient invisible ; puis il se désengage et se déplace gratuitement de sa MOUV. Une fois par tour de jeu. | ✦ Passive automatique | Attaque de base ou compétence, pendant son activation. Le déplacement gratuit vaut même engagé. Il ne devient pas invisible s'il porte la bannière ou s'il a été débusqué. |
+| Crocs de givre | 2 PE | Attaque au corps à corps. La cible, prise par le gel, subit -2 MOUV. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible), -2 MOUV | Le malus tombe même si l'attaque est parée. |
+| Lames au venin | 2 PE | Attaque au corps à corps. Si elle blesse, la cible est empoisonnée. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
+| Saut des cimes | 3 PE | Bondit sur une case libre à 4 cases ou moins, par-dessus les obstacles. Chaque ennemi au contact de son arrivée : 1D6, sur 4+ il est immobilisé, les pattes prises dans la glace. | une case libre · 4 case(s) · sans ligne de vue · zone : 1 case(s) autour du lanceur, ennemis · bond sur la case → Immobilisation | Bond (ignore les obstacles) ; un dé par ennemi au contact de sa case d'arrivée. |
+| Tempête blanche | 4 PE | Une bourrasque de neige à 2 cases autour de lui : chaque ennemi perd 1 PV et est aveuglé ; Snaer devient invisible. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -1 PV, Aveuglement · lanceur : invisible |  |
 
 ## Nécro
 
@@ -615,9 +676,19 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Sang-froid | Passif | Si aucun ennemi n'est à 3 cases ou moins d'elle quand elle tire, son tir fait un critique sur 5 ou 6. | ✦ Passive automatique | Distance comptée diagonales comprises, au moment du tir. |
 | Mèche courte | 1 PE | Elle recule : elle se déplace de 2 cases, même engagée au corps à corps, sans subir d'attaque. | une case libre · 2 case(s) · sans ligne de vue · bond sur la case | Compte comme un déplacement pour Souffle retenu. |
 | Flamme témoin | 2 PE | Elle cible un ennemi visible à portée : jusqu'à la fin du tour de jeu, elle et ses alliés l'attaquent avec +1D, et il ne peut pas se rendre invisible. | un ennemi · portée DIST → {"mark":true} |  |
-| Pluie de cire | 3 PE | La cire pleut sur 3 zones de 2 × 2 cases, à 6 cases ou moins : chaque ennemi touché perd -1 PV et -2 MOUV jusqu'à la fin du prochain tour de jeu. Un ennemi sous plusieurs zones n'est touché qu'une fois. | une case · 6 case(s) · sans ligne de vue → -1 PV, -2 MOUV | De 1 à 3 zones : on choisit la case du coin de chaque zone, qui couvre 2 × 2 cases. Les zones peuvent se chevaucher. |
+| Pluie de cire | 3 PE | La cire pleut sur 3 zones de 2 × 2 cases, à 5 cases ou moins : chaque ennemi touché perd -1 PV et -2 MOUV jusqu'à la fin du prochain tour de jeu. Un ennemi sous plusieurs zones n'est touché qu'une fois. | une case · 5 case(s) · sans ligne de vue → -1 PV, -2 MOUV | De 1 à 3 zones : on choisit la case du coin de chaque zone, qui couvre 2 × 2 cases. Les zones peuvent se chevaucher. |
 | Souffle retenu | 3 PE | Un tir posé, avec +2D. Elle ne peut le lancer que si elle ne s'est pas déplacée pendant cette activation. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) | Ne se lance que si elle ne s'est pas déplacée (ni marche ni Mèche courte) pendant son activation. |
-| Veillée funèbre | 4 PE | Le tir de la vampire : un tir qui fait un critique sur 4, 5 ou 6, et elle récupère 1 PV par critique. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) |  |
+| Veillée funèbre | 4 PE | Le tir de la vampire : un tir à 3 dés, qui fait un critique sur 3+, et elle récupère 1 PV par critique. | un ennemi · portée DIST → attaque 3D | Toujours 3 dés, quels que soient ses dés de TIR ; critique sur 3+. |
+
+### Félix (Mage)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Cortège | Passif | Ses invocations marchent avec lui : quand il se déplace, elles suivent, et il passe à travers elles. Il ne peut pas courir. Quand il attaque au corps à corps, ses revenants et sa goule à portée de la cible attaquent aussi. Chaque invocation a une attaque et un déplacement par tour de jeu, gratuits, pendant son activation. | ✦ Passive automatique | Revenants et goule restent à 2 cases ou moins de Félix : s'il s'éloigne, ils le rejoignent. On replace un revenant sur une case libre au contact de Félix, la goule à 2 cases ou moins ; le Charnier marche de 4 cases, sauf s'il est engagé. Les invocations ne rapportent ni XP ni point, ne se soignent pas et tombent toutes avec lui. |
+| Levée des morts | 2 PE | Fait sortir de terre des revenants (1 PV, allonge 2, autant de dés d'attaque que de revenants en jeu) à 2 cases ou moins de lui, jusqu'à en avoir 3 en jeu. Ses revenants frappent ensemble : quand l'un attaque, tous ceux qui ont la cible à portée l'attaquent, et les autres perdent leur attaque du tour. Un revenant qui tombe éclate : sur 5+, Félix perd 1 PV. | sur soi | Les revenants sortent sur les cases libres les plus proches de lui. Ils peuvent attaquer et se replacer dès ce tour. |
+| Renvoi | 1 PE | Toutes ses invocations disparaissent, sans rien blesser. | sur soi | Une fois par activation. |
+| Goule | 3 PE | Invoque une goule (3 PV, 4 dés d'attaque) sur une case libre à 2 cases ou moins de lui. Une seule à la fois. | une case libre · 2 case(s) · sans ligne de vue |  |
+| Charnier | 5 PE | Invoque le Charnier (8 PV, 5 dés d'attaque, 4 de mouvement) sur une case libre à 2 cases ou moins de lui : ses autres invocations éclatent sans dégâts. Il se déplace librement. À 1 case ou moins de Félix, il prend à sa place les dégâts des ennemis ; Félix subit quand même les états. | une case libre · 2 case(s) · sans ligne de vue |  |
 
 ## Hexapoda
 
@@ -690,6 +761,17 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Jet corrosif | 3 PE | Une attaque à distance au jet chimique. Si elle fait au moins un critique, la cible subit poison et brûlure. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) |  |
 | Nuage de punaise | 4 PE | Il vide ses réservoirs : sur une ligne de 4 cases, chaque ennemi perd -2 PV et subit brûlure. | une case · 4 case(s) · ligne de 4 case(s), ennemis → -2 PV, Brûlure |  |
 
+### Mitsuki (Tank)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Vol de la reine | Passif | Elle vole : elle passe par-dessus les héros et les obstacles, et le miel ne la ralentit pas. | ✦ Passive automatique | Elle traverse héros et décors et finit sur une case libre ; elle reste soumise à l'engagement. Avec la bannière, elle marche comme tout le monde. |
+| Gelée royale | Passif | Si elle commence son activation sur une case de miel, elle regagne 1 armure (sans dépasser son maximum). | ✦ Passive automatique | Une de ses nappes de miel, au début de son activation. |
+| Miel | 2 PE | Couvre de miel une zone de 2 × 2 cases à portée, jusqu'à la fin du tour de jeu suivant. Tout ennemi qui y entre ou y commence son activation subit -2 MOUV. Deux nappes au plus : la plus ancienne disparaît. | une case · portée DIST · sans ligne de vue · zone 2×2, undefined | Le miel ne gêne ni le passage ni la vue. Un ennemi n'est englué qu'une fois à la fois : le malus dure jusqu'à la fin de sa prochaine activation. Un héros qui vole ou se téléporte n'est pris que s'il se pose dedans. |
+| Reflet | 2 PE | Braque son miroir de bronze sur un ennemi à portée, en ligne de vue. 1D6 : sur 3+, il est aveuglé. | un ennemi · portée DIST → Aveuglement |  |
+| Alvéole | 3 PE | Scelle dans la cire un ennemi à portée. 1D6 : sur 4+, il est immobilisé ; sur 2+ s'il se trouve dans le miel. | un ennemi · portée DIST → Immobilisation | Un seul dé. Dans le miel de Mitsuki ou d'une autre reine de son camp, il suffit d'un 2. |
+| Soleil levant | 4 PE | Elle lève le miroir au-dessus de sa couronne : chaque ennemi à 3 cases ou moins, en ligne de vue, est aveuglé et perd 1 PV. | sur soi · zone : 3 case(s) autour du lanceur, ennemis → Aveuglement, -1 PV | Le décor coupe la lumière ; les héros, non. |
+
 ## Zamba
 
 ### Bogo (Tank)
@@ -761,3 +843,84 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Grimace | 2 PE | Une grimace qui déconcentre : un ennemi à portée a -1D à sa prochaine attaque. | un ennemi · portée DIST → prochaine attaque : +-1D ATT | Sa prochaine attaque, quelle qu'elle soit. |
 | Mauvais œil | 3 PE | Un ennemi à portée perd -2 PV et compte comme déjà attaqué pour le Tambour de guerre. | un ennemi · portée DIST → -2 PV, {"drum":true} |  |
 | Transe | 5 PE | Il entre en transe : lui et chaque allié à 3 cases ou moins gagnent +1D ATT et +1D TIR jusqu'à la fin du tour de jeu. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 ATT, +1 TIR · lanceur : +1 ATT, +1 TIR |  |
+
+### Sobek (Guerrier)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Point d'eau | 2 PE | Creuse une mare de 2 × 2 cases à 3 cases ou moins. Tant qu'il s'y tient, aucun état ne peut lui être infligé. Une seule mare à la fois : la nouvelle remplace l'ancienne. | une case · 3 case(s) · sans ligne de vue · zone 2×2, undefined | Une seule mare à la fois, qui reste jusqu'à ce qu'il en creuse une autre. Elle ne gêne ni le passage ni la vue. Sur une de ses cases, Sobek ne reçoit aucun nouvel état ; ceux qu'il subit déjà restent. |
+| Eaux troubles | 2 PE | Il s'enfonce sous la surface et devient invisible. | sur soi · lanceur : invisible |  |
+| Embûche | 2 PE | Seulement s'il a commencé le tour de jeu invisible. Il bondit sur un ennemi à 3 cases ou moins et l'attaque à 3 dés : critique sur 4, 5 et 6, chaque critique vaut 2 dégâts, et un critique au moins fait saigner la cible. | un ennemi · 3 case(s) · charge à côté de la cible → attaque 3D | Il doit avoir été invisible au début du tour de jeu et l'être resté jusqu'à son activation. Il bondit par-dessus les obstacles et retombe au contact de la cible. 3 dés, quels que soient ses bonus d'ATT. |
+| Roulade de la mort | 3 PE | Au contact : il saisit l'ennemi, roule avec lui et le rejette dans son dos, sur la case opposée. -2 PV. | un ennemi · allonge CàC → {"toss":true}, -2 PV | La case opposée à la cible, de l'autre côté de Sobek, doit être libre. Inébranlable et Insensible au charme y résistent : la cible ne bouge pas mais perd ses 2 PV. |
+
+## Kosmo
+
+### Vega (Soutien)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Carte du ciel | Passif | Elle peut avoir deux étoiles en jeu et les poser dans le même tour. | ✦ Passive automatique | Deux étoiles en jeu, posées au besoin dans le même tour ; ses étoiles se relient à 6 cases. |
+| Étoile de la Lyre | 1 PE | Choisissez une case libre à 3 cases ou moins de Vega : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Vega en a deux en jeu : la troisième remplace la plus ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
+| Compas | 2 PE | Déplace une étoile. Choisissez une case libre à portée : l'étoile alliée la plus proche de cette case vient s'y poser, si elle est dans le carré de 7 × 7 centré sur la case. Les traits et la zone du ciel étoilé suivent. | une case libre · portée DIST · sans ligne de vue | L'étoile alliée la plus proche de la case choisie vient s'y poser, si elle est dans le carré de 7 × 7 centré sur cette case. |
+| Trait de lumière | 3 PE | Choisissez un trait entre deux étoiles alliées, à portée : il devient un mur jusqu'à la fin du tour de jeu. Les ennemis ne peuvent ni le traverser ni s'y arrêter ; il ne bloque pas la vue. | une case · portée DIST · sans ligne de vue | Le mur tient jusqu'à la fin du tour de jeu : les ennemis ne le traversent pas et ne s'y posent pas. |
+| Constellation | 4 PE | Jusqu'à la fin du tour de jeu suivant, toutes les étoiles alliées rayonnent. Dans le carré de 3 × 3 centré sur une étoile : un allié gagne +1D en attaque et en défense, un ennemi a -1D en défense. | sur soi |  |
+
+### Altaïr (Archer)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Œil d'aigle | Passif | Sur une étoile ou sur un trait, il tire à +2 de portée. | ✦ Passive automatique | +2 de portée tant qu'il se tient sur une étoile ou un trait de son équipe. |
+| Étoile de l'Aigle | 1 PE | Choisissez une case libre à 3 cases ou moins de Altaïr : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
+| Flèche filante | 2 PE | Un tir sans ligne de vue : la flèche passe au-dessus des obstacles et des héros. | un ennemi · portée DIST · sans ligne de vue → attaque (ATT + ATT de la cible) |  |
+| Ricochet | 3 PE | Choisissez une étoile alliée à portée. Il tire à 3 dés sur chaque ennemi du carré de 3 × 3 centré sur cette étoile, puis sur chaque ennemi du carré de 3 × 3 de toutes les étoiles reliées à elle. | une case · portée DIST · sans ligne de vue |  |
+| Pluie d'étoiles | 4 PE | Choisissez une case à portée : chaque ennemi du carré de 3 × 3 centré sur elle perd 2 PV, ou 3 PV si une étoile alliée est dans ce carré. | une case · portée DIST · zone 3×3, ennemis |  |
+
+### Rigel (Mage, capitaine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Pesanteur | Passif | Un ennemi qui commence son activation dans le carré de 5 × 5 centré sur l'étoile de Rigel a -1 MOUV pour cette activation. | ✦ Passive automatique | Compté au début de l'activation de l'ennemi, dans le carré de 5 × 5 centré sur l'étoile de Rigel. |
+| Étoile d'Orion | 1 PE | Choisissez une case libre à 3 cases ou moins de Rigel : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
+| Attraction | 2 PE | Choisissez une étoile alliée à portée. Chaque ennemi du carré de 5 × 5 centré sur cette étoile est tiré d'une case vers elle. | une case · portée DIST · sans ligne de vue · zone 5×5, ennemis |  |
+| Répulsion | 3 PE | Choisissez une étoile alliée à portée. Chaque ennemi du carré de 5 × 5 centré sur cette étoile est repoussé de 2 cases loin d'elle. S'il est arrêté par un obstacle ou un héros, il perd 1 PV. | une case · portée DIST · sans ligne de vue · zone 5×5, ennemis |  |
+| Effondrement | 4 PE | Choisissez une étoile alliée à portée. Chaque ennemi du carré de 3 × 3 centré sur cette étoile perd 3 PV et subit Immobilisation. L'étoile reste en place. | une case · portée DIST · sans ligne de vue · zone 3×3, ennemis |  |
+
+### Sirius (Soutien)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Passeur | Passif | Un allié qu'il téléporte gagne +1D en défense jusqu'à la fin du tour de jeu. | ✦ Passive automatique |  |
+| Étoile du Grand Chien | 1 PE | Choisissez une case libre à 3 cases ou moins de Sirius : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
+| Portail | 2 PE | Téléporte un héros d'une étoile à une autre. Choisissez Sirius ou un allié à portée, placé dans le carré de 3 × 3 d'une étoile alliée, puis une case libre du carré de 3 × 3 d'une autre étoile alliée : il y apparaît. Impossible pour un héros au contact d'un ennemi, ou qui porte la bannière. | un allié ou soi · portée DIST · sans ligne de vue · déplace la cible (portal) |  |
+| Conjonction | 3 PE | Échange deux héros. Choisissez deux héros, alliés ou ennemis, chacun dans le carré de 3 × 3 d'une étoile alliée différente : ils échangent leurs places. Impossible si l'un des deux porte une bannière, ou si un ennemi visé est insensible au contrôle. | portée DIST · sans ligne de vue | Choisissez deux héros, chacun dans la zone de 3 × 3 d'une étoile alliée différente. |
+| Grand passage | 4 PE | Rassemble l'équipe. Choisissez une étoile alliée : tous les Kosmo alliés sont téléportés dans le carré de 3 × 3 centré sur elle, même au contact d'un ennemi. Le porteur de la bannière reste où il est. | une case · 99 case(s) · sans ligne de vue |  |
+
+### Mira (Mage, capitaine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Marée | Passif | Lune croissante et pleine lune : ses soins rendent +1 PV. Lune décroissante et nouvelle lune : son attaque de magie inflige +1 dégât si elle blesse. | ✦ Passive automatique |  |
+| Étoile de la Baleine | 1 PE | Choisissez une case libre à 3 cases ou moins de Mira : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Elle n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
+| Clair de lune | 2 PE | Un allié à portée, ou elle-même, récupère 2 PV. S'il est dans le carré de 3 × 3 d'une étoile alliée, il est aussi libéré d'un état néfaste. | un allié ou soi · portée DIST |  |
+| Voile de nuit | 3 PE | Un allié à portée devient invisible : il ne peut pas être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque. | un allié · portée DIST → invisible |  |
+| Pleine lune | 4 PE | La lune passe tout de suite en pleine lune pour le reste du tour de jeu. Chaque ennemi du carré de 3 × 3 centré sur une étoile alliée perd 2 PV. | sur soi |  |
+
+### Deneb (Chasseuse)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Sillage | Passif | Après une Filante, son prochain tir de l'activation inflige Brûlure s'il blesse. | ✦ Passive automatique |  |
+| Étoile du Cygne | 1 PE | Choisissez une case libre à 3 cases ou moins de Deneb : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Elle n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
+| Filante | 2 PE | Deneb doit être dans le carré de 3 × 3 d'une étoile alliée. Choisissez une étoile reliée à celle-ci : Deneb file le long du trait et arrive près de cette étoile. Chaque ennemi sur le trait, ou sur une case qui le touche, perd 1 PV. Possible même au contact d'un ennemi. | une case · 99 case(s) · sans ligne de vue |  |
+| Lame de comète | 3 PE | Une lame part en ligne droite sur 4 cases et traverse tout : attaque de tir contre chaque ennemi sur la ligne. | une case · 4 case(s) · ligne de 4 case(s), ennemis → attaque (ATT + ATT de la cible) |  |
+| Impact | 4 PE | Choisissez une case libre à 4 cases ou moins : Deneb s'y abat. Chaque ennemi du carré de 3 × 3 centré sur cette case perd 2 PV et recule d'une case. | une case libre · 4 case(s) · sans ligne de vue |  |
+
+### Algol (Tank)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Coque | Passif | La première blessure qu'il subit à chaque tour de jeu est réduite de 1. | ✦ Passive automatique | Sur la première attaque qui le blesse à chaque tour de jeu. |
+| Étoile de Méduse | 1 PE | Choisissez une case libre à 3 cases ou moins de Algol : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
+| Regard fixe | 2 PE | Un ennemi à portée : lance 1D6, sur 3+ il subit Immobilisation. | un ennemi · portée DIST → Immobilisation |  |
+| Éclipse | 3 PE | Chaque ennemi du carré de 5 × 5 centré sur Algol subit Aveuglement. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
+| Trou noir | 4 PE | Choisissez une étoile alliée à portée : elle s'effondre. Chaque ennemi du carré de 5 × 5 centré sur elle est tiré de 2 cases vers elle, puis chaque ennemi du carré de 3 × 3 perd 3 PV. L'étoile est détruite. | une case · portée DIST · sans ligne de vue · zone 5×5, ennemis |  |

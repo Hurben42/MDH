@@ -310,6 +310,38 @@ export function CrateCounter({ game, team, onCrate }) {
   );
 }
 
+/**
+ * Cortège (Félix) : ses invocations sous le bloc de l'équipe, chacune avec sa barre de PV. Pendant l'activation de
+ * Félix, un clic en choisit une : on la replace ou on la fait frapper sur le plateau. Rien sans invocation.
+ */
+export function MinionCounter({ game, team, picked, onMinion }) {
+  const list = game.heroes.filter((m) => m.minion && m.alive && m.team === team);
+  if (!list.length) return null;
+  const owner = getHero(game, list[0].ownerId);
+  const mine = game.activeHeroId === owner?.id;
+  return (
+    <div className="tg-cadence tg-minions on" role="group" aria-label={`Invocations de ${owner?.nom ?? 'Félix'} : ${list.length}.`}>
+      <div className="tgc-body">
+        <span className="tgc-name">Cortège de {owner?.nom ?? 'Félix'}</span>
+        <div className="tgm-list">
+          {list.map((m) => {
+            const hit = m.hitTdj !== game.tdj, move = m.movedTdj !== game.tdj;
+            const tip = `${m.nom} : ${m.pv}/${m.stats.PV} PV, ${m.stats.ATT} dés d'attaque. ${hit ? 'Peut frapper' : 'A déjà frappé'}, ${move ? 'peut bouger' : 'a déjà bougé'}.`;
+            // Un médaillon par invocation, comme ceux des héros : le portrait dans son anneau de PV, le nom, ses PV.
+            return (
+              <div key={m.id} className={`tgm-item ${picked === m.id ? 'sel' : ''} ${mine ? '' : 'idle'}`}>
+                <Portrait hero={m} size={38} title={tip} onClick={mine ? () => onMinion?.(m.id) : undefined} />
+                <span className="tgm-name">{m.nom}</span>
+                <span className="tgm-pv"><StatIcon stat="pv" size={13} />{m.pv}<small>/{m.stats.PV}</small></span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const MOON_ICON = { nouvelle: 'kosmo/lune-nouvelle', croissante: 'kosmo/lune-croissante', pleine: 'kosmo/lune-pleine', decroissante: 'kosmo/lune-decroissante' };
 const kosmoSlug = (nom) => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -654,7 +686,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   ];
   const perched = passives.length > 0 || states.length > 0;
   return (
-    <div ref={barRef} className={`action-bar ${fr.cls} ${perched && !pending ? 'has-passives' : ''} ${peek ? 'peek' : ''}`} style={fr.style}>
+    <div ref={barRef} className={`action-bar ${fr.cls} ${perched && !pending ? 'has-passives' : ''} ${peek && !peek.live ? 'peek' : ''}`} style={fr.style}>
       {fr.layer}
       <div className={`ab-hero ${heroImageUrl(hero) ? 'has-bust' : ''}`}>
         {heroImageUrl(hero)
@@ -713,8 +745,8 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
               return (
                 <button key={v.label} type="button" className={`abs-choice ${v.scar ? 'scar' : v.art?.skill ? 'art loot' : v.art ? 'art' : ''}`} disabled={!!why}
                   title={v.tip ? undefined : why ?? v.detail} onClick={() => stance.onPick(i)}
-                  onMouseEnter={v.tip ? () => showTip(v.tip) : undefined} onMouseLeave={v.tip ? () => setTip(null) : undefined}
-                  onFocus={v.tip ? () => showTip(v.tip) : undefined} onBlur={v.tip ? () => setTip(null) : undefined}>
+                  onMouseEnter={() => { if (v.tip) showTip(v.tip); stance.onHover?.(i); }} onMouseLeave={() => { if (v.tip) setTip(null); stance.onHover?.(null); }}
+                  onFocus={() => { if (v.tip) showTip(v.tip); stance.onHover?.(i); }} onBlur={() => { if (v.tip) setTip(null); stance.onHover?.(null); }}>
                   <span className="slot-key">{i + 1}</span>
                   {v.scar ? <ScarChoice n={v.scar} /> : v.art ? (
                     // Choix illustré : les icônes peintes de ce qu'il change, le résultat en gros, la précision dessous.
@@ -827,8 +859,9 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
           {timer}
           {peek ? (
             // Aperçu : on regarde un héros qu'on ne joue pas ; le bouton referme l'aperçu.
-            <button type="button" className="end-btn peek-btn" onClick={peek.onClose}>
-              {peek.back ? `Revenir à ${peek.back}` : 'Fermer'}<small>{peek.activated ? 'Déjà joué · Échap' : 'Aperçu · Échap'}</small>
+            <button type="button" className={`end-btn peek-btn ${peek.live ? 'back-btn' : ''}`} onClick={peek.onClose}>
+              {peek.live && <span className="back-arrow" aria-hidden="true" />}
+              {peek.back ? `Revenir à ${peek.back}` : 'Fermer'}<small>{peek.note ?? (peek.activated ? 'Déjà joué · Échap' : 'Aperçu · Échap')}</small>
             </button>
           ) : !pending && onEnd && <button type="button" className="end-btn" onClick={onEnd}>Fin d'activation<kbd className="key-space">Espace</kbd></button>}
         </div>
@@ -923,7 +956,7 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
       </p>
       <div className="cu-teams">
         {['A', 'B'].map((team) => {
-          const heroes = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy && removable(h).length);
+          const heroes = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy && !h.minion && removable(h).length);
           const faction = game.heroes.find((h) => h.team === team)?.faction;
           const pe = game.pe[team];
           return (

@@ -51,6 +51,34 @@
     "ref": 541,
     "sheet": "poses-bleu2.png"
   },
+  "charnier": {
+    "frames": {
+      "hurt": {
+        "ax": 205,
+        "ay": 457,
+        "manual": true
+      },
+      "idle": {
+        "ax": 215,
+        "ay": 499
+      },
+      "ko": {
+        "ax": 270,
+        "ay": 300,
+        "manual": true
+      },
+      "prep": {
+        "ax": 211,
+        "ay": 566
+      },
+      "strike": {
+        "ax": 212,
+        "ay": 464
+      }
+    },
+    "ref": 498,
+    "sheet": "charnier-poses.png"
+  },
   "ernest": {
     "frames": {
       "hurt": {
@@ -76,6 +104,62 @@
     },
     "ref": 434,
     "sheet": "poses.png"
+  },
+  "felix": {
+    "frames": {
+      "hurt": {
+        "ax": 314,
+        "ay": 545
+      },
+      "idle": {
+        "ax": 192,
+        "ay": 583
+      },
+      "ko": {
+        "ax": 252,
+        "ay": 235,
+        "manual": true
+      },
+      "prep": {
+        "ax": 204,
+        "ay": 643
+      },
+      "strike": {
+        "ax": 244,
+        "ay": 480
+      }
+    },
+    "ref": 582,
+    "sheet": "felix-poses.png"
+  },
+  "goule": {
+    "frames": {
+      "hurt": {
+        "ax": 190,
+        "ay": 418,
+        "manual": true
+      },
+      "idle": {
+        "ax": 210,
+        "ay": 415
+      },
+      "ko": {
+        "ax": 272,
+        "ay": 200,
+        "manual": true
+      },
+      "prep": {
+        "ax": 170,
+        "ay": 368
+      },
+      "strike": {
+        "ax": 230,
+        "ay": 407,
+        "manual": true
+      }
+    },
+    "ref": 414,
+    "sheet": "goule-poses.png"
   },
   "herni": {
     "frames": {
@@ -155,6 +239,88 @@
     },
     "ref": 390,
     "sheet": "52.webp"
+  },
+  "revenant": {
+    "frames": {
+      "hurt": {
+        "ax": 96,
+        "ay": 278
+      },
+      "idle": {
+        "ax": 74,
+        "ay": 285
+      },
+      "ko": {
+        "ax": 150,
+        "ay": 130,
+        "manual": true
+      },
+      "prep": {
+        "ax": 86,
+        "ay": 301
+      },
+      "strike": {
+        "ax": 156,
+        "ay": 218
+      }
+    },
+    "ref": 284,
+    "sheet": "rev-row1.png"
+  },
+  "revenant-2": {
+    "frames": {
+      "hurt": {
+        "ax": 109,
+        "ay": 278
+      },
+      "idle": {
+        "ax": 71,
+        "ay": 299
+      },
+      "ko": {
+        "ax": 176,
+        "ay": 140,
+        "manual": true
+      },
+      "prep": {
+        "ax": 110,
+        "ay": 243
+      },
+      "strike": {
+        "ax": 150,
+        "ay": 248,
+        "manual": true
+      }
+    },
+    "ref": 298,
+    "sheet": "rev-row2.png"
+  },
+  "revenant-3": {
+    "frames": {
+      "hurt": {
+        "ax": 90,
+        "ay": 297
+      },
+      "idle": {
+        "ax": 86,
+        "ay": 312
+      },
+      "ko": {
+        "ax": 178,
+        "ay": 165,
+        "manual": true
+      },
+      "prep": {
+        "ax": 108,
+        "ay": 288
+      },
+      "strike": {
+        "ax": 168,
+        "ay": 288
+      }
+    },
+    "ref": 311,
+    "sheet": "rev-row3.png"
   },
   "slam": {
     "frames": {

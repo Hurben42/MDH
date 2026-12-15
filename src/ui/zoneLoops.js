@@ -17,6 +17,9 @@ export const ZONE_LOOP = {
   'Aura caisse melee': 'aura-melee',
   'Aura caisse tir': 'aura-tir',
   'Aura caisse degats': 'aura-degats',
+  // Onu et Sobek (docs/prompts-huitiemes-heros.md § 10).
+  'Bulle d\'air': 'bulle-air',
+  'Point d\'eau': 'mare',
 };
 
 /** Boucles qui masquent ce qu'elles couvrent (fumée) : dessinées par-dessus les héros, pas au sol. */

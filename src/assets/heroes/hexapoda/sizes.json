@@ -15,6 +15,10 @@
     "h": 900,
     "sheet": "hexapoda-poses"
   },
+  "mitsuki-se": {
+    "h": 1000,
+    "sheet": "hexapoda-poses"
+  },
   "shinzu-se": {
     "h": 880,
     "sheet": "hexapoda-poses"

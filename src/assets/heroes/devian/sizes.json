@@ -3,13 +3,17 @@
     "h": 630,
     "sheet": "devian-v2.webp"
   },
+  "grim-se": {
+    "h": 1228,
+    "sheet": "Sorcier forestier aux bois de glace.png"
+  },
   "honur-se": {
     "h": 838,
     "sheet": "devian-v2.webp"
   },
-  "grim-se": {
-    "h": 1228,
-    "sheet": "Sorcier forestier aux bois de glace.png"
+  "snaer-se": {
+    "h": 1239,
+    "sheet": "snaer.png"
   },
   "stig-se": {
     "h": 848,

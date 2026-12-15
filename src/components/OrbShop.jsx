@@ -132,7 +132,8 @@ function XpHeroCard({ hero, on, onPick }) {
   const tier = next != null && hero.xp + 1 >= next && pointUsable(hero, tierMaxRank(next));
   return (
     <button type="button" role="radio" aria-checked={on} onClick={onPick}
-      className={`os-hero team-${hero.team} ${on ? 'on' : ''} ${bg ? 'has-bg' : ''}`}
+      className={`os-hero team-${hero.team} ${on ? 'on' : ''} ${bg ? 'has-bg' : ''} ${next == null ? 'maxed' : ''}`}
+      title={next == null ? `${hero.nom} a déjà tout éveillé : ce point d'XP ne lui apportera rien.` : undefined}
       style={bg ? { '--faction-bg': `url("${bg}")` } : undefined}>
       <span className="os-hero-art">
         {art ? <img src={art} alt="" draggable={false} /> : <span className="os-hero-glyph">{roleIcon(hero.role)}</span>}
@@ -143,8 +144,10 @@ function XpHeroCard({ hero, on, onPick }) {
         <StatIcon stat="xp" size={15} /> {hero.xp} → <b>{hero.xp + 1}</b> XP
       </span>
       <span className={`os-hero-next ${tier ? 'tier' : ''}`}>
-        {next == null ? 'Maîtrise atteinte' : tier ? '✦ Point d\'éveil !' : `Palier à ${next} XP`}
+        {next == null ? 'Tout est éveillé' : tier ? '✦ Point d\'éveil !' : `Palier à ${next} XP`}
       </span>
+      {/* Maîtrise atteinte : la carte est grisée et barrée d'un bandeau, ce point ne servirait à rien. */}
+      {next == null && <span className="os-hero-stamp" aria-hidden="true">Maîtrise atteinte</span>}
     </button>
   );
 }

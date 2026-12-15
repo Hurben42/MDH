@@ -25,6 +25,33 @@
     "ref": 376,
     "sheet": "baldur-poses.png"
   },
+  "brenna": {
+    "frames": {
+      "hurt": {
+        "ax": 218,
+        "ay": 385
+      },
+      "idle": {
+        "ax": 206,
+        "ay": 473
+      },
+      "ko": {
+        "ax": 215,
+        "ay": 200,
+        "manual": true
+      },
+      "prep": {
+        "ax": 209,
+        "ay": 483
+      },
+      "strike": {
+        "ax": 156,
+        "ay": 349
+      }
+    },
+    "ref": 472,
+    "sheet": "br-2.png"
+  },
   "bromm": {
     "frames": {
       "hurt": {

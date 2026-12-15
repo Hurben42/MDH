@@ -155,6 +155,33 @@
     "ref": 462,
     "sheet": "Kito, guerrier serval en cinq poses.png"
   },
+  "sobek": {
+    "frames": {
+      "hurt": {
+        "ax": 246,
+        "ay": 358
+      },
+      "idle": {
+        "ax": 175,
+        "ay": 421
+      },
+      "ko": {
+        "ax": 242,
+        "ay": 150,
+        "manual": true
+      },
+      "prep": {
+        "ax": 197,
+        "ay": 377
+      },
+      "strike": {
+        "ax": 271,
+        "ay": 271
+      }
+    },
+    "ref": 420,
+    "sheet": "so-1.png"
+  },
   "takouba": {
     "frames": {
       "hurt": {

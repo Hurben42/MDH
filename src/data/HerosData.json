@@ -596,6 +596,49 @@
       ]
     },
     {
+      "nom": "Onu",
+      "faction": "nalga",
+      "role": "Soutien",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 4,
+        "DEF": 4,
+        "MOUV": 3,
+        "ATT": 4,
+        "CAC": 2,
+        "DIST": 4,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "À contre-courant",
+          "pe": "Passif",
+          "description": "Aucun ennemi ne peut le **repousser**, l'**attirer** ni le déplacer."
+        },
+        {
+          "nom": "Bulle d'air",
+          "pe": "2 PE",
+          "description": "Pose une bulle d'air à **4 cases** ou moins : elle couvre **3 × 3 cases**. C'est un piège, sans PV, qui reste jusqu'à ce qu'il se referme. **Deux bulles** au plus : avec deux bulles en jeu, il choisit d'abord laquelle disparaît (ou les deux), sans éclater ni blesser."
+        },
+        {
+          "nom": "Ressac",
+          "pe": "2 PE",
+          "description": "Une de ses bulles aspire **tous les ennemis** à 4 cases ou moins d'elle : chacun est tiré de **3 cases** vers elle. Ceux qui finissent dedans perdent **1 PV** et, sur **4+**, sont **immobilisés** ; la bulle éclate."
+        },
+        {
+          "nom": "Marteau de corail",
+          "pe": "3 PE",
+          "description": "Attaque au corps à corps. Si elle blesse, la cible est **repoussée de 2 cases**. Repoussée dans une de ses bulles, elle la fait éclater : **-1 PV** et, sur **4+**, **immobilisée**."
+        },
+        {
+          "nom": "Maelström",
+          "pe": "4 PE",
+          "description": "Toutes ses bulles aspirent en même temps : chaque ennemi à 3 cases ou moins d'une bulle est tiré de **2 cases** vers elle, et pris comme avec le Ressac s'il finit dedans. Chaque allié dans une bulle regagne **1 PV**."
+        }
+      ]
+    },
+    {
       "nom": "Faria",
       "faction": "nain",
       "role": "Guerrier",
@@ -900,6 +943,49 @@
       ]
     },
     {
+      "nom": "Brenna",
+      "faction": "nain",
+      "role": "Mage",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 5,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Fille de la forge",
+          "pe": "Passif",
+          "description": "Élevée devant les fourneaux : elle **ignore les conditions aveuglement et immobilisation**."
+        },
+        {
+          "nom": "Rosée",
+          "pe": "2 PE",
+          "description": "Des gouttelettes s'accrochent à vous ou à un allié **à portée**, jusqu'à la fin du tour de jeu : chaque **critique** qu'il réussit en attaquant lui rend **+1 PV**. Une seule Rosée à la fois."
+        },
+        {
+          "nom": "Souffle de braise",
+          "pe": "2 PE",
+          "description": "Elle souffle le feu sur une **ligne de 3 cases** : **-2 PV** à chaque héros touché, **alliés compris**. Sur **3+**, il subit la condition **brûlure**."
+        },
+        {
+          "nom": "Danse des enclumes",
+          "pe": "3 PE",
+          "description": "Marteaux et enclumes dansent autour d'elle : chaque allié à **2 cases** ou moins regagne **+1 ARMURE**."
+        },
+        {
+          "nom": "Trempe",
+          "pe": "4 PE",
+          "description": "Le feu puis l'eau, sur un autre héros **à portée**. Ennemi : **-2 PV**, et **-2 PV** de plus s'il brûle (la brûlure s'éteint). Allié : **+2 PV** et ses conditions sont retirées."
+        }
+      ]
+    },
+    {
       "nom": "Gramdah",
       "faction": "kawap",
       "role": "Mage",
@@ -1176,6 +1262,44 @@
           "nom": "Roulement final",
           "pe": "5 PE",
           "description": "Il faut **3 crans** de cadence. Un allié dans l'aura qui n'a pas encore joué ce tour pourra frapper **deux fois** au corps à corps pendant son activation. La cadence retombe de **2 crans**."
+        }
+      ]
+    },
+    {
+      "nom": "Wakinya",
+      "faction": "kawap",
+      "role": "Mage",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 10,
+        "ATT": 1,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 5,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Nuage d'orage",
+          "pe": "Passif",
+          "description": "Assis sur son nuage, il **vole** : il passe par-dessus les héros et tous les décors, et **voit par-dessus tout**. Son attaque magique n'a pas besoin de ligne de vue."
+        },
+        {
+          "nom": "Brume",
+          "pe": "2 PE",
+          "description": "1D6 : sur **4+**, une brume couvre une zone de **2 × 2 cases** à portée. Lui et ses alliés qui s'y trouvent deviennent **invisibles**."
+        },
+        {
+          "nom": "Foudre",
+          "pe": "3 PE",
+          "description": "Vise une zone de **6 × 6 cases** à portée : **trois éclairs** y tombent, chacun sur un carré de **2 × 2 cases**. Tout héros pris sous un éclair, **allié comme ennemi**, perd **1 PV**. Un seul dé par éclair : sur **4+**, tous ceux qu'il a touchés sont **aveuglés**."
+        },
+        {
+          "nom": "Grande brume",
+          "pe": "4 PE",
+          "description": "La même brume sur une zone de **4 × 4 cases**, **sans jet** : lui et ses alliés qui s'y trouvent deviennent **invisibles**."
         }
       ]
     },
@@ -2400,6 +2524,49 @@
       ]
     },
     {
+      "nom": "Snaer",
+      "faction": "dévian",
+      "role": "Assassin",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 2,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Patte de velours",
+          "pe": "Passif",
+          "description": "Après une attaque au corps à corps où il fait **au moins un critique** : 1D6, sur **4+** il devient **invisible** ; puis il se **désengage** et se déplace gratuitement de sa **MOUV**. Une fois par tour de jeu."
+        },
+        {
+          "nom": "Crocs de givre",
+          "pe": "2 PE",
+          "description": "Attaque au corps à corps. La cible, prise par le gel, subit **-2 MOUV**."
+        },
+        {
+          "nom": "Lames au venin",
+          "pe": "2 PE",
+          "description": "Attaque au corps à corps. Si elle blesse, la cible est **empoisonnée**."
+        },
+        {
+          "nom": "Saut des cimes",
+          "pe": "3 PE",
+          "description": "Bondit sur une case libre à **4 cases** ou moins, par-dessus les obstacles. Chaque ennemi au contact de son arrivée : 1D6, sur **4+** il est **immobilisé**, les pattes prises dans la glace."
+        },
+        {
+          "nom": "Tempête blanche",
+          "pe": "4 PE",
+          "description": "Une bourrasque de neige à **2 cases** autour de lui : chaque ennemi perd **1 PV** et est **aveuglé** ; Snaer devient **invisible**."
+        }
+      ]
+    },
+    {
       "nom": "Alfred",
       "faction": "nécro",
       "role": "Mage",
@@ -2654,9 +2821,9 @@
         "DEF": 3,
         "MOUV": 4,
         "ATT": 2,
-        "TIR": 6,
+        "TIR": 5,
         "CAC": 1,
-        "DIST": 6,
+        "DIST": 5,
         "SORT": 0,
         "PE": 3
       },
@@ -2684,7 +2851,7 @@
         {
           "nom": "Pluie de cire",
           "pe": "3 PE",
-          "description": "La cire pleut sur **3 zones de 2 × 2 cases**, à **6 cases** ou moins : chaque ennemi touché perd **-1 PV** et **-2 MOUV** jusqu'à la fin du prochain tour de jeu. Un ennemi sous plusieurs zones n'est touché qu'une fois."
+          "description": "La cire pleut sur **3 zones de 2 × 2 cases**, à **5 cases** ou moins : chaque ennemi touché perd **-1 PV** et **-2 MOUV** jusqu'à la fin du prochain tour de jeu. Un ennemi sous plusieurs zones n'est touché qu'une fois."
         },
         {
           "nom": "Souffle retenu",
@@ -2694,7 +2861,50 @@
         {
           "nom": "Veillée funèbre",
           "pe": "4 PE",
-          "description": "Le tir de la vampire : un tir qui fait un critique sur **4, 5 ou 6**, et elle **récupère 1 PV par critique**."
+          "description": "Le tir de la vampire : un tir à **3 dés**, qui fait un critique sur **3+**, et elle **récupère 1 PV par critique**."
+        }
+      ]
+    },
+    {
+      "nom": "Félix",
+      "faction": "nécro",
+      "role": "Mage",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 1,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 4,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Cortège",
+          "pe": "Passif",
+          "description": "Ses invocations **marchent avec lui** : quand il se déplace, elles suivent, et il passe à travers elles. Il ne peut pas **courir**. Quand il attaque au corps à corps, ses revenants et sa goule à portée de la cible **attaquent aussi**. Chaque invocation a **une attaque** et **un déplacement** par tour de jeu, gratuits, pendant son activation."
+        },
+        {
+          "nom": "Levée des morts",
+          "pe": "2 PE",
+          "description": "Fait sortir de terre des **revenants** (1 PV, allonge 2, **autant de dés d'attaque que de revenants en jeu**) à 2 cases ou moins de lui, jusqu'à en avoir **3** en jeu. Ses revenants **frappent ensemble** : quand l'un attaque, tous ceux qui ont la cible à portée l'attaquent, et les autres perdent leur attaque du tour. Un revenant qui tombe éclate : sur **5+**, Félix perd **1 PV**."
+        },
+        {
+          "nom": "Renvoi",
+          "pe": "1 PE",
+          "description": "Toutes ses invocations **disparaissent**, sans rien blesser."
+        },
+        {
+          "nom": "Goule",
+          "pe": "3 PE",
+          "description": "Invoque une **goule** (3 PV, 4 dés d'attaque) sur une case libre à 2 cases ou moins de lui. Une seule à la fois."
+        },
+        {
+          "nom": "Charnier",
+          "pe": "5 PE",
+          "description": "Invoque le **Charnier** (8 PV, 5 dés d'attaque, 4 de mouvement) sur une case libre à 2 cases ou moins de lui : ses autres invocations **éclatent** sans dégâts. Il se déplace librement. À 1 case ou moins de Félix, il **prend à sa place** les dégâts des ennemis ; Félix subit quand même les états."
         }
       ]
     },
@@ -3000,6 +3210,54 @@
       ]
     },
     {
+      "nom": "Mitsuki",
+      "faction": "hexapoda",
+      "role": "Tank",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 5,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 3,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Vol de la reine",
+          "pe": "Passif",
+          "description": "Elle **vole** : elle passe par-dessus les héros et les obstacles, et le miel ne la ralentit pas."
+        },
+        {
+          "nom": "Gelée royale",
+          "pe": "Passif",
+          "description": "Si elle commence son activation sur une case de **miel**, elle regagne **1 armure** (sans dépasser son maximum)."
+        },
+        {
+          "nom": "Miel",
+          "pe": "2 PE",
+          "description": "Couvre de miel une zone de **2 × 2 cases** à portée, jusqu'à la fin du tour de jeu suivant. Tout ennemi qui y entre ou y commence son activation subit **-2 MOUV**. **Deux nappes** au plus : la plus ancienne disparaît."
+        },
+        {
+          "nom": "Reflet",
+          "pe": "2 PE",
+          "description": "Braque son miroir de bronze sur un ennemi à portée, en ligne de vue. 1D6 : sur **3+**, il est **aveuglé**."
+        },
+        {
+          "nom": "Alvéole",
+          "pe": "3 PE",
+          "description": "Scelle dans la cire un ennemi à portée. 1D6 : sur **4+**, il est **immobilisé** ; sur **2+** s'il se trouve dans le miel."
+        },
+        {
+          "nom": "Soleil levant",
+          "pe": "4 PE",
+          "description": "Elle lève le miroir au-dessus de sa couronne : chaque ennemi à **3 cases** ou moins, en ligne de vue, est **aveuglé** et perd **1 PV**."
+        }
+      ]
+    },
+    {
       "nom": "Bogo",
       "faction": "zamba",
       "role": "Tank",
@@ -3299,6 +3557,44 @@
           "nom": "Transe",
           "pe": "5 PE",
           "description": "Il entre en transe : lui et chaque allié à **3 cases** ou moins gagnent **+1D ATT** et **+1D TIR** jusqu'à la fin du tour de jeu."
+        }
+      ]
+    },
+    {
+      "nom": "Sobek",
+      "faction": "zamba",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 3,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 6,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Point d'eau",
+          "pe": "2 PE",
+          "description": "Creuse une mare de **2 × 2 cases** à 3 cases ou moins. Tant qu'il s'y tient, **aucun état** ne peut lui être infligé. Une seule mare à la fois : la nouvelle remplace l'ancienne."
+        },
+        {
+          "nom": "Eaux troubles",
+          "pe": "2 PE",
+          "description": "Il s'enfonce sous la surface et devient **invisible**."
+        },
+        {
+          "nom": "Embûche",
+          "pe": "2 PE",
+          "description": "Seulement s'il a **commencé le tour de jeu invisible**. Il bondit sur un ennemi à **3 cases** ou moins et l'attaque à **3 dés** : critique sur **4, 5 et 6**, chaque critique vaut **2 dégâts**, et un critique au moins fait **saigner** la cible."
+        },
+        {
+          "nom": "Roulade de la mort",
+          "pe": "3 PE",
+          "description": "Au contact : il saisit l'ennemi, roule avec lui et le rejette **dans son dos**, sur la case opposée. **-2 PV**."
         }
       ]
     },

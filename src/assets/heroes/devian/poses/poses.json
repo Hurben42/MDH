@@ -132,6 +132,34 @@
     "sheet": "honur-poses.webp",
     "walkSheet": "devian-marche.png"
   },
+  "snaer": {
+    "frames": {
+      "hurt": {
+        "ax": 216,
+        "ay": 391
+      },
+      "idle": {
+        "ax": 204,
+        "ay": 443
+      },
+      "ko": {
+        "ax": 236,
+        "ay": 138
+      },
+      "prep": {
+        "ax": 175,
+        "ay": 306,
+        "manual": true
+      },
+      "strike": {
+        "ax": 150,
+        "ay": 320,
+        "manual": true
+      }
+    },
+    "ref": 442,
+    "sheet": "snaer-1.png"
+  },
   "stig": {
     "frames": {
       "hurt": {

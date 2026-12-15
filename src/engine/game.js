@@ -21,8 +21,9 @@ import { key, distance, diagDistance, reachableCells, safestPath, isValidPath, h
 import { DEFAULT_MAP, arenaById, pickOtherArena, liftFloor, liftObstacles, liftZone, bisonBand, BISON_GATES, HAND_PAIRS } from './maps.js';
 import { emptyScore, scoreAdd,
   TEAM_PE, HEAL_COST, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
+  MINIONS, isPawn, minionsOf, syncPack, isFree,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
-  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
+  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, stickHoney, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
   chanceRoll,
   flushOut, defiedBy, seesInvisible,
@@ -40,6 +41,7 @@ export {
 export { SEASONS } from './core.js';
 export { MOON, WANING_PE, moonOf, starsOf, starLinks, isKosmo, STAR_AURA, STAR_AURA_NAME, starTiers, starZoneCells } from './kosmo.js';
 export { XP_CRIT, XP_KILL } from './core.js';
+export { bubblesOf } from './core.js';
 export {
   skillDef, skillBlocker, skillExhaustedBy, skillTargets, skillRangeCells, areaCells, clipToRange, kosmoPreview, moveTargetCells, drainAllyTargets, escapeCells, escapeArea, totemStanding, crateStanding, detonableCrates, pendingBomb, bombReady, lootChoices, lootOptions, lootHero, rainCells,
 } from './skills.js';
@@ -191,7 +193,8 @@ const meleeStrike = (h) => { const st = heroStance(h); return { kind: 'melee', d
 export const teleports = (h) => (!!h?.passives?.includes('pasSpectral') || !!h?.windWalk) && !h.banner;
 /** Ailes du démon (Flink) : il vole par-dessus héros et obstacles, mais reste soumis à l'engagement. */
 // Vol stationnaire (Shinzu) : le même vol, le temps de son activation (`h.flying`).
-export const flies = (h) => (!!h?.passives?.includes('ailesDuDemon') || !!h?.flying) && !h.banner;
+// Nuage d'orage (Wakinya), Vol de la reine (Mitsuki) : le même vol, en permanence.
+export const flies = (h) => (!!h?.passives?.includes('ailesDuDemon') || !!h?.passives?.includes('nuageDorage') || !!h?.passives?.includes('volDeLaReine') || !!h?.flying) && !h.banner;
 /**
  * Déplacement gratuit accordé par une compétence (Tir multiple, Pas feutré, Fumigène) : après avoir bougé, ou
  * avant s'il est engagé (il quitte alors le corps à corps sans riposte ni PE).
@@ -339,7 +342,10 @@ const overflown = (s, h) => (hovers(h)
 function passThrough(s, h) {
   const spikes = s.map.obstacles.filter((o) => o.passOwner && o.owner === h.id).map((o) => key(o.x, o.y));
   const smoke = [...smokeKeys(s, h)].filter((k) => s.map.obstacles.some((o) => key(o.x, o.y) === k));
-  return [...ownPits(s, h), ...spikes, ...smoke, ...overflown(s, h)];
+  // Cortège (Félix) : il passe à travers ses invocations, et elles à travers lui et entre elles.
+  const master = h.minion ? h.ownerId : h.id;
+  const cortege = s.heroes.filter((o) => o.alive && o.placed && o.id !== h.id && (o.id === master || (o.minion && o.ownerId === master))).map((o) => key(o.x, o.y));
+  return [...ownPits(s, h), ...spikes, ...smoke, ...overflown(s, h), ...cortege];
 }
 /** Cases qui arrêtent la marche de `h` : décor et héros, moins ce qu'il traverse. */
 function walkBlocked(s, h) {
@@ -446,6 +452,20 @@ function meleeBlow(s, h, t, stance, blind, rng) {
   }
 }
 
+/** Le coup d'une invocation : ses dés d'attaque, sans PE ; elle et sa cible se retrouvent au corps à corps. */
+function minionStrike(s, m, t, rng) {
+  m.hitTdj = s.tdj;
+  // Retenu sur son maître : une invocation du même genre appelée plus tard ce tour de jeu ne frappera pas (spawnMinion).
+  const owner = getHero(s, m.ownerId);
+  if (owner) owner.minionHit = { ...owner.minionHit, [m.minion]: s.tdj };
+  syncPack(s, { id: m.ownerId }, m.minion);
+  strike(s, m, t, { kind: 'melee', label: `(${m.nom})` }, rng);
+  if (m.alive && t.alive) {
+    if (!m.engagedWith.includes(t.id)) m.engagedWith.push(t.id);
+    if (!t.engagedWith.includes(m.id)) t.engagedWith.push(m.id);
+  }
+}
+
 // Après une course, plus d'attaque, même gratuite : ni au corps à corps, ni au tir.
 export function meleeTargets(s) {
   const h = activeHero(s);
@@ -456,6 +476,57 @@ export function meleeTargets(s) {
   const rival = defiedBy(s, h);
   // Double de Wyrn : il frappe aussi les ennemis à l'allonge de son double.
   return enemiesOf(s, h).filter((e) => canTarget(h, e) && (!rival || e.id === rival.id) && (meleeOrigin(s, h, e) || inContact(h, e)));
+}
+
+/** L'invocation `id` peut-elle encore agir ? Pendant l'activation de son maître seulement. */
+const minionReady = (s, id) => {
+  const m = getHero(s, id), h = activeHero(s);
+  return m?.minion && m.alive && isActive(s, h) && m.ownerId === h.id ? m : null;
+};
+/** Ennemis que l'invocation `id` peut frapper : à son contact, une attaque par tour de jeu. */
+export function minionTargets(s, id) {
+  const m = minionReady(s, id);
+  if (!m || m.hitTdj === s.tdj) return [];
+  return enemiesOf(s, m).filter((e) => canTarget(m, e) && diagDistance(m, e) <= (m.stats.CAC || 1));
+}
+/**
+ * Cases où l'on peut replacer l'invocation `id`, une fois par tour de jeu : une case libre autour de Félix (`place`),
+ * ou, pour le Charnier, une marche de sa MOUV (pas s'il est engagé).
+ */
+export function minionMoveCells(s, id) {
+  const m = minionReady(s, id);
+  if (!m || m.movedTdj === s.tdj || hasCondition(m, 'Immobilisation')) return [];
+  const d = MINIONS[m.minion], h = getHero(s, m.ownerId);
+  if (d.place) {
+    const cells = [];
+    for (let x = h.x - d.place; x <= h.x + d.place; x++) for (let y = h.y - d.place; y <= h.y + d.place; y++) if (isFree(s, x, y)) cells.push({ x, y });
+    return cells;
+  }
+  if (isEngaged(m)) return [];
+  const cells = reachableCells(s.map, m, effStat(m, 'MOUV'), walkBlocked(s, m));
+  passThrough(s, m).forEach((k) => cells.delete(k));
+  return [...cells.values()].map(({ x, y }) => ({ x, y }));
+}
+/** Les invocations tenues en laisse rejoignent Félix s'il s'est éloigné ; les dés d'éclatement sont jetés. */
+function settleMinions(s, rng) {
+  for (const b of s.minionBursts ?? []) {
+    const owner = getHero(s, b.ownerId);
+    if (!owner?.alive) continue;
+    if (chanceRoll(s, owner, { passive: `${b.nom} éclate`, need: b.need, ok: '-1 PV', ko: 'Indemne' }, rng).success) {
+      log(s, `${b.nom} éclate : ${owner.nom} perd 1 PV.`, 'skill', { heroId: owner.id });
+      damage(s, owner, 1, 0, null);
+    }
+  }
+  delete s.minionBursts;
+  for (const m of s.heroes) {
+    const leash = m.minion && m.alive && MINIONS[m.minion].leash, h = leash && getHero(s, m.ownerId);
+    if (!h?.alive || diagDistance(m, h) <= leash) continue;
+    const spots = [];
+    for (let x = h.x - leash; x <= h.x + leash; x++) for (let y = h.y - leash; y <= h.y + leash; y++) if (isFree(s, x, y)) spots.push({ x, y });
+    spots.sort((a, b) => diagDistance(a, m) - diagDistance(b, m) || diagDistance(a, h) - diagDistance(b, h));
+    if (spots[0]) relocate(s, m, spots[0].x, spots[0].y, 'walk');
+  }
+  // Les invocations tombées quittent le plateau à l'action suivante (l'écran a le temps de les voir tomber).
 }
 
 /** Le corps (le héros, ou son double) d'où `h` atteint `e` au corps à corps, le héros d'abord ; null si aucun. */
@@ -473,7 +544,8 @@ export function rangedTargets(s) {
   const dist = attackDist(s, h);
   if (dist <= 0 || effStat(h, rangedStat(h)) <= 0) return [];
   // Les héros gênent le tir, pas l'attaque magique.
-  const blockers = sightBlockers(s, { heroes: !castsMagic(h) });
+  // Nuage d'orage (Wakinya) : il voit par-dessus les héros et le décor.
+  const blockers = hasPassive(h, 'nuageDorage') ? new Set() : sightBlockers(s, { heroes: !castsMagic(h) });
   // Ligne de mire (Amanda) : pas de tir sur un ennemi à 2 cases ou moins.
   const tooClose = (e) => hasPassive(h, 'ligneDeMire') && diagDistance(h, e) <= 2;
   // Nouvelle lune : un Kosmo ne peut pas être visé à plus de 4 cases.
@@ -517,7 +589,7 @@ export function actionRangeCells(s, kind) {
   if (!isActive(s, h)) return [];
   const r = kind === 'melee' ? effStat(h, 'CAC') : kind === 'ranged' ? attackDist(s, h) : effStat(h, 'DIST');
   // Seul le tir est gêné par les héros (ni le soin, ni l'attaque magique).
-  const blockers = sightBlockers(s, { heroes: kind === 'melee' || (kind === 'ranged' && !castsMagic(h)) });
+  const blockers = kind !== 'melee' && hasPassive(h, 'nuageDorage') ? new Set() : sightBlockers(s, { heroes: kind === 'melee' || (kind === 'ranged' && !castsMagic(h)) });
   const cells = [];
   const at = new Map();
   // Double de Wyrn : la portée s'étend aussi autour de son double (une case vue d'un des deux corps est en vue).
@@ -630,7 +702,7 @@ export function activatable(s) {
 export function roundSummary(s, tdj = null) {
   const rounds = tdj === null ? Object.values(s.roundStats ?? {}) : [s.roundStats?.[tdj] ?? {}];
   const zero = () => Object.fromEntries(STAT_FIELDS.map((f) => [f, 0]));
-  const heroes = s.heroes.filter((h) => !h.decoy).map((h) => {
+  const heroes = s.heroes.filter((h) => !isPawn(h)).map((h) => {
     const st = zero();
     for (const r of rounds) for (const f of STAT_FIELDS) st[f] += r[h.id]?.[f] ?? 0;
     return { hero: h, stats: st };
@@ -1220,7 +1292,7 @@ function tideSweep(s, rng) {
     ? sides[Math.min(sides.length - 1, Math.floor(rng() * sides.length))]
     : OPPOSITE[s.tideFrom];
   if (kind === 'vague') s.tideFrom = from;
-  const heroes = s.heroes.filter((h) => h.alive && h.placed && !h.decoy);
+  const heroes = s.heroes.filter((h) => h.alive && h.placed && !isPawn(h));
   log(s, `${TIDE[kind].nom} : ${TIDE[kind].effet}.`, 'info');
   emit(s, { type: 'tide', kind, from, to: OPPOSITE[from] });
   for (const h of heroes) {
@@ -1285,7 +1357,7 @@ function augureOmen(s, rng) {
     return;
   }
   const team = augureSide(a.pos), n = Math.abs(a.pos);
-  const heroes = team ? s.heroes.filter((h) => h.alive && h.placed && !h.decoy && h.team === team) : [];
+  const heroes = team ? s.heroes.filter((h) => h.alive && h.placed && !isPawn(h) && h.team === team) : [];
   log(s, team
     ? `${AUGURE_NAME} : ${omen.nom}, au cran ${n} côté ${team === 'A' ? 'bleu' : 'rouge'} : ${omen.effet(n)}.`
     : `${AUGURE_NAME} : ${omen.nom}, mais l'augure plane au centre : rien ne se passe.`, 'info', { omen: id });
@@ -1411,10 +1483,10 @@ export const CADENCE_ARMOR_AT = 2, CADENCE_HEAL_AT = 3;
  */
 function cadenceBeat(s) {
   for (const k of s.heroes) {
-    if (!hasPassive(k, 'cadence') || !k.alive || !k.placed || k.decoy) continue;
+    if (!hasPassive(k, 'cadence') || !k.alive || !k.placed || isPawn(k)) continue;
     k.cadence = (k.cadence ?? 0) + 1;
     emit(s, { type: 'text', heroId: k.id, text: `Cadence ${k.cadence}` });
-    const inAura = s.heroes.filter((a) => a.team === k.team && a.alive && a.placed && !a.decoy && diagDistance(k, a) <= k.cadence);
+    const inAura = s.heroes.filter((a) => a.team === k.team && a.alive && a.placed && !isPawn(a) && diagDistance(k, a) <= k.cadence);
     for (const a of inAura) {
       addMod(s, a, { stat: 'MOUV', v: 1, until: 'tdj', src: 'Cadence' });
       const armor = k.cadence >= CADENCE_ARMOR_AT;
@@ -1430,6 +1502,8 @@ function cadenceBeat(s) {
 export function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
+  // Embûche (Sobek) : qui est invisible au changement de tour.
+  for (const h of s.heroes) h.lurking = !!h.invisible;
   // Œil d'Urd (Grim) : la case de chacun au début du tour de jeu.
   for (const h of onField(s)) h.tdjStart = { x: h.x, y: h.y };
   // Ébranlé (il a lâché la bannière) : jusqu'à la fin du tour de jeu suivant.
@@ -1525,7 +1599,7 @@ export function startTdj(s) {
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
 }
 
-const needsCleanup = (s) => s.heroes.some((h) => h.alive && !h.decoy && s.pe[h.team] > 0
+const needsCleanup = (s) => s.heroes.some((h) => h.alive && !isPawn(h) && s.pe[h.team] > 0
   && h.conditions.some((c) => CONDITIONS[c.nom]?.removable));
 
 /** Fin de TDJ : malus des conditions, durées, puis TDJ suivant. */
@@ -1596,7 +1670,7 @@ function finishTdj(s) {
     }
   }
   for (const h of s.heroes) {
-    if (!h.alive || h.decoy) continue;
+    if (!h.alive || isPawn(h)) continue;
     for (const c of h.conditions) {
       const def = CONDITIONS[c.nom];
       if (def?.dot && h.alive) {
@@ -1639,7 +1713,7 @@ function finishTdj(s) {
   for (const h of s.heroes) {
     if (!hasPassive(h, 'chantDeLaTerre')) continue;
     const up = (song?.[h.team]?.made ?? 0) >= SONG_CRITS, down = (song?.[h.team]?.taken ?? 0) >= SONG_CRITS;
-    h.warSong = h.alive && !h.decoy && up !== down ? (up ? 'bonus' : 'malus') : null;
+    h.warSong = h.alive && !isPawn(h) && up !== down ? (up ? 'bonus' : 'malus') : null;
     if (h.warSong) {
       emit(s, { type: 'text', heroId: h.id, text: up ? 'Chant de la terre !' : 'Chant brisé' });
       log(s, up ? `${h.nom} : Chant de la terre, sa première touche du prochain tour fera +1 dégât.` : `${h.nom} : Chant brisé, sa première touche du prochain tour ne fera aucun dégât.`, 'skill', { heroId: h.id });
@@ -1815,7 +1889,7 @@ const handlers = {
     if (s.phase !== 'BATTLE') fail('Ce n\'est pas la phase de combat.');
     // Cliquer le double de Wyrn active Wyrn.
     const picked = getHero(s, heroId);
-    const h = picked?.decoy ? getHero(s, picked.ownerId) : picked;
+    const h = isPawn(picked) ? getHero(s, picked.ownerId) : picked;
     if (!h || h.team !== s.currentPlayer) fail('Ce héros n\'appartient pas au joueur actif.');
     if (!h.alive || h.activated) fail(`${h.nom} a déjà été activé ce tour.`);
     const cur = activeHero(s);
@@ -1827,6 +1901,8 @@ const handlers = {
     h.skillsUsed = [];
     h.stance = null;
     h.escape = null;
+    // Embûche (Sobek) : invisible depuis avant le début du tour de jeu, il peut bondir pendant cette activation.
+    h.ambush = !!(h.invisible && h.lurking);
     // L'invisibilité dure jusqu'à la prochaine activation du héros.
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
     h.critsOn = null; h.steps = 0; h.wake = false;
@@ -1847,9 +1923,17 @@ const handlers = {
     }
     // Âme en paix (Philipp) : +1 PV au début de chacune de ses activations.
     if (hasPassive(h, 'amePaisible') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Âme en paix (+1 PV).`, 'heal');
+    // Miel (Mitsuki) : l'ennemi qui commence son activation dans une nappe est englué.
+    stickHoney(s, h);
+    // Gelée royale (Mitsuki) : sur son miel, elle regagne 1 armure.
+    if (hasPassive(h, 'geleeRoyale') && h.arm < h.stats.ARM && (s.glyphs ?? []).some((g) => g.honey && g.team === h.team && g.cells.some((c) => c.x === h.x && c.y === h.y))) {
+      h.arm += 1;
+      emit(s, { type: 'text', heroId: h.id, text: '+1 🛡' });
+      log(s, `${h.nom} : Gelée royale (+1 armure).`, 'heal', { heroId: h.id });
+    }
     // Sceau de lumière (Bromm) : l'allié qui commence son activation sur le sceau récupère des PV.
     for (const g of s.glyphs ?? []) {
-      if (g.team !== h.team || !g.cells.some((c) => c.x === h.x && c.y === h.y)) continue;
+      if (g.honey || g.team !== h.team || !g.cells.some((c) => c.x === h.x && c.y === h.y)) continue;
       const n = healHero(s, h, g.heal, getHero(s, g.owner));
       if (n > 0) log(s, `${h.nom} : ${g.name} (+${n} PV).`, 'heal');
     }
@@ -2012,6 +2096,48 @@ const handlers = {
     }
     // Double de Wyrn : s'il ne touche la cible que par son double, le coup part de la case du double.
     actFrom(h, meleeOrigin(s, h, t), () => meleeBlow(s, h, t, stance, blind, rng));
+    // Cortège (Félix) : ses revenants et sa goule au contact de la cible frappent avec lui.
+    if (hasPassive(h, 'cortege')) {
+      let packHit = false;
+      for (const m of minionsOf(s, h)) {
+        if (!t.alive) break;
+        if (MINIONS[m.minion].leash && m.hitTdj !== s.tdj && diagDistance(m, t) <= (m.stats.CAC || 1)) {
+          packHit ||= m.minion === 'revenant';
+          minionStrike(s, m, t, rng);
+        }
+      }
+      // Les revenants frappent ensemble : dès qu'un seul a frappé, tous ont joué leur attaque du tour de jeu.
+      if (packHit) for (const m of minionsOf(s, h)) if (m.minion === 'revenant') m.hitTdj = s.tdj;
+    }
+  },
+
+  /** Une invocation de Félix frappe un ennemi à son contact : gratuit, une fois par tour de jeu. */
+  MINION_ATTACK(s, { minionId, targetId }, rng) {
+    requireActive(s);
+    const m = getHero(s, minionId), t = getHero(s, targetId);
+    if (!minionTargets(s, minionId).some((e) => e.id === targetId)) fail('Cette invocation ne peut pas frapper cette cible.');
+    // Revenants : ils frappent ensemble. Tous ceux qui ont la cible à portée l'attaquent ; les autres sont comptés
+    // comme ayant frappé aussi (dans le vide).
+    if (m.minion === 'revenant') {
+      const pack = minionsOf(s, getHero(s, m.ownerId)).filter((o) => o.minion === 'revenant' && o.hitTdj !== s.tdj);
+      for (const o of [m, ...pack.filter((x) => x.id !== m.id)]) {
+        if (o.alive && t.alive && canTarget(o, t) && diagDistance(o, t) <= (o.stats.CAC || 1)) minionStrike(s, o, t, rng);
+        else o.hitTdj = s.tdj;
+      }
+      return;
+    }
+    minionStrike(s, m, t, rng);
+  },
+
+  /** Une invocation de Félix est replacée (ou le Charnier marche) : gratuit, une fois par tour de jeu. */
+  MINION_MOVE(s, { minionId, x, y }, rng) {
+    requireActive(s);
+    const m = getHero(s, minionId);
+    if (!minionMoveCells(s, minionId).some((c) => c.x === x && c.y === y)) fail('Case hors de portée pour cette invocation.');
+    m.movedTdj = s.tdj;
+    relocate(s, m, x, y, 'walk');
+    log(s, `${m.nom} se replace.`, 'info', { heroId: m.id, action: 'move' });
+    afterMove(s, m, [{ x, y }], rng);
   },
 
   RANGED(s, { targetId }, rng) {
@@ -2264,7 +2390,7 @@ function twinIndex(h, index) {
 function settleAwakenings(s) {
   if (!['BATTLE', 'CLEANUP'].includes(s.phase)) return;
   for (const h of s.heroes) {
-    if (!h.alive || !h.unlocked || h.decoy) continue;
+    if (!h.alive || !h.unlocked || isPawn(h)) continue;
     // Un point qui ne peut plus rien éveiller (plus de compétence verrouillée à sa portée) disparaît.
     if (h.awaken?.length) h.awaken = h.awaken.filter((max) => pointUsable(h, max));
     for (let again = true; again && h.awaken?.length;) {
@@ -2325,7 +2451,9 @@ export function applyAction(state, action, rng = Math.random) {
   // Sanctuaire des augures : de même, le présage frappe avant toute autre action.
   if (s.augurePending && action.type !== 'AUGURE_OMEN') augureOmen(s, rng);
   const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
+  if (s.heroes.some((m) => m.minion && !m.alive)) s.heroes = s.heroes.filter((m) => !m.minion || m.alive);
   handler(s, action, rng);
+  if (s.minionBursts || s.heroes.some((m) => m.minion)) settleMinions(s, rng);
   if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.

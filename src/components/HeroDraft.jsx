@@ -5,6 +5,8 @@
  * à droite, ses compétences. Un clic sur un portrait le montre, « Confirmer » le prend dans l'équipe.
  * Une faction de trois héros n'a rien à choisir : son équipe est complète d'office et son tour est sauté.
  */
+import { CortegeSwitch, CortegeRule } from './Cortege';
+import { hasCortege, cortegeFigure } from './cortegeHero';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { makeHero } from '../engine/game';
@@ -56,7 +58,8 @@ const STATS = [
   ['CAC', 'Allonge', 'stats/cac', '↔', 'Allonge au corps à corps, en cases', '#d6b043'],
   ['DIST', 'Portée', 'stats/dist', '🎯', 'Portée des tirs, sorts et compétences, en cases', '#a36ee0'],
 ];
-const shownStats = (hero) => STATS.filter(([k]) => parseInt(hero.stats[k], 10) > 0);
+// Invocation de Félix : défense et mouvement s'affichent même à 0 (ça compte).
+const shownStats = (hero) => STATS.filter(([k]) => parseInt(hero.stats[k], 10) > 0 || (hero.minion && ['ATT', 'DEF', 'MOUV', 'CAC'].includes(k)));
 
 
 /** Meilleure valeur du jeu pour chaque caractéristique : le bord de la roue. */
@@ -101,7 +104,7 @@ function StatWheel({ hero }) {
           return (
             <li key={k} title={`${label} : ${help}`} style={{ '--c': color, left: `${(x / S) * 100}%`, top: `${(y / S) * 100}%` }}>
               <span className="dr-medal"><GameIcon name={icon} size={26} fallback={fallback} /></span>
-              <b>{hero.stats[k]}</b>
+              <b className={hero.minion && !parseInt(hero.stats[k], 10) ? 'zero' : undefined}>{hero.stats[k]}</b>
               <span className="dr-stat-name">{label}</span>
             </li>
           );
@@ -119,13 +122,16 @@ function Portrait({ hero, size }) {
 }
 
 /** Le héros sur le socle de sa faction, à sa taille (heroStage.js). */
-export function HeroStage({ hero, children = null }) {
+export function HeroStage({ hero: owner, kind = null, onKind, children = null }) {
+  // Félix : la bascule au-dessus de lui pose une de ses invocations sur le socle.
+  const hero = cortegeFigure(owner, kind);
   const { socle, style } = useHeroStage(hero);
   return (
     <div className="dr-figure" style={style}>
       {socle ? <img className="dr-socle" src={socle.url} alt="" draggable={false} /> : <span className="dr-socle disc" />}
       {/* Image fixe : l'animation signature est réservée au plateau (plus fluide à petite taille). */}
       <Portrait hero={hero} />
+      {hasCortege(owner) && onKind && <CortegeSwitch hero={owner} kind={kind} onPick={onKind} />}
       {children}
     </div>
   );
@@ -304,6 +310,9 @@ export default function HeroDraft({ factions, onStart, aiTeam = null, first = 'A
   const [nightOf, setNightOf] = useState(null);
   const staged = nightOf === shown.nom ? { ...shown, face: 'nuit' } : shown;
   const onFace = (f) => setNightOf(f === 'nuit' ? shown.nom : null);
+  // Félix : l'invocation choisie par la bascule au-dessus de lui ; ses caractéristiques remplacent les siennes.
+  const [kindOf, setKindOf] = useState(null);
+  const kind = kindOf?.nom === shown.nom ? kindOf.kind : null;
   const shownTaken = roster(viewTeam).includes(shown);
   const shownSoon = soon(shown);
 
@@ -471,12 +480,13 @@ export default function HeroDraft({ factions, onStart, aiTeam = null, first = 'A
                     <p className="dr-lore">{HEROS_LORE[shown.nom] ?? ''}</p>
                   </div>
                   <h3 className="dr-col-title">Caractéristiques</h3>
-                  <StatWheel hero={shown} />
+                  <StatWheel hero={cortegeFigure(shown, kind)} />
+                  <CortegeRule kind={kind} />
                 </div>
               </div>
 
               <div className="dr-center">
-                <HeroStage hero={staged} key={`${shown.nom}-${staged.face ?? ''}`}>
+                <HeroStage hero={staged} key={`${shown.nom}-${staged.face ?? ''}`} kind={kind} onKind={(k) => setKindOf({ nom: shown.nom, kind: k })}>
                   {isTwoFaced(shown) && <FaceSwitch hero={shown} face={staged.face ?? 'jour'} onPick={onFace} className="over-hero" />}
                 </HeroStage>
                 {/* Même bouton que « Lancer le combat » (écran prêt), en plus compact. */}

@@ -37,7 +37,7 @@ function placeAction(s, team, rng) {
 /** Éveil : la compétence verrouillée du rang le plus haut que le héros peut prendre. */
 function awakenAction(s, team) {
   for (const h of teamHeroes(s, team)) {
-    if (!h.alive || h.decoy) continue;
+    if (!h.alive || h.decoy || h.minion) continue;
     const opts = awakenOptions(h);
     if (opts.length) return { type: 'AWAKEN', heroId: h.id, index: [...opts].sort((x, y) => y.rank - x.rank)[0].index };
   }
@@ -57,7 +57,7 @@ function orbAction(s, team) {
 function cleanseAction(s, team) {
   if (s.pe[team] < 1) return null;
   for (const h of teamHeroes(s, team)) {
-    if (!h.alive || h.decoy) continue;
+    if (!h.alive || h.decoy || h.minion) continue;
     const c = h.conditions.find((x) => CONDITIONS[x.nom]?.removable);
     if (c) return { type: 'CLEANSE', heroId: h.id, condition: c.nom };
   }

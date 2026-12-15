@@ -93,7 +93,7 @@ export const featsXp = (ids) => [...ids].reduce((n, id) => n + (BY_ID.get(id)?.x
 export function duelFeats(s, { me, level, totals, owned = new Set() }) {
   const won = s.winner === me;
   const got = new Set();
-  const mine = s.heroes.filter((h) => h.team === me && !h.decoy);
+  const mine = s.heroes.filter((h) => h.team === me && !h.decoy && !h.minion);
   if (totals.games >= 10) got.add('duels-10');
   if (won) {
     got.add('premiere-victoire');

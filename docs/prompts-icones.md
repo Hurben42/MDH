@@ -1341,3 +1341,87 @@ Ymir – Colosse de glace (flaw: too heavy, he can never run): a huge heavy foot
 flat on the ground, cracks spreading in the ground under its weight, and a small running-figure symbol crossed out by
 a red slash in the upper corner; dark slate background tinted deep red, with a thin gold frame.
 ```
+
+---
+
+## Planche de rattrapage : 7 icônes manquantes ou empruntées (une rangée) <a id="rattrapage-7"></a>
+
+Tout ce qui manque encore ou qui emprunte l'icône d'autre chose, sur une seule planche. Joindre
+[icones-style-scribs.png](references-icones/icones-style-scribs.png) (style des icônes 1 à 5) et
+[armure-bonus.png](../src/assets/icons/states/armure-bonus.png), [aveuglement.png](../src/assets/icons/states/aveuglement.png)
+et [invisible.png](../src/assets/icons/states/invisible.png) (style des tuiles d'état 6 et 7).
+
+| N° | Icône | Aujourd'hui | Fichier |
+|---|---|---|---|
+| 1 | Merlo – Cadavre de bouteille | aucune (pictogramme générique) | `nain/merlo-5` |
+| 2 | Duna – Volte-face | aucune | `gnome/duna-4` |
+| 3 | Ymir – Colosse de glace (défaut) | aucune | `devian/ymir-sansCourse` |
+| 4 | Félix – Pas compté (défaut) | emprunte le malus de mouvement | `necro/felix-sansCourse` |
+| 5 | Étoiles (passif d'armée des Kosmo) | emprunte la 2e icône de Vega | `kosmo/etoiles` |
+| 6 | État Débusqué | aucune (un œil en texte) | `states/debusque` |
+| 7 | État +1 PV (Cadence de Komoh) | emprunte l'icône du soin | `states/pv-bonus` |
+
+```text
+Game icon sheet: exactly 7 square icons in a single row, read left to right, all the same size, perfectly aligned,
+separated by wide pure black (#000000) gutters, nothing touching or overlapping. Image format: wide landscape 3:1,
+the row centered, pure black above and below.
+
+Icons 1 to 5 are ABILITY icons. Their style, identical for the five: modern flat vector game UI icon, a square with a
+solid rich colored background (the color given for each icon) with a very subtle radial lighter glow behind the symbol
+and a slight darker vignette at the edges; one single bold, simple, centered symbol with a strong readable silhouette
+that clearly shows what the ability does; flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical
+or burning parts; light, bright symbol on a darker background; readable even when shrunk to 48 pixels; no text, no
+letters, no numbers, no words, no border except where a thin gold frame is asked. Backgrounds are rich mid-tone
+colors, never pure black.
+
+1) Merlo – Cadavre de bouteille (a dwarf throws an empty wine bottle at an enemy: it wounds and makes him bleed): an empty dark green glass wine bottle spinning through the air, thrown diagonally toward the upper right, its neck broken into sharp jagged shards, with three short white speed lines behind it and two bright red blood drops at the broken end; deep burgundy wine-red background.
+2) Duna – Volte-face (an old gnome strikes in front of him and behind him in the same move): a double-bladed staff weapon, one steel blade at each end, held horizontally in the center of the icon, with two white curved slash arcs, one sweeping to the left and one sweeping to the right, like a mirror image; deep purple background.
+3) Ymir – Colosse de glace (flaw: too heavy, he can never run): a huge heavy foot made of pale blue ice blocks planted flat on the ground, cracks spreading in the ground under its weight, and a small running-figure symbol crossed out by a red slash in the upper corner; dark slate background tinted deep red, with a thin gold frame.
+4) Félix – Pas compté (flaw: a necromancer who can never run, because his procession of the dead would not follow): a slow funeral procession seen from the side, three small pale hooded ghostly figures walking in a line behind one bony foot in a ragged dark robe, and a small running-figure symbol crossed out by a red slash in the upper corner; dark grey-violet background tinted deep red, with a thin gold frame.
+5) Étoiles (army passive of beings made of starry night: all the stars they place on the ground are linked by lines): three bright four-pointed white-gold stars placed in a triangle and joined by thin glowing pale blue lines, like a small constellation, over a few tiny distant dots of light; deep midnight blue background with a thin gold frame.
+
+Icons 6 and 7 are STATUS icons, in a different style, matching the attached status icons exactly (same rendering, same
+symbol thickness, same kind of background): a full square tile (no rounded corners, no frame, no border) filled with a
+rich colored background that carries a subtle tone-on-tone ornamental pattern, slightly lighter at the center and
+darker at the edges; one single bold, simple, centered symbol kept inside the central circle (70 % of the tile
+width); flat shapes with 2 or 3 tones, crisp edges, thin dark outline around the symbol, small white highlight; light
+bright symbol on the darker background; readable even when shrunk to 24 pixels; no text, no letters, no numbers, no
+arrows, no plus or minus signs.
+
+6) Débusqué (a hidden hero has just been exposed): the same hooded ghostly silhouette as the attached "invisible" icon, but caught and revealed: the left half of the figure is still a faint, pale, see-through outline, while the right half is solid and brightly lit, struck by a wide cone of warm white light coming down from the upper right; one wide-open startled eye shines inside the hood. Background: deep blood red, #8E1C1C at the center fading to #4A0D0D at the edges, with a faint tone-on-tone pattern of thin thorns and small falling chevrons.
+7) Health bonus: a plump bright red heart, whole and glossy, with a soft golden-green glow rising from it and two small light sparkles beside it; it looks strengthened and full of life. Background: deep emerald green, #1E6B3C at the center fading to #0F3D22 at the edges, with a faint tone-on-tone pattern of small rising chevrons and tiny laurel leaves.
+```
+
+---
+
+## Invocations de Félix : attaques de la goule et du Charnier (2 icônes) <a id="invocations-attaques"></a>
+
+L'attaque des revenants garde la griffe (« Griffer »). La goule (« Baffer ») et le Charnier (« Étriper ») ont chacun
+la leur. Joindre [invocation-attaque.png](../src/assets/icons/necro/invocation-attaque.png) comme **référence de
+style** : même fond, même rendu, même vert fluo. Fichiers : `necro/invocation-attaque-goule` et
+`necro/invocation-attaque-charnier` (le jeu les prend dès qu'ils existent ; d'ici là, la griffe reste affichée).
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/necro invocation-attaque-goule invocation-attaque-charnier
+```
+
+```text
+Game ability icon sheet: exactly 2 square icons in a single row, left to right, the same size, perfectly aligned,
+separated by a wide pure black (#000000) gutter, nothing touching or overlapping. Image format: landscape 2:1.
+
+Both icons match the attached reference icon exactly: same rendering, same low-poly faceted flat shapes with 2 or 3
+tones and crisp edges, same square with a dark blood-red background (deep maroon, slightly lighter at the center,
+darker at the edges), same thin dark border, same single bright accent color: acid neon green (#7CFF3A) for the trace
+left by the blow. One single bold, simple, centered symbol with a strong readable silhouette; readable even when
+shrunk to 48 pixels; no text, no letters, no numbers, no words.
+
+1) The ghoul's slap: one enormous open hand of pale blue-grey skin, seen from the back, with thick fingers ending in
+   long yellowed claws and old ropes wound around the wrist, swinging sideways across the icon in a wide backhand
+   slap; behind it, a broad curved sweep of acid neon green showing the arc of the swing, and a small neon green
+   impact burst with three short shards at the end of the arc. A brutal slap, NOT a scratch: no parallel claw marks.
+2) The Charnel's disemboweling blow: two huge heavy hands of pale blue-white skin crossed by thick black stitches,
+   each wrist locked in a wide dark iron shackle, their heavy bone claws hooked into the middle of the icon and
+   pulling apart in opposite directions, one toward the upper left, one toward the lower right; between them, a wide
+   jagged tear, like torn cloth ripped open, filled with flat acid neon green. A tearing-apart gesture, NOT a scratch,
+   NOT a punch; no blood, no organs.
+```

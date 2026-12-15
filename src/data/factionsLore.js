@@ -21,7 +21,7 @@ export const FACTIONS_LORE = {
   nalga: {
     tagline: 'Guerriers des abysses : allonge démesurée et regain de vie sur les coups critiques.',
     strengths: ['Armure massive', 'Grande allonge', 'Soin sur critique'],
-    weaknesses: ['Presque aucun tir', 'Les plus lents', 'Peu de magie'],
+    weaknesses: ['Aucun tireur', 'Les plus lents', 'Peu de magie'],
     army: {
       style: 'Plus ils frappent fort, plus ils tiennent longtemps.',
       rules: [
@@ -37,7 +37,7 @@ export const FACTIONS_LORE = {
   nain: {
     tagline: 'Clans des montagnes : bagarreurs robustes, au contact comme à moyenne portée.',
     strengths: ['Beaucoup de PV', 'Forte attaque', 'Pièges et saignements'],
-    weaknesses: ['Armure moyenne', 'Aucun soin', 'Aucune magie'],
+    weaknesses: ['Armure moyenne', 'Défense moyenne', 'Une seule mage'],
     skills: [
       { hero: 'Frym', index: 4, text: 'Ligne de feu : -3 PV et brûlure' },
       { hero: 'Baldur', index: 4, text: 'Explosion : -2 PV et brûlure en zone' },
@@ -93,7 +93,7 @@ export const FACTIONS_LORE = {
   'dévian': {
     tagline: 'Colosses du grand Nord : massifs, ils enlisent l\'ennemi sous le givre.',
     strengths: ['Le plus de PV du jeu', 'Ralentissent l\'ennemi', 'Gel et immobilisation'],
-    weaknesses: ['Presque aucun tir', 'Attaque moyenne'],
+    weaknesses: ['Aucun tireur', 'Attaque moyenne'],
     skills: [
       { hero: 'Ulf', index: 3, text: 'Gèle une zone 3×3 : -3 PV et immobilisation' },
       { hero: 'Virgil', index: 4, text: 'Bond qui écrase : -2 PV, -4 MOUV autour' },
@@ -134,7 +134,7 @@ export const FACTIONS_LORE = {
   },
   zamba: {
     tagline: 'Bêtes guerrières de la savane : la traque ou le duel, au rythme des tambours de guerre.',
-    strengths: ['Frappent à plusieurs', 'Très mobiles', 'Beaucoup de PV'],
+    strengths: ['Frappent à plusieurs', 'Forte attaque', 'Bonne défense'],
     weaknesses: ['Presque sans armure', 'Un seul mage', 'Blessent parfois leurs alliés'],
     army: {
       style: 'Concentrez vos attaques de base sur la même cible, et cherchez les critiques.',
@@ -156,7 +156,7 @@ export const FACTIONS_LORE = {
     army: {
       style: 'Posez vos étoiles, puis battez-vous autour : c\'est la constellation qui fait le travail.',
       rules: [
-        { nom: 'Étoiles', icon: 'kosmo/vega-2', text: 'Chaque héros pose une étoile (1 PE), toutes reliées par des traits. Autour d\'elles, vos héros gagnent et les ennemis perdent : 1 MOUV avec une étoile, 1D de SORT avec deux, 1D d\'ATT avec trois. Franchir un trait coûte 1 PV à l\'ennemi.' },
+        { nom: 'Étoiles', icon: 'kosmo/etoiles', text: 'Chaque héros pose une étoile (1 PE), toutes reliées par des traits. Autour d\'elles, vos héros gagnent et les ennemis perdent : 1 MOUV avec une étoile, 1D de SORT avec deux, 1D d\'ATT avec trois. Franchir un trait coûte 1 PV à l\'ennemi.' },
         { nom: 'Pouvoir lunaire', icon: 'kosmo/pouvoir-lunaire', text: 'La lune change à chaque tour de jeu : protection de loin, étoile gratuite, +1D près d\'une étoile, +1 PE pour l\'armée.' },
         { nom: 'Yeux de nuit', icon: 'kosmo/yeux-de-nuit', text: 'Jamais aveuglés.' },
         { nom: 'Sans arme', icon: 'kosmo/sans-arme', text: 'Aucune attaque au corps à corps.' },

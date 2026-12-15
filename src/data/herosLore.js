@@ -19,6 +19,7 @@ export const HEROS_LORE = {
   Vanatü: 'Colosse du récif à la carapace de corail, qui fait déferler les marées sur ceux qui l\'approchent.',
   'Tavaké': 'Béluga télépathe des abysses : il sonde le champ de bataille de son chant et frappe aussi bien de l\'esprit que de son front massif.',
   Toa: 'Axolotl resté larve : il souffle dans sa conque et fait pousser des barrières de corail qui protègent les siens, puis éclatent au nez de l\'ennemi.',
+  Onu: 'Tortue des courants, lente et massive : il pose ses bulles d\'air comme des pièges, y aspire ses ennemis et les y renvoie à coups de marteau de corail.',
   // Nains
   Faria: 'Guerrière enragée guidée par l\'oracle de l\'Ours : chaque coup reçu attise sa riposte.',
   Baldur: 'Arquebusier au tir frénétique, qui couvre le champ de bataille de brume et de poudre.',
@@ -26,6 +27,7 @@ export const HEROS_LORE = {
   Frym: 'Forgeron au cœur de braise, possédé par la fureur du balrog : sa hache brûle tout ce qu\'elle touche.',
   Merlo: 'Tavernier bagarreur qui sert la tournée générale à coups de bouteille et ne gâche jamais un grand cru.',
   Korso: 'Corsaire des clans nains, sabre dans une main et pistolet dans l\'autre, une perruche sur l\'épaule : aucun butin ne lui échappe, pas même les compétences de ses adversaires.',
+  Brenna: 'Mage des clans nains à la chevelure de feu : son souffle brûle, sa rosée soigne, et ses enclumes dansantes réparent les armures.',
   Bromm: 'Paladin nain en armure dorée, livre de prières toujours ouvert : il trace des sceaux sacrés qui soignent ses compagnons et châtient l\'ennemi.',
   // Kawap
   Gramdah: 'Vieux chaman du vent qui appelle la colère des dieux et purifie ses alliés d\'un souffle.',
@@ -35,6 +37,7 @@ export const HEROS_LORE = {
   'Séí': 'Mage des sables qui façonne des dunes sur le champ de bataille, puis les fait exploser dans la tempête.',
   Komoh: 'Tambour de guerre de la tribu : tant que rien ne brise sa cadence, son battement porte chaque tour un peu plus loin.',
   Nahuk: 'Chasseur des plaines, enfant du vent : il pose ses collets, disparaît dans une rafale et frappe d\'une lance en corne de bison.',
+  Wakinya: 'Vieux sorcier assis sur son nuage d\'orage : il survole la mêlée, cache les siens dans la brume et fait tomber la foudre sans regarder qui se trouve dessous.',
   // Gnomes
   Muryn: 'Artificière tenace qui pilonne la zone sous un déluge de projectiles explosifs.',
   Berim: 'Petit costaud au grappin, qui attire l\'ennemi à lui et le sonne d\'un coup de tête.',
@@ -67,6 +70,7 @@ export const HEROS_LORE = {
   Stig: 'Faucheur du grand Nord qui porte la rage des dieux et la morsure du gel jusqu\'à la mort blanche.',
   Grim: 'Voyant colossal à la couronne de bois de cerf : son œil rouge lit l\'avenir, son œil noir le passé, et aucun des deux ne voit le présent.',
   Ymir: 'Viking taillé dans la glace, couvert de runes qui brillent : il s\'enferme derrière ses stalagmites et fait pleuvoir les stalactites.',
+  Snaer: 'Panthère des neiges aux deux seax : il frappe, gèle ou empoisonne sa proie, puis disparaît dans la bourrasque avant qu\'on ait pu le voir.',
   // Nécro
   Amanda: 'Vampire tireuse d\'élite, le visage caché sous un chapeau de sorcière : elle tue de très loin, à la lueur rose de la bougie fixée à son fusil, et ne laisse jamais personne l\'approcher.',
   Alfred: 'Nécromant spectral qui ne marche pas mais se téléporte, et fait danser ses ennemis comme des marionnettes.',
@@ -75,6 +79,7 @@ export const HEROS_LORE = {
   Philipp: 'Mage des âmes qui cloue ses ennemis au sol sous un essaim d\'aiguillons spectraux.',
   Oktav: 'Fossoyeur à la lanterne : il creuse des fosses sous les pas de l\'ennemi et le met en terre.',
   Ernest: 'Rat géant d\'esprit et d\'os recomposés : il file entre les tombes, ronge tout ce qu\'il mord et ne se laisse manipuler par personne.',
+  'Félix': 'Gardien de cimetière en habit de prestidigitateur : il ne court jamais, et fait sortir de terre un cortège de revenants qui marchent et frappent avec lui.',
   // Hexapoda
   Akito: 'Scarabée lutteur au rempart de chitine, qui saisit l\'ennemi entre ses mandibules et le pousse hors du cercle.',
   Shinzu: 'Guêpe guerrière au vol stationnaire et au sasumata, toujours dans les pattes de l\'ennemi.',
@@ -83,6 +88,7 @@ export const HEROS_LORE = {
   Sono: 'Papillon de nuit lunaire qui sème une poudre d\'écailles dorées et danse sous la lune.',
   Kumado: 'Punaise acteur de kabuki de la Ruche d\'ambre : lent sous sa carapace de scène, il pose, s\'évente, et crache de loin un jet chimique qui brûle et empoisonne.',
   Hotaru: 'Luciole geisha de la Ruche d\'ambre : éventail et lanterne à la main, elle signale la proie et fait briller tout l\'essaim au même rythme.',
+  Mitsuki: 'Reine abeille au miroir de bronze : elle englue le terrain de miel, scelle ses proies dans la cire et aveugle quiconque regarde son bouclier.',
   // Zamba
   Bogo: 'Buffle au bouclier peint, rempart des Zamba : il défie l\'ennemi, protège ceux qui se tiennent contre lui et charge comme un troupeau.',
   Kifaru: 'Rhinocéros boxeur couvert de peintures de guerre : sa peau durcit au fil du combat et sa charge emporte tout.',
@@ -91,6 +97,7 @@ export const HEROS_LORE = {
   Kito: 'Serval voltigeur à la lance à deux têtes : il saute par-dessus ses ennemis et tourbillonne au milieu d\'eux.',
   Bok: 'Antilope archer aux longues cornes : il tire en pleine course et ne se laisse jamais approcher sans rendre un coup.',
   Drill: 'Mandrill sorcier, hilare et imprévisible : il lit l\'avenir dans ses osselets et rameute ses troupes à grands cris.',
+  Sobek: 'Crocodile du Nil, maître de l\'embuscade : il creuse sa mare, disparaît sous l\'eau trouble et jaillit pour saisir sa proie dans une roulade.',
   // Kosmo
   Vega: 'Cartographe du ciel : elle pose deux étoiles quand les autres n\'en ont qu\'une, les déplace au compas et fait rayonner toute la constellation.',
   'Altaïr': 'Le tireur des Kosmo, aux ailes de plaques : ses flèches de lumière passent par-dessus les obstacles et rebondissent d\'étoile en étoile.',
