@@ -22,6 +22,8 @@ export function normalizeStats(s) {
   return {
     modes: { ia: 0, amis: 0, ligne: 0, ...o.modes },
     played: { ...o.played }, won: { ...o.won }, faced: { ...o.faced }, heroes: { ...o.heroes },
+    // Date d'obtention de chaque haut fait (« AAAA-MM-JJ »), rangée ici pour suivre le profil, invité comme compte.
+    featDates: { ...o.featDates },
   };
 }
 

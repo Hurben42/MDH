@@ -332,3 +332,55 @@
 .rb-ar-kind { margin-left: auto; padding: 1px 7px; border-radius: 8px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: #b8433f; }
 .ar-bonus .rb-ar-kind { background: #3f8f46; }
 
+
+/* Définitions illustrées (caractéristiques…) : l'icône en grand à gauche dans un médaillon, le nom, son abréviation
+   en pastille et l'explication à droite. */
+.rb-defs { gap: 8px; }
+.rb-defs > div.has-ico {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 9px 12px 9px 9px;
+  border-radius: 10px; transition: box-shadow .15s, background .15s;
+}
+.rb-defs > div.has-ico:hover { box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5); }
+.rb-def-ico {
+  grid-row: 1 / span 2; width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 35%, #4a3422, #1a100a); box-shadow: inset 0 0 0 1.5px rgba(242, 196, 107, .55), 0 2px 5px rgba(0, 0, 0, .45);
+}
+.rb-def-ico img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
+.rb-defs > div.has-ico dt { align-self: end; gap: 8px; font-family: var(--font-title); font-variant: small-caps; font-size: 17px; letter-spacing: .02em; line-height: 1.1; }
+.rb-defs > div.has-ico dd { align-self: start; margin: 3px 0 0; font-size: 13.5px; line-height: 1.4; }
+.rb-def-tag {
+  padding: 1px 7px; border-radius: 9px; font-family: var(--font-body, inherit); font-variant: normal; font-size: 10.5px; font-weight: 900; letter-spacing: .06em;
+  color: #2a1a0e; background: linear-gradient(180deg, #f2c46b, #c8923a);
+}
+
+/* Cartes de compétences dans les règles (comme dans le jeu), deux par ligne. */
+.rb-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; align-items: start; }
+.rb-cards .jl-card-skill { margin: 0; }
+.rb-cards .jl-cs-who.rb-base { color: #cdbb98; }
+@media (max-width: 700px) { .rb-cards { grid-template-columns: 1fr; } }
+/* Animation d'une compétence, image par image, sur un sol sombre. */
+.rb-frames { margin: 12px 0; text-align: center; }
+.rb-frames > div {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 12px 10px 8px; border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 85%, #3a2c1c, #17100a 75%); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .22);
+}
+/* (les images seulement : la légende contient aussi des span) */
+.rb-frames > div > span { position: relative; display: grid; place-items: end center; height: 150px; }
+.rb-frames > div img { max-width: 100%; max-height: 150px; object-fit: contain; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
+.rb-frames > div i {
+  position: absolute; left: 4px; top: 0; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-size: 10.5px; font-weight: 900; color: #2a1a0e; background: #f2c46b;
+}
+.rb-frames figcaption { margin-top: 5px; font-size: 12.5px; font-style: italic; color: #9c8a68; }
+.rb-cards .jl-card-skill { width: auto; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); }
+/* Définition à icône sans texte (coût d'une action) : le nom centré en hauteur. */
+.rb-defs > div.has-ico dd:empty { display: none; }
+.rb-defs > div.has-ico:has(dd:empty) dt { grid-row: 1 / span 2; align-self: center; }
+.rb-def-tag { flex: none; white-space: nowrap; }
+.rb-defs > div.has-ico:has(dd:empty) .rb-def-tag { margin-left: auto; font-size: 12px; padding: 2px 9px; }
+/* Poses d'un héros (debout, touché, K.O.) : comme les animations, avec un libellé sous chaque pose. */
+.rb-poses > div { max-width: 620px; margin: 0 auto; }
+.rb-poses > div > span { height: 190px; padding-bottom: 24px; }
+.rb-poses > div img { max-height: 160px; }
+.rb-poses > div b { position: absolute; left: 0; right: 0; bottom: 2px; font-family: var(--font-title); font-variant: small-caps; font-size: 14px; color: #f3e5c4; }
+.rb-poses > div .pose-ko b { color: #ff8a7a; }

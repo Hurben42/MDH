@@ -62,7 +62,7 @@ export function profile() {
   const lessonXp = LESSONS.filter((l) => done.includes(l.id)).reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
   const xp = lessonXp + p.games * XP_GAME + p.wins * XP_WIN + featsXp(unlocked);
   const level = Math.floor(xp / XP_PER_LEVEL) + 1;
-  return { ...p, xp, level, rank: rankOf(level), unlocked, xpInLevel: xp % XP_PER_LEVEL, xpPerLevel: XP_PER_LEVEL, progress: (xp % XP_PER_LEVEL) / XP_PER_LEVEL };
+  return { ...p, xp, level, rank: rankOf(level), unlocked, featDates: p.stats?.featDates ?? {}, xpInLevel: xp % XP_PER_LEVEL, xpPerLevel: XP_PER_LEVEL, progress: (xp % XP_PER_LEVEL) / XP_PER_LEVEL };
 }
 
 export function setName(name) {
@@ -82,8 +82,14 @@ export function recordDuel(won, featsFor = null, { game = null, me = null } = {}
   const owned = unlockedFeats(p.feats ?? [], doneLessons());
   const fresh = featsFor ? featsFor(totals, owned) : [];
   const feats = fresh.length ? [...new Set([...(p.feats ?? []), ...fresh])] : p.feats ?? [];
-  const stats = game ? addGame(p.stats, game, { mode: 'ia', me }) : p.stats;
-  if (r && remoteSink) remoteSink({ ...totals, ...(fresh.length ? { feats } : {}), ...(game ? { stats } : {}) });
+  let stats = game ? addGame(p.stats, game, { mode: 'ia', me }) : p.stats;
+  // Date d'obtention des hauts faits du jour, gardée avec les statistiques (jour local, « AAAA-MM-JJ »).
+  if (fresh.length) {
+    const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    stats = normalizeStats(stats);
+    stats.featDates = { ...stats.featDates, ...Object.fromEntries(fresh.map((id) => [id, day])) };
+  }
+  if (r && remoteSink) remoteSink({ ...totals, ...(fresh.length ? { feats } : {}), ...(game || fresh.length ? { stats } : {}) });
   else save({ ...p, ...totals, feats, stats });
   return fresh;
 }

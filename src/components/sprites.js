@@ -198,6 +198,8 @@ const POSE_FILES = import.meta.glob('../assets/heroes/*/poses/*.{png,webp}', { e
 const POSE_URLS = Object.fromEntries(
   Object.entries(POSE_FILES).map(([path, url]) => [path.replace('../assets/heroes/', '').replace('/poses/', '/').replace(/\.\w+$/, ''), url]),
 );
+/** Image d'une pose par son nom de fichier : « devian/virgil-ko ». */
+export const poseUrl = (key) => POSE_URLS[key];
 const POSE_META = import.meta.glob('../assets/heroes/*/poses/poses.json', { eager: true, import: 'default' });
 
 /**
@@ -246,6 +248,9 @@ const SKILL_URLS = Object.fromEntries(
 );
 const SKILL_META = import.meta.glob('../assets/heroes/*/skills/skills.json', { eager: true, import: 'default' });
 const skillMeta = (hero, skill) => SKILL_META[`../assets/heroes/${slug(hero.faction)}/skills/skills.json`]?.[skillArtName(hero, skill)]?.[skill];
+
+/** Les images (1 à 5) d'une animation de compétence, par leur nom de fichier : « elfe/nerdael-eau-de-source ». */
+export const skillFrameUrls = (key) => [1, 2, 3, 4, 5].map((i) => SKILL_URLS[`${key}-${i}`]).filter(Boolean);
 
 /** Le héros a-t-il une animation dessinée pour cette compétence ? */
 export const hasSkillAnim = (hero, skill) => !!(hero && skillMeta(hero, skill));

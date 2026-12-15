@@ -104,14 +104,14 @@ const SOURCE = [
             '**Je commence** : il place le premier héros et joue en premier à chaque tour ;',
             '**Changer d\'arène** : une autre arène est tirée, et c\'est l\'adversaire qui commence.',
           ] },
-          { img: 'initiative', caption: 'Le Joueur 2 a fait 7 contre 6 : à lui de choisir, commencer ou changer d\'arène.' },
+          { img: 'initiative', caption: 'Le Joueur 1 a fait 5 contre 3 : à lui de choisir, commencer ou changer d\'arène.' },
         ],
       },
       {
         id: 'placement', title: 'Le placement', keywords: ['placement', 'zone de départ', 'déploiement', 'placer'],
         blocks: [
           { p: 'Les joueurs placent leurs héros **un par un, chacun son tour**, en commençant par le premier joueur. Un héros se pose sur une case libre de la **zone de départ** de son camp (cases colorées).' },
-          { img: 'placement', caption: 'Zone de départ des rouges (Joueur 2) : on clique un héros, puis une case.' },
+          { img: 'placement', caption: 'Zone de départ des bleus (Joueur 1) : on clique un héros, puis une case.' },
         ],
       },
     ],
@@ -124,16 +124,16 @@ const SOURCE = [
         keywords: ['caractéristiques', 'stats', 'PV', 'armure', 'ARM', 'ATT', 'TIR', 'DEF', 'MOUV', 'CàC', 'allonge', 'DIST', 'portée', 'SORT', 'XP'],
         blocks: [
           { defs: [
-            ['PV', 'Points de vie. À 0, le héros est mis [[#ko|K.O.]] et quitte le plateau.', 'pv'],
-            ['Armure', 'Absorbe les dégâts **avant** les PV. Chaque point d\'armure qui absorbe un dégât est **perdu**.', 'armure'],
-            ['ATT', 'Nombre de dés lancés au [[#cac|corps à corps]].', 'att'],
-            ['TIR', 'Nombre de dés lancés [[#distance|à distance]]. Un héros sans TIR ne tire pas.', 'tir'],
-            ['DEF', 'Nombre de dés lancés pour [[#des|parer]] une attaque.', 'def'],
-            ['MOUV', 'Nombre de cases parcourues en [[#deplacement|marchant]].', 'mouv'],
-            ['CàC (allonge)', 'Distance de frappe au corps à corps : **1** = les 8 cases autour, **2** = un carré de 5 × 5.', 'cac'],
-            ['DIST (portée)', 'Portée du tir, des sorts et des soins, diagonales comprises.', 'dist'],
-            ['SORT', 'Puissance magique : dés de l\'**attaque magique** d\'un mage, ou dés de [[#soin|soin]] d\'un soigneur.', 'sort'],
-            ['XP', 'Expérience gagnée pendant la partie : elle [[#xp|éveille]] des compétences.', 'xp'],
+            ['Points de vie|PV', 'À 0, le héros est mis [[#ko|K.O.]] et quitte le plateau.', 'pv'],
+            ['Armure|ARM', 'Absorbe les dégâts **avant** les PV. Chaque point d\'armure qui absorbe un dégât est **perdu**.', 'armure'],
+            ['Attaque|ATT', 'Nombre de dés lancés au [[#cac|corps à corps]].', 'att'],
+            ['Tir|TIR', 'Nombre de dés lancés [[#distance|à distance]]. Un héros sans TIR ne tire pas.', 'tir'],
+            ['Défense|DEF', 'Nombre de dés lancés pour [[#des|parer]] une attaque.', 'def'],
+            ['Mouvement|MOUV', 'Nombre de cases parcourues en [[#deplacement|marchant]].', 'mouv'],
+            ['Allonge|CàC', 'Distance de frappe au corps à corps : **1** = les 8 cases autour, **2** = un carré de 5 × 5.', 'cac'],
+            ['Portée|DIST', 'Portée du tir, des sorts et des soins, diagonales comprises.', 'dist'],
+            ['Sort|SORT', 'Puissance magique : dés de l\'**attaque magique** d\'un mage, ou dés de [[#soin|soin]] d\'un soigneur.', 'sort'],
+            ['Expérience|XP', 'Gagnée pendant la partie : elle [[#xp|éveille]] des compétences.', 'xp'],
           ] },
           { p: 'Exemple : ouvrez la fiche de [[Hönur]] (tank Dévian) ou de [[Sukel]] (mage Scribs) pour comparer.' },
         ],
@@ -231,13 +231,13 @@ const SOURCE = [
         id: 'barre-action', title: 'La barre d\'action', keywords: ['barre d\'action', 'barre', 'action', 'slot', 'raccourci', 'verrouillée', 'éveiller', 'utilisée', 'épuisé', 'ciblez', 'info-bulle', 'passifs'],
         blocks: [
           { p: 'Quand un héros est actif, la barre en bas de l\'écran regroupe tout ce qu\'il peut faire.' },
-          { img: 'barre', caption: 'La barre d\'action de Kaliana.', marks: [{ n: 1, x: 22, y: 24 }, { n: 2, x: 32, y: 60 }, { n: 3, x: 47, y: 30 }, { n: 4, x: 69, y: 30 }, { n: 5, x: 89, y: 30 }] },
+          { img: 'barre', caption: 'La barre d\'action de Kaliana.', marks: [{ n: 1, x: 11, y: 10 }, { n: 2, x: 30, y: 52 }, { n: 3, x: 44, y: 35 }, { n: 4, x: 64, y: 35 }, { n: 5, x: 91, y: 38 }] },
           { defs: [
             ['① Passifs', 'Les compétences qui se déclenchent seules (rôle, passifs). Survolez-les pour lire leur effet.'],
             ['② Le héros', 'Son nom, ses PV et son armure. Cliquez dessus pour ouvrir sa fiche.'],
-            ['③ Actions', 'Les actions de base, numérotées 1, 2, 3…, dans cet ordre : corps à corps, tir (ou attaque magique), soin s\'il en a, course, désengagement.'],
-            ['④ Rangs I, II, III', 'Ses compétences, rangées par rang, avec leur coût en PE. Les touches 5 à 8 les lancent.'],
-            ['⑤ Fin d\'activation', 'Termine le tour du héros (Espace). Les PE restants restent à l\'équipe.'],
+            ['③ Actions', 'Les actions de base, numérotées 1, 2, 3…, dans cet ordre : déplacement (gratuit), corps à corps, tir (ou attaque magique), soin s\'il en a, course, désengagement.'],
+            ['④ Rangs I, II, III', 'Ses compétences, rangées par rang, avec leur coût en PE. Chacune se lance avec la touche du numéro écrit sur sa case.'],
+            ['⑤ Fin d\'activation', 'Termine le tour du héros (Espace). Les PE restants restent à l\'équipe. À côté, le chrono de l\'activation.'],
           ] },
           { p: 'Sous chaque case, une mention dit où elle en est :' },
           { table: {
@@ -270,7 +270,12 @@ const SOURCE = [
         id: 'course', title: 'Courir', keywords: ['course', 'courir', 'sprint', '1D6'],
         blocks: [
           { p: 'Pour **1 PE**, avant de bouger, le héros **court** : il se déplace de **MOUV + 1D6** cases.' },
+          { cards: [{ action: 'run', cat: 'move', name: 'Course', cost: '1 PE', text: 'Le héros lance **1D6** et se déplace de **MOUV + le dé** cases, à la place de sa marche. À choisir **avant** d\'avoir bougé.' }] },
+          { img: 'action-course', caption: 'La Course dans la barre d\'action de Nerdaël, avec son info-bulle.' },
           { note: 'Après une course, plus aucune attaque ce tour-ci, et seulement quelques compétences de soutien. Le porteur de la [[#banniere|Grande Bannière]] ne court pas.', tone: 'warn' },
+          { h: 'Aller plus loin sans courir' },
+          { p: 'Certaines compétences allongent le déplacement sans les contraintes de la course :' },
+          { cards: ['Nerdaël|Rapidité féline', 'Oka|Vol silencieux'] },
         ],
       },
       {
@@ -281,12 +286,23 @@ const SOURCE = [
             'Un héros engagé **ne peut ni marcher ni tirer** : il ne peut que frapper au corps à corps.',
             'Pour partir, il se **désengage** (1 PE) avant de bouger, puis marche normalement.',
           ] },
+          { cards: [{ action: 'disengage', cat: 'control', name: 'Désengagement', cost: '1 PE', text: 'Le héros **quitte le corps à corps** sans riposte : il peut de nouveau marcher, courir et tirer ce tour-ci.' }] },
+          { img: 'action-desengagement', caption: 'Le Désengagement dans la barre d\'action. Ici Nerdaël n\'est pas au contact : l\'action est grisée et la raison s\'affiche en rouge.' },
+          { h: 'Quitter le corps à corps autrement' },
+          { p: 'Plusieurs héros ont une compétence qui les sort du contact, souvent mieux que le désengagement :' },
+          { cards: ['Azrok|Recul', 'Groum|Bottes à ressort', 'Wagu|Fumigène', 'Elyth|Pas de velours'] },
         ],
       },
       {
         id: 'soin', title: 'Soigner', keywords: ['soin', 'soigner', 'soigneur', 'PV', 'critique'],
         blocks: [
           { p: `Un soigneur (SORT noté « n/x+ », comme [[Nerdaël]] ou [[Groum]]) lance, pour **${HEAL_COST} PE**, **n dés** sur un allié à portée : chaque dé à **x+** rend **1 PV**, chaque **6** en rend **${HEAL_CRIT_PV}**. Un seul soin de base **par équipe et par tour**. Le soin passe par-dessus les héros ; seul le décor coupe la vue.` },
+          { cards: [{ action: 'heal', cat: 'support', name: 'Soin', cost: `${HEAL_COST} PE`, text: `Le soigneur lance ses dés de **SORT** sur un allié à portée : **1 PV** par dé réussi, **${HEAL_CRIT_PV} PV** sur un 6. [[Nerdaël]], SORT « 3/5+ », lance 3 dés qui soignent sur 5 ou 6.` }] },
+          { img: 'action-soin', caption: 'Nerdaël survole le Soin dans sa barre d\'action : ses dés, son coût et son effet.' },
+          { h: 'Les compétences de soutien' },
+          { p: 'Au-delà du soin de base, chaque soigneur a ses propres compétences : rendre des PV, retirer les [[#etats|états]], renforcer un allié.' },
+          { cards: ['Nerdaël|Sommeil réparateur', 'Nerdaël|Eau de source'] },
+          { frames: 'elfe/nerdael-eau-de-source', caption: 'Eau de source, telle qu\'elle se joue sur le plateau : cinq images, de l\'incantation au jaillissement.' },
         ],
       },
     ],
@@ -575,6 +591,82 @@ const EXTRA = [
 ];
 
 const ALL = new Map([...SOURCE.flatMap((c) => c.sections), ...EXTRA].map((s) => [s.id, s]));
+// ---------------------------------------------------------------------------
+// Illustrations : cartes de compétences « comme en jeu », animations image par image, définitions à icône.
+// Ajoutées ici, section par section, pour laisser le texte des règles lisible plus haut.
+//   cards  : actions de base ({ action, cat, name, cost, text }) ou « Héros|Compétence »
+//   frames : « faction/heros-competence », les cinq images de l'animation sur le plateau
+// ---------------------------------------------------------------------------
+const noAccent = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const BASE = {
+  move: { action: 'move', cat: 'move', name: 'Déplacement', cost: 'Gratuit', text: 'Le héros marche jusqu\'à **MOUV** cases, sans diagonale. Une fois par activation.' },
+  melee: { action: 'melee', cat: 'damage', name: 'Corps à corps', cost: '1 PE', text: 'Attaque de base sur un ennemi à portée d\'**allonge**, avec les dés d\'**ATT**. Engage le combat.' },
+  ranged: { action: 'ranged', cat: 'damage', name: 'Tir', cost: '1 PE', text: 'Attaque de base sur un ennemi à **portée** et en vue, avec les dés de **TIR**.' },
+  magic: { action: 'magic', cat: 'magic', name: 'Attaque magique', cost: '1 PE', text: 'L\'attaque de base d\'un mage, avec ses dés de **SORT**. Les héros ne lui bloquent pas la vue, seul le décor la coupe.' },
+};
+/** Ajoute des blocs à une section : `after` = indice du bloc après lequel insérer (par défaut, à la fin). */
+function illustrate(id, blocks, after = null) {
+  const sec = ALL.get(id);
+  if (!sec) return;
+  sec.blocks.splice(after == null ? sec.blocks.length : after + 1, 0, ...blocks);
+}
+/** Remplace le premier tableau d'une section par des définitions à icône. */
+function tableToDefs(id, row) {
+  const sec = ALL.get(id), i = sec?.blocks.findIndex((b) => b.table) ?? -1;
+  if (i >= 0) sec.blocks[i] = { defs: sec.blocks[i].table.rows.map(row) };
+}
+
+// 2 · La puissance des héros
+tableToDefs('roles', ([role, passif, effet]) => [`${role}|${passif}`, effet, `classes/${{ tireur: 'archer' }[noAccent(role)] ?? noAccent(role)}`]);
+illustrate('competences', [
+  { h: 'Quelques exemples' },
+  { cards: ['Hönur|Chaud devant', 'Sukel|Pluie contagieuse', 'Aata|Regain victorieux', 'Kalha|Éruption'] },
+  { frames: 'drakko/kalha-eruption', caption: 'Éruption de [[Kalha]] : chaque compétence a sa propre animation sur le plateau.' },
+]);
+// 3 · Bonus, malus et états
+tableToDefs('etats', ([etat, effet, duree]) => [etat, `${effet[0].toUpperCase()}${effet.slice(1)}. **Durée** : ${duree}.`, `states/${noAccent(etat)}`]);
+illustrate('etats', [
+  { h: 'Des compétences qui infligent un état' },
+  { cards: ['Jikh|Enflammade', 'Sukel|Pluie contagieuse', 'Trakna|Souffle aveuglant', 'Jikh|Cri intimidant'] },
+  { frames: 'drakko/trakna-souffle-aveuglant', caption: 'Souffle aveuglant de [[Trakna]] : 2 dégâts et l\'aveuglement sur une ligne de 3 cases.' },
+], 0);
+illustrate('bonus-malus', [
+  { h: 'Des compétences qui donnent un bonus' },
+  { cards: ['Nerdaël|Rapidité féline', 'Nerdaël|Reflet lunaire'] },
+  { frames: 'elfe/nerdael-reflet-lunaire', caption: 'Reflet lunaire de [[Nerdaël]] : un dé de SORT de plus.' },
+]);
+// 4 · Attaquer
+illustrate('cac', [
+  { cards: [BASE.melee, 'Kalha|Coup de massue'] },
+  { frames: 'drakko/kalha-coup-de-massue', caption: 'Coup de massue de [[Kalha]] : une attaque au corps à corps avec un dé de plus, qui repousse sa cible.' },
+]);
+illustrate('distance', [
+  { cards: [BASE.ranged, BASE.magic, 'Galmir|Tir multiple', 'Ohma|Arc électrique'] },
+  { frames: 'elfe/galmir-tir-multiple', caption: 'Tir multiple de [[Galmir]].' },
+]);
+illustrate('ko', [
+  { poses: { hero: 'devian/virgil', poses: [['idle', 'En combat'], ['hurt', 'Touché'], ['ko', 'K.O.']] }, caption: '[[Virgil]] encaisse un coup, puis tombe : à 0 PV, le héros s\'effondre et quitte le plateau.' },
+  { p: 'Une équipe dont **tous les héros** sont K.O. perd aussitôt la partie ([[#victoire|gagner la partie]]).' },
+]);
+// 5 · Agir avec un héros
+illustrate('deplacement', [{ cards: [BASE.move] }], 0);
+// 6 · Le tour de jeu
+{
+  const icons = ['actions/move', 'actions/run', 'actions/melee', 'actions/disengage', 'elfe/nerdael-1', 'ui/orbe', 'states/poison'];
+  let i = 0;
+  tableToDefs('pe', ([action, cout]) => [`${action}|${cout}`, '', icons[i++]]);
+}
+// 7 · Expérience et orbes
+illustrate('xp', [
+  { h: 'Ce qu\'on éveille' },
+  { p: 'Un point d\'éveil débloque une compétence verrouillée : un **rang II** (3 PE) dès 3 XP, un **rang III** (4–5 PE) à partir de 6 XP.' },
+  { cards: ['Kalha|Coup de massue', 'Trakna|Souffle aveuglant'] },
+]);
+{
+  const icons = ['xp', 'ui/chrono', 'states/att-bonus', 'states/dmg-bonus'];
+  let i = 0;
+  tableToDefs('orbes', ([achat, cout, effet]) => [`${achat}|${cout}`, `${effet[0].toUpperCase()}${effet.slice(1)}.`, icons[i++]]);
+}
 const pick = (...ids) => ids.map((id) => ALL.get(id));
 const ofChapter = (id) => SOURCE.find((c) => c.id === id).sections;
 

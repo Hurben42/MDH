@@ -18,7 +18,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { FACTIONS_LORE } from '../data/factionsLore';
 import { HEROS_LORE } from '../data/herosLore';
 import { arenaInfo } from '../ui/arenaInfo';
-import { factionEmblemUrl, factionBgUrl, statIconUrl, actionIconUrl, heroImageUrl, skillIconUrl, iconUrl } from './sprites';
+import { factionEmblemUrl, factionBgUrl, statIconUrl, actionIconUrl, heroImageUrl, skillIconUrl, iconUrl, skillFrameUrls, poseUrl } from './sprites';
 import { HeroCard, HeroSheet } from './TeamPanel';
 import { LinkTip, SkillCard } from './Journal';
 import SkillIcon from './SkillIcon';
@@ -247,18 +247,80 @@ function Block({ b, words, onZoom }) {
     return <h5 className="rb-sub">{emblem && <img src={emblem} alt="" />}<Rich text={b.h} words={words} /></h5>;
   }
   if (b.p) return <p><Rich text={b.p} words={words} /></p>;
+  // Cartes de compétences, présentées comme dans le jeu : `action` (action de base : icône de la barre, coût, touche)
+  // ou « Héros|Compétence » (la vraie carte du héros). Deux par ligne.
+  if (b.cards) {
+    return (
+      <div className="rb-cards">
+        {b.cards.map((c, i) => {
+          if (typeof c === 'string') {
+            const [nom, comp] = c.split('|');
+            const raw = RAW_HEROES.find((h) => h.nom === nom), index = raw?.competences.findIndex((k) => k.nom === comp) ?? -1;
+            return index < 0 ? null : <SkillCard key={c} hero={heroOf(raw)} index={index} />;
+          }
+          const style = CATEGORY_STYLE[c.cat];
+          return (
+            <div key={i} className="jl-card-skill" style={{ '--cat': style?.bg }}>
+              <div className="jl-cs-head">
+                <SkillIcon url={actionIconUrl(c.action)} category={c.cat} size={44} title="" />
+                <div>
+                  <b>{c.name}</b>
+                  <small>
+                    <span className="jl-cs-cat">{style?.label}</span>
+                    <span className="jl-cs-cost">{c.cost}</span>
+                    <span className="jl-cs-who rb-base">Action de base</span>
+                  </small>
+                </div>
+              </div>
+              <p><Rich text={c.text} words={words} /></p>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  // Poses d'un héros sur le plateau, légendées : { hero: « devian/virgil », poses: [['idle', 'Debout'], ['ko', 'K.O.']] }.
+  if (b.poses) {
+    const shown = b.poses.poses.map(([k, label]) => [poseUrl(`${b.poses.hero}-${k}`), label, k]).filter(([u]) => u);
+    return !shown.length ? null : (
+      <figure className="rb-frames rb-poses">
+        <div style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+          {shown.map(([u, label, k]) => <span key={k} className={`pose-${k}`}><img src={u} alt="" draggable={false} /><b>{label}</b></span>)}
+        </div>
+        {b.caption && <figcaption><Rich text={b.caption} words={words} /></figcaption>}
+      </figure>
+    );
+  }
+  // Les cinq images d'une animation de compétence, telles qu'elles se jouent sur le plateau.
+  if (b.frames) {
+    const urls = skillFrameUrls(b.frames);
+    return !urls.length ? null : (
+      <figure className="rb-frames">
+        <div>{urls.map((u, i) => <span key={u}><img src={u} alt="" draggable={false} /><i>{i + 1}</i></span>)}</div>
+        {b.caption && <figcaption><Rich text={b.caption} words={words} /></figcaption>}
+      </figure>
+    );
+  }
   if (b.note) return <p className={`rb-note ${b.tone ?? 'tip'}`}><Rich text={b.note} words={words} /></p>;
   if (b.list) return <ul className="rb-list">{b.list.map((t, i) => <li key={i}><Rich text={t} words={words} /></li>)}</ul>;
   if (b.steps) return <ol className="rb-steps">{b.steps.map((t, i) => <li key={i}><Rich text={t} words={words} /></li>)}</ol>;
   if (b.defs) {
     return (
       <dl className="rb-defs">
-        {b.defs.map(([term, def, icon]) => (
-          <div key={term}>
-            <dt>{defIcon(icon) && <img src={defIcon(icon)} alt="" />}<Rich text={term} words={words} /></dt>
-            <dd><Rich text={def} words={words} /></dd>
-          </div>
-        ))}
+        {b.defs.map(([term, def, icon]) => {
+          // « Attaque|ATT » : le nom en toutes lettres, puis son abréviation en pastille. Avec une icône, la carte la
+          // montre en grand à gauche, dans un médaillon, et le texte à droite.
+          // (le dernier « | » hors d'un lien [[…|…]])
+          const cut = /^(.*)\|([^\]|]*)$/.exec(term), name = cut ? cut[1] : term, tag = cut?.[2];
+          const art = defIcon(icon);
+          return (
+            <div key={term} className={art ? 'has-ico' : ''}>
+              {art && <span className="rb-def-ico" aria-hidden="true"><img src={art} alt="" /></span>}
+              <dt><Rich text={name} words={words} />{tag && <span className="rb-def-tag">{tag}</span>}</dt>
+              <dd><Rich text={def} words={words} /></dd>
+            </div>
+          );
+        })}
       </dl>
     );
   }

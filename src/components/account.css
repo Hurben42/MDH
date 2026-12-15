@@ -488,3 +488,5 @@
   .acp-top3s { grid-template-columns: 1fr; }
   .acp-heroes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* Date d'obtention : « Obtenu le 15 décembre 2026 », sur deux lignes au besoin. */
+.acp-feats li.on .acp-feat-xp { white-space: normal; max-width: 118px; text-align: right; line-height: 1.25; }

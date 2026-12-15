@@ -12,8 +12,9 @@ const nains = [['Bawal', 'nain'], ['Durgo', 'nain'], ['Kili', 'nain']];
 const elfes = [['Ilya', 'elfe'], ['Fenka', 'elfe'], ['Oka', 'elfe']];
 
 test('statistiques vides ou anciennes : complétées', () => {
-  assert.deepEqual(normalizeStats(null), { modes: { ia: 0, amis: 0, ligne: 0 }, played: {}, won: {}, faced: {}, heroes: {} });
+  assert.deepEqual(normalizeStats(null), { modes: { ia: 0, amis: 0, ligne: 0 }, played: {}, won: {}, faced: {}, heroes: {}, featDates: {} });
   assert.equal(normalizeStats({ modes: { ia: 2 } }).modes.amis, 0);
+  assert.deepEqual(normalizeStats({ featDates: { recrue: '2026-12-15' } }).featDates, { recrue: '2026-12-15' }, 'les dates des hauts faits sont gardées');
 });
 
 test('duel contre l\'IA : factions jouée, gagnée, affrontée (une fois par duel), héros, sans leurres', () => {

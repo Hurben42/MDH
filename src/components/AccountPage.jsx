@@ -107,7 +107,14 @@ function IdCard({ pseudo, avatar, createdAt, games, wins, onEditAvatar }) {
 }
 
 /** Le livre des hauts faits, par catégorie : débloqués en or, les autres grisés avec leur condition. */
-function FeatsBook({ unlocked }) {
+/** « Obtenu le 15 décembre 2026 », ou « Obtenu » pour un haut fait gagné avant que la date soit gardée. */
+function featDate(day) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '');
+  if (!m) return 'Obtenu';
+  return `Obtenu le ${new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+}
+
+function FeatsBook({ unlocked, dates = {} }) {
   return FEAT_GROUPS.map((g) => {
     const list = FEATS.filter((f) => f.group === g.id);
     const got = list.filter((f) => unlocked.has(f.id)).length;
@@ -121,7 +128,7 @@ function FeatsBook({ unlocked }) {
               <li key={f.id} className={on ? 'on' : f.soon ? 'soon' : ''}>
                 <span className="acp-feat-ico"><GameIcon name={`hauts-faits/${f.id}`} size={40} fallback={f.faction && factionEmblemUrl(f.faction) ? <img className="acp-feat-emblem" src={factionEmblemUrl(f.faction)} alt="" draggable={false} /> : <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><path d="M20 9l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L20 25.5l-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1z" /></svg>} /></span>
                 <span className="acp-feat-text"><b>{f.name}</b><small>{f.desc}</small></span>
-                <span className="acp-feat-xp">{on ? 'Obtenu' : f.soon ? 'Bientôt' : xp ? `+${xp} XP` : ''}</span>
+                <span className="acp-feat-xp">{on ? featDate(dates[f.id]) : f.soon ? 'Bientôt' : xp ? `+${xp} XP` : ''}</span>
               </li>
             );
           })}
@@ -488,7 +495,7 @@ export default function AccountPage({ tab: startTab = 'profil', onClose }) {
   let main;
   if (tab === 'parametres') main = <SettingsSection />;
   else if (tab === 'statistiques') main = <StatsSection me={me} />;
-  else if (tab === 'hauts-faits') main = <FeatsBook unlocked={me.unlocked} />;
+  else if (tab === 'hauts-faits') main = <FeatsBook unlocked={me.unlocked} dates={me.featDates} />;
   else main = <ProfileSection account={account} />;
 
   return (
