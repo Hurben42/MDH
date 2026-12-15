@@ -69,6 +69,8 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.coralTide) s.map = { ...s.map, obstacles: [{ x: 4, y: 4, low: true, kind: 'corail', pit: true, coral: true, born: 1, owner: `A:${raw.nom}`, team: 'A' }] };
       // Grand cru : il lui faut une cible qui saigne.
       if (def.needsCond) getHero(s, 'B:E1').conditions.push({ nom: def.needsCond });
+      if (def.prism) getHero(s, 'B:E1').conditions.push({ nom: 'Poison' }); // Prisme : la cible doit porter un état
+      if (def.needs) getHero(s, `A:${raw.nom}`).battery = [6, 1]; // Besace d'Ohma : il lui faut des dés gardés
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
       // Coup de corne (Kifaru) : il lui faut une cible qui a encore de l'armure.
       if (def.armoredOnly) getHero(s, 'B:E1').arm = 2;
@@ -118,7 +120,12 @@ test('toutes les compétences actives se lancent sans planter', () => {
       // Conjonction (Sirius) : deux héros, chacun près d'une étoile différente.
       if (def.exact) { delete action.targetId; action.targetIds = ['A:Allie', 'B:E2']; }
       if (def.moveTarget) action.cell2 = moveTargetCells(s, h, index, action.targetId)[0];
-      if (def.drainTo) action.allyId = drainAllyTargets(s, h, index)[0];
+      // À la curée (Malkhor) : un allié est amené au contact de la cible pour pouvoir la frapper.
+      if (def.allyStrike) {
+        const foe = getHero(s, action.targetId), mate = s.heroes.find((x) => x.team === h.team && x.id !== h.id && x.alive && !x.minion && x.x != null);
+        Object.assign(mate, { x: foe.x, y: foe.y + 1 });
+      }
+      if (def.drainTo) action.allyId = drainAllyTargets(s, h, index, action.targetId)[0];
       if (def.sprits) action.sprits = targets.slice(0, def.sprits).map((c, i) => ({ x: c.x, y: c.y, kind: i % 2 ? 'air' : 'feu' }));
       try {
         const next = applyAction(s, action, dice(3, 5, 6, 2, 4, 1));
@@ -214,14 +221,15 @@ test('bonus temporaires : +MOUV pour le tour, malus ennemi jusqu\'à sa prochain
   let s = battle([kujom, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Kujom': [2, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Kujom');
   s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(kujom, 'Migration') });
-  assert.equal(effStat(getHero(s, 'A:Kujom'), 'MOUV'), 7);
+  // MOUV 5, +2 (Migration), +1 (Grande envolée : le cycle de l'oiseau des Scribs, au tour 1).
+  assert.equal(effStat(getHero(s, 'A:Kujom'), 'MOUV'), 8);
   s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(kujom, 'Vol plané'), targetId: 'B:E' });
   assert.equal(effStat(getHero(s, 'B:E'), 'MOUV'), 1);
   s = applyAction(s, { type: 'END_ACTIVATION' });
   s = act(s, 'B:E');
   s = applyAction(s, { type: 'END_ACTIVATION' });
   assert.equal(effStat(getHero(s, 'B:E'), 'MOUV'), 4, 'malus consommé à la fin de son activation');
-  assert.equal(effStat(getHero(s, 'A:Kujom'), 'MOUV'), 7, 'le bonus dure jusqu\'à la fin du tour');
+  assert.equal(effStat(getHero(s, 'A:Kujom'), 'MOUV'), 8, 'le bonus dure jusqu\'à la fin du tour');
 });
 
 test('prochaine attaque préparée : +DMG et condition', () => {

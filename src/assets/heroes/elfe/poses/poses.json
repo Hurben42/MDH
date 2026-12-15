@@ -108,6 +108,32 @@
     "rest": "se",
     "sheet": "elfe-poses.png"
   },
+  "lirien": {
+    "frames": {
+      "hurt": {
+        "ax": 162,
+        "ay": 496
+      },
+      "idle": {
+        "ax": 158,
+        "ay": 501
+      },
+      "ko": {
+        "ax": 244,
+        "ay": 158
+      },
+      "prep": {
+        "ax": 216,
+        "ay": 506
+      },
+      "strike": {
+        "ax": 230,
+        "ay": 408
+      }
+    },
+    "ref": 500,
+    "sheet": "Planche de sprites de Lirièn, mage blaireau.png"
+  },
   "malfuri": {
     "frames": {
       "hurt": {

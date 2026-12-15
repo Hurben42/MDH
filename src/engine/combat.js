@@ -10,6 +10,9 @@ import {
   alliesOf, enemiesOf, onField, breakEngagements, autoRetreat, dispelDouble, doubleOf, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
 } from './core.js';
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
+
+/** Batterie (Ohma) : nombre de dés que garde sa besace. */
+export const BATTERY_MAX = 3;
 import { starAttack, starDefense, moonOf, horizonMalus } from './kosmo.js';
 
 export { chanceRoll };
@@ -125,6 +128,31 @@ export const behindIce = (s, h, t) => !!t && t.alive && t.team !== h.team
   && s.map.obstacles.some((o) => o.kind === 'stalagmite' && o.owner === t.id && diagDistance(o, t) <= 1);
 export const iceDice = (n) => Math.ceil(n / 2);
 
+/** Grande envergure (Kuntur) : le jet à réussir pour qu'il prenne le tir à la place de l'allié couvert. */
+export const WING_NEED = 3;
+/** Kuntur tient-il encore ses ailes ouvertes ? La posture tombe dès qu'il change de case. */
+export const wingsOpen = (g) => !!g?.wings && g.alive && g.placed && g.x === g.wings.x && g.y === g.wings.y;
+/**
+ * Les quatre zones de Grande envergure autour de Kuntur : 3 cases sur 2 chacune, en moulin, de sorte qu'ensemble elles
+ * couvrent tout le carré de 2 cases autour de lui (5 × 5 sans sa case). [dx min, dx max, dy min, dy max].
+ */
+export const WING_ZONES = [[-2, 0, -2, -1], [1, 2, -2, 0], [0, 2, 1, 2], [-2, -1, 0, 2]];
+/** Cases de la zone n°`zone` (0 à 3) autour de la case (x, y), dans le plateau. */
+export function wingZoneCells(s, x, y, zone) {
+  const [x0, x1, y0, y1] = WING_ZONES[zone] ?? [0, -1, 0, -1], cells = [];
+  for (let dx = x0; dx <= x1; dx++) {
+    for (let dy = y0; dy <= y1; dy++) {
+      if (x + dx >= 0 && y + dy >= 0 && x + dx < s.map.width && y + dy < s.map.height) cells.push({ x: x + dx, y: y + dy });
+    }
+  }
+  return cells;
+}
+/** Cases couvertes par ses ailes : la zone choisie (`wings.zone`), tant qu'il n'a pas bougé. */
+export const wingCells = (s, g) => (wingsOpen(g) ? wingZoneCells(s, g.x, g.y, g.wings.zone) : []);
+/** Le Kuntur allié de `t` dont les ailes le couvrent contre `h`, ou undefined. */
+export const wingCover = (s, h, t) => s.heroes.find((g) => g.team === t.team && g.team !== h.team && g.id !== t.id && !g.decoy
+  && wingCells(s, g).some((c) => c.x === t.x && c.y === t.y));
+
 export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee', plantedDice = 0 } = {}) {
   const base = dice ?? effStat(h, kind === 'ranged' ? rangedStat(h) : 'ATT') + (h.nextAttack?.att ?? 0);
   // Sang bouillant (Frym) : +2D au corps à corps à 7 PV ou moins.
@@ -209,6 +237,25 @@ export function strike(s, h, t, opts, rng) {
       } else log(s, `${wall.nom} : Rempart (${die}), raté : ${t.nom} reste la cible.`, 'info', { heroId: wall.id, targetId: h.id, die });
     }
   }
+  // Grande envergure (Kuntur) : un tir ou une attaque magique contre un allié couvert par ses ailes lance 1D6 ; sur
+  // 3+, c'est lui qui la subit, avec la moitié des dés (arrondie au supérieur).
+  let wing = null, halved = false;
+  if (kind === 'ranged' && t.team !== h.team) {
+    const wall = wingCover(s, h, t);
+    if (wall) {
+      if (!rempart) s.lastEvent = null;
+      const { die, success } = chanceRoll(s, wall, {
+        passive: 'Grande envergure', need: WING_NEED, targetId: h.id,
+        ok: { text: 'Envergure !', detail: `${wall.nom} prend le tir à la place de ${t.nom}, à moitié` }, ko: { text: 'Raté', detail: `il fallait ${WING_NEED}+` },
+      }, rng);
+      wing = s.lastEvent.chances.at(-1);
+      if (success) {
+        log(s, `${wall.nom} : Grande envergure (${die}), l'attaque de ${h.nom} contre ${t.nom} est pour lui, avec la moitié des dés.`, 'skill', { heroId: wall.id, targetId: h.id, die });
+        grantXp(s, wall, 1);
+        t = wall; halved = true;
+      } else log(s, `${wall.nom} : Grande envergure (${die}), raté : ${t.nom} reste la cible.`, 'info', { heroId: wall.id, targetId: h.id, die });
+    }
+  }
   // Œil du chasseur (Elowen) : critique sur 5+ (bonus CRIT).
   // Hache embrasée (Frym) : la prochaine attaque critique sur 5+ (`nextAttack.critMin`).
   // Sang-froid (Amanda) : aucun ennemi à 3 cases ou moins d'elle, son tir critique sur 5+.
@@ -258,7 +305,7 @@ export function strike(s, h, t, opts, rng) {
   }
   // Jets de chance montrés avec l'attaque, dans l'ordre : Rempart, puis Voile.
   // `before` : jets joués avant l'attaque ; le panneau des dés les montre d'abord, l'attaque ne roule qu'ensuite.
-  const pre = [rempart, veil].filter(Boolean).map((c) => ({ ...c, before: true }));
+  const pre = [rempart, wing, veil].filter(Boolean).map((c) => ({ ...c, before: true }));
 
   // Essaim (passif d'armée des Hexapoda) : +1D ATT au corps à corps si un autre Hexapoda est aussi au contact de la cible.
   const swarm = kind === 'melee' && swarms(s, h, t) ? 1 : 0;
@@ -272,12 +319,16 @@ export function strike(s, h, t, opts, rng) {
   const crateDie = opts.dice == null ? crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') : 0;
   // Kosmo : pleine lune (+1D aux tirs et à la magie près d'une étoile) et Constellation (+1D près d'une étoile).
   const starDie = opts.dice == null ? starAttack(s, h, kind) : 0;
+  // Naissance (cycle de l'oiseau des Scribs) : +1 dé à sa première attaque du tour de jeu contre un ennemi.
+  const hatch = h.hatch && t.team !== h.team && opts.dice == null ? 1 : 0;
+  if (hatch) { delete h.hatch; emit(s, { type: 'text', heroId: h.id, text: 'Naissance', tone: 'gain' }); }
   // Horizon (Wezen) : -1D au tir ou à la magie dont la ligne passe par le carré de 3 × 3 d'un trou noir ennemi.
   const horizon = kind === 'ranged' && opts.dice == null ? horizonMalus(s, h, t) : 0;
   if (horizon) emit(s, { type: 'text', heroId: h.id, text: 'Horizon' });
-  let n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie - horizon });
+  let n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie + hatch - horizon });
   // Muraille de stalagmites (Ymir) : les tirs et la magie qui le visent perdent la moitié de leurs dés.
   if (kind === 'ranged' && behindIce(s, h, t)) { n = iceDice(n); emit(s, { type: 'text', heroId: t.id, text: 'Muraille' }); }
+  if (halved) { n = iceDice(n); emit(s, { type: 'text', heroId: t.id, text: 'Envergure' }); }
   h.struck = { ...h.struck, [kind]: true }; // Sabre et pistolet (Korso) : genres d'attaque déjà portés ce tour
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
@@ -320,6 +371,30 @@ export function strike(s, h, t, opts, rng) {
     emit(s, { type: 'text', heroId: t.id, text: 'Rature !' });
   }
 
+  // Batterie (Ohma) : un 6 et un 1 obtenus à ses jets d'attaque sont copiés dans sa besace (3 dés au plus).
+  if (hasPassive(h, 'batterie') && atkDice.length) {
+    h.battery = [...(h.battery ?? [])];
+    for (const face of [6, 1]) {
+      if (!atkDice.includes(face) || h.battery.length >= BATTERY_MAX) continue;
+      h.battery.push(face);
+      emit(s, { type: 'text', heroId: h.id, text: `Besace +${face}` });
+      log(s, `${h.nom} range un ${face} dans sa besace (${h.battery.join(', ')}).`, 'skill');
+    }
+  }
+  // Décharge (Ohma) : le dé le plus faible de l'attaquant chargé devient un 6. Attend un jet où un dé n'est pas déjà 6.
+  if (h.charge6 && atkDice.some((v) => v < 6)) {
+    const i = atkDice.indexOf(Math.min(...atkDice));
+    log(s, `${h.nom} : Décharge, son ${atkDice[i]} devient un 6.`, 'skill');
+    atkDice[i] = 6; delete h.charge6;
+    emit(s, { type: 'text', heroId: h.id, text: 'Décharge !' });
+  }
+  // Court-circuit (Ohma) : le premier critique de l'attaquant court-circuité devient un 1.
+  if (h.short1 && atkDice.some((v) => v >= critMin)) {
+    const i = atkDice.findIndex((v) => v >= critMin);
+    log(s, `${h.nom} : Court-circuit, son ${atkDice[i]} devient un 1.`, 'skill');
+    atkDice[i] = 1; delete h.short1;
+    emit(s, { type: 'text', heroId: h.id, text: 'Court-circuit !' });
+  }
   let { hits, crits } = readAttackDice(atkDice, critMin);
   // Plumage de l'oracle (Oka) : pas de critique à distance contre lui, et aucun état infligé par cette attaque.
   const plumage = kind === 'ranged' && hasPassive(t, 'plumageOracle');
@@ -492,6 +567,11 @@ export function strike(s, h, t, opts, rng) {
     log(s, `${h.nom} : Lames de belladone, ${t.nom} est empoisonné.`, 'condition', { heroId: h.id, targetId: t.id });
     addCondition(s, t, 'Poison', undefined, rng);
     if (t.alive) bonusXp(s, h, 'cond');
+  }
+  // Malédiction (Malkhor) : chaque critique qu'un Drakko inflige à la cible maudite lui ajoute une charge de chaque
+  // état maudit (addCondition empile, jusqu'au plafond).
+  if (crits > 0 && t.alive && t.team !== h.team && t.curse?.tdj === s.tdj && h.faction === 'drakko') {
+    for (let i = 0; i < crits; i++) for (const c of t.curse.conds) if (t.alive) addCondition(s, t, c, undefined, rng);
   }
   // Jet corrosif (Kumado) : au moins un critique, la cible subit les états de `critConds`.
   if (opts.critConds && crits > 0 && t.alive && t.team !== h.team) {

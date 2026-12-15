@@ -434,5 +434,88 @@
   "ax": 214,
   "ay": 321,
   "rx": 205
+ },
+ "piege-feu": {
+  "frames": 4,
+  "w": 303,
+  "h": 141,
+  "ax": 147,
+  "ay": 84,
+  "rx": 146,
+  "manual": true
+ },
+ "piege-traquenard": {
+  "frames": 4,
+  "w": 308,
+  "h": 135,
+  "ax": 159,
+  "ay": 80,
+  "rx": 149,
+  "manual": true
+ },
+ "piege-sceau": {
+  "frames": 4,
+  "w": 227,
+  "h": 152,
+  "ax": 113,
+  "ay": 93,
+  "rx": 108
+ },
+ "piege-vent": {
+  "frames": 4,
+  "w": 292,
+  "h": 136,
+  "ax": 141,
+  "ay": 57,
+  "rx": 139
+ },
+ "sceau-lumiere": {
+  "frames": 4,
+  "w": 212,
+  "h": 151,
+  "ax": 106,
+  "ay": 95,
+  "rx": 101
+ },
+ "cible-bombe": {
+  "frames": 4,
+  "w": 221,
+  "h": 138,
+  "ax": 112,
+  "ay": 79,
+  "rx": 104
+ },
+ "aura-melee": {
+  "frames": 4,
+  "w": 318,
+  "h": 182,
+  "ax": 141,
+  "ay": 101,
+  "rx": 153
+ },
+ "aura-tir": {
+  "frames": 4,
+  "w": 311,
+  "h": 189,
+  "ax": 151,
+  "ay": 109,
+  "rx": 150
+ },
+ "aura-degats": {
+  "frames": 4,
+  "w": 292,
+  "h": 176,
+  "ax": 146,
+  "ay": 101,
+  "rx": 140
+ },
+ "tapis-plumes": {
+  "frames": 4,
+  "w": 307,
+  "h": 215,
+  "ax": 155,
+  "ay": 160,
+  "rx": 148,
+  "manual": true
  }
 }

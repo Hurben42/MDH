@@ -107,6 +107,7 @@ test('De nuit : Pas de velours le rend invisible, Lianes étrangleuses blesse, e
   assert.ok(hasCondition(e, 'Poison') && hasCondition(e, 'Immobilisation'));
   s = use(s, 'Pas de velours');
   assert.ok(elyth(s).invisible);
+  assert.equal(elyth(s).bonusMove, 4, '4 cases de déplacement gratuit');
   s = end(s);
   if (s.activeHeroId !== 'B:E') s = act(s, 'B:E');
   assert.ok(!rangedTargets(s).some((t) => t.id === 'A:Elyth'), 'invisible : hors des cibles de tir');

@@ -317,6 +317,112 @@
       "sheet": "scribs-competences-A.webp"
     }
   },
+  "kuntur": {
+    "Curée": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 225
+        },
+        {
+          "ax": 141,
+          "ay": 228
+        },
+        {
+          "ax": 152,
+          "ay": 202
+        },
+        {
+          "ax": 134,
+          "ay": 229
+        },
+        {
+          "ax": 120,
+          "ay": 225
+        }
+      ],
+      "ref": 224,
+      "sheet": "Planche d’animation du guerrier-vautour.png"
+    },
+    "Grande envergure": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 225
+        },
+        {
+          "ax": 150,
+          "ay": 194
+        },
+        {
+          "ax": 171,
+          "ay": 252
+        },
+        {
+          "ax": 148,
+          "ay": 236
+        },
+        {
+          "ax": 137,
+          "ay": 197
+        }
+      ],
+      "ref": 224,
+      "sheet": "Planche d’animation du guerrier-vautour.png"
+    },
+    "Rempart de plumes": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 224
+        },
+        {
+          "ax": 144,
+          "ay": 180
+        },
+        {
+          "ax": 172,
+          "ay": 233
+        },
+        {
+          "ax": 116,
+          "ay": 199
+        },
+        {
+          "ax": 110,
+          "ay": 224
+        }
+      ],
+      "ref": 223,
+      "sheet": "Planche d’animation du guerrier-vautour.png"
+    },
+    "Sifflement du condor": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 225
+        },
+        {
+          "ax": 122,
+          "ay": 213
+        },
+        {
+          "ax": 202,
+          "ay": 222
+        },
+        {
+          "ax": 228,
+          "ay": 213
+        },
+        {
+          "ax": 198,
+          "ay": 225
+        }
+      ],
+      "ref": 224,
+      "sheet": "Planche d’animation du guerrier-vautour.png"
+    }
+  },
   "maboa": {
     "Charognard": {
       "frames": [

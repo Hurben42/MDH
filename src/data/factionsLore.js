@@ -5,13 +5,31 @@
  * les plus spectaculaires, ceux qui racontent la faction.
  * `army` (facultatif) : ce que toute l'armée a en commun (passifs d'armée, mécanique de faction), affiché dans un
  * cadre en haut à droite du camp. `style` : une phrase sur la façon de la jouer ; `rules` : { nom, icon, text },
- * une ou deux lignes chacune, sans chiffres de détail.
+ * une ou deux lignes chacune, sans chiffres de détail ; `steps` (facultatif) : les étapes d'un cycle, { nom, icon, text },
+ * montrées en icônes dont l'explication s'ouvre au survol ; `cycle` : ces étapes sont les tours 1, 2, 3… d'un cycle
+ * (reliées par un chemin, titrées T1, T2…), sinon chaque étape porte son `label`. `compact` : la règle tient en une
+ * icône, son explication (et ses étapes) au survol. `tabs` (sur `army`) : les règles détaillées se partagent le cadre
+ * en onglets, une à la fois. `style` n'est plus affiché sur l'écran de sélection.
  */
 export const FACTIONS_LORE = {
   scribs: {
     tagline: 'Sorciers vaudous : encre, poison et harcèlement à distance.',
     strengths: ['La plus longue portée', 'Poison et contrôle', 'Très mobiles'],
     weaknesses: ['Presque sans armure', 'Attaque faible', 'Fragiles au contact'],
+    army: {
+      style: 'Un bonus différent à chaque tour de jeu : jouez avec la phase en cours.',
+      rules: [
+        {
+          nom: 'Cycle de l\'oiseau', icon: 'scribs/cycle-de-l-oiseau', cycle: true, text: 'Une phase par tour de jeu, pour chaque Scribs, puis le cycle se répète.',
+          steps: [
+            { nom: 'Grande envolée', icon: 'scribs/cycle-envolee', text: '+1 MOUV.' },
+            { nom: 'Ponte', icon: 'scribs/cycle-ponte', text: 'Chaque Scribs récupère 1 PV au début du tour.' },
+            { nom: 'Garde du nid', icon: 'scribs/cycle-nid', text: '+1 ARMURE.' },
+            { nom: 'Naissance', icon: 'scribs/cycle-naissance', text: '+1 dé à la première attaque du tour.' },
+          ],
+        },
+      ],
+    },
     skills: [
       { hero: 'Sukel', index: 1, text: 'Poison et -2 MOUV à tous autour de lui' },
       { hero: 'Kujom', index: 4, text: 'Le faucon fond sur la cible : -3 PV, -3 MOUV' },
@@ -77,7 +95,7 @@ export const FACTIONS_LORE = {
   drakko: {
     tagline: 'Dragonniers ailés : frappe exceptionnelle et feu, pour finir vite le combat.',
     strengths: ['Meilleure attaque', 'Les plus rapides', 'Immunisés aux critiques'],
-    weaknesses: ['Défense très basse', 'Presque sans armure', 'Aucune magie'],
+    weaknesses: ['Défense très basse', 'Presque sans armure', 'Une seule mage'],
     army: {
       style: 'Ils encaissent sans mauvaise surprise : pas de coup de chance contre eux.',
       rules: [
@@ -160,12 +178,27 @@ export const FACTIONS_LORE = {
     strengths: ['Maîtres du terrain', 'Téléportation par les étoiles', 'Tirs et sorts à longue portée'],
     weaknesses: ['Aucun corps à corps', 'Très fragiles', 'Dépendent de leurs étoiles'],
     army: {
-      style: 'Posez vos étoiles, puis battez-vous autour : c\'est la constellation qui fait le travail.',
+      tabs: true,
       rules: [
-        { nom: 'Étoiles', icon: 'kosmo/etoiles', text: 'Chaque héros pose une étoile (1 PE), toutes reliées par des traits. Autour d\'elles, vos héros gagnent et les ennemis perdent : 1 MOUV avec une étoile, 1D de SORT avec deux, 1D d\'ATT avec trois. Franchir un trait coûte 1 PV à l\'ennemi.' },
-        { nom: 'Pouvoir lunaire', icon: 'kosmo/pouvoir-lunaire', text: 'La lune change à chaque tour de jeu : protection de loin, étoile gratuite, +1D près d\'une étoile, +1 PE pour l\'armée.' },
-        { nom: 'Yeux de nuit', icon: 'kosmo/yeux-de-nuit', text: 'Jamais aveuglés.' },
-        { nom: 'Sans arme', icon: 'kosmo/sans-arme', text: 'Aucune attaque au corps à corps.' },
+        {
+          nom: 'Étoiles', icon: 'kosmo/etoiles', text: 'Une étoile par héros (1 PE), reliées par des traits : −1 PV à l\'ennemi qui les franchit. Autour, vos héros gagnent ce que les ennemis perdent.',
+          steps: [
+            { label: '×1', nom: 'Une étoile', icon: 'kosmo/etoiles', text: '1 MOUV gagné par vos héros, perdu par les ennemis.' },
+            { label: '×2', nom: 'Deux étoiles', icon: 'kosmo/etoiles', text: 'En plus : 1D de SORT.' },
+            { label: '×3', nom: 'Trois étoiles', icon: 'kosmo/etoiles', text: 'En plus : 1D d\'ATT.' },
+          ],
+        },
+        {
+          nom: 'Pouvoir lunaire', icon: 'kosmo/pouvoir-lunaire', cycle: true, text: 'Une phase de lune par tour de jeu, puis le cycle se répète.',
+          steps: [
+            { nom: 'Nouvelle lune', icon: 'kosmo/lune-nouvelle', text: 'Un Kosmo ne peut pas être visé à plus de 4 cases.' },
+            { nom: 'Lune croissante', icon: 'kosmo/lune-croissante', text: 'Poser son étoile coûte 0 PE.' },
+            { nom: 'Pleine lune', icon: 'kosmo/lune-pleine', text: '+1D aux tirs et à la magie d\'un Kosmo dans la zone de 3 × 3 d\'une étoile.' },
+            { nom: 'Lune décroissante', icon: 'kosmo/lune-decroissante', text: '+1 PE pour l\'armée.' },
+          ],
+        },
+        { nom: 'Yeux de nuit', icon: 'kosmo/yeux-de-nuit', compact: true, text: 'Jamais aveuglés.' },
+        { nom: 'Sans arme', icon: 'kosmo/sans-arme', compact: true, text: 'Aucune attaque au corps à corps.' },
       ],
     },
     skills: [

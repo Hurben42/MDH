@@ -74,6 +74,15 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Scarification | 3 PE | Skara entaille un allié, n'importe où sur le plateau : il perd des PV et subit saignement, mais gagne des dés d'attaque jusqu'à la fin du tour de jeu. Au choix : -1 PV pour +1 dé ; -2 PV pour +1 à 3 dés ; -3 PV pour +2 à 4 dés. Une seule fois par allié et par tour de jeu ; l'allié garde toujours au moins 1 PV. |  — au choix : 1) -1 PV : +1 dé ; 2) -2 PV : +1 à 3 dés ; 3) -3 PV : +2 à 4 dés | Sur tout le plateau, sans ligne de vue. Dés pour l'ATT (Tank, Guerrier, Assassin), le TIR (Archer) ou le SORT (Mage) ; Chasseur et Soutien : chacune de leurs attaques. Une seule par allié et par tour de jeu ; l'allié doit garder au moins 1 PV. |
 | Poupée d'encre | 3 PE | Skara pique une poupée à l'effigie d'un ennemi à portée de DIST : -1 PV et la condition saignement. | un ennemi · portée DIST → -1 PV, Saignement |  |
 
+### Kuntur (Tank)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Rempart de plumes | Passif | Quand un ennemi attaque au corps à corps un allié situé à 3 cases ou moins de Kuntur, son joueur choisit s'il intercepte : Kuntur bondit sur la case de l'allié, l'envoie sur une case libre à 3 cases ou moins de là, et subit l'attaque à sa place. Une fois par tour. | ✦ Passive automatique | Attaque de base au corps à corps d'un ennemi sur un allié à 3 cases ou moins de lui (diagonales comprises) : la question est posée avant les dés. Refuser ne dépense pas le Rempart. Ni l'allié ni Kuntur ne subissent l'engagement en bougeant. |
+| Grande envergure | 2 PE | Kuntur ouvre ses ailes sur l'une des quatre zones de 3 cases sur 2 qui l'entourent, jusqu'à sa prochaine activation ou son prochain déplacement. Les alliés de cette zone sont couverts : quand un tir ou une attaque magique vise l'un d'eux, lance 1D6 : sur 3+, Kuntur la subit à sa place, avec la moitié des dés (arrondie au supérieur). |  — au choix : 1) Zone 1 ; 2) Zone 2 ; 3) Zone 3 ; 4) Zone 4 | Les quatre zones se partagent le carré de 2 cases autour de lui. Tirs et attaques magiques (attaque de base ou compétence qui lance des dés) ; les dégâts directs d'une compétence ne sont pas détournés. Le jet se fait à chaque attaque. |
+| Curée | 2 PE | Kuntur picore un ennemi au contact. Lance 3 dés : chaque 4 ou 5 lui rend 1 PV, chaque 6 lui rend 2 PV. | un ennemi · 1 case(s) | L'ennemi ne perd pas de PV. Jamais plus que ses PV de départ. |
+| Sifflement du condor | 3 PE | Tous les ennemis à 4 cases ou moins de Kuntur, diagonales comprises, perdent 3 points d'armure jusqu'à la fin du tour de jeu. | sur soi · zone 9×9, ennemis → {"shredArmor":3} | L'armure retirée revient à la fin du tour de jeu. |
+
 ## Nalga
 
 ### Aata (Tank, capitaine)
@@ -385,6 +394,16 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Bombardement | 4 PE | Marque en secret une zone de 3 × 3 cases à 5 cases au plus : l'adversaire ne la voit pas. La bombe attend. À partir du tour de jeu suivant, Zefyn la largue quand il veut, gratuitement, pendant son activation : -3 PV et la condition brûlure à tout héros dans la zone, alliés compris. Une seule bombe à la fois ; elle est perdue si Zefyn est hors de combat. | une case · 5 case(s) · zone 3×3, tous (alliés compris) → -3 PV, Brûlure | La case visée est le centre de la zone de 3 × 3. Pas de jet de précision. La zone est secrète : seul le camp de Zefyn la voit. La bombe attend : pendant une de ses activations, à partir du tour de jeu suivant, Zefyn la largue gratuitement en recliquant sur la compétence. Une seule bombe à la fois ; elle le touche aussi s'il est dedans. |
 | Détonateur | Passif | Gratuit, autant de fois qu'il le veut : il fait sauter une de ses caisses, où qu'elle soit, pour pouvoir la larguer ailleurs. Jamais une caisse posée pendant ce tour de jeu. | ✦ Passive automatique | Gratuit, sans limite de portée ni de nombre : il fait sauter une de ses caisses posée à un tour de jeu précédent (pas celle du tour en cours). La caisse disparaît sans blesser personne et sa sorte redevient disponible. |
 
+### Ohma (Mage)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Batterie | Passif | Chaque fois qu'Ohma lance ses dés d'attaque, un 6 et un 1 obtenus sont copiés dans sa besace, sans rien retirer à son jet. La besace garde 3 dés au plus, d'un tour à l'autre. | ✦ Passive automatique | Un 6 et un 1 obtenus à ses jets d'attaque sont copiés dans sa besace (3 dés au plus). |
+| Arc électrique | 2 PE | Ohma lance son attaque magique sur un ennemi à portée. S'il est blessé, l'éclair saute sur l'ennemi le plus proche à 2 cases de lui, avec 1 dé de moins, puis une fois encore : 3 ennemis au plus. | un ennemi · portée DIST → {"arc":{"jumps":2,"reach":2}} | Attaque magique qui saute sur 2 autres ennemis à 2 cases, un dé de moins à chaque saut, tant qu'elle blesse. |
+| Décharge | 3 PE | Ohma dépense un 6 de sa besace sur un allié à portée (ou sur elle-même) : à son prochain jet d'attaque, son plus mauvais dé devient un 6. Vaut pour un tir, une attaque au corps à corps ou une attaque magique. | un allié ou soi · portée DIST → {"spend":6} |  |
+| Court-circuit | 3 PE | Ohma dépense un 1 de sa besace sur un ennemi à portée : son prochain critique devient un 1. | un ennemi · portée DIST → {"spend":1} |  |
+| Surtension | 4 PE | Ohma vide sa besace sur un ennemi à portée : chaque 6 lui retire 2 PV, chaque 1 lui retire 1D DEF jusqu'à la fin du tour. | un ennemi · portée DIST → {"surge":2} |  |
+
 ## Elfe
 
 ### Malfuri (Tank, capitaine)
@@ -455,13 +474,23 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Lames de belladone | Passif | Chaque attaque au corps à corps qui fait au moins un critique inflige la condition poison à sa cible. | ✦ Passive automatique | Au moins un dé critique sur une attaque au CàC (de base ou de compétence) : poison, même si l'attaque ne blesse pas. |
 | Frappe éclair | 3 PE | De jour. Une attaque au corps à corps à 3 dés, critique sur 3+. | un ennemi · allonge CàC → attaque 3D | Toujours 3 dés, quels que soient ses dés d'ATT ; chaque 3 ou plus est un critique. |
 | Bond du renard | 3 PE | De jour. Elyth bondit au contact d'un ennemi à 4 cases ou moins, sans se désengager, puis l'attaque au corps à corps. | un ennemi · 4 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible), engagés au CàC | Bondit au contact (ignore l'engagement), puis attaque au CàC. Éveil jumelé : s'éveille avec Lianes étrangleuses, pour un seul point. |
-| Pas de velours | 2 PE | De nuit. Elyth devient invisible : il ne peut plus être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque. | sur soi · lanceur : invisible | Invisible : ne peut pas être ciblé jusqu'à sa prochaine activation ou jusqu'à ce qu'il attaque. |
+| Pas de velours | 2 PE | De nuit. Elyth devient invisible : il ne peut plus être ciblé jusqu'à sa prochaine activation, ou jusqu'à ce qu'il attaque. Il peut ensuite se déplacer gratuitement de 4 cases au plus, dans la direction de son choix. | sur soi · lanceur : invisible, repli gratuit 4 | Invisible : ne peut pas être ciblé jusqu'à sa prochaine activation ou jusqu'à ce qu'il attaque. Puis 4 cases de déplacement gratuit, même engagé ou déjà déplacé. |
 | Lianes étrangleuses | 3 PE | De nuit. Ses lianes frappent un ennemi à 2 cases ou moins : -2 PV, conditions poison et immobilisation. | un ennemi · 2 case(s) → -2 PV, Poison, Immobilisation | Éveil jumelé : s'éveille avec Bond du renard, pour un seul point. |
 | Crépuscule | 4 PE | Elyth prend son autre face jusqu'à la fin du tour de jeu (bonus, apparence et compétences), et sa prochaine attaque au corps à corps de ce tour est gratuite. Vers le jour : cette attaque gagne +2D ATT. Vers la nuit : elle est critique sur 5+. À lancer avant d'attaquer. | sur soi · lanceur : {"dusk":true} | Change de face jusqu'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE. La bascule arme sa prochaine attaque de ce tour : +2D ATT en passant au jour, critique sur 5+ en passant à la nuit. Impossible s'il a déjà attaqué pendant cette activation. |
 
+### Lirièn (Mage)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Aura étincelante | Passif | Sa lumière ne la quitte jamais : elle ignore la condition aveuglement. Les alliés qui se tiennent sur une case voisine de la sienne, diagonales comprises, l'ignorent aussi tant qu'ils y restent. | ✦ Passive automatique | Elle n'est jamais aveuglée. Un allié à 1 case d'elle (diagonales comprises) ignore l'Aveuglement tant qu'il y reste : la condition demeure et reprend s'il s'éloigne. |
+| Drain de lumière | 2 PE | Elle choisit un ennemi et un allié, chacun à 4 cases ou moins d'elle (elle-même compte), puis lance 3 dés : chaque 4+ retire 1 PV à l'ennemi et le rend à l'allié. | un ennemi · 4 case(s) | 3 dés, 1 PV drainé par 4+. Les PV vont à un allié à 4 cases de Lirièn au plus, Lirièn comprise. PV directs, sans armure. |
+| Éclat d'aube | 2 PE | Un éclair blanc frappe les yeux d'un ennemi à portée : condition aveuglement. | un ennemi · portée DIST → Aveuglement |  |
+| Prisme | 3 PE | Sa lumière se brise sur un ennemi à portée : elle lance autant de dés qu'il porte d'états, bonus et malus compris. Chaque 5+ lui retire 1 PV. | un ennemi · portée DIST | États comptés : chaque condition active, plus chaque bonus et chaque malus de caractéristique en cours (un par caractéristique et par sens). Sans état sur la cible, la compétence ne se lance pas. PV directs, sans armure. |
+| Aube blanche | 4 PE | L'aube se lève autour d'elle, sur 2 cases : elle et ses alliés regagnent +2 PV et sont purifiés de toutes leurs conditions ; les ennemis subissent la condition aveuglement. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement | Lirièn et ses alliés à 2 cases : +2 PV et toutes leurs conditions retirées. Ennemis à 2 cases : Aveuglement. |
+
 ## Drakko
 
-### Trakna (Archer, capitaine)
+### Trakna (Mage, capitaine)
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
@@ -529,6 +558,16 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Coup de crosse | 2 PE | Un ennemi sur l'une des 8 cases autour de lui est repoussé de 2 cases. Aucun dégât. | un ennemi · 1 case(s) · sans ligne de vue → repousse de 2 | Diagonales comprises. Sans effet sur un ennemi que rien ne déplace. |
 | Double détente | 3 PE | Les deux canons, l'un après l'autre : deux attaques de tir, la première à 5 dés, la seconde à 3 dés, sur le même ennemi ou sur deux ennemis à portée. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) | Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 5 puis 3 dés, quels que soient ses dés de tir. |
 | Gueule de l'enfer | 4 PE | Décharge en éventail devant lui, 3 cases de large sur 2 de profondeur : -2 PV, la condition brûlure sur 3+ et un recul d'1 case pour tous les héros de la zone, amis comme ennemis. Lui-même recule d'1 case. | une case · 2 case(s) · ligne de 2 case(s), tous (alliés compris) → -2 PV, Brûlure | On vise une case droit devant lui pour donner la direction. Tous les héros de la zone sont repoussés d'1 case dans le sens du tir, alliés compris ; lui recule d'1 case dans l'autre sens. |
+
+### Malkhor (Soutien)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Aura protectrice | Passif | Aucun coup critique ne peut être généré contre lui. | ✦ Passive automatique |  |
+| Compteurs ouverts | Passif | Les états qu'il maudit se cumulent sur la cible : chaque charge lui coûte 1 PV à la fin du tour. Retirer l'état (1 PE) retire toutes ses charges. | ✦ Passive automatique | Les états maudits s'empilent : 1 PV par charge à la fin du tour (core.js, addCondition). |
+| Malédiction | 2 PE | Malkhor maudit un ennemi à portée et choisit poison ou saignement : la cible subit cet état (une charge de plus si elle le porte déjà). Jusqu'à la fin du tour, chaque critique qu'un Drakko lui inflige ajoute 1 charge de cet état, et chaque brûlure qu'on lui inflige s'empile aussi (3 charges au plus par état). |  — au choix : 1) Poison ; 2) Saignement |  |
+| À la curée | 3 PE | Malkhor désigne un ennemi à portée, puis un allié qui peut le frapper : cet allié l'attaque aussitôt avec son attaque de base, même s'il a déjà été activé. | un ennemi · portée DIST | L'ennemi, puis l'allié qui le frappe aussitôt de son attaque de base (allyStrikeKind). |
+| Triple malédiction | 4 PE | Malkhor maudit un ennemi à portée des trois états à la fois : brûlure, poison et saignement. Jusqu'à la fin du tour, chaque critique qu'un Drakko lui inflige ajoute 1 charge à chacun (2 au plus par état). | un ennemi · portée DIST → {"curse":["Brûlure","Poison","Saignement"],"cap":2} |  |
 
 ## Dévian
 

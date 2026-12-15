@@ -114,7 +114,13 @@ export function dispelMinion(s, m, why = 'disparaît') {
 }
 export const teamHeroes = (s, team) => s.heroes.filter((h) => h.team === team && !isPawn(h));
 // Lanterne du veilleur (Oktav) : un héros dans sa lumière (`h.lantern`) ignore l'Aveuglement.
-export const hasCondition = (h, nom) => !(nom === 'Aveuglement' && h.lantern) && h.conditions.some((c) => c.nom === nom);
+/**
+ * Nombre d'états d'un héros (Prisme de Lirièn) : chaque condition active, plus chaque bonus et chaque malus de
+ * caractéristique en cours, comptés une fois par caractéristique et par sens.
+ */
+export const stateCount = (h) => h.conditions.length + new Set((h.mods ?? []).filter((m) => m.v).map((m) => `${m.stat}:${m.v > 0}`)).size;
+// Aura étincelante (Lirièn) : un allié à 1 case d'elle (`h.glow`) l'ignore aussi.
+export const hasCondition = (h, nom) => !(nom === 'Aveuglement' && (h.lantern || h.glow)) && h.conditions.some((c) => c.nom === nom);
 export const heroAt = (s, x, y) => s.heroes.find((h) => h.alive && h.placed && h.x === x && h.y === y);
 export const isEngaged = (h) => h.engagedWith.length > 0;
 /**
@@ -241,9 +247,12 @@ export function blockedCells(s, exceptId = null) {
  * Cases qui coupent la vue : le décor (sauf obstacles bas), et les héros si `heroes`. Les héros ne gênent que le
  * tir (flèches, carreaux) : un sort (attaque magique, compétence) ou un soin passe par-dessus eux.
  */
+/** Héros de taille imposante : il bloque toutes les lignes de vue, comme un pilier, pour les deux camps. */
+export const isImposing = (h) => h?.taille === 'imposant';
 export function sightBlockers(s, { heroes = true } = {}) {
   const set = new Set(s.map.obstacles.filter((o) => !o.low).map((o) => key(o.x, o.y)));
-  if (heroes) s.heroes.forEach((h) => { if (h.alive && h.placed) set.add(key(h.x, h.y)); });
+  // Les héros ne gênent que les tirs (`heroes`) ; un héros imposant bloque aussi la magie et les compétences.
+  s.heroes.forEach((h) => { if (h.alive && h.placed && (heroes || isImposing(h))) set.add(key(h.x, h.y)); });
   return set;
 }
 export const isFree = (s, x, y) => inBounds(s.map, x, y) && !blockedCells(s).has(key(x, y));
@@ -490,7 +499,10 @@ export const LANTERN_PV = 3;
  */
 export function syncLanterns(s) {
   const keepers = onField(s).filter((k) => hasPassive(k, 'lanterneVeilleur'));
+  // Aura étincelante (Lirièn) : ses alliés à 1 case ignorent l'Aveuglement (`h.glow`, lu par hasCondition).
+  const glowers = onField(s).filter((k) => hasPassive(k, 'auraEtincelante'));
   s.heroes.forEach((h) => {
+    h.glow = h.alive && h.placed && !isPawn(h) && glowers.some((k) => k.team === h.team && k.id !== h.id && diagDistance(k, h) <= 1);
     const lit = h.alive && h.placed && !isPawn(h) && keepers.some((k) => k.team === h.team && k.id !== h.id && diagDistance(k, h) <= 1);
     if (lit && !h.lantern) {
       h.lantern = true; h.stats.PV += LANTERN_PV; h.pv += LANTERN_PV;
@@ -563,6 +575,16 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   // Malus jumeau : déjà sous le même état pour au moins aussi longtemps, le second ne prend pas (ni ne compte).
   const twin = !def.instant && h.conditions.find((c) => c.nom === nom);
   const want = turns ?? def.turns;
+  // Malédiction (Malkhor) : sur une cible maudite ce tour, l'état maudit qu'on lui inflige de nouveau s'empile au lieu
+  // d'être perdu, jusqu'au plafond de la malédiction. Chaque charge coûte 1 PV à la fin du tour (`stacks`).
+  if (twin && def.dot && h.curse?.tdj === s.tdj && (h.curse.conds.includes(nom) || h.curse.stack?.includes(nom))) {
+    const n = twin.stacks ?? 1;
+    if (n >= h.curse.cap) { log(s, `${h.nom} porte déjà ${n} charges de ${nom} : le plafond de la malédiction est atteint.`, 'condition'); return; }
+    twin.stacks = n + 1;
+    emit(s, { type: 'text', heroId: h.id, text: `${nom} ×${twin.stacks}` });
+    log(s, `${h.nom} est maudit : ${nom} passe à ${twin.stacks} charges.`, 'condition');
+    return;
+  }
   if (twin && (!twin.turns || (want && want <= twin.turns))) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
     log(s, `${h.nom} subit déjà ${nom} : le second ne prend pas.`, 'condition');
@@ -613,6 +635,12 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   if (nom === 'Aveuglement' && (hasPassive(h, 'echolocation') || hasPassive(h, 'yeuxDeNuit'))) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
     log(s, `${h.nom} ignore ${nom} (${hasPassive(h, 'echolocation') ? 'Écholocation' : 'Yeux de nuit'}).`, 'condition');
+    return;
+  }
+  // Aura étincelante (Lirièn) : jamais aveuglée.
+  if (nom === 'Aveuglement' && hasPassive(h, 'auraEtincelante')) {
+    emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
+    log(s, `${h.nom} ignore ${nom} (Aura étincelante).`, 'condition');
     return;
   }
   // Fille de la forge (Brenna) : ni aveuglée ni immobilisée.

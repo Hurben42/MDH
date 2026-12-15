@@ -87,6 +87,32 @@
     "rest": "se",
     "sheet": "scribs-poses.png"
   },
+  "kuntur": {
+    "frames": {
+      "hurt": {
+        "ax": 90,
+        "ay": 473
+      },
+      "idle": {
+        "ax": 204,
+        "ay": 461
+      },
+      "ko": {
+        "ax": 280,
+        "ay": 166
+      },
+      "prep": {
+        "ax": 118,
+        "ay": 531
+      },
+      "strike": {
+        "ax": 196,
+        "ay": 423
+      }
+    },
+    "ref": 460,
+    "sheet": "Planche d’animation du condor guerrier Kuntur.png"
+  },
   "maboa": {
     "frames": {
       "hurt": {

@@ -167,6 +167,32 @@
     "ref": 240,
     "sheet": "gnome-poses.png"
   },
+  "ohma": {
+    "frames": {
+      "hurt": {
+        "ax": 196,
+        "ay": 518
+      },
+      "idle": {
+        "ax": 214,
+        "ay": 542
+      },
+      "ko": {
+        "ax": 254,
+        "ay": 208
+      },
+      "prep": {
+        "ax": 202,
+        "ay": 508
+      },
+      "strike": {
+        "ax": 242,
+        "ay": 551
+      }
+    },
+    "ref": 541,
+    "sheet": "Planche de sprites _ Gnome ingénieure steampunk en action.png"
+  },
   "zefyn": {
     "frames": {
       "hurt": {

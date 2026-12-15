@@ -12,9 +12,9 @@ const raw = (nom) => herosData.HerosData.find((h) => h.nom === nom);
  * Partie entière jouée par l'IA des deux côtés, geste par geste, comme l'écran la jouerait : `aiStep` pour chaque
  * camp ; les annonces d'arène (bison…) et la fin de tour sont validées comme le ferait le joueur.
  */
-function duel(level, seed, mapId) {
+function duel(level, seed, mapId, teams = [['Bawal', 'Kaliana', 'Gramdah'], ['Virgil', 'Frigg', 'Hönur']], spy = null) {
   const rng = rngFrom(seed);
-  let s = createGame({ teamA: ['Bawal', 'Kaliana', 'Gramdah'].map(raw), teamB: ['Virgil', 'Frigg', 'Hönur'].map(raw), map: ARENAS.find((a) => a.id === mapId), seed });
+  let s = createGame({ teamA: teams[0].map(raw), teamB: teams[1].map(raw), map: ARENAS.find((a) => a.id === mapId), seed });
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, rng);
   let n = 0;
   while (s.phase !== 'END' && s.tdj <= 14 && n++ < 3000) {
@@ -31,7 +31,7 @@ function duel(level, seed, mapId) {
       s = applyAction(s, { type: 'END_TDJ' }, rng);
       continue;
     }
-    for (const a of acts) s = applyAction(s, a, rng);
+    for (const a of acts) { spy?.(a); s = applyAction(s, a, rng); }
   }
   return s;
 }
@@ -66,4 +66,13 @@ test('IA Kosmo : elle pose des étoiles et la partie se joue sans blocage', () =
     placed = Math.max(placed, s.stars?.length ?? 0);
   }
   assert.ok(placed >= 2, `étoiles posées au plus : ${placed}`);
+});
+
+test('IA : avec Félix, elle lève ses morts et les fait agir (frapper ou se replacer)', () => {
+  const seen = { summon: 0, attack: 0 };
+  duel('difficile', 12, 'necro', [['Bawal', 'Kaliana', 'Gramdah'], ['Félix', 'Oktav', 'Herni']], (a) => {
+    if (a.type === 'MINION_ATTACK' || a.type === 'MINION_MOVE') seen.attack++;
+  }).log.forEach((l) => { if (/revenant|goule|Charnier/i.test(l.text ?? l)) seen.summon++; });
+  assert.ok(seen.summon > 0, 'aucune invocation de toute la partie');
+  assert.ok(seen.attack > 0, 'ses invocations n\'ont jamais agi');
 });

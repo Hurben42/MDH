@@ -9,8 +9,8 @@ export function MusicSliders() {
   const slider = (label, key, value) => (
     <label className="mv-row">
       <span>{label}</span>
-      <input type="range" min="0" max="100" step="5" aria-label={`Volume : ${label.toLowerCase()}`}
-        value={muted ? 0 : Math.round(value * 100)}
+      <input type="range" className="gold-range" min="0" max="100" step="5" aria-label={`Volume : ${label.toLowerCase()}`}
+        value={muted ? 0 : Math.round(value * 100)} style={{ '--p': `${muted ? 0 : Math.round(value * 100)}%` }}
         onChange={(e) => setMusicSettings({ [key]: Number(e.target.value) / 100, muted: false })} />
       <b>{muted ? 0 : Math.round(value * 100)}</b>
     </label>

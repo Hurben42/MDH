@@ -28,8 +28,11 @@ import { emptyScore, scoreAdd,
   chanceRoll,
   flushOut, defiedBy, seesInvisible,
 } from './core.js';
-import { strike, attackDice, behindIce, iceDice, crateBonus, crateAuras, damageBonus, ignoresArmor } from './combat.js';
+import { strike, attackDice, behindIce, iceDice, crateBonus, crateAuras, damageBonus, ignoresArmor, wingCells } from './combat.js';
+export { wingCells };
+export { wingZoneCells, wingsOpen } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
+import { BIRD, birdParts, birdOf, isScribs } from './scribs.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
@@ -39,6 +42,7 @@ export {
   effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat, seasonOf, attackDist, dotOf,
 };
 export { SEASONS } from './core.js';
+export { BIRD, birdParts, birdOf, isScribs };
 export { MOON, moonParts, WANING_PE, moonOf, starsOf, starLinks, isKosmo, STAR_AURA, STAR_AURA_NAME, starTiers, starZoneCells } from './kosmo.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export { bubblesOf } from './core.js';
@@ -66,6 +70,8 @@ export function makeHero(raw, team) {
     nom: raw.nom,
     faction: raw.faction,
     role: raw.role ?? null,
+    // Taille : 'imposant' bloque les lignes de vue comme un pilier (sightBlockers, core.js) ; sinon 'normal'.
+    taille: raw.taille ?? 'normal',
     team,
     isCaptain: s.PE === 5,
     // `lanceSorts` sur la carte : un héros d'un autre rôle qui attaque à distance par ses sorts (Hotaru).
@@ -1688,6 +1694,20 @@ export function startTdj(s) {
     log(s, `${moon.nom} : ${moon.effet}.`, 'info');
     emit(s, { type: 'moon', moon: moon.id });
   }
+  // Le cycle de l'oiseau des Scribs : une phase par tour de jeu.
+  s.heroes.forEach((h) => { delete h.hatch; delete h.bird; });
+  const bird = birdOf(s);
+  if (bird) {
+    log(s, `${bird.nom} : ${bird.effet}.`, 'info');
+    for (const h of s.heroes) {
+      if (!h.alive || !isScribs(h) || !hasPassive(h, 'cycleDeLOiseau')) continue;
+      h.bird = bird.id; // repère pour ses états à l'écran
+      if (bird.id === 'envolee') h.mods.push({ stat: 'MOUV', v: 1, until: 'tdj', src: bird.nom });
+      else if (bird.id === 'ponte') { if (h.placed && healHero(s, h, 1) > 0) log(s, `${h.nom} : ${bird.nom} (+1 PV).`, 'heal', { heroId: h.id }); }
+      else if (bird.id === 'nid') { h.stats.ARM += 1; h.arm += 1; h.tempArm = (h.tempArm ?? 0) + 1; }
+      else if (bird.id === 'naissance') h.hatch = true;
+    }
+  }
   if (s.tdj === 1) initBanners(s);
   if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
   // Arène du bison : dès le tour 2, le bison esprit attend la fin de l'annonce pour charger (BISON_CHARGE).
@@ -1792,8 +1812,9 @@ function finishTdj(s) {
       const def = CONDITIONS[c.nom];
       if (def?.dot && h.alive) {
         // Bois sec (Vivécorce) : la brûlure lui coûte 1 PV de plus.
-        const n = dotOf(h, c.nom);
-        log(s, `${h.nom} perd ${n} PV (${c.nom}${n > def.dot ? ', Bois sec' : ''}).`, 'condition');
+        // Malédiction (Malkhor) : un état empilé coûte 1 PV par charge.
+        const n = dotOf(h, c.nom) * (c.stacks ?? 1);
+        log(s, `${h.nom} perd ${n} PV (${c.nom}${c.stacks > 1 ? ` ×${c.stacks}` : ''}${dotOf(h, c.nom) > def.dot ? ', Bois sec' : ''}).`, 'condition');
         damage(s, h, n, 0, null);
       }
     }
@@ -1804,6 +1825,7 @@ function finishTdj(s) {
     // Signal (Hotaru) et Étreinte des branches (Vivécorce) : jusqu'à la fin du tour de jeu.
     delete h.markedBy;
     delete h.heldBy;
+    delete h.curse; // Malédiction (Malkhor) : l'écoute des critiques s'arrête, les charges posées restent
     delete h.duelWith; // Duel (Takouba) : jusqu'à la fin du tour de jeu
     delete h.extraMelee; // Roulement final (Komoh) : perdu s'il n'a pas servi
     // Brise-armure : l'armure retirée revient à la fin du tour de jeu (sans dépasser le maximum).
@@ -2026,6 +2048,8 @@ const handlers = {
     h.ambush = !!(h.invisible && h.lurking);
     // L'invisibilité dure jusqu'à la prochaine activation du héros.
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
+    // Grande envergure (Kuntur) : ses ailes se referment au début de son activation suivante.
+    delete h.wings;
     h.critsOn = null; h.steps = 0; h.wake = false;
     // Point de non-retour (Wezen) : l'ennemi qui commence son activation dans le carré de 3 × 3 du trou noir perd 1 PV.
     const pit = heldByHole(s, h);
@@ -2165,6 +2189,34 @@ const handlers = {
     log(s, `${g.nom} : Pattes collantes, elle se repose au contact de ${e.nom}.`, 'skill', { heroId: g.id, targetId: e.id });
   },
 
+  /** Rempart de plumes : le joueur de Kuntur dit s'il intercepte l'attaque en attente (`intercept`). */
+  FEATHER_ANSWER(s, { intercept }, rng) {
+    const q = s.feather;
+    if (!q || q.pick) fail('Aucune question en attente.');
+    const g = getHero(s, q.heroId), t = getHero(s, q.allyId);
+    if (intercept && g?.alive && t?.alive && featherCells(s, t).length) { s.feather = { ...q, pick: true }; return; }
+    s.feather = null;
+    if (g) log(s, `${g.nom} laisse passer l'attaque.`);
+    handlers.MELEE(s, { targetId: q.allyId }, rng, { free: true });
+  },
+
+  /** Rempart de plumes : Kuntur prend la place de l'allié, envoyé sur la case libre (x, y), et subit l'attaque. */
+  FEATHER_TO(s, { x, y }, rng) {
+    const q = s.feather;
+    if (!q?.pick) fail('Aucune interception en cours.');
+    const g = getHero(s, q.heroId), t = getHero(s, q.allyId);
+    if (!featherCells(s, t).some((c) => c.x === x && c.y === y)) fail(`Choisissez une case libre à ${FEATHER_RANGE} cases ou moins de ${t.nom}.`);
+    s.feather = null;
+    triggerPassive(g, 'rempartDePlumes');
+    const spot = { x: t.x, y: t.y };
+    relocate(s, t, x, y, 'leap');
+    relocate(s, g, spot.x, spot.y, 'leap');
+    emit(s, { type: 'text', heroId: g.id, text: 'Rempart de plumes', tone: 'gain' });
+    log(s, `${g.nom} : Rempart de plumes, il prend la place de ${t.nom} et subit l'attaque.`, 'skill', { heroId: g.id, targetId: t.id });
+    grantXp(s, g, 1);
+    handlers.MELEE(s, { targetId: g.id }, rng, { free: true });
+  },
+
   /** Le corps actif prend le portail voisin en (x, y) : il ressort à côté de l'autre portail, désorienté. */
   ENTER_PORTAL(s, { x, y }, rng) {
     const h = requireActive(s);
@@ -2196,7 +2248,7 @@ const handlers = {
     log(s, `${h.nom} se désengage (${cost ? `${cost} PE` : 'gratuit'}).`, 'info', { heroId: h.id, action: 'disengage' });
   },
 
-  MELEE(s, { targetId }, rng) {
+  MELEE(s, { targetId }, rng, { free = false } = {}) {
     const h = requireActive(s);
     const t = getHero(s, targetId);
     if (h.attacked) fail(`${h.nom} a déjà attaqué pendant cette activation.`);
@@ -2205,6 +2257,15 @@ const handlers = {
     // Posture (Tranchoir courroucé) : elle change le coût, les dés ou les suites de cette attaque.
     const stance = heroStance(h);
     if (!canSpend(s, h, meleeCost(h))) fail(`Plus assez de PE pour l'équipe (${meleeCost(h)} PE).`);
+    // Rempart de plumes (Kuntur) : l'attaque attend que son joueur dise s'il intercepte (FEATHER_ANSWER).
+    if (!free) {
+      const guard = featherGuard(s, h, t);
+      if (guard) {
+        s.feather = { heroId: guard.id, allyId: t.id, attackerId: h.id };
+        log(s, `${h.nom} attaque ${t.nom} : ${guard.nom} intercepte-t-il ?`);
+        return;
+      }
+    }
     // Aveuglé : 1D6 avant de frapper. Sur 4+ il attaque ; sinon il frappe dans le vide : l'attaque de cette
     // activation est perdue, sans dépenser de PE.
     let blind = null;
@@ -2558,6 +2619,30 @@ function stickyCheck(s, watch) {
   return null;
 }
 
+/** Rempart de plumes (Kuntur) : portée de l'interception, et distance à laquelle l'allié est envoyé. */
+export const FEATHER_RANGE = 3;
+/** Cases libres où Kuntur peut envoyer l'allié `t` dont il prend la place : à 3 cases ou moins de là. */
+export function featherCells(s, t) {
+  const blocked = blockedCells(s, t.id), cells = [];
+  for (let x = Math.max(0, t.x - FEATHER_RANGE); x <= Math.min(s.map.width - 1, t.x + FEATHER_RANGE); x++) {
+    for (let y = Math.max(0, t.y - FEATHER_RANGE); y <= Math.min(s.map.height - 1, t.y + FEATHER_RANGE); y++) {
+      if ((x !== t.x || y !== t.y) && !blocked.has(key(x, y))) cells.push({ x, y });
+    }
+  }
+  return cells;
+}
+/**
+ * Rempart de plumes : avant l'attaque de base au corps à corps de `h` sur `t`, un Kuntur allié de `t` à 3 cases ou
+ * moins (passif pas encore servi ce tour de jeu, libre de bouger) peut l'intercepter. Renvoie ce Kuntur, ou null.
+ * L'allié qui porte la bannière ne se déplace pas ainsi (le poids de la bannière).
+ */
+function featherGuard(s, h, t) {
+  if (!t || t.team === h.team || t.decoy || t.minion || t.banner) return null;
+  return s.heroes.find((g) => g.alive && g.placed && !g.decoy && g.team === t.team && g.id !== t.id && hasPassive(g, 'rempartDePlumes')
+    && !g.passiveUsed.includes('rempartDePlumes') && !g.banner && !hasCondition(g, 'Immobilisation')
+    && diagDistance(g, t) <= FEATHER_RANGE && featherCells(s, t).length) ?? null;
+}
+
 export function applyAction(state, action, rng = Math.random) {
   if (state.phase === 'END') fail('La partie est terminée.');
   const handler = handlers[action.type];
@@ -2567,6 +2652,8 @@ export function applyAction(state, action, rng = Math.random) {
   s.events = [];
   // Pattes collantes (Shinzu) : tant que son joueur n'a pas dit si elle suit, rien d'autre ne se joue.
   if (state.sticky && action.type !== 'STICKY_FOLLOW') fail(`${getHero(state, state.sticky.heroId)?.nom ?? 'Shinzu'} : suit-elle l'ennemi ? Répondez d'abord.`);
+  // Rempart de plumes (Kuntur) : de même tant que son joueur n'a pas dit s'il intercepte, puis où il envoie l'allié.
+  if (state.feather && !['FEATHER_ANSWER', 'FEATHER_TO'].includes(action.type)) fail(`${getHero(state, state.feather.heroId)?.nom ?? 'Kuntur'} : intercepte-t-il ? Répondez d'abord.`);
   // Arène du bison : une action jouée avant la fin de l'annonce déclenche d'abord la charge.
   if (s.bisonPending && action.type !== 'BISON_CHARGE') bisonCharge(s, rng);
   if (s.herdPending && action.type !== 'HERD_RUN') herdRun(s, rng);
@@ -2622,6 +2709,8 @@ export function applyAction(state, action, rng = Math.random) {
       starMoon: live && isKosmo(o) && nearStar(s, o) && moonNow === 'pleine' ? moonNow : false,
       starShine: live && shining(s, o.team) && nearStar(s, o),
       starDim: live && shining(s, foe) && nearStar(s, o, 1, foe),
+      // Grande envergure (Kuntur) : l'allié est dans la zone couverte par ses ailes.
+      wingShield: live && s.heroes.some((g) => g.team === o.team && g.id !== o.id && wingCells(s, g).some((c) => c.x === o.x && c.y === o.y)),
     };
     for (const [k, v] of Object.entries(flags)) { if (v) o[k] = v; else delete o[k]; }
   }

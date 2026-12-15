@@ -44,7 +44,7 @@ export default function GameMenu({
       <div className="jl-back leave-back">
         <div className="game-menu leave-guard" role="alertdialog" aria-modal="true" aria-labelledby="gmq-title">
           <h2 id="gmq-title">Quitter la partie ?</h2>
-          <p>Vous allez quitter l'arène : la partie en cours sera perdue.</p>
+          <p>Êtes-vous sûr de vouloir quitter ? Vous perdrez le match : il sera compté comme une défaite, et comme une victoire automatique pour votre adversaire.</p>
           <footer>
             <button type="button" className="gm-btn gm-quit" onClick={onExit}>Quitter</button>
             <button type="button" className="gm-btn leave-stay" autoFocus onClick={() => setQuitting(false)}>Rester dans la partie</button>
@@ -71,7 +71,8 @@ export default function GameMenu({
             <Switch on={ranges} onChange={onRanges} label="Portées" />
           </Row>
           <Row icon={<GameIcon name="ui/zoom" size={18} fallback="🔍" />} name="Zoom" hint="Aussi à la molette ; glisser pour déplacer la vue">
-            <input type="range" min="60" max="250" step="5" value={Math.round(zoom * 100)} aria-label="Zoom"
+            <input type="range" className="gold-range" min="60" max="250" step="5" value={Math.round(zoom * 100)} aria-label="Zoom"
+              style={{ '--p': `${((zoom * 100 - 60) / 190) * 100}%` }}
               onChange={(e) => onZoom(Number(e.target.value) / 100)} />
             <b className="gm-num">{Math.round(zoom * 100)} %</b>
             <button type="button" className="gm-btn" onClick={() => onZoom(1)}>100 %</button>

@@ -62,11 +62,16 @@ export function arenaInfo(map, tdj = 0, { full = false } = {}) {
     });
   }
   if (map.hive) {
+    // Deux événements, un seul par tour : chacun sa carte. Le film (hexapoda-hive) est celui de l'Éclosion.
     rules.push({
-      key: 'hive', kind: 'malus', glyph: '🍯', iconKey: 'arenes/ruche', title: 'Éveil de la ruche',
-      text: 'Dès le tour 2, l\'un des deux événements au hasard à chaque tour de jeu (le même peut revenir).',
-      points: ['Coulée de miel : deux nappes de 3 × 3 au hasard ; immobilisé jusqu\'à la fin du tour, et son camp perd 1 PE par héros pris',
-        'Éclosion : un des deux cocons éclate dans son angle, sur 5 × 5 ; −2 PV et Poison'],
+      key: 'miel', kind: 'malus', glyph: '🍯', tile: 'coulee-de-miel', title: 'Coulée de miel',
+      text: 'Dès le tour 2, l\'un des deux éveils de la ruche, au hasard à chaque tour : deux nappes de miel de 3 × 3 se répandent sur le plateau.',
+      points: ['Dans une nappe : immobilisé jusqu\'à la fin du tour', 'Son camp perd 1 PE par héros pris'],
+    });
+    rules.push({
+      key: 'eclosion', clip: 'hive', kind: 'malus', glyph: '✺', tile: 'eclosion', title: 'Éclosion',
+      text: 'L\'autre éveil de la ruche : un des deux cocons libère une nuée de lucioles d\'ambre, qui éclate dans son angle du plateau.',
+      points: ['Zone de 5 × 5 dans l\'angle du cocon', 'Dans la zone : −2 PV et Poison'],
     });
   }
   if (map.hands) {

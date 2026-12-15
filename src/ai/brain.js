@@ -12,11 +12,12 @@
 import {
   applyAction, getHero, moveOptions, meleeTargets, rangedTargets, healTargets, heroOptions,
   activatable, orbOffers, pickupOptions, stanceSkill,
-  OMENS, augureSide,
+  minionTargets, minionMoveCells,
+  OMENS, augureSide, featherCells,
 } from '../engine/game.js';
-import { skillDef, skillBlocker, skillTargets, moveTargetCells, pendingBomb, bombReady } from '../engine/skills.js';
+import { skillDef, skillBlocker, skillTargets, moveTargetCells, drainAllyTargets, pendingBomb, bombReady } from '../engine/skills.js';
 import { starLinks, isKosmo } from '../engine/kosmo.js';
-import { CONDITIONS, effStat, attackDist, rangedStat } from '../engine/core.js';
+import { CONDITIONS, effStat, attackDist, rangedStat, minionsOf } from '../engine/core.js';
 import { diagDistance } from '../engine/grid.js';
 
 /** Générateur pseudo-aléatoire reproductible (mulberry32). */
@@ -105,12 +106,26 @@ function starValue(s, team) {
   return v;
 }
 
+/** Valeur d'une invocation en vie, en fraction d'un héros (qui vaut 1). */
+const MINION_WORTH = 0.12;
+
 export function evaluate(s, team) {
   if (s.phase === 'END') return s.winner === team ? 1000 : s.winner ? -1000 : 0;
   let v = 0;
   for (const h of s.heroes) {
-    if (h.decoy || h.minion) continue;
+    if (h.decoy) continue;
     const sign = h.team === team ? 1 : -1;
+    // Invocation (revenants, goule, Charnier de Félix) : une fraction d'un héros, selon sa vie ; les siennes valent
+    // un peu plus près de l'ennemi, là où elles frappent et gênent.
+    if (h.minion) {
+      if (!h.alive || !h.placed) continue;
+      v += sign * MINION_WORTH * (0.5 + 0.5 * Math.min(1, h.pv / (h.stats.PV || 1)));
+      if (sign > 0) {
+        const foes = s.heroes.filter((e) => e.alive && e.placed && e.team !== h.team && !e.decoy && !e.minion);
+        if (foes.length) v -= 0.006 * Math.max(0, Math.min(...foes.map((e) => diagDistance(h, e))) - 1);
+      }
+      continue;
+    }
     v += sign * heroWorth(h);
     if (!h.alive) continue;
     // Placement : seulement le sien (approcher l'adversaire ne doit pas « aider » sa note à lui).
@@ -188,6 +203,16 @@ export function effectActions(s) {
             let cells = [];
             try { cells = moveTargetCells(s, h, index, targetId); } catch { /* rien */ }
             for (const c of usefulCells(s, cells, h).slice(0, 3)) acts.push({ type: 'USE_SKILL', index, variant, targetId, cell2: c });
+          } else if (vdef.allyStrike) {
+            // À la curée (Malkhor) : l'allié qui frappe est celui qui lance le plus de dés sur cette cible.
+            const allyId = drainAllyTargets(s, h, index, targetId).map((id) => getHero(s, id))
+              .sort((x, y) => Math.max(y.stats.ATT ?? 0, y.stats.TIR ?? 0, y.stats.SORT ?? 0) - Math.max(x.stats.ATT ?? 0, x.stats.TIR ?? 0, x.stats.SORT ?? 0))[0]?.id;
+            if (allyId) acts.push({ type: 'USE_SKILL', index, variant, targetId, allyId });
+          } else if (vdef.drainTo) {
+            // Drain (Groum, Lirièn) : les PV vont à l'allié le plus entamé à portée.
+            const allyId = drainAllyTargets(s, h, index).map((id) => getHero(s, id))
+              .sort((x, y) => (x.pv - x.stats.PV) - (y.pv - y.stats.PV))[0]?.id;
+            if (allyId) acts.push({ type: 'USE_SKILL', index, variant, targetId, allyId });
           } else acts.push({ type: 'USE_SKILL', index, variant, targetId });
         }
       } else {
@@ -202,6 +227,13 @@ export function effectActions(s) {
       }
     }
   });
+  // Invocations du héros actif (Félix) : chacune frappe une fois par tour de jeu, et se replace une fois.
+  for (const m of minionsOf(s, h)) {
+    try {
+      for (const t of minionTargets(s, m.id)) acts.push({ type: 'MINION_ATTACK', minionId: m.id, targetId: t.id });
+      if (!minionTargets(s, m.id).length) for (const c of usefulCells(s, minionMoveCells(s, m.id), m).slice(0, 3)) acts.push({ type: 'MINION_MOVE', minionId: m.id, x: c.x, y: c.y });
+    } catch { /* rien */ }
+  }
   try { for (const p of pickupOptions(s)) acts.push({ type: 'PICKUP', x: p.x, y: p.y }); } catch { /* rien */ }
   for (const p of pylonsNear(s, h)) for (const dir of [-1, 1]) acts.push({ type: 'PYLON', x: p.x, y: p.y, dir });
   return acts;
@@ -243,6 +275,7 @@ function moveCandidates(s, h) {
  */
 export function activationStep(s, team, rng) {
   if (s.sticky) return [{ type: 'STICKY_FOLLOW', follow: true }];
+  if (s.feather) return featherAnswer(s);
   const h = getHero(s, s.activeHeroId);
   if (h.doubleChoice) return [{ type: 'CHOOSE_REAL', swap: rng() < 0.5 }];
   if (h.escape) {
@@ -352,3 +385,15 @@ export function pickHero(s, team, rng) {
   return best?.id ?? cands[0].id;
 }
 
+/**
+ * Rempart de plumes : l'IA intercepte quand Kuntur a au moins autant de PV que l'allié visé, puis envoie l'allié sur
+ * la case libre la plus éloignée des ennemis.
+ */
+export function featherAnswer(s) {
+  const q = s.feather, g = getHero(s, q.heroId), t = getHero(s, q.allyId);
+  if (!q.pick) return [{ type: 'FEATHER_ANSWER', intercept: !!g && !!t && g.pv >= t.pv }];
+  const foes = s.heroes.filter((e) => e.alive && e.placed && e.team !== t.team);
+  const far = (c) => Math.min(...foes.map((e) => Math.max(Math.abs(e.x - c.x), Math.abs(e.y - c.y))), 99);
+  const best = featherCells(s, t).sort((a, b) => far(b) - far(a))[0];
+  return [{ type: 'FEATHER_TO', x: best.x, y: best.y }];
+}

@@ -3,6 +3,7 @@
  * faction sur son décor : emblème, accroche, tous ses héros, forces, faiblesses et compétences signatures.
  * Une fois les deux factions validées, on passe à la sélection des héros (HeroDraft.jsx), puis au combat.
  */
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
@@ -111,7 +112,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
     return <InitiativeModal game={pseudo} dispatch={initDispatch} aiTeam={aiTeam} factions={picks} />;
   }
   if (step === 'heroes') {
-    return <HeroDraft factions={picks} aiTeam={aiTeam} first={setup?.firstPlayer ?? 'A'} map={setup?.map}
+    return <HeroDraft factions={picks} aiTeam={aiTeam} first={setup?.firstPlayer ?? 'A'} map={setup?.map} onQuit={onBack}
       onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b }, setup)} />;
   }
 
@@ -169,7 +170,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
 
       <footer className="sel-footer">
         {aiTeam && <small className="sel-ai-note">L'IA choisira une autre faction : vous la découvrirez à l'écran suivant.</small>}
-        <button type="button" className="btn primary sel-start" disabled={!ready} onClick={validate}>
+        <button type="button" className="btn btn-epic sel-start" disabled={!ready} onClick={validate}>
           {aiTeam ? (ready ? 'Valider ma faction ›' : 'Choisissez votre faction') : ready ? 'Valider les factions ›' : 'Choisissez deux factions'}
         </button>
       </footer>
@@ -238,7 +239,9 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
             <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} onCine={previewing ? undefined : setCine} />
 
             {lore?.army && <FactionArmy key={`army-${faction}`} army={lore.army} info={info} />}
-            {lore && <FactionTiles key={`tiles-${faction}`} faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />}
+            <div className="fd-foot">
+              {lore && <FactionTiles key={`tiles-${faction}`} faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />}
+            </div>
           </>
         ) : (
           <div className="side-empty">
@@ -440,22 +443,61 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
 }
 
 /**
- * Cadre en haut à droite du camp : ce que toute l'armée a en commun (passifs d'armée, mécanique de faction), en bref.
+ * Cadre en haut à droite du camp : ce que toute la faction a en commun (passifs d'armée, mécanique de faction), en
+ * bref. Les étapes d'un cycle (`steps`) tiennent en une rangée d'icônes, leur explication au survol ou au focus.
  * Absent pour une faction sans règle commune.
  */
 function FactionArmy({ army, info }) {
+  const full = army.rules.filter((r) => !r.compact), compact = army.rules.filter((r) => r.compact);
+  const tabbed = !!army.tabs && full.length > 1;
+  const [tab, setTab] = useState(0);
+  const stepLabel = (r, st, i) => (r.cycle ? `T${i + 1}` : st.label);
+  const steps = (r) => r.steps && (
+    <span className={`fa-steps ${r.cycle ? 'cycle' : ''}`}>
+      {r.steps.map((st, i) => (
+        <span key={st.nom} className="fa-step" tabIndex={0} aria-label={`${stepLabel(r, st, i)}, ${st.nom}. ${st.text}`}>
+          <small aria-hidden="true">{stepLabel(r, st, i)}</small>
+          <GameIcon name={st.icon} size={32} fallback="" />
+          <span className="fa-tip" role="tooltip"><b>{st.nom}</b>{st.text}</span>
+        </span>
+      ))}
+    </span>
+  );
+  const shown = tabbed ? full[Math.min(tab, full.length - 1)] : null;
   return (
-    <aside className="fd-army" style={{ '--fc': info?.color }} aria-label="Règles communes à l'armée">
-      <h4>L'armée</h4>
-      {army.style && <p className="fa-style">{army.style}</p>}
-      <ul>
-        {army.rules.map((r) => (
-          <li key={r.nom}>
-            <span className="fa-ico"><GameIcon name={r.icon} size={30} fallback="" /></span>
-            <span><b>{r.nom}</b>{r.text}</span>
-          </li>
-        ))}
-      </ul>
+    <aside className="fd-army" style={{ '--fc': info?.color }} aria-label="Compétences de faction">
+      <h4>Compétences de faction</h4>
+      {tabbed ? (
+        <>
+          <div className="fa-tabs" role="tablist">
+            {full.map((r, i) => (
+              <button key={r.nom} type="button" role="tab" aria-selected={i === tab} className={`fa-tab ${i === tab ? 'on' : ''}`} onClick={() => setTab(i)}>
+                <GameIcon name={r.icon} size={22} fallback="" /><span>{r.nom}</span>
+              </button>
+            ))}
+          </div>
+          <div className="fa-panel" role="tabpanel" key={shown.nom}>{shown.text}{steps(shown)}</div>
+        </>
+      ) : (
+        <ul>
+          {full.map((r) => (
+            <li key={r.nom}>
+              <span className="fa-ico"><GameIcon name={r.icon} size={30} fallback="" /></span>
+              <span><b>{r.nom}</b>{r.text}{steps(r)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {compact.length > 0 && (
+        <div className="fa-more">
+          {compact.map((r) => (
+            <span key={r.nom} className="fa-step" tabIndex={0} aria-label={`${r.nom}. ${r.text}`}>
+              <GameIcon name={r.icon} size={34} fallback="" />
+              <span className="fa-tip" role="tooltip"><b>{r.nom}</b>{r.text}</span>
+            </span>
+          ))}
+        </div>
+      )}
     </aside>
   );
 }
@@ -487,7 +529,8 @@ function FactionTiles({ faction, lore, info, onOpenHero }) {
         <SignatureSkill key={`${sk.hero}-${sk.index}`} {...sk} losange={losange} onOpen={() => setOpen(sk)} />
       ))}
     </div>
-    {open && <SkillSpotlight {...open} onClose={() => setOpen(null)} onOpenHero={onOpenHero} />}
+    {/* Hors du camp : le voile couvre toute la page, pas seulement le cadre du camp. */}
+    {open && createPortal(<SkillSpotlight {...open} onClose={() => setOpen(null)} onOpenHero={onOpenHero} />, document.body)}
     </>
   );
 }

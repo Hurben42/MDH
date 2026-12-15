@@ -139,6 +139,32 @@
     "ref": 349,
     "sheet": "77.webp"
   },
+  "malkhor": {
+    "frames": {
+      "hurt": {
+        "ax": 164,
+        "ay": 471
+      },
+      "idle": {
+        "ax": 211,
+        "ay": 506
+      },
+      "ko": {
+        "ax": 242,
+        "ay": 105
+      },
+      "prep": {
+        "ax": 348,
+        "ay": 495
+      },
+      "strike": {
+        "ax": 174,
+        "ay": 458
+      }
+    },
+    "ref": 505,
+    "sheet": "Cinq poses de Malkhor, le sorcier démoniaque.png"
+  },
   "mouza": {
     "frames": {
       "hurt": {

@@ -249,7 +249,10 @@ export function sanctuaireDesAugures() {
     // <image>-90, -180 ou -270). En bas à droite (12,8) la vue -90, qui regarde à droite ; en bas à gauche (8,12) la vue
     // -270, qui regarde à gauche ; les deux du haut, (4,8) et (8,4), de dos (-180), vers le fond.
     const face = ch === 'P' ? (x > 8 ? 1 : y > 8 ? 3 : 2) : undefined;
-    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}), ...(face ? { face } : {}) });
+    // Mâts et pierres levées portent les bandeaux de leur camp : bleus dans la moitié du joueur 1 (à gauche à l'écran,
+    // y > x), rouges dans celle du joueur 2. Les deux pierres de la diagonale : celle du bas en bleu, celle du haut en rouge.
+    const tint = (ch === 'P' || ch === 'M') && (y > x || (y === x && y > 8)) ? 'bleu' : undefined;
+    if (kind) obstacles.push({ x, y, kind, ...(LOW_KINDS.has(kind) ? { low: true } : {}), ...(face ? { face } : {}), ...(tint ? { tint } : {}) });
     // Ce qu'on active pour pousser l'augure : les quatre pierres levées, les quatre mâts à l'aigle et l'œuf du Grand nid.
     if (PYLON_KINDS[ch]) pylons.push({ x, y, kind: PYLON_KINDS[ch] });
     else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });

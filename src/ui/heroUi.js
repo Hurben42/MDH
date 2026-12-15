@@ -30,7 +30,7 @@ export const CATEGORY_STYLE = {
   passive: { bg: '#232a36', glyph: '✦', label: 'Passif', framed: true },
 };
 
-export const ACTION_CATEGORY = { melee: 'damage', ranged: 'damage', magic: 'magic', run: 'move', disengage: 'control', heal: 'support' };
+export const ACTION_CATEGORY = { move: 'move', melee: 'damage', ranged: 'damage', magic: 'magic', run: 'move', disengage: 'control', heal: 'support' };
 
 /**
  * Catégorie d'une compétence pas encore codée (héros « bientôt ») : devinée d'après le texte de sa carte, pour que
@@ -157,8 +157,9 @@ export function heroStatuses(h) {
   const out = h.conditions.map((c) => ({
     key: `c-${c.nom}`, icon: CONDITION_STYLE[c.nom]?.icon ?? '●', iconKey: ARENA_SRC_ICON[c.src] ?? CONDITION_STYLE[c.nom]?.iconKey, tone: 'cond', name: c.nom, turns: c.turns,
     color: CONDITION_STYLE[c.nom]?.color, ring: POLARITY_COLOR.malus,
-    label: `${c.nom}${c.turns ? ` (${c.turns})` : ''}`, short: dotOf(h, c.nom) ? `−${dotOf(h, c.nom)} PV/tour` : CONDITION_SHORT[c.nom] ?? c.nom,
-    detail: [dotOf(h, c.nom) > (CONDITIONS[c.nom]?.dot ?? 0) ? CONDITION_EFFECT[c.nom].replace('Perd 1 PV', `Perd ${dotOf(h, c.nom)} PV (Bois sec)`) : CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression', accoutumance(h, c.nom)].filter(Boolean).join(' '),
+    label: `${c.nom}${c.stacks > 1 ? ` ×${c.stacks}` : ''}${c.turns ? ` (${c.turns})` : ''}`, short: dotOf(h, c.nom) ? `−${dotOf(h, c.nom) * (c.stacks ?? 1)} PV/tour` : CONDITION_SHORT[c.nom] ?? c.nom,
+    count: c.stacks > 1 ? c.stacks : undefined,
+    detail: [...(c.stacks > 1 ? [`Malédiction : ${c.stacks} charges, ${dotOf(h, c.nom) * c.stacks} PV perdus à la fin du tour. 1 PE les retire toutes.`] : []), dotOf(h, c.nom) > (CONDITIONS[c.nom]?.dot ?? 0) ? CONDITION_EFFECT[c.nom].replace('Perd 1 PV', `Perd ${dotOf(h, c.nom)} PV (Bois sec)`) : CONDITION_EFFECT[c.nom], c.turns ? `${c.turns} tour(s) restant(s)` : 'Jusqu\'à suppression', accoutumance(h, c.nom)].filter(Boolean).join(' '),
   }));
   // Accoutumance : seule la résistance acquise (3/3) est un état ; elle reste jusqu'à la fin de la partie. Les
   // entraves déjà subies (1/3, 2/3) ne s'affichent pas quand elles ne sont plus actives : leur compte se lit dans la
@@ -183,6 +184,11 @@ export function heroStatuses(h) {
   // Siphon (Zefyn) : jusqu'à la fin de sa prochaine activation.
   if (h.siphonBy && h.alive) out.push({ key: 'siphon', icon: '▼', iconKey: 'gnome/siphon', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Siphonné', short: 'Siphonné', detail: 'Jusqu\'à la fin de sa prochaine activation : ses critiques d\'attaque ne sont que des touches normales, et l\'XP de tous ses critiques va à Zefyn.' });
   // Lanterne du veilleur (Oktav) : l'allié à 1 case de lui, tant qu'il y reste.
+  // Ohma : le contenu de sa besace, et les héros qu'elle a chargés ou court-circuités.
+  if (h.battery?.length) out.push({ key: 'battery', icon: '⚡', iconKey: 'gnome/ohma-1', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#7dd3fc', label: `Besace : ${h.battery.join(', ')}`, short: `Dés gardés : ${h.battery.join(', ')}`, detail: 'Un **6** sert à **Décharge**, un **1** à **Court-circuit** ; **Surtension** les dépense tous.', count: h.battery.length });
+  if (h.charge6) out.push({ key: 'charge6', icon: '⚡', iconKey: 'gnome/ohma-3', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#7dd3fc', label: 'Décharge', short: 'Prochain jet : un 6 offert', detail: 'À son **prochain jet d\'attaque**, son plus mauvais dé devient un **6**.' });
+  if (h.short1) out.push({ key: 'short1', icon: '⚡', iconKey: 'gnome/ohma-4', tone: 'cond', ring: POLARITY_COLOR.malus, color: '#7dd3fc', label: 'Court-circuit', short: 'Prochain critique annulé', detail: 'Son **prochain critique** devient un **1**.' });
+  if (h.glow) out.push({ key: 'glow', icon: '✦', iconKey: 'elfe/lirien-1', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#fef9c3', label: 'Aura étincelante', short: 'Aveuglement ignoré', detail: 'À 1 case de Lirièn : l\'**Aveuglement** est ignoré tant qu\'il reste dans sa lumière' });
   if (h.lantern) out.push({ key: 'lantern', icon: '▲', iconKey: 'necro/oktav-1', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bbf7d0', label: 'Lanterne du veilleur', short: '+3 PV', detail: 'À 1 case d\'Oktav : **+3 PV** au maximum et au compteur, Aveuglement ignoré · Les 3 PV repartent dès qu\'il sort de sa lumière' });
   // Caisses de Zefyn : le bonus porte la couleur de l'aura de sa caisse.
   for (const type of h.alive ? h.crateAura ?? [] : []) {
@@ -195,7 +201,13 @@ export function heroStatuses(h) {
   if (h.starDown) out.push({ key: 'star-down', icon: '✦', iconKey: 'kosmo/vega-2', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Ciel étoilé', short: STAR_DOWN[h.starDown - 1], detail: `Dans la zone des étoiles ennemies (3 × 3 autour d'une étoile, une case de chaque côté d'un trait) : ${STAR_DOWN[h.starDown - 1]}. Il suffit d'en sortir.` });
   if (h.starMoon === 'pleine') out.push({ key: 'star-moon', icon: '●', iconKey: 'kosmo/lune-pleine', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bfe0ff', label: 'Pleine lune', short: '+1D tir / sort', detail: 'Dans la zone de 3 × 3 d\'une étoile alliée pendant la pleine lune : 1 dé de plus à ses tirs et à ses sorts.' });
   if (h.starShine) out.push({ key: 'star-shine', icon: '✦', iconKey: 'kosmo/vega-5', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#ffe08a', label: 'Constellation', short: '+1D ATT / DEF', detail: 'Dans la zone de 3 × 3 d\'une étoile qui rayonne (Constellation de Vega) : 1 dé de plus en attaque et en défense.' });
-  if (h.starDim) out.push({ key: 'star-dim', icon: '✦', iconKey: 'kosmo/vega-5', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Ébloui', short: '−1D DEF', detail: 'Dans la zone de 3 × 3 d\'une étoile ennemie qui rayonne (Constellation de Vega) : 1 dé de défense en moins.' });
+  if (h.starDim) out.push({ key: 'star-dim', icon: '✦', iconKey: 'states/ebloui', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Ébloui', short: '−1D DEF', detail: 'Dans la zone de 3 × 3 d\'une étoile ennemie qui rayonne (Constellation de Vega) : 1 dé de défense en moins.' });
+  // Cycle de l'oiseau (Scribs) : la phase du tour de jeu, et les ailes ouvertes de Kuntur.
+  if (h.bird === 'envolee') out.push({ key: 'bird', icon: '🪶', iconKey: 'scribs/cycle-envolee', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bbf7d0', label: 'Grande envolée', short: '+1 MOUV', detail: 'Cycle de l\'oiseau : +1 MOUV jusqu\'à la fin du tour de jeu.' });
+  if (h.bird === 'nid') out.push({ key: 'bird', icon: '🪶', iconKey: 'scribs/cycle-nid', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bbf7d0', label: 'Garde du nid', short: '+1 ARMURE', detail: 'Cycle de l\'oiseau : +1 ARMURE jusqu\'à la fin du tour de jeu.' });
+  if (h.hatch) out.push({ key: 'bird', icon: '🪶', iconKey: 'scribs/cycle-naissance', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bbf7d0', label: 'Naissance', short: '+1D', detail: 'Cycle de l\'oiseau : 1 dé de plus à sa première attaque du tour de jeu.' });
+  if (h.wings && h.x === h.wings.x && h.y === h.wings.y) out.push({ key: 'wings', icon: '🪽', iconKey: 'scribs/kuntur-2', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bbf7d0', label: 'Grande envergure', short: 'Protège sa zone', detail: 'Les alliés de la zone choisie (3 cases sur 2, sous le tapis de plumes) sont couverts des tirs et de la magie : sur 3+, il subit l\'attaque à leur place, avec la moitié des dés. Jusqu\'à sa prochaine activation ou son prochain déplacement.' });
+  if (h.wingShield) out.push({ key: 'wing-shield', icon: '🪽', iconKey: 'states/couvert', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bbf7d0', label: 'Grande envergure', short: 'Couvert', detail: 'Sous les ailes de Kuntur : quand un tir ou une attaque magique le vise, 1D6 ; sur 3+, Kuntur la subit à sa place, avec la moitié des dés.' });
   if (h.invisible) out.push({ key: 'invis', icon: '👻', iconKey: 'states/invisible', tone: 'info', ring: POLARITY_COLOR.bonus, color: '#e5e7eb', label: 'Invisible', short: 'Invisible', detail: 'Ne peut pas être ciblé. Redevient visible à sa prochaine activation ou en attaquant.' });
   // Course : le héros a couru ce tour de jeu (h.ran, remis à zéro au suivant).
   if (h.ran && h.alive) out.push({ key: 'ran', icon: '🏃', iconKey: 'actions/run', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Course', short: 'A couru', detail: 'A couru ce tour-ci : plus d\'attaque ni de tir, ni de compétence qui blesse, attaque ou met un état. Seules les compétences de soutien restent possibles.' });

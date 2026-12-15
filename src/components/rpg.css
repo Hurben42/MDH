@@ -263,6 +263,8 @@
 .modal-box h2::before, .modal-box h2::after { content: '❖'; font-size: 12px; color: var(--bronze); margin: 0 10px; vertical-align: middle; }
 .btn { background: linear-gradient(var(--wood-hi), var(--wood-lo)); border: 1px solid var(--bronze); color: #efe4cf; border-radius: 6px; }
 .btn:hover:not(:disabled) { border-color: var(--bronze-hi); background: linear-gradient(#4f3925, var(--wood-lo)); }
+/* Survol d'un bouton doré : il s'éclaire, il ne vire pas au bois sombre des boutons ordinaires. */
+.btn.primary:hover:not(:disabled) { background: linear-gradient(#fff6de, #e6cd98); border-color: var(--gold); box-shadow: 0 0 10px rgba(242, 196, 107, .45); }
 .btn.primary { background: linear-gradient(#f3e5c4, #d8bf8a); border-color: #8a6a3a; color: var(--ink); font-family: var(--font-title); font-variant: small-caps; font-size: 15px; }
 .end-stats > div { background: rgba(0, 0, 0, .25); border-color: #6f5030; }
 /* Au-dessus du buste du héros qui dépasse de la barre d'actions (≈ 50 px) : le texte n'est jamais caché. */
@@ -1218,3 +1220,5 @@ img.face-focus.face-focus {
 
 /* Détail d'un état : bonus, malus et zones (« +1 MOUV », « 3 × 3 ») en gras blanc. */
 b.st-em, .abp-state b.st-em, .sr-tip b.st-em { color: #fff !important; font-weight: 800; font-style: normal; }
+/* Choix d'une zone (Grande envergure) : la pastille de sa couleur sur le plateau, devant son nom. */
+.abs-choice .ch-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 7px; rotate: 45deg; vertical-align: 1px; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .65), 0 0 6px currentColor; }

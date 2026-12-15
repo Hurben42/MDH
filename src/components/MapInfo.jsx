@@ -191,6 +191,10 @@ export function RuleArt({ map, rule, season, glyph }) {
     // Événement d'arène (bison, mains, vague, souffle) : son icône occupe toute la case, sans décor derrière.
     art = <img className="mia-img" src={iconUrl(rule.iconKey)} alt="" />;
     full = true;
+  } else if (rule.tile && tileUrl(map.id, rule.tile)) {
+    // Événement peint pour son annonce (Coulée de miel, Éclosion) : sa peinture, sur toute la case.
+    art = <img className="mia-img" src={tileUrl(map.id, rule.tile)} alt="" />;
+    full = true;
   } else if (rule.key === 'murs') {
     // Barrières et colonnes (Marécage) : une des colonnades en L.
     const url = tileUrl(map.id, 'colonnade-haut');

@@ -363,7 +363,7 @@
 
 /* --- Lancement ------------------------------------------------------------------ */
 .sel-footer { display: flex; justify-content: center; padding: 10px; }
-.sel-start { min-width: 300px; padding: 12px 30px; font-size: 18px; }
+.sel-start { min-width: 320px; }
 
 /* --- Écrans étroits : les deux camps l'un sous l'autre, les factions en ligne --- */
 @media (max-width: 1000px) {
@@ -396,8 +396,8 @@
 
 /* --- Sort signature en grand, par-dessus le camp -------------------------------------------------------------- */
 .sk-spot-back {
-  position: absolute; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px;
-  background: rgba(8, 5, 3, .5); backdrop-filter: blur(8px) brightness(.8); animation: sk-fade .18s ease-out;
+  position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(8, 5, 3, .45), rgba(4, 2, 1, .78)); backdrop-filter: blur(8px) brightness(.8); animation: sk-fade .18s ease-out;
 }
 @keyframes sk-fade { from { opacity: 0; } }
 .sk-spot {
@@ -565,10 +565,10 @@
    accrochée en haut, et les tuiles du dessous remontent d'autant. Dès qu'elle s'arrête, tout reprend sa place. */
 .cine .cine-stage { transform-origin: 50% 0; animation: cine-shrink .7s cubic-bezier(.2, .9, .3, 1) both; scale: .7; }
 @keyframes cine-shrink { from { scale: 1; } }
-.sel-side .fd-tiles { transition: translate .6s cubic-bezier(.2, .9, .3, 1); }
-.sel-side.cine-playing .fd-tiles { translate: 0 -17vh; }
-@media (max-width: 900px) { .cine .cine-stage { scale: 1; animation: none; } .sel-side.cine-playing .fd-tiles { translate: none; } }
-@media (prefers-reduced-motion: reduce) { .cine .cine-stage { animation: none; } .sel-side .fd-tiles { transition: none; } }
+.sel-side .fd-foot { transition: translate .6s cubic-bezier(.2, .9, .3, 1); }
+.sel-side.cine-playing .fd-foot { translate: 0 -17vh; }
+@media (max-width: 900px) { .cine .cine-stage { scale: 1; animation: none; } .sel-side.cine-playing .fd-foot { translate: none; } }
+@media (prefers-reduced-motion: reduce) { .cine .cine-stage { animation: none; } .sel-side .fd-foot { transition: none; } }
 
 /* En cinématique, la plaque du héros et ses flèches glissent sous le héros (juste au-dessus des tuiles remontées),
    puis reviennent en haut quand elle s'arrête. */
@@ -584,12 +584,12 @@
 .lineup.ring.cine-on .hs-plate.ring-plate, .lineup.ring.cine-on .ring-arrow { animation-name: ring-ui-fade-b; }
 @keyframes ring-ui-fade-a { 0%, 30% { opacity: 0; } }
 @keyframes ring-ui-fade-b { 0%, 30% { opacity: 0; } }
-.sel-side.cine-playing .fd-tiles { translate: 0 -9vh; }
+.sel-side.cine-playing .fd-foot { translate: 0 -9vh; }
 @media (min-width: 901px) {
   .lineup.ring.cine-on .hs-plate.ring-plate { top: calc(100% - 9vh - var(--plate) - 26px); }
   .lineup.ring.cine-on .ring-arrow { top: calc(100% - 9vh - 26px - (var(--plate) - 10px) / 2); }
 }
-@media (max-width: 900px) { .sel-side.cine-playing .fd-tiles { translate: none; } }
+@media (max-width: 900px) { .sel-side.cine-playing .fd-foot { translate: none; } }
 
 /* « Voir le profil » : lame dorée à pointes (comme les boutons d'action du jeu), plus de rectangle arrondi. */
 .hs-profile {
@@ -632,10 +632,23 @@
    (factions, scène, atouts, compétences) reste centré, sur 1280 px au plus. */
 .sel-versus.solo { grid-template-columns: minmax(0, 1fr); }
 .sel-footer { position: relative; z-index: 2; }
-.sel-versus.solo .sel-side { clip-path: none; margin-left: 0; padding: 12px max(16px, calc((100% - 1280px) / 2)); }
+.sel-versus.solo .sel-side { clip-path: none; margin-left: 0; padding: 16px max(22px, calc((100% - 1280px) / 2)) 22px; }
 .sel-footer { flex-direction: column; align-items: center; gap: 6px; }
 .sel-ai-note { font-size: 13px; color: #e6d7b8; text-shadow: 0 1px 2px #000; }
 .sel-versus.solo .side-player { display: none; }
+/* Le cadre du camp, contre l'IA : filet doré et équerres aux quatre coins, comme les fenêtres du jeu. */
+.sel-versus.solo { position: relative; }
+.sel-versus.solo .sel-side { border-top: 0; }
+.sel-versus.solo::after {
+  --eq: rgba(242, 196, 107, .9);
+  content: ''; position: absolute; inset: 0 10px; z-index: 5; pointer-events: none;
+  background:
+    linear-gradient(var(--eq), var(--eq)) left 7px top 7px / 20px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 7px top 7px / 2px 20px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 7px top 7px / 20px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 7px top 7px / 2px 20px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) left 7px bottom 7px / 20px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) left 7px bottom 7px / 2px 20px no-repeat,
+    linear-gradient(var(--eq), var(--eq)) right 7px bottom 7px / 20px 2px no-repeat, linear-gradient(var(--eq), var(--eq)) right 7px bottom 7px / 2px 20px no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .5), inset 0 0 0 4px rgba(12, 8, 4, .55), inset 0 0 0 5px rgba(242, 196, 107, .16);
+}
 
 /* Héros à deux faces dans l'anneau (Elyth) : l'illustration de nuit est posée sur celle de jour, pieds au même
    endroit, et les deux se relaient en fondu. */
@@ -644,12 +657,15 @@
 .hs-art img.face-day.off, .hs-art img.face-night.off { opacity: 0; }
 
 /* Cadre « L'armée » : en haut à droite du camp, les règles communes à toute la faction, en bref. */
+.fd-foot { min-width: 0; display: grid; gap: 8px; }
+/* Règles de la faction : cadre en haut à droite du camp. Titre de règle doré, explication plus sourde ; les étapes
+   d'un cycle en une rangée d'icônes numérotées, l'explication au survol. */
 .fd-army {
-  position: absolute; top: 4px; right: 4px; z-index: 6; width: clamp(210px, 17vw, 270px); box-sizing: border-box; padding: 10px 12px 12px;
+  position: absolute; top: 4px; right: 4px; z-index: 6; width: clamp(220px, 17vw, 250px); box-sizing: border-box; padding: 10px 12px 12px;
   background: linear-gradient(180deg, rgba(20, 14, 9, .88), rgba(12, 8, 5, .92));
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 6px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(0, 0, 0, .6);
-  font-family: system-ui, sans-serif; font-size: 12px; line-height: 1.35; color: #e9dcc0; text-align: left;
+  font-family: system-ui, sans-serif; font-size: 12px; line-height: 1.35; color: #b3a88f; text-align: left;
 }
 .fd-army h4 {
   margin: 0 0 4px; font-family: var(--font-title); font-variant: small-caps; font-size: 15px; letter-spacing: .08em; color: var(--gold);
@@ -659,6 +675,126 @@
 .fd-army ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .fd-army li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: start; }
 .fd-army .fa-ico { width: 30px; height: 30px; display: grid; place-items: center; }
-.fd-army .fa-ico img { width: 30px; height: 30px; object-fit: contain; border-radius: 4px; }
-.fd-army b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 13px; letter-spacing: .04em; color: #f3e5c4; }
+.fd-army .fa-ico img { width: 30px; height: 30px; object-fit: contain; }
+.fd-army li b, .fd-army .fa-tip > b { display: block; margin-bottom: 1px; font-family: var(--font-title); font-variant: small-caps; font-size: 13.5px; letter-spacing: .04em; color: var(--gold, #f2c46b); }
+/* Étapes : une icône carrée chacune, son titre au-dessus (T1, T2… pour un cycle), l'explication au survol. */
+.fd-army .fa-steps { position: relative; display: flex; gap: 12px; margin-top: 7px; }
+.fd-army .fa-step { position: relative; flex: none; display: grid; justify-items: center; gap: 3px; cursor: help; outline: none; }
+.fd-army .fa-step small { font-family: var(--font-title); font-size: 11px; font-weight: 700; letter-spacing: .05em; line-height: 1; color: #cdbf9f; }
+.fd-army .fa-step img { position: relative; z-index: 1; width: 32px; height: 32px; object-fit: contain; display: block; transition: filter .15s, transform .15s; }
+.fd-army .fa-step:hover img, .fd-army .fa-step:focus-visible img { filter: drop-shadow(0 0 5px rgba(242, 196, 107, .9)); transform: translateY(-1px); }
+.fd-army .fa-step:hover small, .fd-army .fa-step:focus-visible small { color: var(--gold); }
+/* Cycle : un chemin doré relie les étapes, de la première à la dernière, fléché entre deux icônes. */
+.fd-army .fa-steps.cycle { gap: 16px; }
+.fd-army .fa-steps.cycle .fa-step + .fa-step::before {
+  content: ''; position: absolute; right: 100%; bottom: 16px; width: 16px; height: 2px; margin-bottom: -1px; background: color-mix(in srgb, var(--gold) 70%, transparent);
+}
+.fd-army .fa-steps.cycle .fa-step + .fa-step::after {
+  content: ''; position: absolute; right: calc(100% + 1px); bottom: 16px; width: 6px; height: 6px; margin-bottom: -3px; rotate: 45deg;
+  border-top: 2px solid var(--gold); border-right: 2px solid var(--gold); box-sizing: border-box;
+}
+/* Deux règles détaillées (Kosmo) : en onglets, une à la fois. */
+.fd-army .fa-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 6px 0 8px; }
+.fd-army .fa-tab {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 4px 6px; cursor: pointer;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 12.5px; letter-spacing: .03em; line-height: 1.1; color: #b3a88f;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(242, 196, 107, .2); border-radius: 4px; transition: color .15s, border-color .15s, background .15s;
+}
+.fd-army .fa-tab img { flex: none; width: 22px; height: 22px; object-fit: contain; }
+.fd-army .fa-tab span { min-width: 0; text-align: left; }
+.fd-army .fa-tab:hover { color: #f3e5c4; border-color: rgba(242, 196, 107, .5); }
+.fd-army .fa-tab.on { color: var(--gold); background: rgba(242, 196, 107, .14); border-color: var(--gold); }
+.fd-army .fa-panel { min-height: 96px; animation: sk-fade .18s ease-out; }
+.fd-army .fa-panel .fa-steps { display: flex; }
+/* Règles secondaires : une icône chacune, côte à côte, sous un filet. */
+.fd-army .fa-more { display: flex; gap: 10px; margin-top: 10px; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--gold) 28%, transparent); }
+.fd-army .fa-more .fa-step img { width: 34px; height: 34px; }
+.fd-army .fa-tip {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; display: none; width: max-content; max-width: 240px; padding: 8px 11px;
+  border-radius: 6px; background: rgba(10, 7, 4, .97); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 60%, transparent), 0 8px 20px rgba(0, 0, 0, .6);
+  font-size: 12.5px; line-height: 1.4; color: #b9ad93; text-align: left; pointer-events: none;
+}
+.fd-army .fa-step:hover .fa-tip, .fd-army .fa-step:focus-visible .fa-tip { display: block; }
+.fd-army .fa-tip-step { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 5px; margin-top: 4px; }
+.fd-army .fa-tip-step i { font-style: normal; font-family: var(--font-title); font-size: 11px; font-weight: 700; color: var(--gold); padding-top: 1px; }
+.fd-army .fa-tip-step em { font-style: normal; color: #f3e5c4; }
 .selection.mobile .fd-army { position: static; width: auto; }
+
+/* --- Douze factions et plus : le choix en bloc de trois colonnes, au lieu d'une colonne d'emblèmes -------------
+   Grand écran seulement (la bande à flèches du mobile ne change pas). Deux colonnes (six rangées pour douze factions),
+   trois sur les écrans très larges. */
+@media (min-width: 1001px) {
+  .faction-rail {
+    /* Six rangées au lieu de douze : les médaillons peuvent être plus grands. */
+    --medal: clamp(40px, calc((100vh - 330px) / 6 - 14px), 62px);
+    display: grid; grid-template-columns: repeat(2, var(--medal)); justify-items: center; gap: 12px 12px; padding: 12px 14px 14px;
+    border-radius: 16px;
+  }
+  .faction-rail::before {
+    content: 'Factions'; grid-column: 1 / -1; justify-self: stretch; text-align: center; padding-bottom: 7px; margin-bottom: 1px;
+    font-family: var(--font-title); font-variant: small-caps; font-size: 15px; letter-spacing: .08em; color: var(--gold);
+    border-bottom: 1px solid rgba(242, 196, 107, .22); text-shadow: 0 1px 2px #000;
+  }
+  /* Le nom au survol passe sous le médaillon : à côté, il couvrirait ses voisins. */
+  .fb-name, .side-B .fb-name { left: 50%; right: auto; top: calc(100% + 8px); transform: translate(-50%, -4px); }
+  .faction-btn:hover .fb-name, .faction-btn:focus-visible .fb-name { transform: translate(-50%, 0); }
+
+  /* Bas du camp : atouts et faiblesses à gauche, moins larges ; les trois sorts signatures en colonne à droite. */
+  .fd-tiles { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .fd-traits .fd-in { align-items: center; }
+  .fd-traits { grid-column: 1; grid-row: 1 / -1; }
+  .fd-sig { grid-column: 2; }
+}
+@media (min-width: 1900px) { .faction-rail { grid-template-columns: repeat(3, var(--medal)); } }
+
+/* --- Texte net dans les blocs penchés ----------------------------------------------------------------------
+   Avant : chaque bloc était penché (skewX) puis son contenu redressé (skewX inverse). Le texte passait donc par deux
+   transformations : le navigateur le dessinait dans un calque déformé, sans le caler sur les pixels, d'où un texte
+   plus mou que dans les cadres droits (« Compétences de faction »). Maintenant seul le fond est penché (::before) ;
+   le texte n'est plus transformé du tout. */
+.rp-in { transform: none; background: none; backdrop-filter: none; box-shadow: none !important; isolation: isolate; }
+.rp-in > * { transform: none; }
+.rp-in::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 8px; transform: skewX(-9deg);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fc) 30%, rgba(10, 7, 5, .82)), rgba(10, 7, 5, .82) 45%);
+  backdrop-filter: blur(6px); transition: background .15s, box-shadow .15s;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .35), inset 0 2px 0 color-mix(in srgb, var(--fc) 80%, #fff 10%), 0 10px 22px rgba(0, 0, 0, .55);
+}
+.hs-plate.ring-plate.cap .rp-in::before { box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .55), inset 0 2px 0 var(--gold), 0 10px 22px rgba(0, 0, 0, .55); }
+.hs-plate.ring-plate:hover .rp-in::before { box-shadow: inset 0 0 0 1px var(--gold), inset 0 2px 0 var(--gold), 0 0 22px rgba(255, 214, 107, .3), 0 10px 22px rgba(0, 0, 0, .55); }
+
+.fd-tiles { transform: none; }
+.fd-tile, .fd-sig, .fd-sig:hover, .fd-sig:focus-visible { overflow: visible; background: none; backdrop-filter: none; box-shadow: none; isolation: isolate; }
+.fd-tile::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 10px; transform: skewX(var(--skew));
+  background: rgba(14, 9, 6, .74); backdrop-filter: blur(6px); transition: box-shadow .15s, background .15s;
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .26), 0 10px 22px rgba(0, 0, 0, .55);
+}
+.fd-sig::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 78%, #1b120c), color-mix(in srgb, var(--cat) 22%, #1b120c));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat) 55%, rgba(242, 196, 107, .3)), 0 10px 22px rgba(0, 0, 0, .55);
+}
+.fd-sig:hover, .fd-sig:focus-visible { transform: none; }
+.fd-sig:hover::before, .fd-sig:focus-visible::before {
+  box-shadow: inset 0 0 0 1px var(--gold), 0 0 18px color-mix(in srgb, var(--cat) 45%, transparent), 0 12px 24px rgba(0, 0, 0, .6);
+}
+.fd-in { transform: none; inset: 0; }
+/* Les trois sorts en colonne gardent leur décalage en escalier (celui que donnait la grille penchée), sans transformation. */
+@media (min-width: 1001px) {
+  .fd-tiles > .fd-sig:nth-child(2) { left: 10px; }
+  .fd-tiles > .fd-sig:nth-child(4) { left: -10px; }
+}
+
+/* Emblèmes en médaillon rond (anneau peint, propre à chaque faction) : l'emblème remplit le bouton, sans le second
+   anneau ni le fond sombre que le bouton dessinait autour des anciens emblèmes libres. */
+.fb-medal { background: none; box-shadow: 0 4px 10px rgba(0, 0, 0, .6); }
+.fb-medal .emblem { width: 100%; height: 100%; filter: none; }
+.faction-btn:hover .fb-medal { box-shadow: 0 0 0 2px var(--bronze-hi), 0 6px 14px rgba(0, 0, 0, .6); }
+.faction-btn.on .fb-medal { box-shadow: 0 0 0 3px var(--gold), 0 0 22px color-mix(in srgb, var(--fc) 75%, transparent); }
+
+/* Icône de classe : une tuile carrée pleine. Dans un médaillon rond, elle le remplit et prend sa forme (plus de carré
+   posé dans un cercle) ; l'anneau doré du médaillon reste autour. */
+.rp-role, .sp-role { overflow: hidden; background: #160e08; }
+.rp-role .game-ico, .sp-role .game-ico { width: 100% !important; height: 100% !important; border-radius: 50%; object-fit: cover; }
+/* À côté d'un nom de classe (cartes, galerie, livre de règles) : une pastille ronde, jamais un carré aux coins vifs. */
+.dc-role img.game-ico, .dr-role img.game-ico, .galp-card-text small img.game-ico, .rb-hero-text small img.game-ico { border-radius: 50%; }

@@ -421,6 +421,112 @@
       "sheet": "elfe-competences-A.png"
     }
   },
+  "lirien": {
+    "Aube blanche": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 230
+        },
+        {
+          "ax": 127,
+          "ay": 216
+        },
+        {
+          "ax": 164,
+          "ay": 245
+        },
+        {
+          "ax": 158,
+          "ay": 231
+        },
+        {
+          "ax": 119,
+          "ay": 230
+        }
+      ],
+      "ref": 229,
+      "sheet": "Sprite de mage blaireau lançant des sorts lumineux (1).png"
+    },
+    "Drain de lumière": {
+      "frames": [
+        {
+          "ax": 77,
+          "ay": 231
+        },
+        {
+          "ax": 110,
+          "ay": 227
+        },
+        {
+          "ax": 139,
+          "ay": 228
+        },
+        {
+          "ax": 134,
+          "ay": 229
+        },
+        {
+          "ax": 122,
+          "ay": 231
+        }
+      ],
+      "ref": 230,
+      "sheet": "Sprite de mage blaireau lançant des sorts lumineux (1).png"
+    },
+    "Prisme": {
+      "frames": [
+        {
+          "ax": 75,
+          "ay": 230
+        },
+        {
+          "ax": 127,
+          "ay": 227
+        },
+        {
+          "ax": 163,
+          "ay": 229
+        },
+        {
+          "ax": 186,
+          "ay": 226
+        },
+        {
+          "ax": 120,
+          "ay": 230
+        }
+      ],
+      "ref": 229,
+      "sheet": "Sprite de mage blaireau lançant des sorts lumineux (1).png"
+    },
+    "Éclat d'aube": {
+      "frames": [
+        {
+          "ax": 75,
+          "ay": 230
+        },
+        {
+          "ax": 107,
+          "ay": 235
+        },
+        {
+          "ax": 178,
+          "ay": 185
+        },
+        {
+          "ax": 157,
+          "ay": 189
+        },
+        {
+          "ax": 120,
+          "ay": 230
+        }
+      ],
+      "ref": 229,
+      "sheet": "Sprite de mage blaireau lançant des sorts lumineux (1).png"
+    }
+  },
   "malfuri": {
     "Don de mère nature": {
       "frames": [

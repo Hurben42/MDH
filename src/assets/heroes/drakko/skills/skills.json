@@ -451,6 +451,86 @@
       "sheet": "drakko-competences-A.png"
     }
   },
+  "malkhor": {
+    "Malédiction": {
+      "frames": [
+        {
+          "ax": 113,
+          "ay": 269
+        },
+        {
+          "ax": 126,
+          "ay": 270
+        },
+        {
+          "ax": 148,
+          "ay": 269
+        },
+        {
+          "ax": 198,
+          "ay": 263
+        },
+        {
+          "ax": 126,
+          "ay": 269
+        }
+      ],
+      "ref": 268,
+      "sheet": "Planche de sprites du démon sorcier.png"
+    },
+    "Triple malédiction": {
+      "frames": [
+        {
+          "ax": 113,
+          "ay": 271
+        },
+        {
+          "ax": 132,
+          "ay": 269
+        },
+        {
+          "ax": 208,
+          "ay": 322
+        },
+        {
+          "ax": 167,
+          "ay": 269
+        },
+        {
+          "ax": 126,
+          "ay": 269
+        }
+      ],
+      "ref": 270,
+      "sheet": "Planche de sprites du démon sorcier.png"
+    },
+    "À la curée": {
+      "frames": [
+        {
+          "ax": 114,
+          "ay": 269
+        },
+        {
+          "ax": 137,
+          "ay": 279
+        },
+        {
+          "ax": 173,
+          "ay": 263
+        },
+        {
+          "ax": 134,
+          "ay": 263
+        },
+        {
+          "ax": 125,
+          "ay": 269
+        }
+      ],
+      "ref": 268,
+      "sheet": "Planche de sprites du démon sorcier.png"
+    }
+  },
   "mouza": {
     "Aura protectrice": {
       "frames": [

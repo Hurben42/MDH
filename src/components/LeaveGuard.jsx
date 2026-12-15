@@ -53,7 +53,7 @@ export default function LeaveGuard({ onLeave }) {
     <div className="jl-back leave-back">
       <div className="game-menu leave-guard" role="alertdialog" aria-modal="true" aria-labelledby="lg-title" aria-describedby="lg-text">
         <h2 id="lg-title">Quitter la partie ?</h2>
-        <p id="lg-text">Vous allez quitter l'arène : la partie en cours sera perdue.</p>
+        <p id="lg-text">Êtes-vous sûr de vouloir quitter ? Vous perdrez le match : il sera compté comme une défaite, et comme une victoire automatique pour votre adversaire.</p>
         <footer>
           <button type="button" className="gm-btn gm-quit" onClick={onLeave}>Quitter</button>
           <button type="button" className="gm-btn leave-stay" ref={stayRef} onClick={stay}>Rester dans la partie</button>

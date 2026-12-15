@@ -8,7 +8,7 @@
 import { activatable, getHero, orbOffers, placementCells, teamHeroes } from '../engine/game.js';
 import { CONDITIONS } from '../engine/core.js';
 import { awakenOptions } from '../engine/ranks.js';
-import { setLevel, pickHero, activationStep, tryAct } from './brain.js';
+import { setLevel, pickHero, activationStep, tryAct, featherAnswer } from './brain.js';
 
 export { LEVELS } from './brain.js';
 
@@ -79,6 +79,8 @@ export function aiStep(s, team, level = 'normal', rng = Math.random) {
   if (s.phase === 'BATTLE' && s.sticky) {
     return getHero(s, s.sticky.heroId)?.team === team ? [{ type: 'STICKY_FOLLOW', follow: true }] : null;
   }
+  // Rempart de plumes (Kuntur) : de même, la réponse revient au camp de Kuntur.
+  if (s.phase === 'BATTLE' && s.feather) return getHero(s, s.feather.heroId)?.team === team ? featherAnswer(s) : null;
   if (s.phase !== 'BATTLE' || s.currentPlayer !== team) return null;
   // Événements d'arène en attente : l'écran les annonce, et ils partent quand le joueur ferme l'annonce.
   if (s.bisonPending || s.herdPending || s.handsPending || s.hivePending || s.stormPending || s.tidePending || s.augurePending) return null;

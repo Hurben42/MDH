@@ -140,7 +140,12 @@ test('Pillage : chaque compétence volable de chaque héros se lance sans plante
       if (def.target === 'cell' || def.target === 'freeCell') action.cell = targets.find((t) => t.x === 6 && t.y === 5) ?? targets[0];
       else if (def.target !== 'self') action.targetId = targets.includes(`B:${raw.nom}`) ? `B:${raw.nom}` : targets[0];
       if (def.moveTarget) action.cell2 = moveTargetCells(s, view.hero, view.index, action.targetId)[0];
-      if (def.drainTo) action.allyId = drainAllyTargets(s, view.hero, view.index)[0];
+      // À la curée (Malkhor) : un allié est amené au contact de la cible pour pouvoir la frapper.
+      if (def.allyStrike) {
+        const foe = getHero(s, action.targetId), mate = s.heroes.find((x) => x.team === view.hero.team && x.id !== view.hero.id && x.alive && !x.minion && x.x != null);
+        Object.assign(mate, { x: foe.x, y: foe.y + 1 });
+      }
+      if (def.drainTo) action.allyId = drainAllyTargets(s, view.hero, view.index, action.targetId)[0];
       try {
         const next = applyAction(s, action, dice(3, 5, 6, 2, 4, 1));
         stolen++;

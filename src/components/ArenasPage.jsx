@@ -82,7 +82,7 @@ function BandBanner({ map, items }) {
       {bg && <span className="arp-event-bg" style={{ backgroundImage: `url("${bg}")` }} />}
       {items.map((it, i) => (
         <div key={it.id} className="arp-omen-band" style={{ clipPath: band(i) }}>
-          <span className={`arp-omen-art ${it.sprite ? 'sprite' : ''}`} style={{ backgroundImage: `url("${it.url}")`, left: `${((i + 0.5) / n) * 100}%`, width: `${100 / n + 21}%` }} />
+          <span className={`arp-omen-art ${it.sprite ? 'sprite' : ''} ${it.plateau ? 'plateau' : ''}`} style={{ backgroundImage: `url("${it.url}")`, left: `${((i + 0.5) / n) * 100}%`, width: `${100 / n + 21}%` }} />
         </div>
       ))}
       <svg className="mib-cuts" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -97,6 +97,16 @@ function BandBanner({ map, items }) {
 const OMEN_BANDS = Object.keys(OMENS).map((id) => ({ id, url: omenArt(id) ?? iconUrl(`arenes/${id}`) }));
 // Terres de lave : le pic rentré puis le pic sorti, détourés sur le plateau flouté.
 const SPIKE_BANDS = [{ id: 'bas', url: tileUrl('drakko', 'pics-bas'), sprite: true }, { id: 'haut', url: tileUrl('drakko', 'pics'), sprite: true }];
+
+// Ruche d'ambre : ses deux événements, la Coulée de miel et l'Éclosion. Marécage : la Grande Vague et le Souffle.
+const HIVE_BANDS = [{ id: 'miel', url: tileUrl('hexapoda', 'coulee-de-miel') }, { id: 'eclosion', url: tileUrl('hexapoda', 'eclosion') }];
+const DEPTHS_BANDS = [{ id: 'vague', url: tileUrl('nalga', 'vague') }, { id: 'souffle', url: tileUrl('nalga', 'souffle') }];
+// Atelier à vapeur : ses quatre étages, du plus bas au plus haut.
+const LIFT_BANDS = [null, 'etage-1', 'etage-2', 'etage-3'].map((v) => ({ id: v ?? 'etage-0', url: plateauUrl('gnome', v), plateau: true }));
+const bandsOf = (map) => {
+  const bands = map.augure ? OMEN_BANDS : map.hive ? HIVE_BANDS : map.depths ? DEPTHS_BANDS : map.lift ? LIFT_BANDS : map.id === 'drakko' ? SPIKE_BANDS : null;
+  return bands?.every((b) => b.url) ? bands : null;
+};
 
 function Augure() {
   return (
@@ -176,7 +186,8 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
           {/* L'illustration de l'événement de l'arène (charge du bison, grande migration…), en bandeau. */}
           {/* Sans illustration d'événement, le bandeau montre le plateau peint, au même format ; sur la Clairière,
               découpé en quatre saisons comme en partie. */}
-          {hasArenaArt(map)
+          {bandsOf(map) ? <BandBanner map={map} items={bandsOf(map)} />
+            : hasArenaArt(map)
             ? (
               // Les illustrations détourées (bison, mains, tempête, vague) se posent sur le plateau de l'arène, flouté.
               <div className="arp-event art">
@@ -184,8 +195,6 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
                 <img src={arenaIconUrl(map)} alt="" draggable={false} />
               </div>
             )
-            : map.augure ? <BandBanner map={map} items={OMEN_BANDS} />
-            : map.id === 'drakko' && SPIKE_BANDS.every((b) => b.url) ? <BandBanner map={map} items={SPIKE_BANDS} />
             : <div className="arp-event seasons"><MapBanner map={map} seasons={info.seasons} /></div>}
           <h3>Le lieu</h3>
           {info.place && <p className="arp-place">{info.place}</p>}
@@ -227,7 +236,7 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
           <h3>Particularités</h3>
           {info.seasons && <Seasons map={map} seasons={info.seasons} />}
           {map.augure && <Augure />}
-          {own.length > 0 && <MapRules map={map} info={{ ...info, rules: own }} media={(r) => clipOf(map, r.key) && <Clip src={clipOf(map, r.key)} label={r.title} />} />}
+          {own.length > 0 && <MapRules map={map} info={{ ...info, rules: own }} media={(r) => clipOf(map, r.clip ?? r.key) && <Clip src={clipOf(map, r.clip ?? r.key)} label={r.title} />} />}
           {!special && <p className="arp-none">Pas encore d'événement propre à cette arène : un plateau sans surprise.</p>}
         </aside>
       </main>

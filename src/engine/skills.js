@@ -13,10 +13,11 @@ import {
   MINIONS, isPawn, minionsOf, spawnMinion, dispelMinion, bubblesOf,
   triggerPassive, damage, healHero, addCondition, addMod, push, slide, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
-  hasCondition,
+  hasCondition, stateCount,
+  attackDist, rangedStat, castsMagic,
   flushOut, defiedBy, seesInvisible, isFree,
 } from './core.js';
-import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs, markDrum } from './combat.js';
+import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs, markDrum, wingCells, wingZoneCells } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 import {
@@ -70,7 +71,7 @@ export function skillExhaustedBy(h, index) {
 const isAttackSkill = (def) => [...(def.effects ?? []), ...(def.self ?? [])].some((e) => e.strike || e.dmg != null);
 
 // Ce qui frappe, blesse, gêne un adversaire ou prépare une attaque : interdit après une course.
-const HOSTILE_EFFECTS = ['dmg', 'strike', 'next', 'breakArmor', 'push', 'pull', 'pullBy', 'engage', 'surgical', 'ko'];
+const HOSTILE_EFFECTS = ['dmg', 'strike', 'next', 'breakArmor', 'shredArmor', 'push', 'pull', 'pullBy', 'engage', 'surgical', 'ko'];
 // Bonus qui ne servent qu'à attaquer ou à bouger : sans objet sur soi après une course (on ne peut plus ni l'un ni l'autre).
 const ATTACK_OR_MOVE_STATS = ['ATT', 'TIR', 'SORT', 'DMG_ONCE', 'DMG_EACH', 'CRIT', 'REROLL', 'CAC', 'CAC_MAX', 'DIST', 'MOUV'];
 
@@ -126,6 +127,10 @@ export function skillBlocker(s, h, index) {
   if ((def.double === 'guard' || def.double === 'burst' || def.double === 'swap') && !doubleOf(s, h)) return 'Aucun double en jeu.';
   if (def.double === 'guard' && h.mirrorGuard) return 'Son double le protège déjà ce tour.';
   if (h.ran && !usableAfterRun(def)) return 'Après une course, seules les compétences de soutien (sans dégâts, attaque ni état) sont possibles.';
+  // Besace d'Ohma : Décharge veut un 6, Court-circuit un 1, Surtension au moins un dé.
+  if (def.needs && !(def.needs === 'any' ? (h.battery ?? []).length : (h.battery ?? []).includes(def.needs))) {
+    return def.needs === 'any' ? 'Sa besace est vide.' : `Aucun ${def.needs} dans sa besace.`;
+  }
   if (def.totems) {
     if (h.totemTdj === s.tdj) return 'Un seul totem par tour de jeu.';
     if (def.variants.every((v) => totemStanding(s, h, v.totem))) return 'Ses quatre totems sont déjà en jeu.';
@@ -295,6 +300,7 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
     // Scarification (Skara) : une seule par allié et par tour de jeu, et il doit lui rester au moins 1 PV.
     if (def.scar && (t.scar || t.pv <= def.scar)) return false;
     if (def.needsCond && !t.conditions.some((c) => c.nom === def.needsCond)) return false;
+    if (def.prism && !stateCount(t)) return false; // Prisme : rien à briser sur une cible sans état
     return sees(t);
   }).map((t) => t.id);
 }
@@ -446,6 +452,47 @@ export function applyEffects(s, h, t, effects, rng) {
     // KO direct (Point final) : tous ses PV restants, armure ignorée.
     if (e.ko) { log(s, `${h.nom} met ${t.nom} KO.`, 'attack'); emit(s, { type: 'text', heroId: t.id, text: 'KO !' }); damage(s, t, t.pv, 0, h); }
     if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
+    // Besace d'Ohma. Décharge : elle dépense un 6, le prochain jet d'attaque de l'allié voit son plus mauvais dé devenir
+    // un 6. Court-circuit : elle dépense un 1, le prochain critique de l'ennemi devient un 1 (combat.js, strike).
+    if (e.spend) {
+      const i = (h.battery ?? []).indexOf(e.spend);
+      if (i < 0) return;
+      h.battery = h.battery.filter((_, k) => k !== i);
+      if (e.spend === 6) { t.charge6 = { by: h.id }; emit(s, { type: 'text', heroId: t.id, text: 'Chargé' }); log(s, `${h.nom} charge ${t.nom} : à son prochain jet d'attaque, son plus mauvais dé devient un 6.`, 'skill', { heroId: h.id, targetId: t.id }); }
+      else { t.short1 = { by: h.id }; emit(s, { type: 'text', heroId: t.id, text: 'Court-circuité' }); log(s, `${h.nom} court-circuite ${t.nom} : son prochain critique devient un 1.`, 'skill', { heroId: h.id, targetId: t.id }); }
+    }
+    // Surtension (Ohma) : toute la besace sur la cible. Chaque 6 : 2 PV ; chaque 1 : -1D DEF jusqu'à la fin du tour.
+    if (e.surge) {
+      const six = (h.battery ?? []).filter((v) => v === 6).length, one = (h.battery ?? []).length - six;
+      log(s, `${h.nom} vide sa besace sur ${t.nom} (${(h.battery ?? []).join(', ')}).`, 'skill', { heroId: h.id, targetId: t.id });
+      h.battery = [];
+      if (one) addMod(s, t, { stat: 'DEF', v: -one, until: 'tdj', src: h.nom });
+      if (six) { const n = six * e.surge + spellBonus(s, h, t); log(s, `${t.nom} perd ${n} PV.`, 'attack'); damage(s, t, n, 0, h); }
+    }
+    // Arc électrique (Ohma) : son attaque magique, puis l'éclair saute d'ennemi en ennemi tant qu'il blesse, avec un dé
+    // de moins à chaque saut.
+    if (e.arc) {
+      const skill = h.competences.findIndex((c) => c.nom === h.lastSkill), struck = [t.id];
+      let cur = t, dice = effStat(h, 'SORT');
+      for (let jump = 0; jump <= e.arc.jumps && cur && dice > 0 && h.alive; jump++) {
+        const before = cur.pv + cur.arm;
+        strike(s, h, cur, { kind: 'ranged', dice, consumeNext: jump === 0, label: `(${h.lastSkill}${jump ? `, saut ${jump}` : ''})`, skill }, rng);
+        if (cur.pv + cur.arm >= before) break;
+        const from = cur;
+        cur = enemiesOf(s, h).filter((o) => o.alive && !isPawn(o) && !struck.includes(o.id) && diagDistance(from, o) <= e.arc.reach)
+          .sort((x, y) => diagDistance(from, x) - diagDistance(from, y))[0];
+        if (cur) { struck.push(cur.id); dice -= 1; emit(s, { type: 'text', heroId: cur.id, text: 'Arc !' }); }
+      }
+      return;
+    }
+    // Malédiction (Malkhor) : la cible est maudite jusqu'à la fin du tour de jeu, puis reçoit chaque état choisi (une
+    // charge de plus si elle le porte déjà). Les critiques des Drakko l'empilent ensuite (combat.js).
+    if (e.curse && t.team !== h.team) {
+      t.curse = { by: h.id, conds: e.curse, stack: e.stack ?? [], cap: e.cap ?? 3, tdj: s.tdj };
+      emit(s, { type: 'text', heroId: t.id, text: 'Maudit' });
+      log(s, `${h.nom} maudit ${t.nom} : ${e.curse.join(', ')} (${t.curse.cap} charges au plus).`, 'skill', { heroId: h.id, targetId: t.id });
+      for (const c of e.curse) if (t.alive) addCondition(s, t, c, undefined, rng);
+    }
     // Rosée (Brenna) : jusqu'à la fin du tour de jeu, chaque critique du porteur en attaque lui rend 1 PV (combat.js).
     if (e.rosee) {
       for (const o of s.heroes) if (o.rosee?.by === h.id) delete o.rosee;
@@ -475,6 +522,15 @@ export function applyEffects(s, h, t, effects, rng) {
       log(s, `${t.nom} perd toute son armure (${t.arm}) jusqu'à la fin du tour de jeu.`, 'attack');
       t.brokenArm = (t.brokenArm ?? 0) + t.arm;
       damage(s, t, 0, t.arm, h);
+    }
+    // Sifflement du condor (Kuntur) : n points d'armure en moins jusqu'à la fin du tour de jeu (`brokenArm`).
+    if (e.shredArmor) {
+      const n = Math.min(e.shredArmor, t.arm);
+      if (n > 0) {
+        log(s, `${t.nom} perd ${n} d'armure jusqu'à la fin du tour de jeu.`, 'attack');
+        t.brokenArm = (t.brokenArm ?? 0) + n;
+        damage(s, t, 0, n, h);
+      } else emit(s, { type: 'text', heroId: t.id, text: 'Sans armure' });
     }
     // Roulement final (Komoh) : une seconde attaque au corps à corps pendant sa prochaine activation du tour.
     if (e.extraMelee) { t.extraMelee = true; emit(s, { type: 'text', heroId: t.id, text: 'Roulement !' }); }
@@ -965,7 +1021,9 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     const allowed = moveTargetCells(s, h, index, targetId);
     if (!cell2 || !allowed.some((c) => c.x === cell2.x && c.y === cell2.y)) fail('Choisissez une case d\'arrivée valide.');
   }
-  if (def.drainTo && !drainAllyTargets(s, h, index).includes(allyId)) fail(`Choisissez un allié à ${def.drainTo} cases ou moins.`);
+  if (def.allyStrike && !drainAllyTargets(s, h, index, targetId).includes(allyId)) fail('Choisissez un allié qui peut frapper cette cible.');
+  if (def.drainTo && !def.allyStrike && !drainAllyTargets(s, h, index).includes(allyId)) fail(`Choisissez un allié à ${def.drainTo} cases ou moins.`);
+  if (def.prism && !stateCount(target)) fail(`${target.nom} ne porte aucun état : le Prisme n'a rien à briser.`);
 
   // Aveuglé (Croc de chaîne, `blindCheck`) : 1D6 avant de lancer. Sur 4+ il trouve sa cible ; sinon la compétence
   // est perdue pour cette activation, sans dépenser de PE.
@@ -1054,6 +1112,43 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
         log(s, `${target.nom} se retrouve au corps à corps avec ${held.map((o) => o.nom).join(' et ')}.`, 'skill', { heroId: target.id });
       }
     }
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Grande envergure (Kuntur) : ses ailes couvrent la zone choisie (3 × 2), tant qu'il ne bouge pas et
+  // jusqu'à sa prochaine activation (wingCover, combat.js).
+  if (def.wingZone != null) {
+    if (!wingZoneCells(s, h.x, h.y, def.wingZone).length) fail('Cette zone est hors du plateau.');
+    h.wings = { zone: def.wingZone, x: h.x, y: h.y };
+    emit(s, { type: 'area', cells: wingCells(s, h), heroId: h.id, name });
+    emit(s, { type: 'text', heroId: h.id, text: name, tone: 'gain' });
+    log(s, `${h.nom} ouvre ses ailes : les alliés derrière elles sont couverts des tirs et de la magie.`, 'skill', { heroId: h.id });
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+  // Curée (Kuntur) : il picore l'ennemi au contact. Chaque 4 ou 5 lui rend 1 PV, chaque 6 lui en rend 2.
+  if (def.curee) {
+    // Les trois dés partent ensemble, dans le panneau des soins : chaque 4 ou 5 rend 1 PV, chaque 6 en rend 2.
+    const dice = Array.from({ length: def.curee.dice }, () => roll(6, rng));
+    const gain = dice.reduce((sum, d) => sum + (d === 6 ? 2 : d >= 4 ? 1 : 0), 0);
+    log(s, `${name} : ${dice.join(', ')}.`, 'info', { heroId: h.id, targetId: target.id });
+    const got = gain ? healHero(s, h, gain, h) : 0;
+    // `curee` : le panneau de soin montre l'ennemi picoré à gauche, Kuntur qui se nourrit à droite.
+    s.lastEvent = { type: 'heal', heroId: h.id, targetId: h.id, casterDice: dice, healed: got, curee: { foeId: target.id, index } };
+    if (got > 0) bonusXp(s, h, 'heal');
+    log(s, `${h.nom} se nourrit sur ${target.nom} : ${got ? `+${got} PV` : 'rien'}.`, 'heal', { heroId: h.id, targetId: target.id });
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Prisme (Lirièn) : autant de dés que la cible porte d'états ; chaque dé réussi lui retire 1 PV.
+  if (def.prism) {
+    const dice = Array.from({ length: stateCount(target) }, () => roll(6, rng));
+    const hits = dice.filter((d) => d >= def.prism.need).length;
+    log(s, `${name} sur ${target.nom} (${dice.length} état${dice.length > 1 ? 's' : ''}) : ${dice.join(', ')}.`, 'info', { heroId: h.id, targetId: target.id });
+    if (hits) applyEffects(s, h, target, afterGuard(s, h, target, [{ dmg: hits }], rng), rng);
+    s.lastEvent = { type: 'heal', heroId: h.id, targetId: target.id, casterDice: dice, healed: 0, need: def.prism.need, prism: { index, hits } };
     applyEffects(s, h, h, def.self, rng);
     return;
   }
@@ -1430,13 +1525,27 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
       emit(s, { type: 'area', cells: [{ x: pit.x, y: pit.y }], heroId: h.id, name });
     }
     const pvBefore = target.pv;
-    applyEffects(s, h, target, afterGuard(s, h, target, def.effects, rng), rng);
+    // Drain de lumière (`drainDice`) : les PV retirés se jouent aux dés, 1 PV par dé réussi.
+    const drainRoll = def.drainDice ? Array.from({ length: def.drainDice.dice }, () => roll(6, rng)) : null;
+    const drained = drainRoll?.filter((d) => d >= def.drainDice.need).length ?? 0;
+    if (drainRoll) log(s, `${name} : ${drainRoll.join(', ')}.`, 'info', { heroId: h.id, targetId: target.id });
+    applyEffects(s, h, target, afterGuard(s, h, target, drainRoll ? (drained ? [{ dmg: drained }] : []) : def.effects, rng), rng);
     // Drain (Drain mécanique) : l'allié choisi récupère les PV que la cible vient de perdre.
     if (def.drainTo) {
       const ally = getHero(s, allyId), lost = pvBefore - Math.max(0, target.pv);
       if (lost > 0 && ally?.alive) {
         log(s, `${name} : ${lost} PV drainés vers ${ally.nom}.`, 'heal');
         if (healHero(s, ally, lost, h) > 0) bonusXp(s, h, 'heal');
+      }
+      // Le panneau de soin montre l'ennemi drainé à gauche, l'allié qui reçoit et les dés à droite.
+      if (drainRoll && ally) s.lastEvent = { type: 'heal', heroId: h.id, targetId: ally.id, casterDice: drainRoll, healed: Math.max(0, lost), need: def.drainDice.need, drain: { foeId: target.id, index } };
+    }
+    // À la curée (Malkhor) : l'allié désigné frappe aussitôt la cible avec son attaque de base, même déjà activé.
+    if (def.allyStrike) {
+      const ally = getHero(s, allyId), kind = ally && allyStrikeKind(s, ally, target);
+      if (kind && ally.alive && target.alive) {
+        emit(s, { type: 'text', heroId: ally.id, text: 'À la curée !' });
+        strike(s, ally, target, { kind, consumeNext: false, label: `(${name})`, skill: index }, rng);
       }
     }
     if (def.moveTarget && target.alive && unmovable(target, h)) {
@@ -1622,9 +1731,29 @@ function summonSprits(s, h, sprits, rng) {
   }
 }
 
-/** Alliés qui peuvent recevoir les PV drainés (`drainTo`) : à n cases du lanceur au plus, lui compris. */
-export function drainAllyTargets(s, h, index) {
+/**
+ * Attaque de base dont l'allié `a` dispose contre `t` là où il se tient : 'melee' à son allonge, sinon 'ranged' (tir ou
+ * attaque magique) à sa portée, en vue et sans être engagé ; null s'il ne peut pas le frapper.
+ */
+export function allyStrikeKind(s, a, t) {
+  if (!a?.alive || !t?.alive || isPawn(a)) return null;
+  if (effStat(a, 'ATT') > 0 && !hasPassive(a, 'sansArme') && bodiesOf(s, a).some((b) => diagDistance(b, t) <= effStat(a, 'CAC'))) return 'melee';
+  const dist = attackDist(s, a);
+  if (isEngaged(a) || dist <= 0 || effStat(a, rangedStat(a)) <= 0 || diagDistance(a, t) > dist) return null;
+  return hasLineOfSight(a, t, sightBlockers(s, { heroes: !castsMagic(a) })) ? 'ranged' : null;
+}
+
+/**
+ * Second héros d'une compétence en deux temps (ennemi, puis allié). `drainTo` : les alliés qui peuvent recevoir les PV
+ * drainés, à n cases du lanceur au plus, lui compris. `allyStrike` (À la curée) : les alliés, lanceur exclu, qui peuvent
+ * frapper l'ennemi `targetId` de leur attaque de base.
+ */
+export function drainAllyTargets(s, h, index, targetId) {
   const def = skillDef(h, index);
+  if (def?.allyStrike) {
+    const t = getHero(s, targetId);
+    return t ? onField(s).filter((a) => a.team === h.team && a.id !== h.id && !a.minion && allyStrikeKind(s, a, t)).map((a) => a.id) : [];
+  }
   if (!def?.drainTo) return [];
   return onField(s).filter((t) => t.team === h.team && !isPawn(t) && diagDistance(h, t) <= def.drainTo).map((t) => t.id);
 }

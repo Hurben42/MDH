@@ -853,3 +853,21 @@
 
 /* Icône carrée servant de statistique (TIR, faute de la sienne) : arrondie pour tenir dans les cadres ronds. */
 .stat-ico.squared { border-radius: 50%; }
+
+/* Cycle de l'oiseau (Scribs) : tant que les icônes des phases ne sont pas peintes, une pastille avec l'initiale. */
+.tg-bird .tgk-moon { padding-bottom: 0; border-bottom: 0; }
+.tg-bird .tgk-letter { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #1c2238; color: #8a93b4; font-size: 14px; box-shadow: 0 0 0 2px #3a4468; }
+.tg-bird .tgk-step.past .tgk-letter { color: #c9b27a; box-shadow: 0 0 0 2px #a8894a; }
+.tg-bird .tgk-step.on .tgk-letter { width: 38px; height: 38px; color: var(--gold, #f2c46b); box-shadow: 0 0 0 2px var(--gold, #f2c46b), 0 0 10px rgba(242, 196, 107, .7); }
+/* Les icônes des phases gardent leur forme carrée d'origine (pas de rond comme les lunes des Kosmo). */
+.tg-kosmo.tg-bird .tgk-step img.tgc-ico { border-radius: 2px; }
+.tg-kosmo .tgk-title { font-family: var(--font-title); font-variant: small-caps; font-size: 14px; letter-spacing: .06em; color: var(--gold, #f2c46b); }
+
+/* Besace d'Ohma : les dés gardés, dans le style des caisses de Zefyn. */
+.tgb-die { display: block; }
+.tgb-die rect { fill: #f3e7c9; stroke: #7dd3fc; stroke-width: 2; }
+.tgb-die circle { fill: #2a1a0e; }
+.tgb-die.f6 rect { stroke: #fbbf24; }
+.tgb-die.f1 rect { stroke: #f87171; }
+.tgb-die.f1 circle { fill: #b91c1c; }
+.tgb-die.empty rect { fill: rgba(0, 0, 0, .35); stroke: #6b6257; stroke-dasharray: 4 3; }

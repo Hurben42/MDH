@@ -35,7 +35,7 @@ import StormModal from './StormModal';
 import BannerModal from './BannerModal';
 import { MapBadge, MapInfoModal } from './MapInfo';
 import SpritPanel, { TargetPanel } from './SpritPanel';
-import { actionIconUrl, iconUrl, backdropUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl } from './sprites';
+import { actionIconUrl, iconUrl, backdropUrl, ceilingUrl, hasFx, hasPlateauBas, hasSkillAnim, innateIconUrl, skillIconUrl, slug } from './sprites';
 import { MINIONS } from '../engine/core.js';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
@@ -44,7 +44,7 @@ import {
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, lensFor, minionTargets, minionMoveCells, bubblesOf, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange, kosmoPreview, starZoneCells,
   moveTargetCells, drainAllyTargets, castsMagic, hasCondition, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
-  seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf,
+  seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf, featherCells, FEATHER_RANGE, wingCells, wingZoneCells, wingsOpen,
 } from '../engine/game';
 import { seesInvisible } from '../engine/core';
 import { innatePassives } from '../engine/skillDefs';
@@ -85,9 +85,13 @@ const levelOf = (map, tdj) => (map.depths ? depthOf(tdj) : hasPlateauBas(map.id)
 const TURN_ACTIONS = new Set(['CHOOSE_FIRST', 'CHANGE_ARENA', 'PLACE', 'ACTIVATE', 'CHOOSE_REAL', 'CHOOSE_STANCE', 'START_RUN', 'MOVE',
   'ENTER_PORTAL', 'SELECT_BODY', 'DISENGAGE', 'MELEE', 'RANGED', 'ATTACK_DUNE', 'HEAL', 'SPEND_ORBS', 'USE_SKILL',
   'ESCAPE_TO', 'PICKUP', 'END_ACTIVATION']);
+/** Grande envergure (Kuntur) : la couleur de chacune des quatre zones, sur le plateau et sur son bouton. */
+const WING_RGB = ['96, 165, 250', '250, 204, 21', '244, 114, 182', '74, 222, 128'];
 function aiTurnRefusal(g, a, aiTeam) {
   // Pattes collantes : c'est le camp de Shinzu qui répond, pas celui dont c'est le tour.
   if (a.type === 'STICKY_FOLLOW') return g.sticky && getHero(g, g.sticky.heroId)?.team === aiTeam ? 'C\'est à l\'IA de répondre pour son héros.' : null;
+  // Rempart de plumes : de même, c'est le camp de Kuntur qui répond.
+  if (a.type === 'FEATHER_ANSWER' || a.type === 'FEATHER_TO') return g.feather && getHero(g, g.feather.heroId)?.team === aiTeam ? 'C\'est à l\'IA de répondre pour son héros.' : null;
   if (TURN_ACTIONS.has(a.type) && g.currentPlayer === aiTeam) return 'C\'est au tour de l\'IA.';
   if ((a.type === 'CLEANSE' || a.type === 'AWAKEN') && getHero(g, a.heroId)?.team === aiTeam) return 'Ce héros est à l\'IA.';
   if (a.type === 'READY_TDJ' && a.team === aiTeam) return 'L\'IA valide elle-même.';
@@ -183,7 +187,7 @@ function skillDice(hero, def) {
 
 /** Barre de sorts : actions de base, puis compétences de la carte. */
 /** `veiled` : compétences éveillées par le jet en cours, montrées verrouillées tant que les dés n'ont pas fini (clés `héros/n°`). */
-function buildSlots(game, hero, options, mode, veiled = []) {
+function buildSlots(game, hero, options, mode, veiled = [], moveLocked = null) {
   // Posture du tour (Tranchoir courroucé) : elle change le coût ou les dés du corps à corps.
   const stance = options.stance;
   // Aveuglé : allonge de 1 case, et un 1D6 à réussir avant de frapper.
@@ -195,6 +199,17 @@ function buildSlots(game, hero, options, mode, veiled = []) {
     return { hero: h2, game: { ...game, heroes: game.heroes.map((o) => (o.id === hero.id ? h2 : o)) } };
   })() : null;
   const slots = [
+    {
+      // Se déplacer : le déplacement est le geste par défaut (cliquer une case en surbrillance) ; ce bouton le rend
+      // visible pour qui découvre le jeu, et ramène aux cases de déplacement quand une autre action est choisie.
+      id: 'move', icon: '👣', name: 'Se déplacer', cost: moveLocked ? 'Valider' : 'Gratuit', confirm: !!moveLocked,
+      desc: `Déplacement de **${Math.max(0, options.mouvLeft ?? 0)} case${options.mouvLeft > 1 ? 's' : ''}** au plus (son MOUV). Cliquez une **case en surbrillance** : son trajet reste affiché. Puis **validez avec ce bouton** ; cliquer une autre case change le trajet. Une fois déplacé, il ne peut plus courir.`,
+      enabled: options.mouvLeft > 0 && !options.engaged, selected: !!moveLocked,
+      reason: options.mouvLeft > 0 && !options.engaged ? null
+        : options.engaged ? `${hero.nom} est engagé au corps à corps : désengagez-vous d'abord (1 PE).`
+          : hero.moved ? `${hero.nom} s'est déjà déplacé pendant cette activation.`
+            : `${hero.nom} ne peut pas bouger (MOUV à 0).`,
+    },
     {
       id: 'melee', icon: '⚔️', name: 'Corps à corps', cost: options.meleeCost === 0 ? 'Gratuit' : `${options.meleeCost} PE`,
       dice: (stance?.dice ?? hero.stats.ATT + (stance?.extraDice ?? 0)) || null,
@@ -247,6 +262,8 @@ function buildSlots(game, hero, options, mode, veiled = []) {
     s.category = ACTION_CATEGORY[s.magic ? 'magic' : kind];
     // Tir courbe, Sort courbe : leur icône propre, sinon celle de la Lentille en attendant.
     s.iconUrl = s.lens ? iconUrl(`kosmo/${s.magic ? 'sort' : 'tir'}-courbe`) ?? iconUrl('kosmo/wezen-4') : actionIconUrl(s.magic ? 'magic' : kind);
+    // Se déplacer : l'icône de sa faction (<faction>/deplacement, docs/prompts-icones.md), sinon celle de la statistique MOUV.
+    if (s.id === 'move') s.iconUrl = iconUrl(`${slug(hero.faction)}/deplacement`) ?? actionIconUrl('move') ?? iconUrl('stats/mouv');
   });
   if (hero.heal) {
     slots.push({
@@ -815,6 +832,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // bulle survolée dans la barre d'action (mise en lumière sur le plateau).
   const [bubblePick, setBubblePick] = useState(null);
   const [bubbleFocus, setBubbleFocus] = useState(null);
+  // Déplacement en deux temps : la case cliquée est retenue (trajet figé), le bouton « Se déplacer » le valide.
+  // { x, y, heroId, stamp } ; `stamp` (longueur du journal) le périme dès qu'une action a été jouée.
+  const [moveLock, setMoveLock] = useState(null);
+  const [wingFocus, setWingFocus] = useState(null); // Grande envergure : la zone survolée dans la barre d'action
   // Course : tant que son 1D6 roule dans le panneau des dés, la portée de déplacement reste cachée.
   const [runRolling, setRunRolling] = useState(false);
   const [placingId, setPlacingId] = useState(null);
@@ -1176,7 +1197,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const skillHeroTargets = skill && !['cell', 'freeCell', 'self'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant).filter(pillable(skill)) : [];
   const skillCellTargets = skill && ['cell', 'freeCell'].includes(skill.target) ? skillTargets(game, casting(mode).hero, casting(mode).index, mode.variant) : [];
   const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, casting(mode).hero, casting(mode).index, mode.targetId) : [];
-  const drainAllies = skill?.drainTo && mode.targetId ? drainAllyTargets(game, casting(mode).hero, casting(mode).index) : [];
+  const drainAllies = skill?.drainTo && mode.targetId ? drainAllyTargets(game, casting(mode).hero, casting(mode).index, mode.targetId) : [];
 
   // Ce qui est surligné sur la carte pour un mode donné : le mode en cours, ou à défaut l'action survolée
   // dans la barre (aperçu de la portée et de la zone sans cliquer).
@@ -1225,6 +1246,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         cells: [-2, -1, 0, 1, 2].flatMap((dx) => [-2, -1, 0, 1, 2].map((dy) => ({ x: o.x + dx, y: o.y + dy }))).filter((c) => c.x !== o.x || c.y !== o.y)
           .filter((c) => c.x >= 0 && c.y >= 0 && c.x < game.map.width && c.y < game.map.height && !isObstacle(game.map, c.x, c.y)),
       })));
+    // Grande envergure (Kuntur) : le tapis de plumes de la zone couverte, tant que ses ailes sont ouvertes ; et, pendant
+    // le choix, les quatre zones possibles, chacune de sa couleur (celle survolée dans la barre ressort).
+    for (const g of game.heroes) {
+      if (wingsOpen(g)) traps.push({ id: `plumes-${g.id}`, team: g.team, name: `Grande envergure de ${g.nom} : alliés couverts des tirs et de la magie`, effects: [], cells: wingCells(game, g), aura: 'soft', rgb: '236, 226, 205', feathers: true });
+    }
+    if (variantPick !== null && active && skillDef(active, variantPick)?.wingZones) {
+      WING_RGB.forEach((rgb, z) => traps.push({
+        id: `envergure-${z}`, team: active.team, name: `Zone ${z + 1}`, effects: [], cells: wingZoneCells(game, active.x, active.y, z),
+        aura: wingFocus === z ? 'strong' : 'lit', rgb, tag: `${z + 1}`,
+      }));
+    }
     // Bulle d'air (Onu) : la bulle qui va disparaître (survolée dans la barre, ou déjà choisie) est mise en lumière.
     const doomed = bubbleFocus ?? (mode?.kind === 'skill' ? mode.drop : null) ?? [];
     for (const g of game.glyphs ?? []) if (doomed.includes(g.id)) traps.push({ id: `${g.id}-focus`, team: g.team, name: g.name, effects: [], cells: g.cells, aura: 'lit' });
@@ -1236,6 +1268,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         traps, tone: rgbOf(GROUND_COLOR.move), range: minionCells.map((c) => ({ ...c, los: true })), cellTargets: minionCells,
         targets: new Set(minionFoes.map((e) => e.id)), path: hover && minionCells.some((c) => sameCell(c, hover)) ? [hover] : [],
       };
+    }
+    // Rempart de plumes (Kuntur) : les cases libres où il envoie l'allié dont il prend la place.
+    if (game.feather?.pick && !(ai && (ai.team === 'both' || ai.team === getHero(game, game.feather.heroId)?.team))) {
+      const cells = featherCells(game, getHero(game, game.feather.allyId));
+      return { traps, tone: rgbOf(GROUND_COLOR.move), range: cells.map((c) => ({ ...c, los: false })), cellTargets: cells, path: hover && cells.some((c) => sameCell(c, hover)) ? [hover] : [] };
     }
     // Fuite en cours (Poudre d'escampette) : la grille autour du héros, et dedans les cases libres où il peut se poser.
     if (active.escape) {
@@ -1283,7 +1320,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         // Étape 2 (Drain mécanique) : l'ennemi drainé porte la pastille rouge n° 1, les alliés qui peuvent recevoir
         // les PV sont en vert, et l'allié survolé montre la pastille verte n° 2 en aperçu.
         const foe = getHero(game, mode.targetId);
-        const allies = drainAllyTargets(game, casting(mode).hero, casting(mode).index);
+        const allies = drainAllyTargets(game, casting(mode).hero, casting(mode).index, mode.targetId);
         const ally = hover && allies.map((id) => getHero(game, id)).find((t) => sameCell(t, hover));
         const pickMarks = [
           ...(foe ? [{ x: foe.x, y: foe.y, n: 1, side: 'foe' }] : []),
@@ -1386,7 +1423,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       };
     }
     const move = runRolling ? new Map() : moveOptions(game);
-    const path = hover && move.has(`${hover.x},${hover.y}`) ? movePath(game, hover.x, hover.y, trailCells) : [];
+    // Case retenue (déplacement à valider) : son trajet reste affiché, le survol ne le change plus.
+    const locked = moveLock && moveLock.heroId === active.id && moveLock.stamp === game.log.length && move.has(`${moveLock.x},${moveLock.y}`) ? moveLock : null;
+    const aim = locked ?? (hover && move.has(`${hover.x},${hover.y}`) ? hover : null);
+    const path = aim ? movePath(game, aim.x, aim.y, trailCells) : [];
     const rangedOnly = hoveredTarget && !melee.some((t) => t.id === hoveredTarget.id) && ranged.some((t) => t.id === hoveredTarget.id);
     // Portées (tir, sort, compétences) depuis la case de déplacement survolée, ou depuis le héros.
     const from = path.length ? path.at(-1) : active;
@@ -1394,7 +1434,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     return {
       traps,
       rings: reach?.rings ?? [], ringTargets: reach?.targets, ringFrom: path.length ? from : null,
-      move: new Set(move.keys()), path,
+      move: new Set(move.keys()), path, moveLocked: locked ? { x: locked.x, y: locked.y } : null, ...(locked ? { pickedMove: true } : {}),
       // Dunes de Séí à portée d'attaque : cases cliquables, en rouge.
       ...(duneTargets(game).length ? { cellTargets: duneTargets(game), tone: rgbOf(GROUND_COLOR.attack) } : {}),
       targets: new Set([...melee, ...ranged].map((h) => h.id)),
@@ -1449,6 +1489,14 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       return;
     }
     if (game.phase !== 'BATTLE') return;
+    // Rempart de plumes : le clic choisit la case où Kuntur envoie l'allié, rien d'autre.
+    if (game.feather) {
+      if (!game.feather.pick || (ai && (ai.team === 'both' || ai.team === getHero(game, game.feather.heroId)?.team))) return;
+      const ally = getHero(game, game.feather.allyId);
+      if (featherCells(game, ally).some((c) => sameCell(c, cell))) dispatch({ type: 'FEATHER_TO', x, y });
+      else setError(`Choisissez une case libre en surbrillance, à ${FEATHER_RANGE} cases ou moins de ${ally.nom}.`);
+      return;
+    }
     const h = seenAt(x, y);
     // Invocation de Félix choisie : un ennemi à son contact est frappé, une case libre la replace ; tout autre clic la lâche.
     if (minion) {
@@ -1471,7 +1519,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     if (skill) {
       if (mode.targetId && skill.drainTo) {
         if (h && drainAllies.includes(h.id)) castSkill({ targetId: mode.targetId, allyId: h.id });
-        else setError(`Choisissez l'allié qui reçoit les PV, à ${skill.drainTo} cases ou moins (Échap pour annuler).`);
+        else setError(skill.allyStrike ? 'Choisissez l\'allié qui frappe cette cible : il doit pouvoir l\'attaquer d\'où il est (Échap pour annuler).' : `Choisissez l'allié qui reçoit les PV, à ${skill.drainTo} cases ou moins (Échap pour annuler).`);
         return;
       }
       if (mode.targetId) {
@@ -1595,10 +1643,22 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     if (mode) { setMode(null); return; }
     // Dune de Séí, totem de Kaliana (hors de portée d'attaque) ou fosse d'Oktav : sa fiche.
     if (game.map.obstacles.some((o) => (o.dune || o.pit) && o.x === x && o.y === y)) { setObstacleAt({ x, y }); return; }
-    if (active && highlights.move?.has(`${x},${y}`)) dispatch({ type: 'MOVE', x, y, path: movePath(game, x, y, trailCells) });
+    // Déplacement : le clic retient la case (trajet figé) ; le bouton « Se déplacer » valide. Recliquer la même case
+    // la libère.
+    if (active && highlights.move?.has(`${x},${y}`)) {
+      setMoveLock(highlights.moveLocked?.x === x && highlights.moveLocked?.y === y ? null : { x, y, heroId: active.id, stamp: game.log.length });
+    }
   };
 
-  const slots = (active && options ? buildSlots(game, active, options, mode, veiled) : [])
+  // Déplacement retenu : le valider (bouton « Se déplacer », bouton « Valider » du panneau, ou Entrée).
+  const confirmMove = () => {
+    const to = highlights.moveLocked;
+    if (!to) return false;
+    setMoveLock(null);
+    dispatch({ type: 'MOVE', x: to.x, y: to.y, path: movePath(game, to.x, to.y, trailCells) });
+    return true;
+  };
+  const slots = (active && options ? buildSlots(game, active, options, mode, veiled, highlights.moveLocked ?? null) : [])
     .map((sl) => (awakenHold && sl.awaken ? { ...sl, awaken: null } : sl));
   // Barre d'aperçu : les options du héros comme s'il était actif, toutes désactivées (on regarde, on ne joue pas).
   const peekHero = game.phase === 'BATTLE' && peekId && peekId !== active?.id ? getHero(game, peekId) : null;
@@ -1613,7 +1673,20 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const stickyIndex = sticky?.g ? sticky.g.competences.findIndex((c) => c.nom === 'Pattes collantes') : -1;
   // Shinzu jouée par l'IA : la question ne s'affiche pas, l'IA y répond elle-même.
   const stickyAi = !!sticky?.g && !!ai && (ai.team === 'both' || ai.team === sticky.g.team);
-  const stanceChoice = stickyAi ? null : sticky?.g ? {
+  // Rempart de plumes (Kuntur) : un allié va être frappé au corps à corps, son joueur dit s'il intercepte.
+  const feather = game.feather ? { g: getHero(game, game.feather.heroId), t: getHero(game, game.feather.allyId), e: getHero(game, game.feather.attackerId), pick: !!game.feather.pick } : null;
+  const featherAi = !!feather?.g && !!ai && (ai.team === 'both' || ai.team === feather.g.team);
+  const featherIndex = feather?.g ? feather.g.competences.findIndex((c) => c.nom === 'Rempart de plumes') : -1;
+  const featherPick = feather?.pick && !featherAi ? feather : null;
+  const stanceChoice = stickyAi || featherAi || featherPick ? null : feather?.g ? {
+    slot: { name: `${feather.g.nom} · Rempart de plumes`, iconUrl: skillIconUrl(feather.g, featherIndex), icon: '🪶' },
+    hint: `${feather.e?.nom ?? 'L\'ennemi'} attaque ${feather.t?.nom ?? 'un allié'} : ${TEAM_LABEL[feather.g.team]}, ${feather.g.nom} intercepte-t-il ?`,
+    variants: [
+      { label: `${feather.g.nom} intercepte`, detail: `Il prend la place de ${feather.t?.nom ?? 'l\'allié'}, l'envoie à ${FEATHER_RANGE} cases ou moins et subit l'attaque (1 fois par tour)`, art: { icons: ['actions/run'], title: `${feather.g.nom} intercepte`, sub: 'Il subit l\'attaque · 1 fois par tour' } },
+      { label: 'Il laisse passer', detail: `${feather.t?.nom ?? 'L\'allié'} subit l'attaque ; le Rempart reste disponible`, art: { icons: ['states/immobilisation'], title: 'Il laisse passer', sub: 'Le Rempart reste disponible' } },
+    ],
+    onPick: (variant) => dispatch({ type: 'FEATHER_ANSWER', intercept: variant === 0 }),
+  } : sticky?.g ? {
     slot: { name: `${sticky.g.nom} · Pattes collantes`, iconUrl: skillIconUrl(sticky.g, stickyIndex), icon: '🪰' },
     hint: `${sticky.e?.nom ?? 'L\'ennemi'} s'éloigne : ${TEAM_LABEL[sticky.g.team]}, la suit-elle ?`,
     variants: [
@@ -1655,7 +1728,21 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     onPick: (i) => { setMode({ kind: 'skill', index: bubblePick, drop: bubbleOptions[i].ids }); setBubblePick(null); setBubbleFocus(null); },
     onCancel: () => { setBubblePick(null); setBubbleFocus(null); },
   } : null;
-  const variantChoice = bubbleChoice ?? (variantDef && !variantDef.totems ? {
+  // Grande envergure (Kuntur) : une zone par bouton, de la couleur de sa zone sur le plateau. Survoler un bouton fait
+  // ressortir sa zone ; le clic la valide et lance la compétence.
+  const wingChoice = variantDef?.wingZones ? {
+    slot: slots.find((sl) => sl.index === variantPick) ?? { name: variantDef.comp.nom },
+    hint: variantDef.pickHint,
+    variants: variantDef.variants.map((v, z) => ({ ...v, swatch: `rgb(${WING_RGB[z]})` })),
+    // Au bord du plateau, une zone peut tomber tout entière dehors : elle ne se choisit pas.
+    disabled: (v) => (wingZoneCells(game, active.x, active.y, v.wingZone).length ? null : 'Hors du plateau'),
+    onHover: (z) => setWingFocus(z),
+    onPick: (z) => { setVariantPick(null); setWingFocus(null); dispatch({ type: 'USE_SKILL', index: variantPick, variant: z }); },
+    onCancel: () => { setVariantPick(null); setWingFocus(null); },
+  } : null;
+  // (Le choix se fait sur des drapeaux, pas sur les objets : ceux-ci portent des gestionnaires qui jouent une action.)
+  const hasVariantChoice = !!bubbleOptions || (!!variantDef && !variantDef.totems);
+  const variantChoice = bubbleOptions ? bubbleChoice : variantDef?.wingZones ? wingChoice : (variantDef && !variantDef.totems ? {
     slot: slots.find((sl) => sl.index === variantPick) ?? { name: variantDef.comp.nom },
     hint: variantDef.pickHint ?? 'Choisissez l\'effet',
     variants: variantDef.variants,
@@ -1734,6 +1821,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     }
     if (!s.enabled) { if (s.reason) setError(s.reason); return; }
     setVariantPick(null);
+    // Se déplacer : on quitte l'action en cours, les cases de déplacement reviennent.
+    if (s.id === 'move') {
+      if (!confirmMove()) { setMode(null); setError('Cliquez d\'abord une case en surbrillance, puis validez ici.'); }
+      return;
+    }
     if (s.id === 'run') {
       dispatch({ type: 'START_RUN' });
       setRunRolling(true);
@@ -1934,11 +2026,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       if (e.target.closest?.('input, textarea') || sheetId || roundModal || levelModal != null || seasonModal || moonModal || bisonModal || augureModal || handsModal || hiveModal || stormModal || journalOpen || rulesOpen || legalOpen || creditsOpen || awakened.length) return;
       // L : le Livre des règles.
       if (e.key === 'l' || e.key === 'L') { setRulesOpen(true); return; }
-      if (e.key === 'Escape') { setMode(null); setVariantPick(null); setPeekId(null); setMinionId(null); setMinionAct(null); }
+      if (e.key === 'Escape') { setMode(null); setMoveLock(null); setVariantPick(null); setPeekId(null); setMinionId(null); setMinionAct(null); }
       // Invocation choisie : 1 et 2 sont son attaque et son déplacement, pas les compétences de Félix.
       if (minionSlots && /^[1-9]$/.test(e.key)) { const sl = minionSlots[Number(e.key) - 1]; if (sl) onMinionSlot(sl); return; }
       // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
       if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
+      // Déplacement retenu : Entrée le valide.
+      if (e.key === 'Enter' && !mode && highlights.moveLocked) { confirmMove(); return; }
       // Fosse : Entrée creuse les cases déjà choisies (moins de 3).
       if (e.key === 'Enter' && skill?.confirm) { castSkill({}); setMode(null); return; }
       if (e.key === 'Enter' && skill?.pits && mode.pits?.length) { castSkill({ cells: mode.pits }); return; }
@@ -1974,7 +2068,12 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const hint = (() => {
     if (game.phase === 'PLACEMENT') return toPlace && `${TEAM_LABEL[game.currentPlayer]} place ${toPlace.nom}`;
     if (game.phase !== 'BATTLE' || !active) return null;
+    if (featherPick) return `Rempart de plumes : cliquez la case libre où ${featherPick.g.nom} envoie ${featherPick.t?.nom ?? 'son allié'} (${FEATHER_RANGE} cases ou moins)`;
     if (active.escape) return `${active.competences[active.escape.index].nom} : cliquez la case libre où ${active.nom} se téléporte (${active.escape.range} case(s) ou moins)`;
+    // Déplacement retenu : le même panneau, avec « Valider · Entrée » et « Annuler · Échap ».
+    if (!mode && highlights.moveLocked) {
+      return { name: 'Se déplacer', iconUrl: slots.find((sl) => sl.id === 'move')?.iconUrl, confirmLabel: 'Valider', onConfirm: confirmMove };
+    }
     // Ciblage en cours : panneau avec l'icône, le nom, le coût et le bouton « Annuler · Échap » (TargetPanel).
     if (skill) {
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
@@ -2130,7 +2229,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         {/* Alerte (action refusée) : au-dessus de l'indication ou de la légende des portées, jamais par-dessus. */}
         {error && <div className="hud-toast">{error}</div>}
         {/* Indication du moment (ou légende des portées) : posée juste au-dessus de la barre, quelle que soit sa hauteur. */}
-        {spritsOpen ? null : hint?.name ? <TargetPanel {...hint} onCancel={() => setMode(null)} />
+        {spritsOpen ? null : hint?.name ? <TargetPanel {...hint} onCancel={() => { setMode(null); setMoveLock(null); }} />
           : hint ? <div className="hud-hint">{hint}</div> : highlights.rings?.length > 0 && (
           <div className="hud-hint range-legend">
             <span>{highlights.ringFrom ? 'Portées depuis cette case' : 'Portées'} :</span>
@@ -2149,7 +2248,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           onSlot={minionSlots ? onMinionSlot : peekOptions ? () => {} : onSlot} timer={timer}
           // Tour de l'IA : pas de bouton « Fin d'activation ».
           onEnd={ai && (ai.team === 'both' || game.currentPlayer === ai.team) ? null : endActivation}
-          stance={peekOptions || minionSlots ? null : stanceChoice} variant={peekOptions || minionSlots ? null : variantChoice ?? lootChoice} escape={peekOptions || minionSlots ? null : escapeChoice}
+          stance={peekOptions || minionSlots ? null : stanceChoice} variant={peekOptions || minionSlots ? null : hasVariantChoice ? variantChoice : lootChoice} escape={peekOptions || minionSlots ? null : escapeChoice}
           onPreview={(s) => setPreviewSlot(s && active ? { ...s, heroId: active.id } : null)}
           placement={game.phase === 'PLACEMENT' ? {
             heroes: teamHeroes(game, game.currentPlayer), selectedId: toPlace?.id, onSelect: setPlacingId,

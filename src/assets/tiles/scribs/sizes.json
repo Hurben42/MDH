@@ -34,5 +34,9 @@
   "perchoir": {
     "h": 430,
     "sheet": "perchoir.png"
+  },
+  "menhir-bleu": {
+    "h": 395,
+    "sheet": "menhir.png"
   }
 }

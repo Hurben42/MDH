@@ -254,33 +254,52 @@ const HEAL_LAND = 700, HEAL_RESULT = 1250;
 function HealRoll({ game, ev }) {
   const t = useElapsed(HEAL_RESULT + 50);
   const who = getHero(game, ev.heroId), target = getHero(game, ev.targetId);
-  const th = who.heal?.threshold ?? 4;
+  const th = ev.need ?? who.heal?.threshold ?? 4;
   const landed = t >= HEAL_LAND, resultOn = t >= HEAL_RESULT;
   const ok = ev.casterDice.filter((v) => v >= th).length;
+  // Trois variantes du panneau de soin. Curée (Kuntur) : il se nourrit en picorant un ennemi. Drain de lumière
+  // (Lirièn) : les PV d'un ennemi vont à un allié. Prisme (Lirièn) : ses dés retirent des PV à l'ennemi.
+  const feed = ev.curee ?? ev.drain ?? null;
+  const foe = feed ? getHero(game, feed.foeId) : null;
+  const index = feed?.index ?? ev.prism?.index;
+  const skill = index != null ? who.competences[index] : null;
+  const icon = (skill && skillIconUrl(who, index)) ?? actionIconUrl('heal');
+  const left = ev.prism ? <VsSide hero={who} side="left" label={skill.nom} dice={ev.casterDice.length} />
+    : foe ? <VsSide hero={foe} side="left" label={ev.curee ? 'Picoré' : 'Drainé'} dice={0} />
+      : <VsSide hero={who} side="left" label="Soin" dice={ev.casterDice.length} />;
+  const kind = ev.prism ? `${skill.nom} : ${who.nom} frappe ${target.nom}`
+    : ev.curee ? `${skill?.nom ?? 'Curée'} : ${who.nom} picore ${foe.nom}`
+      : ev.drain ? `${skill.nom} : ${foe.nom} vers ${target.nom}`
+        : `${who.nom} soigne ${target.nom}`;
+  const rule = ev.prism ? `${th}+ : −1 PV` : ev.curee ? '4 ou 5 : 1 PV · 6 : 2 PV' : ev.drain ? `${th}+ : 1 PV drainé` : `${th}+ : 1 PV · 6 : critique`;
+  // Le 6 ne vaut double que pour un soin ordinaire (critique) et pour la Curée.
+  const sixSpecial = !ev.drain && !ev.prism;
   return (
     <div className="dice-panel dice-roll vs-roll vs-heal dock-top" style={{ '--vanish-at': '4.6s' }}>
       <div className="vs-duel">
-        <VsSide hero={who} side="left" label="Soin" dice={ev.casterDice.length} />
+        {left}
         <div className="vs-mid">
           <span className="vs-clash" aria-hidden="true" />
-          <div className="vs-medal skill heal"><SkillIcon url={actionIconUrl('heal')} category="support" size={50} title="" /></div>
-          <small className="vs-kind">{who.nom} soigne {target.nom}</small>
+          <div className="vs-medal skill heal"><SkillIcon url={icon} category={ev.prism ? 'magic' : 'support'} size={50} title="" /></div>
+          <small className="vs-kind">{kind}</small>
         </div>
-        <VsSide hero={target} side="right" label="Reçoit" dice={0} ev={ev} resultOn={resultOn} />
+        {ev.prism
+          ? <VsSide hero={target} side="right" label={ev.prism.hits ? `−${ev.prism.hits} PV` : 'Indemne'} dice={0} />
+          : <VsSide hero={target} side="right" label={ev.curee ? 'Se nourrit' : 'Reçoit'} dice={foe ? ev.casterDice.length : 0} ev={ev} resultOn={resultOn} />}
       </div>
       <div className="vs-dice heal">
         <div className="dr-row">
           <div className="dr-dice">
             {ev.casterDice.map((v, i) => landed
-              ? (v === 6
-                ? <span key={i} className="d3 num landed f-heal-crit" title="6 · soin critique"><HealSprout /></span>
+              ? (v === 6 && sixSpecial
+                ? <span key={i} className="d3 num landed f-heal-crit" title={ev.curee ? '6 · 2 PV' : '6 · soin critique'}><HealSprout /></span>
                 : <Num key={i} v={v} cls={v >= th ? 'f-def' : 'f-miss'} />)
               : <span key={i} className="d3 rolling num" style={{ '--spin': `${(i % 2 ? -1 : 1) * (300 + i * 40)}deg` }}>{1 + ((Math.floor(t / 75) + i * 2) % 6)}</span>)}
           </div>
         </div>
         <div className={`vs-tally left ${landed ? 'on' : ''}`}>
           <span className={ok ? 'heal' : 'zero'}><b>{ok}</b>{ok > 1 ? 'réussites' : 'réussite'}</span>
-          <span className="rule">{th}+ : 1 PV · 6 : critique</span>
+          <span className="rule">{rule}</span>
         </div>
       </div>
     </div>

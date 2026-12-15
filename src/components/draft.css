@@ -720,7 +720,9 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dready.wide .dready-versus { gap: 56px; }
 .dready-card { cursor: pointer; }
 .dready-card:hover { filter: brightness(1.15); }
-.dready-wait { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+.dready-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; }
+.dready-wait .turn-timer { width: 48px; height: 48px; }
+.dready-wait .turn-timer span { width: 38px; height: 38px; font-size: 18px; }
 .dready-wait small { font-size: 14px; color: #e6d6b4; }
 .dready-wait b { color: var(--gold); }
 @media (max-width: 980px) {
@@ -730,7 +732,13 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 }
 
 /* Chrono du choix d'un héros (30 s), en haut à gauche, à la place de l'ancien retour aux factions. */
-.dr-pick-timer { position: absolute; top: 14px; left: 18px; z-index: 5; }
-.dr-pick-timer .turn-timer { width: 54px; height: 54px; }
-.dr-pick-timer .turn-timer span { width: 44px; height: 44px; font-size: 20px; }
+.dr-pick-timer { position: absolute; left: 50%; top: calc(50% + 30px); z-index: 5; transform: translateX(-50%); border-radius: 50%; box-shadow: 0 0 0 3px #150d08, 0 4px 12px rgba(0, 0, 0, .7); }
+.dr-quit {
+  position: absolute; top: 14px; left: 18px; z-index: 5; padding: 7px 13px; border-radius: 6px; cursor: pointer;
+  font-size: 12.5px; font-weight: 700; color: #f3e5c4; border: 1px solid var(--line); background: rgba(30, 20, 13, .85); transition: border-color .15s, color .15s;
+}
+.dr-quit:hover { border-color: var(--gold); color: var(--gold); }
+@media (max-width: 900px) { .dr-pick-timer { position: static; transform: none; justify-self: center; } }
+.dr-pick-timer .turn-timer { width: 48px; height: 48px; }
+.dr-pick-timer .turn-timer span { width: 38px; height: 38px; font-size: 18px; }
 .m-pick-timer { display: grid; place-items: center; border: 0; background: none; }

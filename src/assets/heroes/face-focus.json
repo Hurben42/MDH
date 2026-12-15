@@ -39,6 +39,10 @@
     "x" : 54,
     "y" : 36
   },
+  "drakko\/malkhor" : {
+    "x" : 70,
+    "y" : 20
+  },
   "drakko\/mouza" : {
     "x" : 68,
     "y" : 38
@@ -59,6 +63,10 @@
     "x" : 60,
     "y" : 18
   },
+  "elfe\/lirien" : {
+    "x" : 62,
+    "y" : 27
+  },
   "elfe\/nerdael" : {
     "x" : 46,
     "y" : 17
@@ -78,6 +86,10 @@
   "elfe\/wyrn" : {
     "x" : 63,
     "y" : 35
+  },
+  "gnome\/ohma" : {
+    "x" : 66,
+    "y" : 33
   },
   "gnome\/berim" : {
     "x" : 54,
@@ -254,6 +266,10 @@
   "scribs\/maboa" : {
     "x" : 60,
     "y" : 17
+  },
+  "scribs\/kuntur" : {
+    "x" : 72,
+    "y" : 14
   },
   "scribs\/skara" : {
     "x" : 66,

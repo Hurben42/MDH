@@ -1459,3 +1459,261 @@ steel blue background.
 No pink, no purple, no violet.
 ```
 
+
+---
+
+## « Se déplacer » : une icône par faction (12 icônes, 2 rangées) <a id="deplacement"></a>
+
+Le bouton **Se déplacer** de la barre d'action (le premier, à gauche) prend l'icône de la faction du héros actif.
+Tant qu'une icône manque, il montre celle de la statistique MOUV. Joindre
+[icones-style-scribs.png](references-icones/icones-style-scribs.png) comme référence de style.
+
+| N° | Faction | Fichier |
+|---|---|---|
+| 1 | Scribs | `scribs/deplacement` |
+| 2 | Nalga | `nalga/deplacement` |
+| 3 | Nains | `nain/deplacement` |
+| 4 | Kawaps | `kawap/deplacement` |
+| 5 | Gnomes | `gnome/deplacement` |
+| 6 | Elfes | `elfe/deplacement` |
+| 7 | Drakko | `drakko/deplacement` |
+| 8 | Dévians | `devian/deplacement` |
+| 9 | Nécro | `necro/deplacement` |
+| 10 | Hexapoda | `hexapoda/deplacement` |
+| 11 | Zamba | `zamba/deplacement` |
+| 12 | Kosmo | `kosmo/deplacement` |
+
+```text
+Game icon sheet: exactly 12 square icons in a grid of 2 rows and 6 columns, read left to right then top to bottom, all
+the same size, perfectly aligned, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
+Image format: landscape 3:2, the grid centered, pure black around it.
+
+Every icon shows the SAME idea, "move this hero on the board": a trail of two or three footprints walking diagonally
+from the lower left to the upper right, the last print the biggest and brightest, with one short curved motion line
+behind it. Only the kind of footprint, the material and the colors change from one icon to the next, so that each
+icon belongs to one faction of the game. The trail has the same size, the same angle and the same position in the
+twelve icons.
+
+Style, identical for the twelve: modern flat vector game UI icon, a square with a solid rich colored background (the
+color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at
+the edges; one bold, simple, centered symbol with a strong readable silhouette; flat shapes with 2 or 3 tones and
+crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background; readable even
+when shrunk to 48 pixels; square corners, no rounded corners, no border, no frame; no text, no letters, no numbers,
+no arrows. Backgrounds are rich mid-tone colors, never pure black.
+
+1) Scribs (small voodoo bird sorcerers and scribes): three-toed bird claw prints drawn in wet black ink, a small
+   ink-stained feather floating beside the last print; deep teal-green background.
+2) Nalga (pale vampiric warriors of the marshes and the abyss): webbed, clawed footprints filled with dark water, one
+   drop splashing from the last print; deep murky blue-green background.
+3) Dwarves (mountain clans, runes and oversized weapons): heavy square hobnailed boot prints stamped in stone, a small
+   glowing gold rune inside the last print; warm brown stone background.
+4) Kawaps (tribal masters of wind and lightning): bare footprints made of swirling pale wind, a tiny spark of
+   lightning jumping from the last print; stormy sky blue background.
+5) Gnomes (tinkerers, explosives and machines): small boot prints with a cogwheel pattern in the sole, a little puff of
+   steam behind the last print; brass and copper orange background.
+6) Elves (forest archers, light and quick): slim light footprints made of fresh green leaves, a small sprout growing
+   from the last print; deep forest green background.
+7) Drakko (dragon men, masters of fire): three-clawed dragon footprints glowing like embers, a small flame rising
+   from the last print; dark volcanic red background.
+8) Devians (giants of the far North, frost and fur): very large round footprints pressed in snow, frost crystals
+   around the last print; icy steel blue background.
+9) Necro (the dead and their necromancers): bony skeleton footprints in pale bone white, a faint wisp of green ghost
+   mist behind the last print; dark grey-green background.
+10) Hexapoda (giant insects): a trail of six small pointed insect leg marks in two rows, a small amber drop beside the
+    last mark; dark amber and honey brown background.
+11) Zamba (humanoid savanna animals, Maasai colors): big cat paw prints in red ochre earth, a string of red and white
+    beads curling beside the last print; warm savanna orange-red background.
+12) Kosmo (beings made of starry night): footprints made of tiny white-gold stars joined by thin pale blue lines, like
+    small constellations, the last print shining; deep midnight blue background.
+```
+
+Découpage : une image par case, enregistrée en 160 px sous `src/assets/icons/<faction>/deplacement.png`.
+
+---
+
+## Planche de rattrapage n° 2 : 4 icônes (une rangée) <a id="rattrapage-4"></a>
+
+Recensement du 15 décembre : toutes les icônes de compétence et de trait inné existent. Il ne manque que l'état
+« Imposant » ; les trois autres remplacent une icône empruntée. Joindre
+[armure-bonus.png](../src/assets/icons/states/armure-bonus.png), [aveuglement.png](../src/assets/icons/states/aveuglement.png)
+et [invisible.png](../src/assets/icons/states/invisible.png) (style des tuiles d'état 1 à 3) et
+[run.png](../src/assets/icons/actions/run.png) (style de l'icône d'action 4).
+
+| N° | Icône | Aujourd'hui | Fichier |
+|---|---|---|---|
+| 1 | État Imposant (bloque les lignes de vue) | aucune | `states/imposant` |
+| 2 | État Couvert (allié sous les ailes de Kuntur) | emprunte l'icône de Grande envergure | `states/couvert` |
+| 3 | État Ébloui (malus de la Constellation de Vega) | emprunte l'icône du bonus | `states/ebloui` |
+| 4 | Action Se déplacer (commune, si l'icône de faction manque) | emprunte la statistique MOUV | `actions/move` |
+
+```text
+Game icon sheet: exactly 4 square icons in a single row, read left to right, all the same size, perfectly aligned,
+separated by wide pure black (#000000) gutters, nothing touching or overlapping. Image format: wide landscape 3:1,
+the row centered, pure black above and below.
+
+Icons 1 to 3 are STATUS icons, matching the attached status icons exactly (same rendering, same symbol thickness, same
+kind of background): a full square tile (no rounded corners, no frame, no border) filled with a rich colored
+background that carries a subtle tone-on-tone ornamental pattern, slightly lighter at the center and darker at the
+edges; one single bold, simple, centered symbol kept inside the central circle (70 % of the tile width); flat shapes
+with 2 or 3 tones, crisp edges, thin dark outline around the symbol, small white highlight; light bright symbol on
+the darker background; readable even when shrunk to 24 pixels; no text, no letters, no numbers, no arrows, no plus or
+minus signs.
+
+1) Imposing (a huge hero whose body blocks the line of sight like a stone pillar): a massive broad-shouldered
+   silhouette seen from the front, standing like a wall, in pale stone grey, with a small eye on the left whose gaze
+   line stops against the silhouette and does not pass through. Background: neutral slate grey-blue, #3A4654 at the
+   center fading to #1F2730 at the edges, with a faint tone-on-tone pattern of stacked stone blocks.
+2) Covered (an ally sheltered under the open wings of a giant condor): a small bright figure standing under one large
+   open wing made of black feathers with white tips that arches over it like a roof, and an arrow shaft glancing off
+   the top of the wing. Background: deep emerald green, #1E6B3C at the center fading to #0F3D22 at the edges, with a
+   faint tone-on-tone pattern of small feathers.
+3) Dazzled (an enemy blinded by a shining star, he defends worse): a four-pointed white-gold star blazing in the upper
+   right, and below it a round shield cracked in two, its two halves pushed apart by the rays. Background: deep blood
+   red, #8E1C1C at the center fading to #4A0D0D at the edges, with a faint tone-on-tone pattern of thin rays.
+
+Icon 4 is an ACTION icon, matching the attached "run" action icon exactly (same rendering, same symbol size, same kind
+of background and frame): one bold centered symbol, flat shapes with 2 or 3 tones and crisp edges, readable at 48
+pixels, no text, no letters, no numbers.
+
+4) Move (walk the hero to a square of the board, the basic free action): two boot footprints walking diagonally from
+   the lower left to the upper right, the second one brighter, with one short curved motion line behind them. Calm,
+   not running: no speed lines, no dust.
+
+No pink, no purple, no violet anywhere.
+```
+
+Découpage : une image par case ; `imposant`, `couvert` et `ebloui` dans `src/assets/icons/states/`, `move` dans
+`src/assets/icons/actions/`. Planche installée le 2026-12-15 : les quatre icônes sont en place et branchées.
+
+---
+
+## Icônes de classe (7 icônes) <a id="classes"></a>
+
+Le médaillon de classe d'un héros (plaque du héros, fiche, galerie) montre aujourd'hui l'icône du **passif de rôle**
+(`roles/…`, par exemple « Esprit libre » pour le Mage) : elle parle du passif, pas de la classe. Cette planche donne à
+chaque classe sa propre icône, sans toucher aux passifs de rôle. Archer et Chasseur, qui partageaient une icône, en
+ont chacun une.
+
+Joindre comme **référence de style** deux ou trois icônes de compétence réussies, par exemple celles des Nécro que
+tu m'as montrées (la faux spectrale, les mains qui sortent de terre, l'épée plantée dans le crâne).
+
+Fichiers : `src/assets/icons/classes/guerrier`, `tank`, `archer`, `chasseur`, `mage`, `soutien`, `assassin`.
+Planche installée et branchée le 2026-12-15 (`roleIconName`, src/ui/constants.js).
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/classes guerrier tank archer chasseur mage soutien assassin
+```
+
+```text
+Game class icon sheet: exactly 7 square icons arranged in 2 rows (4 on the first row, 3 centered on the second),
+read left to right and top to bottom, all the same size, perfectly aligned, separated by wide pure black (#000000)
+gutters, nothing touching or overlapping. Image format: landscape 2:1, highest resolution available.
+
+Icon style, identical for every icon (same as the attached icons): a full square tile with a solid deep colored
+background (the color given for each icon), a soft radial lighter glow behind the subject and a darker vignette at
+the edges; no frame, no border. One main subject, large and centered, drawn in a low-poly faceted style: forms built
+from a few large angular facets, 2 or 3 flat tones per material separated by hard straight edges, no outlines, a few
+small white highlights, plus a handful of small faceted shards or sparks around it for life. Light, bright subject on
+the darker background. Some detail is welcome (a strap, a rivet, a gem, a feather), but the silhouette must stay bold
+and uncluttered: each icon must be recognized at a glance as its class even shrunk to 28 pixels inside a round
+medallion, so keep the subject inside the central circle of the tile and leave the corners empty. No full characters, no
+bodies, no hands. No text, no letters, no numbers.
+
+Each icon shows the class by its signature gear, the way a tabletop player would expect it:
+
+Row 1, left to right:
+1) Warrior (front-line melee fighter): a broad steel sword and a battle axe crossed in an X, blades up, leather-wrapped
+   grips, a few small orange sparks where the blades cross. Background: deep crimson red.
+2) Tank (the protector who takes the blows): one large heavy kite shield seen from the front, steel with a bronze rim
+   and a round boss in its center, two arrow shafts and a notch of a blade stuck in it, small steel shards bouncing
+   off. Background: deep steel blue.
+3) Archer (ranged shooter): a drawn wooden longbow seen from the side with a nocked arrow pointing to the right, the
+   string pulled back, the arrowhead bright, two small fletching feathers flying behind. Background: deep forest
+   green.
+4) Hunter (tracker who shoots and sets traps): an open steel jaw trap with pointed teeth seen from slightly above,
+   with a single large animal paw print in bright amber just above it and one arrow planted in the ground beside it.
+   Background: dark brown earth.
+
+Row 2, left to right:
+5) Mage (spell caster): a wizard staff standing upright, its top curled around a large glowing faceted crystal orb,
+   with an open spell book floating beside it and four bright four-pointed sparks rising from the pages. Background:
+   deep violet-blue.
+6) Support (healer and ally booster): a tall round-bottomed potion flask filled with bright green liquid, a bold
+   white cross on its belly, a cork and a small leaf tied to its neck, three small green cross shards rising above
+   it. Background: deep emerald teal.
+7) Assassin (fast killer who strikes from the shadows): two curved daggers crossed, points down, under a dark empty
+   hood seen from the front with only two narrow bright eyes inside, a single drop on the tip of one blade.
+   Background: very dark plum grey.
+
+Every background is a rich deep color, never pure black, so that each tile is clearly separated from the black
+gutters.
+```
+
+---
+
+## Malkhor et Ohma : planche commune (9 icônes) <a id="malkhor-ohma"></a>
+
+Les icônes des deux huitièmes héros (Drakko et Gnomes) sur une seule planche. L'Aura protectrice de Malkhor et ses
+Ailes du démon reprennent les icônes de Flink, déjà installées : il lui en manque quatre. Ohma en a cinq.
+
+Joindre deux icônes existantes comme référence de style, par exemple
+[flink-3.png](../src/assets/icons/drakko/flink-3.png) et [zefyn-2.png](../src/assets/icons/gnome/zefyn-2.png).
+
+Fichiers, dans l'ordre de la planche : `drakko/malkhor-2` à `malkhor-5`, puis `gnome/ohma-1` à `ohma-5` (160 px).
+**Planche installée le 2026-12-15.**
+
+```text
+Game ability icon sheet: exactly 9 square icons arranged in 2 rows (4 on the first row, 5 on the second), read left
+to right and top to bottom, all the same size, perfectly aligned, separated by wide pure black (#000000) gutters,
+nothing touching or overlapping. Image format: landscape 5:2, pure black around the rows.
+
+Icon style, identical for every icon (same as the attached icons): modern flat vector game UI icon, a square with a
+solid rich colored background (the color given for each icon) with a very subtle radial lighter glow behind the
+symbol and a slight darker vignette at the edges; one single bold, simple, centered symbol with a strong readable
+silhouette that clearly shows what the ability does, drawn in a low-poly faceted way: flat shapes with 2 or 3 tones
+and crisp edges; light, bright symbol on a darker background; readable even when shrunk to 48 pixels; no text, no
+letters, no numbers, no words (dice show dots only), no border except where a thin gold frame is asked. Icon
+backgrounds are rich mid-tone colors, never pure black.
+
+ROW 1: Malkhor, a fire warlock demon (brick red skin, charcoal black curled horns, yellow eyes; he curses his prey
+with burning, poison and bleeding, and carries three vials: blood, poison, fire).
+
+1) Malkhor – Compteurs ouverts (passive: the states he curses pile up on the target, charge after charge): three
+   small round glass vials with cork stoppers stacked in a pyramid, one dark red, one bright green, one holding an
+   orange flame, with three small tally marks drawn as bright shards beside them; dark ember red background with a
+   thin gold frame.
+2) Malkhor – Malédiction (he curses one enemy with poison or bleeding; every critical hit adds a charge): a black
+   clawed demon hand crushing a glass vial, a bright green drop and a dark red drop bursting out on each side, a
+   small pale skull above the fist; dark slate grey background.
+3) Malkhor – À la curée (he orders an ally to strike the target at once): a black clawed hand pointing to the right
+   with one finger, and from the fingertip a large orange flame shaped like an arrowhead flying to the right, two
+   speed shards behind it; deep crimson red background.
+4) Malkhor – Triple malédiction (burning, poison and bleeding at once): three faceted shapes arranged in a triangle
+   and joined by thin dark lines, an orange flame on top, a bright green drop bottom-left, a dark red drop
+   bottom-right, around a small horned skull in the center; very dark brown-black background with an ember orange
+   glow.
+
+ROW 2: Ohma, a gnome mage with a satchel of dice (brass, copper, brown leather, ivory dice with dark dots, bright
+blue electricity; she stores sixes and ones and plays them back).
+
+5) Ohma – Batterie (passive: she keeps a six and a one from her rolls in her satchel, three dice at most): an open
+   brown leather satchel seen from the front with three ivory dice sitting in it, the front one showing six dots,
+   another showing one dot, small blue sparks on the dice; dark teal background with a thin gold frame.
+6) Ohma – Arc électrique (a lightning bolt that jumps from enemy to enemy): one thick bright blue zigzag lightning
+   bolt with a white core crossing the icon and hitting three small dark round targets one after the other, each
+   jump thinner than the last; deep navy blue background.
+7) Ohma – Décharge (she gives a stored six to an ally: his worst die becomes a six): one large ivory die showing six
+   dots, tilted, ringed by a bright blue electric arc and four short gold rays, with a small upward gold arrow
+   beside it; deep emerald green background.
+8) Ohma – Court-circuit (she throws a stored one at an enemy: his next critical hit becomes a one): one large ivory
+   die showing a single dot, cracked by a jagged red-orange zigzag, with two small grey smoke puffs and a few sparks
+   like a blown fuse; dark indigo blue background.
+9) Ohma – Surtension (she empties the whole satchel on one enemy): five ivory dice bursting out of an open satchel in
+   a fan toward the upper right, all tied together by one large bright blue lightning web with a white core; dark
+   crimson background.
+
+Frames: ONLY icons 1 and 5 have a thin gold frame (they are passives). Icons 2, 3, 4, 6, 7, 8 and 9 have NO frame,
+NO border and NO gold outline at all: their colored background runs straight to the edge of the square.
+
+No pink, no purple, no violet anywhere.
+```

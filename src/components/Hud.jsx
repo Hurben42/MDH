@@ -12,12 +12,13 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, STAR_RGB } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
 import GameIcon, { LockIcon } from './GameIcon';
 import StateIcon from './StateIcon';
+import { BATTERY_MAX } from '../engine/combat';
 import InitiativeModal from './InitiativeModal';
 
 /** Nom de la polarité d'un état d'après la couleur de son cercle (info-bulle de la barre d'actions). */
@@ -274,6 +275,52 @@ export function CadenceCounter({ game, team, onAura }) {
   );
 }
 
+/** Face d'un dé gardé (6 ou 1), ou emplacement vide de la besace. */
+const PIPS = { 1: [[17, 17]], 6: [[10, 9], [24, 9], [10, 17], [24, 17], [10, 25], [24, 25]] };
+const KeptDie = ({ face }) => (
+  <svg className={`tgb-die ${face ? `f${face}` : 'empty'}`} viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
+    <rect x="2" y="2" width="30" height="30" rx="7" />
+    {(PIPS[face] ?? []).map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={face === 1 ? 4.2 : 2.9} />)}
+  </svg>
+);
+
+/**
+ * Besace (Ohma) : les dés qu'elle garde (les 6 et les 1 copiés de ses attaques, BATTERY_MAX au plus), sous le bloc de
+ * l'équipe, dans le style des caisses de Zefyn. Un emplacement par dé ; au survol, ce que le dé permet. Rien pour une
+ * équipe sans Ohma.
+ */
+export function BatteryCounter({ game, team }) {
+  const ohma = teamHeroes(game, team).find((h) => h.passives?.includes('batterie'));
+  if (!ohma) return null;
+  const kept = ohma.alive ? ohma.battery ?? [] : [];
+  const art = iconUrl('gnome/ohma-1');
+  const six = kept.filter((d) => d === 6).length, one = kept.length - six;
+  return (
+    <div className={`tg-cadence tg-battery ${kept.length ? 'on' : ''}`} role="group"
+      aria-label={`Besace de ${ohma.nom} : ${kept.length} dé${kept.length > 1 ? 's' : ''} sur ${BATTERY_MAX}${kept.length ? ` (${six} six, ${one} un)` : ''}.`}>
+      {art && <img className="tgc-drum" src={art} alt="" draggable={false} />}
+      <div className="tgc-body">
+        <span className="tgc-name">Besace de {ohma.nom}</span>
+        <div className="tgc-bonus">
+          {Array.from({ length: BATTERY_MAX }, (_, i) => {
+            const face = kept[i];
+            return (
+              <span key={i} className={`tgc-badge ${face ? '' : 'off'}`}>
+                <KeptDie face={face} />
+                <span className="tgc-tip" role="tooltip">
+                  <b>{face === 6 ? 'Un 6 gardé' : face === 1 ? 'Un 1 gardé' : 'Emplacement libre'}</b>
+                  <small>{face === 6 ? 'À dépenser pour Décharge ou Surtension.' : face === 1 ? 'À dépenser pour Court-circuit ou Surtension.'
+                    : `${ohma.nom} y garde un 6 ou un 1 de ses attaques.`}</small>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Caisses (Zefyn) : ses trois caisses, sous le bloc de l'équipe. Celles qui sont sur le plateau sont en couleur ;
  * au survol (ou au focus clavier) d'une caisse posée, sa zone de bonus se dessine sur le plateau. Rien pour une
@@ -342,6 +389,36 @@ export function MinionCounter({ game, team, picked, onMinion }) {
   );
 }
 
+const BIRD_ICON = { envolee: 'scribs/cycle-envolee', ponte: 'scribs/cycle-ponte', nid: 'scribs/cycle-nid', naissance: 'scribs/cycle-naissance' };
+
+/** Bloc des Scribs sous le bloc de l'équipe : le cycle de l'oiseau, ses quatre phases et celle du tour de jeu. */
+export function BirdCounter({ game, team }) {
+  if (!teamHeroes(game, team).some(isScribs)) return null;
+  const now = birdOf(game) ?? BIRD[0], at = BIRD.findIndex((x) => x.id === now.id);
+  return (
+    <div className="tg-kosmo tg-bird" role="group" aria-label={`Cycle de l'oiseau : ${now.nom}, ${now.effet}.`}>
+      <div className="tgk-moon">
+        <b className="tgk-title">Cycle de l'oiseau</b>
+        <div className="tgk-path" style={{ '--at': at }}>
+          {BIRD.map((b, i) => {
+            const on = i === at, url = iconUrl(BIRD_ICON[b.id]);
+            return (
+              <span key={b.id} className={`tgc-badge tgk-step ${on ? 'on' : i < at ? 'past' : 'off'}`} tabIndex={0} aria-label={`${b.nom} : ${b.effet}.${on ? ' Phase en cours.' : ''}`}>
+                {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b className="tgk-letter">{b.nom[0]}</b>}
+                <span className="tgc-tip" role="tooltip">
+                  <b>{b.nom}</b>
+                  <small>{birdParts(b)[0]}<b className="tgc-up">{birdParts(b)[1]}</b>{birdParts(b)[2]}.{on ? ' Phase en cours.' : ''}</small>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+        <span className="tgc-name">{now.nom} · <b className="tgc-up">{now.fort}</b></span>
+      </div>
+    </div>
+  );
+}
+
 const MOON_ICON = { nouvelle: 'kosmo/lune-nouvelle', croissante: 'kosmo/lune-croissante', pleine: 'kosmo/lune-pleine', decroissante: 'kosmo/lune-decroissante' };
 const kosmoSlug = (nom) => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -356,6 +433,7 @@ export function KosmoCounter({ game, team, onStar }) {
   return (
     <div className="tg-kosmo" role="group" aria-label={`Kosmo : ${now.nom}, ${now.effet}. ${stars.length} étoile${stars.length > 1 ? 's' : ''} sur le plateau.`}>
       <div className="tgk-moon">
+        <b className="tgk-title">Pouvoir lunaire</b>
         <div className="tgk-path" style={{ '--at': MOON.findIndex((x) => x.id === now.id) }}>
           {MOON.map((m, i) => {
             const at = MOON.findIndex((x) => x.id === now.id), on = i === at, url = iconUrl(MOON_ICON[m.id]);
@@ -672,7 +750,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         {(!s.passive || s.awaken || s.locked) && (
           <span className="slot-cost">
             {s.awaken ? (isArmed ? 'Confirmer' : 'Éveiller')
-              : s.locked ? 'Bloquée' : s.bomb === 'ready' ? 'Larguer' : s.bomb === 'waiting' ? 'En attente' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.unmet ? 'Manquée' : s.selected ? 'Ciblez' : s.cost}
+              : s.locked ? 'Bloquée' : s.bomb === 'ready' ? 'Larguer' : s.bomb === 'waiting' ? 'En attente' : s.used ? 'Utilisée' : spent(s) ? 'Épuisé' : s.unmet ? 'Manquée' : s.confirm ? 'Valider' : s.selected ? 'Ciblez' : s.cost}
           </span>
         )}
       </button>
@@ -770,7 +848,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                         ? <span className="ch-text"><b>{v.art.title}</b><small className={why ? 'ch-why' : 'ch-cost'}>{why && !v.noPe ? why : v.art.sub}</small></span>
                         : <span className="ch-text"><b>{v.art.title}</b><small>{why ?? v.art.sub}</small></span>}
                     </span>
-                  ) : <><b>{v.label}{why ? ` (${why.toLowerCase()})` : ''}</b><small>{v.detail}</small></>}
+                  ) : <><b>{v.swatch && <i className="ch-swatch" style={{ background: v.swatch }} aria-hidden="true" />}{v.label}{why ? ` (${why.toLowerCase()})` : ''}</b><small>{v.detail}</small></>}
                 </button>
               );
             })}
@@ -807,6 +885,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
                     <StateIcon name={st.iconKey} ring={st.ring} size={44}
                       fallback={st.stat && MOD_STAT[st.stat] ? <><StatIcon stat={MOD_STAT[st.stat]} size={22} />{st.icon}</> : st.icon} />
                     {st.turns > 1 ? <em className="abs-turns">{st.turns}</em> : null}
+                    {st.count ? <em className="st-stack">×{st.count}</em> : null}
                     {/* Info-bulle aux couleurs de l'état, au-dessus de son icône. */}
                     <span className="abs-tip" role="tooltip">
                       <span className="abs-tip-head">

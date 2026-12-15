@@ -166,3 +166,5 @@
 .arp-omen-band { position: absolute; inset: 0; }
 .arp-omen-art { position: absolute; top: 0; bottom: 0; transform: translateX(-50%); background: center / cover no-repeat; }
 .arp-omen-art.sprite { top: 10%; bottom: 8%; background-size: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .75)); }
+/* Atelier à vapeur : un étage par bande, le plateau entier dans sa bande. */
+.arp-omen-art.plateau { top: 4%; bottom: 4%; background-size: contain; }

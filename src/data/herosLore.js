@@ -10,6 +10,7 @@ export const HEROS_LORE = {
   Blac: 'Scribe des sentences : il rature ses ennemis, les noie sous les feuilles volantes et pose le point final.',
   Oka: 'Assassin silencieux au plumage d\'oracle : un vol sans bruit, un coup de coupe-papier, et le verdict est gravé.',
   Maboa: 'Vautour patient au boa enroulé autour du cou : il attend ses proies à l\'arrière et distille un venin qui soigne les siens ou empoisonne l\'ennemi.',
+  Kuntur: 'Condor des Andes, géant d\'une tribu de petits oiseaux : il ne chante pas, il siffle, et ouvre ses ailes devant les siens.',
   Skara: 'Chamane à coiffe d\'ara : elle grave ses alliés à l\'encre rouge, et le sang versé nourrit leur force.',
   // Nalga
   Aata: 'Bourreau des abysses qui encaisse les coups pour mieux les rendre, son tranchoir nourri de chaque victoire.',
@@ -46,6 +47,7 @@ export const HEROS_LORE = {
   Groum: 'Mécanicien de terrain qui englue l\'ennemi, draine ses machines et fait bondir ses alliés.',
   Fenka: 'Voleuse de l\'Atelier au bandana de gangster : elle file dans ses fumigènes, à travers les murs, et plante son poignard à ressort.',
   Zefyn: 'Aérostier de l\'Atelier, pendu à son ballon de cuivre : il redistribue les places, ferme les passages et annonce ses bombes un tour à l\'avance.',
+  Ohma: 'Mage à condensateur : elle garde ses 6 et ses 1 dans sa besace, puis les rejoue sur ses alliés et ses ennemis.',
   // Elfes
   Malfuri: 'Druide gardien qui prend la forme d\'un ours, enracine ses ennemis et protège la forêt.',
   'Nerdaël': 'Prêtresse de la source, qui soigne, accélère et endort ses ennemis sous le reflet de la lune.',
@@ -53,14 +55,16 @@ export const HEROS_LORE = {
   Wyrn: 'Illusionniste aux mille reflets, qui se dédouble et sème des spores trompeuses pour mieux frapper.',
   Elowen: 'Chasseuse accompagnée de son loup : elle appelle la meute et la lâche sur sa proie.',
   Elyth: 'Esprit du renard aux deux visages : vif et bondissant le jour, tapi et insaisissable la nuit. Ses lianes tiennent ses poignards, et tout ce qu\'elles touchent finit empoisonné.',
+  Lirièn: 'Blairelle des sous-bois devenue mage blanche des Elfes : son bâton d\'ivoire porte une lumière qui soigne et purifie les siens, aveugle l\'ennemi et lui reprend la vie qu\'elle rend aux blessés.',
   'Vivécorce': 'Ent ancien de la forêt : il arrache des troncs pour les lancer et enlace l\'ennemi de ses branches. Mais son vieux bois craint le feu.',
   // Drakko
-  Trakna: 'Archère à l\'œil de dragon qui piège le terrain de feu et aveugle d\'un souffle brûlant.',
+  Trakna: 'Mage du feu à l\'œil de dragon qui piège le terrain de feu et aveugle d\'un souffle brûlant.',
   Jikh: 'Bombardier ailé qui fait pleuvoir le feu du ciel, puis s\'envole avant la riposte.',
   Brakkar: 'Guerrier à la couverture émaillée, qui enfume la mêlée et tend ses pièges de feu.',
   Kalha: 'Colosse de lave : sa massue fend le sol et y ouvre des crevasses en fusion.',
   Flink: 'Assassin à la lame ensorcelée, qui bannit ses ennemis d\'un souffle et tourbillonne de colère.',
   Azrok: 'Le seul Drakko qui a des ailes et ne vole pas : cigare au bec, ce chasseur des enfers règle tout au fusil à double canon, et de près.',
+  Malkhor: 'Démoniste du feu : il maudit sa proie, empile brûlure, poison et saignement, et lance ses alliés à la curée.',
   Mouza: 'Minuscule dragon de l\'Empire du feu, vraie pile électrique : il bondit de partout en crépitant, ses grandes moustaches au vent.',
   // Dévian
   'Hönur': 'Colosse du grand Nord, porte-étendard de son clan : il encaisse tout et entraîne ses alliés dans son sillage glacé.',

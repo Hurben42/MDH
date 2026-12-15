@@ -585,6 +585,112 @@
       "sheet": "gnome-competences-A.png"
     }
   },
+  "ohma": {
+    "Arc électrique": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 237
+        },
+        {
+          "ax": 112,
+          "ay": 234
+        },
+        {
+          "ax": 158,
+          "ay": 233
+        },
+        {
+          "ax": 158,
+          "ay": 231
+        },
+        {
+          "ax": 138,
+          "ay": 237
+        }
+      ],
+      "ref": 236,
+      "sheet": "ohma-skills.png"
+    },
+    "Court-circuit": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 236
+        },
+        {
+          "ax": 125,
+          "ay": 236
+        },
+        {
+          "ax": 162,
+          "ay": 241
+        },
+        {
+          "ax": 246,
+          "ay": 237
+        },
+        {
+          "ax": 233,
+          "ay": 236
+        }
+      ],
+      "ref": 235,
+      "sheet": "ohma-skills.png"
+    },
+    "Décharge": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 237
+        },
+        {
+          "ax": 120,
+          "ay": 229
+        },
+        {
+          "ax": 162,
+          "ay": 242
+        },
+        {
+          "ax": 169,
+          "ay": 230
+        },
+        {
+          "ax": 138,
+          "ay": 237
+        }
+      ],
+      "ref": 236,
+      "sheet": "ohma-skills.png"
+    },
+    "Surtension": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 236
+        },
+        {
+          "ax": 137,
+          "ay": 236
+        },
+        {
+          "ax": 176,
+          "ay": 292
+        },
+        {
+          "ax": 166,
+          "ay": 230
+        },
+        {
+          "ax": 228,
+          "ay": 236
+        }
+      ],
+      "ref": 235,
+      "sheet": "ohma-skills.png"
+    }
+  },
   "zefyn": {
     "Bombardement": {
       "frames": [

@@ -80,7 +80,7 @@ export default function SpritPanel({ name, cost, iconUrl, total, placed, kind, o
  * `onConfirm` : bouton « Lancer » (compétence à plusieurs cibles, dès la première choisie) ; `targets` : ses cibles
  * { max, heroes: [{ hero, side }], onRemove } — un médaillon par cible (visage et numéro), vide tant qu'elle manque.
  */
-export function TargetPanel({ name, cost, iconUrl, glyph, count = null, extra = null, targets = null, onConfirm = null, onCancel }) {
+export function TargetPanel({ name, cost, iconUrl, glyph, count = null, extra = null, targets = null, onConfirm = null, confirmLabel = 'Lancer', onCancel }) {
   return (
     <div className="target-panel" role="status" aria-label={`${name} : ciblage`}>
       {iconUrl ? <img className="tp-icon" src={iconUrl} alt="" draggable={false} />
@@ -104,7 +104,7 @@ export function TargetPanel({ name, cost, iconUrl, glyph, count = null, extra = 
         </span>
       )}
       {extra && <kbd title="Valider">{extra}</kbd>}
-      {onConfirm && <button type="button" className="tp-confirm" onClick={onConfirm} title="Lancer (Entrée)">Lancer<kbd>Entrée</kbd></button>}
+      {onConfirm && <button type="button" className="tp-confirm" onClick={onConfirm} title={`${confirmLabel} (Entrée)`}>{confirmLabel}<kbd>Entrée</kbd></button>}
       <button type="button" className="tp-cancel" onClick={onCancel} title="Annuler (Échap)" aria-label="Annuler (Échap)">✕<kbd>Échap</kbd></button>
     </div>
   );

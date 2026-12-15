@@ -122,7 +122,7 @@
       "heros": [
         {
           "nom": "Trakna",
-          "role": "Archer",
+          "role": "Mage",
           "type": "Capitaine",
           "stats": { "ATT": 5, "DEF": 2, "SORT": 0, "DIST": 6, "MOUV": 7, "PE": 5, "CAC": 1 },
           "capacites": {

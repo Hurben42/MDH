@@ -371,3 +371,8 @@ button.hp-card:not(.guest) { padding-bottom: 8px; }
 button.hp-card:hover .hp-drop, .hp-drop.open { background: rgba(242, 196, 107, .16); }
 /* « Arènes » : les plateaux peints remplissent leur tranche, resserrés sur le plateau. */
 .hm-tile.arenas .hmo-slice { background-size: 150% auto; background-position: center 45%; background-repeat: no-repeat; background-color: #120c07; }
+
+/* Profil et son aux coins fins, comme les boutons du jeu (« Accueil », outils) : plus de pilule ni de rond. */
+.hp-card { border-radius: 8px; }
+.hp-card .hp-avatar, .hp-card .hp-face { border-radius: 6px; }
+.hp-card .hp-face { overflow: hidden; }

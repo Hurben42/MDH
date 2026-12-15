@@ -2272,6 +2272,45 @@ holding one big pale egg covered in glowing green scribbled glyphs; from its cen
 by a carved bird skull with spread wings. Standing on one floor cell, a little wider than the cell.
 ```
 
+#### Prompt : mât à l'aigle et pierre levée, version camp bleu
+
+Les deux décors du sanctuaire portent des bandeaux rouges. Pour le camp bleu (les quatre du côté gauche de l'écran),
+une copie conforme aux bandeaux **bleus** ; les rouges restent du côté rouge. C'est une retouche d'image : joindre la
+planche rouge et ne demander que le changement de couleur du tissu. Fichiers attendus :
+`src/assets/tiles/scribs/pylone-bleu[-90|-180|-270].png` et `menhir-bleu.png`.
+
+**Intégré ✅ (15 décembre)** : découpe avec `scripts/slice-sheet.py`, chaque image ramenée à la hauteur de sa jumelle
+rouge ; `maps.js` pose la teinte `bleu` sur les décors de la moitié du joueur 1.
+
+Mât à l'aigle : joindre [pylone-rouge-vues.png](gabarits/pylone-rouge-vues.png) (les quatre vues actuelles).
+
+```text
+Edit the attached image. It shows the same carved eagle pole four times, in four views, on a flat magenta background.
+Change ONLY the colour of the cloth: every dark red strip of cloth wrapped around the pole and hanging from it becomes
+deep royal blue (around #1F4FB8, with darker blue folds and lighter blue highlights), in all four views.
+Keep everything else strictly identical, pixel for pixel where possible: the four poles at the same size and the same
+position in the image, the same poses and view angles, the eagle, the wings, the papyrus scroll, the ropes, the white
+feathers, the bird skull, the papyrus strips, the acid-green glyphs, the wood and the sandstone base, the faceted
+painting style and the light. Do not add, remove, move or redraw anything. No red cloth left anywhere, and no blue
+anywhere else than on the cloth.
+Same plain flat magenta (#FF00FF) background, untouched, no shadow, no glow, no text, no frame. Same resolution and
+same framing as the attached image.
+```
+
+Pierre levée : joindre [menhir-rouge.png](gabarits/menhir-rouge.png).
+
+```text
+Edit the attached image. It shows a carved standing stone on a flat magenta background.
+Change ONLY the colour of the cloth: every dark red band of cloth and every red ribbon tied around the stone becomes
+deep royal blue (around #1F4FB8, with darker blue folds and lighter blue highlights).
+Keep everything else strictly identical, pixel for pixel where possible: the stone at the same size and the same
+position in the image, its shape, cracks and ochre colour, the carved eagle glyph and the other glyphs in the same
+yellow-green, the ropes, feathers and ornaments, the faceted painting style and the light. Do not add, remove, move or
+redraw anything. No red cloth left anywhere, and no blue anywhere else than on the cloth.
+Same plain flat magenta (#FF00FF) background, untouched, no shadow, no glow, no text, no frame. Same resolution and
+same framing as the attached image.
+```
+
 #### Prompt : l'augure (planche d'animation)
 
 Joindre un héros Scribs. Le jeu fait planer l'augure au-dessus de sa case de la voie, et le fait glisser d'un cran

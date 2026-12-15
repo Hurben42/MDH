@@ -441,7 +441,8 @@ function SettingsSection() {
           <Switch on={s.ranges} onChange={(v) => setSettings({ ranges: v })} label="Portées" />
         </Setting>
         <Setting name="Zoom de départ" hint="Aussi à la molette en partie">
-          <input type="range" min="60" max="250" step="5" value={Math.round(s.zoom * 100)} aria-label="Zoom de départ"
+          <input type="range" className="gold-range" min="60" max="250" step="5" value={Math.round(s.zoom * 100)} aria-label="Zoom de départ"
+            style={{ '--p': `${((s.zoom * 100 - 60) / 190) * 100}%` }}
             onChange={(e) => setSettings({ zoom: Number(e.target.value) / 100 })} />
           <b className="acp-num">{Math.round(s.zoom * 100)} %</b>
         </Setting>

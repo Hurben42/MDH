@@ -13,7 +13,7 @@ import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
 import { CortegeSwitch, CortegeRule } from './Cortege';
 import { hasCortege, cortegeFigure } from './cortegeHero';
-import { SongCounter, CadenceCounter, CrateCounter, MinionCounter, KosmoCounter, TeamGauge, StatusText } from './Hud';
+import { SongCounter, CadenceCounter, CrateCounter, BatteryCounter, MinionCounter, KosmoCounter, BirdCounter, TeamGauge, StatusText } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
@@ -162,6 +162,7 @@ function StatusChips({ hero, detailed = false }) {
         <span key={s.key} className={`st st-${s.tone}`} title={`${s.label}${s.detail ? ` — ${s.detail}` : ''}`}>
           <StateIcon name={s.iconKey} ring={s.ring} size={26} fallback={s.icon} />
           {s.turns > 1 ? <small className="st-turns">{s.turns}</small> : null}
+          {s.count ? <small className="st-stack">×{s.count}</small> : null}
         </span>
       ))}
       {over && (
@@ -256,7 +257,7 @@ function StatePopRow({ st, title }) {
   return (
     <span className={`hm-st-row st-${st.tone}`} style={st.color ? { '--tone': st.color } : undefined}>
       <StateIcon name={st.iconKey} ring={st.ring} size={26} fallback={st.icon} />
-      <b>{title}</b>
+      <b>{title}{st.count ? <i className="sr-stack"> ×{st.count}</i> : null}</b>
     </span>
   );
 }
@@ -283,6 +284,7 @@ function StateRail({ hero }) {
           <StateIcon name={st.iconKey} ring={st.ring} size={24}
             fallback={st.stat && MOD_STAT[st.stat] ? <><StatIcon stat={MOD_STAT[st.stat]} size={14} />{st.icon}</> : st.icon} />
           {st.turns > 1 ? <em className="hm-ri-turns">{st.turns}</em> : null}
+          {st.count ? <em className="st-stack">×{st.count}</em> : null}
           <span className="hm-st-pop" role="tooltip"><StatePopRow st={st} title={title} /></span>
         </li>
       ))}
@@ -385,8 +387,10 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
         <SongCounter game={game} team={team} />
         <CadenceCounter game={game} team={team} onAura={onAura} />
         <CrateCounter game={game} team={team} onCrate={onCrate} />
+        <BatteryCounter game={game} team={team} />
         <MinionCounter game={game} team={team} picked={minionId} onMinion={onMinion} />
         <KosmoCounter game={game} team={team} onStar={onCrate} />
+        <BirdCounter game={game} team={team} />
       </div>
       {children}
     </div>
@@ -421,7 +425,7 @@ function StateBadges({ hero }) {
             <StateIcon name={st.iconKey} ring={st.ring} size={28}
               fallback={st.stat && MOD_STAT[st.stat] ? <><StatIcon stat={MOD_STAT[st.stat]} size={16} />{st.icon}</> : st.icon} />
           </span>
-          <b className="sr-name">{title}</b>
+          <b className="sr-name">{title}{st.count ? <i className="sr-stack"> ×{st.count}</i> : null}</b>
           {st.turns > 1 ? <em className="sr-turns">{st.turns}</em> : null}
           {/* Détail au survol (ou au focus clavier) : effet, durée, source, règle complète. */}
           <span className="sr-tip" role="tooltip">
@@ -450,6 +454,13 @@ const STATS = [
   ['CAC', 'Allonge', 'nombre de cases', false, '#d6b043'],
   ['DIST', 'Portée', 'des tirs et sorts', false, '#a36ee0'],
 ];
+
+/** Taille d'un héros (`taille` sur sa carte) : nom affiché, infobulle, ligne d'explication. */
+const SIZE_INFO = {
+  petit: ['Petite', 'Petite taille : aucun effet pour l\'instant', 'sans effet'],
+  normal: ['Moyenne', 'Taille moyenne : aucun effet', 'sans effet'],
+  imposant: ['Imposante', 'Taille imposante : il bloque les lignes de vue, comme un pilier', 'bloque la vue'],
+};
 
 /**
  * Chemin d'expérience, en tête de l'arbre des talents : la jauge violette avance de 0 à 10 XP et passe par les
@@ -588,6 +599,14 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                   </li>
                 );
             })}
+              {/* Taille : petite, moyenne ou imposante. Seule l'imposante a un effet pour l'instant (elle bloque la vue). */}
+              {!statHero.minion && (
+                <li className={`sheet-stat sheet-size size-${statHero.taille ?? 'normal'}`} style={{ '--c': '#b9a98a' }} title={SIZE_INFO[statHero.taille]?.[1] ?? SIZE_INFO.normal[1]}>
+                  <span className="ss-medal"><GameIcon name="states/imposant" size={26} fallback="▮" /></span>
+                  <span className="ss-label"><b>Taille</b><small>{SIZE_INFO[statHero.taille]?.[2] ?? SIZE_INFO.normal[2]}</small></span>
+                  <span className="ss-val ss-text">{SIZE_INFO[statHero.taille]?.[0] ?? SIZE_INFO.normal[0]}</span>
+                </li>
+              )}
             </ul>
             <p className="ss-legend">
               <span><GameIcon name="ui/des" size={14} fallback="🎲" /> dés lancés</span>

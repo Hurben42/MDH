@@ -34,6 +34,9 @@ import { seasonOf } from '../engine/core';
  * floaters = [{ id, x, y, text, color, start, big? }]
  */
 
+/** Part de la largeur d'une case qu'occupe la boucle peinte d'un piège, pour que ses coins restent dans le losange. */
+const TRAP_FIT = 0.72;
+
 /**
  * Animation de secours d'un piège tant que sa bande manque : petites flammes vacillantes (feu) ou flaque verte et
  * bulles qui montent et éclatent (traquenard), case par case.
@@ -576,6 +579,10 @@ function toned(img, tone) {
 /** Plateau sans case à orbes (cartes de test, aperçus). */
 /** Durée du fondu entre la surface et le niveau -1 (arène à deux niveaux). */
 const LEVEL_FADE_MS = 1400;
+/** Tapis de plumes (Grande envergure de Kuntur) : plumes par case, durée de chute d'une plume, étalement des départs. */
+const FEATHERS_PER_CELL = 4, FEATHER_FALL_MS = 900, FEATHER_STAGGER_MS = 700;
+/** Durée d'une image de la planche du tapis de plumes pendant la chute (ms). */
+const FEATHER_FRAME_MS = 200;
 const NO_ORBS = { cells: [], orbs: [], tdj: 0, pickable: [] };
 /** Durée du jaillissement d'une orbe qui apparaît sur sa case (ms). */
 const ORB_POP_MS = 750;
@@ -1029,6 +1036,7 @@ export default function IsoBoard({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
   const activeSince = useRef({ id: null, at: 0 }); // début de l'activation en cours (petit sursaut du héros)
+  const featherBorn = useRef(new Map()); // tapis de plumes : instant où chaque zone est apparue (pour la chute)
   const levelFade = useRef({ level: null, from: null, at: -Infinity }); // niveau affiché (0 surface, 1 niveau -1) et fondu en cours
   const orbSeen = useRef({ tdj: null, at: new Map() }); // quand chaque orbe posée sur le plateau est apparue
   const augureMove = useRef({ pos: null, from: 0, at: -Infinity }); // dernier glissement de l'augure
@@ -1202,6 +1210,8 @@ export default function IsoBoard({
     const trapCells = new Map();
     // Zones d'aura (ciel étoilé des Kosmo) : un voile de couleur, pas des hachures de piège.
     const auraCells = new Map();
+    // Vue dégagée : le tapis de plumes (Grande envergure) montre sa zone en hachures, comme un piège posé.
+    if (xray) traps.forEach((t) => { if (t.feathers) t.cells.forEach((c) => trapCells.set(`${c.x},${c.y}`, t.team)); });
     traps.forEach((t) => t.cells.forEach((c) => (t.aura ? auraCells.set(`${c.x},${c.y}`, t) : t.link ? null : trapCells.set(`${c.x},${c.y}`, t.team))));
     const zoneSet = new Set(zone.map((c) => `${c.x},${c.y}`));
     const pathSet = new Set(path.map((c) => `${c.x},${c.y}`));
@@ -1546,17 +1556,90 @@ export default function IsoBoard({
     // d'un voile léger et son contour s'affirme. Ni hachures ni bulles : les étoiles et leurs traits suffisent.
     for (const [k, zone] of auraCells) {
       const [x, y] = k.split(',').map(Number), { px, py } = toScreen(x, y);
-      const rgb = zone.team === 'A' ? '120, 180, 255' : '255, 160, 90', lit = zone.aura === 'lit';
-      if (lit) { diamond(px, py, 0, 1); ctx.fillStyle = `rgba(${rgb}, 0.12)`; ctx.fill(); }
+      // `rgb` : couleur propre à la zone (les quatre zones de Grande envergure) ; `strong` : celle qu'on survole.
+      const strong = zone.aura === 'strong';
+      const rgb = zone.rgb ?? (zone.team === 'A' ? '120, 180, 255' : '255, 160, 90'), lit = zone.aura === 'lit' || strong;
+      if (lit) { diamond(px, py, 0, 1); ctx.fillStyle = `rgba(${rgb}, ${strong ? 0.6 : zone.rgb ? 0.36 : 0.12})`; ctx.fill(); }
       const corners = [[px, py], [px + tw / 2, py + th / 2], [px, py + th], [px - tw / 2, py + th / 2]];
-      ctx.strokeStyle = `rgba(${rgb}, ${lit ? 0.85 : 0.4})`; ctx.lineWidth = lit ? 2 : 1.25;
+      ctx.strokeStyle = `rgba(${rgb}, ${lit ? 0.85 : 0.4})`; ctx.lineWidth = strong ? 3 : lit ? 2 : 1.25;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        if (auraCells.get(`${x + dx},${y + dy}`)?.team === zone.team) continue;
+        const side = auraCells.get(`${x + dx},${y + dy}`);
+        if (zone.rgb ? side?.id === zone.id : side?.team === zone.team) continue;
         const n = toScreen(x + dx, y + dy), mx = (px + n.px) / 2, my = (py + n.py) / 2 + th / 2;
         const [p, q] = [...corners].sort((u, v) => Math.hypot(u[0] - mx, u[1] - my) - Math.hypot(v[0] - mx, v[1] - my));
         ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
       }
     }
+    // Zones numérotées (Grande envergure) : leur numéro au centre de la zone, de sa couleur.
+    for (const t of traps) {
+      if (!t.tag || !t.cells.length) continue;
+      const pts = t.cells.map((c) => toScreen(c.x, c.y));
+      const cx = pts.reduce((n, q) => n + q.px, 0) / pts.length, cy = pts.reduce((n, q) => n + q.py, 0) / pts.length + th / 2;
+      ctx.save();
+      ctx.font = `900 ${Math.round(th * 0.9)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20, 12, 6, .85)'; ctx.strokeText(t.tag, cx, cy);
+      ctx.fillStyle = `rgb(${t.rgb})`; ctx.fillText(t.tag, cx, cy);
+      ctx.restore();
+    }
+    // Tapis de plumes (Grande envergure de Kuntur) : des plumes de condor éparses sur la zone couverte, noires et
+    // blanches, qui laissent voir le plateau. À l'ouverture des ailes, elles tombent une à une et se posent.
+    const seenFeathers = new Set();
+    for (const t of traps) {
+      if (!t.feathers) continue;
+      seenFeathers.add(t.id);
+      if (!featherBorn.current.has(t.id)) featherBorn.current.set(t.id, now);
+      const age = calm ? Infinity : now - featherBorn.current.get(t.id);
+      if (age < FEATHER_FALL_MS + FEATHER_STAGGER_MS) busy = true;
+      // Planche peinte (docs/prompts-zones-au-sol.md) : une touffe de plumes par case, retournée une fois sur deux ;
+      // les images 1 à 3 sont la chute, la dernière le tapis posé, qui reste. Sans planche : plumes dessinées à la main.
+      const carpet = fxSprite('tapis-plumes', onSpriteReady);
+      if (carpet) {
+        if (xray) ctx.globalAlpha = 0.35; // les plumes s'effacent devant les hachures
+        const scale = (tw * 0.56) / carpet.rx;
+        t.cells.forEach((c, ci) => {
+          const { px, py } = toScreen(c.x, c.y);
+          const f = Math.min(carpet.frames - 1, Math.floor((age - ci * 90) / FEATHER_FRAME_MS));
+          if (f < 0) return;
+          const flip = hash(c.x, c.y, 7) < 0.5 ? -1 : 1;
+          ctx.save();
+          ctx.translate(px, py + th / 2); ctx.scale(flip, 1);
+          ctx.drawImage(carpet.img, f * carpet.w, 0, carpet.w, carpet.h, -carpet.ax * scale, -carpet.ay * scale, carpet.w * scale, carpet.h * scale);
+          ctx.restore();
+        });
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      t.cells.forEach((c, ci) => {
+        const { px, py } = toScreen(c.x, c.y);
+        for (let i = 0; i < FEATHERS_PER_CELL; i++) {
+          // Tirage stable par case et par plume : le tapis ne bouge pas d'une image à l'autre.
+          const r = (k) => { const v = Math.sin((c.x * 73.1 + c.y * 191.7 + i * 37.3 + k * 11.9) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+          const fx = px + (r(1) - 0.5) * tw * 0.62 * (1 - Math.abs(r(2) - 0.5)), fy = py + th / 2 + (r(2) - 0.5) * th * 0.62;
+          const delay = (ci * 0.6 + i + r(3) * 2) / (t.cells.length * 0.6 + FEATHERS_PER_CELL + 2) * FEATHER_STAGGER_MS;
+          const k = Math.max(0, Math.min(1, (age - delay) / FEATHER_FALL_MS));
+          if (k <= 0) continue;
+          const ease = 1 - (1 - k) ** 2, drop = (1 - ease) * th * 4.5, sway = Math.sin(k * Math.PI * 3 + r(4) * 6) * (1 - k) * tw * 0.14;
+          const len = tw * (0.3 + r(5) * 0.14), rot = r(6) * Math.PI * 2 + (1 - k) * 2.2, flat = 0.5 + (1 - k) * 0.5;
+          const white = r(7) < 0.55;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, k * 2.2) * 0.95;
+          if (k >= 1) { ctx.beginPath(); ctx.ellipse(fx + 1, fy + 2, len * 0.5, len * 0.16, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0, 0, 0, .28)'; ctx.fill(); }
+          ctx.translate(fx + sway, fy - drop); ctx.scale(1, flat); ctx.rotate(rot);
+          // La barbe : une lame effilée, plus large vers la pointe ; puis le rachis, clair, et le calamus qui dépasse.
+          ctx.beginPath();
+          ctx.moveTo(-len / 2, 0);
+          ctx.quadraticCurveTo(-len * 0.1, -len * 0.26, len / 2, 0);
+          ctx.quadraticCurveTo(-len * 0.1, len * 0.26, -len / 2, 0);
+          ctx.fillStyle = white ? '#efe6d4' : '#2b2327'; ctx.fill();
+          ctx.lineWidth = 1; ctx.strokeStyle = white ? 'rgba(90, 74, 58, .8)' : 'rgba(10, 6, 8, .85)'; ctx.stroke();
+          if (!white && r(8) < 0.5) { ctx.beginPath(); ctx.moveTo(len * 0.12, -len * 0.1); ctx.quadraticCurveTo(len * 0.34, 0, len * 0.12, len * 0.1); ctx.lineTo(len / 2, 0); ctx.closePath(); ctx.fillStyle = '#e9dfcb'; ctx.fill(); }
+          ctx.beginPath(); ctx.moveTo(-len * 0.62, 0); ctx.lineTo(len * 0.46, 0);
+          ctx.lineWidth = 1.2; ctx.strokeStyle = white ? '#b9a98c' : '#8d7f78'; ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+    for (const id of featherBorn.current.keys()) if (!seenFeathers.has(id)) featherBorn.current.delete(id);
     // Vue dégagée : le ruisseau (peint sur le plateau, sans case de sol) retrouve son quadrillage, en gris rayé,
     // pour qu'on voie d'un coup d'œil qu'on ne le traverse qu'aux gués.
     if (xray) {
@@ -1721,20 +1804,29 @@ export default function IsoBoard({
       const seed = hash(trap.cells[0].x, trap.cells[0].y, 3) * 10;
       const sprite = fxSprite(loop, onSpriteReady);
       if (sprite) {
+        // Une boucle par case, de l'arrière vers l'avant : l'animation reste exactement sur les cases de la zone, même
+        // rognée par un décor, le bord du plateau ou la portée. La bande est un rectangle alors que la case est un
+        // losange : jouée à la largeur de la case, ses coins déborderaient chez les voisines, d'où TRAP_FIT.
+        // La fumée, elle, doit tout masquer : une seule nappe sur l'emprise de la zone.
         const box = zoneBox(trap.cells);
-        const c = toScreen(box.cx, box.cy);
-        const cy = c.py + th / 2;
-        const scale = (((box.nx + box.ny) / 2) * (tw / 2)) / sprite.rx;
-        const { frame, next, mix } = calm ? { frame: 0, next: 0, mix: 0 } : loopFrame(sprite.frames, now, seed);
-        const blit = (f, alpha) => {
-          if (alpha <= 0) return;
-          ctx.globalAlpha = alpha;
-          ctx.drawImage(sprite.img, f * sprite.w, 0, sprite.w, sprite.h,
-            c.px - sprite.ax * scale, cy - sprite.ay * scale, sprite.w * scale, sprite.h * scale);
-        };
+        const spots = zoneAbove(trap) ? [{ x: box.cx, y: box.cy, size: (box.nx + box.ny) / 2, seed }]
+          : [...trap.cells].sort((a, b) => toScreen(a.x, a.y).py - toScreen(b.x, b.y).py)
+            .map((c) => ({ x: c.x, y: c.y, size: TRAP_FIT, seed: seed + hash(c.x, c.y, 5) * 10 }));
         ctx.save();
-        blit(frame, 1 - mix * 0.5);
-        blit(next, mix);
+        for (const spot of spots) {
+          const c = toScreen(spot.x, spot.y);
+          const cy = c.py + th / 2;
+          const scale = (spot.size * (tw / 2)) / sprite.rx;
+          const { frame, next, mix } = calm ? { frame: 0, next: 0, mix: 0 } : loopFrame(sprite.frames, now, spot.seed);
+          const blit = (f, alpha) => {
+            if (alpha <= 0) return;
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(sprite.img, f * sprite.w, 0, sprite.w, sprite.h,
+              c.px - sprite.ax * scale, cy - sprite.ay * scale, sprite.w * scale, sprite.h * scale);
+          };
+          blit(frame, 1 - mix * 0.5);
+          blit(next, mix);
+        }
         ctx.restore();
       } else {
         drawTrapFallback(ctx, loop, trap.cells, toScreen, tw, th, calm ? 0 : now, seed);
@@ -1919,6 +2011,30 @@ export default function IsoBoard({
       }
       ctx.restore();
     }
+    // Zone frappée par un événement d'arène, marquée au sol le temps de son animation : voile coloré, bandes obliques
+    // qui défilent et bordure lumineuse. `glow` (0 à 1) la fait apparaître puis s'effacer. Couleurs en « r, g, b ».
+    const zoneVeil = (cells, glow, fill, stripe, edge) => {
+      ctx.save();
+      zonePath(ctx, cells, toScreen, tw, th);
+      ctx.fillStyle = `rgba(${fill}, ${0.3 * glow})`; ctx.fill();
+      ctx.save();
+      ctx.shadowColor = `rgba(${edge}, 0.9)`; ctx.shadowBlur = tw * 0.3 * glow;
+      ctx.strokeStyle = `rgba(${edge}, ${0.9 * glow})`; ctx.lineWidth = Math.max(2, tw * 0.045); ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+      ctx.clip();
+      let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+      for (const c of cells) {
+        const { px, py } = toScreen(c.x, c.y);
+        bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
+      }
+      const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
+      ctx.strokeStyle = `rgba(${stripe}, ${0.6 * glow})`; ctx.lineWidth = tw * 0.07;
+      ctx.beginPath();
+      for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
+      ctx.stroke();
+      ctx.restore();
+    };
     // --- 3 ter bis. Ruche d'ambre : les nappes de miel du tour, posées au sol sous les héros. Pendant l'animation de
     // la coulée, elles s'étalent ; ensuite elles restent jusqu'à la fin du tour de jeu (`honey`).
     {
@@ -1945,6 +2061,9 @@ export default function IsoBoard({
         busy = true;
         const grow = Math.min(1, (now - pouring.start) / ((pouring.until - pouring.start) * 0.55));
         for (const cells of pouring.hive.zones) drawHoney(ctx, cells, toScreen, tw, th, pool ? grow : 1 - (1 - grow) ** 3, now, pool);
+        // Les cases prises par la coulée, marquées au sol le temps de l'animation (voile d'ambre rayé et bordure).
+        const veil = Math.sin(Math.PI * Math.min(1, ((now - pouring.start) / (pouring.until - pouring.start)) * 1.15));
+        if (!xray) for (const cells of pouring.hive.zones) zoneVeil(cells, veil, '217, 119, 6', '120, 53, 15', '253, 224, 71');
       } else if (honey && !flashes.some((f) => f.hive?.kind === 'miel' && now < f.start)) {
         for (const cells of honey) drawHoney(ctx, cells, toScreen, tw, th, 1, 0, pool);
       }
@@ -1965,11 +2084,8 @@ export default function IsoBoard({
       g.addColorStop(0, `rgba(253, 224, 71, ${0.42 * glow})`); g.addColorStop(0.7, `rgba(234, 179, 8, ${0.2 * glow})`); g.addColorStop(1, 'rgba(234, 179, 8, 0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      ctx.save();
-      zonePath(ctx, cells, toScreen, tw, th);
-      ctx.setLineDash([tw * 0.16, tw * 0.12]); ctx.lineDashOffset = -now / 40;
-      ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * glow})`; ctx.lineWidth = Math.max(1.5, tw * 0.035); ctx.stroke();
-      ctx.restore();
+      // Les 5 × 5 cases frappées par la nuée, marquées au sol (voile d'ambre rayé et bordure).
+      zoneVeil(cells, glow, '234, 179, 8', '133, 77, 14', '253, 224, 71');
     }
     // --- 3 quater. Nécropole : zones éveillées par l'Étreinte des Trépassés, montrées seulement pendant l'animation
     // des mains entre les tours : voile vert rayé de bandes obliques qui défilent (comme la bande du bison), qui
@@ -1979,28 +2095,7 @@ export default function IsoBoard({
       busy = true;
       const u = (now - f.start) / (f.until - f.start);
       const glow = Math.sin(Math.PI * Math.min(1, u * 1.15));
-      for (const cells of f.hands.zones) {
-        ctx.save();
-        zonePath(ctx, cells, toScreen, tw, th);
-        ctx.fillStyle = `rgba(34, 197, 94, ${0.3 * glow})`; ctx.fill();
-        ctx.save();
-        ctx.shadowColor = 'rgba(74, 222, 128, 0.9)'; ctx.shadowBlur = tw * 0.3 * glow;
-        ctx.strokeStyle = `rgba(134, 239, 172, ${0.9 * glow})`; ctx.lineWidth = Math.max(2, tw * 0.045); ctx.lineJoin = 'round';
-        ctx.stroke();
-        ctx.restore();
-        ctx.clip();
-        let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
-        for (const c of cells) {
-          const { px, py } = toScreen(c.x, c.y);
-          bx0 = Math.min(bx0, px - tw / 2); bx1 = Math.max(bx1, px + tw / 2); by0 = Math.min(by0, py); by1 = Math.max(by1, py + th);
-        }
-        const gap = tw * 0.22, shift = (now / 25) % gap, span = by1 - by0;
-        ctx.strokeStyle = `rgba(20, 100, 50, ${0.6 * glow})`; ctx.lineWidth = tw * 0.07;
-        ctx.beginPath();
-        for (let x = bx0 - span - gap + shift; x < bx1 + gap; x += gap) { ctx.moveTo(x, by1); ctx.lineTo(x + span, by0); }
-        ctx.stroke();
-        ctx.restore();
-      }
+      for (const cells of f.hands.zones) zoneVeil(cells, glow, '34, 197, 94', '20, 100, 50', '134, 239, 172');
     }
 
     // --- 3 ter. Sanctuaire des augures : pendant le choix d'une pierre, le partage des camps, peint au sol. La diagonale
@@ -2384,6 +2479,7 @@ export default function IsoBoard({
           const has = (dx, dy) => vs.some((v) => v.x === x0 + dx && v.y === y0 + dy);
           return !has(0, 0) ? 'haut' : !has(1, 1) ? 'bas' : !has(1, 0) ? 'droite' : 'gauche';
         })() : null;
+        // `o.tint` (Sanctuaire des augures) : la variante du décor aux couleurs d'un camp, image « <décor>-<teinte> ».
         // Les images de côté portent le nom du côté où est leur angle (le poteau à la lanterne) : coin vide à gauche,
         // angle à droite, donc l'image « droite », et inversement.
         const lImage = { gauche: 'droite', droite: 'gauche' }[lCorner] ?? lCorner;
@@ -2391,7 +2487,7 @@ export default function IsoBoard({
         // Ses quatre images sont à la même échelle : celle au coin vide en haut (le L le plus large) sert d'étalon. Sans
         // case à gauche (ou à droite), le dessin est décalé d'un quart de case ; sans case en bas, il remonte d'une demi.
         const lRef = lSprite ? tileSprite(map.id, seasonalTile(map.id, `${look.tile}-haut`, skin), onSpriteReady) : null;
-        const ov = look && !lCorner ? viewTile(seasonalTile(map.id, look.tile, skin), !!look.plate, o.face ?? 0) : lSprite ? { sprite: lSprite, mirror: false, ref: lRef } : null, sprite = ov?.sprite;
+        const ov = look && !lCorner ? viewTile(seasonalTile(map.id, o.tint ? `${look.tile}-${o.tint}` : look.tile, skin), !!look.plate, o.face ?? 0) : lSprite ? { sprite: lSprite, mirror: false, ref: lRef } : null, sprite = ov?.sprite;
         const lDx = lSprite ? ({ gauche: tw / 4, droite: -tw / 4 }[lCorner] ?? 0) : 0, lDy = lSprite && lCorner === 'bas' ? -th / 2 : 0;
         const baseY = py + th / 2 + (th / 2) * (look?.base ?? look?.width ?? 1) * size + lDy;
         const half = (tw * (look?.width ?? 1) * size) / 2;

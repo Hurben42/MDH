@@ -8,6 +8,7 @@
 import { CortegeSwitch, CortegeRule } from './Cortege';
 import { hasCortege, cortegeFigure } from './cortegeHero';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import './gamemenu.css';
 import herosData from '../data/HerosData.json';
 import { makeHero } from '../engine/game';
 import { FACTIONS_INFO } from '../data/factionsInfo';
@@ -161,7 +162,34 @@ function ReadyCountdown() {
 /** Secondes laissées sur « Prêts au combat ? » : à zéro, le combat commence, prêts ou non. */
 const READY_WAIT_S = 20;
 
-function DraftReady({ factions, roster, aiTeam, onStart, map = null }) {
+/**
+ * « Quitter la partie ? » avant le combat, au style des fenêtres du jeu. `loss` : les équipes sont faites, quitter
+ * vaut une défaite (et une victoire pour l'adversaire) ; sans lui, on revient simplement à l'accueil.
+ */
+function QuitConfirm({ onQuit, onStay, loss = false }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onStay(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onStay]);
+  return (
+    <div className="jl-back leave-back">
+      <div className="game-menu leave-guard" role="alertdialog" aria-modal="true" aria-labelledby="drq-title" aria-describedby="drq-text">
+        <h2 id="drq-title">Quitter la partie ?</h2>
+        <p id="drq-text">{loss
+          ? 'Êtes-vous sûr de vouloir quitter ? Vous perdrez le match : il sera compté comme une défaite, et comme une victoire automatique pour votre adversaire.'
+          : 'Voulez-vous vraiment quitter ? Vous reviendrez à l\'accueil et les héros déjà choisis seront oubliés.'}</p>
+        <footer>
+          <button type="button" className="gm-btn gm-quit" onClick={onQuit}>Quitter</button>
+          <button type="button" className="gm-btn leave-stay" autoFocus onClick={onStay}>Rester</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = null }) {
+  const [quitting, setQuitting] = useState(false);
   const [ready, setReady] = useState(() => ({ A: aiTeam === 'A', B: aiTeam === 'B' }));
   const start = useRef(onStart);
   useEffect(() => { start.current = onStart; });
@@ -198,6 +226,8 @@ function DraftReady({ factions, roster, aiTeam, onStart, map = null }) {
   return (
     <div className={`dready-back ${map ? 'has-map' : ''}`} style={scene ? { '--arena-bg': scene } : undefined}>
       {map && <div className="dready-scene" aria-hidden="true" />}
+      {onQuit && <button type="button" className="dr-quit" onClick={() => setQuitting(true)}>‹ Quitter la partie</button>}
+      {quitting && <QuitConfirm loss onQuit={onQuit} onStay={() => setQuitting(false)} />}
       {/* L'arène, hors de la fenêtre : son plateau entier, en grand, à gauche de l'écran, sur son propre décor. */}
       {map && (
         <aside className={`dready-arena ${mapInfo ? 'info-open' : ''}`}>
@@ -283,11 +313,12 @@ function DraftReady({ factions, roster, aiTeam, onStart, map = null }) {
 const PICK_S = 30;
 
 /** `first` : le camp qui a pris l'initiative choisit son héros en premier ; `map` : l'arène de la partie, déjà tirée. */
-export default function HeroDraft({ factions, onStart, aiTeam = null, first = 'A', map = null }) {
+export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = null, first = 'A', map = null }) {
   const mobile = useIsMobile();
   const pools = useMemo(() => ({ A: teamOf(factions.A), B: teamOf(factions.B) }), [factions.A, factions.B]);
   // Choix faits, dans l'ordre : { team, nom }. Le capitaine se choisit comme les autres : il n'est pas imposé.
   const [picks, setPicks] = useState([]);
+  const [quitting, setQuitting] = useState(false); // « Quitter la partie ? », avant de revenir à l'accueil
   /** Héros qu'un camp doit encore choisir lui-même (0 pour une faction de trois héros). */
   const toPick = (team) => (pools[team].filter((h) => !soon(h)).length > TEAM_SIZE ? TEAM_SIZE : 0);
   const roster = (team) => {
@@ -374,7 +405,7 @@ export default function HeroDraft({ factions, onStart, aiTeam = null, first = 'A
 
   // Les deux équipes sont complètes : chaque joueur valide la sienne (« Prêt »), puis on passe à l'initiative.
   if (done) {
-    return <DraftReady factions={factions} roster={roster} aiTeam={aiTeam} map={map}
+    return <DraftReady factions={factions} roster={roster} aiTeam={aiTeam} map={map} onQuit={onQuit}
       onStart={() => onStart(roster('A'), roster('B'))} onUndo={undo} />;
   }
 
@@ -388,8 +419,9 @@ export default function HeroDraft({ factions, onStart, aiTeam = null, first = 'A
 
   return (
     <div className={`draft team-${viewTeam}`} style={{ '--fc': info?.color ?? '#a77a3e', '--draft-bg': bg ? `url("${bg}")` : 'none' }}>
-      {/* Plus de retour aux factions ici (l'initiative est jouée) : à sa place, le chrono du choix. */}
-      <div className="dr-pick-timer">{pickTimer}</div>
+      {/* Plus de retour aux factions ici (l'initiative est jouée) : on peut seulement quitter, après confirmation. */}
+      {onQuit && <button type="button" className="dr-quit" onClick={() => setQuitting(true)}>‹ Quitter la partie</button>}
+      {quitting && <QuitConfirm onQuit={onQuit} onStay={() => setQuitting(false)} />}
       {sheet && <HeroSheet hero={sheet} preview onClose={() => setSheet(null)} />}
 
       <header className="dr-header">
@@ -432,6 +464,8 @@ export default function HeroDraft({ factions, onStart, aiTeam = null, first = 'A
           );
         })}
         <div className="dr-vs" aria-hidden="true">VS</div>
+        {/* Le chrono du choix, au centre, sous le « VS ». */}
+        <div className="dr-pick-timer">{pickTimer}</div>
       </div>
 
       <main className="dr-main">

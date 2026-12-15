@@ -62,6 +62,12 @@
  *  lastAttack  dernière attaque de l'activation : ensuite, plus d'attaque de base ni de compétence qui frappe ou blesse
  *  exclusive  groupe d'exclusion : une seule compétence du groupe par activation, les autres sont alors « épuisées »
  *           (les trois assauts de Slam). L'attaque de base reste possible.
+ *  wingZones / wingZone  Grande envergure (Kuntur) : quatre variantes, une par zone de 3 × 2 autour de lui (WING_ZONES, combat.js)
+ *  drainDice  avec `drainTo` : { dice, need }, 1 PV drainé par dé réussi (Drain de lumière)
+ *  curse      effet : états maudits (`cap` charges au plus ; `stack` : états qui s'empilent aussi sans être posés) ; allyStrike : l'allié choisi frappe la cible (À la curée)
+ *  needs      besace d'Ohma : 6, 1 ou 'any' requis ; effets spend (6 ou 1), surge (PV par 6), arc ({ jumps, reach })
+ *  prism    Prisme (Lirièn) : { need }, autant de dés que la cible porte d'états, 1 PV retiré par dé réussi
+ *  curee    Curée (Kuntur) : { dice } dés, chaque 4 ou 5 lui rend 1 PV, chaque 6 lui en rend 2
  *  manual   effet trop flou pour être automatisé (affiché seulement)
  *  afterRun true | false : permise ou non après une course, à la place de la règle automatique (usableAfterRun :
  *           compétences de soutien, sans dégâts, attaque ni état sur un adversaire)
@@ -72,7 +78,7 @@
  *          engage ('contact' : même en diagonale),
  *          double ('spawn' | 'guard' | 'swap' | 'burst' | 'swarm' : Wyrn et son double, voir castDouble),
  *          strike { kind, dice, extraDice, critMin, critBonus, ignoreArmor, healOnKill, healOnCrit (au moins un critique : le lanceur récupère ce nombre de PV), healAllyOnHit (si la cible est blessée : l'allié le plus mal en point à 2 cases récupère ce nombre de PV), pushOnHit (cases, si la cible est blessée), condOnHit (état, si la cible est blessée), lifesteal (le lanceur récupère les PV retirés) }, invisible, bonusMove,
- *          fly (vol jusqu'à la fin de l'activation), cleanseCond (retire cet état), scarify (Scarification de Skara : n PV, saignement, dés d'attaque), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), surgical (Précision chirurgicale).
+ *          fly (vol jusqu'à la fin de l'activation), cleanseCond (retire cet état), scarify (Scarification de Skara : n PV, saignement, dés d'attaque), rempart (jusqu'à la fin du tour, chaque attaque contre la cible frappe le lanceur sur 3+), shredArmor (n points d'armure en moins jusqu'à la fin du tour de jeu), surgical (Précision chirurgicale).
  */
 
 const M = (stat, v, scope) => ({ mod: { stat, v, scope } });
@@ -156,6 +162,21 @@ export const SKILL_DEFS = {
     note: 'Sur tout le plateau, sans ligne de vue. Dés pour l\'ATT (Tank, Guerrier, Assassin), le TIR (Archer) ou le SORT (Mage) ; Chasseur et Soutien : chacune de leurs attaques. Une seule par allié et par tour de jeu ; l\'allié doit garder au moins 1 PV.',
   },
   'Skara|Poupée d\'encre': { target: 'enemy', range: 'DIST', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
+
+  // Kuntur : le condor, tank des Scribs. Il couvre les siens de ses ailes et se nourrit au contact.
+  'Kuntur|Rempart de plumes': { passive: 'rempartDePlumes', note: 'Attaque de base au corps à corps d\'un ennemi sur un allié à 3 cases ou moins de lui (diagonales comprises) : la question est posée avant les dés. Refuser ne dépense pas le Rempart. Ni l\'allié ni Kuntur ne subissent l\'engagement en bougeant.' },
+  'Kuntur|Grande envergure': {
+    wingZones: true, pickHint: 'Choisissez la zone couverte',
+    variants: [0, 1, 2, 3].map((z) => ({
+      label: `Zone ${z + 1}`, detail: 'Les alliés de cette zone sont couverts des tirs et de la magie', target: 'self', wingZone: z,
+    })),
+    note: 'Les quatre zones se partagent le carré de 2 cases autour de lui. Tirs et attaques magiques (attaque de base ou compétence qui lance des dés) ; les dégâts directs d\'une compétence ne sont pas détournés. Le jet se fait à chaque attaque.',
+  },
+  'Kuntur|Curée': { target: 'enemy', range: 1, curee: { dice: 3 }, afterRun: false, note: 'L\'ennemi ne perd pas de PV. Jamais plus que ses PV de départ.' },
+  'Kuntur|Sifflement du condor': {
+    target: 'self', area: { shape: 'square', size: 9, at: 'self', affects: 'enemies' }, effects: [{ shredArmor: 3 }],
+    note: 'L\'armure retirée revient à la fin du tour de jeu.',
+  },
 
   // ---------------------------------------------------------------- Nalga
   'Aata|Souffre douleur': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { cond: 'Immobilisation' }] },
@@ -535,6 +556,23 @@ export const SKILL_DEFS = {
   'Malfuri|Griffure infectée': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
   'Malfuri|Âme de l\'ours': { passive: 'ameDeLOurs', note: 'Passif de rang III : à éveiller avec un point du palier de 6 XP. Ensuite permanent : +1 dé d\'ATT, critique sur 5+ (cumulable avec les autres bonus de critique).' },
 
+  // Lirièn, mage blanche des Elfes (blaireau). `drainDice` : avec `drainTo`, les PV retirés se jouent aux dés
+  // ({ dice, need } : 1 PV par dé réussi). `prism` : autant de dés que la cible porte d'états (stateCount, core.js),
+  // 1 PV retiré par dé à `need` ou plus.
+  'Lirièn|Aura étincelante': { passive: 'auraEtincelante', note: 'Elle n\'est jamais aveuglée. Un allié à 1 case d\'elle (diagonales comprises) ignore l\'Aveuglement tant qu\'il y reste : la condition demeure et reprend s\'il s\'éloigne.' },
+  'Lirièn|Drain de lumière': {
+    target: 'enemy', range: 4, drainTo: 4, drainDice: { dice: 3, need: 4 }, effects: [],
+    note: '3 dés, 1 PV drainé par 4+. Les PV vont à un allié à 4 cases de Lirièn au plus, Lirièn comprise. PV directs, sans armure.',
+  },
+  'Lirièn|Éclat d\'aube': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Aveuglement' }] },
+  'Lirièn|Prisme': {
+    target: 'enemy', range: 'DIST', prism: { need: 5 },
+    note: 'États comptés : chaque condition active, plus chaque bonus et chaque malus de caractéristique en cours (un par caractéristique et par sens). Sans état sur la cible, la compétence ne se lance pas. PV directs, sans armure.',
+  },
+  'Lirièn|Aube blanche': {
+    target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies', allies: [{ heal: 2 }, { cleanse: 'all' }] }, effects: [{ cond: 'Aveuglement' }],
+    note: 'Lirièn et ses alliés à 2 cases : +2 PV et toutes leurs conditions retirées. Ennemis à 2 cases : Aveuglement.',
+  },
   'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }] },
   'Nerdaël|Rapidité féline': { target: 'ally', range: 'DIST', effects: [MOUV(2)], self: [MOUV(2)] },
   'Nerdaël|Aura naturelle': { passive: 'auraNaturelle', note: 'Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque.' },
@@ -573,7 +611,7 @@ export const SKILL_DEFS = {
     face: 'jour', twin: 'Lianes étrangleuses', target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee' } }, { engage: true }],
     note: 'Bondit au contact (ignore l\'engagement), puis attaque au CàC. Éveil jumelé : s\'éveille avec Lianes étrangleuses, pour un seul point.',
   },
-  'Elyth|Pas de velours': { face: 'nuit', target: 'self', self: [{ invisible: true }], note: 'Invisible : ne peut pas être ciblé jusqu\'à sa prochaine activation ou jusqu\'à ce qu\'il attaque.' },
+  'Elyth|Pas de velours': { face: 'nuit', target: 'self', self: [{ invisible: true }, { bonusMove: 4 }], note: 'Invisible : ne peut pas être ciblé jusqu\'à sa prochaine activation ou jusqu\'à ce qu\'il attaque. Puis 4 cases de déplacement gratuit, même engagé ou déjà déplacé.' },
   'Elyth|Lianes étrangleuses': { face: 'nuit', twin: 'Bond du renard', target: 'enemy', range: 2, effects: [{ dmg: 2 }, { cond: 'Poison' }, { cond: 'Immobilisation' }], note: 'Éveil jumelé : s\'éveille avec Bond du renard, pour un seul point.' },
   'Elyth|Crépuscule': { target: 'self', self: [{ dusk: true }], afterRun: false, beforeAttack: true, note: 'Change de face jusqu\'à la fin du tour de jeu ; sa prochaine attaque de base au CàC de ce tour ne coûte pas de PE. La bascule arme sa prochaine attaque de ce tour : +2D ATT en passant au jour, critique sur 5+ en passant à la nuit. Impossible s\'il a déjà attaqué pendant cette activation.' },
 
@@ -620,6 +658,24 @@ export const SKILL_DEFS = {
   'Kalha|Crevasse de lave': { target: 'cell', range: 2, area: { shape: 'line', length: 2, affects: 'enemies' }, effects: [{ dmg: 1 }, { cond: 'Brûlure' }] },
   'Kalha|Coup de massue': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
   'Kalha|Éruption': { target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }, { push: 1 }] },
+  // Ohma : la mage à condensateur. Sa besace garde des 6 et des 1 (Batterie, combat.js) qu'elle rejoue.
+  'Ohma|Batterie': { passive: 'batterie', note: 'Un 6 et un 1 obtenus à ses jets d\'attaque sont copiés dans sa besace (3 dés au plus).' },
+  'Ohma|Arc électrique': { target: 'enemy', range: 'DIST', effects: [{ arc: { jumps: 2, reach: 2 } }], note: 'Attaque magique qui saute sur 2 autres ennemis à 2 cases, un dé de moins à chaque saut, tant qu\'elle blesse.' },
+  'Ohma|Décharge': { target: 'allyOrSelf', range: 'DIST', needs: 6, effects: [{ spend: 6 }] },
+  'Ohma|Court-circuit': { target: 'enemy', range: 'DIST', needs: 1, effects: [{ spend: 1 }] },
+  'Ohma|Surtension': { target: 'enemy', range: 'DIST', needs: 'any', effects: [{ surge: 2 }] },
+
+  // Malkhor : le démoniste du feu. Il empile les états sur une cible maudite et fait frapper ses alliés.
+  'Malkhor|Aura protectrice': { passive: 'auraProtectrice' },
+  'Malkhor|Compteurs ouverts': { passive: 'compteursOuverts', note: 'Les états maudits s\'empilent : 1 PV par charge à la fin du tour (core.js, addCondition).' },
+  'Malkhor|Malédiction': {
+    variants: [
+      { label: 'Poison', detail: 'La cible subit le poison ; chaque critique d\'un Drakko ce tour ajoute une charge (3 au plus). Les brûlures de vos alliés s\'empilent aussi.', art: { icons: ['states/poison'], title: 'Poison', sub: 'Jusqu\'à 3 charges' }, target: 'enemy', range: 'DIST', effects: [{ curse: ['Poison'], stack: ['Brûlure'], cap: 3 }] },
+      { label: 'Saignement', detail: 'La cible subit le saignement ; chaque critique d\'un Drakko ce tour ajoute une charge (3 au plus). Les brûlures de vos alliés s\'empilent aussi.', art: { icons: ['states/saignement'], title: 'Saignement', sub: 'Jusqu\'à 3 charges' }, target: 'enemy', range: 'DIST', effects: [{ curse: ['Saignement'], stack: ['Brûlure'], cap: 3 }] },
+    ],
+  },
+  'Malkhor|À la curée': { target: 'enemy', range: 'DIST', drainTo: 99, allyStrike: true, effects: [], note: 'L\'ennemi, puis l\'allié qui le frappe aussitôt de son attaque de base (allyStrikeKind).' },
+  'Malkhor|Triple malédiction': { target: 'enemy', range: 'DIST', effects: [{ curse: ['Brûlure', 'Poison', 'Saignement'], cap: 2 }] },
   'Flink|Aura protectrice': { passive: 'auraProtectrice' },
   'Flink|Souffle de bannissement': { target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' }, effects: [M('ATT', -1), M('DEF', -1), { push: 1 }] },
   // `drainPe` : -1 PE par équipe touchée (pas par héros).
@@ -1094,6 +1150,12 @@ const ENGELURE = {
   description: 'Passif d\'armée des Dévians. Un ennemi qui lui inflige un **critique** perd **1 MOUV** par critique, jusqu\'à la fin du tour de jeu. Les pertes **se cumulent** tout le tour.',
 };
 
+/** Passif d'armée des Scribs : le cycle de l'oiseau, une phase par tour de jeu (birdCycle, game.js). */
+const CYCLE_DE_L_OISEAU = {
+  id: 'cycleDeLOiseau', nom: 'Cycle de l\'oiseau', glyph: '🥚', icon: 'scribs/cycle-de-l-oiseau',
+  description: 'Passif d\'armée des Scribs. Une phase par tour de jeu, dans l\'ordre. **Grande envolée** : **+1 MOUV**. **Ponte** : il récupère **1 PV** au début du tour. **Garde du nid** : **+1 ARMURE**. **Naissance** : **+1 dé** à sa première attaque du tour. Puis le cycle reprend.',
+};
+
 /** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */
 const ESSAIM = {
   id: 'essaim', nom: 'Essaim', glyph: '🐝',
@@ -1109,11 +1171,15 @@ export const INNATE_PASSIVES = {
     id: 'ailesDuDemon', nom: 'Ailes du démon', glyph: '🦇',
     description: 'Il se déplace **en volant** : il passe **par-dessus les héros et les obstacles**, même bloquants, et se pose sur une case libre.',
   }],
+  Malkhor: [{
+    id: 'ailesDuDemon', nom: 'Ailes du démon', glyph: '🦇',
+    description: 'Il se déplace **en volant** : il passe **par-dessus les héros et les obstacles**, même bloquants, et se pose sur une case libre.',
+  }],
   Azrok: [{
     id: 'sansArme', nom: 'Fusil au poing', glyph: '✖',
     description: 'Défaut. Il n\'a **pas d\'attaque au corps à corps** : il n\'attaque qu\'au tir.',
   }],
-  Blac: [{
+  Blac: [CYCLE_DE_L_OISEAU, {
     id: 'feuilleVolante', nom: 'Feuille volante', glyph: '🍃',
     description: 'Se **désengager** d\'un corps à corps ne lui coûte **aucun PE**.',
   }, {
@@ -1145,6 +1211,7 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
   }],
   Tavaké: [REGAIN_VICTORIEUX], Toa: [REGAIN_VICTORIEUX],
+  Sukel: [CYCLE_DE_L_OISEAU], Kujom: [CYCLE_DE_L_OISEAU], Koav: [CYCLE_DE_L_OISEAU], Oka: [CYCLE_DE_L_OISEAU], Maboa: [CYCLE_DE_L_OISEAU], Skara: [CYCLE_DE_L_OISEAU], Kuntur: [CYCLE_DE_L_OISEAU],
   Vega: KOSMO, 'Altaïr': KOSMO, Rigel: KOSMO, Sirius: KOSMO, Mira: KOSMO, Deneb: KOSMO, Algol: KOSMO, Wezen: KOSMO,
   Bogo: ZAMBA, Kifaru: ZAMBA, Takouba: ZAMBA, Dzata: ZAMBA, Kito: ZAMBA, Bok: ZAMBA, Drill: ZAMBA, Sobek: ZAMBA,
   Alfred: [VOILE_NECROTIQUE],
