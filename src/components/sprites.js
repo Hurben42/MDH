@@ -165,7 +165,7 @@ const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
 // Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Azrok : réduit de 30 % puis encore de 10 % (0,82), sans plafond de largeur à cause de ses ailes d'encre. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
 // Zefyn : seul sur sa planche, et son ballon fait les 2/5 de son image ; agrandi pour que le gnome lui-même ait la carrure de Groum.
 // Skara : seule sur sa planche et très large (coiffe d'ara, cheveux, bâton), réduite pour ne pas dominer les autres Scribs.
-const HERO_SCALE = { 'drakko/azrok': 0.82, 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'nalga/onu': 0.8, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'devian/grim': 0.9, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1 };
+const HERO_SCALE = { 'drakko/azrok': 0.82, 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'nalga/onu': 0.8, 'necro/philipp': 0.86, 'nain/frym': 1.2, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.05, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'devian/grim': 0.9, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.6, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1, 'devian/snaer': 0.85 };
 // Héros larges (lance, queue) dispensés du plafond de largeur sans être agrandis pour autant.
 const WIDE_HEROES = new Set(['drakko/azrok', 'kawap/nahuk', 'kawap/komoh', 'elfe/elyth', 'hexapoda/kumado', 'hexapoda/mitsuki']);
 
@@ -365,6 +365,26 @@ export function spritSprite(kind, onReady) {
   return img.complete && img.naturalWidth ? img : null;
 }
 
+// Stalagmites d'Ymir (docs/prompts-zones.md) : trois dessins, src/assets/fx/devian/stalagmite-<1..3>.png, alternés
+// d'une case à l'autre.
+const SPIKE_FILES = import.meta.glob('../assets/fx/devian/stalagmite-*.png', { eager: true, query: '?url', import: 'default' });
+const SPIKE_IMAGES = new Map();
+/** Image de la stalagmite de la case (x, y), ou null si elle n'est pas peinte ou pas encore chargée. */
+export function stalagmiteSprite(x, y, onReady) {
+  const urls = Object.keys(SPIKE_FILES).sort().map((k) => SPIKE_FILES[k]);
+  if (!urls.length) return null;
+  // x + 2y : deux cases voisines (côte à côte ou l'une sous l'autre) n'ont jamais le même dessin.
+  const url = urls[(x + 2 * y) % urls.length];
+  let img = SPIKE_IMAGES.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => onReady?.();
+    img.src = url;
+    SPIKE_IMAGES.set(url, img);
+  }
+  return img.complete && img.naturalWidth ? img : null;
+}
+
 // Étoiles des Kosmo posées sur le plateau (docs/prompts-kosmo.md, § 12) : src/assets/fx/kosmo/etoile-<héros>.png.
 const STAR_FILES = import.meta.glob('../assets/fx/kosmo/etoile-*.png', { eager: true, query: '?url', import: 'default' });
 const STAR_IMAGES = new Map();
@@ -484,7 +504,7 @@ const HERO_FLOAT = {
   'gnome/zefyn': 0.13,
   // Mitsuki vole : ses pattes pendent au-dessus du sol.
   'hexapoda/mitsuki': 0.13,
-  ...Object.fromEntries(['vega', 'altair', 'rigel', 'sirius', 'mira', 'deneb', 'algol'].map((n) => [`kosmo/${n}`, KOSMO_FLOAT])),
+  ...Object.fromEntries(['vega', 'altair', 'rigel', 'sirius', 'mira', 'deneb', 'algol', 'wezen'].map((n) => [`kosmo/${n}`, KOSMO_FLOAT])),
 };
 export const heroFloat = (hero) => HERO_FLOAT[`${slug(hero.faction)}/${slug(hero.nom)}`] ?? 0;
 

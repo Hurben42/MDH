@@ -222,3 +222,111 @@ cell; nothing is cropped by the edges of the image.
 On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borders, no text, no labels, no numbers, no
 frame, no watermark.
 ```
+
+---
+
+## Stalagmites d'Ymir (3 dessins, alternés) <a id="stalagmites"></a>
+
+La Muraille de stalagmites pose jusqu'à huit stalagmites autour d'Ymir. Trois dessins différents, que le jeu alterne
+d'une case à l'autre pour que deux voisines ne se ressemblent pas. En attendant, le jeu trace trois pointes à la main.
+
+Joindre l'image d'Ymir, [ymir-se.png](../src/assets/heroes/devian/ymir-se.png), pour la couleur et les facettes de
+sa glace. Une rangée de 3.
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/fx/devian stalagmite-1 stalagmite-2 stalagmite-3
+```
+
+```text
+Game board object sheet for a fantasy tactics video game: exactly 3 separate objects in one single horizontal row,
+evenly spaced with wide empty gaps, nothing touching or overlapping, on a plain flat solid magenta (#FF00FF)
+background. Image format: wide landscape 3:1.
+
+Each object is a small cluster of ice stalagmites rising from the ground, seen in 3/4 view from slightly above, like
+the characters of the game. Each cluster stands on a small flat irregular patch of cracked pale ice lying on the
+ground, no wider than the cluster itself. The ice is the same as on the attached character: pale icy blue and
+white on the lit facets, deeper blue on the shaded facets, a little pale cyan at the tips. Simple shapes: sharp
+pointed cones cut in a few large flat facets, nothing else.
+
+The 3 clusters, from left to right, all the same overall width and nearly the same height:
+1) one tall thick stalagmite in the center, standing straight, and one small one, a third of its height, leaning
+   slightly outward at its front left.
+2) one tall thick stalagmite leaning slightly to the right, with two small ones at its foot: one on the front right,
+   a third of its height, and a smaller one behind it on the left.
+3) one tall stalagmite, a little thinner, split near its tip into two unequal points, with two small ones of
+   different heights side by side on its front left.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, forms built from a few large angular facets; no
+outlines, shapes defined only by color, 2 or 3 flat tones per facet group separated by hard straight edges; no
+gradients, no soft glow, no sparkles, no snow in the air, no mist; soft light from the upper left. Clean and readable
+at very small size (80 pixels).
+
+No pink, no purple, no violet in the objects. No cast shadow, no contact shadow, no floor other than the small ice
+patch, no scenery, no text, no letters, no labels, no numbers, no watermark, no frame.
+```
+
+---
+
+## Nappe de miel de Mitsuki (boucle, 4 images) <a id="miel"></a>
+
+Le Miel de Mitsuki pose une nappe de **2 × 2 cases** qui reste au sol (deux nappes au plus) : elle ne gêne ni le
+passage ni la vue, et englue l'ennemi qui s'y trouve (−2 MOUV). Elle se dessine **sous les héros**, à plat.
+
+La nappe est **une seule flaque de forme libre**, qui ne remplit pas ses cases : les coins et de larges morceaux
+des bords restent vides, pour qu'on voie toujours le plateau dessous. Jamais un losange plein.
+
+Joindre l'image de Mitsuki, [mitsuki-se.png](../src/assets/heroes/hexapoda/mitsuki-se.png), comme référence de style
+et pour la couleur de son miel. Une seule rangée de 4 images.
+
+```bash
+python3 scripts/fx-sheet.py <planche> 4 miel
+```
+
+```text
+Visual effects sprite sheet for a fantasy tactics video game: one looping ground zone, four animation frames, 4
+images in total. Use the attached image only as a reference for the art style and for the color of the honey; do not
+draw that character or any character.
+
+Layout: one single row of 4 equal cells. Image format: wide landscape with a 4:1 aspect ratio, highest resolution
+available. The four cells are four frames of a seamless loop that plays forever: frame 4 must lead smoothly back
+into frame 1. There is no start and no end: all four frames have the same size and the same intensity, only the
+shapes move a little from one frame to the next.
+
+Camera and ground: the zone is seen from the same 3/4 view from above as an isometric game board, lying flat on the
+ground; never seen from the top, never from the side. Imagine an invisible square patch of ground seen as a flat
+diamond (rhombus) about twice as wide as it is tall: the honey lies INSIDE that diamond but does NOT fill it. The
+diamond itself is never drawn: no diamond outline, no straight edges, no corners, no square shape. In each cell the
+puddle is centred horizontally and sits in the lower part of the cell, exactly at the same place and the same size in
+the four cells, so that the frames line up when played one after the other. The puddle is about 65% of the width of
+its cell. Everything stays flat and low: nothing rises higher than a tenth of the width of the puddle.
+
+The zone, one single puddle of spilled honey with a free organic shape: a thick flat blob, wider than tall, made of
+four or five big rounded lobes of different sizes, with deep hollows between them, like honey poured from a jar. It
+covers only about two thirds of the invisible diamond: the four points of the diamond and wide irregular parts of its
+edges stay empty, so that the ground under it remains visible all around. Its outline is entirely curved and
+irregular, never straight, never following the diamond. Around the main puddle, three or four small separate drops of
+honey and one short thick trickle linked to it. The honey is warm amber, golden yellow on the lit facets and deep
+orange-brown on the thick parts. In the middle of the puddle, half sunk in it, a small flat patch of honeycomb: about
+seven hexagonal cells with pale wax-yellow rims and darker amber centers. Three or four long pale yellow highlights
+lie on the surface, and three small round bubbles.
+1) The puddle at rest: the highlights in one arrangement, one bubble swelling near the left point.
+2) The same puddle, same outline, the highlights slid a little toward the right, the bubble larger, one drip on the front edge
+   slightly longer.
+3) The same puddle, same outline, the bubble burst into a small flat ring, another bubble swelling near the right point, the
+   highlights slid further.
+4) The same puddle, same outline, the highlights and the drip returning toward their place in frame 1, the ring gone.
+
+Art style, for every cell: flat 2D vector illustration in a low-poly faceted style, every shape made of flat opaque
+facets with hard straight edges, 2 or 3 flat tones per material, no outlines. No gradients, no soft glow, no halo, no
+blur, no transparency: the honey is a solid opaque faceted shape with sharp edges. Light from the upper left.
+
+Do not use any pink, magenta, violet or purple color. No bee, no insect, no character, no creature, no jar, no
+ground tiles, no floor texture, no scenery and no cast shadow: only the honey itself, floating on the background. The magenta background must show through the hollows between the lobes and all around the puddle.
+
+Spacing: wide empty magenta gaps between the cells; the honey never touches or crosses into another cell, not even a
+drip; nothing is cropped by the edges of the image.
+
+On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borders, no text, no labels, no numbers, no
+frame, no watermark.
+```
+

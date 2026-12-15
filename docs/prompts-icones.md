@@ -1425,3 +1425,37 @@ shrunk to 48 pixels; no text, no letters, no numbers, no words.
    jagged tear, like torn cloth ripped open, filled with flat acid neon green. A tearing-apart gesture, NOT a scratch,
    NOT a punch; no blood, no organs.
 ```
+
+---
+
+## Dévians : Engelure, passif d'armée (1 icône) <a id="engelure"></a>
+
+Passif d'armée des Dévians : l'ennemi qui inflige un critique à un Dévian perd 1 MOUV par critique, jusqu'à la fin
+du tour de jeu. En attendant l'icône, le jeu affiche un flocon.
+
+Joindre [icones-style-scribs.png](references-icones/icones-style-scribs.png) comme **référence de style**, et une
+icône de Dévian, par exemple [ymir-1.png](../src/assets/icons/devian/ymir-1.png), pour les couleurs de la faction.
+
+```bash
+python3 scripts/slice-sheet.py --opaque <image> src/assets/icons/devian engelure
+```
+
+```text
+One single square game ability icon, centered on a pure black (#000000) background, with a wide black margin all
+around it. Image format: square 1:1.
+
+Icon style: modern flat vector game UI icon, a square with a solid rich colored background with a very subtle radial
+lighter glow behind the symbol and a slight darker vignette at the edges; one single bold, simple, centered symbol
+with a strong readable silhouette; flat shapes with 2 or 3 tones and crisp edges; readable even when shrunk to 48
+pixels; no text, no letters, no numbers, no words. A thin gold frame around the square. The background is a rich
+mid-tone color, never pure black.
+
+Engelure (frostbite: the enemy who lands a critical hit on a northern giant gets his legs frozen and moves less): a
+dark leather boot seen from the side, walking toward the right, caught from the sole to the ankle in a block of pale
+blue ice with sharp faceted spikes; three short white frost cracks spreading on the ground under it, and two small
+white six-pointed snowflakes above the toe. Ice in pale icy blue and white with deeper blue shaded facets; deep
+steel blue background.
+
+No pink, no purple, no violet.
+```
+

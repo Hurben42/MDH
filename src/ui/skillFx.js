@@ -303,9 +303,10 @@ export const SKILL_SFX = {
   // Kosmo : chaque héros a la note de son étoile (le même tintement, du plus grave, Algol, au plus aigu, Altaïr).
   'Vega|Étoile de la Lyre': 'etoile-vega', 'Altaïr|Étoile de l\'Aigle': 'etoile-altair', 'Rigel|Étoile d\'Orion': 'etoile-rigel',
   'Sirius|Étoile du Grand Chien': 'etoile-sirius', 'Mira|Étoile de la Baleine': 'etoile-mira', 'Deneb|Étoile du Cygne': 'etoile-deneb',
-  'Algol|Étoile de Méduse': 'etoile-algol',
+  'Algol|Étoile de Méduse': 'etoile-algol', 'Wezen|Singularité': 'kosmo-gravite', 'Wezen|Point de non-retour': 'kosmo-gravite',
+  'Wezen|Absorption': 'kosmo-eclipse',
   // Gravité : l'étoile qui tire à elle ou s'effondre (chute de basse) ; ce qui frappe ou repousse (impact de basse).
-  'Rigel|Attraction': 'kosmo-gravite', 'Rigel|Effondrement': 'kosmo-gravite', 'Algol|Trou noir': 'kosmo-gravite',
+  'Rigel|Attraction': 'kosmo-gravite', 'Rigel|Effondrement': 'kosmo-gravite', 'Algol|Implosion': 'kosmo-gravite',
   'Rigel|Répulsion': 'kosmo-impact', 'Deneb|Impact': 'kosmo-impact', 'Altaïr|Pluie d\'étoiles': 'kosmo-impact',
   // Éclipse d'Algol : la lumière qui tombe. Compas de Vega : le mécanisme qui déplace l'étoile.
   'Algol|Éclipse': 'kosmo-eclipse', 'Vega|Compas': 'kosmo-mecanisme',

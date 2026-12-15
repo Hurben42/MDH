@@ -719,7 +719,7 @@ export const SKILL_DEFS = {
   },
   'Ymir|Muraille de stalagmites': {
     target: 'self', stalagmites: true,
-    note: 'Une stalagmite sur chaque case libre autour de lui (diagonales comprises) : 1 PV, bloque le passage (sauf pour Ymir), pas la vue.',
+    note: 'Une stalagmite sur chaque case libre autour de lui (diagonales comprises) : 1 PV, bloque le passage (sauf pour Ymir), pas la vue ; elles fondent après 2 tours de jeu (celui de la pose et le suivant). Tant qu\'il en reste une à son contact : tirs et magie qui le visent à la moitié de leurs dés, arrondie au supérieur (6 dés → 3, 7 dés → 4).',
   },
   'Ymir|Chute de stalactites': {
     target: 'enemy', range: 2, los: false, multi: 2, coldBlood: true, effects: [{ dmg: 2 }, { cond: 'Immobilisation' }],
@@ -990,7 +990,9 @@ export const SKILL_DEFS = {
   'Altaïr|Œil d\'aigle': { passive: 'oeilDAigle', note: '+2 de portée tant qu\'il se tient sur une étoile ou un trait de son équipe.' },
   'Altaïr|Étoile de l\'Aigle': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
   'Altaïr|Flèche filante': { target: 'enemy', range: 'DIST', los: false, effects: [{ strike: { kind: 'ranged' } }] },
-  'Altaïr|Ricochet': { kosmo: 'ricochet', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false },
+  // Ricochet : ni cible ni portée. Il tire autour de toutes les étoiles alliées (2 cases). `confirm` : le bouton montre
+  // d'abord la zone, un second clic (ou Entrée) lance.
+  'Altaïr|Ricochet': { kosmo: 'ricochet', target: 'self', confirm: true, afterRun: false },
   'Altaïr|Pluie d\'étoiles': {
     kosmo: 'starRain', target: 'cell', range: 'DIST', afterRun: false,
     area: { shape: 'square', size: 3, affects: 'enemies' },
@@ -1027,7 +1029,12 @@ export const SKILL_DEFS = {
   'Algol|Étoile de Méduse': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
   'Algol|Regard fixe': { target: 'enemy', range: 'DIST', effects: [{ cond: 'Immobilisation', chance: 3 }] },
   'Algol|Éclipse': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
-  'Algol|Trou noir': { kosmo: 'blackHole', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 5, affects: 'enemies' } },
+  'Wezen|Horizon': { passive: 'horizon', note: 'Compte dès qu\'une case de la ligne entre le tireur et sa cible, eux compris, est dans le carré de 3 × 3 du trou noir.' },
+  'Wezen|Singularité': { kosmo: 'star', hole: true, target: 'freeCell', range: 3, los: false },
+  'Wezen|Absorption': { kosmo: 'absorb', target: 'enemy', range: 'DIST', note: 'Retire les bonus du moment (dés, mouvement, coup préparé), pas ceux acquis pour la partie.' },
+  'Wezen|Lentille': { kosmo: 'lens', target: 'self', needsHole: true, afterRun: false, note: 'Pour le tir et l\'attaque de magie des Kosmo alliés.' },
+  'Wezen|Point de non-retour': { kosmo: 'noReturn', target: 'self', needsHole: true, afterRun: false, note: 'Marche et course seulement : une compétence peut encore en faire sortir.' },
+  'Algol|Implosion': { kosmo: 'blackHole', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 5, affects: 'enemies' } },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
@@ -1081,6 +1088,12 @@ const YEUX_DE_NUIT = {
 };
 const KOSMO = [POUVOIR_LUNAIRE, ETOILES, YEUX_DE_NUIT, KOSMO_SANS_ARME];
 
+/** Passif d'armée des Dévians : chaque héros de la faction l'a. */
+const ENGELURE = {
+  id: 'engelure', nom: 'Engelure', glyph: '❄', icon: 'devian/engelure',
+  description: 'Passif d\'armée des Dévians. Un ennemi qui lui inflige un **critique** perd **1 MOUV** par critique, jusqu\'à la fin du tour de jeu. Les pertes **se cumulent** tout le tour.',
+};
+
 /** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */
 const ESSAIM = {
   id: 'essaim', nom: 'Essaim', glyph: '🐝',
@@ -1132,7 +1145,7 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **4+**, la cible subit la condition **poison**.',
   }],
   Tavaké: [REGAIN_VICTORIEUX], Toa: [REGAIN_VICTORIEUX],
-  Vega: KOSMO, 'Altaïr': KOSMO, Rigel: KOSMO, Sirius: KOSMO, Mira: KOSMO, Deneb: KOSMO, Algol: KOSMO,
+  Vega: KOSMO, 'Altaïr': KOSMO, Rigel: KOSMO, Sirius: KOSMO, Mira: KOSMO, Deneb: KOSMO, Algol: KOSMO, Wezen: KOSMO,
   Bogo: ZAMBA, Kifaru: ZAMBA, Takouba: ZAMBA, Dzata: ZAMBA, Kito: ZAMBA, Bok: ZAMBA, Drill: ZAMBA, Sobek: ZAMBA,
   Alfred: [VOILE_NECROTIQUE],
   Amanda: [VOILE_NECROTIQUE],
@@ -1142,7 +1155,8 @@ export const INNATE_PASSIVES = {
   }],
   Oktav: [VOILE_NECROTIQUE],
   Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Hotaru: [ESSAIM], Kumado: [ESSAIM],
-  Ymir: [{
+  'Hönur': [ENGELURE], Virgil: [ENGELURE], Frigg: [ENGELURE], Ulf: [ENGELURE], Stig: [ENGELURE], Grim: [ENGELURE], Snaer: [ENGELURE],
+  Ymir: [ENGELURE, {
     id: 'sansCourse', nom: 'Colosse de glace', glyph: '🧊',
     description: 'Défaut. Trop lourd pour courir : il ne peut **jamais courir**.',
   }],

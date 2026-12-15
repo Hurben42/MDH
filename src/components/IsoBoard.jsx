@@ -3,7 +3,7 @@ import { roleIcon, CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR } from '../ui/co
 import { modIconKey, STAR_RGB } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
 import {
-  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite, starSprite,
+  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite, starSprite, stalagmiteSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -403,6 +403,50 @@ function drawBisonShape(ctx, x, y, tw, flip, ang, now) {
  * Nécropole : coins à l'écran d'une zone de 3 × 3 cases (les quatre coins extérieurs de ses cases), pour la tracer.
  * `corner(x, y)` donne le point écran du coin haut de la case (x, y) dans la vue courante.
  */
+/**
+ * Nappe de miel (Ruche d'ambre) sur une zone carrée : une seule flaque aux bords ondulés, qui ne remplit pas la
+ * zone et laisse voir le plateau dans les coins ; `grow` (0 à 1) la fait s'étaler.
+ */
+function drawHoney(ctx, cells, toScreen, tw, th, grow = 1, now = 0, sprite = null) {
+  const pts = cells.map((c) => toScreen(c.x, c.y));
+  const cx = pts.reduce((a, p) => a + p.px, 0) / pts.length, cy = pts.reduce((a, p) => a + p.py, 0) / pts.length + th / 2;
+  if (sprite) {
+    // Nappe peinte (src/assets/fx/nappe-miel.png) : quatre images, de la goutte à la flaque étalée. Elle couvre les
+    // deux tiers de la largeur de la zone ; une ombre brune la détache du plateau, lui aussi couleur de miel.
+    const frame = Math.min(sprite.frames - 1, Math.floor(grow * sprite.frames));
+    const k = (Math.sqrt(cells.length) * tw * 0.66) / (2 * sprite.rx);
+    ctx.save();
+    ctx.shadowColor = 'rgba(69, 26, 3, 0.85)'; ctx.shadowBlur = tw * 0.12; ctx.shadowOffsetY = tw * 0.03;
+    ctx.drawImage(sprite.img, frame * sprite.w, 0, sprite.w, sprite.h, cx - sprite.ax * k, cy - sprite.ay * k, sprite.w * k, sprite.h * k);
+    ctx.restore();
+    return;
+  }
+  const side = Math.sqrt(cells.length), seed = cells[0].x * 7 + cells[0].y * 13;
+  const rx = tw * side * 0.36 * grow, ry = th * side * 0.36 * grow;
+  const edge = (k) => 1 + 0.13 * Math.sin(k * 3 + seed) + 0.08 * Math.sin(k * 5 + seed * 1.7) + 0.02 * Math.sin(now / 600 + k * 2);
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i <= 48; i++) {
+    const k = (i / 48) * Math.PI * 2, r = edge(k);
+    const x = cx + Math.cos(k) * rx * r, y = cy + Math.sin(k) * ry * r;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+  const g = ctx.createRadialGradient(cx - rx * 0.25, cy - ry * 0.3, ry * 0.1, cx, cy, rx * 1.15);
+  g.addColorStop(0, 'rgba(255, 214, 102, 0.78)'); g.addColorStop(0.6, 'rgba(245, 158, 11, 0.66)'); g.addColorStop(1, 'rgba(180, 83, 9, 0.6)');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(120, 53, 15, 0.8)'; ctx.lineWidth = Math.max(1.5, tw * 0.03); ctx.lineJoin = 'round'; ctx.stroke();
+  // Reflets : deux traits clairs, et deux gouttes détachées sur le bord.
+  ctx.strokeStyle = 'rgba(255, 247, 214, 0.7)'; ctx.lineWidth = Math.max(1.5, tw * 0.035); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(cx - rx * 0.3, cy - ry * 0.3, rx * 0.34, ry * 0.3, 0, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx + rx * 0.25, cy + ry * 0.2, rx * 0.2, ry * 0.18, 0, Math.PI * 1.1, Math.PI * 1.5); ctx.stroke();
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.7)';
+  for (const [dx, dy, r] of [[1.22, 0.35, 0.09], [-1.15, -0.5, 0.07]]) {
+    ctx.beginPath(); ctx.ellipse(cx + rx * dx, cy + ry * dy, rx * r, ry * r, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function zonePath(ctx, cells, toScreen, tw, th) {
   // Bord d'une zone carrée : on relie les sommets extrêmes des cases à l'écran (haut, droite, bas, gauche).
   const pts = cells.map((c) => toScreen(c.x, c.y));
@@ -968,10 +1012,16 @@ const RIM_ALPHA = 0.5;
 
 const NO_ZONES = [];
 
+/** Lentille de Wezen : la couleur (braise) des cases et du trait qui passent par son trou noir. */
+const LENS_RGB = '255, 122, 26';
+
+/** Jetons d'étoile plus larges que leur socle : largeur de l'image rapportée à celle du socle. */
+const STAR_WIDE = { Wezen: 1.22 };
+
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0, augure = null, auraFocus = null,
+  level = 0, augure = null, auraFocus = null, honey = null,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -1139,7 +1189,7 @@ export default function IsoBoard({
     };
 
     const {
-      move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los,
+      move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los, lens,
       area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone, pitMarks = [], pickMarks = [],
       pickedMove = false, goalMarks = [], pointHeroes = [], aimMarks = false, rangeOff = false, areaHints = [],
     } = highlights;
@@ -1441,7 +1491,9 @@ export default function IsoBoard({
       const rc = rangeMap.get(k);
       // Couleur de l'action (`tone`, « r, g, b ») : attaque rouge, magie violette, soin vert, état de la compétence…
       // Portée d'une action impossible pour l'instant (`rangeOff`) : grise, et rayée plus bas.
-      if (rc) overlay = rangeOff ? `rgba(150, 156, 168, ${rc.los ? 0.34 : 0.14})` : tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
+      // Lentille (Wezen) : les cases vues seulement depuis le trou noir sont en orange braise.
+      if (rc?.lens && rc.los && !rangeOff) overlay = `rgba(${LENS_RGB}, 0.42)`;
+      else if (rc) overlay = rangeOff ? `rgba(150, 156, 168, ${rc.los ? 0.34 : 0.14})` : tone ? `rgba(${tone}, ${rc.los ? 0.4 : 0.14})` : rc.los ? C.range : C.rangeNoLos;
       if (cellTargetSet.has(k)) overlay = tone ? `rgba(${tone}, 0.5)` : C.range;
       if (hintSet.has(k)) overlay = `rgba(${tone ?? '255, 140, 40'}, 0.6)`;
       if (areaSet.has(k)) overlay = tone ? `rgba(${tone}, 0.72)` : areaTrap ? C.trapPreview : C.area;
@@ -1828,11 +1880,27 @@ export default function IsoBoard({
     }
 
     // --- 3. Ligne de vue vers la cible survolée ----------------------------
+    // Lentille (Wezen) : un anneau qui bat autour du trou noir d'où la portée s'étend aussi.
+    if (lens) {
+      const o = toScreen(lens.x, lens.y), beat = calm ? 0.5 : (Math.sin(now / 260) + 1) / 2;
+      ctx.save();
+      ctx.strokeStyle = `rgba(${LENS_RGB}, ${0.55 + beat * 0.4})`; ctx.lineWidth = Math.max(2, tw * 0.04);
+      ctx.beginPath(); ctx.ellipse(o.px, o.py + th / 2, tw * (0.46 + beat * 0.08), th * (0.46 + beat * 0.08), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      if (!calm) busy = true;
+    }
     if (los) {
       const a = toScreen(los.from.x, los.from.y), b = toScreen(los.to.x, los.to.y);
       ctx.save();
       ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-      ctx.beginPath(); ctx.moveTo(a.px, a.py + th / 2); ctx.lineTo(b.px, b.py + th / 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.px, a.py + th / 2);
+      // Le tir passe par le trou noir : du tireur au trou noir, puis du trou noir à la cible, en orange.
+      if (los.via) {
+        const v = toScreen(los.via.x, los.via.y);
+        ctx.strokeStyle = `rgba(${LENS_RGB}, 0.95)`; ctx.lineWidth = 2.5;
+        ctx.lineTo(v.px, v.py + th / 2);
+      }
+      ctx.lineTo(b.px, b.py + th / 2); ctx.stroke();
       ctx.restore();
     }
 
@@ -1849,6 +1917,58 @@ export default function IsoBoard({
         ctx.fillStyle = 'rgba(221, 214, 254, 0.55)'; ctx.font = `700 ${Math.round(tw * 0.5)}px Georgia, serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(z, mid.px, mid.py + th / 2);
       }
+      ctx.restore();
+    }
+    // --- 3 ter bis. Ruche d'ambre : les nappes de miel du tour, posées au sol sous les héros. Pendant l'animation de
+    // la coulée, elles s'étalent ; ensuite elles restent jusqu'à la fin du tour de jeu (`honey`).
+    {
+      const pool = honey || flashes.some((f) => f.hive) ? fxSprite('nappe-miel', onSpriteReady) : null;
+      // Vue dégagée : la zone exacte de chaque nappe (3 × 3 cases), en brun miel cerné de tirets clairs, sous une nappe
+      // estompée ; c'est elle qui dit quelles cases sont prises.
+      const shownZones = honey ?? flashes.find((f) => f.hive?.kind === 'miel' && now >= f.start && now <= f.until)?.hive.zones ?? [];
+      if (xray) {
+        for (const cells of shownZones) {
+          ctx.save();
+          for (const c of cells) {
+            const { px, py } = toScreen(c.x, c.y);
+            diamond(px, py, 0, 1); ctx.fillStyle = 'rgba(92, 40, 8, 0.42)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 236, 179, 0.45)'; ctx.lineWidth = 1; ctx.stroke();
+          }
+          zonePath(ctx, cells, toScreen, tw, th);
+          ctx.setLineDash([tw * 0.16, tw * 0.1]); ctx.strokeStyle = 'rgba(255, 247, 214, 1)'; ctx.lineWidth = Math.max(2.5, tw * 0.06); ctx.lineJoin = 'round'; ctx.stroke();
+          ctx.restore();
+        }
+        ctx.save(); ctx.globalAlpha = 0.45;
+      }
+      const pouring = flashes.find((f) => f.hive?.kind === 'miel' && now >= f.start && now <= f.until);
+      if (pouring) {
+        busy = true;
+        const grow = Math.min(1, (now - pouring.start) / ((pouring.until - pouring.start) * 0.55));
+        for (const cells of pouring.hive.zones) drawHoney(ctx, cells, toScreen, tw, th, pool ? grow : 1 - (1 - grow) ** 3, now, pool);
+      } else if (honey && !flashes.some((f) => f.hive?.kind === 'miel' && now < f.start)) {
+        for (const cells of honey) drawHoney(ctx, cells, toScreen, tw, th, 1, 0, pool);
+      }
+      if (xray) ctx.restore();
+    }
+    // Éclosion : l'angle du cocon s'embrase d'une lueur d'ambre, sans remplir les cases (un halo, puis l'éclat).
+    for (const f of flashes) {
+      if (f.hive?.kind !== 'eclosion' || now < f.start || now > f.until) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start), cells = f.hive.zones[0];
+      const pts = cells.map((c) => toScreen(c.x, c.y));
+      const cx = pts.reduce((a, p) => a + p.px, 0) / pts.length, cy = pts.reduce((a, p) => a + p.py, 0) / pts.length + th / 2;
+      const side = Math.sqrt(cells.length), glow = Math.sin(Math.PI * Math.min(1, u * 1.1));
+      ctx.save();
+      ctx.translate(cx, cy); ctx.scale(1, th / tw);
+      const r = tw * side * 0.52;
+      const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+      g.addColorStop(0, `rgba(253, 224, 71, ${0.42 * glow})`); g.addColorStop(0.7, `rgba(234, 179, 8, ${0.2 * glow})`); g.addColorStop(1, 'rgba(234, 179, 8, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      zonePath(ctx, cells, toScreen, tw, th);
+      ctx.setLineDash([tw * 0.16, tw * 0.12]); ctx.lineDashOffset = -now / 40;
+      ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * glow})`; ctx.lineWidth = Math.max(1.5, tw * 0.035); ctx.stroke();
       ctx.restore();
     }
     // --- 3 quater. Nécropole : zones éveillées par l'Étreinte des Trépassés, montrées seulement pendant l'animation
@@ -2081,6 +2201,25 @@ export default function IsoBoard({
     const atFront = (x, y) => { const v = toView(x, y); return offBoard(fromView(v.x + 1, v.y)) || offBoard(fromView(v.x, v.y + 1)); };
 
     const heroShapes = []; // ce qu'il faut pour redessiner chaque héros (silhouettes qui masquent les traits des Kosmo)
+    // Bannières : debout sur sa base, couchée au sol là où son porteur est tombé, ou plantée chez l'adversaire qui
+    // l'a capturée (seule : celle des vainqueurs a disparu). Portée, elle se dessine avec son porteur, dans son dos (plus haut).
+    for (const b of banners) {
+      if (b.state === 'carried') continue;
+      const { px, py } = toScreen(b.x, b.y);
+      const art = { img: bannerImage(b.faction, b.team, onSpriteReady, map.id), emblem: emblemImage(b.faction, onSpriteReady) };
+      ctx.save();
+      if (b.state !== 'ground' && atFront(b.x, b.y)) ctx.globalAlpha = RIM_ALPHA;
+      if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
+      else if (b.state === 'captured') {
+        // Trophée : la bannière volée trône seule sur la base des vainqueurs, dans une gloire dorée.
+        drawVictoryGlow(ctx, px, py + th / 2, tw, calm ? 0 : now, hash(b.x, b.y, 17));
+        drawBanner(ctx, px, py + th / 2, tw, b.team, art, { scale: 1.1 });
+        if (!calm) busy = true;
+      } else drawBanner(ctx, px, py + th / 2, tw, b.team, art);
+      ctx.restore();
+    }
+    // (Dessinées avant les héros et le décor : une barre de vie ou un héros n'est jamais caché derrière une bannière.)
+
     for (const o of objects) {
       const { px, py } = toScreen(o.x, o.y);
       if (o.layer === 'veil') {
@@ -2120,8 +2259,19 @@ export default function IsoBoard({
           ctx.save();
           if (xray || coversFocus(depth(o.x, o.y), px - tw / 2, px + tw / 2, cy - tw, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
           // Image détourée au ras du jeton : son socle (bas de l'image) centré sur la case.
-          const w = tw * 0.6, h = w * img.naturalHeight / img.naturalWidth;
-          ctx.drawImage(img, px - w / 2, cy + w * 0.2 - h + bob, w, h);
+          // Le socle fait la largeur de l'image, sauf pour le trou noir de Wezen dont le trait de braise dépasse.
+          const base = tw * 0.6, w = base * (STAR_WIDE[o.star] ?? 1), h = w * img.naturalHeight / img.naturalWidth;
+          ctx.drawImage(img, px - w / 2, cy + base * 0.2 - h + bob, w, h);
+          ctx.restore();
+          if (!calm) busy = true;
+        } else {
+          // Pas encore de jeton peint (le trou noir de Wezen) : un disque noir cerclé de braise, barré d'un trait.
+          const r = tw * 0.13, y = cy - tw * 0.22 + (calm ? 0 : Math.sin(now / 700 + hash(o.x, o.y, 7) * 6) * tw * 0.015);
+          ctx.save();
+          ctx.fillStyle = 'rgba(0, 0, 0, .35)'; ctx.beginPath(); ctx.ellipse(px, cy, r * 1.1, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = Math.max(1.5, tw * 0.018); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(px - r * 1.75, y); ctx.lineTo(px + r * 1.75, y); ctx.stroke();
+          ctx.fillStyle = '#050308'; ctx.beginPath(); ctx.arc(px, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.restore();
           if (!calm) busy = true;
         }
@@ -2156,9 +2306,15 @@ export default function IsoBoard({
         const cy = py + th / 2;
         ctx.save();
         if (xray || coversFocus(depth(o.x, o.y), px - tw / 3, px + tw / 3, cy - tw * 0.8, cy + th / 2)) ctx.globalAlpha = GHOST.alpha;
-        drawStalagmite(ctx, px, cy, tw, hash(o.x, o.y, 17));
+        const spike = stalagmiteSprite(o.x, o.y, onSpriteReady);
+        if (spike) {
+          // Image détourée : son pied (bas de l'image) posé un peu sous le centre de la case.
+          const w = tw * 0.7, h = w * spike.naturalHeight / spike.naturalWidth;
+          ctx.drawImage(spike, px - w / 2, cy + w * 0.18 - h, w, h);
+        } else drawStalagmite(ctx, px, cy, tw, hash(o.x, o.y, 17));
         ctx.restore();
-        drawObstacleHp(ctx, px, cy - tw * 0.82, tw, o.team);
+        // Tours de jeu restants avant qu'elle fonde (2 à la pose, 1 au tour suivant).
+        drawObstacleHp(ctx, px, cy - tw * 0.82, tw, o.team, o.born != null && orbField.tdj ? Math.max(0, o.born + 2 - orbField.tdj) : 0);
         continue;
       }
       if (o.layer === 'obstacle' && o.kind === 'corail') {
@@ -2489,24 +2645,6 @@ export default function IsoBoard({
       if (theme.ambient) drawAmbient(ctx, theme.ambient, now, size.w, size.h);
     }
 
-    // Bannières : debout sur sa base, couchée au sol là où son porteur est tombé, ou plantée chez l'adversaire qui
-    // l'a capturée (seule : celle des vainqueurs a disparu). Portée, elle se dessine avec son porteur, dans son dos (plus haut).
-    for (const b of banners) {
-      if (b.state === 'carried') continue;
-      const { px, py } = toScreen(b.x, b.y);
-      const art = { img: bannerImage(b.faction, b.team, onSpriteReady, map.id), emblem: emblemImage(b.faction, onSpriteReady) };
-      ctx.save();
-      if (b.state !== 'ground' && atFront(b.x, b.y)) ctx.globalAlpha = RIM_ALPHA;
-      if (b.state === 'ground') drawBanner(ctx, px, py + th / 2, tw, b.team, art, { tilt: 1.15, scale: 0.9 });
-      else if (b.state === 'captured') {
-        // Trophée : la bannière volée trône seule sur la base des vainqueurs, dans une gloire dorée.
-        drawVictoryGlow(ctx, px, py + th / 2, tw, calm ? 0 : now, hash(b.x, b.y, 17));
-        drawBanner(ctx, px, py + th / 2, tw, b.team, art, { scale: 1.1 });
-        if (!calm) busy = true;
-      } else drawBanner(ctx, px, py + th / 2, tw, b.team, art);
-      ctx.restore();
-    }
-
     // --- 4 bis. Tempête des glaces (Lac givré) : des pics de glace tombent du ciel sur les cases de la zone (marquée au
     // sol plus haut, en rouge rayé), chacun à son moment, se plantent et volent en éclats.
     for (const f of flashes) {
@@ -2657,6 +2795,35 @@ export default function IsoBoard({
             ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
             ctx.beginPath(); ctx.ellipse(px, py + th / 2 - hgt, tw * 0.3, tw * 0.06, 0, 0, Math.PI * 2); ctx.fill();
           }
+        }
+      }
+      ctx.restore();
+    }
+
+    // --- 4 bis a. Éclosion (Ruche d'ambre) : les lucioles sortent du cocon, se répandent dans l'angle, puis éclatent
+    // toutes ensemble (au moment où les dégâts tombent).
+    for (const f of flashes) {
+      if (f.hive?.kind !== 'eclosion' || now < f.start || now > f.until) continue;
+      const u = (now - f.start) / (f.until - f.start), cells = f.hive.zones[0], from = f.hive.cocoon ?? cells[0];
+      const o = toScreen(from.x, from.y), burst = 0.53; // part de l'animation avant l'éclat
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 46; i++) {
+        const c = cells[(i * 7 + 3) % cells.length], p = toScreen(c.x, c.y);
+        const jx = Math.sin(i * 12.9898) * tw * 0.3, jy = Math.cos(i * 78.233) * th * 0.3;
+        const fly = Math.min(1, u / burst), e = 1 - (1 - fly) ** 2;
+        const x = o.px + (p.px + jx - o.px) * e + Math.sin(now / 130 + i) * tw * 0.05;
+        const y = o.py + th / 2 + (p.py + th / 2 + jy - o.py - th / 2) * e - Math.sin(Math.PI * e) * tw * (0.5 + (i % 5) * 0.12) - tw * 0.25;
+        if (u < burst) {
+          const r = tw * (0.035 + (i % 3) * 0.012), a = 0.55 + 0.45 * Math.sin(now / 90 + i * 1.7);
+          ctx.fillStyle = `rgba(254, 240, 138, ${a})`; ctx.shadowColor = 'rgba(250, 204, 21, 0.95)'; ctx.shadowBlur = tw * 0.16;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const k = (u - burst) / (1 - burst), r = tw * (0.08 + 0.5 * k);
+          ctx.shadowBlur = 0;
+          const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, `rgba(255, 251, 220, ${0.75 * (1 - k)})`); g.addColorStop(0.5, `rgba(251, 191, 36, ${0.4 * (1 - k)})`); g.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         }
       }
       ctx.restore();
@@ -3271,7 +3438,8 @@ function drawXpGain(ctx, f, now, { px, py }, tw, icon, style = MEDAL_XP) {
  * Barre de PV d'un obstacle destructible (dune de Séí, totem de Kaliana : 1 PV), cerclée à la couleur de son camp :
  * l'adversaire voit qu'il peut l'abattre.
  */
-function drawObstacleHp(ctx, x, y, tw, team) {
+/** `turns` : tours de jeu restants (stalagmites d'Ymir), en petit chiffre à droite de la barre. */
+function drawObstacleHp(ctx, x, y, tw, team, turns) {
   const w = tw * 0.34, h = Math.max(4, tw * 0.05);
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
@@ -3285,6 +3453,15 @@ function drawObstacleHp(ctx, x, y, tw, team) {
   ctx.bezierCurveTo(hx - r * 1.4, hy - r * 0.2, hx - r * 0.6, hy - r * 1.3, hx, hy - r * 0.4);
   ctx.bezierCurveTo(hx + r * 0.6, hy - r * 1.3, hx + r * 1.4, hy - r * 0.2, hx, hy + r * 0.9);
   ctx.fill();
+  if (turns > 0) {
+    // Un sablier minuscule et le nombre de tours, clairs, cernés de noir.
+    const fs = Math.max(8, Math.round(h * 2.1)), tx = x + w / 2 + h * 0.9, ty = y + h / 2, g = h * 0.75;
+    ctx.fillStyle = '#bfe6ff'; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 1; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(tx, ty - g); ctx.lineTo(tx + g * 1.3, ty - g); ctx.lineTo(tx, ty + g); ctx.lineTo(tx + g * 1.3, ty + g); ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.font = `800 ${fs}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 2.5; ctx.strokeText(String(turns), tx + g * 1.9, ty + 0.5);
+    ctx.fillStyle = '#fff'; ctx.fillText(String(turns), tx + g * 1.9, ty + 0.5);
+  }
   ctx.restore();
 }
 
@@ -3658,6 +3835,7 @@ function drawPickBadge(ctx, { x, tipY, r, pick }, now) {
 
 /** Pastilles affichées sur le plateau : conditions, engagement, bonus et malus. */
 function statusBadges(h) {
+  if (!h.alive) return []; // K.O. : plus aucun état
   // Cercle : vert pour un bonus, rouge pour un malus (POLARITY_COLOR), quel que soit l'état.
   const out = h.conditions.map((c) => ({ ...(CONDITION_STYLE[c.nom] ?? { icon: '●' }), color: POLARITY_COLOR.malus }));
   if (h.invisible) out.push({ icon: '👻', color: POLARITY_COLOR.bonus, iconKey: 'states/invisible' });
@@ -3667,6 +3845,8 @@ function statusBadges(h) {
   if (h.shaken) out.push({ icon: '💫', color: POLARITY_COLOR.malus, iconKey: 'states/ebranle' });
   // Siphon (Zefyn) : ses critiques vont à Zefyn.
   if (h.siphonBy) out.push({ glyph: '▼', color: POLARITY_COLOR.malus, iconKey: 'gnome/siphon' });
+  // Lanterne du veilleur (Oktav) : dans sa lumière, +3 PV.
+  if (h.lantern) out.push({ glyph: '▲', color: POLARITY_COLOR.bonus, iconKey: 'necro/oktav-1' });
   // Caisses de Zefyn : une pastille par sorte dont il profite, à la couleur de son aura.
   for (const type of h.crateAura ?? []) out.push({ glyph: '▲', color: CRATE_STYLE[type].color, iconKey: CRATE_STYLE[type].iconKey, fallbackKey: CRATE_STYLE[type].fallback });
   // Bonus et malus de statistique : une pastille chacun, à l'icône du premier (la fiche les détaille tous).

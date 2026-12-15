@@ -1,8 +1,8 @@
 # Kosmo : poses, sélection et animations de compétences
 
-Les sept héros Kosmo ont leur image, leurs icônes et leur jeton d'étoile. Il leur manque, comme aux autres héros :
+Les héros Kosmo ont leur image, leurs icônes et leur jeton d'étoile. Il leur manque, comme aux autres héros :
 les **poses de combat** (5 poses), l'**animation de sélection** (5 images) et les **animations de compétences**
-(5 compétences × 5 images). Trois planches par héros, soit 21 planches.
+(5 compétences × 5 images). Trois planches par héros.
 
 Pour chaque planche, joindre **l'image du héros** indiquée (`<héros>-se.png`), jamais une planche d'un autre héros.
 Fond **magenta** partout : aucun Kosmo ne porte de rose ni de violet, les scripts tournent donc avec `--sans-rose`.
@@ -22,6 +22,7 @@ cassé, l'or et le bleu nuit de la faction.
 | Mira | cyan glacé | [poses](#mira-poses) | [sélection](#mira-selection) | [compétences](#mira-competences) |
 | Deneb | orange | [poses](#deneb-poses) | [sélection](#deneb-selection) | [compétences](#deneb-competences) |
 | Algol | bleu | [poses](#algol-poses) | [sélection](#algol-selection) | [compétences](#algol-competences) |
+| Wezen | orange braise | [poses](#wezen-poses) | [sélection](#wezen-selection) | [compétences](#wezen-competences) |
 
 ## 1. Vega — la cartographe <a id="vega"></a>
 
@@ -1579,10 +1580,10 @@ resolution available.
 
 ### Compétences (5 lignes × 5 colonnes) <a id="algol-competences"></a>
 
-Ordre des lignes : Coque · Étoile de Méduse · Regard fixe · Éclipse · Trou noir.
+Ordre des lignes : Coque · Étoile de Méduse · Regard fixe · Éclipse · Implosion.
 
 ```bash
-python3 scripts/skill-sheet.py --sans-rose <planche> kosmo "algol:Coque" "algol:Étoile de Méduse" "algol:Regard fixe" "algol:Éclipse" "algol:Trou noir"
+python3 scripts/skill-sheet.py --sans-rose <planche> kosmo "algol:Coque" "algol:Étoile de Méduse" "algol:Regard fixe" "algol:Éclipse" "algol:Implosion"
 ```
 
 ```text
@@ -1680,4 +1681,243 @@ the right and bottom-right of the image, never mirrored toward the left, never s
 
 On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
 no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+---
+
+## 8. Wezen — l'étoile effondrée <a id="wezen"></a>
+
+Image à joindre aux trois planches : [wezen-se.png](../src/assets/heroes/kosmo/wezen-se.png).
+
+Sa cape porte une bande violet sombre : les scripts tournent **sans** `--sans-rose`, contrairement aux sept autres.
+
+### Poses de combat <a id="wezen-poses"></a>
+
+```bash
+python3 scripts/pose-sheet.py <planche> kosmo wezen
+```
+
+```text
+Animation pose sheet for a fantasy tactics video game: one character, five poses, a single row.
+Use the attached image as the exact character reference: Wezen, the collapsed star, a living black hole: a tall, slender figure, the dark one of his people. His head is a
+smooth pure black wedge between two very long straight gold horns that rise high on each side; in place of his face,
+one ember orange symbol: a ring crossed by a thin horizontal line that sticks out on both sides. His own color is
+ember orange. Three small black spheres float around his head, the one above it wearing a thin orange ring.
+His body is pure black, covered with a thin gold star-chart grid with small gold dots where the lines cross. He has a
+tall angular gold collar open in a V, a gold knot in the middle of his chest and a gold V-shaped belt.
+A great stiff faceted cloak hangs from his shoulders and spreads wide behind him, its top edge cut in sharp black
+points, a gold constellation drawn on its upper left; the cloak is black and charcoal at the top, then one band of
+dark dusky violet, then crimson, and it ends in long ragged tongues of bright orange, like embers.
+His two arms are long and thin, black with the gold grid, ending in long hands with sharp slender fingers. His left
+hand is raised, fingers curled downward like a puppeteer's; just under it floats a small black sphere with a thin
+orange ring, and three small gold square shards fall from his fingers toward it: his black hole. His right hand is
+held low and open, palm up, fingers spread.
+Below the belt his body narrows into a long black point, then into falling black and orange diamond shards.
+
+Faction look (the Kosmo, a people made of starry night): a body of living night covered with a thin regular grid of
+straight lines like a star chart; no face, only one flat symbol in its place; angular pieces of polished gold; no legs
+and no feet, the lower body breaks up into sharp shards and the character floats above the ground. Wezen is the
+exception of his people: everything that is white on the others is black or ember orange on him. No white anywhere.
+
+Layout: one single horizontal row of five figures. Image format: wide landscape with a 4:1 aspect ratio.
+From left to right: 1) idle, 2) attack wind-up, 3) attack release, 4) hurt, 5) knocked out.
+1) Idle: exactly the pose of the reference image.
+2) Attack wind-up: He draws both hands together in front of his chest, the long fingers curled like a cage around the
+black sphere, his shoulders raised, his body leaning back, the cloak gathered close.
+3) Attack release: He thrusts his left arm straight out toward the bottom-right, fingers spread wide, the black sphere
+pushed out ahead of his palm, his right hand pulled back behind him, his body leaning forward, the cloak thrown back.
+4) Hurt: Pushed backward toward the upper-left, his body bent, his head turned away, one long forearm raised across
+his face, the cloak whipped forward around him, the black sphere knocked a little away from his hand.
+5) Knocked out: Fallen on the ground on his side, the cloak spread flat under him like a dying fire, his long arms
+limp, his fingers open, the black sphere resting on the ground without its ring, the symbol of his face small and
+dim grey, the three little spheres fallen beside his head.
+
+Rules for the whole sheet. It must be exactly the same character in all five poses: same head and face symbol, same
+body proportions, same outfit, same colors, same gold pieces and accessories as the reference, nothing added, nothing
+removed. The small black sphere with its thin orange ring always floats near his hands. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat
+tones per material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+Spacing: wide empty magenta gaps between the figures; no figure touches or overlaps another, not even the tip of a
+horn, a finger or a shard. All five poses drawn at exactly the same scale. The character floats and has no feet: in
+the four upright poses, the lowest tip of his body rests on the same invisible horizontal line; the knocked-out pose
+lies on that same line. The upright poses fill most of the height of the image. Every figure entirely visible, with a
+margin, nothing cropped by the edges of the image.
+Same camera for all five: 3/4 view seen from slightly above, turned toward the right and bottom-right of the image,
+never mirrored toward the left, never seen from behind.
+
+No visual effects at all: no stars in the air, no glow, no light rays, no sparks, no magic, no motion lines, no speed
+streaks, no impact stars, no dust, no floating symbols other than the ones the character has in the reference (effects
+are added later by the game engine).
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no text, no labels, no numbers, no frame, no watermark. No bright pink and no magenta anywhere in the character: the only violet is the dark dusky band of his cloak, exactly as in the reference.
+```
+
+### Animation de sélection <a id="wezen-selection"></a>
+
+```bash
+node scripts/signature-sheet.mjs <planche> kosmo wezen --images 5 --ms 150 --tenir 3:3
+```
+
+```text
+Signature animation sheet for a fantasy tactics video game. Use the attached image as the exact character reference:
+Wezen, the collapsed star, a living black hole: a tall, slender figure, the dark one of his people. His head is a
+smooth pure black wedge between two very long straight gold horns that rise high on each side; in place of his face,
+one ember orange symbol: a ring crossed by a thin horizontal line that sticks out on both sides. His own color is
+ember orange. Three small black spheres float around his head, the one above it wearing a thin orange ring.
+His body is pure black, covered with a thin gold star-chart grid with small gold dots where the lines cross. He has a
+tall angular gold collar open in a V, a gold knot in the middle of his chest and a gold V-shaped belt.
+A great stiff faceted cloak hangs from his shoulders and spreads wide behind him, its top edge cut in sharp black
+points, a gold constellation drawn on its upper left; the cloak is black and charcoal at the top, then one band of
+dark dusky violet, then crimson, and it ends in long ragged tongues of bright orange, like embers.
+His two arms are long and thin, black with the gold grid, ending in long hands with sharp slender fingers. His left
+hand is raised, fingers curled downward like a puppeteer's; just under it floats a small black sphere with a thin
+orange ring, and three small gold square shards fall from his fingers toward it: his black hole. His right hand is
+held low and open, palm up, fingers spread.
+Below the belt his body narrows into a long black point, then into falling black and orange diamond shards.
+
+Faction look (the Kosmo, a people made of starry night): a body of living night covered with a thin regular grid of
+straight lines like a star chart; no face, only one flat symbol in its place; angular pieces of polished gold; no legs
+and no feet, the lower body breaks up into sharp shards and the character floats above the ground. Wezen is the
+exception of his people: everything that is white on the others is black or ember orange on him. No white anywhere.
+
+Draw this same character five times, as the five keyframes of a short "the collapsed star swallows the light"
+animation, from left to right:
+1) Exactly the pose of the reference image, unchanged.
+2) He bows his head and closes the cloak around himself with both arms, a narrow dark spindle, only the two gold
+horns and the orange hem showing; the black sphere hidden inside.
+3) Climax: he throws both arms wide and high, the cloak flung open like two wings of embers, his head raised; the
+black sphere, twice as large, floats above his head between the tips of his horns, its orange ring tilted, and the
+three little spheres and six gold square shards are caught in a tight circle around it.
+4) His arms come halfway down, the sphere sinking back toward his left hand and shrinking, the cloak settling.
+5) Almost the reference pose again.
+
+Rules for the whole sheet. It must be exactly the same character in all five poses: same head and face symbol, same
+body proportions and size, same outfit, same colors, same gold pieces and accessories as the attached reference,
+nothing added, nothing removed. The small black sphere with its thin orange ring always floats near his hands. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat
+tones per material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+Crisp sharp edges, no blur, no motion blur, no painterly softening.
+
+The five poses are the keyframes of one short looping showcase animation: pose 1 is exactly the reference, pose 5 is
+almost the reference again so that the loop returns smoothly to pose 1. The character floats on the same spot: the
+lowest tip of his body stays at the same place in all five (the character does not travel).
+
+Layout: the five poses in a single horizontal row, evenly spaced, with wide empty gaps between them so that nothing
+touches or overlaps, not even the tip of a horn, a finger or a shard; all five drawn at exactly the same scale and as
+large as possible; the lowest tip of the body on the same invisible horizontal line in all five; every pose entirely
+visible, nothing cropped by the edges of the image. Same camera for all five: the 3/4 view of the reference, seen from
+slightly above, the character always turned toward the bottom-right of the image.
+
+No added visual effects: no glowing circle, no light rays, no motion lines, no speed streaks, no sparks, no smoke, no
+extra floating symbols; only what is described in each pose, drawn as solid flat faceted shapes (effects are added
+later by the game engine).
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no scenery, no
+text, no labels, no numbers, no frame, no watermark. No bright pink and no magenta anywhere in the character: the only violet is the dark dusky band of his cloak, exactly as in the reference. Image format 3:1, highest resolution available.
+```
+
+### Compétences (5 lignes × 5 colonnes) <a id="wezen-competences"></a>
+
+Ordre des lignes : Horizon · Singularité · Absorption · Lentille · Point de non-retour.
+
+```bash
+python3 scripts/skill-sheet.py <planche> kosmo "wezen:Horizon" "wezen:Singularité" "wezen:Absorption" "wezen:Lentille" "wezen:Point de non-retour"
+```
+
+```text
+Skill animation sheet for a fantasy tactics video game: one single character, Wezen, using his five skills, one skill
+per row, five frames per skill, 25 figures in total. The attached image is the exact reference for the character in
+every frame.
+
+Wezen, the collapsed star, a living black hole: a tall, slender figure, the dark one of his people. His head is a
+smooth pure black wedge between two very long straight gold horns that rise high on each side; in place of his face,
+one ember orange symbol: a ring crossed by a thin horizontal line that sticks out on both sides. His own color is
+ember orange. Three small black spheres float around his head, the one above it wearing a thin orange ring.
+His body is pure black, covered with a thin gold star-chart grid with small gold dots where the lines cross. He has a
+tall angular gold collar open in a V, a gold knot in the middle of his chest and a gold V-shaped belt.
+A great stiff faceted cloak hangs from his shoulders and spreads wide behind him, its top edge cut in sharp black
+points, a gold constellation drawn on its upper left; the cloak is black and charcoal at the top, then one band of
+dark dusky violet, then crimson, and it ends in long ragged tongues of bright orange, like embers.
+His two arms are long and thin, black with the gold grid, ending in long hands with sharp slender fingers. His left
+hand is raised, fingers curled downward like a puppeteer's; just under it floats a small black sphere with a thin
+orange ring, and three small gold square shards fall from his fingers toward it: his black hole. His right hand is
+held low and open, palm up, fingers spread.
+Below the belt his body narrows into a long black point, then into falling black and orange diamond shards.
+
+Faction look (the Kosmo, a people made of starry night): a body of living night covered with a thin regular grid of
+straight lines like a star chart; no face, only one flat symbol in its place; angular pieces of polished gold; no legs
+and no feet, the lower body breaks up into sharp shards and the character floats above the ground. Wezen is the
+exception of his people: everything that is white on the others is black or ember orange on him. No white anywhere.
+The small black sphere with its thin orange ring always floats near his hands.
+
+ROW 1, skill "Horizon": shots and spells that pass near his black hole lose strength.
+1) Idle pose of the reference.
+2) He lifts the black sphere in his left hand up to the height of his face.
+3) Peak: the sphere, larger, in front of him; a flat pale yellow arrow coming from the right bends sharply downward
+around it and breaks into three short pieces, a wide flat orange ring standing around the sphere.
+4) Only two small yellow pieces left, falling; the orange ring thinner.
+5) Idle pose, one short yellow shard dropping beside the sphere.
+
+ROW 2, skill "Singularity": he opens his black hole on the ground.
+1) Idle pose of the reference.
+2) He lowers his left hand toward the ground in front of him, fingers pointing down, the sphere under his fingertips.
+3) Peak: under his open hand a black sphere with its orange ring, crossed by a thin orange line, stands above a thin
+gold ring lying on the ground; four gold square shards fall into it from his fingers.
+4) He draws his hand back, the black hole on its gold ring staying in place.
+5) Idle pose, the black hole on its gold ring beside him.
+
+ROW 3, skill "Absorption": he swallows an enemy's bonuses and feeds on them.
+1) Idle pose of the reference.
+2) He stretches his right arm out toward the bottom-right, palm up, fingers hooked, the black sphere above his palm.
+3) Peak: five bright gold arrowheads, stretched thin, fly from the right into the sphere above his palm; his left
+hand is pressed against the gold knot of his chest, which shines brighter gold.
+4) Two thin gold arrowheads left, almost inside the sphere; the sphere a little larger.
+5) Idle pose, one small gold spark above the sphere.
+
+ROW 4, skill "Lens": allies shoot through the black hole as if they stood there.
+1) Idle pose of the reference.
+2) He raises both hands in front of him, the black sphere floating between his two palms.
+3) Peak: he pulls his hands apart; between them the sphere wears a wide flat orange ring like a lens, and two flat
+gold rays coming from the left curve around it, one above and one below, and cross again on the right in one gold
+four-pointed star.
+4) The two rays thinner, the gold star smaller.
+5) Idle pose, a thin orange ring left around the sphere.
+
+ROW 5, skill "Point of no return": enemies near the black hole cannot leave it.
+1) Idle pose of the reference.
+2) He raises both arms above his head, fingers spread, the cloak lifting behind him.
+3) Peak: he closes both hands into fists and pulls them down: on the ground in front of him lies a wide flat closed
+orange ring with the black sphere in its center, and four flat orange arrow shapes standing on the ring all point
+inward to the sphere.
+4) The orange ring smaller and tighter, two arrows left.
+5) Idle pose, a thin orange ring on the ground around the sphere.
+
+Rules for the whole sheet. It must be exactly the same character in all 25 frames: same head and face symbol, same
+body proportions and size, same outfit, same colors, same gold pieces and accessories as the attached reference image,
+nothing added, nothing removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat
+tones per material separated by hard straight edges, no gradients, no texture, soft light from the upper left.
+
+The skill effects ARE drawn, in the same faceted style: every sphere, ring, ray, arrow, star or shard is a solid
+opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo of light, no blur, no motion blur, no
+transparency, no gradient. The effects stay attached to the character (his hands, the ground right around him, the air
+just in front of or above him) and never reach into another cell. Only ember orange, gold, pale yellow and black for
+the effects: never use white, pink, magenta, violet or purple in an effect.
+
+Layout: a strict grid of 5 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is one skill, in the order above, from top to bottom; the five columns are the five
+moments of the same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up, 3)
+peak, the gesture and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small
+traces of the effect left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell. The character is drawn at exactly the same scale in all 25 frames. The character floats
+and has no feet: within a row, the lowest tip of his body rests on the same invisible horizontal line in all five
+frames. Size the character so that he fills most of the height of a row, leaving room above for the effects. Every
+figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 25 frames: the 3/4 view of the reference, seen from slightly above, the character turned toward
+the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark. No bright pink and no magenta anywhere in the character: the only violet is the dark dusky band of his cloak, exactly as in the reference.
 ```

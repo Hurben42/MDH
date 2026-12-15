@@ -2445,7 +2445,7 @@
         "PV": 30,
         "ARMURE": 0,
         "DEF": 3,
-        "MOUV": 3,
+        "MOUV": 5,
         "ATT": 4,
         "CAC": 2,
         "DIST": 0,
@@ -2456,7 +2456,7 @@
         {
           "nom": "Muraille de stalagmites",
           "pe": "3 PE",
-          "description": "Une stalagmite surgit sur chaque case libre autour de lui (les 8 cases à 1 case). Chacune a **1 PV**, bloque le déplacement de tous les héros sauf lui, et ne bloque pas la vue."
+          "description": "Une stalagmite surgit sur chaque case libre autour de lui (les 8 cases à 1 case). Chacune a **1 PV**, bloque le déplacement de tous les héros sauf lui, et ne bloque pas la vue. Elles **fondent après 2 tours de jeu** (celui de la pose et le suivant). Tant qu'une stalagmite est debout à son contact, un ennemi qui le vise au **tir** ou à la **magie** ne lance que **la moitié de ses dés**, arrondie au supérieur."
         },
         {
           "nom": "Chute de stalactites",
@@ -3602,6 +3602,7 @@
       "nom": "Vega",
       "faction": "kosmo",
       "role": "Soutien",
+      "lanceSorts": true,
       "stats": {
         "PV": 12,
         "ARMURE": 0,
@@ -3674,8 +3675,8 @@
         },
         {
           "nom": "Ricochet",
-          "pe": "3 PE",
-          "description": "Choisissez une étoile alliée à portée. Il tire à **3 dés** sur chaque ennemi du carré de **3 × 3** centré sur cette étoile, puis sur chaque ennemi du carré de **3 × 3** de toutes les étoiles reliées à elle."
+          "pe": "4 PE",
+          "description": "Sans cible ni portée : il tire à **3 dés** sur chaque ennemi à **2 cases ou moins** d'une étoile alliée, où qu'elles soient sur la carte. Un ennemi proche de plusieurs étoiles n'est visé qu'**une fois**. Le bouton montre la zone, un second clic lance le tir."
         },
         {
           "nom": "Pluie d'étoiles",
@@ -3731,6 +3732,7 @@
       "nom": "Sirius",
       "faction": "kosmo",
       "role": "Soutien",
+      "lanceSorts": true,
       "stats": {
         "PV": 12,
         "ARMURE": 0,
@@ -3860,6 +3862,7 @@
       "nom": "Algol",
       "faction": "kosmo",
       "role": "Tank",
+      "lanceSorts": true,
       "stats": {
         "PV": 23,
         "ARMURE": 0,
@@ -3893,9 +3896,52 @@
           "description": "Chaque ennemi du carré de **5 × 5** centré sur Algol subit **Aveuglement**."
         },
         {
-          "nom": "Trou noir",
+          "nom": "Implosion",
           "pe": "4 PE",
           "description": "Choisissez une étoile alliée à portée : elle s'effondre. Chaque ennemi du carré de **5 × 5** centré sur elle est tiré de **2 cases** vers elle, puis chaque ennemi du carré de **3 × 3** perd **3 PV**. L'étoile est détruite."
+        }
+      ]
+    },
+    {
+      "nom": "Wezen",
+      "faction": "kosmo",
+      "role": "Mage",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 0,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 4,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Horizon",
+          "pe": "Passif",
+          "description": "Rien ne sort droit de son trou noir : un **tir** ou une **attaque de magie** ennemie dont la ligne passe par le carré de **3 × 3** de son trou noir perd **1 dé**."
+        },
+        {
+          "nom": "Singularité",
+          "pe": "1 PE",
+          "description": "Choisissez une case libre à **3 cases ou moins** de Wezen : son **trou noir** s'y ouvre. Il compte comme une étoile : il se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé. Il n'en a qu'**un** en jeu : le nouveau remplace l'ancien. Un ennemi qui termine son déplacement dessus l'éteint, mais y perd **2 PV**."
+        },
+        {
+          "nom": "Absorption",
+          "pe": "2 PE",
+          "description": "Il avale la lumière d'un ennemi à portée : celui-ci perd **tous ses bonus** du moment. S'il en avait, Wezen regagne **1 PV**."
+        },
+        {
+          "nom": "Lentille",
+          "pe": "3 PE",
+          "description": "Son trou noir courbe la lumière : jusqu'à la fin du tour de jeu, chaque Kosmo allié peut mesurer la **portée** et la **ligne de vue** de son tir ou de son attaque de magie **depuis le trou noir**."
+        },
+        {
+          "nom": "Point de non-retour",
+          "pe": "4 PE",
+          "description": "Jusqu'à la fin du tour de jeu suivant, un ennemi dans le carré de **3 × 3** de son trou noir **ne peut plus en sortir** en se déplaçant, et perd **1 PV** au début de son activation."
         }
       ]
     }

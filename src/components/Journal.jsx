@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { BLIND_NEED, getHero, OMENS, skillDef } from '../engine/game';
 import { ACTION_CATEGORY, CATEGORY_STYLE, skillCategory } from '../ui/heroUi';
 import { innatePassives } from '../engine/skillDefs';
+import { MINIONS } from '../engine/core';
 import { HeroCard } from './TeamPanel';
 import { RichText } from './Hud';
 import { actionIconUrl, innateIconUrl, skillIconUrl } from './sprites';
@@ -68,7 +69,12 @@ function useLinks(game) {
     for (const h of game.heroes) {
       if (h.decoy || h.minion) continue;
       add(h.nom, { kind: 'hero', hero: h });
-      (h.competences ?? []).forEach((c, index) => add(c.nom, { kind: 'skill', hero: h, index }));
+      (h.competences ?? []).forEach((c, index) => {
+        add(c.nom, { kind: 'skill', hero: h, index });
+        // Une invocation renvoie à la compétence qui l'appelle : « Revenant » ouvre Levée des morts, comme « Goule ».
+        const summoned = MINIONS[skillDef(h, index)?.summon]?.nom;
+        if (summoned && summoned !== c.nom) add(summoned, { kind: 'skill', hero: h, index });
+      });
       innatePassives(h).forEach((p) => add(p.nom, { kind: 'innate', hero: h, passive: p }));
     }
     const keys = [...names.keys()].sort((a, b) => b.length - a.length).map(escapeRe);

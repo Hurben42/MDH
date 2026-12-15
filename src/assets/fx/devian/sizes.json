@@ -1,0 +1,14 @@
+{
+  "stalagmite-1": {
+    "h": 627,
+    "sheet": "stalagmites.png"
+  },
+  "stalagmite-2": {
+    "h": 593,
+    "sheet": "stalagmites.png"
+  },
+  "stalagmite-3": {
+    "h": 627,
+    "sheet": "stalagmites.png"
+  }
+}

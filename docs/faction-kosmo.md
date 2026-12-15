@@ -44,7 +44,7 @@ bloc à l'écran montre la phase du tour et la suivante, comme les saisons des E
 | Tour | Phase | Effet pour les Kosmo |
 |---|---|---|
 | 1, 5, 9… | Nouvelle lune | Un Kosmo ne peut pas être visé à **plus de 4 cases**. |
-| 2, 6, 10… | Lune croissante | Poser son étoile **ne coûte pas de PE**. |
+| 2, 6, 10… | Lune croissante | Poser son étoile coûte **0 PE**. |
 | 3, 7, 11… | Pleine lune | **+1D** aux tirs et à la magie d'un Kosmo dans la zone de 3 × 3 d'une étoile. |
 | 4, 8, 12… | Lune décroissante | L'armée des Kosmo a **+1 PE** pour ce tour de jeu. |
 
@@ -81,7 +81,7 @@ Le seul vrai tireur de l'armée ; ses flèches suivent les étoiles.
 | Œil d'aigle | Passif | — | Sur une étoile ou sur un trait, il tire à **+2 de portée**. |
 | Étoile de l'Aigle | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
 | Flèche filante | I | 2 PE | Un tir **sans ligne de vue** : la flèche passe au-dessus des obstacles et des héros. |
-| Ricochet | II | 3 PE | Il vise une étoile à portée : attaque de tir à **3 dés** contre chaque ennemi dans la zone de 3 × 3 de cette étoile, puis dans celle de chaque étoile qui lui est reliée. |
+| Ricochet | II | 4 PE | Sans cible ni portée : attaque de tir à **3 dés** contre chaque ennemi à 2 cases ou moins d'une étoile alliée, une seule fois par ennemi. |
 | Pluie d'étoiles | III | 4 PE | Zone de 3 × 3 à portée : **-2 PV** à chaque ennemi, **-3 PV** si une étoile est dans la zone. |
 
 ## Rigel — Mage (le maître des puits)
@@ -142,7 +142,7 @@ Pas d'armure, mais 23 PV (changé le 14 décembre 2026). Il ne frappe pas : il f
 | Étoile de Méduse | I | 1 PE | Pose son étoile sur une case libre à 3 cases ou moins. |
 | Regard fixe | I | 2 PE | Un ennemi à portée : lance 1D6, sur **3+** il subit **Immobilisation**. |
 | Éclipse | II | 3 PE | Chaque ennemi dans la zone de 5 × 5 autour de lui subit **Aveuglement**. |
-| Trou noir | III | 4 PE | Il effondre une étoile alliée à portée : chaque ennemi de sa zone de 5 × 5 est tiré contre elle, puis chaque ennemi de sa zone de 3 × 3 perd **3 PV**. L'étoile est détruite. |
+| Implosion | III | 4 PE | Il effondre une étoile alliée à portée : chaque ennemi de sa zone de 5 × 5 est tiré contre elle, puis chaque ennemi de sa zone de 3 × 3 perd **3 PV**. L'étoile est détruite. |
 
 ## Faiblesses voulues
 

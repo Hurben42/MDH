@@ -4,7 +4,7 @@
  * son nom et son effet. Elle reste SHOW_MS, puis s'efface en FADE_MS (un clic, Entrée ou Échap l'efface aussitôt).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { MOON } from '../engine/game';
+import { MOON, moonParts } from '../engine/game';
 import { iconUrl } from './sprites';
 import './level.css';
 import './season.css';
@@ -45,7 +45,7 @@ export default function MoonModal({ moon, tdj, onClose }) {
         <small>Tour de jeu {tdj} · Pouvoir lunaire des Kosmo</small>
         <h2 id="mn-title">{def.nom}</h2>
         <div className="sn-effect bonus">
-          <b>Bonus</b> {def.effet[0].toUpperCase() + def.effet.slice(1)}.
+          <b>Bonus</b> {moonParts(def)[0]}<strong>{moonParts(def)[1]}</strong>{moonParts(def)[2]}.
         </div>
       </div>
     </div>

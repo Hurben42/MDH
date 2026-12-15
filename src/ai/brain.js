@@ -83,7 +83,7 @@ const pylonsNear = (s, c) => (s.augure?.awake ? s.map.augure.pylons.filter((p) =
 /** Note de l'état pour l'équipe `team` (plus haut = mieux). */
 /**
  * Kosmo : ce que valent les étoiles d'une équipe. Une étoile posée compte un peu, davantage près des ennemis (c'est là
- * que frappent Attraction, Effondrement, Trou noir…) ; un trait entre deux étoiles aussi ; et un Kosmo sur une étoile
+ * que frappent Attraction, Effondrement, Implosion…) ; un trait entre deux étoiles aussi ; et un Kosmo sur une étoile
  * ou un trait (abrité), ou à côté d'une étoile, est mieux placé. Sans cette note, poser une étoile ne rapporte rien
  * à l'IA et elle n'en pose jamais.
  */

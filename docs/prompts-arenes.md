@@ -3830,3 +3830,105 @@ Tout est dans [prompts-atelier.md](prompts-atelier.md) (état, maquettes, prompt
 ## Savane du grand acacia (Zamba) : arène 20 × 20, en préparation (13 décembre)
 
 Tout est dans [prompts-savane-zamba.md](prompts-savane-zamba.md) (plan, gabarit, prompts du plateau, du fond et des décors, pistes d'événement).
+
+---
+
+## Ruche d'ambre : l'éveil de la ruche <a id="ruche-eveil"></a>
+
+Dès le tour 2, au début de chaque tour de jeu, l'un des deux événements au hasard (le même peut revenir), annoncé par
+une fenêtre (`HiveModal`) puis joué sur le plateau :
+
+- **Coulée de miel** : deux nappes de 3 × 3 au hasard. Chaque héros pris est immobilisé jusqu'à la fin du tour, et son
+  camp perd 1 PE par héros pris. Les nappes restent visibles ce tour-là.
+- **Éclosion** : un des deux cocons, au hasard, libère une nuée de lucioles d'ambre qui éclate dans le carré de 5 × 5
+  de son angle : −2 PV et Poison.
+
+Les deux illustrations d'annonce s'affichent d'office dès que le fichier existe. Les effets du plateau (nappe, nuée)
+sont dessinés par le code ; les deux planches plus bas sont à brancher quand elles seront là.
+
+### Prompt : illustration de l'annonce, Coulée de miel
+
+Installée : `src/assets/tiles/hexapoda/coulee-de-miel.webp` (fond retiré).
+
+```text
+A single illustration for a fantasy tactics video game: a broken slab of golden honeycomb at the top, its hexagonal
+wax cells cracked open, and three thick ropes of glowing amber honey pouring down from it into a wide puddle that
+spreads on the ground below, with a few fat drops falling beside the ropes and two small bubbles on the puddle. The
+honey is warm amber, golden yellow where the light hits it and deep orange-brown in the thick parts, with long pale
+highlights. Seen slightly from above, centered, the whole scene visible, nothing cropped. Hand-painted fantasy game
+art, the same style as the game's heroes: large clean shapes, amber, gold and dark brown wax, readable at a small
+size. Plain flat magenta (#FF00FF) background, no shadow, no text, no frame, no character, no insect.
+```
+
+### Prompt : illustration de l'annonce, Éclosion
+
+Installée : `src/assets/tiles/hexapoda/eclosion.webp` (fond retiré).
+
+```text
+A single illustration for a fantasy tactics video game: one large pale silk cocoon, egg-shaped and standing upright,
+wrapped in cream and straw-coloured threads, split open from top to bottom by a bright jagged crack of golden light.
+Out of the crack bursts a swarm of about twenty small amber fireflies, each a tiny glowing yellow-gold dot with a
+short trail, spreading upward and outward in a fan, the nearest ones bigger and brighter. A few torn silk threads
+hang from the edges of the crack. Seen slightly from above, centered, the whole cocoon and the whole swarm visible,
+nothing cropped. Hand-painted fantasy game art, the same style as the game's heroes: large clean shapes, cream silk,
+warm amber and gold glows, readable at a small size. Plain flat magenta (#FF00FF) background, no shadow, no text, no
+frame, no character.
+```
+
+### Prompt : planche de la nappe de miel (3 × 3 cases, sur le plateau)
+
+Une seule grande flaque en forme libre, qui ne remplit pas la zone (jamais un losange plein).
+Découpe : `python3 scripts/fx-sheet.py <planche> 4 nappe-miel`.
+
+```text
+Visual effects sprite sheet for a fantasy tactics video game: one large puddle of honey spreading on the ground, four
+animation frames, 4 images in total. No character, no insect.
+
+Layout: one single row of 4 equal cells. Image format: wide landscape with a 4:1 aspect ratio, highest resolution
+available. The four cells are four steps of the same puddle spreading, from left to right; the puddle stays centred at
+the same place in the four cells.
+
+Camera and ground: the puddle is seen from the same 3/4 view from above as an isometric game board, lying flat on the
+ground; never seen from the top, never from the side. Imagine an invisible large square patch of ground seen as a
+flat diamond (rhombus) about twice as wide as it is tall: the honey lies INSIDE that diamond but does NOT fill it.
+The diamond itself is never drawn: no diamond outline, no straight edges, no corners, no square shape. Everything
+stays flat and low.
+
+The puddle: one single thick blob of spilled honey with a free organic shape, wider than tall, made of five or six
+big rounded lobes of different sizes with deep hollows between them. At its full size it covers only about two thirds
+of the invisible diamond: the four points of the diamond and wide irregular parts of its edges stay empty, so that the
+ground remains visible all around. Its outline is entirely curved and irregular. Warm amber honey, golden yellow on
+the lit parts and deep orange-brown on the thick parts, long pale yellow highlights, a few round bubbles, and four or
+five small separate drops around it.
+1) A small round blob, a quarter of the final size, with two drops falling beside it.
+2) The blob at half size, two lobes already pushing outward.
+3) The puddle at nearly full size, all the lobes formed, the highlights stretched.
+4) The puddle at full size and at rest, the separate drops lying around it.
+
+Hand-painted fantasy game art, large clean shapes, readable at a small size. Plain flat magenta (#FF00FF) background
+in every cell, no shadow outside the puddle, no text, no numbers, no frame, no lines between the cells.
+```
+
+### Prompt : planche de la nuée de lucioles (Éclosion, sur le plateau)
+
+Découpe : `python3 scripts/fx-sheet.py <planche> 5 nuee-lucioles`.
+
+```text
+Visual effects sprite sheet for a fantasy tactics video game: a swarm of amber fireflies that gathers and bursts, five
+animation frames, 5 images in total. No character, no cocoon, no ground.
+
+Layout: one single row of 5 equal cells. Image format: wide landscape with a 5:1 aspect ratio, highest resolution
+available. The effect stays centred at the same place in the five cells.
+
+The effect, from left to right:
+1) A tight knot of about twelve small glowing yellow-gold fireflies, each a bright dot with a tiny pair of wings.
+2) The knot opens: about twenty fireflies spreading outward in every direction, each with a short golden trail.
+3) The swarm at its widest: about thirty fireflies filling a loose round cloud, the brightest in the middle.
+4) The burst: every firefly flares into a small star of white-gold light at the same time, with thin amber sparks
+   flying outward and a faint ring of yellow-green dust.
+5) The fade: only a few dim sparks and thin wisps of yellow-green dust drifting, almost gone.
+
+Warm amber, gold and white light with a touch of sickly yellow-green in the dust (it is poisonous). Hand-painted
+fantasy game art, large clean shapes, readable at a small size. Plain flat magenta (#FF00FF) background in every
+cell, no shadow, no text, no numbers, no frame, no lines between the cells.
+```

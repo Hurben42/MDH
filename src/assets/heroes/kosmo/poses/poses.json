@@ -181,5 +181,31 @@
     },
     "ref": 593,
     "sheet": "Cinq poses d’un être stellaire.png"
+  },
+  "wezen": {
+    "frames": {
+      "hurt": {
+        "ax": 286,
+        "ay": 552
+      },
+      "idle": {
+        "ax": 120,
+        "ay": 556
+      },
+      "ko": {
+        "ax": 276,
+        "ay": 112
+      },
+      "prep": {
+        "ax": 118,
+        "ay": 565
+      },
+      "strike": {
+        "ax": 120,
+        "ay": 515
+      }
+    },
+    "ref": 555,
+    "sheet": "wezen-poses.png"
   }
 }

@@ -16,11 +16,12 @@ import {
   hasCondition,
   flushOut, defiedBy, seesInvisible, isFree,
 } from './core.js';
-import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs } from './combat.js';
+import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs, markDrum } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 import {
   isKosmo, moonIs, hiddenByNewMoon, starsOf, starAt, nearStar, starLimit, starLinks, linkedStars, linkAt, around, removeStar, crossTraits, starZoneCells,
+  holesOf, HOLE_SNUFF_DMG,
 } from './kosmo.js';
 
 /** Définition (éventuellement la variante choisie) de la compétence n°`index` du héros. */
@@ -158,8 +159,9 @@ export function skillBlocker(s, h, index) {
   if (def.activePassive) {
     if (!def.repeat && h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
   } else if (h.skillsUsed.filter((i) => i === index).length >= (def.repeatStar ? starLimit(h) : 1)) return 'Déjà utilisée pendant cette activation.';
-  if ((def.kosmo === 'constellation' || def.kosmo === 'fullMoon') && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
+  if ((def.kosmo === 'constellation' || def.kosmo === 'fullMoon' || def.kosmo === 'ricochet') && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
   if (def.starCells && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
+  if (def.needsHole && !holesOf(s, h.team).some((o) => o.owner === h.id)) return 'Son trou noir n\'est pas en jeu.';
   // Lame ensorcelée (Flink) : après elle, plus aucune attaque, ni de base ni par une compétence qui frappe ou blesse.
   const finalBlow = h.skillsUsed.find((j) => skillDef(h, j)?.lastAttack);
   if (finalBlow != null && isAttackSkill(def)) return `${h.competences[finalBlow].nom} a été sa dernière attaque de l'activation.`;
@@ -590,7 +592,7 @@ export function applyEffects(s, h, t, effects, rng) {
       log(s, `${h.nom} provoque ${t.nom} en duel.`, 'skill', { heroId: h.id, targetId: t.id });
     }
     // Mauvais œil (Drill) : la cible compte comme déjà attaquée pour le Tambour de guerre.
-    if (e.drum && t.alive) t.drummed = { ...(t.drummed ?? {}), [h.team]: s.tdj };
+    if (e.drum && t.alive) markDrum(s, h, t);
     // Cuir tanné (Kifaru) : 1D6, sur `need`+ il gagne 1 point d'armure pour toute la partie, jusqu'à `max`.
     if (e.tan) {
       if (t.stats.ARM >= e.tan.max) { emit(s, { type: 'text', heroId: t.id, text: 'Cuir au maximum' }); log(s, `${t.nom} : son cuir ne peut pas durcir davantage.`); }
@@ -1486,7 +1488,7 @@ function castMulti(s, h, def, targets, rng) {
   }
 }
 
-/** Muraille de stalagmites (Ymir) : 1 PV chacune (comme une dune), bloque le passage sauf pour lui, pas la vue. */
+/** Muraille de stalagmites (Ymir) : 1 PV chacune (comme une dune), bloque le passage sauf pour lui, pas la vue ; fond après 2 tours de jeu. */
 function raiseStalagmites(s, h, name) {
   const blocked = blockedCells(s, h.id);
   const cells = [];
@@ -1496,7 +1498,7 @@ function raiseStalagmites(s, h, name) {
       if ((dx || dy) && inBounds(s.map, x, y) && !blocked.has(key(x, y))) cells.push({ x, y });
     }
   }
-  const spikes = cells.map(({ x, y }) => ({ x, y, low: true, kind: 'stalagmite', dune: true, passOwner: true, owner: h.id, team: h.team }));
+  const spikes = cells.map(({ x, y }) => ({ x, y, low: true, kind: 'stalagmite', dune: true, passOwner: true, owner: h.id, team: h.team, born: s.tdj }));
   s.map = { ...s.map, obstacles: [...s.map.obstacles, ...spikes] };
   emit(s, { type: 'area', cells, heroId: h.id, name });
   log(s, cells.length ? `${h.nom} dresse ${cells.length} stalagmite(s) autour de lui.` : 'Aucune case libre autour de lui.', 'skill');
@@ -1660,7 +1662,7 @@ export function kosmoPreview(s, h, def, at) {
     }
     case 'wall': return at ? (linkAt(s, h.team, at)?.cells ?? []) : [];
     case 'constellation': case 'fullMoon': return rings(mine);
-    case 'ricochet': return star ? rings([star, ...linkedStars(s, star)]) : [];
+    case 'ricochet': return rings(mine, 2);
     case 'passage': case 'collapse': return star ? rings([star]) : [];
     case 'attract': case 'repel': case 'blackHole': return star ? rings([star], 2) : [];
     case 'dash': {
@@ -1690,8 +1692,11 @@ export function afterMove(s, mover, path, rng) {
   const snuffed = activeHero(s)?.id === mover.id && (s.stars ?? []).find((o) => o.team !== mover.team && o.x === mover.x && o.y === mover.y);
   if (snuffed) {
     removeStar(s, snuffed);
-    emit(s, { type: 'text', heroId: mover.id, text: 'Étoile éteinte' });
-    log(s, `${mover.nom} éteint l'étoile de ${snuffed.nom}.`, 'info', { heroId: mover.id });
+    emit(s, { type: 'text', heroId: mover.id, text: snuffed.hole ? 'Trou noir refermé' : 'Étoile éteinte' });
+    log(s, `${mover.nom} éteint ${snuffed.hole ? 'le trou noir' : 'l\'étoile'} de ${snuffed.nom}.`, 'info', { heroId: mover.id });
+    // Singularité (Wezen) : le trou noir se referme sur celui qui l'éteint.
+    if (snuffed.hole) damage(s, mover, HOLE_SNUFF_DMG, 0, s.heroes.find((o) => o.id === snuffed.owner && o.alive) ?? null);
+    if (!mover.alive) return;
   }
   // Kosmo : un trait ennemi croisé en chemin, ou sur lequel il s'arrête, lui coûte 1 PV (une fois par tour de jeu).
   crossTraits(s, mover, path);
@@ -1823,10 +1828,27 @@ function castKosmo(s, h, def, { at, target, targets, cell2 }, rng) {
     case 'star': {
       const mine = (s.stars ?? []).filter((o) => o.owner === h.id).sort((a, b) => a.seq - b.seq);
       while (mine.length >= starLimit(h)) removeStar(s, mine.shift());
-      s.stars = [...(s.stars ?? []), { id: `star-${h.id}-${s.log.length}`, x: at.x, y: at.y, owner: h.id, team: h.team, nom: h.nom, tdj: s.tdj, seq: s.log.length }];
+      s.stars = [...(s.stars ?? []), { id: `star-${h.id}-${s.log.length}`, x: at.x, y: at.y, owner: h.id, team: h.team, nom: h.nom, tdj: s.tdj, seq: s.log.length, ...(def.hole ? { hole: true } : {}) }];
       show([at]);
       break;
     }
+    // Wezen. Absorption : l'ennemi perd ses bonus du moment (dés, mouvement, coup préparé) ; s'il en avait, Wezen
+    // regagne 1 PV. Les bonus acquis pour la partie (bannière, orbes) et le ciel étoilé ne sont pas des bonus du moment.
+    case 'absorb': {
+      if (veilIgnores(s, h, target, rng)) break;
+      const temp = (m) => m.v > 0 && !m.starAura && m.until !== 'partie' && m.until !== 'game';
+      const had = target.mods.some(temp) || !!target.next;
+      target.mods = target.mods.filter((m) => !temp(m));
+      target.next = null;
+      emit(s, { type: 'text', heroId: target.id, text: had ? 'Bonus absorbés' : 'Rien à absorber' });
+      log(s, `${h.nom} absorbe les bonus de ${target.nom}${had ? '' : ' : il n\'en avait pas'}.`, 'skill', { heroId: h.id });
+      if (had) healHero(s, h, 1, h);
+      break;
+    }
+    // Lentille : jusqu'à la fin du tour de jeu, les Kosmo alliés tirent aussi depuis le trou noir (rangedTargets).
+    case 'lens': s.lens = { ...(s.lens ?? {}), [h.team]: s.tdj }; show(holesOf(s, h.team).flatMap((o) => around(s, o, 1))); break;
+    // Point de non-retour : jusqu'à la fin du tour suivant, le carré de 3 × 3 du trou noir retient les ennemis.
+    case 'noReturn': s.noReturn = { ...(s.noReturn ?? {}), [h.team]: s.tdj + 1 }; show(holesOf(s, h.team).flatMap((o) => around(s, o, 1))); break;
     case 'compas': {
       const moved = starsOf(s, h.team).filter((o) => diagDistance(o, at) <= 3).sort((a, b) => (diagDistance(a, at) - diagDistance(b, at)) || (a.seq - b.seq))[0];
       s.stars = s.stars.map((o) => (o === moved ? { ...o, x: at.x, y: at.y } : o));
@@ -1846,10 +1868,10 @@ function castKosmo(s, h, def, { at, target, targets, cell2 }, rng) {
       emit(s, { type: 'text', heroId: h.id, text: 'Constellation !' });
       break;
     case 'ricochet': {
-      const hops = [star, ...linkedStars(s, star)];
-      const cells = hops.flatMap((o) => around(s, o, 1));
+      // Toutes les étoiles de l'équipe, 2 cases autour de chacune ; un ennemi pris par deux étoiles n'est visé qu'une fois.
+      const cells = starsOf(s, h.team).flatMap((o) => around(s, o, 2));
       show(cells);
-      for (const t of foes(cells)) if (h.alive) hurt(t, [{ strike: { kind: 'ranged', dice: 3 } }]);
+      for (const t of new Set(foes(cells))) if (h.alive) hurt(t, [{ strike: { kind: 'ranged', dice: 3 } }]);
       break;
     }
     case 'starRain': {

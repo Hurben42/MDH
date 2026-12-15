@@ -22,12 +22,14 @@ const JOBS = {
   'devian-storm': { arena: 'devian', on: '.storm-modal' },
   'kosmo-meteors': { arena: 'kosmo', on: '.meteor-modal' },
   'drakko-gate': { arena: 'drakko', on: '.round-modal', skip: 1, after: 6 },
+  // Deux événements, un seul film : la Coulée de miel puis l'Éclosion, filmées chacune dans sa partie et mises bout à bout.
+  'hexapoda-hive': { arena: 'hexapoda', parts: ['.hive-modal.miel', '.hive-modal.eclosion'] },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(JOBS);
 const tmp = mkdtempSync(path.join(tmpdir(), 'arena-clips-'));
 
-function record(name) {
-  const job = JOBS[name];
+function record(name, on = JOBS[name].on) {
+  const job = { ...JOBS[name], on };
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       res.setHeader('Access-Control-Allow-Origin', '*');
@@ -57,16 +59,36 @@ function record(name) {
   });
 }
 
+/** Coupe l'annonce (0,4 s gardée avant l'événement), recadre sur le plateau, 640 × 360, sans son. */
+function cut(raw, lead, out) {
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Math.max(0, lead - 0.4)), '-i', raw,
+    '-vf', 'crop=iw*0.8:iw*0.8*9/16:iw*0.1:(ih-iw*0.8*9/16)/2,scale=640:360,fps=30',
+    '-an', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+}
+
 for (const name of names) {
   if (!JOBS[name]) { console.error(`Film inconnu : ${name}`); continue; }
   console.log(`${name} : enregistrement…`);
   try {
-    const { raw, lead } = await record(name);
     const out = path.join(OUT, `${name}.mp4`);
-    // Coupe l'annonce (0,4 s gardée avant l'événement), recadre sur le plateau, 640 × 360, sans son.
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Math.max(0, lead - 0.4)), '-i', raw,
-      '-vf', 'crop=iw*0.8:iw*0.8*9/16:iw*0.1:(ih-iw*0.8*9/16)/2,scale=640:360,fps=30',
-      '-an', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+    if (JOBS[name].parts) {
+      // Un film par événement, puis les films bout à bout.
+      const pieces = [];
+      for (const [i, on] of JOBS[name].parts.entries()) {
+        const { raw, lead } = await record(name, on);
+        const piece = path.join(tmp, `${name}-${i}.mp4`);
+        cut(raw, lead, piece); pieces.push(piece);
+        console.log(`${name} : partie ${i + 1} sur ${JOBS[name].parts.length} (${on})`);
+      }
+      const list = path.join(tmp, `${name}.txt`);
+      writeFileSync(list, pieces.map((p) => `file '${p}'`).join('\n'));
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list,
+        '-an', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+      console.log(`${name} : ${out}`);
+      continue;
+    }
+    const { raw, lead } = await record(name);
+    cut(raw, lead, out);
     console.log(`${name} : ${out} (annonce de ${lead} s coupée)`);
   } catch (e) { console.error(String(e.message ?? e)); }
 }

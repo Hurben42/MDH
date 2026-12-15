@@ -20,6 +20,7 @@ function duel(level, seed, mapId) {
   while (s.phase !== 'END' && s.tdj <= 14 && n++ < 3000) {
     if (s.bisonPending) { s = applyAction(s, { type: 'BISON_CHARGE' }, rng); continue; }
     if (s.handsPending) { s = applyAction(s, { type: 'HANDS_RISE' }, rng); continue; }
+    if (s.hivePending) { s = applyAction(s, { type: 'HIVE_WAKE' }, rng); continue; }
     if (s.stormPending) { s = applyAction(s, { type: 'ICE_STORM' }, rng); continue; }
     if (s.tidePending) { s = applyAction(s, { type: 'TIDE' }, rng); continue; }
     if (s.augurePending) { s = applyAction(s, { type: 'AUGURE_OMEN' }, rng); continue; }
@@ -55,6 +56,7 @@ test('IA Kosmo : elle pose des étoiles et la partie se joue sans blocage', () =
   while (s.phase !== 'END' && s.tdj <= 6 && n++ < 2000) {
     if (s.bisonPending) { s = applyAction(s, { type: 'BISON_CHARGE' }, rng); continue; }
     if (s.handsPending) { s = applyAction(s, { type: 'HANDS_RISE' }, rng); continue; }
+    if (s.hivePending) { s = applyAction(s, { type: 'HIVE_WAKE' }, rng); continue; }
     if (s.stormPending) { s = applyAction(s, { type: 'ICE_STORM' }, rng); continue; }
     if (s.tidePending) { s = applyAction(s, { type: 'TIDE' }, rng); continue; }
     if (s.augurePending) { s = applyAction(s, { type: 'AUGURE_OMEN' }, rng); continue; }

@@ -88,7 +88,7 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.cadenceMin) getHero(s, `A:${raw.nom}`).cadence = 6;
       // Kosmo : trois étoiles alliées en jeu, deux reliées près du héros, une près de l'allié resté loin des ennemis.
       if (def.kosmo) {
-        s.stars = [[4, 5], [4, 8], [1, 11]].map(([x, y], i) => ({ id: `star-${i}`, x, y, owner: `A:${raw.nom}`, team: 'A', nom: raw.nom, tdj: 0, seq: i }));
+        s.stars = [[4, 5], [4, 8], [1, 11]].map(([x, y], i) => ({ id: `star-${i}`, x, y, owner: `A:${raw.nom}`, team: 'A', nom: raw.nom, tdj: 0, seq: i, ...(def.needsHole ? { hole: true } : {}) }));
       }
       // Portail, Conjonction (Sirius) : personne au contact de l'allié à téléporter, un ennemi près de la deuxième étoile.
       if (def.kosmo === 'portal' || def.kosmo === 'conjunction') {

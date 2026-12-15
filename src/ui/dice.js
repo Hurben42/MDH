@@ -42,17 +42,29 @@ export function diceTimeline(ev) {
 }
 
 /**
- * Jets de chance joints à un évènement (Venin, Regard sournois…, voir chanceRoll du moteur) : chacun apparaît après
- * le résultat de l'attaque (`after`, 0 sans attaque) ou après le verdict du précédent ; son dé 3D se pose, puis le
- * verdict. `start(i)` / `verdict(i)` en ms depuis l'apparition du panneau.
+ * Jets de chance joints à un évènement (Venin, Regard sournois…, voir chanceRoll du moteur) : ils apparaissent après
+ * le résultat de l'attaque (`after`, 0 sans attaque) ; le dé 3D se pose, puis le verdict. `start(i)` / `verdict(i)`
+ * en ms depuis l'apparition du panneau.
+ * Les jets qui concernent des héros différents (une zone qui entrave trois héros : un jet de résistance chacun)
+ * roulent tous en même temps. Seuls ceux d'un même héros se suivent : le second dépend du premier (le venin prend,
+ * puis il y résiste ou non).
  */
 export function chanceTimeline(ev, after = 0) {
-  const n = ev?.chances?.length ?? 0, nb = beforeChances(ev), step = DODGE_TIMING.verdict + CHANCE_GAP;
-  // Les jets d'avant l'attaque (`before`, en tête de liste) passent d'abord, dès l'apparition du panneau.
+  const list = ev?.chances ?? [], n = list.length, nb = beforeChances(ev), step = DODGE_TIMING.verdict + CHANCE_GAP;
+  // Les jets d'avant l'attaque (`before`, en tête de liste) passent d'abord, dès l'apparition du panneau, un par un.
   const base = Math.max(after, nb * step), gap = base > 0 && after > 0 ? CHANCE_GAP : 0;
-  const start = (i) => (i < nb ? i * step : base + gap + (i - nb) * step);
+  // Rang du jet parmi ceux du même héros concerné (la cible du jet, sinon celui qui le lance).
+  const who = (c) => c?.targetId ?? c?.heroId;
+  const seen = new Map(), slots = list.map((c, i) => {
+    if (i < nb) return i;
+    const k = who(c), slot = seen.get(k) ?? 0;
+    seen.set(k, slot + 1);
+    return slot;
+  });
+  const start = (i) => (i < nb ? i * step : base + gap + (slots[i] ?? 0) * step);
   const verdict = (i) => start(i) + DODGE_TIMING.verdict;
-  return { start, verdict, end: n > nb ? verdict(n - 1) + DODGE_TIMING.hold : n ? Math.max(after, verdict(n - 1) + DODGE_TIMING.hold) : after };
+  const last = Math.max(0, ...list.map((_, i) => verdict(i)));
+  return { start, verdict, end: n > nb ? last + DODGE_TIMING.hold : n ? Math.max(after, last + DODGE_TIMING.hold) : after };
 }
 const CHANCE_GAP = 250;
 

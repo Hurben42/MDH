@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { SKILL_DEFS } from './skillDefs.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGame, applyAction, getHero, skillBlocker, skillTargets, meleeTargets, moveBudget, moveTargetCells, SONG_CRITS } from './game.js';
+import { createGame, applyAction, getHero, skillBlocker, skillTargets, meleeTargets, moveBudget, moveTargetCells, SONG_CRITS, startTdj } from './game.js';
 import { TEAM_PE } from './core.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
@@ -56,6 +56,7 @@ test('Tambour de guerre : +1D contre un ennemi déjà visé par une attaque de b
   Object.assign(E(s), { x: 6, y: 5 });
   s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(1));
   assert.equal(E(s).drummed.A, s.tdj, 'l\'attaque de base compte, même ratée');
+  assert.equal(E(s).drumBy, true, 'la cible porte l\'état Tambour de guerre');
   assert.equal(s.lastEvent.atkDice.length, 4, 'pas de bonus pour la première attaque');
   s = end(s); s = act(s, 'B:F'); s = end(s);
   s = act(s, 'A:Kifaru');
@@ -253,4 +254,17 @@ test('Kifaru : allonge 2, Séisme à 2 cases, Coup de corne seulement contre une
   s.pe.A = 10;
   s = use(s, 'Kifaru', 'Séisme');
   assert.deepEqual([pv('B:E'), pv('B:F'), pv('A:Bogo')], [before.e - 2, before.f, before.bogo - 2]);
+});
+
+test('Tambour de guerre : l\'état n\'apparaît que face à des Zamba, et tombe au tour de jeu suivant', () => {
+  // Un Zamba (équipe A) attaqué par un figurant adverse : pas d'état, l'équipe B n'a pas de Zamba.
+  let s = battle(['Kifaru', 'Bogo'], { 'A:Kifaru': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Kifaru');
+  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(1));
+  assert.equal(E(s).drumBy, true);
+  s = end(s); s = act(s, 'B:E');
+  s = applyAction(s, { type: 'MELEE', targetId: 'A:Kifaru' }, dice(1));
+  assert.equal(getHero(s, 'A:Kifaru').drumBy, undefined, 'visé par un camp sans Zamba : pas d\'état');
+  const n = structuredClone(s); startTdj(n, () => 0.5);
+  assert.equal(E(n).drumBy, undefined, 'l\'état tombe au tour de jeu suivant');
 });

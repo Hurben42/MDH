@@ -583,7 +583,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Muraille de stalagmites | 3 PE | Une stalagmite surgit sur chaque case libre autour de lui (les 8 cases à 1 case). Chacune a 1 PV, bloque le déplacement de tous les héros sauf lui, et ne bloque pas la vue. | sur soi | Une stalagmite sur chaque case libre autour de lui (diagonales comprises) : 1 PV, bloque le passage (sauf pour Ymir), pas la vue. |
+| Muraille de stalagmites | 3 PE | Une stalagmite surgit sur chaque case libre autour de lui (les 8 cases à 1 case). Chacune a 1 PV, bloque le déplacement de tous les héros sauf lui, et ne bloque pas la vue. Elles fondent après 2 tours de jeu (celui de la pose et le suivant). Tant qu'une stalagmite est debout à son contact, un ennemi qui le vise au tir ou à la magie ne lance que la moitié de ses dés, arrondie au supérieur. | sur soi | Une stalagmite sur chaque case libre autour de lui (diagonales comprises) : 1 PV, bloque le passage (sauf pour Ymir), pas la vue ; elles fondent après 2 tours de jeu (celui de la pose et le suivant). Tant qu'il en reste une à son contact : tirs et magie qui le visent à la moitié de leurs dés, arrondie au supérieur (6 dés → 3, 7 dés → 4). |
 | Chute de stalactites | 3 PE | Jusqu'à 2 ennemis à 2 cases ou moins de lui : des stalactites tombent sur eux, -2 PV et la condition immobilisation. | un ennemi · 2 case(s) · sans ligne de vue → -2 PV, Immobilisation | Jusqu'à 2 ennemis à 2 cases ou moins, sans ligne de vue. |
 | Runes de givre | Passif | Chaque stalagmite encore debout à son contact (diagonales comprises) lui donne +1 ARMURE. | ✦ Passive automatique | +1 ARMURE par stalagmite encore debout à son contact. |
 | Sang glacé | Passif | Chaque fois qu'un ennemi est immobilisé par ses stalactites, il récupère +2 PV. | ✦ Passive automatique | +2 PV par ennemi immobilisé par ses stalactites. |
@@ -872,7 +872,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Œil d'aigle | Passif | Sur une étoile ou sur un trait, il tire à +2 de portée. | ✦ Passive automatique | +2 de portée tant qu'il se tient sur une étoile ou un trait de son équipe. |
 | Étoile de l'Aigle | 1 PE | Choisissez une case libre à 3 cases ou moins de Altaïr : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
 | Flèche filante | 2 PE | Un tir sans ligne de vue : la flèche passe au-dessus des obstacles et des héros. | un ennemi · portée DIST · sans ligne de vue → attaque (ATT + ATT de la cible) |  |
-| Ricochet | 3 PE | Choisissez une étoile alliée à portée. Il tire à 3 dés sur chaque ennemi du carré de 3 × 3 centré sur cette étoile, puis sur chaque ennemi du carré de 3 × 3 de toutes les étoiles reliées à elle. | une case · portée DIST · sans ligne de vue |  |
+| Ricochet | 4 PE | Sans cible ni portée : il tire à 3 dés sur chaque ennemi à 2 cases ou moins d'une étoile alliée, où qu'elles soient sur la carte. Un ennemi proche de plusieurs étoiles n'est visé qu'une fois. Le bouton montre la zone, un second clic lance le tir. | sur soi |  |
 | Pluie d'étoiles | 4 PE | Choisissez une case à portée : chaque ennemi du carré de 3 × 3 centré sur elle perd 2 PV, ou 3 PV si une étoile alliée est dans ce carré. | une case · portée DIST · zone 3×3, ennemis |  |
 
 ### Rigel (Mage, capitaine)
@@ -923,4 +923,14 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Étoile de Méduse | 1 PE | Choisissez une case libre à 3 cases ou moins de Algol : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
 | Regard fixe | 2 PE | Un ennemi à portée : lance 1D6, sur 3+ il subit Immobilisation. | un ennemi · portée DIST → Immobilisation |  |
 | Éclipse | 3 PE | Chaque ennemi du carré de 5 × 5 centré sur Algol subit Aveuglement. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
-| Trou noir | 4 PE | Choisissez une étoile alliée à portée : elle s'effondre. Chaque ennemi du carré de 5 × 5 centré sur elle est tiré de 2 cases vers elle, puis chaque ennemi du carré de 3 × 3 perd 3 PV. L'étoile est détruite. | une case · portée DIST · sans ligne de vue · zone 5×5, ennemis |  |
+| Implosion | 4 PE | Choisissez une étoile alliée à portée : elle s'effondre. Chaque ennemi du carré de 5 × 5 centré sur elle est tiré de 2 cases vers elle, puis chaque ennemi du carré de 3 × 3 perd 3 PV. L'étoile est détruite. | une case · portée DIST · sans ligne de vue · zone 5×5, ennemis |  |
+
+### Wezen (Mage, capitaine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Horizon | Passif | Rien ne sort droit de son trou noir : un tir ou une attaque de magie ennemie dont la ligne passe par le carré de 3 × 3 de son trou noir perd 1 dé. | ✦ Passive automatique | Compte dès qu'une case de la ligne entre le tireur et sa cible, eux compris, est dans le carré de 3 × 3 du trou noir. |
+| Singularité | 1 PE | Choisissez une case libre à 3 cases ou moins de Wezen : son trou noir s'y ouvre. Il compte comme une étoile : il se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé. Il n'en a qu'un en jeu : le nouveau remplace l'ancien. Un ennemi qui termine son déplacement dessus l'éteint, mais y perd 2 PV. | une case libre · 3 case(s) · sans ligne de vue |  |
+| Absorption | 2 PE | Il avale la lumière d'un ennemi à portée : celui-ci perd tous ses bonus du moment. S'il en avait, Wezen regagne 1 PV. | un ennemi · portée DIST | Retire les bonus du moment (dés, mouvement, coup préparé), pas ceux acquis pour la partie. |
+| Lentille | 3 PE | Son trou noir courbe la lumière : jusqu'à la fin du tour de jeu, chaque Kosmo allié peut mesurer la portée et la ligne de vue de son tir ou de son attaque de magie depuis le trou noir. | sur soi | Pour le tir et l'attaque de magie des Kosmo alliés. |
+| Point de non-retour | 4 PE | Jusqu'à la fin du tour de jeu suivant, un ennemi dans le carré de 3 × 3 de son trou noir ne peut plus en sortir en se déplaçant, et perd 1 PV au début de son activation. | sur soi | Marche et course seulement : une compétence peut encore en faire sortir. |

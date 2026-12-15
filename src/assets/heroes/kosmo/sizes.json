@@ -26,5 +26,9 @@
   "vega-se": {
     "h": 1218,
     "sheet": "Cartographe céleste aux anneaux dorés.png"
+  },
+  "wezen-se": {
+    "h": 1230,
+    "sheet": "wezen.png"
   }
 }

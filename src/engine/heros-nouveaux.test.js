@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGame, applyAction, getHero, heroOptions, moveOptions, skillTargets, effStat, rangedTargets } from './game.js';
+import { createGame, applyAction, getHero, heroOptions, moveOptions, skillTargets, effStat, rangedTargets, attackPreview, spikeTurnsLeft, startTdj } from './game.js';
 import { addCondition, critFace, dotOf, castsMagic, rangedStat } from './core.js';
 import { strike } from './combat.js';
 import { initialUnlocked } from './ranks.js';
@@ -280,4 +280,72 @@ test('Hotaru lance des sorts : son attaque à distance est magique (SORT), pas u
   const h = getHero(s, 'A:Hotaru');
   assert.equal(castsMagic(h), true);
   assert.equal(rangedStat(h), 'SORT');
+});
+
+test('Ymir : derrière sa muraille, le tir et la magie qui le visent lancent la moitié de leurs dés (arrondie au supérieur)', () => {
+  const shooter = { ...plain('E'), stats: { ...plain('E').stats, TIR: 7, DIST: 6 } };
+  let s = battle([byName('Ymir'), ...friends()], [shooter, plain('F'), plain('G')], { 'A:Ymir': [5, 5], 'B:E': [9, 5] });
+  s = act(s, 'A:Ymir');
+  const dice = (st) => {
+    Object.assign(st, { currentPlayer: 'B', activeHeroId: 'B:E' });
+    return attackPreview(st, 'A:Ymir', 'ranged').att;
+  };
+  assert.equal(dice(structuredClone(s)), 7);
+  s = use(s, 'Ymir', 'Muraille de stalagmites');
+  assert.equal(dice(structuredClone(s)), 4);
+  getHero(s, 'B:E').stats.TIR = 6;
+  assert.equal(dice(structuredClone(s)), 3);
+  // Au corps à corps, rien ne change ; et sans stalagmite à son contact, le tir retrouve tous ses dés.
+  const far = structuredClone(s);
+  far.map.obstacles = far.map.obstacles.filter((o) => o.kind !== 'stalagmite');
+  assert.equal(dice(far), 6);
+  // Le jet lui-même : 3 dés lancés, pas 6.
+  const live = structuredClone(s);
+  Object.assign(live, { currentPlayer: 'B', activeHeroId: 'B:E' });
+  let rolled = 0;
+  strike(live, getHero(live, 'B:E'), getHero(live, 'A:Ymir'), { kind: 'ranged' }, () => { rolled += 1; return 0.01; });
+  assert.ok(live.events?.some((e) => e.text === 'Muraille') ?? true);
+  assert.ok(rolled >= 3 && rolled < 6 + effStat(getHero(live, 'A:Ymir'), 'DEF'), `dés lancés : ${rolled}`);
+});
+
+test('Dévians : Engelure, l\'ennemi qui leur inflige un critique perd 1 MOUV par critique, cumulé jusqu\'à la fin du tour de jeu', () => {
+  for (const nom of ['Hönur', 'Virgil', 'Frigg', 'Ulf', 'Stig', 'Ymir', 'Grim', 'Snaer']) {
+    const st = battle([byName(nom), ...friends()], foes(), {});
+    assert.ok(getHero(st, `A:${nom}`).passives.includes('engelure'), nom);
+  }
+  let s = battle([byName('Stig'), ...friends()], foes(), { 'A:Stig': [5, 5], 'B:E': [5, 6] });
+  Object.assign(s, { currentPlayer: 'B', activeHeroId: 'B:E' });
+  const e = getHero(s, 'B:E'), stig = getHero(s, 'A:Stig');
+  stig.pv = stig.stats.PV = 60;
+  const before = effStat(e, 'MOUV');
+  // Tous les dés à 6 : autant de critiques que de dés d'attaque.
+  const r1 = strike(s, e, stig, { kind: 'melee', dice: 2 }, () => 0.999);
+  assert.equal(r1.crits, 2);
+  assert.equal(effStat(e, 'MOUV'), Math.max(0, before - 2));
+  strike(s, e, stig, { kind: 'melee', dice: 1 }, () => 0.999);
+  assert.equal(effStat(e, 'MOUV'), Math.max(0, before - 3), 'les pertes se cumulent');
+  // Sans critique, rien.
+  const n = e.mods.length;
+  strike(s, e, stig, { kind: 'melee', dice: 2 }, () => 0.01);
+  assert.equal(e.mods.length, n);
+  // Fin du tour de jeu : le malus tombe.
+  assert.ok(e.mods.filter((m) => m.src === 'Engelure').every((m) => m.until === 'tdj'));
+});
+
+test('Ymir : ses stalagmites fondent après 2 tours de jeu (celui de la pose et le suivant)', () => {
+  let s = battle([byName('Ymir'), ...friends()], foes(), { 'A:Ymir': [5, 5] });
+  s = act(s, 'A:Ymir');
+  s = use(s, 'Ymir', 'Muraille de stalagmites');
+  const spikes = (st) => st.map.obstacles.filter((o) => o.kind === 'stalagmite');
+  assert.equal(spikes(s).length, 8);
+  assert.equal(spikeTurnsLeft(s, spikes(s)[0]), 2);
+  const t0 = s.tdj;
+  const next = (st) => { const n = structuredClone(st); startTdj(n, () => 0.5); return n; };
+  const s1 = next(s);
+  assert.equal(s1.tdj, t0 + 1);
+  assert.equal(spikes(s1).length, 8, 'encore là au tour suivant');
+  assert.equal(spikeTurnsLeft(s1, spikes(s1)[0]), 1);
+  const s2 = next(s1);
+  assert.equal(spikes(s2).length, 0, 'fondues au début du tour d\'après');
+  assert.equal(getHero(s2, 'A:Ymir').arm, 0, 'ses Runes de givre tombent avec elles');
 });

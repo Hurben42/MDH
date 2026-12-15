@@ -26,6 +26,32 @@
       "ref": 176,
       "sheet": "Golem mystique _ cinq pouvoirs animés.png"
     },
+    "Implosion": {
+      "frames": [
+        {
+          "ax": 72,
+          "ay": 176
+        },
+        {
+          "ax": 112,
+          "ay": 165
+        },
+        {
+          "ax": 163,
+          "ay": 178
+        },
+        {
+          "ax": 126,
+          "ay": 169
+        },
+        {
+          "ax": 108,
+          "ay": 175
+        }
+      ],
+      "ref": 175,
+      "sheet": "Golem mystique _ cinq pouvoirs animés.png"
+    },
     "Regard fixe": {
       "frames": [
         {
@@ -47,32 +73,6 @@
         {
           "ax": 108,
           "ay": 176
-        }
-      ],
-      "ref": 175,
-      "sheet": "Golem mystique _ cinq pouvoirs animés.png"
-    },
-    "Trou noir": {
-      "frames": [
-        {
-          "ax": 72,
-          "ay": 176
-        },
-        {
-          "ax": 112,
-          "ay": 165
-        },
-        {
-          "ax": 163,
-          "ay": 178
-        },
-        {
-          "ax": 126,
-          "ay": 169
-        },
-        {
-          "ax": 108,
-          "ay": 175
         }
       ],
       "ref": 175,
@@ -923,6 +923,138 @@
       ],
       "ref": 191,
       "sheet": "Mage céleste _ grimoire animé des étoiles.png"
+    }
+  },
+  "wezen": {
+    "Absorption": {
+      "frames": [
+        {
+          "ax": 35,
+          "ay": 187
+        },
+        {
+          "ax": 70,
+          "ay": 184
+        },
+        {
+          "ax": 102,
+          "ay": 185
+        },
+        {
+          "ax": 94,
+          "ay": 190
+        },
+        {
+          "ax": 92,
+          "ay": 192
+        }
+      ],
+      "ref": 186,
+      "sheet": "wezen-skills.png"
+    },
+    "Horizon": {
+      "frames": [
+        {
+          "ax": 34,
+          "ay": 190
+        },
+        {
+          "ax": 57,
+          "ay": 188
+        },
+        {
+          "ax": 108,
+          "ay": 187
+        },
+        {
+          "ax": 103,
+          "ay": 189
+        },
+        {
+          "ax": 91,
+          "ay": 189
+        }
+      ],
+      "ref": 189,
+      "sheet": "wezen-skills.png"
+    },
+    "Lentille": {
+      "frames": [
+        {
+          "ax": 35,
+          "ay": 186
+        },
+        {
+          "ax": 65,
+          "ay": 184
+        },
+        {
+          "ax": 102,
+          "ay": 181
+        },
+        {
+          "ax": 109,
+          "ay": 182
+        },
+        {
+          "ax": 92,
+          "ay": 187
+        }
+      ],
+      "ref": 185,
+      "sheet": "wezen-skills.png"
+    },
+    "Point de non-retour": {
+      "frames": [
+        {
+          "ax": 35,
+          "ay": 188
+        },
+        {
+          "ax": 78,
+          "ay": 194
+        },
+        {
+          "ax": 94,
+          "ay": 194
+        },
+        {
+          "ax": 97,
+          "ay": 189
+        },
+        {
+          "ax": 92,
+          "ay": 188
+        }
+      ],
+      "ref": 187,
+      "sheet": "wezen-skills.png"
+    },
+    "Singularité": {
+      "frames": [
+        {
+          "ax": 34,
+          "ay": 188
+        },
+        {
+          "ax": 62,
+          "ay": 179
+        },
+        {
+          "ax": 87,
+          "ay": 183
+        },
+        {
+          "ax": 87,
+          "ay": 193
+        },
+        {
+          "ax": 91,
+          "ay": 188
+        }
+      ],
+      "ref": 187,
+      "sheet": "wezen-skills.png"
     }
   }
 }

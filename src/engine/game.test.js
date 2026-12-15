@@ -1328,3 +1328,39 @@ test('arène du bison : une action jouée avant la fin de l\'annonce déclenche 
   assert.ok(!s.bisonPending);
   assert.ok(s.events.some((e) => e.type === 'bison'));
 });
+
+test('ruche d\'ambre : dès le tour 2, Coulée de miel (immobilise, −1 PE par héros pris) ou Éclosion (−2 PV et Poison dans l\'angle du cocon)', () => {
+  const n = arenaById('hexapoda');
+  let s = battle({}, n, (id, i) => n.startZones[id[0]][Math.floor(i / 2)]);
+  assert.ok(!s.hivePending, 'rien au tour 1');
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) s = pass(s, id);
+  assert.equal(s.tdj, 2);
+  assert.ok(['miel', 'eclosion'].includes(s.hivePending));
+  // Coulée de miel. dice(1) : la première nappe en (0,0), la seconde rejetée tant qu'elle la chevauche.
+  let m = structuredClone(s); m.hivePending = 'miel';
+  Object.assign(getHero(m, 'A:Cap'), { x: 2, y: 2 }); Object.assign(getHero(m, 'A:Tireur'), { x: 0, y: 2 }); Object.assign(getHero(m, 'B:Chef'), { x: 7, y: 7 });
+  const peA = m.pe.A, peB = m.pe.B;
+  let k = 0; const rolls = [0, 0, 0.99, 0.99];
+  m = applyAction(m, { type: 'HIVE_WAKE' }, () => rolls[k++ % rolls.length]);
+  assert.equal(m.honey.length, 2);
+  assert.ok(m.honey.every((z) => z.length === 9));
+  assert.ok(getHero(m, 'A:Cap').conditions.some((c) => c.nom === 'Immobilisation'));
+  assert.equal(m.pe.A, peA - 2, '1 PE par héros pris');
+  assert.equal(m.pe.B, peB, 'personne de pris en face');
+  assert.ok(m.events.some((e) => e.type === 'hive' && e.kind === 'miel' && e.hits.length === 2));
+  assert.throws(() => applyAction(m, { type: 'HIVE_WAKE' }), /déjà éveillée/);
+  // Éclosion. dice(1) : le premier cocon, dans l'angle (0,0) ; son carré de 5 × 5 va de 0 à 4.
+  let e = structuredClone(s); e.hivePending = 'eclosion';
+  Object.assign(getHero(e, 'A:Cap'), { x: 4, y: 4 }); Object.assign(getHero(e, 'B:Chef'), { x: 5, y: 4 });
+  const cap = getHero(e, 'A:Cap'), chef = getHero(e, 'B:Chef');
+  const before = cap.pv + cap.arm, safe = chef.pv + chef.arm;
+  e = applyAction(e, { type: 'HIVE_WAKE' }, dice(1));
+  assert.equal(getHero(e, 'A:Cap').pv, cap.pv - 2);
+  assert.ok(before > 0 && getHero(e, 'A:Cap').conditions.some((c) => c.nom === 'Poison'));
+  assert.equal(getHero(e, 'B:Chef').pv + getHero(e, 'B:Chef').arm, safe, 'hors de l\'angle : rien');
+  assert.ok(e.events.some((ev) => ev.type === 'hive' && ev.kind === 'eclosion' && ev.zones[0].length === 25));
+  // Au tour suivant, le miel a séché et la ruche attend de nouveau.
+  for (const id of ['A:Cap', 'B:Chef', 'A:Tireur', 'B:Brute', 'A:Soin', 'B:Archer']) { if (getHero(m, id).alive) m = pass(m, id); }
+  assert.equal(m.tdj, 3);
+  assert.ok(!m.honey && m.hivePending);
+});

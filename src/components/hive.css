@@ -1,0 +1,29 @@
+/* Annonce de l'éveil de la Ruche d'ambre (HiveModal) : la mise en scène de level.css, en ambre et miel. */
+.hive-modal .lv-rays { background: repeating-conic-gradient(from 0deg, rgba(251, 191, 36, 0.22) 0 8deg, transparent 8deg 22deg); }
+.hive-modal .lv-halo { background: radial-gradient(circle, rgba(251, 191, 36, 0.55), rgba(180, 83, 9, 0.28) 55%, transparent 70%); }
+.hive-modal.eclosion .lv-halo { background: radial-gradient(circle, rgba(190, 242, 100, 0.5), rgba(180, 83, 9, 0.28) 55%, transparent 70%); }
+.hive-modal h2 { color: #fde68a; text-shadow: 0 0 18px rgba(245, 158, 11, 0.7), 0 2px 0 #2a1605; }
+.hive-modal .lv-stage { flex-basis: 170px; height: 130px; }
+.hv-art { position: relative; z-index: 2; width: 170px; display: grid; place-items: center; }
+.hv-art img { width: auto; max-width: 100%; max-height: 150px; filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.85)); animation: hv-in 0.8s cubic-bezier(.2,.9,.3,1.2) both; }
+.hv-art svg { width: 100%; overflow: visible; filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.8)); }
+.hv-comb { fill: #b45309; stroke: #451a03; stroke-width: 2; stroke-linejoin: round; }
+.hv-drip path:first-child, .hv-pool { fill: #f59e0b; stroke: #92400e; stroke-width: 2; stroke-linejoin: round; }
+.hv-shine { fill: none; stroke: rgba(255, 247, 214, 0.8); stroke-width: 2.4; stroke-linecap: round; }
+.hv-drip { transform-origin: 0 26px; animation: hv-drip 1s cubic-bezier(.3,.8,.4,1) both; animation-delay: var(--d); }
+.hv-pool { animation: hv-pool 1.2s ease-out 0.5s both; transform-origin: 0 124px; }
+.hv-cocoon { fill: #e7d3a1; stroke: #6b4a1b; stroke-width: 2.4; }
+.hv-silk { fill: none; stroke: rgba(107, 74, 27, 0.55); stroke-width: 1.6; stroke-linecap: round; }
+.hv-crack { fill: none; stroke: #fde047; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px #facc15); animation: hv-crack 0.7s ease-out both; }
+.hv-fly { fill: #fef08a; filter: drop-shadow(0 0 5px #facc15); animation: hv-fly 1.5s ease-out infinite; animation-delay: calc(0.5s + var(--i) * 0.12s); opacity: 0; }
+@keyframes hv-in { from { transform: translateY(24px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hv-drip { from { transform: scaleY(0.05); } to { transform: scaleY(1); } }
+@keyframes hv-pool { from { transform: scale(0.1, 0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes hv-crack { from { stroke-dasharray: 0 200; } to { stroke-dasharray: 200 0; } }
+@keyframes hv-fly {
+  0% { transform: translate(0, 0) scale(.5); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(calc((var(--i) - 4) * 17px), calc(-46px + (var(--i) - 4) * (var(--i) - 4) * 3px)) scale(1.2); opacity: 0; }
+}
+.hv-effect { max-width: 360px; }
+@media (prefers-reduced-motion: reduce) { .hv-art img, .hv-drip, .hv-pool, .hv-crack { animation: none; } .hv-fly { animation: none; opacity: 1; } }

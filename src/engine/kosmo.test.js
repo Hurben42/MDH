@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import herosData from '../data/HerosData.json' with { type: 'json' };
-import { createGame, applyAction, getHero, skillTargets, skillBlocker, effStat, startTdj } from './game.js';
+import { createGame, applyAction, getHero, skillTargets, skillBlocker, effStat, startTdj, rangedTargets, moveOptions, meleeTargets, actionRangeCells } from './game.js';
 import { hasCondition, blockedCells, addCondition } from './core.js';
 import { key } from './grid.js';
 import { afterMove } from './skills.js';
-import { moonOf, starLinks, starDefense, starAttack, sheltered, syncStarAura } from './kosmo.js';
+import { moonOf, starLinks, starDefense, starAttack, sheltered, syncStarAura, horizonMalus, holesOf } from './kosmo.js';
 
 const byName = (n) => herosData.HerosData.find((h) => h.nom === n);
 const INIT = { A: [6, 6], B: [1, 1], winner: 'A', rerolls: 0, ties: [] };
-const KOSMO = ['Vega', 'Altaïr', 'Rigel', 'Sirius', 'Mira', 'Deneb', 'Algol'];
+const KOSMO = ['Vega', 'Altaïr', 'Rigel', 'Sirius', 'Mira', 'Deneb', 'Algol', 'Wezen'];
 
 /** `team` (trois Kosmo) contre Brumin, Thorak et Faria, sur un plateau nu ; `active` joue, tout éveillé. */
 function battle(team, active, pos, tdj = 1) {
@@ -210,10 +210,10 @@ test('Deneb : Filante la porte d\'une étoile à l\'autre et blesse le long du t
   assert.equal(getHero(s, 'A:Deneb').wake, true);
 });
 
-test('Algol : Trou noir aspire, blesse et détruit l\'étoile', () => {
+test('Algol : Implosion aspire, blesse et détruit l\'étoile', () => {
   let s = star(battle(['Algol', 'Rigel', 'Sirius'], 'Algol', { 'A:Algol': [5, 5], 'B:Thorak': [9, 5] }), 'Algol', 7, 5);
   const pv = life(s, 'B:Thorak');
-  s = use(s, 'Algol', 'Trou noir', { cell: { x: 7, y: 5 } });
+  s = use(s, 'Algol', 'Implosion', { cell: { x: 7, y: 5 } });
   assert.equal(life(s, 'B:Thorak'), pv - 3);
   assert.equal(s.stars.length, 0);
 });
@@ -311,4 +311,121 @@ test('Verrière des constellations : la pluie de météorites et la Protection �
   s = applyAction(setup(false), { type: 'ICE_STORM' }, () => 0);
   assert.equal(life(s, 'A:Vega'), life(before, 'A:Vega') - 1, 'aucune étoile touchée : les Kosmo perdent le PV comme les autres');
   assert.ok(!hasCondition(getHero(s, 'A:Vega'), 'Aveuglement'), 'mais Yeux de nuit : jamais aveuglés');
+});
+
+// --- Wezen, l'étoile effondrée ---
+const hole = (s, x, y) => { star(s, 'Wezen', x, y); s.stars[s.stars.length - 1].hole = true; return s; };
+
+test('Wezen : Singularité pose un trou noir, qui compte comme une étoile et se relie aux autres', () => {
+  let s = star(battle(['Wezen', 'Vega', 'Rigel'], 'Wezen', { 'A:Wezen': [5, 5] }), 'Vega', 9, 5);
+  s = use(s, 'Wezen', 'Singularité', { cell: { x: 5, y: 7 } });
+  assert.equal(holesOf(s, 'A').length, 1);
+  assert.equal(starLinks(s, 'A').length, 1, 'un trait entre le trou noir et l\'étoile de Vega');
+  // Un seul en jeu : le nouveau remplace l'ancien.
+  getHero(s, 'A:Wezen').skillsUsed = [];
+  s = use(s, 'Wezen', 'Singularité', { cell: { x: 5, y: 3 } });
+  assert.deepEqual(holesOf(s, 'A').map((o) => [o.x, o.y]), [[5, 3]]);
+});
+
+test('Wezen : l\'ennemi qui éteint son trou noir y perd 2 PV', () => {
+  const s = hole(battle(['Wezen', 'Vega', 'Rigel'], 'Wezen', { 'B:Thorak': [5, 6] }), 5, 6);
+  const t = getHero(s, 'B:Thorak'), before = life(s, 'B:Thorak');
+  s.activeHeroId = 'B:Thorak';
+  afterMove(s, t, [{ x: 5, y: 6 }], () => 0.5);
+  assert.equal(s.stars.length, 0);
+  assert.equal(life(s, 'B:Thorak'), before - 2);
+});
+
+test('Wezen : Horizon retire un dé au tir dont la ligne passe par le carré du trou noir, pas aux autres', () => {
+  const s = hole(battle(['Wezen', 'Vega', 'Rigel'], 'Wezen', { 'A:Wezen': [5, 0], 'A:Vega': [5, 9], 'B:Faria': [5, 3] }), 5, 6);
+  const faria = getHero(s, 'B:Faria');
+  assert.equal(horizonMalus(s, faria, getHero(s, 'A:Vega')), 1, 'la ligne traverse le trou noir');
+  assert.equal(horizonMalus(s, faria, getHero(s, 'A:Wezen')), 0, 'la ligne s\'en éloigne');
+  // Les Kosmo, eux, tirent à travers leur propre trou noir sans rien perdre.
+  assert.equal(horizonMalus(s, getHero(s, 'A:Vega'), faria), 0);
+});
+
+test('Wezen : Absorption retire les bonus du moment et lui rend 1 PV ; sans bonus, rien', () => {
+  let s = battle(['Wezen', 'Vega', 'Rigel'], 'Wezen', { 'A:Wezen': [5, 5], 'B:Thorak': [5, 8] });
+  const w = getHero(s, 'A:Wezen'); w.pv -= 3;
+  const t = getHero(s, 'B:Thorak');
+  t.mods.push({ stat: 'ATT', v: 1, until: 'tdj', src: 'test' }, { stat: 'MOUV', v: -2, until: 'tdj', src: 'test' }, { stat: 'DEF', v: 1, until: 'partie', src: 'bannière' });
+  const pv = w.pv;
+  s = use(s, 'Wezen', 'Absorption', { targetId: 'B:Thorak' });
+  const mods = getHero(s, 'B:Thorak').mods.filter((m) => m.src === 'test' || m.src === 'bannière');
+  assert.deepEqual(mods.map((m) => m.stat).sort(), ['DEF', 'MOUV'], 'le malus et le bonus de partie restent');
+  assert.equal(getHero(s, 'A:Wezen').pv, pv + 1);
+  // Plus rien à prendre : pas de soin.
+  getHero(s, 'A:Wezen').skillsUsed = [];
+  s = use(s, 'Wezen', 'Absorption', { targetId: 'B:Thorak' });
+  assert.equal(getHero(s, 'A:Wezen').pv, pv + 1);
+});
+
+test('Wezen : Lentille laisse un Kosmo tirer depuis le trou noir, ce tour de jeu seulement', () => {
+  let s = hole(battle(['Wezen', 'Altaïr', 'Rigel'], 'Wezen', { 'A:Wezen': [2, 2], 'A:Altaïr': [0, 5], 'B:Thorak': [14, 5] }), 10, 5);
+  assert.ok(skillBlocker(hole(battle(['Wezen', 'Altaïr', 'Rigel'], 'Wezen', {}), 1, 1) && s, getHero(s, 'A:Wezen'), 3) == null);
+  s = use(s, 'Wezen', 'Lentille', {});
+  s.activeHeroId = 'A:Altaïr';
+  assert.ok(rangedTargets(s).some((e) => e.id === 'B:Thorak'), 'trop loin d\'Altaïr, mais à portée du trou noir');
+  // Deux boutons : le tir classique ne voit pas Thorak, le Tir courbe (depuis le trou noir) le voit.
+  assert.ok(!rangedTargets(s, 'self').some((e) => e.id === 'B:Thorak'));
+  assert.ok(rangedTargets(s, 'lens').some((e) => e.id === 'B:Thorak'));
+  assert.ok(actionRangeCells(s, 'ranged', 'lens').some((c) => c.x === 14 && c.y === 5 && c.los));
+  assert.ok(!actionRangeCells(s, 'ranged', 'self').some((c) => c.x === 14 && c.y === 5));
+  assert.ok(!actionRangeCells(s, 'ranged', 'lens').some((c) => c.x === 2 && c.y === 5), 'la portée du trou noir, pas celle d\'Altaïr');
+  s.tdj += 1;
+  assert.equal(rangedTargets(s, 'lens').length, 0);
+  assert.ok(!rangedTargets(s).some((e) => e.id === 'B:Thorak'));
+});
+
+test('Wezen : Lentille et Point de non-retour demandent son trou noir en jeu', () => {
+  const s = battle(['Wezen', 'Vega', 'Rigel'], 'Wezen', {});
+  const w = getHero(s, 'A:Wezen');
+  assert.match(skillBlocker(s, w, 3), /trou noir/);
+  assert.match(skillBlocker(s, w, 4), /trou noir/);
+});
+
+test('Wezen : Point de non-retour retient l\'ennemi dans le carré du trou noir et lui coûte 1 PV à son activation', () => {
+  let s = hole(battle(['Wezen', 'Vega', 'Rigel'], 'Wezen', { 'A:Wezen': [2, 2], 'B:Thorak': [8, 8], 'B:Faria': [12, 12] }), 8, 7);
+  s = use(s, 'Wezen', 'Point de non-retour', {});
+  const before = life(s, 'B:Thorak');
+  Object.assign(s, { currentPlayer: 'B', activeHeroId: null });
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Thorak' }, () => 0.5);
+  assert.equal(life(s, 'B:Thorak'), before - 1);
+  const cells = [...moveOptions(s).keys()].map((k) => k.split(',').map(Number));
+  assert.ok(cells.length > 0);
+  assert.ok(cells.every(([x, y]) => Math.max(Math.abs(x - 8), Math.abs(y - 7)) <= 1), 'aucune case hors du carré de 3 × 3');
+  // Hors du carré, un ennemi bouge librement.
+  s.activeHeroId = null;
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Faria' }, () => 0.5);
+  assert.ok([...moveOptions(s).keys()].length > 9);
+});
+
+test('Kosmo : chacun a une attaque à distance (tir ou magie), aucun n\'a de corps à corps', () => {
+  for (const nom of KOSMO) {
+    const s = battle([nom, ...KOSMO.filter((n) => n !== nom).slice(0, 2)], nom, { [`A:${nom}`]: [5, 5], 'B:Thorak': [5, 7] });
+    assert.ok(rangedTargets(s).some((e) => e.id === 'B:Thorak'), `${nom} doit pouvoir attaquer à distance`);
+    Object.assign(getHero(s, 'B:Thorak'), { x: 5, y: 6 });
+    assert.equal(meleeTargets(s).length, 0, `${nom} n'a pas de corps à corps`);
+  }
+});
+
+test('Altaïr : Ricochet, sans cible ni portée, tire une fois sur chaque ennemi à 2 cases d\'une étoile alliée', () => {
+  // Deux étoiles loin d'Altaïr et loin l'une de l'autre. Thorak est à 2 cases des deux, Faria à 2 d'une seule, Brumin à 3.
+  const base = () => star(star(battle(['Vega', 'Altaïr', 'Sirius'], 'Altaïr', { 'A:Altaïr': [0, 15], 'B:Thorak': [12, 4], 'B:Faria': [8, 2], 'B:Brumin': [15, 7] }), 'Vega', 10, 4, 0), 'Sirius', 12, 2, 1);
+  let s = base();
+  const lives = () => ['B:Thorak', 'B:Faria', 'B:Brumin'].map((id) => life(s, id));
+  const before = lives(), pe = s.pe.A;
+  s = use(s, 'Altaïr', 'Ricochet', {}, () => 0.99);
+  assert.equal(s.pe.A, pe - 4);
+  const after = lives();
+  assert.ok(after[0] < before[0] && after[1] < before[1], 'les deux ennemis proches d\'une étoile sont touchés');
+  assert.equal(after[2], before[2], 'à 3 cases, rien');
+  // Thorak est près des deux étoiles : il ne prend pas plus qu'avec une seule (mêmes dés, un seul tir).
+  let one = star(battle(['Vega', 'Altaïr', 'Sirius'], 'Altaïr', { 'A:Altaïr': [0, 15], 'B:Thorak': [12, 4], 'B:Faria': [8, 2], 'B:Brumin': [15, 7] }), 'Vega', 10, 4, 0);
+  one = use(one, 'Altaïr', 'Ricochet', {}, () => 0.99);
+  assert.equal(after[0], life(one, 'B:Thorak'), 'un seul tir sur Thorak');
+  // Sans étoile en jeu, elle ne se lance pas.
+  const none = battle(['Vega', 'Altaïr', 'Sirius'], 'Altaïr', {});
+  assert.ok(skillBlocker(none, getHero(none, 'A:Altaïr'), byName('Altaïr').competences.findIndex((c) => c.nom === 'Ricochet')));
 });

@@ -494,13 +494,13 @@ export function syncLanterns(s) {
     const lit = h.alive && h.placed && !isPawn(h) && keepers.some((k) => k.team === h.team && k.id !== h.id && diagDistance(k, h) <= 1);
     if (lit && !h.lantern) {
       h.lantern = true; h.stats.PV += LANTERN_PV; h.pv += LANTERN_PV;
-      emit(s, { type: 'text', heroId: h.id, text: `+${LANTERN_PV} PV (lanterne)` });
+      emit(s, { type: 'text', heroId: h.id, text: 'Lanterne du veilleur', tone: 'gain' });
       log(s, `${h.nom} entre dans la lumière de la lanterne : +${LANTERN_PV} PV.`, 'heal');
     } else if (!lit && h.lantern) {
       h.lantern = false; h.stats.PV -= LANTERN_PV;
       if (h.alive) {
         h.pv = Math.max(1, h.pv - LANTERN_PV);
-        emit(s, { type: 'text', heroId: h.id, text: `-${LANTERN_PV} PV (lanterne)` });
+        emit(s, { type: 'text', heroId: h.id, text: 'Lanterne du veilleur', tone: 'loss' });
         log(s, `${h.nom} quitte la lumière de la lanterne : -${LANTERN_PV} PV.`, 'info');
       }
     }
@@ -513,7 +513,8 @@ export function syncLanterns(s) {
  */
 export const TOTEM_RANGE = 2;
 export const TOTEM_BONUS = { feu: 'ATT', eau: 'SORT', foudre: 'CRIT_DMG', terre: 'DEF' };
-const TOTEM_LABEL = { ATT: '+1 ATT', SORT: '+1 SORT', CRIT_DMG: '+1 DEG critique', DEF: '+1 DEF' };
+/** Nom affiché au-dessus du héros quand il entre dans l'aura d'un totem (en vert) ou en sort (en rouge). */
+const TOTEM_NAME = { ATT: 'Totem de feu', SORT: 'Totem d\'eau', CRIT_DMG: 'Totem de foudre', DEF: 'Totem de terre' };
 export function syncTotems(s) {
   const totems = s.map.obstacles.filter((o) => o.totem);
   s.heroes.forEach((h) => {
@@ -523,8 +524,9 @@ export function syncTotems(s) {
     const stats = new Set(totems.filter((t) => t.team === h.team && diagDistance(t, h) <= TOTEM_RANGE).map((t) => TOTEM_BONUS[t.totem]));
     for (const stat of stats) {
       h.mods.push({ stat, v: 1, until: 'totem', src: 'totem' });
-      if (!before.has(stat)) emit(s, { type: 'text', heroId: h.id, text: `${TOTEM_LABEL[stat]} (totem)` });
+      if (!before.has(stat)) emit(s, { type: 'text', heroId: h.id, text: TOTEM_NAME[stat], tone: 'gain' });
     }
+    for (const stat of before) if (!stats.has(stat)) emit(s, { type: 'text', heroId: h.id, text: TOTEM_NAME[stat], tone: 'loss' });
   });
 }
 

@@ -12,7 +12,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, STAR_RGB } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, MOON, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -364,7 +364,7 @@ export function KosmoCounter({ game, team, onStar }) {
                 {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b>{m.nom[0]}</b>}
                 <span className="tgc-tip" role="tooltip">
                   <b>{m.nom}</b>
-                  <small>{m.effet[0].toUpperCase() + m.effet.slice(1)}.{on ? ' Phase en cours.' : ''}</small>
+                  <small>{moonParts(m)[0]}<b className="tgc-up">{moonParts(m)[1]}</b>{moonParts(m)[2]}.{on ? ' Phase en cours.' : ''}</small>
                 </span>
               </span>
             );
@@ -631,11 +631,24 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
     const done = new Set();
     return row.map(({ slot, n }) => {
       if (done.has(slot.id)) return null;
+      // Lentille (Wezen) : le tir (ou l'attaque magique) et sa version courbe dans un même cadre, un seul coût au milieu.
+      const curved = slot.id === 'ranged' ? row.find((r) => r.slot.id === 'lens') : null;
+      if (curved) { done.add('lens'); return renderShots(slot, n, curved.slot, curved.n); }
       const mate = twinOf(slot), other = mate && row.find((r) => r.slot.id === mate.id);
       if (!other) return renderSlot(slot, n);
       done.add(mate.id);
       return renderTwins(slot, mate, [n, other.n]);
     });
+  };
+  const renderShots = (a, ka, b, kb) => {
+    const sel = a.selected || b.selected, off = !a.enabled && !b.enabled;
+    return (
+      <div key="shots" className={`shot-pair ${sel ? 'selected' : ''} ${off ? 'off' : ''}`} role="group" aria-label={`${a.name} ou ${b.name}, ${a.cost}`}>
+        {renderSlot(a, ka)}
+        <span className="shot-or" aria-hidden="true">ou</span>
+        {renderSlot(b, kb)}
+      </div>
+    );
   };
   const renderSlot = (s, key = null) => {
     const isArmed = !!s.awaken && armed === `${hero.id}/${s.id}`;

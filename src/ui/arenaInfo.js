@@ -61,6 +61,14 @@ export function arenaInfo(map, tdj = 0, { full = false } = {}) {
       points: ['Sur les 2 cases du milieu : −2 PV', 'Mouvement divisé par 2 jusqu\'à la fin du tour', 'Rien n\'arrête la charge'],
     });
   }
+  if (map.hive) {
+    rules.push({
+      key: 'hive', kind: 'malus', glyph: '🍯', iconKey: 'arenes/ruche', title: 'Éveil de la ruche',
+      text: 'Dès le tour 2, l\'un des deux événements au hasard à chaque tour de jeu (le même peut revenir).',
+      points: ['Coulée de miel : deux nappes de 3 × 3 au hasard ; immobilisé jusqu\'à la fin du tour, et son camp perd 1 PE par héros pris',
+        'Éclosion : un des deux cocons éclate dans son angle, sur 5 × 5 ; −2 PV et Poison'],
+    });
+  }
   if (map.hands) {
     rules.push({
       key: 'hands', kind: 'malus', glyph: '✋', iconKey: 'arenes/mains', title: 'Étreinte des Trépassés',

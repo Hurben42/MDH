@@ -10,7 +10,7 @@ const ARENA_SRC_ICON = { [BISON_NAME]: 'arenes/bison', [HANDS_NAME]: 'arenes/mai
 /** Couleur du symbole de chaque étoile des Kosmo (docs/prompts-kosmo.md) : son bout du trait, son nom dans les infobulles. */
 export const STAR_RGB = {
   Vega: '240, 240, 255', Altaïr: '70, 220, 140', Rigel: '255, 80, 80', Sirius: '255, 214, 64',
-  Mira: '110, 225, 255', Deneb: '255, 150, 50', Algol: '90, 150, 255',
+  Mira: '110, 225, 255', Deneb: '255, 150, 50', Algol: '90, 150, 255', Wezen: '14, 8, 22',
 };
 
 /** Ciel étoilé des Kosmo : bonus (alliés) et malus (ennemis) selon le nombre d'étoiles en jeu. */
@@ -132,6 +132,12 @@ const MOD_ICON = {
   ATT: 'att', TIR: 'att', REROLL: 'relance', DEF: 'def', ATTACKER_ATT: 'def', MOUV: 'mouv', CAC: 'cac', DIST: 'dist',
   SORT: 'sort', SORT_ONCE: 'sort', DMG_ONCE: 'dmg', DMG_EACH: 'dmg', CRIT: 'crit', ARM: 'armure', ARMURE: 'armure', VEIL: 'veil',
 };
+/** Icône (icons/<faction>/<héros>-<n>) de la compétence du héros qui est la seule source d'un bonus, ou undefined. */
+const plain = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const ownSkillIcon = (h, srcs) => {
+  const i = srcs.length === 1 ? (h.competences ?? []).findIndex((c) => c.nom === srcs[0]) : -1;
+  return i < 0 ? undefined : `${plain(h.faction)}/${plain(h.nom)}-${i + 1}`;
+};
 export const modIconKey = (stat, v) => {
   const name = MOD_ICON[stat];
   if (!name) return undefined;
@@ -146,6 +152,8 @@ function accoutumance(h, nom) {
 }
 
 export function heroStatuses(h) {
+  // Un héros K.O. n'a plus aucun état : ni entrave, ni bonus, ni malus.
+  if (!h.alive) return [];
   const out = h.conditions.map((c) => ({
     key: `c-${c.nom}`, icon: CONDITION_STYLE[c.nom]?.icon ?? '●', iconKey: ARENA_SRC_ICON[c.src] ?? CONDITION_STYLE[c.nom]?.iconKey, tone: 'cond', name: c.nom, turns: c.turns,
     color: CONDITION_STYLE[c.nom]?.color, ring: POLARITY_COLOR.malus,
@@ -168,8 +176,12 @@ export function heroStatuses(h) {
     });
   }
   if (h.exposed) out.push({ key: 'exposed', icon: '👁', iconKey: 'states/debusque', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Débusqué', short: 'Débusqué', detail: 'Pris dans un effet de zone ou blessé par le terrain alors qu\'il était invisible : il ne peut pas redevenir invisible avant la fin de sa prochaine activation.' });
+  // Tambour de guerre (Zamba) : déjà visé ce tour de jeu par une attaque de base adverse.
+  if (h.drumBy && h.alive) out.push({ key: 'drum', icon: '🥁', iconKey: 'zamba/tambour-de-guerre', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Tambour de guerre', short: '+1D adverse', detail: 'Déjà visé ce tour de jeu : chaque Zamba adverse lance **+1 dé** à son attaque de base contre lui · Jusqu\'à la fin du tour de jeu' });
   // Siphon (Zefyn) : jusqu'à la fin de sa prochaine activation.
   if (h.siphonBy && h.alive) out.push({ key: 'siphon', icon: '▼', iconKey: 'gnome/siphon', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Siphonné', short: 'Siphonné', detail: 'Jusqu\'à la fin de sa prochaine activation : ses critiques d\'attaque ne sont que des touches normales, et l\'XP de tous ses critiques va à Zefyn.' });
+  // Lanterne du veilleur (Oktav) : l'allié à 1 case de lui, tant qu'il y reste.
+  if (h.lantern) out.push({ key: 'lantern', icon: '▲', iconKey: 'necro/oktav-1', tone: 'buff', ring: POLARITY_COLOR.bonus, color: '#bbf7d0', label: 'Lanterne du veilleur', short: '+3 PV', detail: 'À 1 case d\'Oktav : **+3 PV** au maximum et au compteur, Aveuglement ignoré · Les 3 PV repartent dès qu\'il sort de sa lumière' });
   // Caisses de Zefyn : le bonus porte la couleur de l'aura de sa caisse.
   for (const type of h.alive ? h.crateAura ?? [] : []) {
     const c = CRATE_STYLE[type];
@@ -214,7 +226,8 @@ export function heroStatuses(h) {
     const label = `${faced ? `${faced} : ` : ''}${v > 0 ? '+' : ''}${v} ${STAT_LABEL[stat] ?? stat}${scope ? (scope === 'ranged' ? ' (dist.)' : ' (CàC)') : ''}`;
     out.push({
       key: `m-${k}`, icon: v > 0 ? '▲' : '▼', tone: v > 0 ? 'buff' : 'debuff', ring: POLARITY_COLOR[v > 0 ? 'bonus' : 'malus'],
-      iconKey: (srcs.length === 1 && ARENA_SRC_ICON[srcs[0]]) || (faced ? `states/${h.face}` : modIconKey(stat, v)), stat, src: first.src, until: first.until,
+      // Sans icône de caractéristique (dégâts par critique…) : celle de la compétence du héros qui donne le bonus.
+      iconKey: (srcs.length === 1 && ARENA_SRC_ICON[srcs[0]]) || (faced ? `states/${h.face}` : modIconKey(stat, v) ?? ownSkillIcon(h, srcs)), stat, src: first.src, until: first.until,
       label, short: label.replace(/ \((dist\.|CàC)\)$/, ''),
       detail: [srcs.length && `Source${srcs.length > 1 ? 's' : ''} : ${srcs.join(', ')}`, untils.length === 1 && untils[0]].filter(Boolean).join(' · '),
     });

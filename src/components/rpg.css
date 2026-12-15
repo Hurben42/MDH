@@ -181,7 +181,7 @@
   padding: 0 8px; border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
   color: #150d08; background: var(--ring);
 }
-.abs-tip b { font-family: var(--font-title); font-variant: small-caps; font-size: 17px; color: color-mix(in srgb, var(--ring) 70%, #fff); }
+.abs-tip-titles b { font-family: var(--font-title); font-variant: small-caps; font-size: 17px; color: color-mix(in srgb, var(--ring) 70%, #fff); }
 .abs-tip small { display: flex; flex-direction: column; font-size: 12px; line-height: 1.35; color: #e2d4b6; }
 .abs-arrow {
   position: absolute; right: -4px; bottom: -4px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center;
@@ -750,6 +750,16 @@ img.face-focus.face-focus {
 .ab-group-row { display: flex; gap: 6px; }
 /* Éveil jumelé (Elyth) : les deux compétences (jour, nuit) côte à côte, et un bouton commun qui court dessous, à la
    place de leurs étiquettes de coût : même hauteur qu'un emplacement ordinaire. */
+/* Lentille (Wezen) : tir et tir courbe (ou les deux attaques magiques) dans un même cadre, un seul coût au milieu. */
+.shot-pair {
+  box-sizing: border-box; display: flex; align-items: center; padding: 0 4px; margin: -1px 0;
+  border-radius: 12px; border: 1px solid rgba(110, 160, 235, .75); background: rgba(40, 70, 130, .28);
+  box-shadow: inset 0 0 12px rgba(90, 140, 230, .25);
+}
+.shot-pair.selected { border-color: #ffd76a; }
+.shot-pair.off { border-color: rgba(140, 150, 170, .4); background: rgba(60, 64, 76, .2); box-shadow: none; }
+/* Le « ou », à hauteur des icônes, avec de l'air de chaque côté. */
+.shot-or { margin: 0 10px 18px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #a9c4f2; }
 .twin-awaken { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 76px; }
 .twin-pair { display: flex; gap: 6px; }
 .slot.twin { min-height: 0; position: relative; }
@@ -1175,7 +1185,9 @@ img.face-focus.face-focus {
   padding: 0; border-radius: 0; background: none; font-size: 10.5px; font-weight: 800; letter-spacing: .14em;
   color: color-mix(in srgb, var(--ring) 80%, #fff);
 }
-.abs-tip b { font-size: 19px; line-height: 1.05; color: #f6ead0; text-shadow: 0 1px 2px #000; }
+.abs-tip-titles b { font-size: 19px; line-height: 1.05; color: #f6ead0; text-shadow: 0 1px 2px #000; }
+/* Le gras dans le texte d'un état garde la taille et la police du texte : seul le titre est en grandes lettres. */
+.abs-tip small b, .abs-tip small strong { font: inherit; font-weight: 700; color: #fff; }
 .abs-tip small {
   gap: 4px; padding-top: 8px; font-size: 12.5px; line-height: 1.4; color: #dccaa6;
   background: linear-gradient(90deg, transparent, rgba(242, 196, 107, .45), transparent) top / 100% 1px no-repeat;

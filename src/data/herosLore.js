@@ -105,5 +105,6 @@ export const HEROS_LORE = {
   Sirius: 'Le passeur filiforme à la tête d\'étoile : lui seul ouvre les portails, et il échange deux héros d\'une étoile à l\'autre.',
   Mira: 'Prêtresse de la lune sous sa capuche de carreaux : elle soigne, voile ses alliés dans la nuit et peut forcer la pleine lune.',
   Deneb: 'La comète, tout en lames : la seule Kosmo qui va au-devant de l\'ennemi, filant d\'une étoile à l\'autre avant de tirer de près.',
-  Algol: 'L\'éclipse, énorme coque blanche à l\'œil en losange : il ne frappe pas, il fige, il aveugle, et effondre une étoile en trou noir.',
+  Wezen: 'L\'étoile effondrée, drapée de noir et de braise : le rebelle des Kosmo ne pose pas une étoile mais un trou noir, qui avale la lumière et ne rend rien.',
+  Algol: 'L\'éclipse, énorme coque blanche à l\'œil en losange : il ne frappe pas, il fige, il aveugle, et fait imploser une étoile.',
 };

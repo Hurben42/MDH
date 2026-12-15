@@ -498,7 +498,7 @@ du héros (la compétence commune de rang I), puis trois compétences.
 - **Sirius** : Passeur, Étoile du Grand Chien, Portail, Conjonction, Grand passage
 - **Mira** : Marée, Étoile de la Baleine, Clair de lune, Voile de nuit, Pleine lune
 - **Deneb** : Sillage, Étoile du Cygne, Filante, Lame de comète, Impact
-- **Algol** : Coque, Étoile de Méduse, Regard fixe, Éclipse, Trou noir
+- **Algol** : Coque, Étoile de Méduse, Regard fixe, Éclipse, Implosion (ex-« Trou noir »)
 
 ```bash
 python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/kosmo vega-1 vega-2 vega-3 vega-4 vega-5 altair-1 altair-2 altair-3 altair-4 altair-5 rigel-1 rigel-2 rigel-3 rigel-4 rigel-5 sirius-1 sirius-2 sirius-3 sirius-4 sirius-5 mira-1 mira-2 mira-3 mira-4 mira-5 deneb-1 deneb-2 deneb-3 deneb-4 deneb-5 algol-1 algol-2 algol-3 algol-4 algol-5
@@ -571,7 +571,7 @@ Row 7 (Algol, accent color deep blue):
 32) Algol – Étoile de Méduse (he sets his star on the ground): one large gold diamond frame with a deep blue diamond and a bright pale blue ring inside it, like an eye, standing on a small gold ring; midnight blue background.
 33) Algol – Regard fixe (he stares at an enemy, who cannot move): a large diamond-shaped eye, gold frame and blue ring, with one straight pale blue beam pinning a small dark silhouette in place; dark steel blue background.
 34) Algol – Éclipse (he hides the light: enemies around him are blinded): a black disc sliding in front of a white disc, leaving only a thin bright crescent and a ring of short pale rays; dark indigo-blue background.
-35) Algol – Trou noir (he collapses one of his stars: everything around is pulled in and hurt, and the star is lost): a perfectly black circle surrounded by a bright thin ring of white and blue light, small off-white shards and one white star spiraling into it; very dark teal background.
+35) Algol – Implosion (he collapses one of his stars: everything around is pulled in and hurt, and the star is lost): a perfectly black circle surrounded by a bright thin ring of white and blue light, small off-white shards and one white star spiraling into it; very dark teal background.
 ```
 
 ## 11. Icônes de l'armée (6 icônes) <a id="icones-armee"></a>
@@ -659,4 +659,202 @@ The 7 symbols, from left to right:
 
 No pink, no purple, no violet in the tokens. No cast shadow, no contact shadow, no floor, no scenery, no text, no
 letters, no labels, no numbers, no names, no watermark, no frame.
+```
+
+---
+
+## 13. Wezen — l'étoile effondrée (Mage), 8ᵉ Kosmo <a id="wezen"></a>
+
+Wezen, « le poids ». Image installée le 15 décembre. Le rebelle de l'armée : une étoile qui s'est effondrée sur elle-même. Mêmes codes que les autres
+(corps de nuit, pas de visage, coiffe d'or, pas de jambes, il flotte), mais **tout ce qui est blanc chez les autres
+est noir chez lui**. Il ne pose pas une étoile : il pose un **trou noir**, qui compte comme une étoile pour toutes
+les règles de l'armée, avec des traits noirs.
+
+- **Symbole** (visage et jeton) : un disque noir cerclé d'un anneau de braise, barré d'un trait fin, comme un trou
+  noir et son disque de lumière.
+- **Couleurs** : noir, or, et un drapé qui passe du noir au violet très sombre puis à l'orange braise en bas. C'est le
+  seul Kosmo à porter du violet : sombre uniquement, jamais rose ni magenta, pour que le détourage tienne. Découper
+  **sans** `--sans-rose`.
+- **Fiche validée le 15 décembre** : Mage, 14 PV, pas d'armure, défense 3, mouvement 4, portée 5, sortilège 4.
+  Horizon (passif), Singularité (1 PE), Absorption (2 PE), Lentille (3 PE), Point de non-retour (4 PE). Le « Trou
+  noir » d'Algol devient « Implosion », même icône.
+- **Attitude** : immobile, penché, une main tendue paume vers le haut qui attire à lui. Inquiétant, pas agressif.
+
+Joindre [vega-se.png](../src/assets/heroes/kosmo/vega-se.png) et
+[rigel-se.png](../src/assets/heroes/kosmo/rigel-se.png) : « same faction, same art style; a different character, and
+the only one of the faction dressed in black instead of off-white ». Les trois images d'inspiration peuvent être
+jointes avec : « mood reference only, do not copy these characters ».
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/heroes/kosmo wezen-se
+```
+
+```text
+Single character illustration for a fantasy tactics video game: exactly one full-body character, entirely visible
+from the top of the head to the lowest tip of the body, nothing cropped, in a 3/4 view seen from slightly above,
+body turned toward the bottom-right of the image. Image format: square 1:1.
+
+Art style, to follow exactly (same as the attached references): flat 2D vector illustration in a low-poly faceted
+style, every form built from large angular polygonal facets like geometric papercraft; no outlines at all, no line
+art, shapes defined only by color; each material painted with only 2 or 3 flat tones (a light facet, a mid tone, a
+darker shadow facet) separated by hard straight edges; no gradients, no texture, no noise, no painterly brushwork,
+no soft glow halos; soft light from the upper left, planes facing left are lighter; a simple bold readable
+silhouette with few large shapes; bright flat accents of light.
+
+Faction look (the Kosmo, a people made of starry night), shared by every character of the faction and identical to
+the two attached Kosmo characters:
+- A body of living night: smooth midnight blue and near-black, with no skin details, covered with a thin regular
+  grid of straight lines like a star chart, with small dots of light where lines cross.
+- No face at all: the head is a smooth dark angular shape, and in place of the face there is one single flat glowing
+  symbol, the sign of the character.
+- Angular pieces of polished gold with sharp straight edges (headpiece, collar, belt).
+- No legs and no feet: the lower body breaks up into sharp diamond shards, smaller and smaller, and the character
+  floats above the ground.
+- Long arms of night ending in slender pointed fingers.
+This character is the rebel of the faction: everything that is off-white on the other Kosmo is black on him. There is
+no white and no off-white anywhere on him.
+
+Wezen, the collapsed star, a living black hole: a very tall, narrow, looming figure, slightly stooped, perfectly
+still, unsettling and patient rather than aggressive. No armor, no spikes, no horns, no wings, no weapon.
+His head is a tall, narrow, smooth black mask, longer than a human face, tilted a little to one side as if listening.
+In place of his face, one single symbol: a flat pure black disc surrounded by a thin bright ring of ember orange,
+with one thin straight ember orange line crossing the ring horizontally and sticking out on both sides, like a black
+hole seen with its disc of light. No eyes, no mouth, no nose.
+On his head, a tall crown of polished gold in the shape of a narrow U: two long straight gold prongs rising
+vertically, with sharp tips. Between the two prongs floats a small pure black sphere with a thin ember orange ring
+around it, and two tiny black spheres float on each side of his head at the level of the mask.
+Around his neck a wide angular gold collar; at his waist a thin gold V-shaped belt.
+He wears a long heavy drape instead of plates: a wide mantle wrapped across his shoulders and tied in a single loose
+knot on his chest, falling very low. The drape is made of large flat bands of color stacked from top to bottom, each
+band a flat tone with a hard straight edge: pure black on the shoulders, then very dark indigo violet, then dark
+blood red, then burning ember orange at the very bottom hem. The hem is cut into long ragged pointed tongues that
+curl slightly, like matter being torn apart. A thin gold grid of straight lines, like a star chart, runs over the
+black part of the drape, with a few small ember orange dots where lines cross.
+His two arms are very long and thin, pure black with the same thin gold grid. His right arm is stretched forward and
+low, palm turned up, the long pointed fingers spread and slightly curled, as if beckoning someone to come closer. His
+left hand is raised in front of his chest, fingers half closed above a small black sphere with an ember orange ring
+that floats over his palm; five tiny gold square shards are being pulled in a curved line toward that sphere.
+Behind his shoulders, the back of the mantle rises and frays into a few large black flame-shaped shards, with seven
+small gold dots joined by thin straight gold lines drawn across them like a constellation.
+Below the hem there are no legs: his body narrows into a long black point, then into falling black diamond shards,
+the lowest ones ember orange.
+
+Colors: pure black, near-black midnight blue, polished gold, very dark indigo violet, dark blood red and ember
+orange. The violet is always very dark. No pink, no magenta, no bright purple, no lilac anywhere. No white, no
+off-white, no pale tiles.
+
+Isolated on a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no stars or lines in
+the background, no cast shadow, no contact shadow, no scenery, no text, no labels, no numbers, no names, no logo, no
+signature, no watermark, no frame.
+```
+
+### 13.1 Icônes de Wezen (5 icônes, une rangée)
+
+Joindre [icones-style-scribs.png](references-icones/icones-style-scribs.png) comme **référence de style**, et une
+icône de Rigel, par exemple [rigel-3.png](../src/assets/icons/kosmo/rigel-3.png), pour le rendu des Kosmo. Dans
+l'ordre : le passif, le trou noir qu'il pose, puis ses trois compétences.
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/kosmo wezen-1 wezen-2 wezen-3 wezen-4 wezen-5
+```
+
+```text
+Game ability icon sheet: exactly 5 square icons in one single horizontal row, read left to right, all the same size,
+perfectly aligned, separated by wide pure black (#000000) gutters, nothing touching or overlapping. Image format:
+wide landscape 5:1.
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette
+at the edges; one single bold, simple, centered symbol with a strong readable silhouette; flat shapes with 2 or 3
+tones and crisp edges, a soft glow only on the parts made of light; readable even when shrunk to 48 pixels; no text,
+no letters, no numbers, no words. Each icon has a thin gold frame. Icon backgrounds are rich mid-tone colors, never
+pure black. No pink, no magenta, no bright purple.
+
+The character's own sign, used in every icon: a pure black sphere surrounded by a thin bright ring of ember orange,
+crossed by one thin horizontal ember orange line that sticks out on both sides: a black hole and its disc of light.
+Accent color: ember orange.
+
+1) Wezen – Horizon (passive: shots and spells that pass near his black hole lose strength): the black hole sign in
+   the center; one bright pale yellow arrow of light coming straight from the left bends sharply downward as it
+   passes the sphere and breaks into three short fading pieces; dark slate blue background.
+2) Wezen – Singularité (he opens his black hole on the ground): the black hole sign, large, floating above a small
+   flat gold ring lying on the ground, three small gold square shards falling in a curve into the sphere; midnight
+   blue background.
+3) Wezen – Absorption (he swallows an enemy's bonuses): a long slender black hand, palm up, fingers curled; above the
+   palm a small black sphere with its ember ring, and three small bright gold upward arrowheads being sucked into it,
+   stretched thin toward the sphere; dark blood red background.
+4) Wezen – Lentille (allies shoot through the black hole as if they stood there): the black hole sign in the center;
+   two thin bright white rays coming from the left curve around the sphere, one above and one below, and meet again
+   on the right in one bright four-pointed white star; dark teal blue background.
+5) Wezen – Point de non-retour (enemies near the black hole cannot leave it): the black hole sign in the center of a
+   thick closed ring of ember orange; a pair of dark footprints on the left edge of the ring, heading outward, and a
+   bold curved ember arrow turning them back toward the sphere; dark burnt orange background.
+```
+
+### 13.2 Jeton du trou noir (posé sur le plateau)
+
+En attendant, le jeu dessine un disque noir cerclé de braise. Même gabarit que les sept étoiles (§ 12) : joindre
+[etoile-rigel.png](../src/assets/fx/kosmo/etoile-rigel.png) comme modèle du socle.
+
+```bash
+python3 scripts/slice-sheet.py <image> src/assets/fx/kosmo etoile-wezen
+```
+
+```text
+Game board token for a fantasy tactics video game: exactly one token, centered, on a plain flat solid magenta
+(#FF00FF) background. Image format: square 1:1.
+
+The token is a black hole set on the ground of a game board, seen in 3/4 view from slightly above. Its base is
+exactly the same as the attached token: a flat thin ring of polished gold lying on the ground, seen as an ellipse,
+with four small gold tick marks at its four points, and inside the ring a flat disc of pure black with a thin gold
+star-chart grid. Standing upright above the center of the base, floating just over it, one bold flat symbol about
+twice as tall as the base is deep: a pure black sphere surrounded by a thin bright ring of ember orange, crossed by
+one thin horizontal ember orange line that sticks out on both sides. Three tiny gold square shards curve down into
+the sphere from the upper right.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, forms built from a few large angular facets; no
+outlines, shapes defined only by color, 2 or 3 flat tones per material separated by hard edges; no gradients, no soft
+glow halo around the token; clean and readable even at very small size (60 pixels).
+
+No pink, no purple, no violet, no white. No cast shadow, no contact shadow, no floor, no scenery, no text, no letters,
+no labels, no numbers, no names, no watermark, no frame.
+```
+
+### 13.3 Tir courbe et Sort courbe (2 icônes)
+
+Quand la Lentille est active, chaque Kosmo allié a un second bouton d'attaque à distance, à côté de son tir ou de son
+attaque magique : **Tir courbe** (tireurs) ou **Sort courbe** (lanceurs de sorts), qui vise depuis le trou noir. En
+attendant ces deux icônes, le bouton porte celle de la Lentille.
+
+Joindre les deux icônes d'action à imiter, [ranged.png](../src/assets/icons/actions/ranged.png) et
+[magic.png](../src/assets/icons/actions/magic.png), et le jeton [etoile-wezen.png](../src/assets/fx/kosmo/etoile-wezen.png)
+pour le trou noir. Dans l'ordre : le tir, puis le sort.
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/kosmo tir-courbe sort-courbe
+```
+
+```text
+Game ability icon sheet: exactly 2 square icons side by side in one horizontal row, the same size, perfectly aligned,
+separated by a wide pure black (#000000) gutter, nothing touching or overlapping. Image format: landscape 2:1.
+
+These two icons are variants of the two attached action icons (the arrow in a target, and the magic bolt hitting a
+target). Keep exactly their style, framing, symbol size and line thickness: modern flat vector game UI icon, a square
+with a solid colored background, a subtle lighter radial glow behind the symbol and a slightly darker vignette at the
+edges, one bold centered symbol made of flat shapes with 2 or 3 tones and crisp edges, small sharp burst shards
+around the point of impact, no frame, no border. Readable when shrunk to 48 pixels. No text, no letters, no numbers.
+
+What changes in both icons: the round target is replaced by a black hole, exactly the one of the attached token: a
+pure black sphere surrounded by a thin bright ring of ember orange and crossed by one thin horizontal ember orange
+line that sticks out on both sides. And the colors: the background is a deep burnt orange instead of crimson, the
+burst shards are bright ember orange and gold.
+
+1) Curved shot: the same wooden arrow with its pale feathers as in the first attached icon, coming from the upper
+   right, but its shaft bends in a clear curve around the black hole and its head comes out on the other side,
+   pointing to the lower left; ember orange and gold shards where it passes the sphere.
+2) Curved spell: the same jagged bolt of magic as in the second attached icon, coming from the lower left, but
+   colored bright gold and ember orange instead of purple; it curves around the black hole in a half circle and
+   comes out on the upper right as a bright gold four-pointed star; three small gold sparkles around it.
+
+No pink, no purple, no violet, no white background, no gold frame.
 ```

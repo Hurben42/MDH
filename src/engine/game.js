@@ -28,9 +28,9 @@ import { emptyScore, scoreAdd,
   chanceRoll,
   flushOut, defiedBy, seesInvisible,
 } from './core.js';
-import { strike, attackDice, crateBonus, crateAuras, damageBonus, ignoresArmor } from './combat.js';
+import { strike, attackDice, behindIce, iceDice, crateBonus, crateAuras, damageBonus, ignoresArmor } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
-import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining } from './kosmo.js';
+import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
 
@@ -39,7 +39,7 @@ export {
   effStat, baseStat, blockedCells, addCondition, isObstacle, castsMagic, rangedStat, seasonOf, attackDist, dotOf,
 };
 export { SEASONS } from './core.js';
-export { MOON, WANING_PE, moonOf, starsOf, starLinks, isKosmo, STAR_AURA, STAR_AURA_NAME, starTiers, starZoneCells } from './kosmo.js';
+export { MOON, moonParts, WANING_PE, moonOf, starsOf, starLinks, isKosmo, STAR_AURA, STAR_AURA_NAME, starTiers, starZoneCells } from './kosmo.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export { bubblesOf } from './core.js';
 export {
@@ -242,6 +242,11 @@ export function heroOptions(s, heroId = s.activeHeroId) {
     attackPe: canSpend(s, h, meleeCost(h)),
     rangedPe: canSpend(s, h, rangedCost(h)),
     rangedCost: rangedCost(h),
+    // Lentille (Wezen) active pour ce héros : son tir ou sa magie se mesure aussi depuis le trou noir allié.
+    lens: !!lensFor(s, h),
+    // Les deux façons de tirer : avec sa propre vue, ou par le trou noir (Tir courbe, Sort courbe).
+    rangedSelf: !h.attacked && canSpend(s, h, rangedCost(h)) && rangedTargets(s, 'self').length > 0,
+    rangedLens: !h.attacked && canSpend(s, h, rangedCost(h)) && rangedTargets(s, 'lens').length > 0,
     // Soin : un geste de soutien, permis même après une course (comme les compétences de soutien).
     heal: !!h.heal && !s.healUsed[h.team] && s.pe[h.team] >= HEAL_COST && healTargets(s).length > 0,
     engaged: isEngaged(h),
@@ -361,10 +366,16 @@ export function moveOptions(s) {
   const h = mover(s);
   const max = moveBudget(s);
   if (max <= 0) return new Map();
-  if (hops(h)) return teleportCells(s, h, max);
+  // Point de non-retour (Wezen) : retenu par un trou noir ennemi, il ne se déplace plus que dans son carré de 3 × 3.
+  const hole = heldByHole(s, h);
+  const held = (cells) => {
+    if (hole) for (const k of [...cells.keys()]) { const [x, y] = k.split(',').map(Number); if (Math.max(Math.abs(x - hole.x), Math.abs(y - hole.y)) > 1) cells.delete(k); }
+    return cells;
+  };
+  if (hops(h)) return held(teleportCells(s, h, max));
   const cells = reachableCells(s.map, h, max, walkBlocked(s, h));
   passThrough(s, h).forEach((k) => cells.delete(k));
-  return cells;
+  return held(cells);
 }
 
 /** Cases piégées par l'adversaire du héros actif : le chemin automatique les contourne si possible. */
@@ -535,7 +546,8 @@ export function meleeOrigin(s, h, e) {
   return bodiesOf(s, h).find((b) => diagDistance(b, e) <= effStat(h, 'CAC')) ?? (inContact(h, e) ? h : null);
 }
 
-export function rangedTargets(s) {
+/** `via` : 'self' (depuis le héros seulement), 'lens' (depuis le trou noir de la Lentille seulement) ou les deux par défaut. */
+export function rangedTargets(s, via = 'any') {
   const h = activeHero(s);
   // Engagé au corps à corps : ni tir ni attaque magique, seulement le CàC (ou se désengager).
   if (!isActive(s, h) || h.attacked || h.ran || isEngaged(h) || h.escape) return [];
@@ -549,8 +561,15 @@ export function rangedTargets(s) {
   // Ligne de mire (Amanda) : pas de tir sur un ennemi à 2 cases ou moins.
   const tooClose = (e) => hasPassive(h, 'ligneDeMire') && diagDistance(h, e) <= 2;
   // Nouvelle lune : un Kosmo ne peut pas être visé à plus de 4 cases.
-  return enemiesOf(s, h).filter((e) => canTarget(h, e) && !tooClose(e) && !hiddenByNewMoon(s, h, e) && diagDistance(h, e) <= dist && hasLineOfSight(h, e, blockers));
+  // Lentille (Wezen) : ce tour de jeu, un Kosmo mesure aussi sa portée et sa ligne de vue depuis le trou noir allié.
+  const lens = lensFor(s, h), from = via === 'self' ? [h] : via === 'lens' ? (lens ? [lens] : []) : lens ? [h, lens] : [h];
+  return enemiesOf(s, h).filter((e) => canTarget(h, e) && !tooClose(e) && !hiddenByNewMoon(s, h, e)
+    && from.some((o) => diagDistance(o, e) <= dist && hasLineOfSight(o, e, blockers)));
 }
+
+/** Lentille (Wezen) : le trou noir allié d'où le Kosmo `h` peut aussi mesurer son tir ou sa magie ce tour, ou null. */
+export const lensFor = (s, h) => (h && isKosmo(h) ? lensOf(s, h.team) : null);
+
 
 /**
  * Dunes (Séí) que le héros actif peut attaquer : [{ x, y, kind: 'melee' | 'ranged' }]. Au corps à corps à son
@@ -584,7 +603,7 @@ export function healTargets(s) {
  * Cases de portée du héros actif pour une action ('melee' | 'ranged' | 'heal'),
  * avec l'indication de ligne de vue (affichage façon « portée de sort »).
  */
-export function actionRangeCells(s, kind) {
+export function actionRangeCells(s, kind, via = 'any') {
   const h = activeHero(s);
   if (!isActive(s, h)) return [];
   const r = kind === 'melee' ? effStat(h, 'CAC') : kind === 'ranged' ? attackDist(s, h) : effStat(h, 'DIST');
@@ -593,7 +612,9 @@ export function actionRangeCells(s, kind) {
   const cells = [];
   const at = new Map();
   // Double de Wyrn : la portée s'étend aussi autour de son double (une case vue d'un des deux corps est en vue).
-  for (const b of kind === 'heal' ? [h] : bodiesOf(s, h)) {
+  // Lentille (Wezen) : la portée d'un Kosmo s'étend aussi autour du trou noir allié (cases marquées `lens`).
+  const lens = kind === 'ranged' && via !== 'self' ? lensFor(s, h) : null;
+  for (const b of kind === 'heal' ? [h] : lens ? (via === 'lens' ? [lens] : [...bodiesOf(s, h), lens]) : bodiesOf(s, h)) {
     for (let x = Math.max(0, b.x - r); x <= Math.min(s.map.width - 1, b.x + r); x++) {
       for (let y = Math.max(0, b.y - r); y <= Math.min(s.map.height - 1, b.y + r); y++) {
         const d = diagDistance(b, { x, y });
@@ -601,8 +622,8 @@ export function actionRangeCells(s, kind) {
         if (bodiesOf(s, h).some((o) => o.x === x && o.y === y) && kind !== 'heal') continue;
         const los = kind === 'melee' || d === 0 || hasLineOfSight(b, { x, y }, blockers);
         const seen = at.get(key(x, y));
-        if (seen) { seen.los ||= los; continue; }
-        const c = { x, y, los };
+        if (seen) { if (los && !seen.los) { seen.los = true; if (b === lens) seen.lens = true; } continue; }
+        const c = b === lens ? { x, y, los, lens: true } : { x, y, los };
         at.set(key(x, y), c);
         cells.push(c);
       }
@@ -628,7 +649,9 @@ export function attackPreview(s, targetId, kind) {
   const h = activeHero(s), t = getHero(s, targetId);
   if (!h || !t) return null;
   const base = kind === 'melee' ? meleeStrike(h) : { kind };
-  const att = attackDice(h, t, { ...base, extraDice: (base.extraDice ?? 0) + crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') });
+  const full = attackDice(h, t, { ...base, extraDice: (base.extraDice ?? 0) + crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') });
+  // Muraille de stalagmites (Ymir) : moitié des dés, arrondie au supérieur, pour le tir ou la magie qui le vise.
+  const att = kind === 'ranged' && behindIce(s, h, t) ? iceDice(full) : full;
   const def = effStat(t, 'DEF');
   const bonus = damageBonus(s, h, kind, t);
   const ignoreArmor = ignoresArmor(h, kind);
@@ -1236,6 +1259,87 @@ function bisonCharge(s, rng) {
   }
 }
 
+/** Les trois caisses de Zefyn, par sorte. */
+export const CRATE_NAME = { melee: 'Caisse d\'assaut', tir: 'Caisse de visée', degats: 'Caisse de munitions' };
+
+// ---------------------------------------------------------------------------
+// Ruche d'ambre : l'éveil de la ruche (Coulée de miel ou Éclosion)
+// ---------------------------------------------------------------------------
+
+/** La ruche s'éveille à partir du tour 2. */
+export const HIVE_FROM_TDJ = 2;
+export const HIVE_EVENTS = {
+  miel: { id: 'miel', nom: 'Coulée de miel' },
+  eclosion: { id: 'eclosion', nom: 'Éclosion' },
+};
+export const HONEY_ZONES = 2, HONEY_SIZE = 3, HATCH_SIZE = 5, HATCH_DMG = 2, HATCH_POISON = 2;
+
+/**
+ * L'événement du tour, l'un des deux au hasard (le même peut revenir). Le début de tour n'a pas les dés : le tirage
+ * se fait sur l'état de la partie (tour, cases et PV des héros), identique pour les deux joueurs.
+ */
+function hiveRoll(s) {
+  let n = s.tdj * 7919;
+  for (const h of s.heroes) n = (Math.imul(n ^ ((h.x ?? 0) * 31 + (h.y ?? 0) * 17 + (h.pv ?? 0) * 13 + (h.arm ?? 0)), 2654435761) >>> 0);
+  return (n >>> 7) % 2 ? 'miel' : 'eclosion';
+}
+
+const square = (x0, y0, size) => Array.from({ length: size * size }, (_, i) => ({ x: x0 + (i % size), y: y0 + Math.floor(i / size) }));
+
+/** Le carré de 5 × 5 calé dans l'angle du plateau où se tient le cocon. */
+export function hatchCells(map, cocoon) {
+  return square(cocoon.x < map.width / 2 ? 0 : map.width - HATCH_SIZE, cocoon.y < map.height / 2 ? 0 : map.height - HATCH_SIZE, HATCH_SIZE);
+}
+
+/**
+ * L'éveil de la ruche, après son annonce (HIVE_WAKE).
+ *  - Coulée de miel : deux nappes de 3 × 3 tirées au hasard, sans chevauchement. Chaque héros pris dedans est
+ *    immobilisé jusqu'à la fin du tour, et son camp perd 1 PE par héros touché. Les nappes restent visibles ce tour
+ *    (`s.honey`), sans autre effet.
+ *  - Éclosion : un des deux cocons, au hasard, libère une nuée de lucioles d'ambre qui éclate dans le carré de 5 × 5
+ *    de son angle : 2 PV perdus et Poison pour chaque héros qui s'y tient.
+ */
+function hiveWake(s, rng) {
+  const kind = s.hivePending;
+  delete s.hivePending;
+  const ev = HIVE_EVENTS[kind];
+  const at = (cells) => { const set = new Set(cells.map((c) => `${c.x},${c.y}`)); return s.heroes.filter((h) => h.alive && h.placed && set.has(`${h.x},${h.y}`)); };
+  if (kind === 'miel') {
+    const pick = () => ({ x: Math.min(s.map.width - HONEY_SIZE, Math.floor(rng() * (s.map.width - HONEY_SIZE + 1))), y: Math.min(s.map.height - HONEY_SIZE, Math.floor(rng() * (s.map.height - HONEY_SIZE + 1))) });
+    const apart = (a, b) => Math.abs(a.x - b.x) >= HONEY_SIZE || Math.abs(a.y - b.y) >= HONEY_SIZE;
+    const spots = [];
+    for (let tries = 0; spots.length < HONEY_ZONES && tries < 200; tries++) { const z = pick(); if (spots.every((o) => apart(o, z))) spots.push(z); }
+    const zones = spots.map((z) => square(z.x, z.y, HONEY_SIZE));
+    s.honey = zones;
+    const hits = at(zones.flat());
+    log(s, `${ev.nom} : le miel se répand${hits.length ? ` sur ${hits.map((h) => h.nom).join(', ')}` : ', personne n\'est pris'}.`, 'info');
+    emit(s, { type: 'hive', kind, zones, hits: hits.map((h) => h.id) });
+    for (const h of hits) {
+      addCondition(s, h, 'Immobilisation', 1, rng);
+      const c = h.conditions.find((k) => k.nom === 'Immobilisation');
+      if (c && !c.src) c.src = ev.nom;
+      const before = s.pe[h.team];
+      s.pe[h.team] = Math.max(0, before - 1);
+      if (s.pe[h.team] !== before) emit(s, { type: 'pe', heroId: h.id, amount: s.pe[h.team] - before });
+    }
+    return;
+  }
+  const cocoons = s.map.obstacles.filter((o) => o.kind === 'cocon');
+  if (!cocoons.length) return;
+  const cocoon = cocoons[Math.min(cocoons.length - 1, Math.floor(rng() * cocoons.length))];
+  const cells = hatchCells(s.map, cocoon);
+  const hits = at(cells);
+  log(s, `${ev.nom} : une nuée de lucioles d'ambre éclate${hits.length ? ` sur ${hits.map((h) => h.nom).join(', ')}` : ', personne n\'est touché'}.`, 'info');
+  emit(s, { type: 'hive', kind, zones: [cells], cocoon: { x: cocoon.x, y: cocoon.y }, hits: hits.map((h) => h.id) });
+  for (const h of hits) {
+    flushOut(s, h); damage(s, h, HATCH_DMG, 0, null);
+    if (!h.alive) continue;
+    addCondition(s, h, 'Poison', HATCH_POISON, rng);
+    const c = h.conditions.find((k) => k.nom === 'Poison');
+    if (c && !c.src) c.src = ev.nom;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Nécropole : l'Étreinte des Trépassés
 // ---------------------------------------------------------------------------
@@ -1502,6 +1606,8 @@ function cadenceBeat(s) {
 export function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
+  // Tambour de guerre : la marque « déjà visé » ne vaut que pour le tour de jeu.
+  s.heroes.forEach((h) => { delete h.drumBy; });
   // Embûche (Sobek) : qui est invisible au changement de tour.
   for (const h of s.heroes) h.lurking = !!h.invisible;
   // Œil d'Urd (Grim) : la case de chacun au début du tour de jeu.
@@ -1542,6 +1648,13 @@ export function startTdj(s) {
   if (s.map.obstacles.some((o) => o.coral && o.born <= s.tdj - 2)) {
     s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.coral && o.born <= s.tdj - 2)) };
   }
+  // Stalagmites d'Ymir : elles tiennent deux tours de jeu (celui de la pose et le suivant), puis fondent ; ses Runes
+  // de givre et sa Muraille tombent avec elles.
+  if (s.map.obstacles.some((o) => o.kind === 'stalagmite' && o.born <= s.tdj - SPIKE_TURNS)) {
+    s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => !(o.kind === 'stalagmite' && o.born <= s.tdj - SPIKE_TURNS)) };
+    log(s, 'Les stalagmites fondent.', 'info');
+    syncRunes(s);
+  }
   // Peau neuve (Toa) : +1 PV au début de chaque tour de jeu.
   s.heroes.forEach((h) => {
     if (h.alive && h.placed && hasPassive(h, 'peauNeuve') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Peau neuve (+1 PV).`, 'heal', { heroId: h.id });
@@ -1580,6 +1693,9 @@ export function startTdj(s) {
   if (s.map.bison && s.tdj >= BISON_FROM_TDJ) s.bisonPending = true;
   // Savane du grand acacia : de même, le troupeau attend la fin de l'annonce pour traverser (HERD_RUN).
   if (s.map.migration && s.tdj >= HERD_FROM_TDJ) s.herdPending = true;
+  // Ruche d'ambre : le miel du tour d'avant a séché ; dès le tour 2, la ruche attend la fin de l'annonce (HIVE_WAKE).
+  delete s.honey;
+  if (s.map.hive && s.tdj >= HIVE_FROM_TDJ) s.hivePending = hiveRoll(s);
   // Nécropole : les zones éveillées au tour d'avant se rendorment ; dès le tour 2, les mains attendent la fin de
   // l'annonce pour sortir (HANDS_RISE).
   delete s.handsActive;
@@ -1797,6 +1913,10 @@ const handlers = {
     if (!s.tidePending) fail('La marée est déjà passée ce tour-ci.');
     tideSweep(s, rng);
   },
+  HIVE_WAKE(s, action, rng) {
+    if (!s.hivePending) fail('La ruche s\'est déjà éveillée ce tour-ci.');
+    hiveWake(s, rng);
+  },
   HANDS_RISE(s, action, rng) {
     if (!s.handsPending) fail('Les morts se sont déjà éveillés ce tour-ci.');
     handsRise(s, rng);
@@ -1906,6 +2026,13 @@ const handlers = {
     // L'invisibilité dure jusqu'à la prochaine activation du héros.
     if (h.invisible) { h.invisible = false; log(s, `${h.nom} redevient visible.`); }
     h.critsOn = null; h.steps = 0; h.wake = false;
+    // Point de non-retour (Wezen) : l'ennemi qui commence son activation dans le carré de 3 × 3 du trou noir perd 1 PV.
+    const pit = heldByHole(s, h);
+    if (pit) {
+      emit(s, { type: 'text', heroId: h.id, text: 'Point de non-retour' });
+      log(s, `${h.nom} : Point de non-retour de ${pit.nom} (−${NO_RETURN_DMG} PV).`, 'attack', { heroId: h.id });
+      damage(s, h, NO_RETURN_DMG, 0, s.heroes.find((o) => o.id === pit.owner && o.alive) ?? null);
+    }
     // Pesanteur (Rigel) : -1 MOUV pour l'ennemi qui commence son activation à 2 cases ou moins de son étoile.
     const heavy = s.heroes.find((o) => o.alive && o.team !== h.team && hasPassive(o, 'pesanteur')
       && (s.stars ?? []).some((st) => st.owner === o.id && Math.max(Math.abs(st.x - h.x), Math.abs(st.y - h.y)) <= 2));
@@ -2442,6 +2569,8 @@ export function applyAction(state, action, rng = Math.random) {
   // Arène du bison : une action jouée avant la fin de l'annonce déclenche d'abord la charge.
   if (s.bisonPending && action.type !== 'BISON_CHARGE') bisonCharge(s, rng);
   if (s.herdPending && action.type !== 'HERD_RUN') herdRun(s, rng);
+  // Ruche d'ambre : de même, la ruche s'éveille avant toute autre action.
+  if (s.hivePending && action.type !== 'HIVE_WAKE') hiveWake(s, rng);
   // Nécropole : de même, les mains sortent avant toute autre action.
   if (s.handsPending && action.type !== 'HANDS_RISE') handsRise(s, rng);
   // Marécage : de même, la vague ou le souffle passe avant toute autre action.
@@ -2468,7 +2597,12 @@ export function applyAction(state, action, rng = Math.random) {
   // Caisses de Zefyn : chaque héros retient les sortes dont il profite (`crateAura`), pour ses pastilles et sa fiche.
   if (s.map.obstacles.some((o) => o.crate) || s.heroes.some((o) => o.crateAura)) {
     for (const o of s.heroes) {
-      const auras = o.alive && o.placed ? crateAuras(s, o) : [];
+      const auras = o.alive && o.placed ? crateAuras(s, o) : [], had = o.crateAura ?? [];
+      // Le nom de la caisse au-dessus du héros : en vert quand il entre dans son aura, en rouge quand il en sort.
+      if (o.alive) {
+        for (const type of auras) if (!had.includes(type)) emit(s, { type: 'text', heroId: o.id, text: CRATE_NAME[type] ?? 'Caisse', tone: 'gain' });
+        for (const type of had) if (!auras.includes(type)) emit(s, { type: 'text', heroId: o.id, text: CRATE_NAME[type] ?? 'Caisse', tone: 'loss' });
+      }
       if (auras.length) o.crateAura = auras; else delete o.crateAura;
     }
   }
@@ -2506,6 +2640,11 @@ export function applyAction(state, action, rng = Math.random) {
  * Runes de givre (Ymir) : +1 ARMURE (maximum compris) par stalagmite à lui encore debout à son contact, diagonales
  * comprises. Recalculé après chaque action : une stalagmite abattue, ou Ymir qui s'en éloigne, lui retire ce point.
  */
+/** Stalagmites d'Ymir : nombre de tours de jeu qu'elles tiennent (celui de la pose compris). */
+export const SPIKE_TURNS = 2;
+/** Tours de jeu qu'il reste à une stalagmite, celui en cours compris (2 à la pose, 1 au tour suivant). */
+export const spikeTurnsLeft = (s, o) => Math.max(0, (o.born ?? s.tdj) + SPIKE_TURNS - s.tdj);
+
 function syncRunes(s) {
   for (const h of s.heroes) {
     if (!h.alive || !hasPassive(h, 'runesDeGivre')) continue;

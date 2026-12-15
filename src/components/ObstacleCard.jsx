@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { getHero } from '../engine/game';
+import { getHero, spikeTurnsLeft, CRATE_NAME } from '../engine/game';
 import { TEAM_LABEL } from '../ui/constants';
 import duneSheet from '../assets/fx/dune.png';
 import pitSheet from '../assets/fx/fosse.png';
@@ -9,10 +9,11 @@ import './obstaclecard.css';
 const TOTEM_URLS = import.meta.glob('../assets/tiles/totems/totem-*.png', { eager: true, query: '?url', import: 'default' });
 /** Les trois caisses peintes de Zefyn (la caisse de munitions est la première, `caisse-larguee`). */
 const CRATE_URLS = import.meta.glob('../assets/tiles/gnome/caisse-{larguee,melee,tir}.png', { eager: true, query: '?url', import: 'default' });
+/** Les trois stalagmites peintes d'Ymir, alternées d'une case à l'autre comme sur le plateau. */
+const SPIKE_URLS = import.meta.glob('../assets/fx/devian/stalagmite-*.png', { eager: true, query: '?url', import: 'default' });
 const CRATE_FILE = { melee: 'caisse-melee', tir: 'caisse-tir', degats: 'caisse-larguee' };
 
 /** Effet de chaque totem de Kaliana, sur ses alliés à 2 cases ou moins. */
-const CRATE_NAME = { melee: 'Caisse d\'assaut', tir: 'Caisse de visée', degats: 'Caisse de munitions' };
 const CRATE_EFFECT = { melee: '+1 dé au corps à corps', tir: '+1 dé au tir', degats: '+1 dégât si l\'attaque passe' };
 const TOTEM_EFFECT = {
   feu: '+1 ATT',
@@ -59,22 +60,24 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
   const name = totem ? `Totem de ${totem}` : coral ? 'Corail' : pit ? 'Fosse' : spike ? 'Stalagmite' : crate ? CRATE_NAME[o.crate] ?? 'Caisse' : 'Dune';
   const by = owner ? `${totem || coral ? 'Planté' : pit ? 'Creusée' : crate ? 'Larguée' : 'Dressée'} par ${owner.nom}` : null;
   const img = totem ? TOTEM_URLS[`../assets/tiles/totems/totem-${totem}.png`]
-    : crate ? CRATE_URLS[`../assets/tiles/gnome/${CRATE_FILE[o.crate] ?? 'caisse-larguee'}.png`] : null;
+    : crate ? CRATE_URLS[`../assets/tiles/gnome/${CRATE_FILE[o.crate] ?? 'caisse-larguee'}.png`]
+    : spike ? Object.keys(SPIKE_URLS).sort().map((k) => SPIKE_URLS[k])[(o.x + 2 * o.y) % Math.max(1, Object.keys(SPIKE_URLS).length)] : null;
+  const left = spike ? spikeTurnsLeft(game, o) : 0;
   return (
     <div className="modal-back oc-back" onClick={onClose}>
       <div className={`oc-card team-${o.team}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={name}>
         <button className="oc-close" onClick={onClose} aria-label="Fermer">×</button>
         <div className="oc-art">
-          {totem || crate
+          {totem || crate || spike
             ? img && <img src={img} alt="" draggable={false} />
             : coral ? <div className={`oc-coral ${armed ? 'armed' : ''}`} style={{ backgroundImage: `url("${coralSheet}")` }} />
-            : spike ? null
             : <div className={pit ? 'oc-pit' : 'oc-dune'} style={{ backgroundImage: `url("${pit ? pitSheet : duneSheet}")` }} />}
         </div>
         <h3>{name}</h3>
         <p className="oc-by">{by}{by && ' · '}<span className={`oc-team team-${o.team}`}>{TEAM_LABEL[o.team]}</span></p>
         {coral && <span className="oc-solid">{armed ? 'Armé : éclate si un ennemi s\'approche' : 'Inerte jusqu\'au prochain tour'}</span>}
         {pit && <span className="oc-solid">Indestructible</span>}
+        {spike && <span className="oc-solid">{left > 1 ? `Fond dans ${left} tours de jeu` : 'Fond à la fin de ce tour de jeu'}</span>}
         {!pit && (
           <span className="vbars oc-bars">
             <span className="vbar pv" role="meter" aria-label="Points de vie" aria-valuenow={1} aria-valuemin={0} aria-valuemax={1}>
@@ -93,6 +96,8 @@ export default function ObstacleCard({ game, obstacle: o, onClose }) {
           {crate && <Fact icon="burst" tone="bad" title="Explose si on la brise" text={<><b className="bad">−1 PV</b> à tout héros sur les 8 cases autour</>} />}
           {crate && <Fact icon="time" title="Reste jusqu'à ce qu'on la brise" text={`ou que ${owner?.nom ?? 'Zefyn'} la fasse sauter`} />}
           {coral && <Fact icon="time" title="2 tours de jeu" text="inerte, puis armé" />}
+          {spike && <Fact icon="time" title="2 tours de jeu" text={left > 1 ? 'celui de la pose et le suivant, puis elle fond' : 'dernier tour : elle fond à la fin du tour'} />}
+          {spike && <Fact icon="aura" tone="good" title="Muraille" text={`au contact d'${owner?.nom ?? 'Ymir'} : tirs et magie qui le visent à la moitié de leurs dés`} />}
           {coral && <Fact icon="burst" tone="bad" title="Éclate près d'un ennemi" text={<><b className="bad">−1 PV</b> ennemis voisins · <b className="good">+1 PV</b> alliés voisins</>} />}
           {pit && <Fact icon="burst" tone="bad" title="Mise en terre" text={<>ennemi voisin précipité : <b className="bad">−4 PV</b>, immobilisé ; la fosse se comble</>} />}
           {(coral || pit) && <Fact icon="stack" title="5 en jeu au plus" text={coral ? 'les plus anciens tombent' : 'les plus anciennes se comblent'} />}

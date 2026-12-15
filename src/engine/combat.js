@@ -10,7 +10,7 @@ import {
   alliesOf, enemiesOf, onField, breakEngagements, autoRetreat, dispelDouble, doubleOf, XP_CRIT, bonusXp, castsMagic, rangedStat, critFace, chanceRoll, critXp,
 } from './core.js';
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
-import { starAttack, starDefense, moonOf } from './kosmo.js';
+import { starAttack, starDefense, moonOf, horizonMalus } from './kosmo.js';
 
 export { chanceRoll };
 
@@ -106,6 +106,24 @@ export const crateBonus = (s, h, type) => (s.map.obstacles.some((o) => o.crate =
 
 /** Sortes de caisses de Zefyn dont `h` profite là où il se tient (les bonus de sortes différentes se cumulent). */
 export const crateAuras = (s, h) => ['melee', 'tir', 'degats'].filter((type) => crateBonus(s, h, type));
+
+/**
+ * Tambour de guerre : `t` vient d'être visé par une attaque de base du camp de `h` (ou par Mauvais œil). `drumBy`,
+ * remis à zéro à chaque tour de jeu, n'est posé que si ce camp a un Zamba debout : c'est l'état « Tambour de guerre »
+ * affiché sur la cible, pour les deux joueurs.
+ */
+export function markDrum(s, h, t) {
+  t.drummed = { ...(t.drummed ?? {}), [h.team]: s.tdj };
+  if (s.heroes.some((a) => a.alive && a.team === h.team && hasPassive(a, 'tambourDeGuerre'))) t.drumBy = true;
+}
+
+/**
+ * Muraille de stalagmites (Ymir) : tant qu'une de ses stalagmites est debout à son contact (diagonales comprises),
+ * un ennemi qui le vise au tir ou à la magie lance la moitié de ses dés, arrondie au supérieur (6 → 3, 7 → 4).
+ */
+export const behindIce = (s, h, t) => !!t && t.alive && t.team !== h.team
+  && s.map.obstacles.some((o) => o.kind === 'stalagmite' && o.owner === t.id && diagDistance(o, t) <= 1);
+export const iceDice = (n) => Math.ceil(n / 2);
 
 export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee', plantedDice = 0 } = {}) {
   const base = dice ?? effStat(h, kind === 'ranged' ? rangedStat(h) : 'ATT') + (h.nextAttack?.att ?? 0);
@@ -249,12 +267,17 @@ export function strike(s, h, t, opts, rng) {
   // par une attaque de base de son camp (`drummed`). Les compétences ne comptent pas, sauf Mauvais œil (Drill).
   const drum = opts.basic && t.team !== h.team && hasPassive(h, 'tambourDeGuerre') && t.drummed?.[h.team] === s.tdj ? 1 : 0;
   if (drum) emit(s, { type: 'text', heroId: h.id, text: 'Tambour !' });
-  if (opts.basic && t.team !== h.team) t.drummed = { ...(t.drummed ?? {}), [h.team]: s.tdj };
+  if (opts.basic && t.team !== h.team) markDrum(s, h, t);
   // Caisse d'assaut, caisse de visée (Zefyn) : +1 dé pour l'allié posté contre la caisse.
   const crateDie = opts.dice == null ? crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') : 0;
   // Kosmo : pleine lune (+1D aux tirs et à la magie près d'une étoile) et Constellation (+1D près d'une étoile).
   const starDie = opts.dice == null ? starAttack(s, h, kind) : 0;
-  const n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie });
+  // Horizon (Wezen) : -1D au tir ou à la magie dont la ligne passe par le carré de 3 × 3 d'un trou noir ennemi.
+  const horizon = kind === 'ranged' && opts.dice == null ? horizonMalus(s, h, t) : 0;
+  if (horizon) emit(s, { type: 'text', heroId: h.id, text: 'Horizon' });
+  let n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie - horizon });
+  // Muraille de stalagmites (Ymir) : les tirs et la magie qui le visent perdent la moitié de leurs dés.
+  if (kind === 'ranged' && behindIce(s, h, t)) { n = iceDice(n); emit(s, { type: 'text', heroId: t.id, text: 'Muraille' }); }
   h.struck = { ...h.struck, [kind]: true }; // Sabre et pistolet (Korso) : genres d'attaque déjà portés ce tour
   let atkDice = rollMany(n, 6, rng);
   const rerolled = [];
@@ -403,6 +426,12 @@ export function strike(s, h, t, opts, rng) {
   // Pour l'animation du plateau : qui frappe qui, et si le coup porte.
   emit(s, { type: 'attack', kind, magic, passive, heroId: h.id, targetId: t.id, hit: dmg > 0 });
   if (crits > 0) emit(s, { type: 'crit', heroId: t.id });
+  // Engelure (passif d'armée des Dévians) : l'ennemi qui lui inflige un critique perd 1 MOUV par critique, jusqu'à
+  // la fin du tour de jeu ; les pertes se cumulent.
+  if (crits > 0 && t.team !== h.team && h.alive && hasPassive(t, 'engelure')) {
+    addMod(s, h, { stat: 'MOUV', v: -crits, until: 'tdj', src: 'Engelure' });
+    emit(s, { type: 'text', heroId: h.id, text: `Engelure −${crits} MOUV` });
+  }
   // Cadence (Komoh) : une attaque ennemie qui lui inflige un critique casse son rythme d'un cran.
   if (crits > 0 && t.team !== h.team && hasPassive(t, 'cadence') && (t.cadence ?? 0) > 0) {
     t.cadence -= 1;

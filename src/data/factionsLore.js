@@ -94,6 +94,12 @@ export const FACTIONS_LORE = {
     tagline: 'Colosses du grand Nord : massifs, ils enlisent l\'ennemi sous le givre.',
     strengths: ['Le plus de PV du jeu', 'Ralentissent l\'ennemi', 'Gel et immobilisation'],
     weaknesses: ['Aucun tireur', 'Attaque moyenne'],
+    army: {
+      style: 'Encaissez : chaque critique reçu ralentit celui qui l\'a porté.',
+      rules: [
+        { nom: 'Engelure', icon: 'devian/engelure', text: 'L\'ennemi qui inflige un critique à un Dévian perd 1 MOUV par critique, jusqu\'à la fin du tour de jeu. Les pertes se cumulent.' },
+      ],
+    },
     skills: [
       { hero: 'Ulf', index: 3, text: 'Gèle une zone 3×3 : -3 PV et immobilisation' },
       { hero: 'Virgil', index: 4, text: 'Bond qui écrase : -2 PV, -4 MOUV autour' },
@@ -164,7 +170,7 @@ export const FACTIONS_LORE = {
     },
     skills: [
       { hero: 'Sirius', index: 3, text: 'Échange deux héros d\'une étoile à l\'autre' },
-      { hero: 'Algol', index: 4, text: 'Trou noir : aspire les ennemis, -3 PV' },
+      { hero: 'Algol', index: 4, text: 'Implosion : aspire les ennemis, -3 PV' },
       { hero: 'Vega', index: 4, text: 'Toutes les étoiles rayonnent : +1D pour les alliés' },
     ],
   },

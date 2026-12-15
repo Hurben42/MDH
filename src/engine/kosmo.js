@@ -14,12 +14,18 @@ export const isKosmo = (h) => h?.faction === 'kosmo';
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 /** Les quatre phases de la lune, une par tour de jeu, dans l'ordre. */
+// `fort` : la partie de l'effet affichée en gras (l'amélioration elle-même).
 export const MOON = [
-  { id: 'nouvelle', nom: 'Nouvelle lune', effet: 'un Kosmo ne peut pas être visé à plus de 4 cases' },
-  { id: 'croissante', nom: 'Lune croissante', effet: 'poser son étoile ne coûte pas de PE' },
-  { id: 'pleine', nom: 'Pleine lune', effet: '+1D aux tirs et à la magie d\'un Kosmo dans la zone de 3 × 3 d\'une étoile' },
-  { id: 'decroissante', nom: 'Lune décroissante', effet: 'l\'armée des Kosmo a +1 PE pour ce tour de jeu' },
+  { id: 'nouvelle', nom: 'Nouvelle lune', effet: 'un Kosmo ne peut pas être visé à plus de 4 cases', fort: 'à plus de 4 cases' },
+  { id: 'croissante', nom: 'Lune croissante', effet: 'poser son étoile coûte 0 PE', fort: '0 PE' },
+  { id: 'pleine', nom: 'Pleine lune', effet: '+1D aux tirs et à la magie d\'un Kosmo dans la zone de 3 × 3 d\'une étoile', fort: '+1D' },
+  { id: 'decroissante', nom: 'Lune décroissante', effet: 'l\'armée des Kosmo a +1 PE pour ce tour de jeu', fort: '+1 PE' },
 ];
+/** L'effet d'une phase, majuscule en tête, coupé autour de sa partie en gras : [avant, gras, après]. */
+export function moonParts(m) {
+  const t = m.effet[0].toUpperCase() + m.effet.slice(1), i = m.fort ? t.toLowerCase().indexOf(m.fort.toLowerCase()) : -1;
+  return i < 0 ? [t, '', ''] : [t.slice(0, i), t.slice(i, i + m.fort.length), t.slice(i + m.fort.length)];
+}
 /** PE en plus pour l'armée des Kosmo pendant la lune décroissante. */
 export const WANING_PE = 1;
 /** Portée de la nouvelle lune : au-delà, un Kosmo ne peut pas être visé. */
@@ -46,6 +52,7 @@ export const starLimit = (h) => (hasPassive(h, 'carteDuCiel') ? 2 : 1);
 /** Cases d'un trait droit de `a` à `b`, les deux comprises (une case par pas, comme une ligne tracée sur une grille). */
 function lineCells(a, b) {
   const n = cheb(a, b);
+  if (!n) return [{ x: a.x, y: a.y }];
   return Array.from({ length: n + 1 }, (_, k) => ({ x: Math.round(a.x + ((b.x - a.x) * k) / n), y: Math.round(a.y + ((b.y - a.y) * k) / n) }));
 }
 /**
@@ -163,10 +170,40 @@ export function syncStarAura(s) {
     if (!had && !want.length) continue;
     h.mods = [...h.mods.filter((m) => !m.starAura), ...want];
     const up = want.filter((m) => m.v > 0).length, down = want.filter((m) => m.v < 0).length;
+    // Le nom du passif au-dessus du héros : en vert quand il entre dans le ciel de son camp, en rouge quand il en
+    // sort ou qu'il entre dans celui de l'adversaire.
+    if (h.alive && !!up !== !!h.starUp) emit(s, { type: 'text', heroId: h.id, text: STAR_AURA_NAME, tone: up ? 'gain' : 'loss' });
+    if (h.alive && down && !h.starDown) emit(s, { type: 'text', heroId: h.id, text: `${STAR_AURA_NAME} adverse`, tone: 'loss' });
     if (up) h.starUp = starTiers(s, h.team).length; else delete h.starUp;
     if (down) h.starDown = starTiers(s, h.team === 'A' ? 'B' : 'A').length; else delete h.starDown;
   }
 }
+
+// --- Wezen, l'étoile effondrée : son étoile est un trou noir (`hole`), une étoile comme les autres pour l'armée ---
+
+/** Trous noirs d'une équipe (l'étoile de Wezen). */
+export const holesOf = (s, team) => starsOf(s, team).filter((o) => o.hole);
+/** PV perdus par l'ennemi qui éteint un trou noir en s'arrêtant dessus. */
+export const HOLE_SNUFF_DMG = 2;
+/**
+ * Horizon (Wezen) : dés perdus par le tir ou l'attaque de magie de `h` sur `t` quand la ligne qui les relie passe
+ * par le carré de 3 × 3 d'un trou noir ennemi (tireur et cible compris : la lumière n'en sort pas mieux qu'elle n'y entre).
+ */
+export function horizonMalus(s, h, t) {
+  const holes = holesOf(s, h.team === 'A' ? 'B' : 'A');
+  if (!holes.length) return 0;
+  return lineCells(h, t).some((c) => holes.some((o) => cheb(o, c) <= 1)) ? 1 : 0;
+}
+/** Lentille (Wezen) : le trou noir d'où les Kosmo de `team` peuvent mesurer leurs tirs ce tour de jeu, ou null. */
+export const lensOf = (s, team) => ((s.lens?.[team] ?? 0) >= s.tdj ? holesOf(s, team)[0] ?? null : null);
+/** Point de non-retour (Wezen) : le trou noir ennemi qui retient `h` (il est dans son carré de 3 × 3), ou null. */
+export function heldByHole(s, h) {
+  const foe = h.team === 'A' ? 'B' : 'A';
+  if ((s.noReturn?.[foe] ?? 0) < s.tdj) return null;
+  return holesOf(s, foe).find((o) => cheb(o, h) <= 1) ?? null;
+}
+/** PV perdus au début de son activation par l'ennemi retenu par un Point de non-retour. */
+export const NO_RETURN_DMG = 1;
 
 /** PV perdus par un ennemi qui franchit un trait, ou s'y arrête : une fois par tour de jeu. */
 export const TRAIT_DMG = 1;

@@ -1026,6 +1026,8 @@ const BASE_ARENAS = [
     ...arena('hexapoda', "Ruche d'ambre", 'Hexapoda', 'ruche',
       [[0, 0, 'cocon'], [3, 8, 'obelisque'], [3, 3, 'obelisque']],
       [[0, 10, 'ruche', 2], [10, 0, 'ruche', 2]]),
+    // L'éveil de la ruche : dès le tour 2, Coulée de miel ou Éclosion d'un cocon, au hasard (game.js, hiveWake).
+    hive: true,
     bases: [{ x: 0, y: 9, team: 'A' }, { x: 11, y: 2, team: 'B' }],
     // Les quatre coins sont pris par les ruches et les cocons : les cases à orbes sont juste à côté (provisoire).
     orbCells: [{ x: 2, y: 0 }, { x: 9, y: 11 }, { x: 3, y: 11 }, { x: 8, y: 0 }],
