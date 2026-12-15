@@ -230,6 +230,60 @@
       "sheet": "elfe-marche.png"
     }
   },
+  "vivecorce": {
+    "course": {
+      "frames": [
+        {
+          "ax": 217,
+          "ay": 324
+        },
+        {
+          "ax": 208,
+          "ay": 298
+        },
+        {
+          "ax": 237,
+          "ay": 355
+        },
+        {
+          "ax": 255,
+          "ay": 314
+        },
+        {
+          "ax": 227,
+          "ay": 359
+        }
+      ],
+      "ref": 323,
+      "sheet": "Planche d’animation du tréant automnal en mouvement.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 145,
+          "ay": 367
+        },
+        {
+          "ax": 141,
+          "ay": 343
+        },
+        {
+          "ax": 154,
+          "ay": 387
+        },
+        {
+          "ax": 151,
+          "ay": 356
+        },
+        {
+          "ax": 157,
+          "ay": 390
+        }
+      ],
+      "ref": 366,
+      "sheet": "Planche d’animation du tréant automnal en mouvement.png"
+    }
+  },
   "wyrn": {
     "course": {
       "frames": [

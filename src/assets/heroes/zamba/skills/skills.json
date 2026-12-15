@@ -791,6 +791,112 @@
       "sheet": "Sprite sheet d’attaques du guerrier félin.png"
     }
   },
+  "sobek": {
+    "Eaux troubles": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 223
+        },
+        {
+          "ax": 131,
+          "ay": 163
+        },
+        {
+          "ax": 137,
+          "ay": 126
+        },
+        {
+          "ax": 135,
+          "ay": 73
+        },
+        {
+          "ax": 128,
+          "ay": 53
+        }
+      ],
+      "ref": 222,
+      "sheet": "Sprite-sheet du guerrier crocodile aquatique.png"
+    },
+    "Embûche": {
+      "frames": [
+        {
+          "ax": 110,
+          "ay": 220
+        },
+        {
+          "ax": 128,
+          "ay": 193
+        },
+        {
+          "ax": 170,
+          "ay": 196
+        },
+        {
+          "ax": 142,
+          "ay": 149
+        },
+        {
+          "ax": 128,
+          "ay": 219
+        }
+      ],
+      "ref": 219,
+      "sheet": "Sprite-sheet du guerrier crocodile aquatique.png"
+    },
+    "Point d'eau": {
+      "frames": [
+        {
+          "ax": 117,
+          "ay": 246
+        },
+        {
+          "ax": 126,
+          "ay": 228
+        },
+        {
+          "ax": 135,
+          "ay": 245
+        },
+        {
+          "ax": 134,
+          "ay": 244
+        },
+        {
+          "ax": 113,
+          "ay": 244
+        }
+      ],
+      "ref": 245,
+      "sheet": "Sprite-sheet du guerrier crocodile aquatique.png"
+    },
+    "Roulade de la mort": {
+      "frames": [
+        {
+          "ax": 106,
+          "ay": 223
+        },
+        {
+          "ax": 156,
+          "ay": 189
+        },
+        {
+          "ax": 148,
+          "ay": 228
+        },
+        {
+          "ax": 147,
+          "ay": 202
+        },
+        {
+          "ax": 125,
+          "ay": 222
+        }
+      ],
+      "ref": 222,
+      "sheet": "Sprite-sheet du guerrier crocodile aquatique.png"
+    }
+  },
   "takouba": {
     "Charognarde": {
       "frames": [

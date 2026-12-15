@@ -313,6 +313,17 @@
     linear-gradient(270deg, rgba(20, 13, 8, .15) 0%, rgba(20, 13, 8, .78) 40%, rgba(20, 13, 8, .93) 100%),
     var(--faction-bg) center 32% / cover;
 }
+/* Héros sélectionné : le décor de sa faction se découvre davantage, fondu dans la couleur de son joueur. */
+.hero-card.active.has-bg {
+  background:
+    linear-gradient(90deg, rgba(20, 13, 8, .05) 0%, color-mix(in srgb, var(--team) 38%, rgba(20, 13, 8, .55)) 55%, color-mix(in srgb, var(--team) 55%, rgba(20, 13, 8, .8)) 100%),
+    var(--faction-bg) center 32% / cover;
+}
+.hero-card.right.active.has-bg {
+  background:
+    linear-gradient(270deg, rgba(20, 13, 8, .05) 0%, color-mix(in srgb, var(--team) 38%, rgba(20, 13, 8, .55)) 55%, color-mix(in srgb, var(--team) 55%, rgba(20, 13, 8, .8)) 100%),
+    var(--faction-bg) center 32% / cover;
+}
 /* Le héros se détache directement sur le décor de sa faction. */
 .hero-card.has-bg .hc-portrait {
   background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--team) 30%, transparent) 0%, transparent 70%);

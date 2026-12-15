@@ -177,7 +177,9 @@ export function heroStatuses(h) {
   }
   if (h.exposed) out.push({ key: 'exposed', icon: '👁', iconKey: 'states/debusque', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Débusqué', short: 'Débusqué', detail: 'Pris dans un effet de zone ou blessé par le terrain alors qu\'il était invisible : il ne peut pas redevenir invisible avant la fin de sa prochaine activation.' });
   // Tambour de guerre (Zamba) : déjà visé ce tour de jeu par une attaque de base adverse.
-  if (h.drumBy && h.alive) out.push({ key: 'drum', icon: '🥁', iconKey: 'zamba/tambour-de-guerre', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Tambour de guerre', short: '+1D adverse', detail: 'Déjà visé ce tour de jeu : chaque Zamba adverse lance **+1 dé** à son attaque de base contre lui · Jusqu\'à la fin du tour de jeu' });
+  // États « porteurs » (rien n'est encore gagné ni perdu : l'effet viendra d'une attaque) : en jaune, comme l'engagement.
+  if (h.drumBy && h.alive) out.push({ key: 'drum', icon: '🥁', iconKey: 'zamba/tambour-de-guerre', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Tambour de guerre', short: '+1D adverse', detail: 'Déjà visé ce tour de jeu : chaque Zamba adverse lance **+1 dé** à son attaque de base contre lui · Jusqu\'à la fin du tour de jeu' });
+  if (h.rosee && h.alive) out.push({ key: 'rosee', icon: '💧', iconKey: 'nain/brenna-2', tone: 'info', ring: POLARITY_COLOR.neutral, color: POLARITY_COLOR.neutral, label: 'Rosée', short: '+1 PV par critique', detail: 'Jusqu\'à la fin du tour de jeu : chaque **critique** réussi en attaquant lui rend **+1 PV**' });
   // Siphon (Zefyn) : jusqu'à la fin de sa prochaine activation.
   if (h.siphonBy && h.alive) out.push({ key: 'siphon', icon: '▼', iconKey: 'gnome/siphon', tone: 'debuff', ring: POLARITY_COLOR.malus, color: '#fecaca', label: 'Siphonné', short: 'Siphonné', detail: 'Jusqu\'à la fin de sa prochaine activation : ses critiques d\'attaque ne sont que des touches normales, et l\'XP de tous ses critiques va à Zefyn.' });
   // Lanterne du veilleur (Oktav) : l'allié à 1 case de lui, tant qu'il y reste.

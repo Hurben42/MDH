@@ -161,6 +161,60 @@
       "sheet": "planche.png"
     }
   },
+  "maboa": {
+    "course": {
+      "frames": [
+        {
+          "ax": 228,
+          "ay": 336
+        },
+        {
+          "ax": 241,
+          "ay": 290
+        },
+        {
+          "ax": 243,
+          "ay": 381
+        },
+        {
+          "ax": 251,
+          "ay": 319
+        },
+        {
+          "ax": 244,
+          "ay": 378
+        }
+      ],
+      "ref": 335,
+      "sheet": "Planche d’animation de Maboa, l’alchimiste vautour.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 140,
+          "ay": 382
+        },
+        {
+          "ax": 156,
+          "ay": 352
+        },
+        {
+          "ax": 140,
+          "ay": 401
+        },
+        {
+          "ax": 158,
+          "ay": 374
+        },
+        {
+          "ax": 139,
+          "ay": 400
+        }
+      ],
+      "ref": 381,
+      "sheet": "Planche d’animation de Maboa, l’alchimiste vautour.png"
+    }
+  },
   "oka": {
     "course": {
       "frames": [

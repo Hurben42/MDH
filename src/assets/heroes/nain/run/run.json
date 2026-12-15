@@ -53,6 +53,60 @@
       "sheet": "nain-marche.png"
     }
   },
+  "bromm": {
+    "course": {
+      "frames": [
+        {
+          "ax": 154,
+          "ay": 346
+        },
+        {
+          "ax": 151,
+          "ay": 323
+        },
+        {
+          "ax": 138,
+          "ay": 381
+        },
+        {
+          "ax": 152,
+          "ay": 345
+        },
+        {
+          "ax": 139,
+          "ay": 372
+        }
+      ],
+      "ref": 345,
+      "sheet": "Sprite sheet de marche et de course de Bromm.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 152,
+          "ay": 376
+        },
+        {
+          "ax": 164,
+          "ay": 364
+        },
+        {
+          "ax": 162,
+          "ay": 387
+        },
+        {
+          "ax": 163,
+          "ay": 375
+        },
+        {
+          "ax": 163,
+          "ay": 393
+        }
+      ],
+      "ref": 375,
+      "sheet": "Sprite sheet de marche et de course de Bromm.png"
+    }
+  },
   "faria": {
     "course": {
       "frames": [

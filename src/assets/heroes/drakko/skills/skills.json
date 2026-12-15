@@ -132,6 +132,32 @@
     }
   },
   "brakkar": {
+    "Couverture émaillée": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 184
+        },
+        {
+          "ax": 148,
+          "ay": 192
+        },
+        {
+          "ax": 166,
+          "ay": 184
+        },
+        {
+          "ax": 143,
+          "ay": 175
+        },
+        {
+          "ax": 125,
+          "ay": 184
+        }
+      ],
+      "ref": 183,
+      "sheet": "Planche de sprites _ guerriers monstrueux en action.png"
+    },
     "Enfumage": {
       "frames": [
         {
@@ -183,6 +209,32 @@
       ],
       "ref": 195,
       "sheet": "drakko-competences-B.png"
+    },
+    "Regain": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 184
+        },
+        {
+          "ax": 149,
+          "ay": 186
+        },
+        {
+          "ax": 171,
+          "ay": 179
+        },
+        {
+          "ax": 131,
+          "ay": 185
+        },
+        {
+          "ax": 125,
+          "ay": 184
+        }
+      ],
+      "ref": 183,
+      "sheet": "Planche de sprites _ guerriers monstrueux en action.png"
     }
   },
   "flink": {
@@ -211,6 +263,32 @@
       ],
       "ref": 191,
       "sheet": "drakko-competences-A.png"
+    },
+    "Souffle de bannissement": {
+      "frames": [
+        {
+          "ax": 117,
+          "ay": 187
+        },
+        {
+          "ax": 162,
+          "ay": 185
+        },
+        {
+          "ax": 186,
+          "ay": 180
+        },
+        {
+          "ax": 122,
+          "ay": 174
+        },
+        {
+          "ax": 186,
+          "ay": 188
+        }
+      ],
+      "ref": 186,
+      "sheet": "Planche de sprites _ guerriers monstrueux en action.png"
     },
     "Tourbillon de colère": {
       "frames": [
@@ -319,6 +397,32 @@
       ],
       "ref": 197,
       "sheet": "drakko-competences-B.png"
+    },
+    "Crevasse de lave": {
+      "frames": [
+        {
+          "ax": 100,
+          "ay": 200
+        },
+        {
+          "ax": 113,
+          "ay": 202
+        },
+        {
+          "ax": 171,
+          "ay": 172
+        },
+        {
+          "ax": 111,
+          "ay": 174
+        },
+        {
+          "ax": 110,
+          "ay": 200
+        }
+      ],
+      "ref": 199,
+      "sheet": "Planche de sprites _ guerriers monstrueux en action.png"
     },
     "Éruption": {
       "frames": [
@@ -505,6 +609,32 @@
       ],
       "ref": 211,
       "sheet": "drakko-competences-B.png"
+    },
+    "Oeil du dragon": {
+      "frames": [
+        {
+          "ax": 88,
+          "ay": 180
+        },
+        {
+          "ax": 113,
+          "ay": 176
+        },
+        {
+          "ax": 129,
+          "ay": 176
+        },
+        {
+          "ax": 97,
+          "ay": 180
+        },
+        {
+          "ax": 97,
+          "ay": 180
+        }
+      ],
+      "ref": 179,
+      "sheet": "Planche de sprites _ guerriers monstrueux en action.png"
     },
     "Piège de feu": {
       "frames": [

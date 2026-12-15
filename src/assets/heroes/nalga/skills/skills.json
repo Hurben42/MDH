@@ -51,6 +51,58 @@
       ],
       "ref": 226,
       "sheet": "nalga-competences-A.png"
+    },
+    "Souffre douleur": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 192
+        },
+        {
+          "ax": 133,
+          "ay": 182
+        },
+        {
+          "ax": 140,
+          "ay": 182
+        },
+        {
+          "ax": 107,
+          "ay": 183
+        },
+        {
+          "ax": 117,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "Sprite sheet des gardiens marins fantastiques.png"
+    },
+    "Tranchoir courroucé": {
+      "frames": [
+        {
+          "ax": 86,
+          "ay": 191
+        },
+        {
+          "ax": 151,
+          "ay": 199
+        },
+        {
+          "ax": 166,
+          "ay": 181
+        },
+        {
+          "ax": 113,
+          "ay": 164
+        },
+        {
+          "ax": 116,
+          "ay": 191
+        }
+      ],
+      "ref": 190,
+      "sheet": "Sprite sheet des gardiens marins fantastiques.png"
     }
   },
   "hunapo": {
@@ -239,6 +291,138 @@
       ],
       "ref": 211,
       "sheet": "nalga-competences-A.png"
+    }
+  },
+  "onu": {
+    "Bulle d'air": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 193
+        },
+        {
+          "ax": 113,
+          "ay": 192
+        },
+        {
+          "ax": 141,
+          "ay": 191
+        },
+        {
+          "ax": 121,
+          "ay": 192
+        },
+        {
+          "ax": 110,
+          "ay": 193
+        }
+      ],
+      "ref": 192,
+      "sheet": "Planche de sprites d’Onu, guerrier corallien.png"
+    },
+    "Maelström": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 189
+        },
+        {
+          "ax": 130,
+          "ay": 212
+        },
+        {
+          "ax": 197,
+          "ay": 186
+        },
+        {
+          "ax": 156,
+          "ay": 224
+        },
+        {
+          "ax": 136,
+          "ay": 188
+        }
+      ],
+      "ref": 188,
+      "sheet": "Planche de sprites d’Onu, guerrier corallien.png"
+    },
+    "Marteau de corail": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 179
+        },
+        {
+          "ax": 131,
+          "ay": 181
+        },
+        {
+          "ax": 149,
+          "ay": 172
+        },
+        {
+          "ax": 119,
+          "ay": 256
+        },
+        {
+          "ax": 111,
+          "ay": 179
+        }
+      ],
+      "ref": 178,
+      "sheet": "Planche de sprites d’Onu, guerrier corallien.png"
+    },
+    "Ressac": {
+      "frames": [
+        {
+          "ax": 98,
+          "ay": 192
+        },
+        {
+          "ax": 113,
+          "ay": 192
+        },
+        {
+          "ax": 147,
+          "ay": 186
+        },
+        {
+          "ax": 124,
+          "ay": 191
+        },
+        {
+          "ax": 206,
+          "ay": 192
+        }
+      ],
+      "ref": 191,
+      "sheet": "Planche de sprites d’Onu, guerrier corallien.png"
+    },
+    "À contre-courant": {
+      "frames": [
+        {
+          "ax": 99,
+          "ay": 202
+        },
+        {
+          "ax": 112,
+          "ay": 193
+        },
+        {
+          "ax": 154,
+          "ay": 193
+        },
+        {
+          "ax": 133,
+          "ay": 192
+        },
+        {
+          "ax": 135,
+          "ay": 201
+        }
+      ],
+      "ref": 201,
+      "sheet": "Planche de sprites d’Onu, guerrier corallien.png"
     }
   },
   "tavake": {
@@ -533,6 +717,32 @@
     }
   },
   "vanatu": {
+    "Carapace de récif": {
+      "frames": [
+        {
+          "ax": 128,
+          "ay": 168
+        },
+        {
+          "ax": 146,
+          "ay": 167
+        },
+        {
+          "ax": 159,
+          "ay": 158
+        },
+        {
+          "ax": 142,
+          "ay": 166
+        },
+        {
+          "ax": 158,
+          "ay": 166
+        }
+      ],
+      "ref": 167,
+      "sheet": "Sprite sheet des gardiens marins fantastiques.png"
+    },
     "Donnant donnant": {
       "frames": [
         {
@@ -559,6 +769,32 @@
       "ref": 195,
       "sheet": "nalga-competences-A.png"
     },
+    "Force des marées": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 168
+        },
+        {
+          "ax": 153,
+          "ay": 172
+        },
+        {
+          "ax": 177,
+          "ay": 162
+        },
+        {
+          "ax": 156,
+          "ay": 168
+        },
+        {
+          "ax": 157,
+          "ay": 166
+        }
+      ],
+      "ref": 167,
+      "sheet": "Sprite sheet des gardiens marins fantastiques.png"
+    },
     "Lame de fond": {
       "frames": [
         {
@@ -584,6 +820,32 @@
       ],
       "ref": 196,
       "sheet": "nalga-competences-B.png"
+    },
+    "Pluie battante": {
+      "frames": [
+        {
+          "ax": 128,
+          "ay": 170
+        },
+        {
+          "ax": 128,
+          "ay": 195
+        },
+        {
+          "ax": 185,
+          "ay": 197
+        },
+        {
+          "ax": 152,
+          "ay": 182
+        },
+        {
+          "ax": 160,
+          "ay": 168
+        }
+      ],
+      "ref": 169,
+      "sheet": "Sprite sheet des gardiens marins fantastiques.png"
     }
   }
 }

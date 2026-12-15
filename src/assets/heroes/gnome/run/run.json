@@ -176,6 +176,60 @@
       "sheet": "gnome-marche.png"
     }
   },
+  "fenka": {
+    "course": {
+      "frames": [
+        {
+          "ax": 167,
+          "ay": 281
+        },
+        {
+          "ax": 165,
+          "ay": 258
+        },
+        {
+          "ax": 176,
+          "ay": 323
+        },
+        {
+          "ax": 172,
+          "ay": 263
+        },
+        {
+          "ax": 175,
+          "ay": 318
+        }
+      ],
+      "ref": 280,
+      "sheet": "Planche de sprites _ voleur elfe furtif en mouvement.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 107,
+          "ay": 293
+        },
+        {
+          "ax": 106,
+          "ay": 279
+        },
+        {
+          "ax": 100,
+          "ay": 333
+        },
+        {
+          "ax": 119,
+          "ay": 291
+        },
+        {
+          "ax": 104,
+          "ay": 329
+        }
+      ],
+      "ref": 292,
+      "sheet": "Planche de sprites _ voleur elfe furtif en mouvement.png"
+    }
+  },
   "groum": {
     "course": {
       "frames": [

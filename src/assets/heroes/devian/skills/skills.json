@@ -239,6 +239,138 @@
       "sheet": "devian-competences-A.png"
     }
   },
+  "snaer": {
+    "Crocs de givre": {
+      "frames": [
+        {
+          "ax": 122,
+          "ay": 199
+        },
+        {
+          "ax": 138,
+          "ay": 185
+        },
+        {
+          "ax": 145,
+          "ay": 219
+        },
+        {
+          "ax": 153,
+          "ay": 194
+        },
+        {
+          "ax": 136,
+          "ay": 198
+        }
+      ],
+      "ref": 198,
+      "sheet": "Planche d’animation du guerrier léopard des neiges.png"
+    },
+    "Lames au venin": {
+      "frames": [
+        {
+          "ax": 122,
+          "ay": 199
+        },
+        {
+          "ax": 131,
+          "ay": 196
+        },
+        {
+          "ax": 157,
+          "ay": 200
+        },
+        {
+          "ax": 150,
+          "ay": 184
+        },
+        {
+          "ax": 134,
+          "ay": 199
+        }
+      ],
+      "ref": 198,
+      "sheet": "Planche d’animation du guerrier léopard des neiges.png"
+    },
+    "Patte de velours": {
+      "frames": [
+        {
+          "ax": 124,
+          "ay": 199
+        },
+        {
+          "ax": 127,
+          "ay": 164
+        },
+        {
+          "ax": 160,
+          "ay": 195
+        },
+        {
+          "ax": 159,
+          "ay": 143
+        },
+        {
+          "ax": 144,
+          "ay": 199
+        }
+      ],
+      "ref": 198,
+      "sheet": "Planche d’animation du guerrier léopard des neiges.png"
+    },
+    "Saut des cimes": {
+      "frames": [
+        {
+          "ax": 123,
+          "ay": 199
+        },
+        {
+          "ax": 154,
+          "ay": 132
+        },
+        {
+          "ax": 155,
+          "ay": 198
+        },
+        {
+          "ax": 172,
+          "ay": 150
+        },
+        {
+          "ax": 149,
+          "ay": 199
+        }
+      ],
+      "ref": 198,
+      "sheet": "Planche d’animation du guerrier léopard des neiges.png"
+    },
+    "Tempête blanche": {
+      "frames": [
+        {
+          "ax": 122,
+          "ay": 200
+        },
+        {
+          "ax": 158,
+          "ay": 187
+        },
+        {
+          "ax": 176,
+          "ay": 241
+        },
+        {
+          "ax": 162,
+          "ay": 196
+        },
+        {
+          "ax": 154,
+          "ay": 199
+        }
+      ],
+      "ref": 199,
+      "sheet": "Planche d’animation du guerrier léopard des neiges.png"
+    }
+  },
   "stig": {
     "Fauchaison": {
       "frames": [
@@ -319,6 +451,58 @@
       ],
       "ref": 184,
       "sheet": "devian-competences-A.png"
+    },
+    "Poings glacés": {
+      "frames": [
+        {
+          "ax": 162,
+          "ay": 327
+        },
+        {
+          "ax": 180,
+          "ay": 308
+        },
+        {
+          "ax": 236,
+          "ay": 320
+        },
+        {
+          "ax": 230,
+          "ay": 313
+        },
+        {
+          "ax": 174,
+          "ay": 326
+        }
+      ],
+      "ref": 326,
+      "sheet": "Planche de sprites _ combos de givre d’Ulf.png"
+    },
+    "Un-deux": {
+      "frames": [
+        {
+          "ax": 164,
+          "ay": 329
+        },
+        {
+          "ax": 181,
+          "ay": 287
+        },
+        {
+          "ax": 199,
+          "ay": 322
+        },
+        {
+          "ax": 186,
+          "ay": 296
+        },
+        {
+          "ax": 174,
+          "ay": 324
+        }
+      ],
+      "ref": 328,
+      "sheet": "Planche de sprites _ combos de givre d’Ulf.png"
     },
     "Uppercut givré": {
       "frames": [

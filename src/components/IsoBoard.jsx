@@ -2806,6 +2806,22 @@ export default function IsoBoard({
       if (f.hive?.kind !== 'eclosion' || now < f.start || now > f.until) continue;
       const u = (now - f.start) / (f.until - f.start), cells = f.hive.zones[0], from = f.hive.cocoon ?? cells[0];
       const o = toScreen(from.x, from.y), burst = 0.53; // part de l'animation avant l'éclat
+      busy = true;
+      // Nuée peinte (src/assets/fx/nuee-lucioles.png) : cinq images. Les trois premières pendant le vol, du cocon au
+      // cœur de l'angle, en grossissant ; l'éclat au moment des dégâts ; puis les étincelles qui retombent.
+      const swarm = fxSprite('nuee-lucioles', onSpriteReady);
+      if (swarm) {
+        const mid = cells.reduce((acc, c) => { const p = toScreen(c.x, c.y); return { x: acc.x + p.px / cells.length, y: acc.y + (p.py + th / 2) / cells.length }; }, { x: 0, y: 0 });
+        const fly = Math.min(1, u / burst), e = 1 - (1 - fly) ** 2, k2 = u < burst ? 0 : (u - burst) / (1 - burst);
+        const frame = u < burst ? Math.min(2, Math.floor(fly * 3)) : k2 < 0.55 ? 3 : 4;
+        const x = o.px + (mid.x - o.px) * e, y = o.py + th / 2 + (mid.y - o.py - th / 2) * e - Math.sin(Math.PI * e) * tw * 0.5 - tw * 0.3;
+        const k = (Math.sqrt(cells.length) * tw * (0.3 + 0.5 * e)) / (2 * swarm.rx);
+        ctx.save();
+        ctx.globalAlpha = frame === 4 ? Math.max(0, 1 - (k2 - 0.55) / 0.45) : 1;
+        ctx.drawImage(swarm.img, frame * swarm.w, 0, swarm.w, swarm.h, x - (swarm.w / 2) * k, y - (swarm.h / 2) * k, swarm.w * k, swarm.h * k);
+        ctx.restore();
+        continue;
+      }
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 46; i++) {
@@ -3840,6 +3856,9 @@ function statusBadges(h) {
   const out = h.conditions.map((c) => ({ ...(CONDITION_STYLE[c.nom] ?? { icon: '●' }), color: POLARITY_COLOR.malus }));
   if (h.invisible) out.push({ icon: '👻', color: POLARITY_COLOR.bonus, iconKey: 'states/invisible' });
   if (h.engagedWith.length) out.push({ icon: '⚔️', color: POLARITY_COLOR.neutral, iconKey: 'states/engage' });
+  // États porteurs, en jaune : Tambour de guerre (déjà visé ce tour de jeu), Rosée de Brenna.
+  if (h.drumBy) out.push({ glyph: '🥁', color: POLARITY_COLOR.neutral, iconKey: 'zamba/tambour-de-guerre' });
+  if (h.rosee) out.push({ glyph: '💧', color: POLARITY_COLOR.neutral, iconKey: 'nain/brenna-2' });
   // Porteur de Grande Bannière (bonus de position, à la couleur neutre) ; Ébranlé (il vient de la lâcher : malus).
   if (h.banner) out.push({ icon: '🚩', color: POLARITY_COLOR.neutral, iconKey: 'states/banniere' });
   if (h.shaken) out.push({ icon: '💫', color: POLARITY_COLOR.malus, iconKey: 'states/ebranle' });

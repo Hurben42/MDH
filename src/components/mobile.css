@@ -191,6 +191,7 @@
 .draft.mobile .dr-tree { --gem: 48px; }
 .draft.mobile .dr-tree .tt-gem .skill-icon { --size: 38px !important; }
 .draft.mobile .dr-tree .tt-node { width: 76px; }
+.draft.mobile .dr-tree .tt-row.passives.wrap { --nw: 76px; --ng: 6px; }
 .draft.mobile .dr-tree .tt-nodes { gap: 6px; min-width: 0; }
 .draft.mobile .dr-tree .tt-rows { gap: 26px; }
 

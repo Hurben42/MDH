@@ -225,6 +225,60 @@
       "sheet": "kawap-marche.png"
     }
   },
+  "nahuk": {
+    "course": {
+      "frames": [
+        {
+          "ax": 244,
+          "ay": 283
+        },
+        {
+          "ax": 240,
+          "ay": 245
+        },
+        {
+          "ax": 239,
+          "ay": 308
+        },
+        {
+          "ax": 277,
+          "ay": 271
+        },
+        {
+          "ax": 231,
+          "ay": 314
+        }
+      ],
+      "ref": 282,
+      "sheet": "Cycle d’animation du chasseur lézard tribal.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 155,
+          "ay": 348
+        },
+        {
+          "ax": 140,
+          "ay": 337
+        },
+        {
+          "ax": 132,
+          "ay": 371
+        },
+        {
+          "ax": 172,
+          "ay": 342
+        },
+        {
+          "ax": 126,
+          "ay": 365
+        }
+      ],
+      "ref": 347,
+      "sheet": "Cycle d’animation du chasseur lézard tribal.png"
+    }
+  },
   "sei": {
     "course": {
       "frames": [

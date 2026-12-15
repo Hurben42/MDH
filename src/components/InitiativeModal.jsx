@@ -243,12 +243,8 @@ export default function InitiativeModal({ game, dispatch, aiTeam = null, faction
             onInfo={pre && shownMap ? () => setInfo(true) : null}
           />
         </header>
-        {/* La règle, à titre indicatif : un badge dans le coin. */}
-        <aside className="init-rule vx-rule">
-          {round > 0 && <b className="vx-rule-round">Relance n° {round}</b>}
-          <span><b>2D6</b> pour chaque joueur</span>
-          <small>{pre ? 'Le plus haut score choisit : jouer et choisir ses héros en premier, ou en second.' : 'Le plus haut score commence, ou change d\'arène et laisse l\'autre commencer.'}</small>
-        </aside>
+        {/* Égalité : le numéro de la relance, dans le coin (la règle elle-même n'est plus rappelée ici). */}
+        {round > 0 && <aside className="init-rule vx-rule"><b className="vx-rule-round">Relance n° {round}</b></aside>}
         <div className="vx-center">
           {/* Ellipses tournantes derrière le plateau (dans le DOM avant lui : elles passent dessous). */}
           <span className="vx-ring wave" aria-hidden="true" />

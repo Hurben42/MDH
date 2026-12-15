@@ -111,6 +111,34 @@
       "sheet": "planche.png"
     }
   },
+  "tavake": {
+    "course": {
+      "frames": [
+        {
+          "ax": 108,
+          "ay": 325
+        },
+        {
+          "ax": 33,
+          "ay": 301
+        },
+        {
+          "ax": 93,
+          "ay": 375
+        },
+        {
+          "ax": 172,
+          "ay": 324
+        },
+        {
+          "ax": 111,
+          "ay": 368
+        }
+      ],
+      "ref": 275,
+      "sheet": "Cycle de course du mage baleine-offsetof.png"
+    }
+  },
   "vanatu": {
     "course": {
       "frames": [

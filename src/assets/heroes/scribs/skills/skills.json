@@ -186,6 +186,32 @@
     }
   },
   "kujom": {
+    "Bec et ongle": {
+      "frames": [
+        {
+          "ax": 92,
+          "ay": 209
+        },
+        {
+          "ax": 122,
+          "ay": 223
+        },
+        {
+          "ax": 131,
+          "ay": 205
+        },
+        {
+          "ax": 187,
+          "ay": 219
+        },
+        {
+          "ax": 100,
+          "ay": 209
+        }
+      ],
+      "ref": 208,
+      "sheet": "Planche de sprites des chamans oiseaux (1).png"
+    },
     "Griffes acérées": {
       "frames": [
         {
@@ -211,6 +237,32 @@
       ],
       "ref": 211,
       "sheet": "12.webp"
+    },
+    "Migration": {
+      "frames": [
+        {
+          "ax": 92,
+          "ay": 207
+        },
+        {
+          "ax": 133,
+          "ay": 168
+        },
+        {
+          "ax": 137,
+          "ay": 217
+        },
+        {
+          "ax": 113,
+          "ay": 167
+        },
+        {
+          "ax": 100,
+          "ay": 207
+        }
+      ],
+      "ref": 206,
+      "sheet": "Planche de sprites des chamans oiseaux (1).png"
     },
     "Oeil du faucon": {
       "frames": [
@@ -660,6 +712,58 @@
       ],
       "ref": 184,
       "sheet": "scribs-competences-A.webp"
+    },
+    "Gribouillage": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 224
+        },
+        {
+          "ax": 108,
+          "ay": 211
+        },
+        {
+          "ax": 114,
+          "ay": 246
+        },
+        {
+          "ax": 108,
+          "ay": 213
+        },
+        {
+          "ax": 70,
+          "ay": 224
+        }
+      ],
+      "ref": 223,
+      "sheet": "Planche de sprites des chamans oiseaux (1).png"
+    },
+    "Piqure": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 222
+        },
+        {
+          "ax": 108,
+          "ay": 215
+        },
+        {
+          "ax": 120,
+          "ay": 211
+        },
+        {
+          "ax": 88,
+          "ay": 219
+        },
+        {
+          "ax": 71,
+          "ay": 222
+        }
+      ],
+      "ref": 221,
+      "sheet": "Planche de sprites des chamans oiseaux (1).png"
     },
     "Pluie contagieuse": {
       "frames": [

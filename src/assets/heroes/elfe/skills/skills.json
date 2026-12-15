@@ -425,28 +425,28 @@
     "Don de mère nature": {
       "frames": [
         {
-          "ax": 127,
-          "ay": 357
+          "ax": 126,
+          "ay": 363
         },
         {
-          "ax": 140,
-          "ay": 320
+          "ax": 148,
+          "ay": 340
         },
         {
-          "ax": 150,
+          "ax": 146,
           "ay": 382
         },
         {
-          "ax": 142,
-          "ay": 355
+          "ax": 130,
+          "ay": 358
         },
         {
-          "ax": 133,
-          "ay": 357
+          "ax": 114,
+          "ay": 363
         }
       ],
-      "ref": 356,
-      "sheet": "planche.png"
+      "ref": 362,
+      "sheet": "Planche de sprites du druide ours sauvage.png"
     },
     "Enraciner": {
       "frames": [
@@ -477,28 +477,28 @@
     "Griffure infectée": {
       "frames": [
         {
-          "ax": 127,
-          "ay": 358
+          "ax": 126,
+          "ay": 363
         },
         {
-          "ax": 146,
-          "ay": 356
+          "ax": 153,
+          "ay": 381
         },
         {
-          "ax": 170,
-          "ay": 320
+          "ax": 169,
+          "ay": 334
         },
         {
-          "ax": 184,
-          "ay": 319
+          "ax": 195,
+          "ay": 321
         },
         {
-          "ax": 133,
-          "ay": 358
+          "ax": 166,
+          "ay": 363
         }
       ],
-      "ref": 357,
-      "sheet": "planche.png"
+      "ref": 362,
+      "sheet": "Planche de sprites du druide ours sauvage.png"
     },
     "Métamorphose": {
       "frames": [

@@ -70,6 +70,26 @@ export function FaceSwitch({ hero, face, onPick, className = '' }) {
 }
 
 
+/**
+ * Liens entre les passifs rangés sur deux lignes : chaque rond du haut rejoint le rond du bas le plus proche (droit
+ * ou en biais) ; à mi-chemin de deux ronds du bas, il descend droit sur la ligne qui les relie.
+ * Repère : une demi-colonne par unité en largeur, 0 (ligne du haut) à 1 (ligne du bas) en hauteur.
+ */
+function PassiveLinks({ n }) {
+  const per = Math.max(3, Math.ceil(n / 2)), m = n - per;
+  const top = Array.from({ length: per }, (_, c) => 2 * c + 1), low = Array.from({ length: m }, (_, j) => per - m + 2 * j + 1);
+  const lines = top.map((x) => {
+    const d = Math.min(...low.map((b) => Math.abs(b - x))), near = low.filter((b) => Math.abs(b - x) === d);
+    return [x, 0, near.length > 1 ? x : near[0], 1];
+  });
+  if (m > 1) lines.push([low[0], 1, low[m - 1], 1]);
+  return (
+    <svg className="tt-links" viewBox={`0 0 ${2 * per} 1`} preserveAspectRatio="none" aria-hidden="true">
+      {lines.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />)}
+    </svg>
+  );
+}
+
 export default function TalentTree({
   hero, isPassive = (c) => c.pe === 'Passif', isOpen = null,
   openTag = 'Dès le début', lockTag = 'À éveiller', costLabel = () => null, extra = null, className = '',
@@ -141,17 +161,22 @@ export default function TalentTree({
       {twoFaced && !faceProp && <FaceSwitch hero={hero} face={face} onPick={pickFace} />}
       <div className="tt-rows">
         {rows.map(({ rank, list }) => (
-          <div key={rank} className={`tt-row ${rank ? '' : 'passives'}`}>
+          // Plus de trois passifs : sur deux lignes, le mot « Passifs » centré entre les deux.
+          <div key={rank} className={`tt-row ${rank ? '' : 'passives'} ${!rank && list.length > 3 ? 'wrap' : ''}`} style={!rank && list.length > 3 ? { '--per': Math.max(3, Math.ceil(list.length / 2)) } : undefined}>
             <span className="tt-rank">
               <b>{rank ? RANK_LABEL[rank - 1] : '✦'}</b><small>{rank ? RANK_NAME[rank - 1] : 'Passifs'}</small>
             </span>
             <div className="tt-nodes">
-              {list.map((n) => {
+              {!rank && list.length > 3 && <PassiveLinks n={list.length} />}
+              {list.map((n, at) => {
                 const aw = awakenable(n), isArmed = aw && armed === n.key;
+                // Passifs sur deux lignes, trois au moins en haut : la ligne du bas, plus courte, est centrée sous l'autre.
+                const per = Math.max(3, Math.ceil(list.length / 2));
+                const shift = !rank && list.length > 3 && at === per ? { gridColumnStart: 1 + 2 * per - list.length } : null;
                 return (
                 <button key={n.key} type="button"
                   className={`tt-node ${n.passive || n.round ? 'passive' : ''} ${n.open ? 'open' : 'locked'} ${cur?.key === n.key ? 'on' : ''} ${aw ? 'awakenable' : ''} ${isArmed ? 'armed' : ''}`}
-                  style={{ '--tag': n.color }} aria-label={aw ? `${isArmed ? 'Confirmer l\'éveil de' : 'Éveiller'} ${n.nom}` : n.nom}
+                  style={{ '--tag': n.color, ...shift }} aria-label={aw ? `${isArmed ? 'Confirmer l\'éveil de' : 'Éveiller'} ${n.nom}` : n.nom}
                   aria-pressed={cur?.key === n.key}
                   {...handlers(n.key)} {...(aw && { onClick: () => awaken(n) })}>
                   <span className="tt-gem"><SkillIcon url={n.url} category={n.category} glyph={n.glyph} size={34} title="" /></span>

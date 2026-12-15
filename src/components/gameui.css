@@ -457,7 +457,7 @@
 .hm-name { font-size: 17px; }
 .hm-nums { font-size: 13px; gap: 9px; }
 .hm-nums small { font-size: 10.5px; }
-.hero-medal .hm-main { padding: 6px 10px 6px 7px; gap: 11px; }
+.hero-medal .hm-main { padding: 6px 10px 6px 7px; gap: 6px; }
 /* Points de la partie : petit encart à droite de l'emblème, sans étoile. */
 .arena .team-panel.medals .tg-score {
   position: absolute; top: -12px; right: 10px; z-index: 3; padding: 3px 10px; border-radius: 3px; gap: 4px; font-size: 11px;
@@ -516,7 +516,8 @@
 .hm-st .st-turns { right: -4px; bottom: -3px; }
 
 /* Colonne du joueur 2 : tout part de la droite (nom, chiffres qui passent à la ligne). */
-.hero-medal.right .hm-nums { justify-content: flex-end; }
+/* Joueur de droite : chiffres en miroir (PV contre le portrait, puis armure, puis XP), calés à droite. */
+.hero-medal.right .hm-nums { flex-direction: row-reverse; justify-content: flex-start; }
 .hero-medal.right .hm-body { text-align: right; }
 /* Carte du héros : le fond et le liseré passent sur tout le bloc (médaillon, chiffres, ligne des états). */
 .hero-medal {
@@ -530,6 +531,18 @@
 .hero-medal:hover { box-shadow: inset 0 0 0 1px var(--gold); }
 .hero-medal.hovered { box-shadow: inset 0 0 0 1px #fff; }
 .hero-medal.active { box-shadow: inset 0 0 0 1px var(--team), 0 0 14px color-mix(in srgb, var(--team) 45%, transparent); }
+/* Héros sélectionné : dégradé de la couleur de son joueur (bleu ou rouge) vers le noir, sur le décor de sa faction,
+   visible du côté de la couleur et presque effacé du côté noir. */
+.hero-medal.active {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--team) 42%, rgba(6, 5, 4, .55)) 0%, color-mix(in srgb, var(--team) 14%, rgba(6, 5, 4, .88)) 38%, rgba(6, 5, 4, .95) 70%),
+    var(--faction-bg, none) center 32% / cover, rgb(14, 10, 7);
+}
+.hero-medal.right.active {
+  background:
+    linear-gradient(270deg, color-mix(in srgb, var(--team) 42%, rgba(6, 5, 4, .55)) 0%, color-mix(in srgb, var(--team) 14%, rgba(6, 5, 4, .88)) 38%, rgba(6, 5, 4, .95) 70%),
+    var(--faction-bg, none) center 32% / cover, rgb(14, 10, 7);
+}
 .hero-medal.done .hm-main, .hero-medal.dead .hm-main { opacity: 1; }
 .hero-medal.done > *, .hero-medal.dead > * { opacity: .6; }
 .hm-row { position: relative; display: block; }
@@ -780,6 +793,8 @@
 .tgc-badge.off .state-hex { filter: grayscale(1) brightness(.6); opacity: .55; }
 .tgc-tip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 60; display: none; flex-direction: column; gap: 2px; width: max-content; max-width: 230px; padding: 7px 10px; border-radius: 6px; text-align: left; background: rgba(10, 7, 4, .97); box-shadow: inset 0 0 0 1px rgba(95, 217, 127, .6), 0 8px 20px rgba(0, 0, 0, .7); pointer-events: none; }
 .tgc-badge:hover .tgc-tip { display: flex; }
+/* Panneau de droite : la bulle s'ouvre vers la gauche, pour ne pas sortir de l'écran. */
+.team-panel.right .tgc-tip { left: auto; right: 0; }
 .tgc-tip b { font-size: 13px; font-weight: 900; color: #5fd97f; }
 .tgc-tip b.tgc-plain { color: #fff; }
 .tgc-tip small b { font-size: inherit; font-weight: 900; color: #fff; }

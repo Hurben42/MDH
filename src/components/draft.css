@@ -393,6 +393,7 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 .dr-tree .tt-nodes { gap: 10px; }
 .dr-tree .tt-nodes::before { top: calc(var(--gem) / 2 + 6px); }
 .dr-tree .tt-node { width: 94px; gap: 6px; }
+.dr-tree .tt-row.passives.wrap { --nw: 94px; --ng: 10px; --gc: calc(var(--gem) / 2 + 6px); }
 .dr-tree .tt-gem { width: var(--gem); height: var(--gem); margin-top: 6px; border-radius: 10px; }
 .dr-tree .tt-gem .skill-icon { --size: 46px !important; }
 .dr-tree .tt-gem::after { inset: -21px; }
@@ -405,6 +406,7 @@ button.dr-slot:hover:not(:disabled) { border-color: var(--gold); }
 /* Écrans plus petits : l'arbre garde ses grosses icônes mais se resserre pour ne pas couper la fiche. */
 @media (max-width: 1300px) {
   .dr-tree .tt-node { width: 76px; }
+  .dr-tree .tt-row.passives.wrap { --nw: 76px; --ng: 6px; }
   .dr-tree .tt-nodes { gap: 6px; min-width: 0; }
 }
 @media (max-height: 820px) {

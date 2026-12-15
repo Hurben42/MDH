@@ -317,6 +317,138 @@
       "sheet": "planche.png"
     }
   },
+  "felix": {
+    "Charnier": {
+      "frames": [
+        {
+          "ax": 88,
+          "ay": 196
+        },
+        {
+          "ax": 113,
+          "ay": 199
+        },
+        {
+          "ax": 137,
+          "ay": 188
+        },
+        {
+          "ax": 112,
+          "ay": 197
+        },
+        {
+          "ax": 115,
+          "ay": 196
+        }
+      ],
+      "ref": 195,
+      "sheet": "Sprite sheet de nécromancien néon.png"
+    },
+    "Cortège": {
+      "frames": [
+        {
+          "ax": 88,
+          "ay": 196
+        },
+        {
+          "ax": 96,
+          "ay": 198
+        },
+        {
+          "ax": 119,
+          "ay": 196
+        },
+        {
+          "ax": 79,
+          "ay": 197
+        },
+        {
+          "ax": 108,
+          "ay": 197
+        }
+      ],
+      "ref": 195,
+      "sheet": "Sprite sheet de nécromancien néon.png"
+    },
+    "Goule": {
+      "frames": [
+        {
+          "ax": 88,
+          "ay": 196
+        },
+        {
+          "ax": 101,
+          "ay": 169
+        },
+        {
+          "ax": 162,
+          "ay": 199
+        },
+        {
+          "ax": 131,
+          "ay": 199
+        },
+        {
+          "ax": 81,
+          "ay": 197
+        }
+      ],
+      "ref": 195,
+      "sheet": "Sprite sheet de nécromancien néon.png"
+    },
+    "Levée des morts": {
+      "frames": [
+        {
+          "ax": 88,
+          "ay": 197
+        },
+        {
+          "ax": 121,
+          "ay": 188
+        },
+        {
+          "ax": 132,
+          "ay": 186
+        },
+        {
+          "ax": 118,
+          "ay": 231
+        },
+        {
+          "ax": 81,
+          "ay": 197
+        }
+      ],
+      "ref": 196,
+      "sheet": "Sprite sheet de nécromancien néon.png"
+    },
+    "Renvoi": {
+      "frames": [
+        {
+          "ax": 88,
+          "ay": 196
+        },
+        {
+          "ax": 83,
+          "ay": 195
+        },
+        {
+          "ax": 116,
+          "ay": 188
+        },
+        {
+          "ax": 98,
+          "ay": 193
+        },
+        {
+          "ax": 81,
+          "ay": 196
+        }
+      ],
+      "ref": 195,
+      "sheet": "Sprite sheet de nécromancien néon.png"
+    }
+  },
   "herni": {
     "Croc de chaîne": {
       "frames": [
@@ -369,6 +501,58 @@
       ],
       "ref": 172,
       "sheet": "necro-herni-festin.webp"
+    },
+    "Grognement": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 214
+        },
+        {
+          "ax": 125,
+          "ay": 190
+        },
+        {
+          "ax": 156,
+          "ay": 233
+        },
+        {
+          "ax": 142,
+          "ay": 218
+        },
+        {
+          "ax": 140,
+          "ay": 214
+        }
+      ],
+      "ref": 213,
+      "sheet": "Sprite sheet d’animations des nécromanciens.png"
+    },
+    "Hachoir": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 217
+        },
+        {
+          "ax": 114,
+          "ay": 192
+        },
+        {
+          "ax": 177,
+          "ay": 244
+        },
+        {
+          "ax": 124,
+          "ay": 191
+        },
+        {
+          "ax": 139,
+          "ay": 217
+        }
+      ],
+      "ref": 216,
+      "sheet": "Sprite sheet d’animations des nécromanciens.png"
     },
     "Ventre spectral": {
       "frames": [
@@ -478,6 +662,32 @@
       "ref": 211,
       "sheet": "necro-competences-A.png"
     },
+    "Dard spectral": {
+      "frames": [
+        {
+          "ax": 69,
+          "ay": 234
+        },
+        {
+          "ax": 99,
+          "ay": 239
+        },
+        {
+          "ax": 117,
+          "ay": 231
+        },
+        {
+          "ax": 100,
+          "ay": 273
+        },
+        {
+          "ax": 82,
+          "ay": 234
+        }
+      ],
+      "ref": 233,
+      "sheet": "Sprite sheet d’animations des nécromanciens.png"
+    },
     "Essaim d'aiguillons": {
       "frames": [
         {
@@ -503,6 +713,32 @@
       ],
       "ref": 210,
       "sheet": "necro-competences-B.png"
+    },
+    "Âme en paix": {
+      "frames": [
+        {
+          "ax": 68,
+          "ay": 229
+        },
+        {
+          "ax": 68,
+          "ay": 223
+        },
+        {
+          "ax": 131,
+          "ay": 239
+        },
+        {
+          "ax": 130,
+          "ay": 220
+        },
+        {
+          "ax": 81,
+          "ay": 240
+        }
+      ],
+      "ref": 228,
+      "sheet": "Sprite sheet d’animations des nécromanciens.png"
     }
   },
   "slam": {

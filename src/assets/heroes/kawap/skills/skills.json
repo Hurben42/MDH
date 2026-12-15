@@ -106,6 +106,58 @@
       "ref": 213,
       "sheet": "kawap-competences-A.png"
     },
+    "Illumination": {
+      "frames": [
+        {
+          "ax": 83,
+          "ay": 204
+        },
+        {
+          "ax": 80,
+          "ay": 214
+        },
+        {
+          "ax": 107,
+          "ay": 214
+        },
+        {
+          "ax": 98,
+          "ay": 207
+        },
+        {
+          "ax": 87,
+          "ay": 204
+        }
+      ],
+      "ref": 203,
+      "sheet": "Gramdah et Kaliana _ danses magiques.png"
+    },
+    "Purificateur": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 199
+        },
+        {
+          "ax": 95,
+          "ay": 205
+        },
+        {
+          "ax": 134,
+          "ay": 173
+        },
+        {
+          "ax": 98,
+          "ay": 179
+        },
+        {
+          "ax": 85,
+          "ay": 199
+        }
+      ],
+      "ref": 198,
+      "sheet": "Gramdah et Kaliana _ danses magiques.png"
+    },
     "Vent violent": {
       "frames": [
         {
@@ -131,9 +183,61 @@
       ],
       "ref": 210,
       "sheet": "kawap-competences-B.png"
+    },
+    "À bout de souffle": {
+      "frames": [
+        {
+          "ax": 83,
+          "ay": 206
+        },
+        {
+          "ax": 105,
+          "ay": 207
+        },
+        {
+          "ax": 105,
+          "ay": 190
+        },
+        {
+          "ax": 97,
+          "ay": 196
+        },
+        {
+          "ax": 87,
+          "ay": 205
+        }
+      ],
+      "ref": 205,
+      "sheet": "Gramdah et Kaliana _ danses magiques.png"
     }
   },
   "kaliana": {
+    "Afflux de mana": {
+      "frames": [
+        {
+          "ax": 75,
+          "ay": 179
+        },
+        {
+          "ax": 84,
+          "ay": 174
+        },
+        {
+          "ax": 124,
+          "ay": 198
+        },
+        {
+          "ax": 86,
+          "ay": 174
+        },
+        {
+          "ax": 83,
+          "ay": 178
+        }
+      ],
+      "ref": 178,
+      "sheet": "Gramdah et Kaliana _ danses magiques.png"
+    },
     "Planté totémique": {
       "frames": [
         {
@@ -185,6 +289,32 @@
       ],
       "ref": 219,
       "sheet": "kawap-competences-B.png"
+    },
+    "Totem ancestral": {
+      "frames": [
+        {
+          "ax": 76,
+          "ay": 179
+        },
+        {
+          "ax": 100,
+          "ay": 177
+        },
+        {
+          "ax": 130,
+          "ay": 177
+        },
+        {
+          "ax": 82,
+          "ay": 173
+        },
+        {
+          "ax": 82,
+          "ay": 178
+        }
+      ],
+      "ref": 178,
+      "sheet": "Gramdah et Kaliana _ danses magiques.png"
     }
   },
   "komoh": {
@@ -558,6 +688,112 @@
       ],
       "ref": 209,
       "sheet": "kawap-competences-B.png"
+    }
+  },
+  "wakinya": {
+    "Brume": {
+      "frames": [
+        {
+          "ax": 84,
+          "ay": 211
+        },
+        {
+          "ax": 111,
+          "ay": 207
+        },
+        {
+          "ax": 152,
+          "ay": 205
+        },
+        {
+          "ax": 122,
+          "ay": 209
+        },
+        {
+          "ax": 86,
+          "ay": 211
+        }
+      ],
+      "ref": 210,
+      "sheet": "Planche d’animation du sage lézard mystique.png"
+    },
+    "Foudre": {
+      "frames": [
+        {
+          "ax": 87,
+          "ay": 218
+        },
+        {
+          "ax": 105,
+          "ay": 221
+        },
+        {
+          "ax": 146,
+          "ay": 218
+        },
+        {
+          "ax": 107,
+          "ay": 219
+        },
+        {
+          "ax": 91,
+          "ay": 218
+        }
+      ],
+      "ref": 217,
+      "sheet": "Planche d’animation du sage lézard mystique.png"
+    },
+    "Grande brume": {
+      "frames": [
+        {
+          "ax": 89,
+          "ay": 222
+        },
+        {
+          "ax": 133,
+          "ay": 217
+        },
+        {
+          "ax": 184,
+          "ay": 217
+        },
+        {
+          "ax": 152,
+          "ay": 214
+        },
+        {
+          "ax": 133,
+          "ay": 221
+        }
+      ],
+      "ref": 221,
+      "sheet": "Planche d’animation du sage lézard mystique.png"
+    },
+    "Nuage d'orage": {
+      "frames": [
+        {
+          "ax": 90,
+          "ay": 229
+        },
+        {
+          "ax": 98,
+          "ay": 221
+        },
+        {
+          "ax": 158,
+          "ay": 230
+        },
+        {
+          "ax": 140,
+          "ay": 227
+        },
+        {
+          "ax": 122,
+          "ay": 229
+        }
+      ],
+      "ref": 228,
+      "sheet": "Planche d’animation du sage lézard mystique.png"
     }
   }
 }

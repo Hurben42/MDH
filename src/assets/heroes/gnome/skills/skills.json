@@ -1,5 +1,31 @@
 {
   "berim": {
+    "Coup de tête": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 145
+        },
+        {
+          "ax": 113,
+          "ay": 140
+        },
+        {
+          "ax": 119,
+          "ay": 144
+        },
+        {
+          "ax": 92,
+          "ay": 143
+        },
+        {
+          "ax": 98,
+          "ay": 145
+        }
+      ],
+      "ref": 144,
+      "sheet": "Planche de sprites d’un gnome ingénieur en action.png"
+    },
     "Grappin": {
       "frames": [
         {
@@ -25,6 +51,58 @@
       ],
       "ref": 187,
       "sheet": "gnome-competences-A.png"
+    },
+    "Jeu de jambe": {
+      "frames": [
+        {
+          "ax": 78,
+          "ay": 145
+        },
+        {
+          "ax": 103,
+          "ay": 143
+        },
+        {
+          "ax": 143,
+          "ay": 137
+        },
+        {
+          "ax": 95,
+          "ay": 143
+        },
+        {
+          "ax": 98,
+          "ay": 145
+        }
+      ],
+      "ref": 144,
+      "sheet": "Planche de sprites d’un gnome ingénieur en action.png"
+    },
+    "Rage au ventre": {
+      "frames": [
+        {
+          "ax": 76,
+          "ay": 147
+        },
+        {
+          "ax": 98,
+          "ay": 145
+        },
+        {
+          "ax": 140,
+          "ay": 154
+        },
+        {
+          "ax": 119,
+          "ay": 144
+        },
+        {
+          "ax": 109,
+          "ay": 146
+        }
+      ],
+      "ref": 146,
+      "sheet": "Planche de sprites d’un gnome ingénieur en action.png"
     },
     "Tremblements": {
       "frames": [
@@ -376,6 +454,58 @@
     }
   },
   "muryn": {
+    "Assaut": {
+      "frames": [
+        {
+          "ax": 76,
+          "ay": 145
+        },
+        {
+          "ax": 113,
+          "ay": 125
+        },
+        {
+          "ax": 155,
+          "ay": 131
+        },
+        {
+          "ax": 134,
+          "ay": 132
+        },
+        {
+          "ax": 116,
+          "ay": 145
+        }
+      ],
+      "ref": 144,
+      "sheet": "Planche de sprites d’un gnome ingénieur en action.png"
+    },
+    "Défense renforcée": {
+      "frames": [
+        {
+          "ax": 76,
+          "ay": 145
+        },
+        {
+          "ax": 90,
+          "ay": 149
+        },
+        {
+          "ax": 103,
+          "ay": 141
+        },
+        {
+          "ax": 100,
+          "ay": 140
+        },
+        {
+          "ax": 102,
+          "ay": 145
+        }
+      ],
+      "ref": 144,
+      "sheet": "Planche de sprites d’un gnome ingénieur en action.png"
+    },
     "Déluge": {
       "frames": [
         {
@@ -401,6 +531,32 @@
       ],
       "ref": 193,
       "sheet": "gnome-competences-B.png"
+    },
+    "Détermination sanglante": {
+      "frames": [
+        {
+          "ax": 74,
+          "ay": 146
+        },
+        {
+          "ax": 96,
+          "ay": 145
+        },
+        {
+          "ax": 138,
+          "ay": 137
+        },
+        {
+          "ax": 118,
+          "ay": 146
+        },
+        {
+          "ax": 101,
+          "ay": 145
+        }
+      ],
+      "ref": 145,
+      "sheet": "Planche de sprites d’un gnome ingénieur en action.png"
     },
     "Pluie explosive": {
       "frames": [

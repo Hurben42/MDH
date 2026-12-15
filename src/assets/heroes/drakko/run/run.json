@@ -255,6 +255,60 @@
       "sheet": "drakko-marche.png"
     }
   },
+  "mouza": {
+    "course": {
+      "frames": [
+        {
+          "ax": 27,
+          "ay": 272
+        },
+        {
+          "ax": 49,
+          "ay": 207
+        },
+        {
+          "ax": 41,
+          "ay": 266
+        },
+        {
+          "ax": 48,
+          "ay": 229
+        },
+        {
+          "ax": 46,
+          "ay": 272
+        }
+      ],
+      "ref": 271,
+      "sheet": "Sprite sheet d’animation dragon de feu.png"
+    },
+    "marche": {
+      "frames": [
+        {
+          "ax": 91,
+          "ay": 330
+        },
+        {
+          "ax": 66,
+          "ay": 295
+        },
+        {
+          "ax": 68,
+          "ay": 334
+        },
+        {
+          "ax": 115,
+          "ay": 295
+        },
+        {
+          "ax": 112,
+          "ay": 329
+        }
+      ],
+      "ref": 329,
+      "sheet": "Sprite sheet d’animation dragon de feu.png"
+    }
+  },
   "trakna": {
     "course": {
       "frames": [

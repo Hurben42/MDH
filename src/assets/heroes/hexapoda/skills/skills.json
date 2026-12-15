@@ -481,6 +481,32 @@
       "ref": 206,
       "sheet": "hexapoda-competences-A.webp"
     },
+    "Lanterne": {
+      "frames": [
+        {
+          "ax": 112,
+          "ay": 304
+        },
+        {
+          "ax": 132,
+          "ay": 336
+        },
+        {
+          "ax": 166,
+          "ay": 386
+        },
+        {
+          "ax": 132,
+          "ay": 319
+        },
+        {
+          "ax": 100,
+          "ay": 304
+        }
+      ],
+      "ref": 303,
+      "sheet": "Planche d’animation du mage papillon.png"
+    },
     "Pluie d'écailles": {
       "frames": [
         {
@@ -506,6 +532,32 @@
       ],
       "ref": 206,
       "sheet": "hexapoda-sono-pluie.webp"
+    },
+    "Poudre d'écailles": {
+      "frames": [
+        {
+          "ax": 112,
+          "ay": 303
+        },
+        {
+          "ax": 110,
+          "ay": 289
+        },
+        {
+          "ax": 191,
+          "ay": 350
+        },
+        {
+          "ax": 130,
+          "ay": 303
+        },
+        {
+          "ax": 101,
+          "ay": 303
+        }
+      ],
+      "ref": 302,
+      "sheet": "Planche d’animation du mage papillon.png"
     },
     "Poussière dorée": {
       "frames": [

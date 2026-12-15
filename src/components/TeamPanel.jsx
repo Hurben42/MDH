@@ -316,7 +316,7 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
     active && 'active', hovered && 'hovered', hero.activated && !active && 'done', !hero.alive && 'dead', awakenXp && 'can-awaken',
   ].filter(Boolean).join(' ');
   return (
-    <div className={cls} data-hero={hero.id}>
+    <div className={cls} data-hero={hero.id} style={bgStyle(hero)}>
       <span className="hm-row">
       {/* Clic sur la carte : sélectionne le héros. Clic sur son médaillon : ouvre sa fiche (au survol, le visage
           s'efface en fondu derrière l'icône de la fiche). */}

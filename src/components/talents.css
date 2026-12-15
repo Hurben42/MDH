@@ -34,6 +34,18 @@
 .tt-node.passive .tt-gem .skill-icon { transform: none; }
 .tt-node.passive:hover .tt-gem, .tt-node.passive:focus-visible .tt-gem { transform: scale(1.08); }
 .tt-row.passives { padding-bottom: 4px; border-bottom: 1px dashed rgba(242, 196, 107, .25); }
+/* Plus de trois passifs : deux lignes (la moitié par ligne), sans la branche qui ne relierait que la première. */
+/* Chaque passif occupe deux demi-colonnes de même largeur, sans gouttière : une ligne du bas plus courte se décale
+   d'une demi-colonne (TalentTree), et les centres tombent à des fractions exactes de la largeur, pour les liens. */
+.tt-row.passives.wrap .tt-nodes {
+  display: grid; grid-template-columns: repeat(calc(var(--per, 3) * 2), calc((var(--nw, 74px) + var(--ng, 22px)) / 2));
+  justify-content: center; justify-items: center; gap: var(--rg, 14px) 0;
+}
+.tt-row.passives.wrap .tt-node { grid-column-end: span 2; width: var(--nw, 74px); }
+.tt-row.passives.wrap .tt-nodes::before { display: none; }
+/* Les liens entre passifs : du centre des ronds du haut à celui des ronds du bas (tracés dans TalentTree). */
+.tt-links { position: absolute; left: 0; right: 0; top: var(--gc, 26px); width: 100%; height: calc(50% + var(--rg, 14px) / 2); overflow: visible; pointer-events: none; }
+.tt-links line { stroke: rgba(242, 196, 107, .45); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .tt-node.locked .tt-gem { filter: saturate(.45) brightness(.72); }
 .tt-node:hover .tt-gem, .tt-node:focus-visible .tt-gem { transform: rotate(45deg) scale(1.08); }
 .tt-node.on .tt-gem {

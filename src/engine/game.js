@@ -1607,7 +1607,8 @@ export function startTdj(s) {
   s.tdj += 1;
   s.phase = 'BATTLE';
   // Tambour de guerre : la marque « déjà visé » ne vaut que pour le tour de jeu.
-  s.heroes.forEach((h) => { delete h.drumBy; });
+  // Rosée (Brenna) : elle tombe avec le tour de jeu où elle a été posée.
+  s.heroes.forEach((h) => { delete h.drumBy; if (h.rosee && h.rosee.tdj < s.tdj) delete h.rosee; });
   // Embûche (Sobek) : qui est invisible au changement de tour.
   for (const h of s.heroes) h.lurking = !!h.invisible;
   // Œil d'Urd (Grim) : la case de chacun au début du tour de jeu.

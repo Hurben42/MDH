@@ -23,19 +23,19 @@ les **trois stalagmites d'Ymir**.
 Deux petites images, les plus rapides à faire :
 
 - [ ] **Mitsuki** : la nappe de miel au sol (zone 2 × 2 qui reste) : [prompt, ligne 286](prompts-zones.md:286)
-- [ ] **Ruche d'ambre**, éveil de la ruche : illustrations d'annonce et nappe de miel installées ; reste la planche de la [nuée de lucioles](prompts-arenes.md:3912) (à brancher)
+- [x] **Ruche d'ambre**, éveil de la ruche : illustrations d'annonce, nappe de miel et nuée de lucioles installées
 
 Planches de compétences (une par héros, une ligne par compétence). Aucune n'est dessinée ; prompts prêts dans
 [prompts-competences-huitiemes.md](prompts-competences-huitiemes.md) :
 
-- [ ] **Sobek** (zamba) : [prompt, ligne 32](prompts-competences-huitiemes.md:32)
-- [ ] **Félix** (nécro) : [prompt, ligne 115](prompts-competences-huitiemes.md:115)
-- [ ] **Wakinya** (kawap) : [prompt, ligne 210](prompts-competences-huitiemes.md:210)
-- [ ] **Snaer** (dévian) : [prompt, ligne 295](prompts-competences-huitiemes.md:295)
-- [ ] **Onu** (nalga) : [prompt, ligne 388](prompts-competences-huitiemes.md:388)
+- [x] **Sobek** (zamba) : [prompt, ligne 32](prompts-competences-huitiemes.md:32)
+- [x] **Félix** (nécro) : [prompt, ligne 115](prompts-competences-huitiemes.md:115)
+- [x] **Wakinya** (kawap) : [prompt, ligne 210](prompts-competences-huitiemes.md:210)
+- [x] **Snaer** (dévian) : [prompt, ligne 295](prompts-competences-huitiemes.md:295)
+- [x] **Onu** (nalga) : [prompt, ligne 388](prompts-competences-huitiemes.md:388)
 - [ ] **Mitsuki** (hexapoda) : [prompt, ligne 480](prompts-competences-huitiemes.md:480)
-- [ ] **Brenna** (nain) : [prompt, ligne 584](prompts-competences-huitiemes.md:584)
-- [ ] **Korso** (nain) : Pillage, Supplice de la planche, Abordage, Barre toute ! :
+- [x] **Brenna** (nain) : [prompt, ligne 584](prompts-competences-huitiemes.md:584)
+- [x] **Korso** (nain) : Pillage, Supplice de la planche, Abordage, Barre toute ! :
       [prompt, ligne 1408](prompts-animations-nouveaux-heros.md:1408)
 - [ ] **Elyth** (elfe) : Pas de velours, Lianes étrangleuses (sa face de nuit) :
       [prompt, ligne 1229](prompts-animations-nouveaux-heros.md:1229)
