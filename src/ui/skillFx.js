@@ -221,7 +221,7 @@ export const SKILL_SFX = {
   // Malfuri, druide ours : il prend sa forme d'ours, ou rugit sur les ennemis au contact.
   'Malfuri|Métamorphose': 'ours',
   // Nécromancie d'Herni : les tentacules de son ventre spectral, le festin d'âmes.
-  'Herni|Ventre spectral': 'necromancie', 'Herni|Festin d\'âmes': 'necromancie',
+  'Herni|Ventre spectral': 'voix-liche-approche', 'Herni|Festin d\'âmes': 'necromancie',
   // Hachoir d'Herni : le râle du mort-vivant qui lève son hachoir, quand il prépare son attaque.
   'Herni|Hachoir': 'hachoir',
   // Mauvais présage : des corbeaux.
@@ -265,11 +265,19 @@ export const SKILL_SFX = {
   // Sorts : la magie scintillante de Sono, le sort bref des devins et des illusionnistes.
   'Sono|Poussière dorée': 'sort-scintillant', 'Sono|Danse de la lune': 'sort-scintillant', 'Sono|Pluie d\'écailles': 'sort-scintillant',
   'Kaliana|Planté totémique': 'sort-scintillant',
-  'Grim|Œil d\'Urd': 'sort-bref', 'Grim|Cercle des Nornes': 'sort-bref', 'Drill|Mauvais œil': 'sort-bref', 'Wyrn|Dédoublement': 'sort-bref',
+  'Grim|Œil d\'Urd': 'sort-bref', 'Drill|Mauvais œil': 'sort-bref', 'Wyrn|Dédoublement': 'sort-bref',
   // Sacré : les sceaux de Bromm, et les sorts de purification.
   'Bromm|Sceau de pureté': 'sceau', 'Bromm|Sceau de protection': 'sceau', 'Bromm|Sceau du châtiment': 'sceau',
   'Bromm|Grand sceau sacré': 'sort-sacre', 'Bromm|Marteau consacré': 'sort-sacre', 'Gramdah|Purificateur': 'sort-sacre',
   'Frigg|Purgatoire': 'sort-sacre',
+  // Cris de guerre : ceux qui hurlent pour faire reculer, figer ou galvaniser.
+  'Thorak|Cri barbare': 'cri-de-guerre', 'Hönur|Hurlement barbare': 'cri-de-guerre', 'Aata|Hurlements anciens': 'cri-de-guerre',
+  'Bawal|Chef de meute': 'cri-de-guerre', 'Jikh|Cri intimidant': 'cri-de-guerre',
+  // Slam gronde avant ses grands coups ; la liche pressent ses proies (les sorts à distance d'Alfred et de Philipp).
+  'Slam|Exécution': 'grondement-demon', 'Slam|Tourbillon rouillé': 'grondement-demon',
+  'Philipp|Dard spectral': 'voix-liche-pressent', 'Alfred|Pluie nécrotique': 'voix-liche-pressent',
+  // Runes des Nornes brisées : Grim.
+  'Grim|Cercle des Nornes': 'rune', 'Grim|Déjà-vu': 'rune', 'Grim|Œil de Skuld': 'rune',
   // Sobek, le crocodile : il gronde en s'enfonçant et en bondissant, il rugit dans sa roulade.
   'Sobek|Eaux troubles': 'crocodile-grondement', 'Sobek|Embûche': 'crocodile-grondement', 'Sobek|Roulade de la mort': 'crocodile-rugissement',
   // Voix des morts : le rire du marionnettiste, la voix d'outre-tombe des âmes clouées, renvoyées ou déplacées.
@@ -319,7 +327,7 @@ export const FACTION_SFX = {
   // Bonus reçu : scintillement magique (sinon le son « holographique »).
   amelioration: { elfe: 'amelioration-eclat', scribs: 'amelioration-eclat', 'dévian': 'amelioration-eclat', kawap: 'amelioration-eclat' },
   // Héros touché : voix plus jeune (sinon le grognement).
-  touche: { elfe: 'touche-jeune', scribs: 'touche-jeune', kawap: 'touche-jeune', nalga: 'touche-jeune', kosmo: 'kosmo-touche', zamba: 'zamba-touche' },
+  touche: { elfe: 'touche-jeune', scribs: 'touche-jeune', kawap: 'touche-jeune', nalga: 'touche-jeune', kosmo: 'kosmo-touche', zamba: 'zamba-touche', 'nécro': 'necro-touche' },
   // Tir : impact sec (sinon la corde de l'arc).
   arc: { gnome: 'arc-impact', drakko: 'arc-impact' },
   // Attaque magique sans son de faction : incantation arcanique (sinon le sort).
