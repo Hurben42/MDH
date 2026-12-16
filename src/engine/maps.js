@@ -1221,8 +1221,10 @@ function verriereKosmo() {
 }
 DRAFT_ARENAS.kosmo = verriereKosmo();
 
-// L'ancien Atelier à vapeur, hors du tirage (le Hangar à vapeur l'a remplacé).
+// L'ancien Atelier à vapeur, hors du tirage (le Hangar à vapeur l'a remplacé) : il se joue par « ?arene=atelier »
+// (« ?arene=gnome » ouvre le Hangar, voir drawArena).
 DRAFT_ARENAS.gnome = atelier();
+DRAFT_ARENAS.atelier = DRAFT_ARENAS.gnome;
 
 export const ARENAS = BASE_ARENAS.map((a) => insetFromRim(ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
 
