@@ -12,8 +12,9 @@ import {
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 
 /** Batterie (Ohma) : nombre de dés que garde sa besace. */
-export const BATTERY_MAX = 3;
+export const BATTERY_MAX = 5;
 import { starAttack, starDefense, moonOf, horizonMalus } from './kosmo.js';
+import { couveeDie, swarmRange } from './hexapoda.js';
 
 export { chanceRoll };
 
@@ -71,7 +72,7 @@ export function veilIgnores(s, h, t, rng) {
 export function spellBonus(s, h, t, { elite = true } = {}) {
   if (!t || t.team === h.team) return 0;
   let n = elite ? modSum(h, 'SORT_ONCE') : 0;
-  if (hasPassive(h, 'affluxMana')) n += 2;
+  if (hasPassive(h, 'affluxMana')) n += 1;
   if (hasPassive(h, 'gribouillage') && alliesOf(s, h).some((a) => diagDistance(a, h) <= effStat(h, 'DIST'))) n += 1;
   return n;
 }
@@ -175,7 +176,8 @@ export function attackDice(h, t, { dice, extraDice = 0, kind = 'melee', plantedD
   const twoArms = dice == null && hasPassive(h, 'sabreEtPistolet') && h.struck?.[other] && !h.struck?.[kind] ? 1 : 0;
   const planted = kind === 'ranged' && dice == null && hasPassive(h, 'aragoto') && !h.moved && !h.leapt ? 1 : 0;
   // Duel (Takouba) : +1D l'un contre l'autre, -1D contre tout autre ennemi, jusqu'à la fin du tour de jeu.
-  const duel = h.duelWith && t && t.team !== h.team ? (t.id === h.duelWith ? 1 : -1) : 0;
+  // Duel (Takouba) : +1D pour elle contre son adversaire ; ni bonus pour lui, ni malus contre les autres.
+  const duel = h.duelWith && t && t.team !== h.team && t.id === h.duelWith ? 1 : 0;
   // Proie (Dzata) : +1D contre le premier ennemi qu'elle a blessé.
   const prey = t && h.preyId === t.id ? 1 : 0;
   return Math.max(0, duel + prey + base + boil + twin + rage + combo + carrion + marked + stalk + planted + twoArms + still + extraDice + (t ? modSum(t, 'ATTACKER_ATT') : 0));
@@ -203,8 +205,18 @@ export function strike(s, h, t, opts, rng) {
     kind = 'melee', noDefense = false, consumeNext = true, label, skill = null, passive = false,
     critBonus = 0, healOnKill = 0, healOnCrit = 0, healAllyOnHit = 0,
   } = opts;
-  // Le double de Wyrn : l'attaque ne fait rien, le double disparaît.
+  // Le double de Wyrn : il pare avec 3 dés de DEF ; s'il est touché (un critique, ou plus de touches que de parades),
+  // il disparaît. Sinon il reste, et l'attaque ne fait rien.
   if (t.decoy) {
+    const atk = rollMany(Math.max(0, opts.dice ?? effStat(h, kind === 'melee' ? 'ATT' : rangedStat(h))), 6, rng);
+    const parry = noDefense ? 0 : rollMany(3, 6, rng).filter((v) => v >= 4).length;
+    const crits = atk.filter((v) => v === 6).length, hits = atk.filter((v) => v >= 4).length - crits;
+    if (!crits && hits <= parry) {
+      log(s, `${h.nom} frappe le double de ${t.nom}, qui pare (${atk.join(', ')}).`, 'attack', { heroId: h.id });
+      emit(s, { type: 'text', heroId: t.id, text: 'Paré !' });
+      if (consumeNext) h.nextAttack = null;
+      return null;
+    }
     log(s, `${h.nom} frappe un leurre : ce n'était que le double de ${t.nom}.`, 'attack', { heroId: h.id });
     emit(s, { type: 'text', heroId: h.id, text: 'Un leurre !' });
     dispelDouble(s, t);
@@ -260,7 +272,10 @@ export function strike(s, h, t, opts, rng) {
   // Hache embrasée (Frym) : la prochaine attaque critique sur 5+ (`nextAttack.critMin`).
   // Sang-froid (Amanda) : aucun ennemi à 3 cases ou moins d'elle, son tir critique sur 5+.
   const cold = kind === 'ranged' && hasPassive(h, 'sangFroid') && !enemiesOf(s, h).some((e) => diagDistance(h, e) <= 3) ? 5 : 6;
-  const critMin = Math.min(opts.critMin ?? 6, critFace(h), cold, (consumeNext && h.nextAttack?.critMin) || 6);
+  // Essaimage (Insecti-cycle des Hexapoda) : l'Essaim critique sur 5+ et fait +1 dégât.
+  const swarmHit = kind === 'melee' && swarms(s, h, t);
+  const swarmBurst = swarmHit && h.cycle === 'essaimage' ? 1 : 0;
+  const critMin = Math.min(opts.critMin ?? 6, critFace(h), cold, (consumeNext && h.nextAttack?.critMin) || 6, swarmBurst ? 5 : 6);
   // Passives qui ont modifié ce jet (affichées avec les dés) : { heroId, skill }.
   const modifiers = [];
   const noteMod = (hero, id) => { const i = passiveIndex(hero, id); if (i >= 0) modifiers.push({ heroId: hero.id, skill: i }); };
@@ -308,7 +323,7 @@ export function strike(s, h, t, opts, rng) {
   const pre = [rempart, wing, veil].filter(Boolean).map((c) => ({ ...c, before: true }));
 
   // Essaim (passif d'armée des Hexapoda) : +1D ATT au corps à corps si un autre Hexapoda est aussi au contact de la cible.
-  const swarm = kind === 'melee' && swarms(s, h, t) ? 1 : 0;
+  const swarm = swarmHit ? 1 : 0;
   if (swarm) noteMod(h, 'essaim');
   // Tambour de guerre (passif d'armée des Zamba) : +1D à l'attaque de base contre un ennemi déjà visé ce tour de jeu
   // par une attaque de base de son camp (`drummed`). Les compétences ne comptent pas, sauf Mauvais œil (Drill).
@@ -396,6 +411,8 @@ export function strike(s, h, t, opts, rng) {
     emit(s, { type: 'text', heroId: h.id, text: 'Court-circuit !' });
   }
   let { hits, crits } = readAttackDice(atkDice, critMin);
+  // Folie furieuse (Marama) : cette attaque ne fait jamais de critique.
+  if (opts.noCrit && crits > 0) { hits += crits; crits = 0; }
   // Plumage de l'oracle (Oka) : pas de critique à distance contre lui, et aucun état infligé par cette attaque.
   const plumage = kind === 'ranged' && hasPassive(t, 'plumageOracle');
   if (plumage) {
@@ -420,7 +437,8 @@ export function strike(s, h, t, opts, rng) {
   // Peau de bête (Bogo) : un allié au contact de Bogo défend avec 1 dé de plus.
   const hide = onField(s).find((a) => a.team === t.team && a.id !== t.id && a.team !== h.team && hasPassive(a, 'peauDeBete') && diagDistance(a, t) <= 1);
   if (hide && !noDefense) noteMod(hide, 'peauDeBete');
-  let defDice = noDefense ? [] : rollMany(Math.max(0, effStat(t, 'DEF') + (hide ? 1 : 0) + starDefense(s, t)), 6, rng);
+  // Couvée (Insecti-cycle des Hexapoda) : +1D DEF au contact d'un autre Hexapoda.
+  let defDice = noDefense ? [] : rollMany(Math.max(0, effStat(t, 'DEF') + (hide ? 1 : 0) + starDefense(s, t) + couveeDie(s, t)), 6, rng);
   // Rature (Blac) : l'ennemi qu'il attaque relance tout son jet de défense s'il est bon.
   if (hasPassive(h, 'rature') && t.team !== h.team && good(defDice) && triggerPassive(h, 'rature')) {
     log(s, `${h.nom} : Rature, ${t.nom} relance son jet de défense (${defDice.join(', ')}).`, 'skill');
@@ -430,7 +448,7 @@ export function strike(s, h, t, opts, rng) {
   }
   let { blocks, crits: defCrits } = readDefenseDice(defDice);
   // Perse muraille : après un déplacement (charge), un dé de défense est ignoré.
-  if (kind === 'melee' && h.moved && hasPassive(h, 'perseMuraille') && blocks > 0) { blocks -= 1; noteMod(h, 'perseMuraille'); }
+  if (kind === 'melee' && h.moved && hasPassive(h, 'perseMuraille') && blocks > 0) { blocks = Math.max(0, blocks - 2); noteMod(h, 'perseMuraille'); }
 
   const through = Math.max(0, hits - blocks) + crits;
   const bonus = damageBonus(s, h, kind, t);
@@ -457,7 +475,7 @@ export function strike(s, h, t, opts, rng) {
   // Marée (Mira) : lune décroissante ou nouvelle, son attaque de magie fait +1 dégât quand elle blesse.
   const tide = opts.basic && kind === 'ranged' && t.team !== h.team && hasPassive(h, 'maree') && ['decroissante', 'nouvelle'].includes(moonOf(s)?.id) ? 1 : 0;
   if (tide && through > 0) noteMod(h, 'maree');
-  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0) + ammo + tide;
+  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0) + ammo + tide + swarmBurst;
   if (h.invisible && hasPassive(h, 'traqueur')) noteMod(h, 'traqueur');
   if (t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV) noteMod(h, 'charognard');
   let dmg = through > 0 && song !== 'malus' ? through + bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0;
@@ -698,12 +716,18 @@ export function strike(s, h, t, opts, rng) {
 
 /** Essaim : `h` et un autre Hexapoda (allié vivant qui a la passive) sont tous deux au contact de `t`. */
 export function swarms(s, h, t) {
+  // Voracité (Insecti-cycle) : le second Hexapoda peut être à 2 cases de la cible.
   return hasPassive(h, 'essaim') && diagDistance(h, t) <= 1
-    && alliesOf(s, h).some((a) => hasPassive(a, 'essaim') && diagDistance(a, t) <= 1);
+    && alliesOf(s, h).some((a) => hasPassive(a, 'essaim') && diagDistance(a, t) <= swarmRange(h));
 }
 
 /** Passives déclenchées par un coup porté. */
 function afterStrike(s, h, t, kind, r, rng) {
+  // Sombre vengeance (Marama) : l'ennemi qui la blesse subit aussitôt 2D ATT sans défense (1 fois par tour).
+  if (t.alive && h.alive && t.team !== h.team && (r?.pvLoss ?? 0) > 0 && hasPassive(t, 'sombreVengeance') && triggerPassive(t, 'sombreVengeance')) {
+    log(s, `${t.nom} : Sombre vengeance contre ${h.nom}.`, 'skill', { heroId: t.id });
+    strike(s, t, h, { kind: 'melee', dice: 2, noDefense: true, consumeNext: false, label: 'se venge', skill: passiveIndex(t, 'sombreVengeance'), passive: true }, rng);
+  }
   // Grognement : après sa première attaque au CàC du tour, +1D DEF jusqu'à la fin du tour de jeu.
   if (kind === 'melee' && h.alive && hasPassive(h, 'grognement') && triggerPassive(h, 'grognement')) {
     addMod(s, h, { stat: 'DEF', v: 1, until: 'tdj', src: 'Grognement' });
@@ -729,7 +753,13 @@ function afterStrike(s, h, t, kind, r, rng) {
   // Fardeau maudit : un critique subi au CàC fait perdre une orbe à son équipe (une fois par tour de jeu).
   // Sablier fêlé (Séí) : même défaut, pour tout critique subi, au corps à corps comme à distance.
   const curse = kind === 'melee' && hasPassive(t, 'fardeauMaudit') ? 'fardeauMaudit' : hasPassive(t, 'sablierFele') ? 'sablierFele' : null;
-  if (curse && r.crits > 0 && t.team !== h.team && (s.orbs?.[t.team] ?? 0) > 0 && triggerPassive(t, curse)) {
+  // Sablier fêlé : seulement au deuxième critique subi dans le tour de jeu.
+  if (curse === 'sablierFele' && r.crits > 0 && t.team !== h.team) {
+    t.sablierCrits = t.sablierTdj === s.tdj ? (t.sablierCrits ?? 0) + r.crits : r.crits;
+    t.sablierTdj = s.tdj;
+  }
+  const curseDue = curse !== 'sablierFele' || (t.sablierCrits ?? 0) >= 2;
+  if (curse && curseDue && r.crits > 0 && t.team !== h.team && (s.orbs?.[t.team] ?? 0) > 0 && triggerPassive(t, curse)) {
     s.orbs[t.team] -= 1;
     emit(s, { type: 'orbLoss', heroId: t.id, team: t.team, amount: 1 });
     log(s, `${t.nom} : ${curse === 'sablierFele' ? 'Sablier fêlé' : 'Fardeau maudit'}, son équipe perd 1 orbe.`, 'condition');

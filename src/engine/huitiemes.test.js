@@ -117,14 +117,14 @@ test('Wakinya : il vole par-dessus les murs et tire sans ligne de vue', async ()
   if (reachable) assert.ok(reachable(s).some((c) => c.x === 8 && c.y === 5), 'il passe par-dessus l\'enclos');
 });
 
-test('Wakinya, Brume : sur 4+ les alliés de la zone deviennent invisibles ; la Grande brume ne jette rien', () => {
+test('Wakinya, Brume : sur 3+ les alliés de la zone deviennent invisibles ; la Grande brume ne jette rien', () => {
   let s = battle(['Wakinya'], { 'A:Wakinya': [5, 5], 'A:X': [6, 5], 'A:Y': [9, 9] });
   s.pe.A = 9;
   s = act(s, 'A:Wakinya');
-  let miss = use(s, 'Wakinya', 'Brume', { cell: { x: 5, y: 5 } }, dice(3));
-  assert.ok(!getHero(miss, 'A:Wakinya').invisible, 'sur 3 : rien');
+  let miss = use(s, 'Wakinya', 'Brume', { cell: { x: 5, y: 5 } }, dice(2));
+  assert.ok(!getHero(miss, 'A:Wakinya').invisible, 'sur 2 : rien');
   assert.equal(miss.pe.A, 7, 'les PE sont dépensés');
-  s = use(s, 'Wakinya', 'Brume', { cell: { x: 5, y: 5 } }, dice(4));
+  s = use(s, 'Wakinya', 'Brume', { cell: { x: 5, y: 5 } }, dice(3));
   assert.ok(getHero(s, 'A:Wakinya').invisible && getHero(s, 'A:X').invisible);
   assert.ok(!getHero(s, 'A:Y').invisible, 'hors de la brume');
   let t = battle(['Wakinya'], { 'A:Wakinya': [5, 5], 'A:X': [7, 7], 'A:Y': [9, 9] });
@@ -410,7 +410,8 @@ test('Mitsuki : elle vole par-dessus les héros, et la Gelée royale lui rend 1 
   s.pe.A = 30;
   s = act(s, 'A:Mitsuki');
   s = use(s, 'Mitsuki', 'Miel', { cell: { x: 5, y: 5 } });
-  assert.equal(effStat(m(), 'MOUV'), 5, 'son miel ne la ralentit pas');
+  // (Envol de l'Insecti-cycle, tiré au hasard : +2 MOUV.)
+  assert.equal(effStat(m(), 'MOUV'), 5 + (m().cycle === 'envol' ? 2 : 0), 'son miel ne la ralentit pas');
   m().arm = 3;
   s = nextTdj(s);
   s = act(s, 'A:Mitsuki');

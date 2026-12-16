@@ -23,16 +23,18 @@ import { emptyScore, scoreAdd,
   TEAM_PE, HEAL_COST, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   MINIONS, isPawn, minionsOf, syncPack, isFree,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
-  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, stickHoney, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
+  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, stickHoney, payToll, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
   chanceRoll,
-  flushOut, defiedBy, seesInvisible,
+  flushOut, defiedBy, seesInvisible, isImposing,
 } from './core.js';
 import { strike, attackDice, behindIce, iceDice, crateBonus, crateAuras, damageBonus, ignoresArmor, wingCells } from './combat.js';
 export { wingCells };
 export { wingZoneCells, wingsOpen } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { BIRD, birdParts, birdOf, isScribs } from './scribs.js';
+import { initInsecti, advanceInsecti, applyInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
+import { CRATE_TDJS, planCrates, dropCrates, openCrate, dropItem } from './crates.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
@@ -43,6 +45,8 @@ export {
 };
 export { SEASONS } from './core.js';
 export { BIRD, birdParts, birdOf, isScribs };
+export { CRATE_TDJS, CRATE_NAME as SUPPLY_NAME, ITEMS, itemById, FAMILLE, openableCrates, cratesOf, crateAt, CRATE_OPEN_COST } from './crates.js';
+export { INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, isHexapoda } from './hexapoda.js';
 export { MOON, moonParts, WANING_PE, moonOf, starsOf, starLinks, isKosmo, STAR_AURA, STAR_AURA_NAME, starTiers, starZoneCells } from './kosmo.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export { bubblesOf } from './core.js';
@@ -90,6 +94,8 @@ export function makeHero(raw, team) {
       ...innatePassives(raw).map((p) => p.id),
     ],
     unlocked, // index des compétences éveillées (utilisables)
+    // Batterie (Ohma) : la besace commence la partie avec un 6.
+    ...(competences.some((c) => c.nom === 'Batterie') ? { battery: [6] } : {}),
     xpTiers: raw.paliersXp ?? null, // paliers d'XP propres au héros (Elyth : 4, 7, 10), sinon ceux de tous
     awaken: [], // points d'éveil en attente : rang maximal que chacun peut débloquer
     mastery: false,
@@ -167,6 +173,15 @@ export const ATTACK_COST = 1;
 export const rangedCost = (h) => h.rangedCost ?? ATTACK_COST;
 
 /** Plus de plafond par héros : seule la réserve de l'équipe compte (et la course bloque). */
+/** Héros imposant : casser une dune voisine coûte 1 PE, une fois par tour de jeu. */
+export const DUNE_BREAK_COST = 1;
+/** Dunes ennemies que le héros actif (imposant) peut casser maintenant : [{ x, y }]. */
+export function breakableDunes(s) {
+  const h = activeHero(s);
+  if (!isActive(s, h) || !isImposing(h) || h.duneBreakTdj === s.tdj || !canSpend(s, h, DUNE_BREAK_COST)) return [];
+  return s.map.obstacles.filter((o) => o.kind === 'dune' && o.team !== h.team && bodiesOf(s, h).some((b) => diagDistance(b, o) <= 1)).map((o) => ({ x: o.x, y: o.y }));
+}
+
 export function canSpend(s, h, n) {
   return !h.ran && s.pe[h.team] >= n;
 }
@@ -271,7 +286,8 @@ function peLeft(s, h) {
 export const heldBack = (s, h) => !!h.heldBy && h.engagedWith.includes(h.heldBy) && !!getHero(s, h.heldBy)?.alive;
 
 /** Coût en PE du désengagement : gratuit pour Blac (Feuille volante). */
-export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') ? 0 : 1);
+// Envol (Insecti-cycle des Hexapoda) : gratuit aussi.
+export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') || h.cycle === 'envol' ? 0 : 1);
 
 /** Nombre de pas que le héros actif peut encore faire (0 s'il ne peut pas bouger). */
 export function moveBudget(s) {
@@ -1519,6 +1535,8 @@ export function stormZones(map, rng) {
  */
 function iceStorm(s, rng) {
   if (s.map.meteors) return meteorRain(s, rng);
+  // Hangar à vapeur : la chaîne de montage passe par la même attente (annonce, puis ICE_STORM).
+  if (s.map.crates) return dropCrates(s, rng, damage);
   delete s.stormPending;
   const zones = stormZones(s.map, rng);
   const cells = zones.map((z) => Array.from({ length: STORM_SIZE * STORM_SIZE }, (_, i) => ({ x: z.x + (i % STORM_SIZE), y: z.y + Math.floor(i / STORM_SIZE) })));
@@ -1594,7 +1612,8 @@ export const CADENCE_ARMOR_AT = 2, CADENCE_HEAL_AT = 3;
 function cadenceBeat(s) {
   for (const k of s.heroes) {
     if (!hasPassive(k, 'cadence') || !k.alive || !k.placed || isPawn(k)) continue;
-    k.cadence = (k.cadence ?? 0) + 1;
+    // Elle part d'un cran : 2 crans dès le premier tour de jeu.
+    k.cadence = (k.cadence ?? 1) + 1;
     emit(s, { type: 'text', heroId: k.id, text: `Cadence ${k.cadence}` });
     const inAura = s.heroes.filter((a) => a.team === k.team && a.alive && a.placed && !isPawn(a) && diagDistance(k, a) <= k.cadence);
     for (const a of inAura) {
@@ -1694,6 +1713,9 @@ export function startTdj(s) {
     log(s, `${moon.nom} : ${moon.effet}.`, 'info');
     emit(s, { type: 'moon', moon: moon.id });
   }
+  // L'Insecti-cycle des Hexapoda : tirée avant la pose des héros (applyAction, qui a les dés) ; au tour 1 son cran
+  // prend effet, ensuite la roue avance d'un cran (ou va au cran choisi en fin de tour).
+  if (s.insecti) { if (s.tdj > 1) advanceInsecti(s); else applyInsecti(s); }
   // Le cycle de l'oiseau des Scribs : une phase par tour de jeu.
   s.heroes.forEach((h) => { delete h.hatch; delete h.bird; });
   const bird = birdOf(s);
@@ -1727,6 +1749,8 @@ export function startTdj(s) {
   if (s.map.iceStorm && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
   // Verrière des constellations : de même pour la pluie de météorites, qui passe par la même attente (ICE_STORM).
   if (s.map.meteors && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
+  // Hangar à vapeur : aux tours de livraison, la chaîne de montage attend la fin de son annonce (ICE_STORM).
+  if (s.map.crates && CRATE_TDJS.includes(s.tdj)) s.stormPending = true;
   // Sanctuaire des augures : les pylônes se rallument ; dès le tour 2, le présage attend la fin de l'annonce (AUGURE_OMEN).
   // (L'augure lui-même est posé par applyAction au premier tour, qui a les dés.)
   if (s.map.augure && s.augure) { s.augure.used = []; s.augure.usedBy = {}; }
@@ -1737,7 +1761,10 @@ export function startTdj(s) {
 }
 
 const needsCleanup = (s) => s.heroes.some((h) => h.alive && !isPawn(h) && s.pe[h.team] > 0
-  && h.conditions.some((c) => CONDITIONS[c.nom]?.removable));
+  && h.conditions.some((c) => CONDITIONS[c.nom]?.removable))
+  // Insecti-cycle : tant que le changement de cycle n'a pas servi, la fenêtre de fin de tour s'ouvre pour le proposer.
+  || (s.tdj < LAST_TDJ && Object.entries(s.insecti ?? {}).some(([team, w]) => !w.shifted
+    && s.heroes.some((h) => h.team === team && h.alive && h.faction === 'hexapoda' && !h.minion && !h.decoy)));
 
 /** Fin de TDJ : malus des conditions, durées, puis TDJ suivant. */
 // ---------------------------------------------------------------------------
@@ -1949,6 +1976,21 @@ const handlers = {
     augureOmen(s, rng);
   },
   /** Le héros actif, à côté d'un pylône (ou du Grand nid), pousse l'augure d'un cran vers un camp (`dir` : -1 bleu, +1 rouge). */
+  // Héros imposant : il casse une dune ennemie voisine (Séí), pour 1 PE, une fois par tour de jeu.
+  BREAK_DUNE(s, { x, y }) {
+    const h = requireActive(s);
+    if (!isImposing(h)) fail(`${h.nom} n'est pas assez imposant pour casser une dune.`);
+    if (h.duneBreakTdj === s.tdj) fail(`${h.nom} a déjà cassé une dune ce tour-ci.`);
+    const d = s.map.obstacles.find((o) => o.kind === 'dune' && o.x === x && o.y === y);
+    if (!d) fail('Il n\'y a pas de dune ici.');
+    if (d.team === h.team) fail('On ne casse pas une dune de son camp.');
+    if (!bodiesOf(s, h).some((b) => diagDistance(b, d) <= 1)) fail(`${h.nom} doit se tenir juste à côté de la dune.`);
+    spend(s, h, DUNE_BREAK_COST);
+    h.duneBreakTdj = s.tdj;
+    s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => o !== d) };
+    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: 'Dune brisée' });
+    log(s, `${h.nom} écrase la dune de tout son poids.`, 'skill', { heroId: h.id });
+  },
   PYLON(s, { x, y, dir }) {
     const h = requireActive(s);
     const a = s.augure, pylon = s.map.augure?.pylons.find((p) => p.x === x && p.y === y);
@@ -2028,7 +2070,7 @@ const handlers = {
     if (s.heroes.every((o) => o.placed)) startTdj(s);
   },
 
-  ACTIVATE(s, { heroId }) {
+  ACTIVATE(s, { heroId }, rng) {
     if (s.phase !== 'BATTLE') fail('Ce n\'est pas la phase de combat.');
     // Cliquer le double de Wyrn active Wyrn.
     const picked = getHero(s, heroId);
@@ -2077,6 +2119,8 @@ const handlers = {
     if (hasPassive(h, 'amePaisible') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Âme en paix (+1 PV).`, 'heal');
     // Miel (Mitsuki) : l'ennemi qui commence son activation dans une nappe est englué.
     stickHoney(s, h);
+    // Péage (Sirius) : l'ennemi qui commence son activation dans la barrière paie.
+    payToll(s, h, [h], rng);
     // Gelée royale (Mitsuki) : sur son miel, elle regagne 1 armure.
     if (hasPassive(h, 'geleeRoyale') && h.arm < h.stats.ARM && (s.glyphs ?? []).some((g) => g.honey && g.team === h.team && g.cells.some((c) => c.x === h.x && c.y === h.y))) {
       h.arm += 1;
@@ -2433,8 +2477,17 @@ const handlers = {
   },
 
   USE_SKILL(s, action, rng) {
-    requireActive(s);
+    const h = requireActive(s);
+    // Objet de caisse (Hangar à vapeur) : une compétence prêtée, qui disparaît une fois jouée.
+    const item = h.competences[action.index]?.objet;
     castSkill(s, action, rng);
+    if (item) dropItem(h);
+  },
+
+  /** Hangar à vapeur : le héros actif ouvre la caisse de matériel (x, y), à son contact (1 PE, une fois par tour). */
+  OPEN_CRATE(s, { x, y }, rng) {
+    const h = requireActive(s);
+    openCrate(s, h, x, y, rng, { fail, spend });
   },
 
   /** Fuite en cours (Poudre d'escampette) : le héros actif se téléporte sur la case libre choisie. */
@@ -2542,6 +2595,12 @@ const handlers = {
   },
 
   /** Fin du tour sans attendre (didacticiel, démo, tests, équipe adverse qui n'a rien à retirer). */
+  /** Insecti-cycle (Hexapoda) : une fois par partie, en fin de tour, avance (dir +1) ou recule (-1) le cran du tour suivant. */
+  INSECTI_SHIFT(s, { team, dir }) {
+    if (![1, -1].includes(dir)) fail('Sens inconnu.');
+    shiftInsecti(s, team, dir, LAST_TDJ, fail);
+  },
+
   END_TDJ(s) {
     if (s.phase !== 'CLEANUP') fail('Le tour n\'est pas terminé.');
     finishTdj(s);
@@ -2672,6 +2731,9 @@ export function applyAction(state, action, rng = Math.random) {
   handler(s, action, rng);
   if (s.minionBursts || s.heroes.some((m) => m.minion)) settleMinions(s, rng);
   if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
+  if (!s.insecti && ['PLACEMENT', 'BATTLE'].includes(s.phase) && hasHexapoda(s)) initInsecti(s, rng);
+  // Hangar à vapeur : les trappes de la prochaine livraison s'allument un tour à l'avance.
+  if (s.map.crates && s.phase === 'BATTLE') planCrates(s, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);

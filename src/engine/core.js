@@ -118,6 +118,15 @@ export const teamHeroes = (s, team) => s.heroes.filter((h) => h.team === team &&
  * Nombre d'états d'un héros (Prisme de Lirièn) : chaque condition active, plus chaque bonus et chaque malus de
  * caractéristique en cours, comptés une fois par caractéristique et par sens.
  */
+/**
+ * Feu des lucioles (Hotaru) : états différents de `h` — chaque condition (une fois, même cumulée), plus chaque bonus
+ * et chaque malus de caractéristique (un par caractéristique et par sens). Les auras passives de groupe (étoiles,
+ * Cadence, totems, saison, cycle de l'oiseau, bannière, orbes) ne comptent pas ; les états d'information
+ * (engagement, course…) ne sont pas des états du moteur.
+ */
+const GROUP_AURAS = /^(Cadence|Printemps|totem|Grande envolée|Ponte|Garde du nid|Naissance|Grande Bannière|Orbes)/i;
+export const glowCount = (h) => new Set(h.conditions.map((c) => c.nom)).size
+  + new Set((h.mods ?? []).filter((m) => m.v && !m.starAura && !GROUP_AURAS.test(String(m.src ?? ''))).map((m) => `${m.stat}:${m.v > 0}`)).size;
 export const stateCount = (h) => h.conditions.length + new Set((h.mods ?? []).filter((m) => m.v).map((m) => `${m.stat}:${m.v > 0}`)).size;
 // Aura étincelante (Lirièn) : un allié à 1 case d'elle (`h.glow`) l'ignore aussi.
 export const hasCondition = (h, nom) => !(nom === 'Aveuglement' && (h.lantern || h.glow)) && h.conditions.some((c) => c.nom === nom);
@@ -572,6 +581,12 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   if (!def) fail(`Condition inconnue : ${nom}`);
   if (!h.alive) return;
   if (h.decoy) { dispelDouble(s, h); return; }
+  // Mue (Insecti-cycle des Hexapoda) : aucun état ne prend ce tour de jeu.
+  if (h.cycle === 'mue') {
+    emit(s, { type: 'text', heroId: h.id, text: 'Mue' });
+    log(s, `${h.nom} est en pleine mue : ${nom} ne prend pas.`, 'condition');
+    return;
+  }
   // Malus jumeau : déjà sous le même état pour au moins aussi longtemps, le second ne prend pas (ni ne compte).
   const twin = !def.instant && h.conditions.find((c) => c.nom === nom);
   const want = turns ?? def.turns;
@@ -678,9 +693,11 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   // Veille (rôle des soutiens) : un soutien allié à 1 case (diagonales comprises) l'en protège sur 4+.
   const keeper = !self && onField(s).find((g) => g.team === h.team && g.id !== h.id && !isPawn(g) && hasPassive(g, 'roleSoutien') && diagDistance(g, h) <= 1);
   if (keeper) {
+    // Veille vive (Hotaru) : sur 3+.
+    const need = hasPassive(keeper, 'veilleVive') ? 3 : ROLE_NEED;
     const { die, success } = chanceRoll(s, keeper, {
-      passive: 'roleSoutien', targetId: h.id,
-      ok: { text: 'Protégé !', detail: `${h.nom} ne subit pas ${nom}` }, ko: { text: 'Raté', detail: `il fallait ${ROLE_NEED}+` },
+      passive: 'roleSoutien', targetId: h.id, need,
+      ok: { text: 'Protégé !', detail: `${h.nom} ne subit pas ${nom}` }, ko: { text: 'Raté', detail: `il fallait ${need}+` },
     }, rng);
     if (success) { log(s, `${keeper.nom} veille sur ${h.nom} : ${nom} ne prend pas (${die}).`, 'condition'); return; }
     log(s, `${keeper.nom} tente de protéger ${h.nom} de ${nom} (${die}) : raté.`, 'condition');
@@ -719,6 +736,24 @@ export function stickHoney(s, h, cells = [h]) {
   addMod(s, h, { stat: 'MOUV', v: g.mouv ?? -2, until: 'next', src: g.name });
   emit(s, { type: 'text', heroId: h.id, text: 'Englué' });
   log(s, `${h.nom} s'englue dans ${g.name} (${g.mouv ?? -2} MOUV).`, 'info', { heroId: h.id });
+  return true;
+}
+
+/**
+ * Péage (Sirius) : un ennemi qui entre dans la barrière, ou qui y commence son activation, perd 1 PV (une fois par tour
+ * de jeu et par héros) ; la première fois du tour, son équipe subit aussi l'Épuisement (-1 PE), une seule fois même si
+ * plusieurs ennemis passent.
+ */
+export function payToll(s, h, cells = [h], rng = Math.random) {
+  if (!h.alive || isPawn(h)) return false;
+  const g = (s.glyphs ?? []).find((z) => z.toll && z.team !== h.team && z.cells.some((c) => cells.some((p) => p.x === c.x && p.y === c.y)));
+  if (!g || g.paid?.[h.id] === s.tdj) return false;
+  g.paid = { ...(g.paid ?? {}), [h.id]: s.tdj };
+  const owner = s.heroes.find((o) => o.id === g.owner);
+  emit(s, { type: 'text', heroId: h.id, text: 'Péage' });
+  log(s, `${h.nom} passe le ${g.name} : -1 PV.`, 'attack', { heroId: h.id });
+  damage(s, h, 1, 0, owner);
+  if (h.alive && g.peTdj !== s.tdj) { g.peTdj = s.tdj; addCondition(s, h, 'Epuisement', undefined, rng); }
   return true;
 }
 

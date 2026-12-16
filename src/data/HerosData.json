@@ -216,7 +216,7 @@
       "faction": "scribs",
       "role": "Soutien",
       "stats": {
-        "PV": 11,
+        "PV": 13,
         "ARMURE": 0,
         "DEF": 3,
         "MOUV": 5,
@@ -230,7 +230,7 @@
       "competences": [
         {
           "nom": "Venin du boa",
-          "pe": "3 PE",
+          "pe": "2 PE",
           "description": "Au choix, sur tout le plateau et sans ligne de vue, choisissez 1 ou 2 héros et lancez un dé pour chacun. **Antidote** : sur 5+, l'allié récupère **+1 PV**. **Morsure lente** : sur 5+, l'ennemi subit la condition **poison**."
         },
         {
@@ -392,7 +392,7 @@
         "PV": 11,
         "ARMURE": 10,
         "DEF": 3,
-        "MOUV": 2,
+        "MOUV": 3,
         "ATT": 5,
         "CAC": 2,
         "DIST": 0,
@@ -427,12 +427,12 @@
       "faction": "nalga",
       "role": "Assassin",
       "stats": {
-        "PV": 11,
-        "ARMURE": 6,
+        "PV": 14,
+        "ARMURE": 2,
         "DEF": 3,
-        "MOUV": 3,
+        "MOUV": 5,
         "ATT": 4,
-        "CAC": 2,
+        "CAC": 1,
         "DIST": 0,
         "SORT": 0,
         "PE": 2
@@ -461,7 +461,17 @@
         {
           "nom": "Sombre vengence",
           "pe": "Passif",
-          "description": "Action déclenchée chaque fois qu'un ennemi vous blesse."
+          "description": "Chaque fois qu'un ennemi vous blesse, il subit aussitôt une attaque à **2D ATT** sans défense (1 fois par tour)."
+        },
+        {
+          "nom": "Folie furieuse",
+          "pe": "3 PE",
+          "description": "Marama se jette sur un ennemi au contact : une attaque au corps à corps qui lance **autant de dés que de PV qu'elle a perdus**. Cette attaque ne fait **aucun critique**."
+        },
+        {
+          "nom": "Pluie sanglante",
+          "pe": "4 PE",
+          "description": "Une attaque au corps à corps avec **+2D ATT** ; chaque **critique** inflige **+2 DEG**."
         }
       ]
     },
@@ -499,12 +509,12 @@
         },
         {
           "nom": "Lacération",
-          "pe": "3 PE",
+          "pe": "2 PE",
           "description": "Au CàC : **-1 PV** et la condition **saignement**."
         },
         {
           "nom": "Danse des abysses",
-          "pe": "5 PE",
+          "pe": "4 PE",
           "description": "Zone de **4 × 4 cases** : vous vous téléportez sur chaque ennemi de la zone et le frappez, l'un après l'autre (**-2 PV** chacun), puis revenez à votre point de départ."
         }
       ]
@@ -624,7 +634,7 @@
         {
           "nom": "Barrière de corail",
           "pe": "2 PE",
-          "description": "Toa fait pousser jusqu'à **3 coraux** d'un coup, sur des cases libres à **2 cases** ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste **2 tours de jeu** : au second, il **éclate** dès qu'un ennemi est sur une case voisine, **-1 PV** à chaque ennemi voisin et **+1 PV** à chaque allié voisin. Il n'a que **1 PV** : une attaque adverse réussie ou des dégâts de zone le brisent. **5 coraux** en jeu au plus : au-delà, les plus anciens tombent."
+          "description": "Toa fait pousser jusqu'à **3 coraux** d'un coup, sur des cases libres à **2 cases** ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste **2 tours de jeu** et est armé dès la fin de l'activation de Toa : il **éclate** dès qu'un ennemi est sur une case voisine, **-1 PV** à chaque ennemi voisin et **+1 PV** à chaque allié voisin. Il n'a que **1 PV** : une attaque adverse réussie ou des dégâts de zone le brisent. **5 coraux** en jeu au plus : au-delà, les plus anciens tombent."
         },
         {
           "nom": "Remous",
@@ -639,7 +649,8 @@
         {
           "nom": "Marée de corail",
           "pe": "4 PE",
-          "description": "Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : **-2 PV** à chaque ennemi voisin d'un corail, **+2 PV** à chaque allié voisin."
+          "description": "Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : **-2 PV** à chaque ennemi voisin d'un corail, **+2 PV** à chaque allié voisin.",
+          "rang": 2
         }
       ]
     },
@@ -884,7 +895,7 @@
         {
           "nom": "Tournée générale",
           "pe": "2 PE",
-          "description": "Merlo sert son vin : les alliés à **1 case** autour de lui gagnent **+1D ATT** jusqu'à la fin du tour de jeu, et leur prochaine attaque critique sur **4+**."
+          "description": "Merlo sert son vin : les alliés à **1 case** autour de lui gagnent **+1D ATT** jusqu'à la fin du tour de jeu, et leur prochaine attaque critique sur **5+**."
         },
         {
           "nom": "Vin renversé",
@@ -927,7 +938,7 @@
         },
         {
           "nom": "Sceau de protection",
-          "pe": "3 PE",
+          "pe": "2 PE",
           "description": "Un sceau sur vous ou un allié à portée : **+1D DEF** et **+1 ARMURE** jusqu'à la fin du tour de jeu."
         },
         {
@@ -943,7 +954,7 @@
         {
           "nom": "Grand sceau sacré",
           "pe": "5 PE",
-          "description": "Vous et tous les alliés à **2 cases** ou moins récupérez **+1 PV** et gagnez **+1D ATT** durant ce tour de jeu."
+          "description": "Vous et tous les alliés à **2 cases** ou moins récupérez **+1 PV** et gagnez **+1D ATT** et **+1D DEF** durant ce tour de jeu."
         }
       ]
     },
@@ -1047,7 +1058,7 @@
       "faction": "kawap",
       "role": "Mage",
       "stats": {
-        "PV": 17,
+        "PV": 15,
         "ARMURE": 0,
         "DEF": 4,
         "MOUV": 6,
@@ -1114,7 +1125,7 @@
         {
           "nom": "Afflux de mana",
           "pe": "Passif",
-          "description": "Vos sorts de dégâts infligent **+2 DMG** à chaque ennemi touché."
+          "description": "Vos sorts de dégâts infligent **+1 DMG** à chaque ennemi touché."
         },
         {
           "nom": "Planté totémique",
@@ -1129,8 +1140,8 @@
       "faction": "kawap",
       "role": "Guerrier",
       "stats": {
-        "PV": 13,
-        "ARMURE": 0,
+        "PV": 16,
+        "ARMURE": 2,
         "DEF": 3,
         "MOUV": 3,
         "ATT": 5,
@@ -1221,7 +1232,7 @@
         {
           "nom": "Dune",
           "pe": "1 PE",
-          "description": "Vous dressez une dune sur une case libre à **3 cases** au plus. La case devient **bloquante** mais ne coupe pas la vue. La dune a **1 PV** : une attaque qui la touche la détruit, sinon elle reste toute la partie. Une **Tempête de sable** la fait **exploser** : **-1 PV par dune** à chaque ennemi pris dans la tempête."
+          "description": "Vous dressez jusqu'à **2 dunes** sur des cases libres à **3 cases** au plus, chacune sur sa case. Une dune est **bloquante** mais ne coupe pas la vue, et reste **toute la partie**. Elle a **1 PV** : une attaque qui la touche la détruit, et un héros **imposant** juste à côté peut la **casser** pour **1 PE** (une fois par tour de jeu). Une **Tempête de sable** la fait **exploser** : **-1 PV par dune** à chaque ennemi pris dans la tempête."
         },
         {
           "nom": "Tempête de sable",
@@ -1232,6 +1243,12 @@
           "nom": "Ensevelissement",
           "pe": "4 PE",
           "description": "Vous abattez vos deux poings sur un ennemi à votre allonge : **-3 PV** et la condition **immobilisation**."
+        },
+        {
+          "nom": "Bac à sable",
+          "pe": "2 PE",
+          "rang": 2,
+          "description": "Séí choisit une de ses **dunes**, où qu'elle soit, et la fait glisser sur une **case libre à 4 cases** ou moins de lui. **Autant de fois que vous le voulez** pendant son activation, **2 PE** à chaque fois."
         }
       ]
     },
@@ -1298,7 +1315,7 @@
         {
           "nom": "Cadence",
           "pe": "Passif",
-          "description": "Au début de chaque tour de jeu, la **cadence** de Komoh monte d'**1 cran** : son aura s'étend d'**1 case** autour de lui. Les alliés dans l'aura (lui compris) reçoivent alors **+1 MOUV** pour le tour ; à partir de **2 crans**, aussi **+1 armure** pour le tour ; à partir de **3 crans**, aussi **+1 PV**. Chaque attaque qui lui inflige un **critique** fait retomber la cadence d'**1 cran**."
+          "description": "Au début de chaque tour de jeu, la **cadence** de Komoh monte d'**1 cran** (elle part d'**1 cran** : **2 crans** dès le premier tour) : son aura s'étend d'**1 case** autour de lui. Les alliés dans l'aura (lui compris) reçoivent alors **+1 MOUV** pour le tour ; à partir de **2 crans**, aussi **+1 armure** pour le tour ; à partir de **3 crans**, aussi **+1 PV**. Chaque attaque qui lui inflige un **critique** fait retomber la cadence d'**1 cran**."
         },
         {
           "nom": "Langue fourchue",
@@ -1346,7 +1363,7 @@
         {
           "nom": "Brume",
           "pe": "2 PE",
-          "description": "1D6 : sur **4+**, une brume couvre une zone de **2 × 2 cases** à portée. Lui et ses alliés qui s'y trouvent deviennent **invisibles**."
+          "description": "1D6 : sur **3+**, une brume couvre une zone de **2 × 2 cases** à portée. Lui et ses alliés qui s'y trouvent deviennent **invisibles**."
         },
         {
           "nom": "Foudre",
@@ -1534,7 +1551,7 @@
       "taille": "petit",
       "stats": {
         "PV": 14,
-        "ARMURE": 0,
+        "ARMURE": 2,
         "DEF": 3,
         "MOUV": 6,
         "ATT": 1,
@@ -1548,7 +1565,6 @@
         {
           "nom": "Flaque gluante",
           "pe": "2 PE",
-          "rang": 2,
           "description": "Zone de 2 × 2 cases à 4 cases au plus : condition **immobilisation**, et **empoisonnement** sur 4+ (1D6)."
         },
         {
@@ -1579,8 +1595,8 @@
       "role": "Assassin",
       "taille": "petit",
       "stats": {
-        "PV": 13,
-        "ARMURE": 0,
+        "PV": 15,
+        "ARMURE": 1,
         "DEF": 4,
         "MOUV": 5,
         "ATT": 4,
@@ -1693,7 +1709,7 @@
         {
           "nom": "Batterie",
           "pe": "Passif",
-          "description": "Chaque fois qu'Ohma lance ses dés d'attaque, un **6** et un **1** obtenus sont **copiés dans sa besace**, sans rien retirer à son jet. La besace garde **3 dés** au plus, d'un tour à l'autre."
+          "description": "Chaque fois qu'Ohma lance ses dés d'attaque, un **6** et un **1** obtenus sont **copiés dans sa besace**, sans rien retirer à son jet. La besace garde **5 dés** au plus, d'un tour à l'autre, et commence la partie avec un **6**."
         },
         {
           "nom": "Arc électrique",
@@ -1714,6 +1730,11 @@
           "nom": "Surtension",
           "pe": "4 PE",
           "description": "Ohma **vide sa besace** sur un ennemi à portée : chaque **6** lui retire **2 PV**, chaque **1** lui retire **1D DEF** jusqu'à la fin du tour."
+        },
+        {
+          "nom": "Marchandage",
+          "pe": "0 PE",
+          "description": "Ohma marchande un dé de sa besace : un **6** contre **+1 PE** pour son équipe, ou un **1** contre **+1 orbe**. Gratuite, une fois par activation."
         }
       ]
     },
@@ -1780,8 +1801,8 @@
       "competences": [
         {
           "nom": "Eau de source",
-          "pe": "3 PE",
-          "description": "Enlève toutes les conditions actives à un allié à max 3 pouces."
+          "pe": "2 PE",
+          "description": "Enlève toutes les conditions actives à un allié à max 3 pouces et lui rend **+1 PV**."
         },
         {
           "nom": "Rapidité féline",
@@ -1815,7 +1836,7 @@
         "DEF": 3,
         "MOUV": 7,
         "ATT": 3,
-        "TIR": 4,
+        "TIR": 5,
         "CAC": 1,
         "DIST": 4,
         "SORT": 0,
@@ -1839,7 +1860,7 @@
         },
         {
           "nom": "Visée chirurgicale",
-          "pe": "3 PE",
+          "pe": "2 PE",
           "description": "Cible à distance : inflige **-2 PV** et la condition **saignement**."
         },
         {
@@ -1874,7 +1895,7 @@
         {
           "nom": "Dédoublement",
           "pe": "2 PE",
-          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Pendant votre tour, la pastille verte [[vrai]] marque le **vrai Wyrn** et la rouge [[faux]] son **double** (l'adversaire ne les voit pas). Les deux corps **se déplacent chacun de leur côté** (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'**une attaque** pour les deux. Un ennemi qui attaque le double ne fait **aucun dégât** : le double **disparaît**. Si un ennemi **touche le vrai Wyrn**, le double **disparaît** aussi. Le vrai comme le double **ramassent les orbes**, mais tant que Wyrn est dédoublé, **aucun des deux** ne prend la **bannière** ni un **portail**. Un seul double à la fois."
+          "description": "Un **double** de Wyrn apparaît sur une **case libre voisine**, puis vous choisissez **lequel des deux est le vrai**. Pendant votre tour, la pastille verte [[vrai]] marque le **vrai Wyrn** et la rouge [[faux]] son **double** (l'adversaire ne les voit pas). Les deux corps **se déplacent chacun de leur côté** (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'**une attaque** pour les deux. Un ennemi qui attaque le double ne fait **aucun dégât** ; le double pare avec **3 dés de DEF**, et ne **disparaît** que s'il est touché. Si un ennemi **touche le vrai Wyrn**, le double **disparaît** aussi. Le vrai comme le double **ramassent les orbes**, mais tant que Wyrn est dédoublé, **aucun des deux** ne prend la **bannière** ni un **portail**. Un seul double à la fois."
         },
         {
           "nom": "Reflet sacrifié",
@@ -1945,10 +1966,10 @@
       "role": "Tank",
       "taille": "imposant",
       "stats": {
-        "PV": 10,
+        "PV": 14,
         "ARMURE": 15,
         "DEF": 4,
-        "MOUV": 2,
+        "MOUV": 3,
         "ATT": 3,
         "TIR": 3,
         "CAC": 2,
@@ -2186,7 +2207,7 @@
         "ARMURE": 2,
         "DEF": 1,
         "MOUV": 5,
-        "ATT": 7,
+        "ATT": 6,
         "CAC": 1,
         "DIST": 5,
         "SORT": 0,
@@ -2381,7 +2402,7 @@
         {
           "nom": "Double détente",
           "pe": "3 PE",
-          "description": "Les deux canons, l'un après l'autre : **deux attaques de tir**, la première à **5 dés**, la seconde à **3 dés**, sur le même ennemi ou sur deux ennemis à portée."
+          "description": "Les deux canons, l'un après l'autre : **deux attaques de tir**, la première à **4 dés**, la seconde à **3 dés**, sur le même ennemi ou sur deux ennemis à portée."
         },
         {
           "nom": "Gueule de l'enfer",
@@ -2487,7 +2508,7 @@
         "ARMURE": 2,
         "DEF": 3,
         "MOUV": 4,
-        "ATT": 3,
+        "ATT": 4,
         "CAC": 2,
         "DIST": 0,
         "SORT": 0,
@@ -2502,7 +2523,7 @@
         {
           "nom": "Perse muraille",
           "pe": "Passif",
-          "description": "Ignorez un dé de défense lors d'une charge."
+          "description": "Ignorez deux dés de défense lors d'une charge."
         },
         {
           "nom": "Mutilation",
@@ -2770,9 +2791,8 @@
       "nom": "Alfred",
       "faction": "nécro",
       "role": "Mage",
-      "coutAttaqueDistance": 2,
       "stats": {
-        "PV": 10,
+        "PV": 12,
         "ARMURE": 0,
         "DEF": 4,
         "MOUV": 5,
@@ -2979,7 +2999,7 @@
         "ARMURE": 0,
         "DEF": 3,
         "MOUV": 7,
-        "ATT": 4,
+        "ATT": 5,
         "CAC": 1,
         "DIST": 0,
         "SORT": 0,
@@ -3326,8 +3346,8 @@
       "lanceSorts": true,
       "stats": {
         "PV": 12,
-        "ARMURE": 1,
-        "DEF": 3,
+        "ARMURE": 0,
+        "DEF": 4,
         "MOUV": 5,
         "ATT": 2,
         "CAC": 1,
@@ -3348,18 +3368,23 @@
         },
         {
           "nom": "Éclair",
-          "pe": "2 PE",
-          "description": "Un flash éclate autour d'elle : les ennemis à **2 cases** ou moins subissent la condition **aveuglement**."
+          "pe": "3 PE",
+          "description": "Un flash éclate autour d'elle : les ennemis à **4 cases** ou moins subissent la condition **aveuglement**."
         },
         {
           "nom": "Synchronie",
-          "pe": "3 PE",
-          "description": "Chaque allié à portée gagne **+1D DEF** jusqu'à la fin du tour de jeu, et **+1D ATT** en plus s'il y a au moins **2 alliés** à portée."
+          "pe": "2 PE",
+          "description": "Hotaru synchronise l'essaim : si au moins **un allié** est à portée, ses alliés à portée et elle-même gagnent **+1D ATT** (tir compris), **+1D SORT** et **+1D DEF** jusqu'à la fin du tour de jeu. Avec **deux alliés** à portée, chacun gagne en plus **+1 DMG** sur un dé réussi à chaque attaque."
         },
         {
           "nom": "Toxines",
           "pe": "Passif",
           "description": "Un ennemi qui la blesse au corps à corps subit la condition **poison**."
+        },
+        {
+          "nom": "Feu des lucioles",
+          "pe": "4 PE",
+          "description": "Les lucioles s'abattent sur un ennemi à portée : il perd **1 PV par état différent** qu'il porte (conditions, bonus et malus de caractéristiques ; un état cumulé ne compte qu'une fois ; ni l'engagement, ni les auras passives de groupe). Dégâts directs, sans armure. Hotaru récupère **+2 PV**."
         }
       ]
     },
@@ -3576,7 +3601,7 @@
         {
           "nom": "Duel",
           "pe": "2 PE",
-          "description": "Elle provoque un ennemi à **4 cases** ou moins : jusqu'à la fin du tour de jeu, ils ont chacun **+1D** l'un contre l'autre et **-1D** contre tout autre."
+          "description": "Elle provoque un ennemi à **4 cases** ou moins : jusqu'à la fin du tour de jeu, elle a **+1D** contre lui."
         },
         {
           "nom": "Vent de sable",
@@ -3585,7 +3610,7 @@
         },
         {
           "nom": "Estocade",
-          "pe": "4 PE",
+          "pe": "3 PE",
           "description": "Une attaque au corps à corps avec **+2D**. Si elle fait un **critique**, elle rejoue un déplacement."
         }
       ]
@@ -3639,7 +3664,7 @@
       "role": "Chasseur",
       "taille": "petit",
       "stats": {
-        "PV": 12,
+        "PV": 14,
         "ARMURE": 0,
         "DEF": 4,
         "MOUV": 5,
@@ -3668,7 +3693,7 @@
         },
         {
           "nom": "Lance tournoyante",
-          "pe": "3 PE",
+          "pe": "2 PE",
           "description": "La lance part en ligne sur **3 cases** et revient : chaque ennemi touché perd **-1 PV** et subit **saignement**."
         },
         {
@@ -3953,7 +3978,7 @@
         {
           "nom": "Passeur",
           "pe": "Passif",
-          "description": "Un allié qu'il téléporte gagne **+1D en défense** jusqu'à la fin du tour de jeu."
+          "description": "Un allié qu'il téléporte gagne **+1D en défense** et **+1 MOUV** jusqu'à la fin du tour de jeu."
         },
         {
           "nom": "Étoile du Grand Chien",
@@ -3962,7 +3987,7 @@
         },
         {
           "nom": "Portail",
-          "pe": "2 PE",
+          "pe": "1 PE",
           "description": "Téléporte un héros d'une étoile à une autre. Choisissez Sirius ou un allié à portée, placé dans le carré de **3 × 3** d'une étoile alliée, puis une case libre du carré de **3 × 3** d'une **autre** étoile alliée : il y apparaît. Impossible pour un héros au contact d'un ennemi, ou qui porte la bannière."
         },
         {
@@ -3974,6 +3999,11 @@
           "nom": "Grand passage",
           "pe": "4 PE",
           "description": "Rassemble l'équipe. Choisissez une étoile alliée : tous les Kosmo alliés sont téléportés dans le carré de **3 × 3** centré sur elle, **même au contact** d'un ennemi. Le porteur de la bannière reste où il est."
+        },
+        {
+          "nom": "Péage",
+          "pe": "2 PE",
+          "description": "Sirius dresse une **barrière de péage** de **2 × 2 cases** n'importe où à sa portée (5 cases), pour **2 tours de jeu**. Chaque ennemi qui s'y trouve, y entre ou y commence son activation perd **-1 PV** (une fois par tour) et subit l'**épuisement** : son équipe ne perd qu'**1 PE** par tour, même si plusieurs ennemis passent."
         }
       ]
     },

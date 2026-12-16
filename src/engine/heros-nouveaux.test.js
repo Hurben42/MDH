@@ -36,6 +36,7 @@ const skill = (nom, comp) => byName(nom).competences.findIndex((c) => c.nom === 
 const use = (s, nom, comp, extra = {}, rng = dice(6)) => applyAction(s, { type: 'USE_SKILL', index: skill(nom, comp), ...extra }, rng);
 const foes = () => [plain('E'), plain('F'), plain('G')];
 const friends = () => [plain('X'), plain('Y')];
+const hasCond = (h, nom) => h.conditions.some((c) => c.nom === nom);
 
 test('Venin du boa : 2 cibles au plus, un dé chacune (Antidote comme Morsure lente)', () => {
   let s = battle([byName('Maboa'), ...friends()], foes(), { 'A:Maboa': [1, 1], 'A:X': [9, 9], 'A:Y': [5, 5] });
@@ -189,7 +190,7 @@ test('Étreinte des branches : la cible ne peut pas se désengager ; Bois sec : 
   let t = r;
   for (const id of ['A:Vivécorce', 'B:E', 'A:X', 'B:F', 'A:Y', 'B:G']) t = applyAction(act(t, id), { type: 'END_ACTIVATION' });
   if (t.phase === 'CLEANUP') t = applyAction(t, { type: 'END_TDJ' });
-  assert.equal(getHero(t, 'A:Vivécorce').pv, 8);
+  assert.equal(getHero(t, 'A:Vivécorce').pv, 12);
 });
 
 test('Lancer de tronc : le premier critique à distance du tour rapporte 2 XP', () => {
@@ -247,10 +248,45 @@ test('Hotaru : Signal (+1D ATT pour ses alliés, plus d\'invisibilité), Synchro
   assert.equal(strike(s, x, e, { kind: 'melee', consumeNext: false }, dice(1)).atkDice.length, 3);
   s = use(s, 'Hotaru', 'Synchronie');
   assert.deepEqual([effStat(getHero(s, 'A:X'), 'DEF'), effStat(getHero(s, 'A:X'), 'ATT')], [1, 3]);
+  // Elle en profite aussi : +1D ATT, SORT et DEF ; avec deux alliés, +1 DMG sur un dé réussi pour chacun.
+  const hh = getHero(s, 'A:Hotaru');
+  assert.deepEqual([effStat(hh, 'DEF'), effStat(hh, 'ATT'), effStat(hh, 'SORT')], [5, 3, 5]);
+  assert.ok(hh.mods.some((m) => m.stat === 'DMG_ONCE') && getHero(s, 'A:X').mods.some((m) => m.stat === 'DMG_ONCE'));
 
   const r = battle([byName('Hotaru'), ...friends()], foes(), { 'A:Hotaru': [5, 5], 'B:E': [6, 5] });
   strike(r, getHero(r, 'B:E'), getHero(r, 'A:Hotaru'), { kind: 'melee', consumeNext: false }, dice(6));
   assert.ok(getHero(r, 'B:E').conditions.some((c) => c.nom === 'Poison'));
+});
+
+test('Hotaru : départ avec Signal et Synchronie ; Synchronie avec un seul allié (pas de +1 DMG), Éclair à 4 cases, Feu des lucioles, Veille vive', () => {
+  const start = initialUnlocked(byName('Hotaru').competences).map((i) => byName('Hotaru').competences[i].nom);
+  assert.deepEqual(start, ['Signal', 'Synchronie', 'Toxines']);
+  let s = battle([byName('Hotaru'), ...friends()], foes(), { 'A:Hotaru': [2, 5], 'A:X': [3, 5], 'A:Y': [11, 0], 'B:E': [6, 5], 'B:F': [10, 9] });
+  // Éclair coûte 3 PE : rang II, à éveiller (on éveille tout pour le test).
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  s = act(s, 'A:Hotaru');
+  s = use(s, 'Hotaru', 'Synchronie');
+  assert.equal(effStat(getHero(s, 'A:Hotaru'), 'DEF'), 5);
+  assert.ok(!getHero(s, 'A:X').mods.some((m) => m.stat === 'DMG_ONCE'), 'un seul allié : pas de +1 DMG');
+  s = use(s, 'Hotaru', 'Éclair');
+  assert.ok(hasCond(getHero(s, 'B:E'), 'Aveuglement'), 'à 4 cases : aveuglé');
+
+  // Feu des lucioles : 1 PV par état différent ; deux saignements comptent pour un ; Hotaru récupère 2 PV.
+  let f = battle([byName('Hotaru'), ...friends()], foes(), { 'A:Hotaru': [2, 5], 'B:E': [6, 5] });
+  f.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  const e = getHero(f, 'B:E');
+  e.conditions.push({ nom: 'Saignement' }, { nom: 'Saignement' }, { nom: 'Poison' });
+  e.mods.push({ stat: 'DEF', v: -1, until: 'tdj', src: 'test' }, { stat: 'ATT', v: 1, until: 'tdj', src: 'test' }, { stat: 'MOUV', v: 1, until: 'partie', src: 'Ciel étoilé', starAura: true });
+  getHero(f, 'A:Hotaru').pv = 8;
+  f = act(f, 'A:Hotaru');
+  f = use(f, 'Hotaru', 'Feu des lucioles', { targetId: 'B:E' }, dice(1));
+  assert.equal(getHero(f, 'B:E').pv, 20 - 4, 'saignement, poison, -DEF, +ATT ; pas l\'aura des étoiles');
+  assert.equal(getHero(f, 'A:Hotaru').pv, 10);
+
+  // Veille vive : protège l'allié adjacent sur 3+.
+  const v = battle([byName('Hotaru'), ...friends()], foes(), { 'A:Hotaru': [2, 5], 'A:X': [3, 5] });
+  addCondition(v, getHero(v, 'A:X'), 'Aveuglement', undefined, dice(3));
+  assert.ok(!hasCond(getHero(v, 'A:X'), 'Aveuglement'), '3 : protégé');
 });
 
 test('Bois sec : la brûlure coûte 2 PV par tour à Vivécorce (et c\'est ce qu\'on affiche)', () => {

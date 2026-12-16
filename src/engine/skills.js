@@ -9,11 +9,11 @@ export const BLIND_SKILL_NEED = 4;
 import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reachableCells, DIRS } from './grid.js';
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
-  honeyUnder, stickHoney,
+  honeyUnder, stickHoney, payToll,
   MINIONS, isPawn, minionsOf, spawnMinion, dispelMinion, bubblesOf,
   triggerPassive, damage, healHero, addCondition, addMod, push, slide, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
-  hasCondition, stateCount,
+  hasCondition, stateCount, glowCount,
   attackDist, rangedStat, castsMagic,
   flushOut, defiedBy, seesInvisible, isFree,
 } from './core.js';
@@ -157,13 +157,15 @@ export function skillBlocker(s, h, index) {
   // Embûche (Sobek) : seulement s'il a passé le changement de tour sous l'eau, invisible.
   if (def.ambush && !h.ambush) return 'Il doit avoir commencé le tour de jeu invisible.';
   if (def.dismiss && !minionsOf(s, h).length) return 'Aucune invocation à renvoyer.';
+  // Folie furieuse (Marama) : autant de dés que de PV perdus.
+  if (def.effects?.some((e) => e.strike?.dice === 'LOST_PV') && h.pv >= h.stats.PV) return 'Elle n\'a perdu aucun PV.';
   if (def.suck && !bubblesOf(s, h).length) return 'Aucune bulle d\'air en jeu.';
   if (def.summon === 'revenant' && minionsOf(s, h).filter((m) => m.minion === 'revenant').length >= MINIONS.revenant.max) return 'Il a déjà ses trois revenants.';
   if (def.summon === 'revenant' && !summonSpots(s, h).length) return 'Aucune case libre autour de lui.';
   if (def.preyOnly && !getHero(s, h.preyId)?.alive) return 'Aucune proie : elle doit d\'abord blesser un ennemi.';
   if (def.activePassive) {
     if (!def.repeat && h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
-  } else if (h.skillsUsed.filter((i) => i === index).length >= (def.repeatStar ? starLimit(h) : 1)) return 'Déjà utilisée pendant cette activation.';
+  } else if (!def.repeatable && h.skillsUsed.filter((i) => i === index).length >= (def.repeatStar ? starLimit(h) : 1)) return 'Déjà utilisée pendant cette activation.';
   if ((def.kosmo === 'constellation' || def.kosmo === 'fullMoon' || def.kosmo === 'ricochet') && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
   if (def.starCells && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
   if (def.needsHole && !holesOf(s, h.team).some((o) => o.owner === h.id)) return 'Son trou noir n\'est pas en jeu.';
@@ -226,6 +228,8 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   const sees = (c) => !needsLos(def) || bodies.some((b) => (distance(b, c) === 0 || hasLineOfSight(b, c, sight)) && rawDist(b, c) <= r);
   // Ressac (Onu) : n'importe quelle case d'une de ses bulles, où qu'elle soit.
   if (def.suck && !def.suck.all) return bubblesOf(s, h).flatMap((b) => b.cells);
+  // Bac à sable (Séí) : ses dunes, où qu'elles soient.
+  if (def.duneMove) return dunesOf(s, h).map((o) => ({ x: o.x, y: o.y }));
   // Détonateur (Zefyn) : ses caisses posées à un tour précédent, où qu'elles soient.
   if (def.detonate) return detonableCrates(s, h).map((o) => ({ x: o.x, y: o.y }));
   // Kosmo : compétences qui visent une étoile alliée, une case de trait, ou l'étoile au bout d'un trait (Filante).
@@ -454,6 +458,14 @@ export function applyEffects(s, h, t, effects, rng) {
     if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
     // Besace d'Ohma. Décharge : elle dépense un 6, le prochain jet d'attaque de l'allié voit son plus mauvais dé devenir
     // un 6. Court-circuit : elle dépense un 1, le prochain critique de l'ennemi devient un 1 (combat.js, strike).
+    // Marchandage (Ohma) : un 6 de la besace contre +1 PE, un 1 contre +1 orbe.
+    if (e.barter) {
+      const i = (h.battery ?? []).indexOf(e.barter);
+      if (i < 0) fail(`Aucun ${e.barter} dans sa besace.`);
+      h.battery = h.battery.filter((_, k) => k !== i);
+      if (e.barter === 6) { s.pe[h.team] += 1; emit(s, { type: 'text', heroId: h.id, text: '+1 PE' }); log(s, `${h.nom} marchande un 6 : +1 PE pour son équipe.`, 'skill', { heroId: h.id }); }
+      else { s.orbs = { ...s.orbs, [h.team]: (s.orbs?.[h.team] ?? 0) + 1 }; emit(s, { type: 'text', heroId: h.id, text: '+1 orbe' }); log(s, `${h.nom} marchande un 1 : +1 orbe pour son équipe.`, 'skill', { heroId: h.id }); }
+    }
     if (e.spend) {
       const i = (h.battery ?? []).indexOf(e.spend);
       if (i < 0) return;
@@ -614,10 +626,10 @@ export function applyEffects(s, h, t, effects, rng) {
       delete t.guarded;
       strike(s, h, t, {
         // `dice: 'HALF'` (Visée mécanique) : la moitié de son ATT, arrondie au-dessus.
-        kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice === 'ATT' ? effStat(h, 'ATT') : e.strike.dice,
+        kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice === 'ATT' ? effStat(h, 'ATT') : e.strike.dice === 'LOST_PV' ? Math.max(0, h.stats.PV - h.pv) : e.strike.dice,
         extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, moveOnCrit: e.strike.moveOnCrit,
         dmgOnce: (e.strike.dmgOnce ?? 0) + (e.strike.perRun ? Math.floor((h.chargeRun ?? 0) / e.strike.perRun) : 0), critConds: e.strike.critConds, plantedDice: e.strike.plantedDice, healPerCrit: e.strike.healPerCrit,
-        critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit, healAllyOnHit: e.strike.healAllyOnHit,
+        critMin: e.strike.critMin, critBonus: e.strike.critBonus, noCrit: e.strike.noCrit, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit, healAllyOnHit: e.strike.healAllyOnHit,
         label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
       }, rng);
       // Lame ensorcelée (Flink) : il récupère les PV retirés.
@@ -643,7 +655,7 @@ export function applyEffects(s, h, t, effects, rng) {
     }
     // Duel (Takouba) : +1D l'un contre l'autre, -1D contre tout autre, jusqu'à la fin du tour de jeu (combat.js).
     if (e.duel && t.alive) {
-      h.duelWith = t.id; t.duelWith = h.id;
+      h.duelWith = t.id;
       emit(s, { type: 'text', heroId: t.id, text: 'Duel !' });
       log(s, `${h.nom} provoque ${t.nom} en duel.`, 'skill', { heroId: h.id, targetId: t.id });
     }
@@ -796,9 +808,22 @@ export function burstCoral(s, o, { dmg = 1, heal = 1 } = {}) {
  * appeler après chaque action (un déplacement, une poussée ou le début du tour peuvent le déclencher).
  */
 export function syncCorals(s) {
-  for (const o of s.map.obstacles.filter((c) => c.coral && c.born < s.tdj)) {
+  // Armé dès la fin de l'activation qui l'a posé.
+  for (const o of s.map.obstacles.filter((c) => c.coral && (c.born < s.tdj || s.activeHeroId !== c.owner))) {
     if (onField(s).some((t) => t.team !== o.team && !isPawn(t) && diagDistance(t, o) <= 1)) burstCoral(s, o);
   }
+}
+
+/** Dunes de Séí (le héros `h`) en jeu. */
+export const dunesOf = (s, h) => s.map.obstacles.filter((o) => o.kind === 'dune' && o.owner === h.id);
+/** Bac à sable : cases libres où une dune peut glisser, à `duneMove` cases ou moins de Séí (diagonales comprises). */
+export function duneMoveCells(s, h) {
+  const n = SKILL_DEFS[skillKey(h.nom, 'Bac à sable')]?.duneMove ?? 4;
+  const out = [];
+  for (let y = 0; y < s.map.height; y++) for (let x = 0; x < s.map.width; x++) {
+    if (diagDistance(h, { x, y }) <= n && isFree(s, x, y)) out.push({ x, y });
+  }
+  return out;
 }
 
 /** Attire `t` de `n` cases vers `h`, case par case, tant qu'une case libre l'en rapproche. Renvoie le nombre de cases. */
@@ -992,7 +1017,12 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
       if (seen.has(key(sp.x, sp.y))) fail('Deux Sprits ne peuvent pas partager une case.');
       seen.add(key(sp.x, sp.y));
     }
-  } else if (def.pits) {
+  } else if (def.duneMove) {
+    // Bac à sable (Séí) : la dune (case), puis sa case d'arrivée (cell2).
+    if (!cell || !dunesOf(s, h).some((o) => o.x === cell.x && o.y === cell.y)) fail('Choisissez une de ses dunes.');
+    if (!cell2 || !duneMoveCells(s, h).some((c) => c.x === cell2.x && c.y === cell2.y)) fail(`La dune se pose sur une case libre, à ${def.duneMove} cases ou moins de ${h.nom}.`);
+    at = cell;
+} else if (def.pits) {
     // Fosse (Oktav) : 1 à `def.pits` cases libres à portée, où il veut (pas forcément voisines).
     cells = cells ?? (cell ? [cell] : []);
     const allowed = skillTargets(s, h, index, variant);
@@ -1138,6 +1168,16 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     s.lastEvent = { type: 'heal', heroId: h.id, targetId: h.id, casterDice: dice, healed: got, curee: { foeId: target.id, index } };
     if (got > 0) bonusXp(s, h, 'heal');
     log(s, `${h.nom} se nourrit sur ${target.nom} : ${got ? `+${got} PV` : 'rien'}.`, 'heal', { heroId: h.id, targetId: target.id });
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Feu des lucioles (Hotaru) : 1 PV direct par état différent de la cible, puis elle se soigne.
+  if (def.glow) {
+    const n = glowCount(target);
+    log(s, `${name} sur ${target.nom} : ${n} état${n > 1 ? 's' : ''} différent${n > 1 ? 's' : ''}.`, 'skill', { heroId: h.id, targetId: target.id });
+    if (n) applyEffects(s, h, target, afterGuard(s, h, target, [{ dmg: n }], rng), rng);
+    if (h.alive && def.glow.heal) healHero(s, h, def.glow.heal, h);
     applyEffects(s, h, h, def.self, rng);
     return;
   }
@@ -1338,6 +1378,18 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     return;
   }
 
+  // Péage (Sirius) : une barrière de 2 × 2 au sol, jusqu'à la fin du tour de jeu suivant ; une seule à la fois.
+  if (def.toll) {
+    const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
+    s.glyphs = [...(s.glyphs ?? []).filter((g) => !(g.toll && g.owner === h.id)),
+      { id: `peage-${h.id}-${s.tdj}`, team: h.team, owner: h.id, name: `Péage de ${h.nom}`, cells, heal: 0, until: s.tdj + 1, toll: true }];
+    emit(s, { type: 'area', cells, heroId: h.id, name });
+    log(s, `${h.nom} dresse un péage.`, 'skill', { heroId: h.id });
+    for (const e of onField(s).filter((o) => o.team !== h.team)) payToll(s, e, [e], rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Miel (Mitsuki) : une nappe au sol jusqu'à la fin du tour de jeu suivant, deux au plus (la plus ancienne part).
   if (def.honey) {
     const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
@@ -1406,11 +1458,22 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     afterMove(s, h, [spot], rng);
   }
 
+  // Bac à sable (Séí) : la dune choisie glisse sur sa nouvelle case.
+  if (def.duneMove) {
+    const d = dunesOf(s, h).find((o) => o.x === at.x && o.y === at.y);
+    s.map = { ...s.map, obstacles: s.map.obstacles.map((o) => (o === d ? { ...o, x: cell2.x, y: cell2.y } : o)) };
+    emit(s, { type: 'area', cells: [{ x: cell2.x, y: cell2.y }], heroId: h.id, name });
+    log(s, `${h.nom} déplace une dune.`, 'skill', { heroId: h.id });
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Dune (Séí) : la case devient un obstacle bas, qui bloque le passage mais pas la vue.
   if (def.dune) {
-    s.map = { ...s.map, obstacles: [...s.map.obstacles, { x: at.x, y: at.y, low: true, kind: 'dune', dune: true, owner: h.id, team: h.team }] };
-    emit(s, { type: 'area', cells: [at], heroId: h.id, name });
-    log(s, `${h.nom} dresse une dune.`, 'skill');
+    const placed = cells?.length ? cells : [at];
+    s.map = { ...s.map, obstacles: [...s.map.obstacles, ...placed.map((c) => ({ x: c.x, y: c.y, low: true, kind: 'dune', dune: true, owner: h.id, team: h.team }))] };
+    emit(s, { type: 'area', cells: placed.map(({ x, y }) => ({ x, y })), heroId: h.id, name });
+    log(s, placed.length > 1 ? `${h.nom} dresse ${placed.length} dunes.` : `${h.nom} dresse une dune.`, 'skill');
     applyEffects(s, h, h, def.self, rng);
     return;
   }
@@ -1496,7 +1559,10 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     // Porte étendard : le lanceur gagne un bonus de plus si au moins un allié est dans la zone.
     if (def.area.selfIfAllies && hit.some((t) => t.team === h.team && t.id !== h.id)) applyEffects(s, h, h, def.area.selfIfAllies, rng);
     // Synchronie (Hotaru) : un bonus de plus pour chacun s'ils sont assez nombreux dans la zone.
-    if (def.area.bonusIfCount && hit.length >= def.area.bonusIfCount.n) hit.forEach((t) => applyEffects(s, h, t, def.area.bonusIfCount.effects, rng));
+    if (def.area.bonusIfCount && hit.length >= def.area.bonusIfCount.n) {
+      hit.forEach((t) => applyEffects(s, h, t, def.area.bonusIfCount.effects, rng));
+      if (def.area.bonusIfCount.self && !hit.includes(h)) applyEffects(s, h, h, def.area.bonusIfCount.effects, rng);
+    }
     // Tourbillon de colère : -1 PE à chaque équipe qui a un héros dans la zone.
     if (def.area.drainPe) {
       const lost = {};
@@ -1832,6 +1898,9 @@ export function afterMove(s, mover, path, rng) {
   if (!mover.alive) return;
   // Miel (Mitsuki) : traversé à pied, ou à l'arrivée pour qui vole ou se téléporte.
   stickHoney(s, mover, [...path, mover]);
+  // Péage (Sirius) : traversé ou rejoint, il fait payer.
+  payToll(s, mover, [...path, mover], rng);
+  if (!mover.alive) return;
   // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
   const pathKeys = new Set((hasPassive(mover, 'pasSpectral') || mover.windWalk) && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));
   for (const trap of [...s.traps]) {
@@ -1950,7 +2019,7 @@ function castKosmo(s, h, def, { at, target, targets, cell2 }, rng) {
   const show = (cells) => emit(s, { type: 'area', cells, heroId: h.id, name });
   const warp = (t, c) => {
     relocate(s, t, c.x, c.y, 'teleport');
-    if (t.team === h.team && hasPassive(h, 'passeur')) t.ferried = s.tdj;
+    if (t.team === h.team && hasPassive(h, 'passeur')) { t.ferried = s.tdj; addMod(s, t, { stat: 'MOUV', v: 1, until: 'tdj', src: 'Passeur' }); }
     if (t.alive) afterMove(s, t, [c], rng);
   };
   switch (def.kosmo) {
@@ -2044,7 +2113,7 @@ function castKosmo(s, h, def, { at, target, targets, cell2 }, rng) {
       const [a, b] = targets, pa = { x: a.x, y: a.y }, pb = { x: b.x, y: b.y };
       relocate(s, a, pb.x, pb.y, 'teleport');
       relocate(s, b, pa.x, pa.y, 'teleport');
-      for (const t of [a, b]) if (t.team === h.team && hasPassive(h, 'passeur')) t.ferried = s.tdj;
+      for (const t of [a, b]) if (t.team === h.team && hasPassive(h, 'passeur')) { t.ferried = s.tdj; addMod(s, t, { stat: 'MOUV', v: 1, until: 'tdj', src: 'Passeur' }); }
       if ([a, b].some((t) => t.id === h.id)) h.leapt = true;
       emit(s, { type: 'text', heroId: a.id, text: 'Conjonction !' });
       log(s, `${a.nom} et ${b.nom} échangent leurs places.`, 'skill', { heroId: h.id });

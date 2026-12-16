@@ -47,7 +47,7 @@ test('Nécro : huit héros, le Voile nécrotique pour chacun sauf Ernest', () =>
   const r = battle([byName('Philipp'), byName('Oktav'), plain('X')], [plain('E'), plain('F'), plain('G')]);
   for (const id of ['A:Philipp', 'A:Oktav']) assert.ok(getHero(r, id).passives.includes('voileNecrotique'), id);
   assert.ok(getHero(s, 'A:Alfred').isCaptain);
-  assert.deepEqual([getHero(s, 'A:Alfred').stats.PV, getHero(s, 'A:Alfred').stats.ARM], [10, 0]);
+  assert.deepEqual([getHero(s, 'A:Alfred').stats.PV, getHero(s, 'A:Alfred').stats.ARM], [12, 0]);
   assert.deepEqual([getHero(s, 'A:Herni').stats.PV, getHero(s, 'A:Herni').stats.ARM], [18, 5]);
   assert.deepEqual([getHero(s, 'A:Slam').stats.PV, getHero(s, 'A:Slam').stats.ARM], [12, 0]);
 });
@@ -68,13 +68,13 @@ test('Voile nécrotique : un sort ennemi est ignoré sur 6+, subi sinon', () => 
   assert.ok(hasCondition(getHero(hit, 'B:Slam'), 'Aveuglement'));
 });
 
-test('L\'attaque magique d\'Alfred coûte 2 PE', () => {
+test('L\'attaque magique d\'Alfred coûte 1 PE', () => {
   let s = battle([byName('Alfred'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Alfred': [3, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Alfred');
   const before = s.pe.A;
   s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(1));
-  assert.equal(s.pe.A, before - 2);
-  // Un autre mage paie toujours 1 PE.
+  assert.equal(s.pe.A, before - 1);
+  // Un autre mage paie aussi 1 PE.
   let m = battle([byName('Sukel'), plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Sukel': [3, 5], 'B:E': [6, 5] });
   m = act(m, 'A:Sukel');
   const pe = m.pe.A;
@@ -163,7 +163,7 @@ test('Téléportation majeure : n\'importe où, -1 PV, immobilisé jusqu\'à la 
   s = act(s, 'A:Alfred');
   s = applyAction(s, { type: 'USE_SKILL', index: skill('Alfred', 'Téléportation majeure'), cell: { x: 11, y: 8 } });
   const a = getHero(s, 'A:Alfred');
-  assert.deepEqual([a.x, a.y, a.pv], [11, 8, 9]);
+  assert.deepEqual([a.x, a.y, a.pv], [11, 8, 11]);
   assert.equal(a.conditions.find((c) => c.nom === 'Immobilisation').turns, 2);
 });
 

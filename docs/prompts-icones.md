@@ -477,6 +477,107 @@ python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/gnome fenka-6
 mv src/assets/icons/gnome/ymir-5.png src/assets/icons/devian/ymir-5.png
 ```
 
+## Planche des nouvelles compétences — équilibrage du 16 décembre 2026 (13 icônes)
+
+Toutes les compétences ajoutées à l'équilibrage, tous héros confondus, sur une seule planche : les 7 compétences de
+l'équilibrage, puis l'Insecti-cycle des Hexapoda (le passif d'armée et ses 5 crans). Une nouvelle compétence s'ajoute
+ici, pas sur une planche à part. Joindre la planche Scribs (cycle de l'oiseau) comme référence de style.
+
+```text
+Game ability icon sheet: exactly 13 square icons arranged in a grid of 5 columns and 3 rows (the last row has 3 icons),
+read left to right and top to bottom, all the same size, separated by wide pure black (#000000) gutters, nothing touching
+or overlapping. Match the attached reference sheet exactly (same rendering, same symbol thickness, same thin gold frame
+for passives).
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Hotaru – Feu des lucioles (a swarm of glowing fireflies strikes one enemy, hurting it more for every effect it carries, and heals the caster): a tight swarm of bright amber fireflies diving onto a small target, several small status marks (a drop, a broken shield, a spiral) bursting into sparks where they hit, and a tiny green heart glow rising back up; deep crimson background.
+2) Hotaru – Veille vive (passive: she shields an adjacent ally from an ailment on 3+): a single glowing firefly hovering over a small kite shield, a soft protective halo around the shield; charcoal slate background with a thin gold frame.
+3) Marama – Folie furieuse (a frenzied melee attack that rolls more dice the more she is wounded, but never critical): a clawed hand slashing in a wild frenzy, three jagged red claw marks, a cracked red heart behind them dripping blood; deep crimson background.
+4) Marama – Pluie sanglante (a powerful melee attack, +2 dice, every critical hit deals 2 extra damage): a heavy downpour of red blood drops falling from a dark cloud onto a curved blade, one big drop bursting into a bright starburst; deep crimson background.
+5) Sirius – Péage (a 2 × 2 toll barrier on the ground: every enemy inside loses 1 HP and its team loses 1 action point): a striped toll gate barrier arm lowered across a small square of glowing starry ground, a single coin with a star on it dropping into a slot; deep indigo background.
+6) Ohma – Marchandage (she trades a stored die: a 6 for +1 action point, or a 1 for +1 orb): an open leather pouch with two dice spilling out (a six and a one), a curved double arrow swapping them for a small glowing orb and a lightning spark; emerald background.
+7) Séí – Bac à sable (he moves one of his sand dunes to another tile near him, as often as he likes): a mound of golden sand gliding along a curved dotted arrow from one tile to another, a few grains trailing behind it; teal background.
+8) Hexapoda – Insecti-cycle (army passive: a wheel of five insect life stages that turns one step every round): a round wheel split into five segments, each segment holding a tiny pictogram (an egg, a larva, a chrysalis, a wing, a swarm of dots), a small amber arrow curving around the rim; warm amber background with a thin gold frame.
+9) Couvée, egg stage (+1 defense die for every insect standing next to another insect): a cluster of three pale glossy insect eggs nestled together behind a small round shield; honey gold background.
+10) Voracité, larva stage (the swarm bonus counts from 2 tiles away): a fat segmented larva with open jagged mandibles lunging forward, two short dotted lines showing a reach of two tiles; burnt orange background.
+11) Mue, chrysalis stage (every insect sheds all its ailments and cannot get new ones this round): a cracked chrysalis with an old dry husk peeling away, small status marks (a drop, a spiral) falling off it, a clean green glow inside; jade green background.
+12) Envol, adult stage (+2 movement, leaving melee is free): a pair of translucent insect wings spread wide with two short motion streaks under them; sky blue background.
+13) Essaimage, swarm stage (the swarm bonus also deals +1 damage and crits on 5+): a dense swarm of small dark insects spiralling into a point, a bright star-shaped critical spark at its tip; deep wine red background.
+```
+
+Fichiers : `hexapoda/hotaru-6`, `hexapoda/hotaru-veille`, `nalga/marama-6`, `nalga/marama-7`, `kosmo/sirius-6`, `gnome/ohma-6`,
+`kawap/sei-5`, `hexapoda/insecti-cycle`, `hexapoda/cycle-couvee`, `hexapoda/cycle-voracite`, `hexapoda/cycle-mue`,
+`hexapoda/cycle-envol`, `hexapoda/cycle-essaimage`.
+
+Découpe (une planche, plusieurs dossiers) :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> /tmp/icones-nouvelles hotaru-6 hotaru-veille marama-6 marama-7 sirius-6 ohma-6 sei-5 insecti-cycle cycle-couvee cycle-voracite cycle-mue cycle-envol cycle-essaimage
+mv /tmp/icones-nouvelles/hotaru-* /tmp/icones-nouvelles/insecti-* /tmp/icones-nouvelles/cycle-* src/assets/icons/hexapoda/
+mv /tmp/icones-nouvelles/marama-* src/assets/icons/nalga/ && mv /tmp/icones-nouvelles/sirius-* src/assets/icons/kosmo/
+mv /tmp/icones-nouvelles/ohma-* src/assets/icons/gnome/ && mv /tmp/icones-nouvelles/sei-* src/assets/icons/kawap/
+```
+
+## Planche du Hangar à vapeur (Gnomes) : chaîne de montage, caisse et objets (14 icônes, 16 décembre)
+
+Les icônes de la nouvelle arène des Gnomes, sur une seule planche : l'évènement (la chaîne de montage), la caisse de
+matériel, puis les 12 objets qu'on trouve dans les caisses (4 bonus, 4 armes, 4 zones). Joindre la planche Scribs
+(cycle de l'oiseau) comme référence de style.
+
+```text
+Game ability icon sheet: exactly 14 square icons arranged in a grid of 5 columns and 3 rows (the last row has 4
+icons), read left to right and top to bottom, all the same size, separated by wide pure black (#000000) gutters,
+nothing touching or overlapping. Match the attached reference sheet exactly (same rendering, same symbol thickness,
+same thin gold frame where asked).
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette
+at the edges; one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what it
+does; flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical, burning or glowing parts; light,
+bright symbol on a darker background; readable even when shrunk to 48 pixels; no text, no letters, no numbers, no
+words, no border except where a thin gold frame is asked. Steampunk gnome theme: brass, copper, iron, oak. Icon
+backgrounds are rich mid-tone colors, never pure black.
+
+1) Chaîne de montage (arena event: three supply crates drop from the overhead assembly line): an overhead rail with a
+   chain and an iron hook releasing a wooden crate, a short downward arrow under it; burnt orange background with a
+   thin gold frame.
+2) Caisse de matériel (the supply crate, opened for 1 action point): a sturdy wooden crate with brass corners and a
+   golden cogwheel emblem, a crack of golden light under its lid; warm brown background.
+3) Burette d'huile (bonus: +2 movement and free disengage this round): a brass oil can with a long spout, a drop of
+   oil and two motion streaks; teal background.
+4) Plaque de blindage (bonus: +2 armor until the end of the next round): a thick riveted iron plate shaped like a
+   shield, bolts at its corners; steel blue background.
+5) Thermos de chauffe (bonus: +2 HP and removes one ailment): a copper flask with a steaming cap, a small green heart
+   glow in the steam; emerald background.
+6) Ressort tendu (bonus: +2 dice on the next roll): a coiled brass spring under tension with a small bright spark, two
+   small dice beside it; golden yellow background.
+7) Clé à molette (one-use weapon: a heavy melee blow, 4 dice and +1 damage): a big adjustable wrench swung in an arc
+   with an impact star; deep crimson background.
+8) Pistolet à rivets (one-use weapon: a ranged shot that ignores 1 armor): a brass rivet gun firing a glowing rivet,
+   a small cracked armor plate in its path; dark slate background.
+9) Lance-grappin (one-use weapon: pulls an enemy 3 tiles towards you): a grappling hook flying on a chain, a curved
+   arrow pulling back; indigo background.
+10) Marteau-piqueur (one-use weapon: a melee blow that pushes the target back 2 tiles and stuns it): a steam jackhammer
+    with a burst of steam and a jagged shockwave; burnt red background.
+11) Grenade fumigène (one-use zone: a 3 × 3 cloud that blocks line of sight): a round brass grenade spewing a thick
+    grey smoke cloud; ash grey background.
+12) Bombe à vapeur (one-use zone: 2 × 2, 2 direct damage and burning): a riveted iron bomb bursting with white-hot
+    steam and orange flames; dark orange background.
+13) Mine magnétique (one-use zone: a trap that immobilizes the first enemy who steps on it): a flat round magnetic
+    mine with blinking light and small lightning arcs, a horseshoe magnet shape on top; purple background.
+14) Flaque de graisse (one-use zone: a 3 × 3 slick where you slide to the end): a big black glossy grease puddle with
+    a slipping footprint and a curved slide arrow; dark olive background.
+```
+
+Fichiers (dossier `src/assets/icons/hangar/`) : `chaine`, `caisse`, `burette`, `blindage`, `thermos`, `ressort`,
+`cle`, `rivets`, `grappin`, `marteau`, `fumigene`, `bombe`, `mine`, `graisse`.
+
 ## Planche Statistiques (10 icônes — fiche héros en jeu)
 
 Petites icônes **sans fond** (symbole seul, comme les emblèmes de faction), pour la grille de statistiques
@@ -1003,7 +1104,7 @@ doit comprendre d'un coup d'œil « c'est mon rôle, et ça se joue au dé ». F
 mais chaque icône garde une **lueur de couleur** qui dit le rôle.
 
 ```text
-Game ability icon sheet: exactly 6 square icons arranged in a grid of 3 columns and 2 rows, read left to right and top to bottom,
+Game ability icon sheet: exactly 7 square icons arranged in a grid of 4 columns and 2 rows (the last row has 3 icons), read left to right and top to bottom,
 all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
 
 Icon style, identical for every icon: painterly yet clean fantasy game UI passive icon, a square with a charcoal slate background

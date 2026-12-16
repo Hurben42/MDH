@@ -58,7 +58,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Venin du boa | 3 PE | Au choix, sur tout le plateau et sans ligne de vue, choisissez 1 ou 2 héros et lancez un dé pour chacun. Antidote : sur 5+, l'allié récupère +1 PV. Morsure lente : sur 5+, l'ennemi subit la condition poison. |  — au choix : 1) Antidote ; 2) Morsure lente | Sur tout le plateau, sans ligne de vue. Un dé par héros choisi (2 au plus) : le 1er dé pour le 1er choisi, le 2e pour le 2e. |
+| Venin du boa | 2 PE | Au choix, sur tout le plateau et sans ligne de vue, choisissez 1 ou 2 héros et lancez un dé pour chacun. Antidote : sur 5+, l'allié récupère +1 PV. Morsure lente : sur 5+, l'ennemi subit la condition poison. |  — au choix : 1) Antidote ; 2) Morsure lente | Sur tout le plateau, sans ligne de vue. Un dé par héros choisi (2 au plus) : le 1er dé pour le 1er choisi, le 2e pour le 2e. |
 | Constriction | 3 PE | Le boa s'enroule autour d'un ennemi au contact : -1 PV et la condition immobilisation. | un ennemi · allonge CàC → -1 PV, Immobilisation |  |
 | Coup de boa | 2 PE | Le boa se détend et mord un ennemi à 2 cases ou moins : attaque au corps à corps ; si elle blesse, la cible subit la condition poison. | un ennemi · 2 case(s) → attaque (ATT + ATT de la cible) | Attaque au CàC à 2 cases, sans changer son allonge ; poison si elle blesse. |
 | Envol du vautour | 2 PE | Maboa vole jusqu'à la fin de son activation et gagne +2 MOUV. | sur soi · lanceur : +2 MOUV, {"fly":true} | +2 MOUV ; il vole par-dessus héros et obstacles jusqu'à la fin de son activation. |
@@ -112,7 +112,9 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Regain victorieux | Passif | Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez +1 PV (1 fois par tour). | ✦ Passive automatique |  |
 | Poudre d'escampette | 2 PE | Vous quittez le corps à corps et prenez la fuite : 1D3 cases, sur la case libre de votre choix. | sur soi · fuite : 1D3 cases, téléportation sur une case libre au choix | Quitte le corps à corps, puis 1D3 : Marama se téléporte sur la case libre de votre choix, à ce nombre de cases ou moins (diagonales comprises). |
 | Griffes acérées | 2 PE | Vous augmentez votre force de frappe de +2 DEG sur un dé réussi au CàC. | sur soi · lanceur : +2 DMG_ONCE (CàC) |  |
-| Sombre vengence | Passif | Action déclenchée chaque fois qu'un ennemi vous blesse. | ❌ **Non automatisée** | Effet non décrit sur la carte : non automatisé. |
+| Sombre vengence | Passif | Chaque fois qu'un ennemi vous blesse, il subit aussitôt une attaque à 2D ATT sans défense (1 fois par tour). | ✦ Passive automatique | Un ennemi qui la blesse subit aussitôt 2D ATT sans défense. 1 fois par tour. |
+| Folie furieuse | 3 PE | Marama se jette sur un ennemi au contact : une attaque au corps à corps qui lance autant de dés que de PV qu'elle a perdus. Cette attaque ne fait aucun critique. | un ennemi · allonge CàC → attaque LOST_PVD | Autant de dés que de PV perdus (PV de départ moins PV actuels). Aucun critique : les 6 comptent comme des touches simples. |
+| Pluie sanglante | 4 PE | Une attaque au corps à corps avec +2D ATT ; chaque critique inflige +2 DEG. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Attaque au corps à corps avec +2D ATT ; +2 dégâts sur chaque critique. |
 
 ### Kraama (Assassin)
 
@@ -121,8 +123,8 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Regain victorieux | Passif | Passif d'armée des Nalga : tous les Nalga l'ont. Lorsque vous réalisez un coup critique, vous régénérez +1 PV (1 fois par tour). | ✦ Passive automatique |  |
 | Pas de l'ombre | 2 PE | Vous vous téléportez sur une case libre à 3 cases au plus, même engagé au corps à corps. Vous pouvez surgir à côté d'un ennemi invisible : il redevient aussitôt visible. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case | Téléportation : ignore les obstacles et quitte le corps à corps. Seul moment où Kraama perçoit l'invisible : les cases voisines d'un ennemi invisible à portée sont signalées, et cet ennemi redevient visible si elle s'y pose. |
 | Bombe d'encre | 2 PE | Petite bombe lancée à 2 cases au plus : -1 PV et la condition aveuglement. | un ennemi · 2 case(s) → -1 PV, Aveuglement |  |
-| Lacération | 3 PE | Au CàC : -1 PV et la condition saignement. | un ennemi · allonge CàC → -1 PV, Saignement |  |
-| Danse des abysses | 5 PE | Zone de 4 × 4 cases : vous vous téléportez sur chaque ennemi de la zone et le frappez, l'un après l'autre (-2 PV chacun), puis revenez à votre point de départ. | une case · 3 case(s) · zone 4×4, ennemis → -2 PV | Zone de 4 × 4 visée à 3 cases au plus ; Kraama revient à son point de départ, il ne change donc pas de case. |
+| Lacération | 2 PE | Au CàC : -1 PV et la condition saignement. | un ennemi · allonge CàC → -1 PV, Saignement |  |
+| Danse des abysses | 4 PE | Zone de 4 × 4 cases : vous vous téléportez sur chaque ennemi de la zone et le frappez, l'un après l'autre (-2 PV chacun), puis revenez à votre point de départ. | une case · 3 case(s) · zone 4×4, ennemis → -2 PV | Zone de 4 × 4 visée à 3 cases au plus ; Kraama revient à son point de départ, il ne change donc pas de case. |
 
 ### Vanatü (Tank)
 
@@ -149,7 +151,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Peau neuve | Passif | L'axolotl se régénère : au début de chaque tour de jeu, Toa récupère +1 PV. | ✦ Passive automatique | +1 PV au début de chaque tour de jeu. |
-| Barrière de corail | 2 PE | Toa fait pousser jusqu'à 3 coraux d'un coup, sur des cases libres à 2 cases ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste 2 tours de jeu : au second, il éclate dès qu'un ennemi est sur une case voisine, -1 PV à chaque ennemi voisin et +1 PV à chaque allié voisin. Il n'a que 1 PV : une attaque adverse réussie ou des dégâts de zone le brisent. 5 coraux en jeu au plus : au-delà, les plus anciens tombent. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1. |
+| Barrière de corail | 2 PE | Toa fait pousser jusqu'à 3 coraux d'un coup, sur des cases libres à 2 cases ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste 2 tours de jeu et est armé dès la fin de l'activation de Toa : il éclate dès qu'un ennemi est sur une case voisine, -1 PV à chaque ennemi voisin et +1 PV à chaque allié voisin. Il n'a que 1 PV : une attaque adverse réussie ou des dégâts de zone le brisent. 5 coraux en jeu au plus : au-delà, les plus anciens tombent. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Armé dès la fin de l'activation de Toa : il éclate dès qu'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1. |
 | Remous | 2 PE | Un coup de conque : un ennemi à 3 cases ou moins est repoussé de 2 cases. | un ennemi · 3 case(s) → repousse de 2 |  |
 | Chant de la conque | 3 PE | Toa souffle dans sa conque : chaque allié à 3 cases ou moins gagne +1D DEF jusqu'à la fin du tour de jeu et perd 1 état. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 DEF, retire 1 condition(s) |  |
 | Marée de corail | 4 PE | Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : -2 PV à chaque ennemi voisin d'un corail, +2 PV à chaque allié voisin. | sur soi | Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin). |
@@ -210,7 +212,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Vendange | Passif | Merlo recueille le sang pour en faire du vin : une fois par tour de jeu, quand son crochet fait saigner un ennemi, son équipe gagne 1 PE. | ✦ Passive automatique | +1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu. |
-| Tournée générale | 2 PE | Merlo sert son vin : les alliés à 1 case autour de lui gagnent +1D ATT jusqu'à la fin du tour de jeu, et leur prochaine attaque critique sur 4+. | sur soi · zone 3×3, alliés → +1 ATT, prochaine attaque :  | Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+. Utilisable après une course. |
+| Tournée générale | 2 PE | Merlo sert son vin : les alliés à 1 case autour de lui gagnent +1D ATT jusqu'à la fin du tour de jeu, et leur prochaine attaque critique sur 5+. | sur soi · zone 3×3, alliés → +1 ATT, prochaine attaque :  | Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 5+. Utilisable après une course. |
 | Vin renversé | 3 PE | Merlo verse son tonneau sur une ligne de 3 cases : l'équipe adverse perd 1 PE par ennemi touché. | une case · 3 case(s) · ligne de 3 case(s), ennemis → Epuisement | Ligne de 3 cases dans la direction visée : Épuisement (-1 PE) par ennemi touché. |
 | Grand cru | 4 PE | Sur un ennemi qui saigne, à son contact : -3 PV, et Merlo récupère 3 PV. | un ennemi · allonge CàC → -3 PV · lanceur : +3 PV | La cible doit saigner. |
 | Cadavre de bouteille | 2 PE | Merlo lance une bouteille de vin vide sur un ennemi à 3 cases au plus : -1 PV et la condition saignement. | un ennemi · 3 case(s) → -1 PV, Saignement | Ligne de vue requise. Le saignement vient de la bouteille, pas du crochet : pas de Vendange. |
@@ -220,10 +222,10 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Sceau de pureté | 3 PE | Un sceau sur vous ou un allié à portée : +1 PV et une condition retirée. | un allié ou soi · portée DIST → +1 PV, retire 1 condition(s) |  |
-| Sceau de protection | 3 PE | Un sceau sur vous ou un allié à portée : +1D DEF et +1 ARMURE jusqu'à la fin du tour de jeu. | un allié ou soi · portée DIST → +1 DEF, {"tempArm":1} |  |
+| Sceau de protection | 2 PE | Un sceau sur vous ou un allié à portée : +1D DEF et +1 ARMURE jusqu'à la fin du tour de jeu. | un allié ou soi · portée DIST → +1 DEF, {"tempArm":1} |  |
 | Marteau consacré | 2 PE | Attaque au corps à corps. Si elle blesse, l'allié le plus mal en point à 2 cases ou moins récupère +2 PV (à défaut, vous-même). | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Si l'attaque blesse, l'allié le plus mal en point à 2 cases ou moins récupère +2 PV (à défaut, Bromm s'il est blessé). |
 | Sceau du châtiment | 3 PE | Sceau-piège sur une case à portée : le premier ennemi qui y entre subit -2 PV et la condition aveuglement. | une case · portée DIST · zone 1×1, ennemis · piège → -2 PV, Aveuglement | Sceau-piège sur une case : le premier ennemi qui y entre subit -2 PV et aveuglement. |
-| Grand sceau sacré | 5 PE | Vous et tous les alliés à 2 cases ou moins récupérez +1 PV et gagnez +1D ATT durant ce tour de jeu. | sur soi · zone : 2 case(s) autour du lanceur, alliés → +1 PV, +1 ATT · lanceur : +1 PV, +1 ATT |  |
+| Grand sceau sacré | 5 PE | Vous et tous les alliés à 2 cases ou moins récupérez +1 PV et gagnez +1D ATT et +1D DEF durant ce tour de jeu. | sur soi · zone : 2 case(s) autour du lanceur, alliés → +1 PV, +1 ATT, +1 DEF · lanceur : +1 PV, +1 ATT, +1 DEF |  |
 
 ### Korso (Chasseur)
 
@@ -264,7 +266,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Rayon brûlant | 2 PE | Aura de 2 pouces : -1 PV à chaque ennemi dans la zone. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -1 PV |  |
 | Totem ancestral | Passif | Sort d'un combat automatiquement après l'attaque ennemie. Recul jusqu'à 4 pouces. | ✦ Passive automatique | Après une attaque au CàC subie : se désengage et recule automatiquement (≤ 4). 1 fois par tour. |
-| Afflux de mana | Passif | Vos sorts de dégâts infligent +2 DMG à chaque ennemi touché. | ✦ Passive automatique | +2 DMG à chaque ennemi touché par ses sorts de dégâts. |
+| Afflux de mana | Passif | Vos sorts de dégâts infligent +1 DMG à chaque ennemi touché. | ✦ Passive automatique | +1 DMG à chaque ennemi touché par ses sorts de dégâts. |
 | Planté totémique | 3 PE | Kaliana plante un totem sur une case libre juste autour d'elle, du type de son choix. Ses alliés à 2 cases ou moins du totem (elle comprise) gagnent : feu +1 ATT, eau +1 SORT, foudre +1 dégât par critique, terre +1 DEF. Le totem bloque le passage mais pas la vue et reste en jeu ; en planter un nouveau retire l'ancien. | une case libre · 1 case(s) · sans ligne de vue — au choix : 1) Totem de feu ; 2) Totem d'eau ; 3) Totem de foudre ; 4) Totem de terre | Sur une case libre juste autour d'elle (diagonales comprises). Le totem bloque le passage, pas la vue ; il a 1 PV (une attaque ennemie qui touche l'abat), sinon il reste. Un totem par tour de jeu, jamais deux du même type en jeu. Bonus aux alliés (Kaliana comprise) à 2 cases ou moins, tant qu'ils y sont. |
 
 ### Bawal (Guerrier)
@@ -289,9 +291,10 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Corps de sable | Passif | Vous vous déplacez en vous téléportant : ni les obstacles ni les héros ne vous gênent. | ✦ Passive automatique | Se téléporte (jusqu'à MOUV cases) au lieu de marcher : ignore obstacles, héros, engagement et pièges. |
-| Dune | 1 PE | Vous dressez une dune sur une case libre à 3 cases au plus. La case devient bloquante mais ne coupe pas la vue. La dune a 1 PV : une attaque qui la touche la détruit, sinon elle reste toute la partie. Une Tempête de sable la fait exploser : -1 PV par dune à chaque ennemi pris dans la tempête. | une case libre · 3 case(s) · sans ligne de vue | On ne peut ni la traverser à pied ni s'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche. |
+| Dune | 1 PE | Vous dressez jusqu'à 2 dunes sur des cases libres à 3 cases au plus, chacune sur sa case. Une dune est bloquante mais ne coupe pas la vue, et reste toute la partie. Elle a 1 PV : une attaque qui la touche la détruit, et un héros imposant juste à côté peut la casser pour 1 PE (une fois par tour de jeu). Une Tempête de sable la fait exploser : -1 PV par dune à chaque ennemi pris dans la tempête. | une case libre · 3 case(s) · sans ligne de vue | Jusqu'à 2 dunes par lancer, chacune sur sa case. On ne peut ni la traverser à pied ni s'y poser ; bonds et téléportations passent par-dessus. Sans limite de durée. 1 PV : une attaque de base qui touche la détruit ; un héros imposant voisin peut aussi la casser (1 PE, une fois par tour de jeu). |
 | Tempête de sable | 3 PE | Tempête sur 2 cases pleines autour de vous (carré de 5 × 5) : condition aveuglement à chaque ennemi pris dedans. Toutes vos dunes du plateau explosent et disparaissent : chaque ennemi de la tempête perd 1 PV par dune, où qu'elle soit. | sur soi · zone 5×5, ennemis → Aveuglement | Carré de 5 × 5 centré sur Séí. Chaque ennemi dedans perd 1 PV par dune de Séí sur le plateau ; toutes ses dunes disparaissent. |
 | Ensevelissement | 4 PE | Vous abattez vos deux poings sur un ennemi à votre allonge : -3 PV et la condition immobilisation. | un ennemi · allonge CàC → -3 PV, Immobilisation |  |
+| Bac à sable | 2 PE | Séí choisit une de ses dunes, où qu'elle soit, et la fait glisser sur une case libre à 4 cases ou moins de lui. Autant de fois que vous le voulez pendant son activation, 2 PE à chaque fois. | une case · sans ligne de vue | Choisissez une de ses dunes, où qu'elle soit, puis une case libre à 4 cases ou moins de Séí : la dune s'y déplace. Autant de fois que voulu pendant l'activation, 2 PE à chaque fois. |
 
 ### Nahuk (Chasseur)
 
@@ -307,7 +310,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Cadence | Passif | Au début de chaque tour de jeu, la cadence de Komoh monte d'1 cran : son aura s'étend d'1 case autour de lui. Les alliés dans l'aura (lui compris) reçoivent alors +1 MOUV pour le tour ; à partir de 2 crans, aussi +1 armure pour le tour ; à partir de 3 crans, aussi +1 PV. Chaque attaque qui lui inflige un critique fait retomber la cadence d'1 cran. | ✦ Passive automatique | Aura en carré autour de lui (diagonales comprises). Bonus donnés au début du tour, aux alliés qui s'y trouvent alors. |
+| Cadence | Passif | Au début de chaque tour de jeu, la cadence de Komoh monte d'1 cran (elle part d'1 cran : 2 crans dès le premier tour) : son aura s'étend d'1 case autour de lui. Les alliés dans l'aura (lui compris) reçoivent alors +1 MOUV pour le tour ; à partir de 2 crans, aussi +1 armure pour le tour ; à partir de 3 crans, aussi +1 PV. Chaque attaque qui lui inflige un critique fait retomber la cadence d'1 cran. | ✦ Passive automatique | Aura en carré autour de lui (diagonales comprises). Bonus donnés au début du tour, aux alliés qui s'y trouvent alors. |
 | Langue fourchue | Passif | Komoh flaire les ennemis invisibles dans son aura : il les voit, les montre à son équipe et peut les viser. | ✦ Passive automatique | Comme les Oreilles dressées de Kito, sur toute l'aura. |
 | Battement de marche | 2 PE | Les alliés dans l'aura (lui compris) gagnent +2 MOUV jusqu'à la fin du tour de jeu. | sur soi · zone : CADENCE case(s) autour du lanceur, alliés → +2 MOUV · lanceur : +2 MOUV |  |
 | Battement de guerre | 3 PE | Les alliés dans l'aura (lui compris) gagnent +1D ATT au corps à corps jusqu'à la fin du tour de jeu. | sur soi · zone : CADENCE case(s) autour du lanceur, alliés → +1 ATT (CàC) · lanceur : +1 ATT (CàC) |  |
@@ -318,7 +321,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Nuage d'orage | Passif | Assis sur son nuage, il vole : il passe par-dessus les héros et tous les décors, et voit par-dessus tout. Son attaque magique n'a pas besoin de ligne de vue. | ✦ Passive automatique | Il traverse héros et décors, hauts comme bas, et finit sur une case libre ; il reste soumis à l'engagement. Avec la bannière, il marche comme tout le monde. |
-| Brume | 2 PE | 1D6 : sur 4+, une brume couvre une zone de 2 × 2 cases à portée. Lui et ses alliés qui s'y trouvent deviennent invisibles. | une case · portée DIST · sans ligne de vue · zone 2×2, alliés | Sur 1 à 3, la brume ne prend pas et les PE sont dépensés. L'invisibilité suit la règle habituelle : jusqu'à la prochaine activation de chacun, ou sa prochaine attaque. |
+| Brume | 2 PE | 1D6 : sur 3+, une brume couvre une zone de 2 × 2 cases à portée. Lui et ses alliés qui s'y trouvent deviennent invisibles. | une case · portée DIST · sans ligne de vue · zone 2×2, alliés | Sur 1 ou 2, la brume ne prend pas et les PE sont dépensés. L'invisibilité suit la règle habituelle : jusqu'à la prochaine activation de chacun, ou sa prochaine attaque. |
 | Foudre | 3 PE | Vise une zone de 6 × 6 cases à portée : trois éclairs y tombent, chacun sur un carré de 2 × 2 cases. Tout héros pris sous un éclair, allié comme ennemi, perd 1 PV. Un seul dé par éclair : sur 4+, tous ceux qu'il a touchés sont aveuglés. | une case · portée DIST · sans ligne de vue · zone 6×6, tous (alliés compris) → -1 PV | Les trois éclairs tombent au hasard dans la zone, sans se recouvrir. Wakinya lui-même n'est pas touché. Un dé par éclair, lancé seulement s'il touche quelqu'un. |
 | Grande brume | 4 PE | La même brume sur une zone de 4 × 4 cases, sans jet : lui et ses alliés qui s'y trouvent deviennent invisibles. | une case · portée DIST · sans ligne de vue · zone 4×4, alliés |  |
 
@@ -398,11 +401,12 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Batterie | Passif | Chaque fois qu'Ohma lance ses dés d'attaque, un 6 et un 1 obtenus sont copiés dans sa besace, sans rien retirer à son jet. La besace garde 3 dés au plus, d'un tour à l'autre. | ✦ Passive automatique | Un 6 et un 1 obtenus à ses jets d'attaque sont copiés dans sa besace (3 dés au plus). |
+| Batterie | Passif | Chaque fois qu'Ohma lance ses dés d'attaque, un 6 et un 1 obtenus sont copiés dans sa besace, sans rien retirer à son jet. La besace garde 5 dés au plus, d'un tour à l'autre, et commence la partie avec un 6. | ✦ Passive automatique | Un 6 et un 1 obtenus à ses jets d'attaque sont copiés dans sa besace (5 dés au plus). |
 | Arc électrique | 2 PE | Ohma lance son attaque magique sur un ennemi à portée. S'il est blessé, l'éclair saute sur l'ennemi le plus proche à 2 cases de lui, avec 1 dé de moins, puis une fois encore : 3 ennemis au plus. | un ennemi · portée DIST → {"arc":{"jumps":2,"reach":2}} | Attaque magique qui saute sur 2 autres ennemis à 2 cases, un dé de moins à chaque saut, tant qu'elle blesse. |
 | Décharge | 3 PE | Ohma dépense un 6 de sa besace sur un allié à portée (ou sur elle-même) : à son prochain jet d'attaque, son plus mauvais dé devient un 6. Vaut pour un tir, une attaque au corps à corps ou une attaque magique. | un allié ou soi · portée DIST → {"spend":6} |  |
 | Court-circuit | 3 PE | Ohma dépense un 1 de sa besace sur un ennemi à portée : son prochain critique devient un 1. | un ennemi · portée DIST → {"spend":1} |  |
 | Surtension | 4 PE | Ohma vide sa besace sur un ennemi à portée : chaque 6 lui retire 2 PV, chaque 1 lui retire 1D DEF jusqu'à la fin du tour. | un ennemi · portée DIST → {"surge":2} |  |
+| Marchandage | 0 PE | Ohma marchande un dé de sa besace : un 6 contre +1 PE pour son équipe, ou un 1 contre +1 orbe. Gratuite, une fois par activation. | sur soi — au choix : 1) Un 6 contre 1 PE ; 2) Un 1 contre 1 orbe | Gratuite. Un 6 de la besace contre +1 PE pour l'équipe, ou un 1 contre +1 orbe. Une fois par activation. |
 
 ## Elfe
 
@@ -420,7 +424,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Eau de source | 3 PE | Enlève toutes les conditions actives à un allié à max 3 pouces. | un allié ou soi · 3 case(s) → retire toutes les conditions |  |
+| Eau de source | 2 PE | Enlève toutes les conditions actives à un allié à max 3 pouces et lui rend +1 PV. | un allié ou soi · 3 case(s) → retire toutes les conditions, +1 PV |  |
 | Rapidité féline | 1 PE | Vous et votre cible augmentez votre capacité de déplacement de +2 MOUV. | un allié · portée DIST → +2 MOUV · lanceur : +2 MOUV |  |
 | Aura naturelle | Passif | Alliés à distance augmentent leurs dégâts de +1 DMG sur un dé réussi. | ✦ Passive automatique | Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque. |
 | Reflet lunaire | 3 PE | Augmente votre capacité de sortilège de +1D SORT. | sur soi · lanceur : +1 SORT | +1 dé pour le soin de ce tour (le soin reste permis après une course). |
@@ -433,7 +437,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Flèche mortelle | 3 PE | Prochaine attaque à distance : +1 DEG une seule fois (sur un dé réussi, pas sur chacun) et condition empoisonnement. | sur soi · lanceur : prochaine attaque : +1 DMG, Poison |  |
 | Paralysie | 4 PE | Poussière paralysante rayon 3 pouces : ennemis perdent 1 PE et reçoivent condition immobilisation. | une case · portée DIST · zone 3×3, ennemis → -1 PE, Immobilisation |  |
 | Marcheur avisé | 2 PE | Augmentez votre capacité de mouvement de +2 MOUV. | sur soi · lanceur : +2 MOUV |  |
-| Visée chirurgicale | 3 PE | Cible à distance : inflige -2 PV et la condition saignement. | un ennemi · portée DIST → -2 PV, Saignement |  |
+| Visée chirurgicale | 2 PE | Cible à distance : inflige -2 PV et la condition saignement. | un ennemi · portée DIST → -2 PV, Saignement |  |
 | Tir multiple | 4 PE | Rayon 3 pouces : inflige -2 PV. Mouvement de retrait gratuit de 2 pouces. | une case · portée DIST · zone 3×3, tous (alliés compris) → -2 PV · lanceur : repli gratuit 2 | Après le tir, un déplacement gratuit de 2 cases est disponible. |
 
 ### Wyrn (Assassin)
@@ -441,7 +445,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Force du double | Passif | Tant que son double est en jeu, Wyrn double ses dés d'ATT au corps à corps. | ✦ Passive automatique |  |
-| Dédoublement | 2 PE | Un double de Wyrn apparaît sur une case libre voisine, puis vous choisissez lequel des deux est le vrai. Pendant votre tour, la pastille verte 🟢 marque le vrai Wyrn et la rouge 🔴 son double (l'adversaire ne les voit pas). Les deux corps se déplacent chacun de leur côté (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'une attaque pour les deux. Un ennemi qui attaque le double ne fait aucun dégât : le double disparaît. Si un ennemi touche le vrai Wyrn, le double disparaît aussi. Le vrai comme le double ramassent les orbes, mais tant que Wyrn est dédoublé, aucun des deux ne prend la bannière ni un portail. Un seul double à la fois. | une case libre · 1 case(s) · sans ligne de vue |  |
+| Dédoublement | 2 PE | Un double de Wyrn apparaît sur une case libre voisine, puis vous choisissez lequel des deux est le vrai. Pendant votre tour, la pastille verte 🟢 marque le vrai Wyrn et la rouge 🔴 son double (l'adversaire ne les voit pas). Les deux corps se déplacent chacun de leur côté (cliquez sur l'un ou l'autre pour choisir celui qui bouge), mais Wyrn n'a qu'une attaque pour les deux. Un ennemi qui attaque le double ne fait aucun dégât ; le double pare avec 3 dés de DEF, et ne disparaît que s'il est touché. Si un ennemi touche le vrai Wyrn, le double disparaît aussi. Le vrai comme le double ramassent les orbes, mais tant que Wyrn est dédoublé, aucun des deux ne prend la bannière ni un portail. Un seul double à la fois. | une case libre · 1 case(s) · sans ligne de vue |  |
 | Reflet sacrifié | 2 PE | Jusqu'à la fin du tour de jeu, la première attaque qui vise Wyrn frappe son double à sa place : le double disparaît, Wyrn ne subit rien. Il faut que le double soit en jeu. | sur soi | Jusqu'à la fin du tour de jeu : la première attaque ou compétence ennemie qui vise Wyrn frappe son double à sa place. Le double disparaît, Wyrn ne subit rien. |
 | Spores trompeuses | 3 PE | Le double éclate : -2 PV et condition aveuglement à chaque ennemi à 1 case du double. Le double disparaît. | sur soi → -2 PV, Aveuglement |  |
 | Essaim de papillons | 4 PE | Chaque ennemi au contact de Wyrn ou de son double subit une attaque au corps à corps de Wyrn. | sur soi |  |
@@ -556,7 +560,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Braise au bec | Passif | Un ennemi blessé par son tir à 2 cases ou moins reçoit la condition brûlure. | ✦ Passive automatique | Tir de base ou par compétence, dès qu'il fait perdre de l'armure ou des PV à 2 cases ou moins (diagonales comprises). |
 | Recul | 1 PE | Il tire au sol et le recul le propulse sur une case libre à 2 cases ou moins, où il veut. Il quitte le corps à corps. | une case libre · 2 case(s) · sans ligne de vue · bond sur la case | Bond : ignore les obstacles et l'engagement. |
 | Coup de crosse | 2 PE | Un ennemi sur l'une des 8 cases autour de lui est repoussé de 2 cases. Aucun dégât. | un ennemi · 1 case(s) · sans ligne de vue → repousse de 2 | Diagonales comprises. Sans effet sur un ennemi que rien ne déplace. |
-| Double détente | 3 PE | Les deux canons, l'un après l'autre : deux attaques de tir, la première à 5 dés, la seconde à 3 dés, sur le même ennemi ou sur deux ennemis à portée. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) | Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 5 puis 3 dés, quels que soient ses dés de tir. |
+| Double détente | 3 PE | Les deux canons, l'un après l'autre : deux attaques de tir, la première à 4 dés, la seconde à 3 dés, sur le même ennemi ou sur deux ennemis à portée. | un ennemi · portée DIST → attaque (ATT + ATT de la cible) | Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 4 puis 3 dés, quels que soient ses dés de tir. |
 | Gueule de l'enfer | 4 PE | Décharge en éventail devant lui, 3 cases de large sur 2 de profondeur : -2 PV, la condition brûlure sur 3+ et un recul d'1 case pour tous les héros de la zone, amis comme ennemis. Lui-même recule d'1 case. | une case · 2 case(s) · ligne de 2 case(s), tous (alliés compris) → -2 PV, Brûlure | On vise une case droit devant lui pour donner la direction. Tous les héros de la zone sont repoussés d'1 case dans le sens du tir, alliés compris ; lui recule d'1 case dans l'autre sens. |
 
 ### Malkhor (Soutien)
@@ -586,7 +590,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Balafre | 3 PE | Infligez-vous -2 PV pour gagner +3 DMG au CàC. Condition saignement pour l'ennemi. | sur soi · lanceur : -2 PV, prochaine attaque : +3 DMG, Saignement | Prochaine attaque : +3 DMG et Saignement. |
-| Perse muraille | Passif | Ignorez un dé de défense lors d'une charge. | ✦ Passive automatique | Au CàC après s'être déplacé : un dé de défense adverse est ignoré. |
+| Perse muraille | Passif | Ignorez deux dés de défense lors d'une charge. | ✦ Passive automatique | Au CàC après s'être déplacé : deux dés de défense adverses sont ignorés. |
 | Mutilation | 2 PE | Infligez-vous -1 PV pour gagner +2 DMG pour la prochaine attaque. | sur soi · lanceur : -1 PV, prochaine attaque : +2 DMG |  |
 | Paix intérieure | 3 PE | Gagnez +1D ATT et +1 DMG on un dé réussi. Impose condition immobilisation. | sur soi · lanceur : +1 ATT, +1 DMG_ONCE, Immobilisation | L'immobilisation s'applique à Virgil. |
 | Bond dévastateur | 4 PE | Bond vers cible (max 4 pouces) : inflige -2 PV et -4 MOUV dans un rayon de 2 pouces. | un ennemi · 4 case(s) · sans ligne de vue · zone : 2 case(s) autour du lanceur, ennemis · charge à côté de la cible → -2 PV, -4 MOUV |  |
@@ -785,9 +789,10 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Signal | 2 PE | Elle marque un ennemi à portée jusqu'à la fin du tour de jeu : il ne peut plus être invisible, et ses alliés gagnent +1D ATT contre lui. | un ennemi · portée DIST → {"mark":true} | Jusqu'à la fin du tour de jeu : plus d'invisibilité, et +1D ATT pour ses alliés contre lui. |
 | Faux signal | 3 PE | Un leurre lumineux attire un ennemi à 3 cases ou moins de 3 cases vers elle. | un ennemi · 3 case(s) → {"pullBy":3} |  |
-| Éclair | 2 PE | Un flash éclate autour d'elle : les ennemis à 2 cases ou moins subissent la condition aveuglement. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
-| Synchronie | 3 PE | Chaque allié à portée gagne +1D DEF jusqu'à la fin du tour de jeu, et +1D ATT en plus s'il y a au moins 2 alliés à portée. | sur soi · zone : DIST case(s) autour du lanceur, alliés → +1 DEF | Alliés à portée (pas Hotaru) : +1D DEF, et +1D ATT s'ils sont au moins 2. |
+| Éclair | 3 PE | Un flash éclate autour d'elle : les ennemis à 4 cases ou moins subissent la condition aveuglement. | sur soi · zone : 4 case(s) autour du lanceur, ennemis → Aveuglement |  |
+| Synchronie | 2 PE | Hotaru synchronise l'essaim : si au moins un allié est à portée, ses alliés à portée et elle-même gagnent +1D ATT (tir compris), +1D SORT et +1D DEF jusqu'à la fin du tour de jeu. Avec deux alliés à portée, chacun gagne en plus +1 DMG sur un dé réussi à chaque attaque. | sur soi · zone : DIST case(s) autour du lanceur, alliés → +1 ATT, +1 SORT, +1 DEF · lanceur, si un allié est dans la zone : +1 ATT, +1 SORT, +1 DEF | Au moins un allié à portée : ses alliés à portée et Hotaru gagnent +1D en ATT (tir compris), SORT et DEF jusqu'à la fin du tour de jeu. Deux alliés : en plus, +1 DMG sur un dé réussi à chaque attaque. |
 | Toxines | Passif | Un ennemi qui la blesse au corps à corps subit la condition poison. | ✦ Passive automatique | Un ennemi qui la blesse au corps à corps est empoisonné. |
+| Feu des lucioles | 4 PE | Les lucioles s'abattent sur un ennemi à portée : il perd 1 PV par état différent qu'il porte (conditions, bonus et malus de caractéristiques ; un état cumulé ne compte qu'une fois ; ni l'engagement, ni les auras passives de groupe). Dégâts directs, sans armure. Hotaru récupère +2 PV. | un ennemi · portée DIST | Dégâts directs, sans armure : 1 PV par état différent de la cible (chaque condition, plus chaque bonus et chaque malus de caractéristique, un par caractéristique et par sens). Un état cumulé (deux saignements, une malédiction à plusieurs charges) ne compte qu'une fois. Ne comptent pas : l'engagement et les autres états d'information, ni les auras passives de groupe (étoiles, Cadence, totems, saison, cycle de l'oiseau). Hotaru récupère +2 PV. |
 
 ### Kumado (Chasseur)
 
@@ -839,9 +844,9 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Charognarde | Passif | +1D contre un ennemi à la moitié de ses PV ou moins. | ✦ Passive automatique | +1D ATT contre un ennemi à la moitié de ses PV ou moins. |
 | Ricanement | Passif | Si elle fait 2 critiques ou plus sur un même ennemi pendant son activation, son équipe gagne 1 orbe. 1 fois par tour. | ✦ Passive automatique | Critiques de ses attaques de base et de ses compétences, sur un même ennemi, pendant une même activation. |
-| Duel | 2 PE | Elle provoque un ennemi à 4 cases ou moins : jusqu'à la fin du tour de jeu, ils ont chacun +1D l'un contre l'autre et -1D contre tout autre. | un ennemi · 4 case(s) → {"duel":true} | Vaut pour toutes leurs attaques. Un nouveau duel remplace le précédent. |
+| Duel | 2 PE | Elle provoque un ennemi à 4 cases ou moins : jusqu'à la fin du tour de jeu, elle a +1D contre lui. | un ennemi · 4 case(s) → {"duel":true} | Vaut pour toutes leurs attaques. Un nouveau duel remplace le précédent. |
 | Vent de sable | 3 PE | Elle fait tourner sa robe : chaque ennemi à son contact subit aveuglement. | sur soi · zone : allonge autour du lanceur, ennemis → Aveuglement |  |
-| Estocade | 4 PE | Une attaque au corps à corps avec +2D. Si elle fait un critique, elle rejoue un déplacement. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Sur un critique : un déplacement gratuit de sa MOUV, même engagée. |
+| Estocade | 3 PE | Une attaque au corps à corps avec +2D. Si elle fait un critique, elle rejoue un déplacement. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Sur un critique : un déplacement gratuit de sa MOUV, même engagée. |
 
 ### Dzata (Chasseuse)
 
@@ -860,7 +865,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Oreilles dressées | Passif | Il repère les ennemis invisibles à 2 cases ou moins. | ✦ Passive automatique | Il peut viser et attaquer un ennemi invisible à 2 cases ou moins. |
 | Moulinet | 2 PE | Il fait tourner sa lance : une attaque au corps à corps contre chaque ennemi à son contact. | sur soi · zone : allonge autour du lanceur, ennemis → attaque (ATT + ATT de la cible) | Un jet d'attaque par ennemi. |
 | Voltige | 2 PE | Il saute par-dessus un ennemi au contact, retombe de l'autre côté et le frappe dans le dos avec +1D. | un ennemi · 1 case(s) → attaque (ATT + ATT de la cible) | La case de l'autre côté de la cible doit être libre. |
-| Lance tournoyante | 3 PE | La lance part en ligne sur 3 cases et revient : chaque ennemi touché perd -1 PV et subit saignement. | une case · 3 case(s) · ligne de 3 case(s), ennemis → -1 PV, Saignement |  |
+| Lance tournoyante | 2 PE | La lance part en ligne sur 3 cases et revient : chaque ennemi touché perd -1 PV et subit saignement. | une case · 3 case(s) · ligne de 3 case(s), ennemis → -1 PV, Saignement |  |
 | Cyclone | 4 PE | Il traverse une ligne de 3 cases en tourbillonnant : une attaque au corps à corps contre chaque ennemi croisé. Il s'arrête sur la dernière case libre. | une case · 3 case(s) · ligne de 3 case(s), ennemis → attaque (ATT + ATT de la cible) | Un jet d'attaque par ennemi sur la ligne, qui s'arrête au premier décor. |
 
 ### Bok (Archer)
@@ -928,11 +933,12 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Passeur | Passif | Un allié qu'il téléporte gagne +1D en défense jusqu'à la fin du tour de jeu. | ✦ Passive automatique |  |
+| Passeur | Passif | Un allié qu'il téléporte gagne +1D en défense et +1 MOUV jusqu'à la fin du tour de jeu. | ✦ Passive automatique |  |
 | Étoile du Grand Chien | 1 PE | Choisissez une case libre à 3 cases ou moins de Sirius : son étoile s'y pose. Elle se relie par un trait à toutes les étoiles de l'équipe et agrandit la zone du ciel étoilé, montrée sur le plateau avant de valider. Il n'en a qu'une en jeu : la nouvelle remplace l'ancienne. Un ennemi qui termine son déplacement dessus l'éteint. | une case libre · 3 case(s) · sans ligne de vue |  |
-| Portail | 2 PE | Téléporte un héros d'une étoile à une autre. Choisissez Sirius ou un allié à portée, placé dans le carré de 3 × 3 d'une étoile alliée, puis une case libre du carré de 3 × 3 d'une autre étoile alliée : il y apparaît. Impossible pour un héros au contact d'un ennemi, ou qui porte la bannière. | un allié ou soi · portée DIST · sans ligne de vue · déplace la cible (portal) |  |
+| Portail | 1 PE | Téléporte un héros d'une étoile à une autre. Choisissez Sirius ou un allié à portée, placé dans le carré de 3 × 3 d'une étoile alliée, puis une case libre du carré de 3 × 3 d'une autre étoile alliée : il y apparaît. Impossible pour un héros au contact d'un ennemi, ou qui porte la bannière. | un allié ou soi · portée DIST · sans ligne de vue · déplace la cible (portal) |  |
 | Conjonction | 3 PE | Échange deux héros. Choisissez deux héros, alliés ou ennemis, chacun dans le carré de 3 × 3 d'une étoile alliée différente : ils échangent leurs places. Impossible si l'un des deux porte une bannière, ou si un ennemi visé est insensible au contrôle. | portée DIST · sans ligne de vue | Choisissez deux héros, chacun dans la zone de 3 × 3 d'une étoile alliée différente. |
 | Grand passage | 4 PE | Rassemble l'équipe. Choisissez une étoile alliée : tous les Kosmo alliés sont téléportés dans le carré de 3 × 3 centré sur elle, même au contact d'un ennemi. Le porteur de la bannière reste où il est. | une case · 99 case(s) · sans ligne de vue |  |
+| Péage | 2 PE | Sirius dresse une barrière de péage de 2 × 2 cases n'importe où à sa portée (5 cases), pour 2 tours de jeu. Chaque ennemi qui s'y trouve, y entre ou y commence son activation perd -1 PV (une fois par tour) et subit l'épuisement : son équipe ne perd qu'1 PE par tour, même si plusieurs ennemis passent. | une case · portée DIST · sans ligne de vue · zone 2×2, undefined | Barrière de 2 × 2 cases, n'importe où à portée, jusqu'à la fin du tour de jeu suivant ; une seule à la fois. Un ennemi qui s'y trouve à la pose, y entre ou y commence son activation perd 1 PV (une fois par tour de jeu) ; son équipe subit l'Épuisement (-1 PE) une seule fois par tour, même si plusieurs ennemis passent. |
 
 ### Mira (Mage, capitaine)
 

@@ -6,7 +6,7 @@
  * Image : src/assets/tiles/devian/tempete.png (ou .webp) si elle existe, sinon des mains dessinées.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { METEOR_NAME, METEOR_SHIELD, STORM_NAME } from '../engine/game';
+import { METEOR_NAME, METEOR_SHIELD, STORM_NAME, SUPPLY_NAME, CRATE_TDJS } from '../engine/game';
 import './level.css';
 import './storm.css';
 
@@ -15,6 +15,23 @@ const ART = Object.values(import.meta.glob('../assets/tiles/devian/tempete.{png,
 
 /** Illustration de la pluie de météorites (src/assets/tiles/kosmo/meteorites-annonce.webp), sinon des météorites dessinées. */
 const METEOR_ART = Object.values(import.meta.glob('../assets/tiles/kosmo/meteorites-annonce.{png,webp}', { eager: true, query: '?url', import: 'default' }))[0];
+
+/** Illustration du largage (Hangar à vapeur : tiles/hangar/annonce-largage), sinon des caisses dessinées. */
+const CRATE_ART = Object.values(import.meta.glob('../assets/tiles/hangar/annonce-largage.{png,webp}', { eager: true, query: '?url', import: 'default' }))[0];
+
+/** Une caisse qui tombe de son crochet (en attendant l'illustration). */
+function Crate({ x, delay }) {
+  return (
+    <g transform={`translate(${x} 0)`}>
+      <path stroke="#8a7a6a" strokeWidth="2" d="M0 0 L0 30" />
+      <g className="st-shard" style={{ '--d': `${delay}s` }}>
+        <rect x="-14" y="92" width="28" height="26" rx="2" fill="#a8713a" stroke="#5e3c1c" strokeWidth="2" />
+        <path d="M-14 100 L14 100 M-14 110 L14 110" stroke="#c9a25a" strokeWidth="2" />
+        <circle cx="0" cy="105" r="4" fill="#f2c46b" />
+      </g>
+    </g>
+  );
+}
 
 const SHOW_MS = 3200;
 const FADE_MS = 400;
@@ -44,7 +61,7 @@ function Meteor({ x, r, delay }) {
   );
 }
 
-export default function StormModal({ tdj, meteor = false, onClose }) {
+export default function StormModal({ tdj, meteor = false, crates = false, onClose }) {
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -67,8 +84,12 @@ export default function StormModal({ tdj, meteor = false, onClose }) {
       <div className="lv-stage">
         <span className="lv-rays" />
         <span className="lv-halo" />
-        <span className={`st-art ${meteor && METEOR_ART ? 'st-wide' : ''}`}>
-          {meteor && METEOR_ART ? <img src={METEOR_ART} alt="" /> : meteor ? (
+        <span className={`st-art ${(meteor && METEOR_ART) || (crates && CRATE_ART) ? 'st-wide' : ''}`}>
+          {crates ? (CRATE_ART ? <img src={CRATE_ART} alt="" /> : (
+            <svg viewBox="-80 0 160 130" aria-hidden="true">
+              {[[-50, 0.2], [0, 0], [50, 0.35]].map(([x, d]) => <Crate key={x} x={x} delay={d} />)}
+            </svg>
+          )) : meteor && METEOR_ART ? <img src={METEOR_ART} alt="" /> : meteor ? (
             <svg viewBox="-80 0 160 130" aria-hidden="true">
               {[[-42, 13, 0.3], [4, 18, 0], [46, 12, 0.5]].map(([x, r, d]) => <Meteor key={x} x={x} r={r} delay={d} />)}
             </svg>
@@ -84,9 +105,19 @@ export default function StormModal({ tdj, meteor = false, onClose }) {
         </span>
       </div>
       <div className="lv-text">
-        <small>Tour de jeu {tdj} · {meteor ? 'Verrière des constellations' : 'Lac givré'}</small>
-        <h2 id="st-title">{meteor ? METEOR_NAME : STORM_NAME}</h2>
-        {meteor ? (
+        <small>Tour de jeu {tdj} · {crates ? 'Hangar à vapeur' : meteor ? 'Verrière des constellations' : 'Lac givré'}</small>
+        <h2 id="st-title">{crates ? SUPPLY_NAME : meteor ? METEOR_NAME : STORM_NAME}</h2>
+        {crates ? (
+          <>
+            <p>La chaîne de montage largue trois caisses de matériel : une près de chaque camp, une au centre.</p>
+            <div className="sn-effect bonus st-effect">
+              <b>Ouvrir une caisse</b> au contact, 1 PE : un objet à usage unique (bonus, arme ou zone)
+            </div>
+            <div className="sn-effect malus st-effect">
+              <b>Sous une caisse</b> −1 PV · les caisses oubliées sont reprises · prochains largages : tours {CRATE_TDJS.filter((t) => t > tdj).join(', ') || 'aucun'}
+            </div>
+          </>
+        ) : meteor ? (
           <>
             <p>Trois météorites tombent du ciel, chacune sur une zone de 3 × 3, au hasard.</p>
             <div className="sn-effect malus st-effect">

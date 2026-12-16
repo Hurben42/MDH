@@ -577,7 +577,7 @@ img.face-focus.face-focus {
 
 /* --- Fin du tour : suppression des malus ---------------------------------------------- */
 .modal-box.cleanup-modal { width: min(800px, 94vw); max-height: 88vh; overflow-y: auto; }
-.cu-intro { font-size: 14px; color: #efe4cf; max-width: 620px; margin: 0 auto 14px; }
+.cu-intro { font-size: 14px; color: #efe4cf; max-width: none; margin: 0 0 14px; }
 .cu-intro b { color: var(--gold); }
 .cu-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
 .cu-team { padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 55%, #5a4126); }
@@ -1222,3 +1222,22 @@ img.face-focus.face-focus {
 b.st-em, .abp-state b.st-em, .sr-tip b.st-em { color: #fff !important; font-weight: 800; font-style: normal; }
 /* Choix d'une zone (Grande envergure) : la pastille de sa couleur sur le plateau, devant son nom. */
 .abs-choice .ch-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 7px; rotate: 45deg; vertical-align: 1px; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .65), 0 0 6px currentColor; }
+
+/* Fin de tour : Insecti-cycle des Hexapoda (cran du tour suivant, reculer / avancer d'un cran). */
+.cu-insecti { margin: 2px 0 10px; padding: 8px 10px; border-radius: 8px; background: rgba(60, 36, 8, .45); box-shadow: inset 0 0 0 1px #8a6424; }
+.cu-insecti-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; text-align: left; }
+.cu-insecti-head > div > b { font-family: var(--font-title); font-variant: small-caps; font-size: 16px; color: #f2c46b; }
+.cu-insecti-head small { display: block; font-size: 11.5px; font-family: inherit; font-variant: normal; color: #e6d3ae; }
+.cu-insecti .cu-wheel { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 0 6px rgba(242, 176, 60, .5)); }
+.cu-cycle-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cu-cycle-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 6px 8px; border-radius: 8px; text-align: center;
+  background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(168, 137, 74, .5); }
+.cu-cycle-card.next { box-shadow: inset 0 0 0 2px #f2c46b, 0 0 12px rgba(242, 196, 107, .35); }
+.cu-cycle-card.off { justify-content: center; opacity: .6; }
+.cu-cycle-card img { width: 64px; height: 64px; object-fit: contain; }
+.cu-cycle-card .cu-cycle-art { display: grid; place-items: center; width: 64px; height: 64px; font-size: 28px; color: #f2c46b; }
+.cu-cycle-card > b { font-family: var(--font-title); font-size: 14px; color: #fbe7bf; }
+.cu-cycle-tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #c9b27a; }
+.cu-cycle-txt { font-size: 10.5px; line-height: 1.25; color: #e2d2b4; }
+.cu-cycle-card .cu-btn { margin-top: auto; }
+.cu-cycle-card .cu-btn { padding: 4px 10px; font-size: 12px; white-space: nowrap; }

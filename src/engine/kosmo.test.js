@@ -33,7 +33,7 @@ test('Kosmo : sept héros sans corps à corps, avec le passif lunaire', () => {
     const raw = byName(nom);
     assert.equal(raw.faction, 'kosmo');
     assert.equal(raw.stats.ATT, 0, nom);
-    assert.equal(raw.competences.length, 5, nom);
+    assert.equal(raw.competences.length, nom === 'Sirius' ? 6 : 5, nom);
   }
   assert.ok(getHero(s, 'A:Vega').passives.includes('sansArme') && getHero(s, 'A:Vega').passives.includes('pouvoirLunaire'));
 });
@@ -428,4 +428,19 @@ test('Altaïr : Ricochet, sans cible ni portée, tire une fois sur chaque ennemi
   // Sans étoile en jeu, elle ne se lance pas.
   const none = battle(['Vega', 'Altaïr', 'Sirius'], 'Altaïr', {});
   assert.ok(skillBlocker(none, getHero(none, 'A:Altaïr'), byName('Altaïr').competences.findIndex((c) => c.nom === 'Ricochet')));
+});
+
+test('Sirius, Péage : 2 × 2 cases, -1 PV par ennemi, Épuisement une seule fois pour l\'équipe ; il fait payer qui y commence son activation', () => {
+  let s = battle(['Sirius', 'Vega', 'Rigel'], 'Sirius', { 'A:Sirius': [5, 5], 'B:Brumin': [8, 5], 'B:Thorak': [9, 5] });
+  const pe = s.pe.B, b0 = life(s, 'B:Brumin'), t0 = getHero(s, 'B:Thorak').pv;
+  s = use(s, 'Sirius', 'Péage', { cell: { x: 8, y: 5 } });
+  assert.equal(getHero(s, 'B:Thorak').pv, t0 - 1);
+  assert.ok(life(s, 'B:Brumin') <= b0 - 1);
+  assert.equal(s.pe.B, pe - 1, 'une seule fois -1 PE pour l\'équipe');
+  assert.ok((s.glyphs ?? []).some((g) => g.toll && g.cells.length === 4));
+  // Même tour : déjà payé, rien de plus.
+  const again = getHero(s, 'B:Thorak').pv;
+  s.currentPlayer = 'B'; s.activeHeroId = null;
+  s = applyAction(s, { type: 'ACTIVATE', heroId: 'B:Thorak' }, () => 0.5);
+  assert.equal(getHero(s, 'B:Thorak').pv, again, 'une fois par tour de jeu');
 });

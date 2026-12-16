@@ -24,7 +24,7 @@ const map = {
 function battle(a, b, pos = {}) {
   let s = createGame({ teamA: a, teamB: b, map });
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
-  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true }, dice(1)); // Insecti-cycle : départ sur la Couvée
   for (let i = 0; i < 3; i++) {
     s = applyAction(s, { type: 'PLACE', heroId: `A:${a[i].nom}`, x: 0, y: i });
     s = applyAction(s, { type: 'PLACE', heroId: `B:${b[i].nom}`, x: 11, y: i });
@@ -92,7 +92,9 @@ test('Rempart prend fin avec le tour de jeu', () => {
   const tdj = s.tdj;
   for (let i = 0; i < 12 && s.tdj === tdj; i++) {
     const h = s.heroes.find((x) => x.alive && !x.activated && x.team === s.currentPlayer);
-    if (s.activeHeroId) s = applyAction(s, { type: 'END_ACTIVATION' });
+    // L'Insecti-cycle ouvre la fenêtre de fin de tour (changement de cycle encore possible).
+    if (s.phase === 'CLEANUP') s = applyAction(s, { type: 'END_TDJ' });
+    else if (s.activeHeroId) s = applyAction(s, { type: 'END_ACTIVATION' });
     else if (h) { s = act(s, h.id); s = applyAction(s, { type: 'END_ACTIVATION' }); }
     else break;
   }

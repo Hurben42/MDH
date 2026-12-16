@@ -44,7 +44,7 @@ test('Ohma, Arc électrique : l\'éclair saute sur 2 autres ennemis, et Batterie
   for (const id of ['B:E', 'B:F', 'B:G']) assert.ok(getHero(s, id).pv < 20, `${id} est touché`);
   // 4 dés, puis 3, puis 2 : les dégâts décroissent.
   assert.ok(getHero(s, 'B:E').pv < getHero(s, 'B:G').pv);
-  assert.deepEqual(getHero(s, 'A:Ohma').battery, [6, 6, 6]);
+  assert.deepEqual(getHero(s, 'A:Ohma').battery, [6, 6, 6, 6], 'le 6 de départ, puis un 6 par jet');
 });
 
 test('Ohma, Arc électrique : sans blessure, pas de saut ; un 1 obtenu entre dans la besace', () => {
@@ -52,11 +52,13 @@ test('Ohma, Arc électrique : sans blessure, pas de saut ; un 1 obtenu entre dan
   s = use(s, 'Arc électrique', { targetId: 'B:E' }, dice(1));
   assert.equal(getHero(s, 'B:E').pv, 20);
   assert.equal(getHero(s, 'B:F').pv, 20);
-  assert.deepEqual(getHero(s, 'A:Ohma').battery, [1]);
+  // La besace commence avec un 6.
+  assert.deepEqual(getHero(s, 'A:Ohma').battery, [6, 1]);
 });
 
 test('Ohma, Décharge : il faut un 6 ; le plus mauvais dé du prochain jet de l\'allié devient un 6', () => {
   let s = battle({ 'A:Ohma': [3, 5], 'A:X': [5, 5], 'B:E': [6, 5] });
+  getHero(s, 'A:Ohma').battery = [];
   assert.match(skillBlocker(s, getHero(s, 'A:Ohma'), idx('Décharge')), /Aucun 6/);
   getHero(s, 'A:Ohma').battery = [6, 1];
   s = use(s, 'Décharge', { targetId: 'A:X' });
@@ -90,4 +92,21 @@ test('Ohma, Surtension : 2 PV par 6, -1D DEF par 1, et la besace se vide', () =>
   assert.equal(effStat(getHero(s, 'B:E'), 'DEF'), def - 1);
   assert.deepEqual(getHero(s, 'A:Ohma').battery, []);
   assert.match(skillBlocker(s, getHero(s, 'A:Ohma'), idx('Surtension')), /vide/);
+});
+
+test('Ohma, Marchandage : un 6 contre +1 PE, un 1 contre +1 orbe ; la besace garde 5 dés', async () => {
+  const { BATTERY_MAX } = await import('./combat.js');
+  assert.equal(BATTERY_MAX, 5);
+  assert.equal(skillRank(ohma.competences[idx('Marchandage')]), 1, 'gratuite : rang I');
+  let s = battle({ 'A:Ohma': [3, 5], 'B:E': [6, 5] });
+  getHero(s, 'A:Ohma').battery = [6, 1];
+  const pe = s.pe.A, orbs = s.orbs.A ?? 0;
+  const a = use(s, 'Marchandage', { variant: 0 });
+  assert.equal(a.pe.A, pe + 1);
+  assert.deepEqual(getHero(a, 'A:Ohma').battery, [1]);
+  const b = use(s, 'Marchandage', { variant: 1 });
+  assert.equal(b.orbs.A, orbs + 1);
+  assert.deepEqual(getHero(b, 'A:Ohma').battery, [6]);
+  getHero(s, 'A:Ohma').battery = [6];
+  assert.throws(() => use(s, 'Marchandage', { variant: 1 }), /Aucun 1/);
 });

@@ -871,3 +871,9 @@
 .tgb-die.f1 rect { stroke: #f87171; }
 .tgb-die.f1 circle { fill: #b91c1c; }
 .tgb-die.empty rect { fill: rgba(0, 0, 0, .35); stroke: #6b6257; stroke-dasharray: 4 3; }
+
+/* Insecti-cycle (Hexapoda) : la roue dans le titre, et l'état du changement de cycle. */
+.tg-insecti .tgk-title { display: flex; align-items: center; gap: 6px; }
+.tg-insecti .tgi-wheel { width: 22px; height: 22px; object-fit: contain; }
+.tg-insecti .tgi-shift { font-size: 11px; color: #f2c46b; }
+.tg-insecti .tgi-shift.used { color: #9c8c6c; }

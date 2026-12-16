@@ -87,7 +87,25 @@ const MOUV = (v) => M('MOUV', v);
 /** Les trois assauts de Slam s'excluent : la note commune de leurs infobulles. */
 const SLAM_ASSAUT = 'Une seule de ses trois attaques spéciales (Ruée, Tourbillon rouillé, Exécution) par activation ; son attaque au CàC reste possible.';
 
+/** Synchronie (Hotaru) : +1D en ATT (le tir en profite), en SORT et en DEF jusqu'à la fin du tour de jeu. */
+const SYNC = ['ATT', 'SORT', 'DEF'].map((stat) => ({ ...M(stat, 1), until: 'tdj' }));
+
 export const SKILL_DEFS = {
+  // ---------------------------------------------------------------- Objets des caisses (Hangar à vapeur, crates.js)
+  // Gratuits, à usage unique : la compétence prêtée disparaît une fois jouée.
+  'Objet|Burette d\'huile': { target: 'self', objet: 'burette', icon: 'hangar/burette', self: [{ ...MOUV(2), until: 'tdj' }, { disengage: true }], afterRun: true },
+  'Objet|Plaque de blindage': { target: 'self', objet: 'blindage', icon: 'hangar/blindage', self: [{ tempArm: 2 }], afterRun: true },
+  'Objet|Thermos de chauffe': { target: 'self', objet: 'thermos', icon: 'hangar/thermos', self: [{ heal: 2 }, { cleanse: 1 }], afterRun: true },
+  'Objet|Ressort tendu': { target: 'self', objet: 'ressort', icon: 'hangar/ressort', self: [{ next: { att: 2 } }], afterRun: true },
+  'Objet|Clé à molette': { target: 'enemy', range: 'CAC', objet: 'cle', icon: 'hangar/cle', effects: [{ strike: { kind: 'melee', dice: 4, critMin: 5 } }] },
+  'Objet|Pistolet à rivets': { target: 'enemy', range: 5, objet: 'rivets', icon: 'hangar/rivets', effects: [{ strike: { kind: 'ranged', dice: 3, ignoreArmor: true } }] },
+  'Objet|Lance-grappin': { target: 'enemy', range: 4, objet: 'grappin', icon: 'hangar/grappin', effects: [{ pullBy: 3 }] },
+  'Objet|Marteau-piqueur': { target: 'enemy', range: 'CAC', objet: 'marteau', icon: 'hangar/marteau', effects: [{ strike: { kind: 'melee', dice: 3, pushOnHit: 2, condOnHit: 'Immobilisation' } }] },
+  'Objet|Grenade fumigène': { target: 'cell', range: 5, los: false, objet: 'fumigene', icon: 'hangar/fumigene', area: { shape: 'square', size: 3, affects: 'allies' }, fog: {}, afterRun: true },
+  'Objet|Bombe à vapeur': { target: 'cell', range: 4, objet: 'bombe', icon: 'hangar/bombe', area: { shape: 'square', size: 2, affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }] },
+  'Objet|Mine magnétique': { target: 'cell', range: 1, objet: 'mine', icon: 'hangar/mine', trap: true, area: { shape: 'square', size: 1, affects: 'enemies' }, effects: [{ cond: 'Immobilisation' }] },
+  'Objet|Flaque de graisse': { target: 'cell', range: 4, objet: 'graisse', icon: 'hangar/graisse', area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [MOUV(-2), M('DEF', -1)] },
+
   // ---------------------------------------------------------------- Scribs
   'Sukel|Gribouillage': { passive: 'gribouillage', note: '+1 DMG à chaque ennemi touché par ses sorts de dégâts, si un allié est dans sa portée DIST.' },
   'Sukel|Pluie contagieuse': {
@@ -216,7 +234,15 @@ export const SKILL_DEFS = {
     note: 'Quitte le corps à corps, puis 1D3 : Marama se téléporte sur la case libre de votre choix, à ce nombre de cases ou moins (diagonales comprises).',
   },
   'Marama|Griffes acérées': { target: 'self', self: [M('DMG_ONCE', 2, 'melee')] },
-  'Marama|Sombre vengence': { passive: 'sombreVengeance', manual: true, note: 'Effet non décrit sur la carte : non automatisé.' },
+  'Marama|Folie furieuse': {
+    target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 'LOST_PV', noCrit: true } }],
+    note: 'Autant de dés que de PV perdus (PV de départ moins PV actuels). Aucun critique : les 6 comptent comme des touches simples.',
+  },
+  'Marama|Pluie sanglante': {
+    target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critBonus: 2 } }],
+    note: 'Attaque au corps à corps avec +2D ATT ; +2 dégâts sur chaque critique.',
+  },
+  'Marama|Sombre vengence': { passive: 'sombreVengeance', note: 'Un ennemi qui la blesse subit aussitôt 2D ATT sans défense. 1 fois par tour.' },
 
   'Kraama|Regain victorieux': { passive: 'regainVictorieux' },
   'Kraama|Pas de l\'ombre': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, unveil: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps. Seul moment où Kraama perçoit l\'invisible : les cases voisines d\'un ennemi invisible à portée sont signalées, et cet ennemi redevient visible si elle s\'y pose.' },
@@ -272,7 +298,7 @@ export const SKILL_DEFS = {
   'Toa|Peau neuve': { passive: 'peauNeuve', note: '+1 PV au début de chaque tour de jeu.' },
   'Toa|Barrière de corail': {
     target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, coral: true,
-    note: 'Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
+    note: 'Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Armé dès la fin de l\'activation de Toa : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
   },
   'Toa|Remous': { target: 'enemy', range: 3, effects: [{ push: 2 }] },
   'Toa|Chant de la conque': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('DEF', 1), { cleanse: 1 }] },
@@ -334,9 +360,9 @@ export const SKILL_DEFS = {
 
   'Merlo|Vendange': { passive: 'vendange', note: '+1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu.' },
   'Merlo|Tournée générale': {
-    target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), { next: { critMin: 4 } }],
+    target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), { next: { critMin: 5 } }],
     // Soutien pur (bonus aux alliés) : permise après une course, malgré le `next` que la règle automatique prend pour une attaque.
-    afterRun: true, note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+. Utilisable après une course.',
+    afterRun: true, note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 5+. Utilisable après une course.',
   },
   'Merlo|Vin renversé': {
     target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' },
@@ -357,7 +383,7 @@ export const SKILL_DEFS = {
   },
   'Bromm|Grand sceau sacré': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'allies' },
-    effects: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }], self: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }],
+    effects: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }, { ...M('DEF', 1), until: 'tdj' }], self: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }, { ...M('DEF', 1), until: 'tdj' }],
   },
   // Korso (nain pirate).
   'Korso|Sabre et pistolet': { passive: 'sabreEtPistolet', note: 'Après un tir, sa première attaque au corps à corps de l\'activation gagne +1D ; après une attaque au corps à corps, son premier tir.' },
@@ -388,8 +414,8 @@ export const SKILL_DEFS = {
   // Wakinya : le sorcier du nuage d'orage. Il vole et voit par-dessus tout.
   'Wakinya|Nuage d\'orage': { passive: 'nuageDorage', note: 'Il traverse héros et décors, hauts comme bas, et finit sur une case libre ; il reste soumis à l\'engagement. Avec la bannière, il marche comme tout le monde.' },
   'Wakinya|Brume': {
-    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 2, affects: 'allies' }, fog: { need: 4 }, afterRun: true,
-    note: 'Sur 1 à 3, la brume ne prend pas et les PE sont dépensés. L\'invisibilité suit la règle habituelle : jusqu\'à la prochaine activation de chacun, ou sa prochaine attaque.',
+    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 2, affects: 'allies' }, fog: { need: 3 }, afterRun: true,
+    note: 'Sur 1 ou 2, la brume ne prend pas et les PE sont dépensés. L\'invisibilité suit la règle habituelle : jusqu\'à la prochaine activation de chacun, ou sa prochaine attaque.',
   },
   'Wakinya|Foudre': {
     target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 6, affects: 'all' }, bolts: { n: 3, size: 2, blind: 4 },
@@ -421,7 +447,7 @@ export const SKILL_DEFS = {
     ],
     note: 'Sur une case libre juste autour d\'elle (diagonales comprises). Le totem bloque le passage, pas la vue ; il a 1 PV (une attaque ennemie qui touche l\'abat), sinon il reste. Un totem par tour de jeu, jamais deux du même type en jeu. Bonus aux alliés (Kaliana comprise) à 2 cases ou moins, tant qu\'ils y sont.',
   },
-  'Kaliana|Afflux de mana': { passive: 'affluxMana', note: '+2 DMG à chaque ennemi touché par ses sorts de dégâts.' },
+  'Kaliana|Afflux de mana': { passive: 'affluxMana', note: '+1 DMG à chaque ennemi touché par ses sorts de dégâts.' },
 
   'Bawal|insaisissable': { passive: 'insaisissable', note: '1D6 à chaque attaque subie (1 fois par tour) : sur 5+, l\'attaque est annulée.' },
   'Bawal|Chef de meute': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'enemies' }, effects: [{ push: 2 }], note: 'Rayon non précisé : ennemis à 3 cases ou moins.' },
@@ -452,7 +478,11 @@ export const SKILL_DEFS = {
   },
 
   'Séí|Corps de sable': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
-  'Séí|Dune': { target: 'freeCell', range: 3, los: false, dune: true, note: 'On ne peut ni la traverser à pied ni s\'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche.' },
+  'Séí|Dune': { target: 'freeCell', range: 3, los: false, dune: true, pits: 2, note: 'Jusqu\'à 2 dunes par lancer, chacune sur sa case. On ne peut ni la traverser à pied ni s\'y poser ; bonds et téléportations passent par-dessus. Sans limite de durée. 1 PV : une attaque de base qui touche la détruit ; un héros imposant voisin peut aussi la casser (1 PE, une fois par tour de jeu).' },
+  'Séí|Bac à sable': {
+    target: 'cell', duneMove: 4, los: false, repeatable: true, afterRun: true,
+    note: 'Choisissez une de ses dunes, où qu\'elle soit, puis une case libre à 4 cases ou moins de Séí : la dune s\'y déplace. Autant de fois que voulu pendant l\'activation, 2 PE à chaque fois.',
+  },
   'Séí|Tempête de sable': {
     target: 'self', area: { shape: 'square', size: 5, at: 'self', affects: 'enemies', duneStorm: true }, effects: [{ cond: 'Aveuglement' }],
     note: 'Carré de 5 × 5 centré sur Séí. Chaque ennemi dedans perd 1 PV par dune de Séí sur le plateau ; toutes ses dunes disparaissent.',
@@ -573,7 +603,7 @@ export const SKILL_DEFS = {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies', allies: [{ heal: 2 }, { cleanse: 'all' }] }, effects: [{ cond: 'Aveuglement' }],
     note: 'Lirièn et ses alliés à 2 cases : +2 PV et toutes leurs conditions retirées. Ennemis à 2 cases : Aveuglement.',
   },
-  'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }] },
+  'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }, { heal: 1 }] },
   'Nerdaël|Rapidité féline': { target: 'ally', range: 'DIST', effects: [MOUV(2)], self: [MOUV(2)] },
   'Nerdaël|Aura naturelle': { passive: 'auraNaturelle', note: 'Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque.' },
   'Nerdaël|Reflet lunaire': { target: 'self', self: [M('SORT', 1)], afterRun: true, note: '+1 dé pour le soin de ce tour (le soin reste permis après une course).' },
@@ -659,8 +689,16 @@ export const SKILL_DEFS = {
   'Kalha|Coup de massue': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
   'Kalha|Éruption': { target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }, { push: 1 }] },
   // Ohma : la mage à condensateur. Sa besace garde des 6 et des 1 (Batterie, combat.js) qu'elle rejoue.
-  'Ohma|Batterie': { passive: 'batterie', note: 'Un 6 et un 1 obtenus à ses jets d\'attaque sont copiés dans sa besace (3 dés au plus).' },
+  'Ohma|Batterie': { passive: 'batterie', note: 'Un 6 et un 1 obtenus à ses jets d\'attaque sont copiés dans sa besace (5 dés au plus).' },
   'Ohma|Arc électrique': { target: 'enemy', range: 'DIST', effects: [{ arc: { jumps: 2, reach: 2 } }], note: 'Attaque magique qui saute sur 2 autres ennemis à 2 cases, un dé de moins à chaque saut, tant qu\'elle blesse.' },
+  'Ohma|Marchandage': {
+    target: 'self', needs: 'any', afterRun: true,
+    variants: [
+      { label: 'Un 6 contre 1 PE', detail: 'Elle dépense un 6 de sa besace : son équipe gagne +1 PE.', self: [{ barter: 6 }] },
+      { label: 'Un 1 contre 1 orbe', detail: 'Elle dépense un 1 de sa besace : son équipe gagne +1 orbe.', self: [{ barter: 1 }] },
+    ],
+    note: 'Gratuite. Un 6 de la besace contre +1 PE pour l\'équipe, ou un 1 contre +1 orbe. Une fois par activation.',
+  },
   'Ohma|Décharge': { target: 'allyOrSelf', range: 'DIST', needs: 6, effects: [{ spend: 6 }] },
   'Ohma|Court-circuit': { target: 'enemy', range: 'DIST', needs: 1, effects: [{ spend: 1 }] },
   'Ohma|Surtension': { target: 'enemy', range: 'DIST', needs: 'any', effects: [{ surge: 2 }] },
@@ -693,8 +731,8 @@ export const SKILL_DEFS = {
   'Azrok|Recul': { target: 'freeCell', range: 2, los: false, leap: 'cell', note: 'Bond : ignore les obstacles et l\'engagement.' },
   'Azrok|Coup de crosse': { target: 'enemy', range: 1, los: false, effects: [{ push: 2 }], note: 'Diagonales comprises. Sans effet sur un ennemi que rien ne déplace.' },
   'Azrok|Double détente': {
-    target: 'enemy', range: 'DIST', multi: 2, multiSame: true, multiDice: [5, 3], effects: [{ strike: { kind: 'ranged' } }],
-    note: 'Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 5 puis 3 dés, quels que soient ses dés de tir.',
+    target: 'enemy', range: 'DIST', multi: 2, multiSame: true, multiDice: [4, 3], effects: [{ strike: { kind: 'ranged' } }],
+    note: 'Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 4 puis 3 dés, quels que soient ses dés de tir.',
   },
   'Azrok|Gueule de l\'enfer': {
     target: 'cell', range: 2, area: { shape: 'cone', length: 2, width: 3, affects: 'all', blast: 1, recoil: 1 },
@@ -725,7 +763,7 @@ export const SKILL_DEFS = {
   },
 
   'Virgil|Balafre': { target: 'self', self: [{ dmg: 2 }, { next: { dmgOnce: 3, conds: ['Saignement'] } }], note: 'Prochaine attaque : +3 DMG et Saignement.' },
-  'Virgil|Perse muraille': { passive: 'perseMuraille', note: 'Au CàC après s\'être déplacé : un dé de défense adverse est ignoré.' },
+  'Virgil|Perse muraille': { passive: 'perseMuraille', note: 'Au CàC après s\'être déplacé : deux dés de défense adverses sont ignorés.' },
   'Virgil|Mutilation': { target: 'self', self: [{ dmg: 1 }, { next: { dmgOnce: 2 } }] },
   'Virgil|Paix intérieure': { target: 'self', self: [M('ATT', 1), M('DMG_ONCE', 1), { cond: 'Immobilisation' }], note: 'L\'immobilisation s\'applique à Virgil.' },
   'Virgil|Bond dévastateur': {
@@ -918,10 +956,19 @@ export const SKILL_DEFS = {
   },
   'Hotaru|Signal': { target: 'enemy', range: 'DIST', effects: [{ mark: true }], note: 'Jusqu\'à la fin du tour de jeu : plus d\'invisibilité, et +1D ATT pour ses alliés contre lui.' },
   'Hotaru|Faux signal': { target: 'enemy', range: 3, effects: [{ pullBy: 3 }] },
-  'Hotaru|Éclair': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Hotaru|Éclair': { target: 'self', area: { shape: 'radius', r: 4, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
   'Hotaru|Synchronie': {
-    target: 'self', area: { shape: 'radius', r: 'DIST', at: 'self', affects: 'allies', bonusIfCount: { n: 2, effects: [{ ...M('ATT', 1), until: 'tdj' }] } },
-    effects: [{ ...M('DEF', 1), until: 'tdj' }], note: 'Alliés à portée (pas Hotaru) : +1D DEF, et +1D ATT s\'ils sont au moins 2.',
+    target: 'self',
+    area: {
+      shape: 'radius', r: 'DIST', at: 'self', affects: 'allies',
+      selfIfAllies: SYNC, bonusIfCount: { n: 2, self: true, effects: [{ ...M('DMG_ONCE', 1), until: 'tdj' }] },
+    },
+    effects: SYNC,
+    note: 'Au moins un allié à portée : ses alliés à portée et Hotaru gagnent +1D en ATT (tir compris), SORT et DEF jusqu\'à la fin du tour de jeu. Deux alliés : en plus, +1 DMG sur un dé réussi à chaque attaque.',
+  },
+  'Hotaru|Feu des lucioles': {
+    target: 'enemy', range: 'DIST', glow: { heal: 2 },
+    note: 'Dégâts directs, sans armure : 1 PV par état différent de la cible (chaque condition, plus chaque bonus et chaque malus de caractéristique, un par caractéristique et par sens). Un état cumulé (deux saignements, une malédiction à plusieurs charges) ne compte qu\'une fois. Ne comptent pas : l\'engagement et les autres états d\'information, ni les auras passives de groupe (étoiles, Cadence, totems, saison, cycle de l\'oiseau). Hotaru récupère +2 PV.',
   },
   'Hotaru|Toxines': { passive: 'toxines', note: 'Un ennemi qui la blesse au corps à corps est empoisonné.' },
   // Kumado (punaise, acteur de kabuki).
@@ -1064,6 +1111,10 @@ export const SKILL_DEFS = {
   'Sirius|Étoile du Grand Chien': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
   'Sirius|Portail': { kosmo: 'portal', target: 'allyOrSelf', range: 'DIST', los: false, moveTarget: 'portal' },
   'Sirius|Conjonction': { kosmo: 'conjunction', target: 'other', range: 'DIST', los: false, multi: 2, exact: 2, note: 'Choisissez deux héros, chacun dans la zone de 3 × 3 d\'une étoile alliée différente.' },
+  'Sirius|Péage': {
+    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 2, affects: 'none' }, toll: true,
+    note: 'Barrière de 2 × 2 cases, n\'importe où à portée, jusqu\'à la fin du tour de jeu suivant ; une seule à la fois. Un ennemi qui s\'y trouve à la pose, y entre ou y commence son activation perd 1 PV (une fois par tour de jeu) ; son équipe subit l\'Épuisement (-1 PE) une seule fois par tour, même si plusieurs ennemis passent.',
+  },
   'Sirius|Grand passage': { kosmo: 'passage', target: 'cell', starCells: 'star', range: 99, los: false },
 
   'Mira|Marée': { passive: 'maree' },
@@ -1162,6 +1213,12 @@ const ESSAIM = {
   description: 'Passif d\'armée. Quand **un autre Hexapoda** est aussi au contact de l\'ennemi qu\'il attaque au corps à corps, il gagne **+1D ATT**.',
 };
 
+/** Passif d'armée des Hexapoda : l'Insecti-cycle, une roue de cinq crans (hexapoda.js). */
+const INSECTI_CYCLE = {
+  id: 'insectiCycle', nom: 'Insecti-cycle', glyph: '🐛', icon: 'hexapoda/insecti-cycle',
+  description: 'Passif d\'armée des Hexapoda. Une roue de cinq crans, un par tour de jeu : le tirage, avant la pose des héros, donne le cran du tour 1 parmi les quatre premiers, ils tournent dans l\'ordre à partir de lui, et l\'**Essaimage** vient toujours en **cinquième** (tours 5 et 10). **Couvée** : **+1D DEF** au contact d\'un autre Hexapoda. **Voracité** : l\'Essaim compte dès qu\'un autre Hexapoda est **à 2 cases** de la cible. **Mue** : il perd **ses états** au début du tour et n\'en reçoit **aucun** ce tour. **Envol** : **+2 MOUV**, désengagement **gratuit**. **Essaimage** : l\'Essaim fait aussi **+1 DMG** et critique sur **5+**. **Une fois par partie**, à la fin d\'un tour, le joueur peut **avancer ou reculer d\'un cran** le cran du tour suivant (jamais revenir sur l\'Essaimage).',
+};
+
 export const INNATE_PASSIVES = {
   Félix: [VOILE_NECROTIQUE, {
     id: 'sansCourse', nom: 'Pas compté', glyph: '✖',
@@ -1200,7 +1257,7 @@ export const INNATE_PASSIVES = {
   }],
   Séí: [{
     id: 'sablierFele', nom: 'Sablier fêlé', glyph: '⏳',
-    description: 'Défaut. **Une fois par tour de jeu**, quand un ennemi lui inflige un **critique**, son équipe **perd 1 orbe**.',
+    description: 'Défaut. **Une fois par tour de jeu**, au **deuxième critique** qu\'il subit dans le tour, son équipe **perd 1 orbe**.',
   }],
   Vanatü: [REGAIN_VICTORIEUX, {
     id: 'frappeDuSol', nom: 'Frappe du sol', glyph: '👊',
@@ -1221,13 +1278,17 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **5+**, la cible subit la condition **immobilisation**. Dard spectral fait le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
-  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Hotaru: [ESSAIM], Kumado: [ESSAIM],
+  Akito: [ESSAIM, INSECTI_CYCLE], Shinzu: [ESSAIM, INSECTI_CYCLE], Jindo: [ESSAIM, INSECTI_CYCLE], Wagu: [ESSAIM, INSECTI_CYCLE], Kumado: [ESSAIM, INSECTI_CYCLE], Mitsuki: [ESSAIM, INSECTI_CYCLE],
+  Hotaru: [ESSAIM, INSECTI_CYCLE, {
+    id: 'veilleVive', nom: 'Veille vive', glyph: '✚', icon: 'hexapoda/hotaru-veille',
+    description: 'Sa **Veille** (rôle des soutiens) protège l\'allié adjacent sur **3+** au lieu de 4+.',
+  }],
   'Hönur': [ENGELURE], Virgil: [ENGELURE], Frigg: [ENGELURE], Ulf: [ENGELURE], Stig: [ENGELURE], Grim: [ENGELURE], Snaer: [ENGELURE],
   Ymir: [ENGELURE, {
     id: 'sansCourse', nom: 'Colosse de glace', glyph: '🧊',
     description: 'Défaut. Trop lourd pour courir : il ne peut **jamais courir**.',
   }],
-  Sono: [ESSAIM, {
+  Sono: [ESSAIM, INSECTI_CYCLE, {
     id: 'coconDeSoie', nom: 'Cocon de soie', glyph: '🦋',
     description: 'Il ignore **tous les états** (saignement, poison, immobilisation, aveuglement, épuisement…) : aucun ne prend sur lui. Les malus de caractéristiques et les déplacements forcés, si.',
   }],

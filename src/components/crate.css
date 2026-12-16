@@ -1,0 +1,20 @@
+/* Hangar à vapeur : la caisse de matériel (ouverture et contenu révélé). */
+.crate-ico { width: 64px; height: 64px; border-radius: 10px; flex: none; }
+.crate-reveal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(10, 6, 2, .6); animation: crate-in .3s ease-out; }
+@keyframes crate-in { from { opacity: 0; } to { opacity: 1; } }
+.crate-card { position: relative; overflow: hidden; width: min(380px, 92vw); padding: 26px 22px 20px; border-radius: 14px; text-align: center; color: #efe2c4;
+  background: radial-gradient(circle at 50% 30%, #6a4614, #2a1a0a 70%) center / cover; box-shadow: 0 0 0 2px #c9973f, 0 18px 50px rgba(0, 0, 0, .7);
+  animation: crate-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes crate-pop { from { transform: scale(.7); } to { transform: none; } }
+.crate-rays { position: absolute; left: 50%; top: 22%; width: 420px; height: 420px; margin: -210px; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255, 220, 130, .16) 0 10deg, transparent 10deg 24deg); animation: crate-spin 12s linear infinite;
+  mask: radial-gradient(circle, #000 20%, transparent 65%); -webkit-mask: radial-gradient(circle, #000 20%, transparent 65%); }
+@keyframes crate-spin { to { transform: rotate(360deg); } }
+.crate-item { position: relative; width: 112px; height: 112px; border-radius: 16px; box-shadow: 0 0 24px rgba(255, 200, 90, .6); animation: crate-rise .6s .1s both cubic-bezier(.2, 1.4, .4, 1); }
+.crate-glyph { display: inline-grid; place-items: center; font-size: 64px; background: #5a3a12; }
+@keyframes crate-rise { from { opacity: 0; transform: translateY(30px) scale(.6); } to { opacity: 1; transform: none; } }
+.crate-card h3 { position: relative; margin: 6px 0 4px; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; color: #fbe3a6; }
+.crate-card p { position: relative; margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
+.crate-card .crate-hint { font-size: 12px; color: #c9b27a; }
+.crate-fam { position: relative; display: inline-block; margin-top: 10px; padding: 2px 10px; border-radius: 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #2a1806; }
+.fam-bonus { background: #7fd1a0; } .fam-arme { background: #f08a6a; } .fam-zone { background: #a99af0; }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { InsectiDrawModal } from './Insecti';
 import IsoBoard from './IsoBoard';
 import {
   ActionBar, AttackPreview, PhaseOverlay, Timeline,
@@ -45,7 +46,11 @@ import {
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange, kosmoPreview, starZoneCells,
   moveTargetCells, drainAllyTargets, castsMagic, hasCondition, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf, featherCells, FEATHER_RANGE, wingCells, wingZoneCells, wingsOpen,
+  breakableDunes, DUNE_BREAK_COST, openableCrates, CRATE_OPEN_COST, itemById,
 } from '../engine/game';
+import { duneMoveCells } from '../engine/skills';
+import DuneBreakModal from './DuneBreakModal';
+import { CrateOpenModal, CrateRevealModal } from './CrateModal';
 import { seesInvisible } from '../engine/core';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -570,7 +575,7 @@ function visualsFrom(next, t0, viewer = null) {
       }
       case 'storm': {
         // Tempête des glaces : les pics tombent sur les deux zones ; les dégâts quand ils touchent le sol.
-        flashes.push({ cells: ev.zones.flat(), start: t0, until: t0 + STORM_MS, storm: { zones: ev.zones, meteor: !!ev.meteor, shield: !!ev.shield }, quiet: true });
+        flashes.push({ cells: ev.zones.flat(), start: t0, until: t0 + STORM_MS, storm: { zones: ev.zones, meteor: !!ev.meteor, shield: !!ev.shield, crates: !!ev.crates, cells: ev.cells }, quiet: true });
         sounds.push({ name: ev.meteor ? 'kosmo-impact' : 'seisme', at: t0 + STORM_HIT_MS - 100 });
         impactAt = t0 + STORM_HIT_MS;
         spritWait = Math.max(spritWait, STORM_HIT_MS - delay);
@@ -903,11 +908,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const [stormModal, setStormModal] = useState(false); // Lac givré : la tempête annoncée, puis lancée à la fermeture
   const [hiveModal, setHiveModal] = useState(null); // Ruche d'ambre : Coulée de miel ou Éclosion annoncée, puis lancée à la fermeture
   const [handsModal, setHandsModal] = useState(false); // Nécropole : l'Étreinte annoncée, puis lancée à la fermeture
+  const [dunePick, setDunePick] = useState(null); // dune voisine qu'un héros imposant propose de casser
+  const [cratePick, setCratePick] = useState(null); // Hangar à vapeur : caisse au contact que le héros propose d'ouvrir
+  const [crateReveal, setCrateReveal] = useState(null); // { heroId, item } : contenu de la caisse ouverte
   const [augurePick, setAugurePick] = useState(null); // pierre levée (ou œuf) cliquée : choix du camp vers lequel pousser l'augure
   const [augureModal, setAugureModal] = useState(false); // Sanctuaire des augures : le présage annoncé, puis appliqué à la fermeture
   const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
   const herdArena = !!game.map.migration; // Savane du grand acacia : la même annonce d'entre-tours lance la grande migration
   const [moonModal, setMoonModal] = useState(null); // lune du tour (Kosmo), annoncée après la saison
+  // Insecti-cycle (Hexapoda) : le tirage animé de la roue, avant la pose des héros ; le placement attend sa fermeture.
+  const [insectiSeen, setInsectiSeen] = useState(false);
+  const insectiDraw = game.phase === 'PLACEMENT' && !!game.insecti && !insectiSeen;
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
@@ -1045,6 +1056,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     }
   }, [game, playVisuals, guide, ai]);
   const dispatch = useCallback((...actions) => run(actions), [run]);
+  // Développement : la partie et ses actions, pour piloter l'écran depuis la console (captures, essais).
+  useEffect(() => { if (import.meta.env.DEV) window.__mdh = { game, dispatch, setGame }; }, [game, dispatch]);
   // Didacticiel : l'adversaire scénarisé joue seul, un coup à la fois, le temps de voir chacun (et pas derrière la
   // fenêtre d'un nouveau tour).
   useEffect(() => {
@@ -1060,7 +1073,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // ne reste jamais bloquée.
   // Une annonce d'arène est-elle à l'écran (ou en attente) ? Les annonces de faction attendent qu'elle soit fermée.
   const arenaModalOpen = !!(seasonModal || levelModal != null || liftModal || stormModal || handsModal || hiveModal || bisonModal || augureModal);
-  const aiBusy = !!(roundModal || levelModal != null || seasonModal || moonModal || bannerModal || stormModal || handsModal || hiveModal || bisonModal || augureModal || awakened.length);
+  const aiBusy = !!(insectiDraw || roundModal || levelModal != null || seasonModal || moonModal || bannerModal || stormModal || handsModal || hiveModal || bisonModal || augureModal || awakened.length);
   // Fin de partie : l'écran de victoire attend que le dernier geste se voie en entier (jet de dés, coup, héros mis
   // K.O.), puis encore un instant : le coup de grâce ne se joue pas derrière la fenêtre.
   const [endShown, setEndShown] = useState(false);
@@ -1133,6 +1146,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const pylonsLit = humanTurn ? game.map.augure.pylons.filter((p) => !game.augure.used.includes(`${p.x},${p.y}`)).map((p) => `${p.x},${p.y}`) : [];
   // Le choix se ferme de lui-même si le héros actif change ou n'est plus au pied de la pierre.
   const pickOpen = augurePick && pylonsHere.some((p) => sameCell(augurePick, p)) ? augurePick : null;
+  // Héros imposant du joueur : les dunes ennemies voisines qu'il peut casser (1 PE, une fois par tour), en surbrillance.
+  const dunesHere = active && !mode && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === active.team)) ? breakableDunes(game) : [];
+  const duneOpen = dunePick && dunesHere.some((d) => sameCell(d, dunePick)) ? dunePick : null;
+  const cratesHere = active && !mode && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === active.team)) ? openableCrates(game, active) : [];
+  const crateOpen = cratePick && cratesHere.some((d) => sameCell(d, cratePick)) ? cratePick : null;
+  // La caisse ouverte par le joueur : son contenu, l'objet qu'il porte maintenant.
+  const revealItem = crateReveal ? getHero(game, crateReveal.heroId)?.item : null;
   const options = heroOptions(game);
   // Corps qui se déplace : le héros actif, ou le double de Wyrn quand le joueur l'a choisi.
   const body = active ? mover(game) : null;
@@ -1331,6 +1351,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           range: skillRangeCells(game, casting(mode).hero, casting(mode).index, mode.variant).map((c) => ({ ...c, los: true })),
         };
       }
+      if (skill.duneMove && !mode.duneFrom) {
+        // Bac à sable, étape 1 : ses dunes, dorées.
+        return { traps, move: new Set(skillCellTargets.map((c) => `${c.x},${c.y}`)), path: [] };
+      }
+      if (skill.duneMove && mode.duneFrom) {
+        // Bac à sable, étape 2 : la dune choisie, et les cases où elle peut glisser.
+        const to = duneMoveCells(game, casting(mode).hero);
+        return { traps, pickedMove: true, pickMarks: [{ x: mode.duneFrom.x, y: mode.duneFrom.y, n: 1, side: 'ally' }], move: new Set(to.map((c) => `${c.x},${c.y}`)), path: hover && to.some((c) => sameCell(c, hover)) ? [hover] : [] };
+      }
       if (mode.targetId) {
         // Étape 2 (Purgatoire, Chant envoûtant…) : l'allié ou l'ennemi choisi porte l'anneau doré de l'action choisie,
         // et ses cases d'arrivée sont dorées et cernées (même or que le bouton « Ciblez » de la barre).
@@ -1522,6 +1551,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         else setError(skill.allyStrike ? 'Choisissez l\'allié qui frappe cette cible : il doit pouvoir l\'attaquer d\'où il est (Échap pour annuler).' : `Choisissez l'allié qui reçoit les PV, à ${skill.drainTo} cases ou moins (Échap pour annuler).`);
         return;
       }
+      // Bac à sable (Séí) : la dune, puis sa case d'arrivée.
+      if (skill.duneMove) {
+        if (!mode.duneFrom) {
+          if (skillCellTargets.some((c) => sameCell(c, cell))) setMode({ ...mode, duneFrom: cell });
+          else setError('Choisissez une de ses dunes (Échap pour annuler).');
+        } else if (duneMoveCells(game, casting(mode).hero).some((c) => sameCell(c, cell))) castSkill({ cell: mode.duneFrom, cell2: cell });
+        else setError(`Choisissez une case libre dorée, à ${skill.duneMove} cases ou moins de ${casting(mode).hero.nom} (Échap pour annuler).`);
+        return;
+      }
       if (mode.targetId) {
         if (moveTargetOptions.some((c) => sameCell(c, cell))) castSkill({ targetId: mode.targetId, cell2: cell });
         else setError('Choisissez une case dorée, autour du héros choisi (Échap pour annuler).');
@@ -1542,7 +1580,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         // Un clic sur une case déjà choisie la retire.
         if (placed.some((p) => sameCell(p, cell))) { setMode({ ...mode, pits: placed.filter((p) => !sameCell(p, cell)) }); return; }
         if (!skillCellTargets.some((c) => sameCell(c, cell))) {
-          setError(`${skill.rain ? 'Une zone part d\'une case' : skill.coral ? 'Un corail se plante sur une case libre,' : 'Une fosse se creuse sur une case libre,'} à portée (Échap pour annuler).`); return;
+          setError(`${skill.rain ? 'Une zone part d\'une case' : skill.coral ? 'Un corail se plante sur une case libre,' : skill.dune ? 'Une dune se dresse sur une case libre,' : 'Une fosse se creuse sur une case libre,'} à portée (Échap pour annuler).`); return;
         }
         const pits = [...placed, { x, y }];
         if (pits.length >= skill.pits) castSkill({ cells: pits });
@@ -1581,6 +1619,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       else setMode(null);
       return;
     }
+    // Héros imposant : un clic sur une dune voisine propose de la casser.
+    if (!mode && !h && dunesHere.some((d) => sameCell(d, cell))) { setDunePick(cell); return; }
+    if (!mode && !h && cratesHere.some((d) => sameCell(d, cell))) { setCratePick(cell); return; }
     // Sanctuaire des augures : un clic sur une pierre levée (ou l'œuf du Grand nid) ouvre le choix du camp.
     const stone = !mode && !h && game.augure?.awake ? game.map.augure.pylons.find((p) => sameCell(p, cell)) : null;
     if (stone) {
@@ -1979,7 +2020,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       }
     };
   });
-  const betweenTurns = !!roundModal || levelModal != null || !!liftModal || !!seasonModal || !!moonModal || bisonModal || handsModal || !!hiveModal || stormModal || augureModal;
+  const betweenTurns = insectiDraw || !!roundModal || levelModal != null || !!liftModal || !!seasonModal || !!moonModal || bisonModal || handsModal || !!hiveModal || stormModal || augureModal;
   useEffect(() => {
     if (!timerOn || !(game.phase === 'BATTLE' || humanPlacing) || !deadline) return undefined;
     // Annonce d'entre-tours ouverte (nouveau tour et ses statistiques, niveau, saison, bison…) : le chrono du tour ne
@@ -2178,6 +2219,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           // Arène à deux niveaux (Nalga) : le niveau bascule à la fermeture de son annonce.
           level={boardLevel}
           augure={game.augure ? { ...game.augure, ready: pickOpen ? [] : pylonsHere.map((p) => `${p.x},${p.y}`), lit: pickOpen ? [] : pylonsLit, split: !!pickOpen } : null}
+          dunesReady={duneOpen ? [] : dunesHere.map((d) => `${d.x},${d.y}`)}
+          cratesReady={crateOpen ? [] : cratesHere.map((d) => `${d.x},${d.y}`)}
+          crateMarks={game.crateTargets?.cells ?? NO_ZONES}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           honey={game.honey ?? null}
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
@@ -2256,6 +2300,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         />
       </div>
 
+      {insectiDraw && <InsectiDrawModal game={game} auto={ai?.team === 'both'} onClose={() => setInsectiSeen(true)} />}
       {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? null} solo={!!guide} />}
       <LeaveGuard onLeave={onExit} />
       {sheetId && (
@@ -2293,12 +2338,20 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
-      {stormModal && !roundModal && !seasonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} meteor={!!game.map.meteors} onClose={closeStormModal} />}
+      {stormModal && !roundModal && !seasonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} meteor={!!game.map.meteors} crates={!!game.map.crates} onClose={closeStormModal} />}
       {hiveModal && !roundModal && !seasonModal && <HiveModal key={`hive-${game.tdj}`} kind={hiveModal} tdj={game.tdj} onClose={closeHiveModal} />}
       {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
       {bisonModal && !roundModal && !seasonModal && (herdArena
         ? <HerdModal key={`herd-${game.tdj}`} tdj={game.tdj} arena={game.map.nom} onClose={closeBisonModal} />
         : <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />)}
+      {crateOpen && (
+        <CrateOpenModal hero={active} cost={CRATE_OPEN_COST} onClose={() => setCratePick(null)}
+          onOpen={() => { setCrateReveal({ heroId: active.id }); dispatch({ type: 'OPEN_CRATE', x: crateOpen.x, y: crateOpen.y }); setCratePick(null); }} />
+      )}
+      {revealItem && <CrateRevealModal hero={getHero(game, crateReveal.heroId)} item={itemById(revealItem)} onClose={() => setCrateReveal(null)} />}
+      {duneOpen && (
+        <DuneBreakModal hero={active} cost={DUNE_BREAK_COST} onBreak={() => { dispatch({ type: 'BREAK_DUNE', x: duneOpen.x, y: duneOpen.y }); setDunePick(null); }} onClose={() => setDunePick(null)} />
+      )}
       {pickOpen && game.augure && (
         <AugurePushModal augure={game.augure} team={active.team} tdj={game.tdj} stone={pylonNames(pickOpen).nom}
           onPush={pushAugure} onClose={() => setAugurePick(null)} />

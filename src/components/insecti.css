@@ -1,0 +1,146 @@
+/* Insecti-cycle des Hexapoda : la roue, son tirage animé, le choix de fin de tour. */
+
+.iw { position: relative; width: var(--size); height: var(--size); flex: none; }
+.iw-disc { position: absolute; inset: 0; transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); will-change: transform; }
+.iw-spin .iw-disc { transition: transform var(--spin-ms) cubic-bezier(.12, .62, .12, 1); }
+.iw-disc img, .iw-disc svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.iw-disc svg text { fill: #f2c46b; font-size: 12px; font-family: var(--font-title); }
+.iw-glow { position: absolute; inset: 6%; border-radius: 50%; box-shadow: 0 0 calc(var(--size) * .12) rgba(242, 170, 50, .45); }
+/* Pointeur fixe : une pointe d'ambre au-dessus de la roue, qui désigne le cran du haut. */
+.iw-pointer { position: absolute; left: 50%; top: -4%; width: calc(var(--size) * .13); height: calc(var(--size) * .16); transform: translateX(-50%);
+  background: linear-gradient(#fff3b0, #f2b33c 55%, #a8641a); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)) drop-shadow(0 0 6px rgba(255, 200, 80, .7)); z-index: 2; }
+.iw-spin .iw-pointer { animation: iw-tick .11s ease-in-out 30 alternate; }
+@keyframes iw-tick { from { transform: translateX(-50%) rotate(-7deg); } to { transform: translateX(-50%) rotate(7deg); } }
+
+/* Tirage : fenêtre plein écran, la roue qui tourne, l'éclat à l'arrêt, puis le cran. */
+.iw-back { z-index: 60; }
+.iw-draw { position: relative; width: min(560px, 94vw); padding: 22px 24px 20px; border-radius: 14px; text-align: center; color: #efe2c4;
+  background: radial-gradient(ellipse at 50% 35%, #4a2c0c 0%, #24160a 60%, #140c06 100%); box-shadow: 0 0 0 2px #a8742a, 0 18px 60px rgba(0, 0, 0, .7);
+  animation: iw-in .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes iw-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+.iw-draw h2 { margin: 0 0 4px; font-family: var(--font-title); font-variant: small-caps; font-size: 30px; color: #f6cf72; text-shadow: 0 0 14px rgba(242, 170, 50, .6); }
+.iw-lead { margin: 0 auto 10px; max-width: 440px; font-size: 13px; color: #d9c49c; }
+.iw-stage { position: relative; display: grid; place-items: center; padding: 18px 0 6px; }
+.iw-burst { position: absolute; left: 50%; top: 55%; width: 0; height: 0; pointer-events: none; }
+.iw-flash { position: absolute; left: -170px; top: -170px; width: 340px; height: 340px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 160, .85) 0%, rgba(255, 190, 70, .35) 35%, transparent 70%); animation: iw-flash .9s ease-out forwards; }
+@keyframes iw-flash { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.25); } }
+.iw-spark { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%;
+  background: #ffe08a; box-shadow: 0 0 8px #ffb53a; animation: iw-spark .9s cubic-bezier(.15, .8, .3, 1) forwards; }
+@keyframes iw-spark {
+  from { opacity: 1; transform: rotate(var(--a)) translateY(-110px) scale(1); }
+  to { opacity: 0; transform: rotate(var(--a)) translateY(calc(-110px - var(--d))) scale(.3); }
+}
+.iw-result { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 96px; margin: 6px 0 12px; text-align: left;
+  opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .5s cubic-bezier(.2, 1.4, .4, 1); }
+.iw-result.on { opacity: 1; transform: none; }
+.iw-result img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(242, 170, 50, .5)); }
+.iw-result b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; color: #fbe3a6; }
+.iw-result span { display: block; max-width: 330px; font-size: 13.5px; line-height: 1.35; }
+.iw-result span b { display: inline; font-family: inherit; font-variant: normal; font-size: inherit; color: #f2c46b; }
+.iw-result small { display: block; margin-top: 4px; font-size: 12px; color: #c9b27a; }
+.iw-go { min-width: 200px; }
+
+/* Fin de tour : bloc sur toute la largeur, au-dessus des deux camps. */
+.ic-block { margin: 0 0 12px; padding: 10px 12px 12px; border-radius: 10px; background: radial-gradient(ellipse at 50% 40%, rgba(90, 54, 14, .55), rgba(30, 18, 8, .55));
+  box-shadow: inset 0 0 0 1px #8a6424; }
+.ic-block > header { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.ic-block > header > b { font-family: var(--font-title); font-variant: small-caps; font-size: 18px; color: #f2c46b; }
+.ic-block > header small { font-size: 12px; color: #e6d3ae; }
+.ic-block > header small b { color: #f2c46b; }
+.ic-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.ic-row.solo { grid-template-columns: 1fr; justify-items: center; }
+.ic-center { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 190px; text-align: center; }
+.ic-center .iw { margin: 10px 0 4px; }
+.ic-name { font-family: var(--font-title); font-size: 17px; color: #fbe7bf; }
+.ic-tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #c9b27a; }
+.ic-txt { font-size: 11.5px; line-height: 1.3; color: #e2d2b4; }
+.ic-txt b { color: #f2c46b; }
+/*
+ * Frise du temps : une bande graduée traverse la rangée, de la flèche « reculer » (pointe à gauche) à la flèche
+ * « avancer » (pointe à droite) ; elle passe derrière la roue, où un halo la floute.
+ */
+.ic-row.ic-frise { position: relative; isolation: isolate; gap: 30px; }
+.ic-row.ic-frise::before { content: ''; position: absolute; left: 22px; right: 22px; top: 0; bottom: 0; margin: auto 0; height: 12px; z-index: -1; border-radius: 5px;
+  background:
+    repeating-linear-gradient(90deg, rgba(60, 34, 8, .9) 0 2px, transparent 2px 22px) 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #b7802c, #f2c46b 25%, #ffe7a6 50%, #f2c46b 75%, #b7802c);
+  box-shadow: 0 0 10px rgba(242, 176, 60, .45); }
+.ic-center { position: relative; z-index: 1; }
+.ic-halo { position: absolute; left: 50%; top: 10px; width: 180px; height: 180px; margin-left: -90px; margin-top: -5px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, rgba(36, 20, 6, .6) 40%, rgba(36, 20, 6, .2) 60%, transparent 72%);
+  backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+  mask: radial-gradient(circle, #000 55%, transparent 72%); -webkit-mask: radial-gradient(circle, #000 55%, transparent 72%); }
+
+/* Cartes en flèche : la pointe vers le passé (gauche) ou vers l'avenir (droite), un liseré doré, des graduations. */
+.ic-card { position: relative; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 120px; padding: 10px 16px; filter: drop-shadow(0 0 1px #c9973f) drop-shadow(0 0 1px #c9973f) drop-shadow(0 6px 10px rgba(0, 0, 0, .5));
+  transition: transform .25s cubic-bezier(.2, 1.4, .4, 1), filter .25s; }
+.ic-card::before { content: ''; position: absolute; inset: 0; z-index: -1;
+  background:
+    repeating-linear-gradient(90deg, rgba(242, 196, 107, .45) 0 1px, transparent 1px 14px) 0 0 / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, rgba(242, 196, 107, .45) 0 1px, transparent 1px 14px) 0 100% / 100% 6px no-repeat,
+    linear-gradient(180deg, #3d260d, #1f1307 70%); }
+.ic-card.back { padding-left: 40px; padding-right: 12px; }
+.ic-card.back::before { clip-path: polygon(34px 0, 100% 0, 100% 100%, 34px 100%, 0 50%); }
+.ic-card.fwd { flex-direction: row-reverse; padding-right: 40px; padding-left: 12px; text-align: right; }
+.ic-card.fwd::before { clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 50%, calc(100% - 34px) 100%, 0 100%); }
+.ic-card.fwd .ic-body { align-items: flex-end; }
+.ic-card:hover { filter: drop-shadow(0 0 1px #ffd77a) drop-shadow(0 0 2px #ffd77a) drop-shadow(0 0 14px rgba(242, 196, 107, .45)); }
+.ic-card.back:hover { transform: translateX(-4px); }
+.ic-card.fwd:hover { transform: translateX(4px); }
+.ic-card.off { justify-content: center; color: #9c8c6c; text-align: center; padding-left: 44px; }
+.ic-card.off::before { clip-path: polygon(34px 0, 100% 0, 100% 100%, 34px 100%, 0 50%); }
+.ic-card img { width: 62px; height: 62px; object-fit: contain; flex: none; }
+.ic-body { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.ic-body > b { font-family: var(--font-title); font-size: 15px; color: #fbe7bf; }
+
+/* Boutons en flèche, dorés, comme une étiquette de la frise. */
+.ic-go { position: relative; margin-top: 5px; padding: 6px 18px; border: 0; background: none; cursor: pointer; color: #2a1806;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 14px; letter-spacing: .03em; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+.ic-go::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #fff0bd, #f2c46b 45%, #b97a24);
+  transition: filter .2s; }
+.ic-go.back { padding-left: 26px; }
+.ic-go.back::before { clip-path: polygon(14px 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 14px 100%, 0 50%); }
+.ic-go.fwd { padding-right: 26px; }
+.ic-go.fwd::before { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 6px 50%); }
+.ic-go span { position: relative; }
+.ic-go:hover:not(:disabled)::before { filter: brightness(1.15) saturate(1.1); }
+.ic-go:active:not(:disabled) { transform: translateY(1px); }
+.ic-go:disabled { cursor: default; opacity: .45; filter: grayscale(.6); }
+@media (max-width: 640px) {
+  .ic-row { grid-template-columns: 1fr; }
+  .ic-card.fwd { flex-direction: row; text-align: left; }
+  .ic-card.fwd .ic-body { align-items: flex-start; }
+}
+.ic-card .ic-tag { white-space: nowrap; font-size: 9.5px; }
+.ic-card .ic-txt { max-width: 200px; }
+.ic-card.off .ic-txt, .ic-card.off .ic-tag { opacity: .7; }
+.iw-pointer-img { position: absolute; left: 50%; top: -7%; width: calc(var(--size) * .2); transform: translateX(-50%); transform-origin: 50% 15%; z-index: 2;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); pointer-events: none; }
+.iw-spin .iw-pointer-img { animation: iw-tick .11s ease-in-out 30 alternate; }
+.iw-order { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; color: #d9c49c; }
+.iw-order li { display: flex; align-items: center; gap: 4px; }
+.iw-order li i { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; font-size: 10px; color: #2a1806; background: #c9973f; }
+.iw-order li.top { color: #ffe08a; font-weight: 600; }
+.iw-order li.top i { background: #ffd35a; box-shadow: 0 0 6px rgba(255, 200, 80, .7); }
+
+/*
+ * Cartes compactes : l'illustration sort de la flèche, à cheval sur son bord haut (moitié dehors), centrée sur la
+ * partie droite de la flèche ; le texte et le bouton prennent toute la largeur, centrés.
+ */
+.ic-row.ic-frise { padding-top: 14px; }
+.ic-card, .ic-card.back, .ic-card.fwd { flex-direction: column; justify-content: center; align-items: center; gap: 2px; min-height: 0;
+  padding-top: 34px; padding-bottom: 10px; text-align: center; overflow: visible; }
+.ic-card img { position: absolute; top: -31px; left: calc(50% + 17px); width: 62px; height: 62px; transform: translateX(-50%);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); }
+.ic-card.fwd img { left: calc(50% - 17px); }
+.ic-card .ic-body, .ic-card.fwd .ic-body { align-items: center; width: 100%; }
+.ic-card .ic-txt { max-width: none; }
+
+/* Confirmation du changement de cycle, dans le même bloc. */
+.ic-ask-row { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 14px 10px 4px; }
+.ic-ask-txt { max-width: 440px; text-align: left; }
+.ic-ask-txt p { margin: 0 0 8px; font-size: 14px; color: #efe2c4; }
+.ic-ask-txt p b { color: #f2c46b; }
+.ic-ask-btns { display: flex; align-items: center; gap: 14px; margin-top: 6px; }

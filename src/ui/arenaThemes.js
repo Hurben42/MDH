@@ -165,6 +165,26 @@ export const ARENA_THEMES = {
     ambient: { move: 'rise', count: 22, colors: ['#e8e2d6', '#cfc6b6'], size: 3.4, speed: 0.35 },
     mist: { color: '230, 224, 212', every: 10, lasts: 4, radius: 1.8 },
   },
+  // Hangar à vapeur (Gnomes, en préparation) : une peinture (le sol et ses trappes), le jeu pose les décors en 4 vues
+  // (docs/prompts-hangar.md) ; en attendant leurs images, des blocs aux couleurs du hangar.
+  hangar: {
+    backdrop: 'radial-gradient(ellipse at 50% 40%, #6b5a48, #1c1713 78%)',
+    ground: ['#8b7f72', '#82766a'], alt: ['#a0764a', '#976e44'], grid: 'rgba(20, 14, 8, 0.32)',
+    obstacles: {
+      chaudiere: { ...img('chaudiere', 1, 2.2, 0.9), ...block(['#c9a25a', '#5a4e44', '#40372f'], 2.6), anim: { name: 'anim-vapeur', fallback: 'bubble', loop: true, width: 0.3, at: [0.02, -1.1] } },
+      machine: { ...img('machine', 1.05, 2.1, 0.9), ...block(['#b98a4e', '#6f6a66', '#55504c'], 2.2) },
+      pilier: { ...img('pilier', 0.8, 2.9, 0.88), ...tall(['#7c7470', '#4f4843', '#3a3430'], 3.4) },
+      pile: { ...img('pile', 1.0, 1.7, 0.9), ...block(['#a8713a', '#8a5a2b', '#6e4520'], 1.7) },
+      etabli: { ...img('etabli', 0.95, 0.9, 0.86), ...mound(['#a0764a', '#7a5532', '#553a22'], 0.6) },
+      tuyaux: { ...img('tuyaux', 0.9, 0.8, 0.85), ...mound(['#b98a4e', '#8a6232', '#5e4020'], 0.5) },
+      // Caisse de matériel larguée par la chaîne de montage (crates.js) : on l'ouvre au contact.
+      materiel: { ...img('caisse', 0.8, 1.2, 0.86), ...block(['#d9a85a', '#9a6a32', '#6e4a22'], 1.3) },
+    },
+    decor: [],
+    animated: [],
+    ambient: { move: 'rise', count: 22, colors: ['#e8e2d6', '#cfc6b6'], size: 3.4, speed: 0.35 },
+    mist: { color: '230, 224, 212', every: 10, lasts: 4, radius: 1.8 },
+  },
   drakko: {
     backdrop: 'radial-gradient(ellipse at 50% 40%, #5a2a1c, #170c09 78%)',
     ground: ['#6a5a52', '#62534b'], alt: ['#8a3a22', '#7e3520'], grid: 'rgba(20, 10, 8, 0.3)',

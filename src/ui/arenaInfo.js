@@ -88,6 +88,13 @@ export function arenaInfo(map, tdj = 0, { full = false } = {}) {
       points: ['Dans une zone : −1 PV et −1 MOUV jusqu\'à la fin du tour'],
     });
   }
+  if (map.crates) {
+    rules.push({
+      key: 'crates', kind: 'bonus', glyph: '📦', iconKey: 'hangar/chaine', title: 'Chaîne de montage',
+      text: 'Aux tours 2, 5, 8 et 11, trois caisses de matériel tombent : une près de chaque camp, une au centre. Les trappes visées clignotent un tour avant.',
+      points: ['Ouvrir une caisse au contact : 1 PE, un objet à usage unique (bonus, arme ou zone), gratuit à jouer', 'Sous une caisse qui tombe : −1 PV · les caisses oubliées sont reprises à la livraison suivante'],
+    });
+  }
   if (map.meteors) {
     rules.push({
       key: 'meteors', kind: 'malus', glyph: '☄', title: 'Pluie de météorites',

@@ -7,12 +7,12 @@ import { createPortal } from 'react-dom';
 import { CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
-import { diceIconUrl, iconUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
+import { diceIconUrl, iconUrl, tileUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, STAR_RGB } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -24,6 +24,7 @@ import InitiativeModal from './InitiativeModal';
 /** Nom de la polarité d'un état d'après la couleur de son cercle (info-bulle de la barre d'actions). */
 const POLARITY_NAME = { [POLARITY_COLOR.bonus]: 'Bonus', [POLARITY_COLOR.malus]: 'Malus', [POLARITY_COLOR.neutral]: 'État' };
 import VictoryModal from './VictoryModal';
+import { InsectiChoice } from './Insecti';
 
 /** Racines des mots qui désignent un état (poison, empoisonnement, empoisonné…) → l'état, pour sa couleur de badge. */
 const CONDITION_WORDS = [
@@ -414,6 +415,44 @@ export function BirdCounter({ game, team }) {
           })}
         </div>
         <span className="tgc-name">{now.nom} · <b className="tgc-up">{now.fort}</b></span>
+      </div>
+    </div>
+  );
+}
+
+const cycleIcon = (id) => iconUrl(`hexapoda/cycle-${id}`);
+
+/**
+ * Bloc des Hexapoda sous le bloc de l'équipe : l'Insecti-cycle, ses cinq crans, celui du tour de jeu et l'état du
+ * changement de cycle (une fois par partie, dans la fenêtre de fin de tour).
+ */
+export function InsectiCounter({ game, team }) {
+  const w = game.insecti?.[team];
+  if (!w) return null;
+  const now = insectiOf(game, team), next = insectiNext(game, team), wheel = tileUrl('hexapoda', 'insecti-roue');
+  return (
+    <div className="tg-kosmo tg-bird tg-insecti" role="group" aria-label={`Insecti-cycle : ${now.nom}, ${now.effet}.`}>
+      <div className="tgk-moon">
+        <b className="tgk-title">{wheel && <img className="tgi-wheel" src={wheel} alt="" draggable={false} />}Insecti-cycle</b>
+        {/* Dans l'ordre de la partie (depuis le tirage, l'Essaimage en cinquième). */}
+        <div className="tgk-path" style={{ '--at': w.pos }}>
+          {w.order.map((ci, i) => {
+            const c = INSECTI[ci], on = i === w.pos, url = cycleIcon(c.id), parts = insectiParts(c);
+            return (
+              <span key={c.id} className={`tgc-badge tgk-step ${on ? 'on' : i < w.pos ? 'past' : 'off'}`} tabIndex={0} aria-label={`${c.nom} : ${c.effet}.${on ? ' Cran en cours.' : ''}`}>
+                {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b className="tgk-letter">{c.nom[0]}</b>}
+                <span className="tgc-tip" role="tooltip">
+                  <b>{c.nom}</b>
+                  <small>{parts[0]}<b className="tgc-up">{parts[1]}</b>{parts[2]}.{on ? ' Cran en cours.' : ''}</small>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+        <span className="tgc-name">{now.nom} · <b className="tgc-up">{now.fort}</b></span>
+        <span className={`tgi-shift ${w.shifted ? 'used' : ''}`}>
+          {w.shifted ? `Roue changée au tour ${w.shifted} · suivant : ${next.nom}` : 'Changement de cycle disponible (fin de tour)'}
+        </span>
       </div>
     </div>
   );
@@ -1028,7 +1067,16 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
   // Contre l'IA : le joueur a CLEANUP_SECONDS pour retirer ses malus ; à zéro, il est déclaré prêt et le tour reprend.
   const human = aiTeam === 'A' ? 'B' : aiTeam === 'B' ? 'A' : null;
   const waiting = !solo && !!human && !ready[human];
-  const [left, setLeft] = useState(CLEANUP_SECONDS);
+  // Insecti-cycle : le joueur Hexapoda a deux fois plus de temps tant que son changement de cycle est possible.
+  const shiftable = !!human && !!insectiShiftOptions(game, human, LAST_TDJ);
+  const [left, setLeft] = useState(shiftable ? CLEANUP_SECONDS * 2 : CLEANUP_SECONDS);
+  // La fenêtre ne s'est ouverte que pour le changement de cycle de l'IA : le joueur n'a rien à faire ici, il est prêt d'office.
+  // (Jugé à l'ouverture : après son changement de cycle, le joueur valide lui-même l'écran.)
+  const [idle] = useState(() => !!human && !shiftable && !game.heroes.some((h) => h.alive && !h.decoy && !h.minion && game.pe[h.team] > 0
+    && h.conditions.some((c) => CONDITIONS[c.nom]?.removable)));
+  useEffect(() => {
+    if (waiting && idle) dispatch({ type: 'READY_TDJ', team: human });
+  }, [waiting, idle, human, dispatch]);
   useEffect(() => {
     if (!waiting) return undefined;
     const id = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
@@ -1046,6 +1094,11 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
         Les malus de dégâts s'appliquent maintenant. Chaque équipe peut dépenser ses <b>PE restants</b> pour en retirer
         (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.{!solo && <> Le tour reprend quand <b>les deux camps</b> sont prêts.</>}
       </p>
+      {/* Insecti-cycle des Hexapoda : sur toute la largeur, au-dessus des deux camps (visible des deux joueurs). */}
+      {/* Visible du seul joueur Hexapoda : contre l'IA, son bloc à elle reste caché (à deux sur cet écran, il s'affiche). */}
+      {Object.keys(game.insecti ?? {}).filter((team) => team !== aiTeam && aiTeam !== 'both').map((team, _, all) => (
+        <InsectiChoice key={team} game={game} team={team} dispatch={dispatch} showTeam={all.length > 1} locked={!!ready[team]} />
+      ))}
       <div className="cu-teams">
         {['A', 'B'].map((team) => {
           const heroes = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy && !h.minion && removable(h).length);

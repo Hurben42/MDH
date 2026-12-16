@@ -1025,10 +1025,12 @@ const LENS_RGB = '255, 122, 26';
 /** Jetons d'étoile plus larges que leur socle : largeur de l'image rapportée à celle du socle. */
 const STAR_WIDE = { Wezen: 1.22 };
 
+const NO_DUNES = [];
+
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0, augure = null, auraFocus = null, honey = null,
+  level = 0, augure = null, auraFocus = null, honey = null, dunesReady = NO_DUNES, cratesReady = NO_DUNES, crateMarks = NO_DUNES,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -2035,6 +2037,22 @@ export default function IsoBoard({
       ctx.stroke();
       ctx.restore();
     };
+    const cratesFalling = flashes.some((f) => f.storm?.crates && now >= f.start && now <= f.until);
+    // --- 3 ter. Hangar à vapeur : les trappes où tomberont les prochaines caisses, voyant rouge qui clignote au sol.
+    const hatch = crateMarks.length ? animTileSprite('hangar', 'anim-trappe', onSpriteReady) : null;
+    for (const c of crateMarks) {
+      const { px, py } = toScreen(c.x, c.y), pulse = calm ? 1 : 0.5 + 0.5 * Math.sin(now / 220);
+      if (hatch) {
+        // La trappe peinte (planche anim-trappe) : son voyant rouge clignote, posée à plat sur la case.
+        const k = tw / (2 * hatch.rx), i = calm ? 3 : Math.floor(now / 160) % hatch.frames;
+        ctx.drawImage(hatch.img, i * hatch.w, 0, hatch.w, hatch.h, px - hatch.ax * k, py + th / 2 - hatch.ay * k, hatch.w * k, hatch.h * k);
+      }
+      ctx.save();
+      diamond(px, py, 0, 2); ctx.fillStyle = `rgba(220, 38, 38, ${0.18 + 0.2 * pulse})`; ctx.fill();
+      ctx.setLineDash([tw * 0.1, tw * 0.07]); ctx.strokeStyle = `rgba(255, 90, 60, ${0.6 + 0.4 * pulse})`; ctx.lineWidth = Math.max(2, tw * 0.04); ctx.stroke();
+      ctx.restore();
+      if (!calm) busy = true;
+    }
     // --- 3 ter bis. Ruche d'ambre : les nappes de miel du tour, posées au sol sous les héros. Pendant l'animation de
     // la coulée, elles s'étalent ; ensuite elles restent jusqu'à la fin du tour de jeu (`honey`).
     {
@@ -2470,6 +2488,8 @@ export default function IsoBoard({
         continue;
       }
       if (o.layer === 'obstacle') {
+        // Chaîne de montage : pendant la chute (planche caisse-chute), la caisse au sol ne se montre pas encore.
+        if (o.kind === 'materiel' && cratesFalling) continue;
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
         if (look?.painted && !bareView) { ctx.restore(); continue; }
@@ -2495,7 +2515,8 @@ export default function IsoBoard({
         // du camp qui l'a activée est tracé à son pied. Celle que le héros actif peut activer s'entoure d'or, au sol, sous
         // la pierre (le doigt qui invite à cliquer flotte au-dessus : plus bas).
         const stoneBy = augure?.usedBy?.[`${o.x},${o.y}`];
-        if (!stoneBy && augure?.ready?.includes(`${o.x},${o.y}`)) {
+        // Dune qu'un héros imposant voisin peut casser : le même cercle doré que les pylônes des augures.
+        if ((!stoneBy && augure?.ready?.includes(`${o.x},${o.y}`)) || dunesReady.includes(`${o.x},${o.y}`) || cratesReady.includes(`${o.x},${o.y}`)) {
           const pulse = calm ? 1 : 0.5 + 0.5 * Math.sin(now / 260), over = hover && hover.x === o.x && hover.y === o.y;
           ctx.save();
           ctx.lineWidth = Math.max(2, tw * (over ? 0.055 : 0.04));
@@ -2696,11 +2717,12 @@ export default function IsoBoard({
 
     // Sanctuaire des augures : au-dessus de chaque pierre levée (ou de l'œuf) que le héros actif peut activer, une
     // bulle avec un doigt qui clique, par-dessus les décors et les héros (le cercle doré, lui, est au sol).
-    for (const k of augure?.ready ?? []) {
+    for (const k of [...(augure?.ready ?? []), ...dunesReady, ...cratesReady]) {
       const [x, y] = k.split(',').map(Number), { px, py } = toScreen(x, y);
       // Hauteur du décor : l'œuf est bas, les mâts à l'aigle hauts.
       const kind = map.augure?.pylons.find((p) => p.x === x && p.y === y)?.kind;
-      drawClickBadge(ctx, px, py + th / 2 - tw * ({ oeuf: 1.45, mat: 2.55 }[kind] ?? 1.85), tw, calm ? 0 : now, hover && hover.x === x && hover.y === y);
+      const low = dunesReady.includes(k) || cratesReady.includes(k);
+      drawClickBadge(ctx, px, py + th / 2 - tw * (low ? 1.1 : { oeuf: 1.45, mat: 2.55 }[kind] ?? 1.85), tw, calm ? 0 : now, hover && hover.x === x && hover.y === y);
       if (!calm) busy = true;
     }
 
@@ -2747,6 +2769,25 @@ export default function IsoBoard({
       if (!f.storm || now < f.start || now > f.until) continue;
       busy = true;
       const u = (now - f.start) / (f.until - f.start);
+      if (f.storm.crates) {
+        // Chaîne de montage (Hangar à vapeur) : la caisse descend de son crochet, tombe, s'écrase dans la vapeur.
+        const sheet = animTileSprite('hangar', 'caisse-chute', onSpriteReady);
+        const cells = f.storm.cells?.length ? f.storm.cells : f.storm.zones.flat();
+        cells.forEach((c, ci) => {
+          const v = Math.min(0.999, Math.max(0, (u - ci * 0.06) / 0.8));
+          const { px, py } = toScreen(c.x, c.y), cy = py + th / 2;
+          ctx.save();
+          if (sheet) {
+            const k = (tw * 0.95) / (2 * sheet.rx), i = Math.floor(v * sheet.frames);
+            ctx.drawImage(sheet.img, i * sheet.w, 0, sheet.w, sheet.h, px - sheet.ax * k, cy - sheet.ay * k, sheet.w * k, sheet.h * k);
+          } else {
+            const fall = 1 - Math.min(1, v / 0.6) ** 2, w = tw * 0.5;
+            ctx.fillStyle = '#a8713a'; ctx.fillRect(px - w / 2, cy - w - fall * tw * 4, w, w);
+          }
+          ctx.restore();
+        });
+        continue;
+      }
       if (f.storm.meteor) {
         // Pluie de météorites (Verrière des constellations) : une seule grosse météorite par zone de 3 × 3, qui tombe en
         // biais, frappe au moment des dégâts (HIT), puis une onde et des éclats.
@@ -3215,7 +3256,7 @@ export default function IsoBoard({
           : orbField?.pickable?.some((o) => o.x === hover.x && o.y === hover.y)
             ? { cursor: ((k) => (k === 'plant' ? PLANT_CURSOR : k === 'banner' ? BANNER_TAKE_CURSOR : PICK_CURSOR))(orbField.pickable.find((o) => o.x === hover.x && o.y === hover.y)?.kind) }
             : portalPicks.some((p) => p.x === hover.x && p.y === hover.y) ? { cursor: PORTAL_CURSOR }
-              : augure?.ready?.includes(`${hover.x},${hover.y}`) ? { cursor: 'pointer' } : undefined}
+              : augure?.ready?.includes(`${hover.x},${hover.y}`) || dunesReady.includes(`${hover.x},${hover.y}`) || cratesReady.includes(`${hover.x},${hover.y}`) ? { cursor: 'pointer' } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

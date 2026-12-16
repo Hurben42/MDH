@@ -22,6 +22,7 @@ import './selection.css';
 import GameIcon from './GameIcon';
 import StatIcon from './StatIcon';
 import HeroDraft from './HeroDraft';
+import { aiFactionPick } from '../ai/duel';
 import InitiativeModal from './InitiativeModal';
 import { drawArena } from '../ui/arenaDraw';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
@@ -50,7 +51,7 @@ function Emblem({ faction, size }) {
  * de l'IA reste secrète jusqu'à l'écran suivant : tirée au sort à la validation, jamais la même que celle du joueur.
  * L'IA choisit ensuite ses héros elle-même.
  */
-export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) {
+export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, aiLevel = null }) {
   const [picks, setPicks] = useState({ A: null, B: null });
   // Étapes : choix des factions, puis l'initiative sur l'arène tirée au sort, puis la sélection des héros.
   const [step, setStep] = useState('factions');
@@ -62,7 +63,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
   const validate = () => {
     if (aiTeam) {
       const others = FACTIONS.filter((f) => f !== picks[human]);
-      setPicks((p) => ({ ...p, [aiTeam]: others[Math.floor(Math.random() * others.length)] }));
+      setPicks((p) => ({ ...p, [aiTeam]: aiFactionPick(others, picks[human], aiLevel) }));
     }
     setSetup({ map: drawArena(), initiative: null, firstPlayer: null });
     setStep('initiative');
@@ -112,7 +113,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null }) 
     return <InitiativeModal game={pseudo} dispatch={initDispatch} aiTeam={aiTeam} factions={picks} />;
   }
   if (step === 'heroes') {
-    return <HeroDraft factions={picks} aiTeam={aiTeam} first={setup?.firstPlayer ?? 'A'} map={setup?.map} onQuit={onBack}
+    return <HeroDraft factions={picks} aiTeam={aiTeam} aiLevel={aiLevel} first={setup?.firstPlayer ?? 'A'} map={setup?.map} onQuit={onBack}
       onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b }, setup)} />;
   }
 

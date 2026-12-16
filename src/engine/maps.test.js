@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENAS, ARENA_SIZES, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena, bisonBand, AUGURE_TRACK } from './maps.js';
+import { ARENAS, DRAFT_ARENAS, ARENA_SIZES, DEFAULT_MAP, DEPLOYMENTS, arenaById, pickArena, bisonBand, AUGURE_TRACK } from './maps.js';
 
 const key = (c) => `${c.x},${c.y}`;
 
@@ -22,7 +22,7 @@ test('arènes agrandies : 15 × 15 ou 18 × 18 (le sanctuaire des augures fait 1
   }
   // Les agrandissements gardent la symétrie des décors (sauf les Terres de lave, dont le L central ne l'est pas, et
   // les grands décors 2 × 2 du centre d'un plateau impair).
-  for (const id of ['kawap', 'elfe', 'gnome', 'devian', 'nalga']) {
+  for (const id of ['kawap', 'elfe', 'hangar', 'devian', 'nalga']) {
     const a = arenaById(id), n = a.width;
     const cells = new Set(a.obstacles.map(key));
     for (const o of a.obstacles) assert.ok(cells.has(`${n - 1 - o.x},${n - 1 - o.y}`), `${id} : ${key(o)} sans reflet`);
@@ -111,7 +111,8 @@ for (const a of ARENAS) {
 test('plateaux peints : animations sur le plateau et hors décors ; cases du gabarit symétriques', async () => {
   const { default: PLATEAUX } = await import('../data/plateaux.json', { with: { type: 'json' } });
   for (const [id, plan] of Object.entries(PLATEAUX)) {
-    const m = arenaById(id);
+    // L'ancien Atelier (gnome) est sorti du tirage : sa carte est dans DRAFT_ARENAS.
+    const m = arenaById(id) ?? DRAFT_ARENAS[id];
     const k = (x, y) => `${x},${y}`;
     // Un trou de lave dans le sol (case `void` d'une plateforme, Terres de lave) peut porter une animation.
     const decor = new Set(m.obstacles.filter((c) => !c.void).map((c) => k(c.x, c.y)));
@@ -181,7 +182,7 @@ test('orbes sur toutes les arènes ; portails et bases de bannière seulement l�
   // n'en a pas) ; Mines, Clairière et Ruche ont des bases (ni l'Arène du bison, ni la Nécropole, ni le Sanctuaire des
   // augures).
   assert.deepEqual(ARENAS.filter((a) => a.portals?.length).map((a) => a.id), ['nain', 'drakko']);
-  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'elfe', 'hexapoda']);
+  assert.deepEqual(ARENAS.filter((a) => a.bases?.length).map((a) => a.id), ['nain', 'elfe', 'hangar', 'hexapoda']);
 });
 
 test('arène du bison : 18 × 18, sans bannière, totems et barrières basses symétriques, bandes de charge par le centre', () => {

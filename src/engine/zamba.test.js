@@ -147,7 +147,7 @@ test('Takouba : Duel, Ricanement, Estocade', () => {
   assert.ok(s.orbs.A >= orbs + 1, 'Ricanement : 2 critiques sur le même ennemi, +1 orbe');
   assert.equal(moveBudget(s), 3, 'critique : elle rejoue un déplacement, même engagée');
   s = applyAction(s, { type: 'MELEE', targetId: 'B:F' }, dice(4));
-  assert.equal(s.lastEvent.atkDice.length, 5 - 1, '-1D contre tout autre que son adversaire de duel');
+  assert.equal(s.lastEvent.atkDice.length, 5, 'aucun malus contre un autre que son adversaire de duel');
 });
 
 test('Dzata : Proie, Mise à mort, Sagaie à 8 cases qui souffle un tour', () => {
