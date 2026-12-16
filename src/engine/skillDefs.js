@@ -1257,7 +1257,7 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **5+**, la cible subit la condition **immobilisation**. Dard spectral fait le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
-  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Kumado: [ESSAIM],
+  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Kumado: [ESSAIM], Mitsuki: [ESSAIM],
   Hotaru: [ESSAIM, {
     id: 'veilleVive', nom: 'Veille vive', glyph: '✚', icon: 'hexapoda/hotaru-veille',
     description: 'Sa **Veille** (rôle des soutiens) protège l\'allié adjacent sur **3+** au lieu de 4+.',
