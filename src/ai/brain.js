@@ -312,12 +312,26 @@ export function effectActions(s) {
   return acts;
 }
 
-/** Meilleure action d'effet depuis l'état `s` : { a, v, s } ou null. */
-function bestEffect(s, team, seed, n = cfg.samples) {
+/**
+ * Meilleure action d'effet depuis l'état `s` : { a, v, s } ou null. Une compétence qui ne rapporte presque rien sur le
+ * moment (Dédoublement, une préparation) est jugée avec la meilleure action qu'elle permet ensuite dans la même
+ * activation : sans cela, l'IA ne la lancerait jamais.
+ */
+function bestEffect(s, team, seed, n = cfg.samples, depth = 0) {
   let best = null;
+  const base = depth === 0 && cfg.wPe ? evaluate(s, team) : null;
   for (const a of effectActions(s)) {
     const j = judge(s, a, team, seed, n);
-    if (j && (!best || j.v > best.v)) best = { a, v: j.v, s: j.s };
+    if (!j) continue;
+    let v = j.v;
+    if (base != null && a.type === 'USE_SKILL' && j.v - base < 0.02 && j.s.activeHeroId === s.activeHeroId) {
+      // Dédoublement : le vrai corps se choisit avant toute autre action.
+      let after = j.s;
+      if (getHero(after, after.activeHeroId)?.doubleChoice) after = tryAct(after, { type: 'CHOOSE_REAL', swap: false }, rngFrom(seed)) ?? after;
+      const next = bestEffect(after, team, seed + 5, 1, 1);
+      if (next && next.v > v) v = next.v - 0.002;
+    }
+    if (!best || v > best.v) best = { a, v, s: j.s };
   }
   return best;
 }
