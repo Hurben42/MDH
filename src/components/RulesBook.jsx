@@ -22,6 +22,7 @@ import { factionEmblemUrl, factionBgUrl, statIconUrl, actionIconUrl, heroImageUr
 import { HeroCard, HeroSheet } from './TeamPanel';
 import { LinkTip, SkillCard } from './Journal';
 import SkillIcon from './SkillIcon';
+import TalentTree from './TalentTree';
 import GameIcon from './GameIcon';
 import StateIcon from './StateIcon';
 import RulesFigure from './RulesFigures';
@@ -277,6 +278,16 @@ function Block({ b, words, onZoom }) {
           );
         })}
       </div>
+    );
+  }
+  // L'arbre des talents d'un héros, le même composant qu'en jeu.
+  if (b.tree) {
+    const raw = RAW_HEROES.find((h) => h.nom === b.tree);
+    return !raw ? null : (
+      <figure className="rb-tree">
+        <div><TalentTree hero={heroOf(raw)} /></div>
+        {b.caption && <figcaption><Rich text={b.caption} words={words} /></figcaption>}
+      </figure>
     );
   }
   // Poses d'un héros sur le plateau, légendées : { hero: « devian/virgil », poses: [['idle', 'Debout'], ['ko', 'K.O.']] }.
