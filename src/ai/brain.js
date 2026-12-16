@@ -1,10 +1,13 @@
 /**
  * Cerveau de l'IA : le bot du simulateur d'équilibrage (scripts/sim), utilisé aussi en partie contre l'IA.
  *
- * Il n'anticipe pas la réponse adverse : à chaque pas d'une activation, il essaie les actions possibles (sur une
- * copie de l'état, en tirant les dés plusieurs fois) et garde celle qui améliore le plus sa note de l'état
- * (vie et armure des deux camps, héros hors de combat, placement). Les déplacements sont jugés avec l'action qu'ils
- * permettent ensuite.
+ * À chaque pas d'une activation, il essaie les actions possibles (sur une copie de l'état, en tirant les dés plusieurs
+ * fois) et garde celle qui améliore le plus sa note de l'état : vie et armure des deux camps, héros hors de combat,
+ * placement, score de la partie, et menaces (threat.js) : ce que chaque héros adverse pourra lui infliger à sa
+ * prochaine activation, dégâts sûrs (exécutions, « -X PV ») compris. Avec de l'avance en fin de partie, il devient
+ * prudent ; en retard, il prend des risques. Les déplacements sont jugés avec l'action qu'ils permettent ensuite.
+ *
+ * Les poids viennent de src/ai/params.json, réglés par l'entraînement (scripts/ia/train.mjs), un jeu par niveau.
  *
  * En partie, l'écran lui demande son prochain geste avec `aiStep` (src/ai/duel.js), un pas à la fois, pour le
  * montrer. Le simulateur, lui, joue des activations entières (`playActivation`).
@@ -19,6 +22,9 @@ import { skillDef, skillBlocker, skillTargets, moveTargetCells, drainAllyTargets
 import { starLinks, isKosmo } from '../engine/kosmo.js';
 import { CONDITIONS, effStat, attackDist, rangedStat, minionsOf } from '../engine/core.js';
 import { diagDistance } from '../engine/grid.js';
+import { scoreBoard, LAST_TDJ } from '../engine/game.js';
+import { teamThreat, killChance } from './threat.js';
+import PARAMS from './params.json' with { type: 'json' };
 
 /** Générateur pseudo-aléatoire reproductible (mulberry32). */
 export function rngFrom(seed) {
@@ -37,14 +43,22 @@ export function rngFrom(seed) {
  * détail ; `lookahead` : le choix du héros à activer joue d'abord l'activation de chacun ; `blunder` : part des pas où
  * elle joue au hasard (parmi les actions permises) au lieu de la meilleure.
  */
-export const LEVELS = {
-  facile: { samples: 1, moves: 3, lookahead: false, blunder: 0.3 },
-  normal: { samples: 2, moves: 5, lookahead: true, blunder: 0.05 },
-  difficile: { samples: 3, moves: 7, lookahead: true, blunder: 0 },
-};
+/**
+ * Poids de l'évaluation (src/ai/params.json, un jeu par niveau) :
+ *  wScore  valeur d'un point de score (un KO en vaut 3) ;
+ *  wThreat poids des menaces adverses sur ses héros ; wOpp, de ses propres menaces sur l'adversaire ;
+ *  wNext   part d'une menace qui ne joue qu'au tour suivant (héros déjà activé) ;
+ *  wLead   prudence avec de l'avance (et audace en retard), qui grandit vers la fin de la partie ;
+ *  wPlace  poids du placement (approcher, garder sa portée).
+ */
+export const DEFAULT_WEIGHTS = { wScore: 0, wThreat: 0, wOpp: 0, wNext: 0.5, wLead: 0, wPlace: 1 };
+export const LEVELS = Object.fromEntries(Object.entries(PARAMS.levels).map(([k, v]) => [k, { ...DEFAULT_WEIGHTS, ...v }]));
 let cfg = LEVELS.difficile;
 /** Règle le niveau des fonctions qui suivent (le simulateur joue en « difficile »). */
 export function setLevel(level) { cfg = LEVELS[level] ?? LEVELS.difficile; }
+/** Règle directement les poids (entraînement : chaque camp joue avec les siens). */
+export function setWeights(w) { cfg = { ...DEFAULT_WEIGHTS, ...w }; }
+export const currentWeights = () => cfg;
 
 /** Valeur d'un héros encore debout : moitié pour être en vie, moitié selon sa vie (l'armure compte pour moitié). */
 export function heroWorth(h) {
@@ -129,7 +143,7 @@ export function evaluate(s, team) {
     v += sign * heroWorth(h);
     if (!h.alive) continue;
     // Placement : seulement le sien (approcher l'adversaire ne doit pas « aider » sa note à lui).
-    if (sign > 0) v += placeScore(s, h);
+    if (sign > 0) v += cfg.wPlace * placeScore(s, h);
     // Malus subis : un peu de valeur pour l'adversaire.
     v -= sign * 0.03 * h.conditions.filter((c) => CONDITIONS[c.nom]).length;
     v -= sign * 0.02 * h.mods.filter((m) => m.v < 0).length;
@@ -137,8 +151,49 @@ export function evaluate(s, team) {
   }
   v += 0.02 * ((s.orbs?.[team] ?? 0) - (s.orbs?.[team === 'A' ? 'B' : 'A'] ?? 0));
   v += augureValue(s, team);
+  v += planValue(s, team);
   if (s.stars?.length) v += starValue(s, team) - starValue(s, team === 'A' ? 'B' : 'A');
   return v;
+}
+
+const OTHER_TEAM = { A: 'B', B: 'A' };
+
+/**
+ * Avance au score, et ce qu'elle change : prudence avec de l'avance, audace en retard, d'autant plus fort que la fin
+ * approche. Rend { lead, risk } : `risk` multiplie le poids des menaces subies (et divise celui des siennes).
+ */
+export function riskOf(s, team) {
+  if (!cfg.wLead) return { lead: 0, risk: 1 };
+  const b = scoreBoard(s);
+  const lead = b[team].total - b[OTHER_TEAM[team]].total;
+  const urgency = Math.min(1, Math.max(0, (s.tdj ?? 1) / LAST_TDJ));
+  const risk = Math.exp(cfg.wLead * Math.max(-9, Math.min(9, lead)) / 3 * urgency);
+  return { lead, risk: Math.max(0.25, Math.min(4, risk)) };
+}
+
+/** Score, menaces subies et menaces exercées : ce que l'évaluation voit un tour à l'avance. */
+function planValue(s, team) {
+  let v = 0;
+  if (cfg.wScore) {
+    const b = scoreBoard(s);
+    v += cfg.wScore * (b[team].total - b[OTHER_TEAM[team]].total);
+  }
+  if (cfg.wThreat || cfg.wOpp) {
+    const { risk } = riskOf(s, team);
+    if (cfg.wThreat) v -= cfg.wThreat * risk * teamThreat(s, OTHER_TEAM[team], team, cfg, heroWorth);
+    if (cfg.wOpp) v += (cfg.wOpp / risk) * teamThreat(s, team, OTHER_TEAM[team], cfg, heroWorth);
+  }
+  return v;
+}
+
+/** Danger qui pèse sur `h` (0 à 1) : la plus forte chance qu'un ennemi le mette hors de combat à son activation. */
+export function dangerOf(s, h) {
+  let p = 0;
+  for (const e of s.heroes) {
+    if (e.team === h.team || !e.alive || !e.placed || e.decoy || e.minion) continue;
+    p = Math.max(p, killChance(s, e, h, e.activated ? 10 : (s.pe?.[e.team] ?? 10)) * (e.activated ? cfg.wNext : 1));
+  }
+  return p;
 }
 
 /** Applique une action ; null si les règles la refusent. */
@@ -263,9 +318,18 @@ function moveCandidates(s, h) {
     if (isRanged(h) && foes.some((e) => diagDistance(c, e) <= 1)) sc -= 1;
     // Sanctuaire des augures : une case au pied d'un pylône allumé, pour tirer l'augure.
     if (pylonsNear(s, c).length) sc += 0.8;
-    return { c, sc: sc + Math.random() * 0.05 };
+    // Danger de la case : la chance d'y être mis hors de combat par un ennemi à sa prochaine activation.
+    const danger = cfg.wThreat ? dangerOf(s, ph) : 0;
+    sc -= 3 * cfg.wThreat * danger;
+    return { c, sc: sc + Math.random() * 0.05, danger };
   }).sort((a, b) => b.sc - a.sc);
-  return scored.slice(0, cfg.moves).map((x) => x.c);
+  const out = scored.slice(0, cfg.moves);
+  // Toujours au moins une case de repli parmi les plus sûres, pour que la fuite soit jugée.
+  if (cfg.wThreat) {
+    const safe = [...scored].sort((a, b) => a.danger - b.danger || b.sc - a.sc).slice(0, 2);
+    for (const x of safe) if (!out.includes(x)) out.push(x);
+  }
+  return out.map((x) => x.c);
 }
 
 /**
@@ -312,7 +376,8 @@ export function activationStep(s, team, rng) {
   const movers = [];
   if (opts?.walk) movers.push([]);
   if (opts?.disengage) movers.push([{ type: 'DISENGAGE' }]);
-  if (opts?.run && !eff) movers.push([{ type: 'START_RUN' }]);
+  // Course : quand rien d'autre ne vaut, ou pour fuir un héros en danger.
+  if (opts?.run && (!eff || (cfg.wThreat && dangerOf(s, h) > 0.35))) movers.push([{ type: 'START_RUN' }]);
   for (const pre of movers) {
     let st = s;
     for (const a of pre) { st = tryAct(st, a, rngFrom(seed)); if (!st) break; }

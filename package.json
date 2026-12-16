@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test src/",
-    "doc:skills": "node scripts/gen-skills-doc.mjs"
+    "doc:skills": "node scripts/gen-skills-doc.mjs",
+    "ia:comparer": "node scripts/ia/compare.mjs",
+    "ia:entrainer": "node scripts/ia/train.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

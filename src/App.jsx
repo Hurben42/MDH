@@ -59,7 +59,7 @@ function App() {
       ) : (
         <>
           {picking
-            ? <SelectionScreen aiTeam={ai?.team} onStartGame={(a, b, setup) => setPlayers({ a, b, setup })} onBack={() => setPicking(false)} />
+            ? <SelectionScreen aiTeam={ai?.team} aiLevel={ai?.level} onStartGame={(a, b, setup) => setPlayers({ a, b, setup })} onBack={() => setPicking(false)} />
             : <HomeScreen onPlay={play} onRules={() => setRules(true)} onTutorial={() => { setTeamLabels(null); setTutorial(true); }} />}
           {rules && <RulesPage onBack={() => setRules(false)} />}
           {hasMusic('menu') && <div className="music-corner"><MusicControl className="tool ico round" icon={(off) => <ToolIcon name={off ? 'mute' : 'sound'} size={22} />} /></div>}

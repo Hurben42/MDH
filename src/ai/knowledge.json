@@ -1,0 +1,1318 @@
+{
+ "note": "Connaissances de départ de l'IA, tirées du guide stratégique (docs/guide-strategique). Notes sur 10, étiquettes, meilleurs trios par faction. L'entraînement ne modifie pas ce fichier : il écrit ses corrections dans params.json.",
+ "heroes": {
+  "Blac": {
+   "faction": "scribs",
+   "note": 7.5,
+   "tags": [
+    "exec",
+    "debuff",
+    "zone",
+    "fragile"
+   ]
+  },
+  "Sukel": {
+   "faction": "scribs",
+   "note": 7,
+   "tags": [
+    "zone",
+    "immob",
+    "aveugle"
+   ]
+  },
+  "Kuntur": {
+   "faction": "scribs",
+   "note": 7,
+   "tags": [
+    "front",
+    "protection",
+    "anti-armure"
+   ]
+  },
+  "Oka": {
+   "faction": "scribs",
+   "note": 7,
+   "tags": [
+    "burst",
+    "mobile",
+    "armure0",
+    "anti-tir",
+    "crit"
+   ]
+  },
+  "Kujom": {
+   "faction": "scribs",
+   "note": 6.5,
+   "tags": [
+    "direct",
+    "tir"
+   ]
+  },
+  "Koav": {
+   "faction": "scribs",
+   "note": 6.5,
+   "tags": [
+    "immob",
+    "kite"
+   ]
+  },
+  "Skara": {
+   "faction": "scribs",
+   "note": 6.5,
+   "tags": [
+    "buff",
+    "aveugle",
+    "soin"
+   ]
+  },
+  "Maboa": {
+   "faction": "scribs",
+   "note": 5,
+   "tags": [
+    "poison",
+    "mobile"
+   ]
+  },
+  "Onu": {
+   "faction": "nalga",
+   "note": 7.5,
+   "tags": [
+    "deplace",
+    "immob",
+    "inamovible",
+    "prepa"
+   ]
+  },
+  "Tavaké": {
+   "faction": "nalga",
+   "note": 7,
+   "tags": [
+    "deplace",
+    "zone",
+    "revele"
+   ]
+  },
+  "Vanatü": {
+   "faction": "nalga",
+   "note": 7,
+   "tags": [
+    "front",
+    "zone",
+    "soin",
+    "anti-tir"
+   ]
+  },
+  "Aata": {
+   "faction": "nalga",
+   "note": 6.5,
+   "tags": [
+    "front",
+    "zone",
+    "immob"
+   ]
+  },
+  "Hunapo": {
+   "faction": "nalga",
+   "note": 6,
+   "tags": [
+    "zone",
+    "direct",
+    "prepa"
+   ]
+  },
+  "Kraama": {
+   "faction": "nalga",
+   "note": 5.5,
+   "tags": [
+    "mobile",
+    "zone",
+    "revele"
+   ]
+  },
+  "Toa": {
+   "faction": "nalga",
+   "note": 5.5,
+   "tags": [
+    "prepa",
+    "soin",
+    "deplace"
+   ]
+  },
+  "Marama": {
+   "faction": "nalga",
+   "note": 4.5,
+   "tags": [
+    "invis",
+    "burst"
+   ]
+  },
+  "Merlo": {
+   "faction": "nain",
+   "note": 8.5,
+   "tags": [
+    "buff",
+    "burst",
+    "saignement",
+    "crit"
+   ]
+  },
+  "Baldur": {
+   "faction": "nain",
+   "note": 8,
+   "tags": [
+    "tir",
+    "aveugle",
+    "brulure",
+    "zone"
+   ]
+  },
+  "Thorak": {
+   "faction": "nain",
+   "note": 7.5,
+   "tags": [
+    "front",
+    "burst",
+    "buff"
+   ]
+  },
+  "Faria": {
+   "faction": "nain",
+   "note": 7,
+   "tags": [
+    "front",
+    "piege",
+    "immob"
+   ]
+  },
+  "Frym": {
+   "faction": "nain",
+   "note": 7,
+   "tags": [
+    "burst",
+    "brulure",
+    "zone"
+   ]
+  },
+  "Brenna": {
+   "faction": "nain",
+   "note": 7,
+   "tags": [
+    "direct",
+    "soin",
+    "brulure"
+   ]
+  },
+  "Korso": {
+   "faction": "nain",
+   "note": 6.5,
+   "tags": [
+    "inamovible",
+    "deplace",
+    "polyvalent"
+   ]
+  },
+  "Bromm": {
+   "faction": "nain",
+   "note": 6,
+   "tags": [
+    "soin",
+    "buff",
+    "piege"
+   ]
+  },
+  "Kaliana": {
+   "faction": "kawap",
+   "note": 8.5,
+   "tags": [
+    "zone",
+    "direct",
+    "burst"
+   ]
+  },
+  "Gramdah": {
+   "faction": "kawap",
+   "note": 8.5,
+   "tags": [
+    "magie",
+    "aveugle",
+    "zone",
+    "soin"
+   ]
+  },
+  "Krimah": {
+   "faction": "kawap",
+   "note": 7,
+   "tags": [
+    "front",
+    "protection",
+    "anti-armure"
+   ]
+  },
+  "Nahuk": {
+   "faction": "kawap",
+   "note": 7,
+   "tags": [
+    "tir",
+    "invis",
+    "deplace"
+   ]
+  },
+  "Wakinya": {
+   "faction": "kawap",
+   "note": 6,
+   "tags": [
+    "mobile",
+    "vol",
+    "invis"
+   ]
+  },
+  "Séí": {
+   "faction": "kawap",
+   "note": 6,
+   "tags": [
+    "mobile",
+    "controle",
+    "immob"
+   ]
+  },
+  "Komoh": {
+   "faction": "kawap",
+   "note": 5.5,
+   "tags": [
+    "buff",
+    "revele",
+    "prepa"
+   ]
+  },
+  "Bawal": {
+   "faction": "kawap",
+   "note": 5.5,
+   "tags": [
+    "burst",
+    "mobile"
+   ]
+  },
+  "Muryn": {
+   "faction": "gnome",
+   "note": 7.5,
+   "tags": [
+    "tir",
+    "burst",
+    "front"
+   ]
+  },
+  "Brumin": {
+   "faction": "gnome",
+   "note": 7,
+   "tags": [
+    "tir",
+    "front",
+    "inamovible",
+    "zone"
+   ]
+  },
+  "Zefyn": {
+   "faction": "gnome",
+   "note": 7,
+   "tags": [
+    "deplace",
+    "buff",
+    "prepa",
+    "anti-crit"
+   ]
+  },
+  "Duna": {
+   "faction": "gnome",
+   "note": 7,
+   "tags": [
+    "front",
+    "immob",
+    "fiable"
+   ]
+  },
+  "Berim": {
+   "faction": "gnome",
+   "note": 6.5,
+   "tags": [
+    "front",
+    "deplace",
+    "immob"
+   ]
+  },
+  "Ohma": {
+   "faction": "gnome",
+   "note": 6,
+   "tags": [
+    "magie",
+    "buff",
+    "anti-crit"
+   ]
+  },
+  "Groum": {
+   "faction": "gnome",
+   "note": 6,
+   "tags": [
+    "immob",
+    "soin",
+    "mobile"
+   ]
+  },
+  "Fenka": {
+   "faction": "gnome",
+   "note": 6,
+   "tags": [
+    "burst",
+    "aveugle",
+    "vol-pe",
+    "crit"
+   ]
+  },
+  "Malfuri": {
+   "faction": "elfe",
+   "note": 8,
+   "tags": [
+    "front",
+    "immob",
+    "soin",
+    "burst"
+   ]
+  },
+  "Elowen": {
+   "faction": "elfe",
+   "note": 6.5,
+   "tags": [
+    "buff",
+    "direct",
+    "tir"
+   ]
+  },
+  "Lirièn": {
+   "faction": "elfe",
+   "note": 6.5,
+   "tags": [
+    "soin",
+    "aveugle",
+    "direct"
+   ]
+  },
+  "Elyth": {
+   "faction": "elfe",
+   "note": 6.5,
+   "tags": [
+    "burst",
+    "mobile",
+    "poison",
+    "invis",
+    "crit"
+   ]
+  },
+  "Nerdaël": {
+   "faction": "elfe",
+   "note": 6,
+   "tags": [
+    "buff",
+    "soin",
+    "mobile"
+   ]
+  },
+  "Wyrn": {
+   "faction": "elfe",
+   "note": 6,
+   "tags": [
+    "burst",
+    "prepa"
+   ]
+  },
+  "Vivécorce": {
+   "faction": "elfe",
+   "note": 5.5,
+   "tags": [
+    "front",
+    "immob",
+    "vol-pe"
+   ]
+  },
+  "Galmir": {
+   "faction": "elfe",
+   "note": 5.5,
+   "tags": [
+    "tir",
+    "immob",
+    "direct"
+   ]
+  },
+  "Brakkar": {
+   "faction": "drakko",
+   "note": 8.5,
+   "tags": [
+    "burst",
+    "armure0",
+    "aveugle",
+    "immob"
+   ]
+  },
+  "Azrok": {
+   "faction": "drakko",
+   "note": 8.5,
+   "tags": [
+    "tir",
+    "burst",
+    "brulure",
+    "mobile"
+   ]
+  },
+  "Trakna": {
+   "faction": "drakko",
+   "note": 8,
+   "tags": [
+    "buff",
+    "magie",
+    "aveugle"
+   ]
+  },
+  "Jikh": {
+   "faction": "drakko",
+   "note": 8,
+   "tags": [
+    "tir",
+    "burst",
+    "immob",
+    "kite"
+   ]
+  },
+  "Malkhor": {
+   "faction": "drakko",
+   "note": 7.5,
+   "tags": [
+    "buff",
+    "poison",
+    "vol"
+   ]
+  },
+  "Kalha": {
+   "faction": "drakko",
+   "note": 7,
+   "tags": [
+    "front",
+    "zone",
+    "deplace"
+   ]
+  },
+  "Flink": {
+   "faction": "drakko",
+   "note": 7,
+   "tags": [
+    "burst",
+    "vol"
+   ]
+  },
+  "Mouza": {
+   "faction": "drakko",
+   "note": 7,
+   "tags": [
+    "burst",
+    "mobile",
+    "invis",
+    "crit"
+   ]
+  },
+  "Ulf": {
+   "faction": "dévian",
+   "note": 8,
+   "tags": [
+    "immob",
+    "burst",
+    "zone",
+    "magie"
+   ]
+  },
+  "Snaer": {
+   "faction": "dévian",
+   "note": 8,
+   "tags": [
+    "burst",
+    "mobile",
+    "invis",
+    "poison"
+   ]
+  },
+  "Ymir": {
+   "faction": "dévian",
+   "note": 7.5,
+   "tags": [
+    "front",
+    "immob",
+    "anti-tir",
+    "prepa"
+   ]
+  },
+  "Grim": {
+   "faction": "dévian",
+   "note": 7,
+   "tags": [
+    "buff",
+    "direct",
+    "deplace"
+   ]
+  },
+  "Frigg": {
+   "faction": "dévian",
+   "note": 7,
+   "tags": [
+    "immob",
+    "deplace",
+    "soin"
+   ]
+  },
+  "Stig": {
+   "faction": "dévian",
+   "note": 7,
+   "tags": [
+    "burst",
+    "armure0",
+    "zone"
+   ]
+  },
+  "Hönur": {
+   "faction": "dévian",
+   "note": 6.5,
+   "tags": [
+    "front",
+    "buff",
+    "ralentit"
+   ]
+  },
+  "Virgil": {
+   "faction": "dévian",
+   "note": 5.5,
+   "tags": [
+    "front",
+    "burst"
+   ]
+  },
+  "Herni": {
+   "faction": "nécro",
+   "note": 8,
+   "tags": [
+    "front",
+    "deplace",
+    "burst",
+    "soin"
+   ]
+  },
+  "Philipp": {
+   "faction": "nécro",
+   "note": 8,
+   "tags": [
+    "immob",
+    "zone",
+    "direct"
+   ]
+  },
+  "Oktav": {
+   "faction": "nécro",
+   "note": 7,
+   "tags": [
+    "immob",
+    "direct",
+    "buff"
+   ]
+  },
+  "Amanda": {
+   "faction": "nécro",
+   "note": 7,
+   "tags": [
+    "tir",
+    "buff",
+    "revele"
+   ]
+  },
+  "Félix": {
+   "faction": "nécro",
+   "note": 6.5,
+   "tags": [
+    "invocation",
+    "prepa"
+   ]
+  },
+  "Slam": {
+   "faction": "nécro",
+   "note": 6.5,
+   "tags": [
+    "burst",
+    "immob",
+    "mobile"
+   ]
+  },
+  "Alfred": {
+   "faction": "nécro",
+   "note": 6,
+   "tags": [
+    "deplace",
+    "mobile",
+    "soin"
+   ]
+  },
+  "Ernest": {
+   "faction": "nécro",
+   "note": 5.5,
+   "tags": [
+    "mobile",
+    "armure0",
+    "inamovible"
+   ]
+  },
+  "Jindo": {
+   "faction": "hexapoda",
+   "note": 7.5,
+   "tags": [
+    "burst",
+    "mobile",
+    "exec"
+   ]
+  },
+  "Sono": {
+   "faction": "hexapoda",
+   "note": 7.5,
+   "tags": [
+    "magie",
+    "zone",
+    "direct"
+   ]
+  },
+  "Kumado": {
+   "faction": "hexapoda",
+   "note": 7,
+   "tags": [
+    "tir",
+    "zone",
+    "brulure"
+   ]
+  },
+  "Wagu": {
+   "faction": "hexapoda",
+   "note": 7,
+   "tags": [
+    "buff",
+    "debuff",
+    "mobile",
+    "crit"
+   ]
+  },
+  "Shinzu": {
+   "faction": "hexapoda",
+   "note": 6.5,
+   "tags": [
+    "ralentit",
+    "colle",
+    "direct"
+   ]
+  },
+  "Akito": {
+   "faction": "hexapoda",
+   "note": 6.5,
+   "tags": [
+    "front",
+    "protection",
+    "burst"
+   ]
+  },
+  "Mitsuki": {
+   "faction": "hexapoda",
+   "note": 6.5,
+   "tags": [
+    "immob",
+    "vol",
+    "prepa"
+   ]
+  },
+  "Hotaru": {
+   "faction": "hexapoda",
+   "note": 6,
+   "tags": [
+    "buff",
+    "revele",
+    "deplace"
+   ]
+  },
+  "Kifaru": {
+   "faction": "zamba",
+   "note": 7.5,
+   "tags": [
+    "front",
+    "burst",
+    "armure0",
+    "fiable"
+   ]
+  },
+  "Drill": {
+   "faction": "zamba",
+   "note": 7.5,
+   "tags": [
+    "buff",
+    "direct",
+    "deplace"
+   ]
+  },
+  "Sobek": {
+   "faction": "zamba",
+   "note": 7.5,
+   "tags": [
+    "burst",
+    "invis",
+    "prepa",
+    "crit"
+   ]
+  },
+  "Dzata": {
+   "faction": "zamba",
+   "note": 7,
+   "tags": [
+    "burst",
+    "mobile",
+    "invis",
+    "crit"
+   ]
+  },
+  "Bok": {
+   "faction": "zamba",
+   "note": 7,
+   "tags": [
+    "tir",
+    "kite",
+    "direct"
+   ]
+  },
+  "Bogo": {
+   "faction": "zamba",
+   "note": 6.5,
+   "tags": [
+    "front",
+    "protection",
+    "immob"
+   ]
+  },
+  "Kito": {
+   "faction": "zamba",
+   "note": 6,
+   "tags": [
+    "zone",
+    "revele",
+    "mobile"
+   ]
+  },
+  "Takouba": {
+   "faction": "zamba",
+   "note": 5.5,
+   "tags": [
+    "duel",
+    "burst",
+    "crit"
+   ]
+  },
+  "Rigel": {
+   "faction": "kosmo",
+   "note": 8,
+   "tags": [
+    "zone",
+    "direct",
+    "immob",
+    "deplace"
+   ]
+  },
+  "Altaïr": {
+   "faction": "kosmo",
+   "note": 7.5,
+   "tags": [
+    "tir",
+    "zone",
+    "direct"
+   ]
+  },
+  "Wezen": {
+   "faction": "kosmo",
+   "note": 7,
+   "tags": [
+    "anti-buff",
+    "controle",
+    "prepa"
+   ]
+  },
+  "Algol": {
+   "faction": "kosmo",
+   "note": 7,
+   "tags": [
+    "front",
+    "aveugle",
+    "zone"
+   ]
+  },
+  "Mira": {
+   "faction": "kosmo",
+   "note": 7,
+   "tags": [
+    "soin",
+    "invis",
+    "zone"
+   ]
+  },
+  "Vega": {
+   "faction": "kosmo",
+   "note": 6.5,
+   "tags": [
+    "buff",
+    "controle",
+    "prepa"
+   ]
+  },
+  "Deneb": {
+   "faction": "kosmo",
+   "note": 6.5,
+   "tags": [
+    "zone",
+    "mobile",
+    "brulure"
+   ]
+  },
+  "Sirius": {
+   "faction": "kosmo",
+   "note": 6,
+   "tags": [
+    "deplace",
+    "mobile",
+    "protection"
+   ]
+  }
+ },
+ "trios": {
+  "scribs": [
+   [
+    "Kuntur",
+    "Kujom",
+    "Blac"
+   ],
+   [
+    "Skara",
+    "Oka",
+    "Kuntur"
+   ],
+   [
+    "Sukel",
+    "Koav",
+    "Kujom"
+   ]
+  ],
+  "nalga": [
+   [
+    "Onu",
+    "Vanatü",
+    "Tavaké"
+   ],
+   [
+    "Onu",
+    "Hunapo",
+    "Aata"
+   ],
+   [
+    "Toa",
+    "Tavaké",
+    "Vanatü"
+   ]
+  ],
+  "nain": [
+   [
+    "Merlo",
+    "Thorak",
+    "Frym"
+   ],
+   [
+    "Baldur",
+    "Brenna",
+    "Thorak"
+   ],
+   [
+    "Faria",
+    "Baldur",
+    "Merlo"
+   ]
+  ],
+  "kawap": [
+   [
+    "Krimah",
+    "Kaliana",
+    "Gramdah"
+   ],
+   [
+    "Wakinya",
+    "Nahuk",
+    "Kaliana"
+   ],
+   [
+    "Gramdah",
+    "Kaliana",
+    "Komoh"
+   ]
+  ],
+  "gnome": [
+   [
+    "Zefyn",
+    "Duna",
+    "Berim"
+   ],
+   [
+    "Zefyn",
+    "Muryn",
+    "Brumin"
+   ],
+   [
+    "Berim",
+    "Muryn",
+    "Duna"
+   ]
+  ],
+  "elfe": [
+   [
+    "Elowen",
+    "Malfuri",
+    "Nerdaël"
+   ],
+   [
+    "Malfuri",
+    "Elyth",
+    "Lirièn"
+   ],
+   [
+    "Wyrn",
+    "Elowen",
+    "Nerdaël"
+   ]
+  ],
+  "drakko": [
+   [
+    "Trakna",
+    "Brakkar",
+    "Jikh"
+   ],
+   [
+    "Malkhor",
+    "Brakkar",
+    "Azrok"
+   ],
+   [
+    "Kalha",
+    "Jikh",
+    "Azrok"
+   ]
+  ],
+  "dévian": [
+   [
+    "Grim",
+    "Ulf",
+    "Snaer"
+   ],
+   [
+    "Ymir",
+    "Frigg",
+    "Ulf"
+   ],
+   [
+    "Hönur",
+    "Stig",
+    "Snaer"
+   ]
+  ],
+  "nécro": [
+   [
+    "Herni",
+    "Oktav",
+    "Philipp"
+   ],
+   [
+    "Amanda",
+    "Philipp",
+    "Herni"
+   ],
+   [
+    "Félix",
+    "Oktav",
+    "Amanda"
+   ]
+  ],
+  "hexapoda": [
+   [
+    "Shinzu",
+    "Jindo",
+    "Sono"
+   ],
+   [
+    "Mitsuki",
+    "Sono",
+    "Kumado"
+   ],
+   [
+    "Hotaru",
+    "Jindo",
+    "Akito"
+   ]
+  ],
+  "zamba": [
+   [
+    "Bok",
+    "Kifaru",
+    "Dzata"
+   ],
+   [
+    "Bogo",
+    "Drill",
+    "Sobek"
+   ],
+   [
+    "Drill",
+    "Kifaru",
+    "Dzata"
+   ]
+  ],
+  "kosmo": [
+   [
+    "Rigel",
+    "Algol",
+    "Altaïr"
+   ],
+   [
+    "Wezen",
+    "Rigel",
+    "Altaïr"
+   ],
+   [
+    "Vega",
+    "Mira",
+    "Altaïr"
+   ]
+  ]
+ },
+ "mapTags": {
+  "nain": {
+   "plus": [
+    "front",
+    "burst",
+    "mobile"
+   ],
+   "moins": [
+    "fragile",
+    "prepa",
+    "kite"
+   ]
+  },
+  "kawap": {
+   "plus": [
+    "tir",
+    "magie",
+    "kite",
+    "mobile"
+   ],
+   "moins": []
+  },
+  "devian": {
+   "plus": [
+    "mobile",
+    "tir",
+    "front"
+   ],
+   "moins": []
+  },
+  "elfe": {
+   "plus": [
+    "mobile",
+    "front"
+   ],
+   "moins": [
+    "magie",
+    "prepa"
+   ]
+  },
+  "gnome": {
+   "plus": [
+    "mobile",
+    "vol",
+    "tir"
+   ],
+   "moins": []
+  },
+  "drakko": {
+   "plus": [
+    "vol",
+    "deplace",
+    "zone"
+   ],
+   "moins": []
+  },
+  "nalga": {
+   "plus": [
+    "front",
+    "zone",
+    "soin"
+   ],
+   "moins": [
+    "tir"
+   ]
+  },
+  "scribs": {
+   "plus": [
+    "mobile",
+    "tir"
+   ],
+   "moins": []
+  },
+  "necro": {
+   "plus": [
+    "deplace",
+    "immob"
+   ],
+   "moins": []
+  },
+  "hexapoda": {
+   "plus": [
+    "front",
+    "soin"
+   ],
+   "moins": [
+    "fragile"
+   ]
+  },
+  "zamba": {
+   "plus": [
+    "tir",
+    "mobile",
+    "revele"
+   ],
+   "moins": []
+  },
+  "kosmo": {
+   "plus": [
+    "mobile",
+    "front"
+   ],
+   "moins": [
+    "fragile"
+   ]
+  }
+ },
+ "counters": {
+  "drakko": {
+   "plus": [
+    "direct",
+    "immob",
+    "protection",
+    "anti-buff",
+    "aveugle"
+   ],
+   "moins": [
+    "crit"
+   ]
+  },
+  "nalga": {
+   "plus": [
+    "tir",
+    "kite",
+    "armure0",
+    "exec",
+    "anti-armure",
+    "inamovible"
+   ],
+   "moins": []
+  },
+  "nain": {
+   "plus": [
+    "zone",
+    "deplace",
+    "direct"
+   ],
+   "moins": [
+    "fragile"
+   ]
+  },
+  "kawap": {
+   "plus": [
+    "tir",
+    "deplace",
+    "revele",
+    "burst"
+   ],
+   "moins": []
+  },
+  "gnome": {
+   "plus": [
+    "kite",
+    "mobile",
+    "armure0",
+    "direct",
+    "anti-armure"
+   ],
+   "moins": []
+  },
+  "elfe": {
+   "plus": [
+    "burst",
+    "zone",
+    "anti-buff",
+    "immob",
+    "aveugle"
+   ],
+   "moins": []
+  },
+  "dévian": {
+   "plus": [
+    "tir",
+    "magie",
+    "direct"
+   ],
+   "moins": []
+  },
+  "nécro": {
+   "plus": [
+    "inamovible",
+    "mobile",
+    "zone",
+    "burst"
+   ],
+   "moins": []
+  },
+  "hexapoda": {
+   "plus": [
+    "kite",
+    "mobile",
+    "zone",
+    "soin"
+   ],
+   "moins": []
+  },
+  "zamba": {
+   "plus": [
+    "protection",
+    "anti-crit",
+    "revele",
+    "immob"
+   ],
+   "moins": [
+    "fragile"
+   ]
+  },
+  "kosmo": {
+   "plus": [
+    "mobile",
+    "burst",
+    "front"
+   ],
+   "moins": []
+  },
+  "scribs": {
+   "plus": [
+    "mobile",
+    "burst",
+    "direct",
+    "exec"
+   ],
+   "moins": []
+  }
+ }
+}

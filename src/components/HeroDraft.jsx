@@ -313,7 +313,7 @@ function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = nu
 const PICK_S = 30;
 
 /** `first` : le camp qui a pris l'initiative choisit son héros en premier ; `map` : l'arène de la partie, déjà tirée. */
-export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = null, first = 'A', map = null }) {
+export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = null, aiLevel = null, first = 'A', map = null }) {
   const mobile = useIsMobile();
   const pools = useMemo(() => ({ A: teamOf(factions.A), B: teamOf(factions.B) }), [factions.A, factions.B]);
   // Choix faits, dans l'ordre : { team, nom }. Le capitaine se choisit comme les autres : il n'est pas imposé.
@@ -367,11 +367,12 @@ export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = n
     const mine = picks.filter((p) => p.team === aiTeam).map((p) => pools[aiTeam].find((h) => h.nom === p.nom));
     const left = pools[aiTeam].filter((h) => !soon(h) && !mine.includes(h));
     const id = setTimeout(() => {
-      const pick = aiDraftPick(left, mine);
+      const opp = picks.filter((p) => p.team !== aiTeam).map((p) => p.nom);
+      const pick = aiDraftPick(left, mine, { level: aiLevel, mapId: map?.id, oppFaction: factions[aiTeam === 'A' ? 'B' : 'A'], oppHeroes: opp });
       if (pick) setPicks((p) => [...p, { team: aiTeam, nom: pick.nom }]);
     }, 900);
     return () => clearTimeout(id);
-  }, [aiTeam, turn, picks, pools]);
+  }, [aiTeam, aiLevel, turn, picks, pools, map, factions]);
   // 30 s par choix (pas pour l'IA) : à zéro, le héros regardé est pris, ou le premier libre s'il ne peut pas l'être.
   const [left, setLeft] = useState(PICK_S);
   const auto = useRef(null);

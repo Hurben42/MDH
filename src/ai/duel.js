@@ -9,6 +9,7 @@ import { activatable, getHero, orbOffers, placementCells, teamHeroes } from '../
 import { CONDITIONS } from '../engine/core.js';
 import { awakenOptions } from '../engine/ranks.js';
 import { setLevel, pickHero, activationStep, tryAct, featherAnswer } from './brain.js';
+import { draftPick, factionPick } from './draft.js';
 
 export { LEVELS } from './brain.js';
 
@@ -105,12 +106,22 @@ export function aiStep(s, team, level = 'normal', rng = Math.random) {
 }
 
 /**
- * Choix des héros de l'IA (sélection avant la partie) : au hasard parmi ceux qui restent, en gardant si possible un
- * héros qui frappe au contact et un qui attaque de loin.
+ * Choix des héros de l'IA (sélection avant la partie), selon son niveau (src/ai/draft.js) : au hasard en facile, un
+ * bon trio en normal, le meilleur trio pour l'arène et l'adversaire en difficile.
+ * `ctx` : { level, mapId, oppFaction, oppHeroes } ; sans niveau, l'ancien choix au hasard.
  */
-export function aiDraftPick(free, chosen, rng = Math.random) {
-  const want = chosen.some((h) => isRanged(h)) ? (chosen.some((h) => !isRanged(h)) ? null : false) : true;
-  const fit = want === null ? free : free.filter((h) => isRanged(h) === want);
-  const pool = fit.length ? fit : free;
-  return pool[Math.floor(rng() * pool.length)];
+export function aiDraftPick(free, chosen, ctx = {}, rng = Math.random) {
+  if (typeof ctx === 'function') { rng = ctx; ctx = {}; }
+  if (!ctx.level) {
+    const want = chosen.some((h) => isRanged(h)) ? (chosen.some((h) => !isRanged(h)) ? null : false) : true;
+    const fit = want === null ? free : free.filter((h) => isRanged(h) === want);
+    const pool = fit.length ? fit : free;
+    return pool[Math.floor(rng() * pool.length)];
+  }
+  return draftPick(free, chosen, { ...ctx, rng });
+}
+
+/** Faction de l'IA contre celle du joueur, selon son niveau. */
+export function aiFactionPick(options, humanFaction, level, rng = Math.random) {
+  return factionPick(options, humanFaction, { level, rng });
 }
