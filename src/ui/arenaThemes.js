@@ -172,9 +172,9 @@ export const ARENA_THEMES = {
     ground: ['#8b7f72', '#82766a'], alt: ['#a0764a', '#976e44'], grid: 'rgba(20, 14, 8, 0.32)',
     obstacles: {
       chaudiere: { ...img('chaudiere', 1, 2.2, 0.9), ...block(['#c9a25a', '#5a4e44', '#40372f'], 2.6), anim: { name: 'anim-vapeur', fallback: 'bubble', loop: true, width: 0.3, at: [0.02, -1.1] } },
-      machine: { ...img('machine', 0.95, 1.9, 0.9), ...block(['#b98a4e', '#6f6a66', '#55504c'], 2.2) },
-      pilier: { ...img('pilier', 0.6, 2.6, 0.86), ...tall(['#7c7470', '#4f4843', '#3a3430'], 3.4) },
-      pile: { ...img('pile', 0.92, 1.5, 0.88), ...block(['#a8713a', '#8a5a2b', '#6e4520'], 1.7) },
+      machine: { ...img('machine', 1.05, 2.1, 0.9), ...block(['#b98a4e', '#6f6a66', '#55504c'], 2.2) },
+      pilier: { ...img('pilier', 0.8, 2.9, 0.88), ...tall(['#7c7470', '#4f4843', '#3a3430'], 3.4) },
+      pile: { ...img('pile', 1.0, 1.7, 0.9), ...block(['#a8713a', '#8a5a2b', '#6e4520'], 1.7) },
       etabli: { ...img('etabli', 0.95, 0.9, 0.86), ...mound(['#a0764a', '#7a5532', '#553a22'], 0.6) },
       tuyaux: { ...img('tuyaux', 0.9, 0.8, 0.85), ...mound(['#b98a4e', '#8a6232', '#5e4020'], 0.5) },
       // Caisse de matériel larguée par la chaîne de montage (crates.js) : on l'ouvre au contact.

@@ -575,7 +575,7 @@ function visualsFrom(next, t0, viewer = null) {
       }
       case 'storm': {
         // Tempête des glaces : les pics tombent sur les deux zones ; les dégâts quand ils touchent le sol.
-        flashes.push({ cells: ev.zones.flat(), start: t0, until: t0 + STORM_MS, storm: { zones: ev.zones, meteor: !!ev.meteor, shield: !!ev.shield }, quiet: true });
+        flashes.push({ cells: ev.zones.flat(), start: t0, until: t0 + STORM_MS, storm: { zones: ev.zones, meteor: !!ev.meteor, shield: !!ev.shield, crates: !!ev.crates, cells: ev.cells }, quiet: true });
         sounds.push({ name: ev.meteor ? 'kosmo-impact' : 'seisme', at: t0 + STORM_HIT_MS - 100 });
         impactAt = t0 + STORM_HIT_MS;
         spritWait = Math.max(spritWait, STORM_HIT_MS - delay);

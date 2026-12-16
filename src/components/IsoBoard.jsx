@@ -2037,9 +2037,16 @@ export default function IsoBoard({
       ctx.stroke();
       ctx.restore();
     };
+    const cratesFalling = flashes.some((f) => f.storm?.crates && now >= f.start && now <= f.until);
     // --- 3 ter. Hangar à vapeur : les trappes où tomberont les prochaines caisses, voyant rouge qui clignote au sol.
+    const hatch = crateMarks.length ? animTileSprite('hangar', 'anim-trappe', onSpriteReady) : null;
     for (const c of crateMarks) {
       const { px, py } = toScreen(c.x, c.y), pulse = calm ? 1 : 0.5 + 0.5 * Math.sin(now / 220);
+      if (hatch) {
+        // La trappe peinte (planche anim-trappe) : son voyant rouge clignote, posée à plat sur la case.
+        const k = tw / (2 * hatch.rx), i = calm ? 3 : Math.floor(now / 160) % hatch.frames;
+        ctx.drawImage(hatch.img, i * hatch.w, 0, hatch.w, hatch.h, px - hatch.ax * k, py + th / 2 - hatch.ay * k, hatch.w * k, hatch.h * k);
+      }
       ctx.save();
       diamond(px, py, 0, 2); ctx.fillStyle = `rgba(220, 38, 38, ${0.18 + 0.2 * pulse})`; ctx.fill();
       ctx.setLineDash([tw * 0.1, tw * 0.07]); ctx.strokeStyle = `rgba(255, 90, 60, ${0.6 + 0.4 * pulse})`; ctx.lineWidth = Math.max(2, tw * 0.04); ctx.stroke();
@@ -2481,6 +2488,8 @@ export default function IsoBoard({
         continue;
       }
       if (o.layer === 'obstacle') {
+        // Chaîne de montage : pendant la chute (planche caisse-chute), la caisse au sol ne se montre pas encore.
+        if (o.kind === 'materiel' && cratesFalling) continue;
         ctx.save();
         const look = theme.obstacles[o.kind], size = o.size ?? 1;
         if (look?.painted && !bareView) { ctx.restore(); continue; }
@@ -2760,6 +2769,25 @@ export default function IsoBoard({
       if (!f.storm || now < f.start || now > f.until) continue;
       busy = true;
       const u = (now - f.start) / (f.until - f.start);
+      if (f.storm.crates) {
+        // Chaîne de montage (Hangar à vapeur) : la caisse descend de son crochet, tombe, s'écrase dans la vapeur.
+        const sheet = animTileSprite('hangar', 'caisse-chute', onSpriteReady);
+        const cells = f.storm.cells?.length ? f.storm.cells : f.storm.zones.flat();
+        cells.forEach((c, ci) => {
+          const v = Math.min(0.999, Math.max(0, (u - ci * 0.06) / 0.8));
+          const { px, py } = toScreen(c.x, c.y), cy = py + th / 2;
+          ctx.save();
+          if (sheet) {
+            const k = (tw * 0.95) / (2 * sheet.rx), i = Math.floor(v * sheet.frames);
+            ctx.drawImage(sheet.img, i * sheet.w, 0, sheet.w, sheet.h, px - sheet.ax * k, cy - sheet.ay * k, sheet.w * k, sheet.h * k);
+          } else {
+            const fall = 1 - Math.min(1, v / 0.6) ** 2, w = tw * 0.5;
+            ctx.fillStyle = '#a8713a'; ctx.fillRect(px - w / 2, cy - w - fall * tw * 4, w, w);
+          }
+          ctx.restore();
+        });
+        continue;
+      }
       if (f.storm.meteor) {
         // Pluie de météorites (Verrière des constellations) : une seule grosse météorite par zone de 3 × 3, qui tombe en
         // biais, frappe au moment des dégâts (HIT), puis une onde et des éclats.

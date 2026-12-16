@@ -1024,7 +1024,7 @@ test('Terres de lave : passerelles fixes, centre fermé au tour 1 et ouvert les 
 });
 
 test('Atelier à vapeur : un étage par tour (0, 1, 2, 3, 2, 1, 0), l\'arène grandit en montant ; saut du palier qui s\'en va ; grilles qui soufflent à l\'étage 0', () => {
-  const atelier = arenaById('gnome');
+  const atelier = DRAFT_ARENAS.gnome;
   let s = battle({}, atelier, (id, i) => atelier.startZones[id[0]][Math.floor(i / 2)]);
   const nextTdj = (g) => {
     const t = g.tdj;

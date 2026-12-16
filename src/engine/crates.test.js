@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DRAFT_ARENAS } from './maps.js';
+import { arenaById } from './maps.js';
 import { createGame, applyAction, getHero, effStat, hasCondition, RuleError } from './game.js';
 import { CRATE_TDJS, CRATE_KIND, ITEMS, cratesOf, giveItem } from './crates.js';
 import { SKILL_DEFS } from './skillDefs.js';
@@ -12,7 +12,7 @@ const plain = (nom, stats = {}) => ({
   stats: { PV: 20, ARMURE: 0, DEF: 0, MOUV: 4, ATT: 2, CAC: 1, DIST: 6, SORT: 0, PE: 3, ...stats },
 });
 const dice = (...faces) => { let i = 0; return () => (faces[i++ % faces.length] - 1) / 6 + 0.0001; };
-const map = DRAFT_ARENAS.hangar;
+const map = arenaById('hangar');
 
 function battle(rng = dice(1)) {
   const a = [plain('A1'), plain('A2'), plain('A3')], b = [plain('B1'), plain('B2'), plain('B3')];
