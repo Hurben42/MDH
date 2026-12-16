@@ -92,7 +92,9 @@ test('Rempart prend fin avec le tour de jeu', () => {
   const tdj = s.tdj;
   for (let i = 0; i < 12 && s.tdj === tdj; i++) {
     const h = s.heroes.find((x) => x.alive && !x.activated && x.team === s.currentPlayer);
-    if (s.activeHeroId) s = applyAction(s, { type: 'END_ACTIVATION' });
+    // L'Insecti-cycle ouvre la fenêtre de fin de tour (changement de cycle encore possible).
+    if (s.phase === 'CLEANUP') s = applyAction(s, { type: 'END_TDJ' });
+    else if (s.activeHeroId) s = applyAction(s, { type: 'END_ACTIVATION' });
     else if (h) { s = act(s, h.id); s = applyAction(s, { type: 'END_ACTIVATION' }); }
     else break;
   }

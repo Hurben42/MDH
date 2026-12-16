@@ -1049,6 +1049,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     }
   }, [game, playVisuals, guide, ai]);
   const dispatch = useCallback((...actions) => run(actions), [run]);
+  // Développement : la partie et ses actions, pour piloter l'écran depuis la console (captures, essais).
+  useEffect(() => { if (import.meta.env.DEV) window.__mdh = { game, dispatch, setGame }; }, [game, dispatch]);
   // Didacticiel : l'adversaire scénarisé joue seul, un coup à la fois, le temps de voir chacun (et pas derrière la
   // fenêtre d'un nouveau tour).
   useEffect(() => {

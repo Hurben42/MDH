@@ -7,12 +7,12 @@ import { createPortal } from 'react-dom';
 import { CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
-import { diceIconUrl, iconUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
+import { diceIconUrl, iconUrl, tileUrl, faceFocus, factionBgUrl, factionEmblemUrl, factionFrameUrl, hasFactionFrame, heroImageUrl } from './sprites';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, STAR_RGB } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -414,6 +414,91 @@ export function BirdCounter({ game, team }) {
           })}
         </div>
         <span className="tgc-name">{now.nom} · <b className="tgc-up">{now.fort}</b></span>
+      </div>
+    </div>
+  );
+}
+
+const cycleIcon = (id) => iconUrl(`hexapoda/cycle-${id}`);
+
+/**
+ * Bloc des Hexapoda sous le bloc de l'équipe : l'Insecti-cycle, ses cinq crans, celui du tour de jeu et l'état du
+ * changement de cycle (une fois par partie, dans la fenêtre de fin de tour).
+ */
+export function InsectiCounter({ game, team }) {
+  const w = game.insecti?.[team];
+  if (!w) return null;
+  const now = insectiOf(game, team), next = insectiNext(game, team), wheel = tileUrl('hexapoda', 'insecti-roue');
+  return (
+    <div className="tg-kosmo tg-bird tg-insecti" role="group" aria-label={`Insecti-cycle : ${now.nom}, ${now.effet}.`}>
+      <div className="tgk-moon">
+        <b className="tgk-title">{wheel && <img className="tgi-wheel" src={wheel} alt="" draggable={false} />}Insecti-cycle</b>
+        <div className="tgk-path" style={{ '--at': w.at }}>
+          {INSECTI.map((c, i) => {
+            const on = i === w.at, url = cycleIcon(c.id), parts = insectiParts(c);
+            return (
+              <span key={c.id} className={`tgc-badge tgk-step ${on ? 'on' : i < w.at ? 'past' : 'off'}`} tabIndex={0} aria-label={`${c.nom} : ${c.effet}.${on ? ' Cran en cours.' : ''}`}>
+                {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b className="tgk-letter">{c.nom[0]}</b>}
+                <span className="tgc-tip" role="tooltip">
+                  <b>{c.nom}</b>
+                  <small>{parts[0]}<b className="tgc-up">{parts[1]}</b>{parts[2]}.{on ? ' Cran en cours.' : ''}</small>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+        <span className="tgc-name">{now.nom} · <b className="tgc-up">{now.fort}</b></span>
+        <span className={`tgi-shift ${w.shifted ? 'used' : ''}`}>
+          {w.shifted ? `Roue changée au tour ${w.shifted} · suivant : ${next.nom}` : 'Changement de cycle disponible (fin de tour)'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Fenêtre de fin de tour : le bloc de l'Insecti-cycle d'une équipe. Le cran du tour suivant, et tant que le changement
+ * n'a pas servi, deux choix illustrés (reculer d'un cran, avancer d'un cran). Visible des deux joueurs.
+ */
+function InsectiChoice({ game, team, dispatch, locked }) {
+  const w = game.insecti?.[team];
+  if (!w || game.tdj >= LAST_TDJ) return null;
+  const next = insectiNext(game, team), opts = insectiShiftOptions(game, team, LAST_TDJ);
+  const card = (c, label, dir) => {
+    const art = tileUrl('hexapoda', `insecti-${c.id}`), parts = insectiParts(c);
+    return (
+      <div key={label} className={`cu-cycle-card ${dir === 0 ? 'next' : ''}`}>
+        <small className="cu-cycle-tag">{label}</small>
+        {art ? <img src={art} alt="" draggable={false} /> : <span className="cu-cycle-art">{c.nom[0]}</span>}
+        <b>{c.nom}</b>
+        <span className="cu-cycle-txt">{parts[0]}<b className="tgc-up">{parts[1]}</b>{parts[2]}.</span>
+        {dir !== 0 && (
+          <button type="button" className="btn cu-btn" disabled={locked} onClick={() => dispatch({ type: 'INSECTI_SHIFT', team, dir })}>
+            {dir < 0 ? '◀ Reculer' : 'Avancer ▶'}
+          </button>
+        )}
+      </div>
+    );
+  };
+  return (
+    <div className="cu-insecti">
+      <div className="cu-insecti-head">
+        {tileUrl('hexapoda', 'insecti-roue') && <img className="cu-wheel" src={tileUrl('hexapoda', 'insecti-roue')} alt="" draggable={false} />}
+        <div>
+          <b>Insecti-cycle</b>
+          <small>
+            {opts
+              ? <>Une fois par partie, la roue peut <b>reculer</b> ou <b>avancer d'un cran</b> pour le tour {game.tdj + 1}.</>
+              : w.shifted === game.tdj ? <>Roue changée : le tour {game.tdj + 1} sera <b>{next.nom}</b>.</>
+                : <>Changement de cycle déjà utilisé.</>}
+          </small>
+        </div>
+      </div>
+      <div className="cu-cycle-cards">
+        {opts?.back && card(opts.back, 'Reculer', -1)}
+        {opts?.back === null && <div className="cu-cycle-card off"><small className="cu-cycle-tag">Reculer</small><span className="cu-cycle-txt">Impossible de revenir sur l'Essaimage.</span></div>}
+        {card(next, `Tour ${game.tdj + 1}`, 0)}
+        {opts && card(opts.forward, 'Avancer', 1)}
       </div>
     </div>
   );
@@ -1061,6 +1146,7 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
                   <em><StatIcon stat="pe" size={16} />{pe} PE</em>
                 </span>
               </header>
+              <InsectiChoice game={game} team={team} dispatch={dispatch} locked={!!ready[team] || team === aiTeam || aiTeam === 'both'} />
               {heroes.length === 0 && <p className="cu-none">Aucun malus à retirer.</p>}
               {heroes.map((h) => (
                 <div key={h.id} className="cu-hero">

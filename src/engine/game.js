@@ -33,6 +33,7 @@ export { wingCells };
 export { wingZoneCells, wingsOpen } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { BIRD, birdParts, birdOf, isScribs } from './scribs.js';
+import { initInsecti, advanceInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
@@ -43,6 +44,7 @@ export {
 };
 export { SEASONS } from './core.js';
 export { BIRD, birdParts, birdOf, isScribs };
+export { INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, isHexapoda } from './hexapoda.js';
 export { MOON, moonParts, WANING_PE, moonOf, starsOf, starLinks, isKosmo, STAR_AURA, STAR_AURA_NAME, starTiers, starZoneCells } from './kosmo.js';
 export { XP_CRIT, XP_KILL } from './core.js';
 export { bubblesOf } from './core.js';
@@ -282,7 +284,8 @@ function peLeft(s, h) {
 export const heldBack = (s, h) => !!h.heldBy && h.engagedWith.includes(h.heldBy) && !!getHero(s, h.heldBy)?.alive;
 
 /** Coût en PE du désengagement : gratuit pour Blac (Feuille volante). */
-export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') ? 0 : 1);
+// Envol (Insecti-cycle des Hexapoda) : gratuit aussi.
+export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') || h.cycle === 'envol' ? 0 : 1);
 
 /** Nombre de pas que le héros actif peut encore faire (0 s'il ne peut pas bouger). */
 export function moveBudget(s) {
@@ -1706,6 +1709,9 @@ export function startTdj(s) {
     log(s, `${moon.nom} : ${moon.effet}.`, 'info');
     emit(s, { type: 'moon', moon: moon.id });
   }
+  // L'Insecti-cycle des Hexapoda : la roue avance d'un cran (ou va au cran choisi en fin de tour). Au premier tour,
+  // c'est applyAction qui la tire au hasard (il a les dés).
+  if (s.insecti && s.tdj > 1) advanceInsecti(s);
   // Le cycle de l'oiseau des Scribs : une phase par tour de jeu.
   s.heroes.forEach((h) => { delete h.hatch; delete h.bird; });
   const bird = birdOf(s);
@@ -1749,7 +1755,10 @@ export function startTdj(s) {
 }
 
 const needsCleanup = (s) => s.heroes.some((h) => h.alive && !isPawn(h) && s.pe[h.team] > 0
-  && h.conditions.some((c) => CONDITIONS[c.nom]?.removable));
+  && h.conditions.some((c) => CONDITIONS[c.nom]?.removable))
+  // Insecti-cycle : tant que le changement de cycle n'a pas servi, la fenêtre de fin de tour s'ouvre pour le proposer.
+  || (s.tdj < LAST_TDJ && Object.entries(s.insecti ?? {}).some(([team, w]) => !w.shifted
+    && s.heroes.some((h) => h.team === team && h.alive && h.faction === 'hexapoda' && !h.minion && !h.decoy)));
 
 /** Fin de TDJ : malus des conditions, durées, puis TDJ suivant. */
 // ---------------------------------------------------------------------------
@@ -2571,6 +2580,12 @@ const handlers = {
   },
 
   /** Fin du tour sans attendre (didacticiel, démo, tests, équipe adverse qui n'a rien à retirer). */
+  /** Insecti-cycle (Hexapoda) : une fois par partie, en fin de tour, avance (dir +1) ou recule (-1) le cran du tour suivant. */
+  INSECTI_SHIFT(s, { team, dir }) {
+    if (![1, -1].includes(dir)) fail('Sens inconnu.');
+    shiftInsecti(s, team, dir, LAST_TDJ, fail);
+  },
+
   END_TDJ(s) {
     if (s.phase !== 'CLEANUP') fail('Le tour n\'est pas terminé.');
     finishTdj(s);
@@ -2701,6 +2716,7 @@ export function applyAction(state, action, rng = Math.random) {
   handler(s, action, rng);
   if (s.minionBursts || s.heroes.some((m) => m.minion)) settleMinions(s, rng);
   if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
+  if (!s.insecti && s.phase === 'BATTLE' && hasHexapoda(s)) initInsecti(s, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);

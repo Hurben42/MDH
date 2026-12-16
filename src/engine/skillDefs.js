@@ -1198,6 +1198,12 @@ const ESSAIM = {
   description: 'Passif d\'armée. Quand **un autre Hexapoda** est aussi au contact de l\'ennemi qu\'il attaque au corps à corps, il gagne **+1D ATT**.',
 };
 
+/** Passif d'armée des Hexapoda : l'Insecti-cycle, une roue de cinq crans (hexapoda.js). */
+const INSECTI_CYCLE = {
+  id: 'insectiCycle', nom: 'Insecti-cycle', glyph: '🐛', icon: 'hexapoda/insecti-cycle',
+  description: 'Passif d\'armée des Hexapoda. Une roue de cinq crans qui avance d\'un cran à chaque tour de jeu ; départ au hasard (jamais l\'Essaimage). **Couvée** : **+1D DEF** au contact d\'un autre Hexapoda. **Voracité** : l\'Essaim compte dès qu\'un autre Hexapoda est **à 2 cases** de la cible. **Mue** : il perd **ses états** au début du tour et n\'en reçoit **aucun** ce tour. **Envol** : **+2 MOUV**, désengagement **gratuit**. **Essaimage** : l\'Essaim fait aussi **+1 DMG** et critique sur **5+**. **Une fois par partie**, à la fin d\'un tour, le joueur peut **avancer ou reculer d\'un cran** le cran du tour suivant (jamais revenir sur l\'Essaimage).',
+};
+
 export const INNATE_PASSIVES = {
   Félix: [VOILE_NECROTIQUE, {
     id: 'sansCourse', nom: 'Pas compté', glyph: '✖',
@@ -1257,8 +1263,8 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **5+**, la cible subit la condition **immobilisation**. Dard spectral fait le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
-  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Kumado: [ESSAIM], Mitsuki: [ESSAIM],
-  Hotaru: [ESSAIM, {
+  Akito: [ESSAIM, INSECTI_CYCLE], Shinzu: [ESSAIM, INSECTI_CYCLE], Jindo: [ESSAIM, INSECTI_CYCLE], Wagu: [ESSAIM, INSECTI_CYCLE], Kumado: [ESSAIM, INSECTI_CYCLE], Mitsuki: [ESSAIM, INSECTI_CYCLE],
+  Hotaru: [ESSAIM, INSECTI_CYCLE, {
     id: 'veilleVive', nom: 'Veille vive', glyph: '✚', icon: 'hexapoda/hotaru-veille',
     description: 'Sa **Veille** (rôle des soutiens) protège l\'allié adjacent sur **3+** au lieu de 4+.',
   }],
@@ -1267,7 +1273,7 @@ export const INNATE_PASSIVES = {
     id: 'sansCourse', nom: 'Colosse de glace', glyph: '🧊',
     description: 'Défaut. Trop lourd pour courir : il ne peut **jamais courir**.',
   }],
-  Sono: [ESSAIM, {
+  Sono: [ESSAIM, INSECTI_CYCLE, {
     id: 'coconDeSoie', nom: 'Cocon de soie', glyph: '🦋',
     description: 'Il ignore **tous les états** (saignement, poison, immobilisation, aveuglement, épuisement…) : aucun ne prend sur lui. Les malus de caractéristiques et les déplacements forcés, si.',
   }],

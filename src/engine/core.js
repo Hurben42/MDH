@@ -581,6 +581,12 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   if (!def) fail(`Condition inconnue : ${nom}`);
   if (!h.alive) return;
   if (h.decoy) { dispelDouble(s, h); return; }
+  // Mue (Insecti-cycle des Hexapoda) : aucun état ne prend ce tour de jeu.
+  if (h.cycle === 'mue') {
+    emit(s, { type: 'text', heroId: h.id, text: 'Mue' });
+    log(s, `${h.nom} est en pleine mue : ${nom} ne prend pas.`, 'condition');
+    return;
+  }
   // Malus jumeau : déjà sous le même état pour au moins aussi longtemps, le second ne prend pas (ni ne compte).
   const twin = !def.instant && h.conditions.find((c) => c.nom === nom);
   const want = turns ?? def.turns;

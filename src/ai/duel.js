@@ -5,8 +5,10 @@
  * `aiStep(state, team, level)` rend les actions à jouer maintenant, ou null quand ce n'est pas à l'IA d'agir : tour
  * de l'adversaire, événement d'arène à annoncer (bison, tempête…), fin de tour à valider par le joueur.
  */
-import { activatable, getHero, orbOffers, placementCells, teamHeroes } from '../engine/game.js';
+import { activatable, getHero, orbOffers, placementCells, teamHeroes, LAST_TDJ } from '../engine/game.js';
 import { CONDITIONS } from '../engine/core.js';
+import { diagDistance } from '../engine/grid.js';
+import { insectiShiftOptions, isHexapoda } from '../engine/hexapoda.js';
 import { awakenOptions } from '../engine/ranks.js';
 import { setLevel, pickHero, activationStep, tryAct, featherAnswer } from './brain.js';
 import { draftPick, factionPick } from './draft.js';
@@ -65,6 +67,40 @@ function cleanseAction(s, team) {
   return null;
 }
 
+/**
+ * Insecti-cycle : valeur d'un cran pour le tour qui vient, selon la partie. Essaimage et Voracité valent surtout au
+ * contact ; la Mue vaut ses états à purger ; l'Envol vaut la distance à couvrir ; la Couvée, les insectes groupés.
+ */
+function cycleValue(s, team, id) {
+  const mine = teamHeroes(s, team).filter((h) => h.alive && h.placed && isHexapoda(h) && !h.minion && !h.decoy);
+  const foes = teamHeroes(s, team === 'A' ? 'B' : 'A').filter((h) => h.alive && h.placed && !h.decoy);
+  if (!mine.length) return 0;
+  const near = (h) => Math.min(99, ...foes.map((f) => diagDistance(h, f)));
+  const close = mine.filter((h) => near(h) <= 3).length / mine.length;
+  const conds = mine.reduce((n, h) => n + h.conditions.length, 0);
+  const grouped = mine.filter((h) => mine.some((o) => o !== h && diagDistance(o, h) <= 1)).length / mine.length;
+  switch (id) {
+    case 'essaimage': return 1 + 2.5 * close;
+    case 'voracite': return 0.8 + 1.6 * close;
+    case 'mue': return 0.4 + 0.9 * conds;
+    case 'envol': return 0.6 + 1.4 * (1 - close);
+    case 'couvee': return 0.6 + 1.2 * grouped;
+    default: return 0;
+  }
+}
+
+/** Fin de tour : l'IA change le cran du tour suivant quand l'autre choix vaut nettement mieux (ou au dernier moment). */
+export function insectiAction(s, team) {
+  const o = insectiShiftOptions(s, team, LAST_TDJ);
+  if (!o) return null;
+  const base = cycleValue(s, team, o.normal.id);
+  const best = [[-1, o.back], [1, o.forward]].filter(([, c]) => c)
+    .map(([dir, c]) => ({ dir, gain: cycleValue(s, team, c.id) - base })).sort((a, b) => b.gain - a.gain)[0];
+  const late = s.tdj >= LAST_TDJ - 2;
+  if (best && (best.gain >= 1 || (late && best.gain > 0))) return { type: 'INSECTI_SHIFT', team, dir: best.dir };
+  return null;
+}
+
 /** Actions de l'IA pour l'état `s` (camp `team`), ou null si elle n'a rien à faire maintenant. */
 export function aiStep(s, team, level = 'normal', rng = Math.random) {
   setLevel(level);
@@ -73,7 +109,7 @@ export function aiStep(s, team, level = 'normal', rng = Math.random) {
   // Fin de tour : elle retire ses malus, puis valide (le tour ne se termine que quand les deux camps ont validé).
   if (s.phase === 'CLEANUP') {
     if (s.cleanupReady?.[team]) return null;
-    return [cleanseAction(s, team) ?? { type: 'READY_TDJ', team }];
+    return [cleanseAction(s, team) ?? insectiAction(s, team) ?? { type: 'READY_TDJ', team }];
   }
   // Pattes collantes : la question revient au camp de Shinzu, quel que soit le camp dont c'est le tour. L'IA répond
   // pour la sienne (même pendant le tour du joueur), et attend la réponse du joueur pour la sienne à lui.
