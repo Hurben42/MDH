@@ -1243,7 +1243,7 @@ export const INNATE_PASSIVES = {
   Oktav: [VOILE_NECROTIQUE],
   Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Kumado: [ESSAIM],
   Hotaru: [ESSAIM, {
-    id: 'veilleVive', nom: 'Veille vive', glyph: '✚',
+    id: 'veilleVive', nom: 'Veille vive', glyph: '✚', icon: 'hexapoda/hotaru-veille',
     description: 'Sa **Veille** (rôle des soutiens) protège l\'allié adjacent sur **3+** au lieu de 4+.',
   }],
   'Hönur': [ENGELURE], Virgil: [ENGELURE], Frigg: [ENGELURE], Ulf: [ENGELURE], Stig: [ENGELURE], Grim: [ENGELURE], Snaer: [ENGELURE],

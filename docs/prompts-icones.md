@@ -477,6 +477,38 @@ python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/gnome fenka-6
 mv src/assets/icons/gnome/ymir-5.png src/assets/icons/devian/ymir-5.png
 ```
 
+## Planche des nouvelles compétences — équilibrage du 16 décembre 2026 (4 icônes)
+
+Toutes les compétences ajoutées à l'équilibrage, tous héros confondus, sur une seule planche. Joindre la planche
+Scribs comme référence de style.
+
+```text
+Game ability icon sheet: exactly 4 square icons arranged in a single row, read left to right, all the same size,
+separated by wide pure black (#000000) gutters, nothing touching or overlapping. Match the attached reference sheet exactly
+(same rendering, same symbol thickness, same thin gold frame for passives).
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
+one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what the ability does;
+flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical or burning parts; light, bright symbol on a darker background;
+readable even when shrunk to 48 pixels; no text, no letters, no numbers, no words, no border except where a thin gold frame is asked.
+Icon backgrounds are rich mid-tone colors, never pure black.
+
+1) Hotaru – Feu des lucioles (a swarm of glowing fireflies strikes one enemy, hurting it more for every effect it carries, and heals the caster): a tight swarm of bright amber fireflies diving onto a small target, several small status marks (a drop, a broken shield, a spiral) bursting into sparks where they hit, and a tiny green heart glow rising back up; deep crimson background.
+2) Hotaru – Veille vive (passive: she shields an adjacent ally from an ailment on 3+): a single glowing firefly hovering over a small kite shield, a soft protective halo around the shield; charcoal slate background with a thin gold frame.
+3) Marama – Folie furieuse (a frenzied melee attack that rolls more dice the more she is wounded, but never critical): a clawed hand slashing in a wild frenzy, three jagged red claw marks, a cracked red heart behind them dripping blood; deep crimson background.
+4) Marama – Pluie sanglante (a powerful melee attack, +2 dice, every critical hit deals 2 extra damage): a heavy downpour of red blood drops falling from a dark cloud onto a curved blade, one big drop bursting into a bright starburst; deep crimson background.
+```
+
+Fichiers : `hexapoda/hotaru-6`, `hexapoda/hotaru-veille`, `nalga/marama-6`, `nalga/marama-7`.
+
+Découpe (une planche, deux dossiers) :
+
+```bash
+python3 scripts/slice-sheet.py --opaque <planche> /tmp/icones-nouvelles hotaru-6 hotaru-veille marama-6 marama-7
+mv /tmp/icones-nouvelles/hotaru-* src/assets/icons/hexapoda/ && mv /tmp/icones-nouvelles/marama-* src/assets/icons/nalga/
+```
+
 ## Planche Statistiques (10 icônes — fiche héros en jeu)
 
 Petites icônes **sans fond** (symbole seul, comme les emblèmes de faction), pour la grille de statistiques
