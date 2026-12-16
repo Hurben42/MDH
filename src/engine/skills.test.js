@@ -1151,7 +1151,13 @@ test('renforts Elfes : Wyrn et son double (leurre, force doublée, volte-face, s
   s = applyAction(s, { type: 'END_ACTIVATION' });
   assert.equal(double(s).pv, 9);
 
-  // Un ennemi attaque le double : aucun dégât, le double disparaît, Wyrn retombe à 3D.
+  // Le double pare avec 3 dés de DEF : une touche parée ne le fait pas disparaître.
+  {
+    let p = act(s, 'B:E1');
+    p = applyAction(p, { type: 'MELEE', targetId: 'A:Wyrn-double' }, dice(4, 1, 1, 4, 1, 1));
+    assert.ok(double(p), 'touche parée : le double reste');
+  }
+  // Un ennemi touche le double (un critique) : aucun dégât, le double disparaît, Wyrn retombe à 3D.
   s = act(s, 'B:E1');
   s = applyAction(s, { type: 'MELEE', targetId: 'A:Wyrn-double' }, dice(6));
   assert.equal(double(s), undefined);
