@@ -22,7 +22,7 @@ import { skillDef, skillBlocker, skillTargets, moveTargetCells, drainAllyTargets
 import { starLinks, isKosmo } from '../engine/kosmo.js';
 import { CONDITIONS, effStat, attackDist, rangedStat, minionsOf } from '../engine/core.js';
 import { diagDistance } from '../engine/grid.js';
-import { scoreBoard, LAST_TDJ } from '../engine/game.js';
+import { scoreBoard, LAST_TDJ, openableCrates, cratesOf } from '../engine/game.js';
 import { teamThreat, killChance } from './threat.js';
 import PARAMS from './params.json' with { type: 'json' };
 
@@ -124,6 +124,9 @@ function starValue(s, team) {
   return v;
 }
 
+/** Valeur d'un objet de caisse porté (Hangar à vapeur), en fraction d'un héros. */
+const ITEM_WORTH = 0.06;
+
 /** Valeur d'une invocation en vie, en fraction d'un héros (qui vaut 1). */
 const MINION_WORTH = 0.12;
 
@@ -146,6 +149,8 @@ export function evaluate(s, team) {
     }
     v += sign * heroWorth(h);
     if (!h.alive) continue;
+    // Hangar à vapeur : un objet de caisse porté vaut à peu près un bon bonus (sans quoi l'IA n'ouvre jamais de caisse).
+    if (h.item) v += sign * ITEM_WORTH;
     // Placement : seulement le sien (approcher l'adversaire ne doit pas « aider » sa note à lui).
     if (sign > 0) v += cfg.wPlace * placeScore(s, h);
     // Malus subis : un peu de valeur pour l'adversaire.
@@ -319,6 +324,8 @@ export function effectActions(s) {
     } catch { /* rien */ }
   }
   try { for (const p of pickupOptions(s)) acts.push({ type: 'PICKUP', x: p.x, y: p.y }); } catch { /* rien */ }
+  // Hangar à vapeur : ouvrir une caisse de matériel au contact.
+  try { for (const c of openableCrates(s, h)) acts.push({ type: 'OPEN_CRATE', x: c.x, y: c.y }); } catch { /* rien */ }
   // Héros imposant : casser une dune ennemie voisine.
   try { for (const d of breakableDunes(s)) acts.push({ type: 'BREAK_DUNE', x: d.x, y: d.y }); } catch { /* rien */ }
   for (const p of pylonsNear(s, h)) for (const dir of [-1, 1]) acts.push({ type: 'PYLON', x: p.x, y: p.y, dir });
@@ -355,6 +362,7 @@ function moveCandidates(s, h) {
   if (!cells.length) return [];
   const foes = s.heroes.filter((e) => e.alive && e.placed && e.team !== h.team && !e.decoy && !e.invisible);
   const reach = isRanged(h) ? Math.max(1, attackDist(s, h)) : effStat(h, 'CAC');
+  const crates = h.item || h.crateTdj === s.tdj ? [] : cratesOf(s);
   const scored = cells.map((c) => {
     const ph = { ...h, x: c.x, y: c.y };
     let sc = placeScore(s, ph) * 10;
@@ -363,6 +371,8 @@ function moveCandidates(s, h) {
     if (isRanged(h) && foes.some((e) => diagDistance(c, e) <= 1)) sc -= 1;
     // Sanctuaire des augures : une case au pied d'un pylône allumé, pour tirer l'augure.
     if (pylonsNear(s, c).length) sc += 0.8;
+    // Hangar à vapeur : une case au contact d'une caisse de matériel, pour l'ouvrir (s'il a les mains libres).
+    if (!h.item && crates.some((o) => diagDistance(o, c) <= 1)) sc += 0.7;
     // Danger de la case : la chance d'y être mis hors de combat par un ennemi à sa prochaine activation.
     const danger = cfg.wThreat ? dangerOf(s, ph) : 0;
     sc -= 3 * cfg.wThreat * danger;
@@ -414,6 +424,9 @@ export function activationStep(s, team, rng) {
   }
   const seed = Math.floor(rng() * 1e9);
   const base = evaluate(s, team);
+  // Hangar à vapeur : une caisse au contact s'ouvre d'abord (l'objet sert ensuite, et un déplacement l'éloignerait).
+  const crate = openableCrates(s, h)[0];
+  if (crate && s.pe[team] >= 2) return [{ type: 'OPEN_CRATE', x: crate.x, y: crate.y }];
   let best = { a: { type: 'END_ACTIVATION' }, v: base };
   const eff = bestEffect(s, team, seed);
   if (eff && eff.v > best.v) best = eff;

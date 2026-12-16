@@ -8,7 +8,7 @@
  * Rend { winner, byPoints, tdj, map, score: { A, B }, alive, ms }.
  */
 import { createGame, applyAction, placementCells, scoreBoard } from '../../src/engine/game.js';
-import { ARENAS } from '../../src/engine/maps.js';
+import { ARENAS, DRAFT_ARENAS } from '../../src/engine/maps.js';
 import { CONDITIONS } from '../../src/engine/core.js';
 import { rngFrom } from '../../src/ai/brain.js';
 
@@ -35,7 +35,7 @@ function placeCell(s, h, cells, rng, smart) {
 export function playMatch({ teamA, teamB, mapId = null, seed = 1, brainA, brainB, maxTdj = 14 }) {
   const t0 = Date.now();
   const rng = rngFrom(seed);
-  const map = mapId ? ARENAS.find((a) => a.id === mapId) : ARENAS[Math.floor(rng() * ARENAS.length)];
+  const map = mapId ? (ARENAS.find((a) => a.id === mapId) ?? DRAFT_ARENAS[mapId]) : ARENAS[Math.floor(rng() * ARENAS.length)];
   const brains = { A: brainA, B: brainB };
   let s = createGame({ teamA, teamB, map, seed });
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, rng);

@@ -34,6 +34,7 @@ export { wingZoneCells, wingsOpen } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { BIRD, birdParts, birdOf, isScribs } from './scribs.js';
 import { initInsecti, advanceInsecti, applyInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
+import { CRATE_TDJS, planCrates, dropCrates, openCrate, dropItem } from './crates.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
@@ -44,6 +45,7 @@ export {
 };
 export { SEASONS } from './core.js';
 export { BIRD, birdParts, birdOf, isScribs };
+export { CRATE_TDJS, CRATE_NAME as SUPPLY_NAME, ITEMS, itemById, FAMILLE, openableCrates, cratesOf, crateAt, CRATE_OPEN_COST } from './crates.js';
 export { INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, isHexapoda } from './hexapoda.js';
 export { MOON, moonParts, WANING_PE, moonOf, starsOf, starLinks, isKosmo, STAR_AURA, STAR_AURA_NAME, starTiers, starZoneCells } from './kosmo.js';
 export { XP_CRIT, XP_KILL } from './core.js';
@@ -1533,6 +1535,8 @@ export function stormZones(map, rng) {
  */
 function iceStorm(s, rng) {
   if (s.map.meteors) return meteorRain(s, rng);
+  // Hangar à vapeur : la chaîne de montage passe par la même attente (annonce, puis ICE_STORM).
+  if (s.map.crates) return dropCrates(s, rng, damage);
   delete s.stormPending;
   const zones = stormZones(s.map, rng);
   const cells = zones.map((z) => Array.from({ length: STORM_SIZE * STORM_SIZE }, (_, i) => ({ x: z.x + (i % STORM_SIZE), y: z.y + Math.floor(i / STORM_SIZE) })));
@@ -1745,6 +1749,8 @@ export function startTdj(s) {
   if (s.map.iceStorm && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
   // Verrière des constellations : de même pour la pluie de météorites, qui passe par la même attente (ICE_STORM).
   if (s.map.meteors && s.tdj >= STORM_FROM_TDJ) s.stormPending = true;
+  // Hangar à vapeur : aux tours de livraison, la chaîne de montage attend la fin de son annonce (ICE_STORM).
+  if (s.map.crates && CRATE_TDJS.includes(s.tdj)) s.stormPending = true;
   // Sanctuaire des augures : les pylônes se rallument ; dès le tour 2, le présage attend la fin de l'annonce (AUGURE_OMEN).
   // (L'augure lui-même est posé par applyAction au premier tour, qui a les dés.)
   if (s.map.augure && s.augure) { s.augure.used = []; s.augure.usedBy = {}; }
@@ -2471,8 +2477,17 @@ const handlers = {
   },
 
   USE_SKILL(s, action, rng) {
-    requireActive(s);
+    const h = requireActive(s);
+    // Objet de caisse (Hangar à vapeur) : une compétence prêtée, qui disparaît une fois jouée.
+    const item = h.competences[action.index]?.objet;
     castSkill(s, action, rng);
+    if (item) dropItem(h);
+  },
+
+  /** Hangar à vapeur : le héros actif ouvre la caisse de matériel (x, y), à son contact (1 PE, une fois par tour). */
+  OPEN_CRATE(s, { x, y }, rng) {
+    const h = requireActive(s);
+    openCrate(s, h, x, y, rng, { fail, spend });
   },
 
   /** Fuite en cours (Poudre d'escampette) : le héros actif se téléporte sur la case libre choisie. */
@@ -2717,6 +2732,8 @@ export function applyAction(state, action, rng = Math.random) {
   if (s.minionBursts || s.heroes.some((m) => m.minion)) settleMinions(s, rng);
   if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
   if (!s.insecti && ['PLACEMENT', 'BATTLE'].includes(s.phase) && hasHexapoda(s)) initInsecti(s, rng);
+  // Hangar à vapeur : les trappes de la prochaine livraison s'allument un tour à l'avance.
+  if (s.map.crates && s.phase === 'BATTLE') planCrates(s, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);

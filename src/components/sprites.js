@@ -581,7 +581,10 @@ const ICON_URLS = Object.fromEntries(
   Object.entries(ICON_FILES).map(([path, url]) => [path.replace('../assets/icons/', '').replace(/\.\w+$/, ''), url]),
 );
 /** Icône de la n-ième compétence (0-based) du héros, ou undefined. */
-export const skillIconUrl = (hero, index) => ICON_URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${index + 1}`];
+// Objet de caisse (Hangar à vapeur) : son icône de la planche du hangar (icons/hangar/<objet>).
+export const skillIconUrl = (hero, index) => (hero.competences?.[index]?.objet
+  ? ICON_URLS[`hangar/${hero.competences[index].objet}`]
+  : ICON_URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${index + 1}`]);
 /** Icône d'une action de base (melee, ranged, run, disengage, heal), ou undefined. */
 /** L'attaque magique, sans icône d'action peinte à elle, prend l'orbe du SORT (icons/stats/sort). */
 export const actionIconUrl = (id) => ICON_URLS[`actions/${id}`] ?? (id === 'magic' ? ICON_URLS['stats/sort'] : undefined);

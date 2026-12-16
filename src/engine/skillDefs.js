@@ -91,6 +91,21 @@ const SLAM_ASSAUT = 'Une seule de ses trois attaques spéciales (Ruée, Tourbill
 const SYNC = ['ATT', 'SORT', 'DEF'].map((stat) => ({ ...M(stat, 1), until: 'tdj' }));
 
 export const SKILL_DEFS = {
+  // ---------------------------------------------------------------- Objets des caisses (Hangar à vapeur, crates.js)
+  // Gratuits, à usage unique : la compétence prêtée disparaît une fois jouée.
+  'Objet|Burette d\'huile': { target: 'self', objet: 'burette', icon: 'hangar/burette', self: [{ ...MOUV(2), until: 'tdj' }, { disengage: true }], afterRun: true },
+  'Objet|Plaque de blindage': { target: 'self', objet: 'blindage', icon: 'hangar/blindage', self: [{ tempArm: 2 }], afterRun: true },
+  'Objet|Thermos de chauffe': { target: 'self', objet: 'thermos', icon: 'hangar/thermos', self: [{ heal: 2 }, { cleanse: 1 }], afterRun: true },
+  'Objet|Ressort tendu': { target: 'self', objet: 'ressort', icon: 'hangar/ressort', self: [{ next: { att: 2 } }], afterRun: true },
+  'Objet|Clé à molette': { target: 'enemy', range: 'CAC', objet: 'cle', icon: 'hangar/cle', effects: [{ strike: { kind: 'melee', dice: 4, critMin: 5 } }] },
+  'Objet|Pistolet à rivets': { target: 'enemy', range: 5, objet: 'rivets', icon: 'hangar/rivets', effects: [{ strike: { kind: 'ranged', dice: 3, ignoreArmor: true } }] },
+  'Objet|Lance-grappin': { target: 'enemy', range: 4, objet: 'grappin', icon: 'hangar/grappin', effects: [{ pullBy: 3 }] },
+  'Objet|Marteau-piqueur': { target: 'enemy', range: 'CAC', objet: 'marteau', icon: 'hangar/marteau', effects: [{ strike: { kind: 'melee', dice: 3, pushOnHit: 2, condOnHit: 'Immobilisation' } }] },
+  'Objet|Grenade fumigène': { target: 'cell', range: 5, los: false, objet: 'fumigene', icon: 'hangar/fumigene', area: { shape: 'square', size: 3, affects: 'allies' }, fog: {}, afterRun: true },
+  'Objet|Bombe à vapeur': { target: 'cell', range: 4, objet: 'bombe', icon: 'hangar/bombe', area: { shape: 'square', size: 2, affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }] },
+  'Objet|Mine magnétique': { target: 'cell', range: 1, objet: 'mine', icon: 'hangar/mine', trap: true, area: { shape: 'square', size: 1, affects: 'enemies' }, effects: [{ cond: 'Immobilisation' }] },
+  'Objet|Flaque de graisse': { target: 'cell', range: 4, objet: 'graisse', icon: 'hangar/graisse', area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [MOUV(-2), M('DEF', -1)] },
+
   // ---------------------------------------------------------------- Scribs
   'Sukel|Gribouillage': { passive: 'gribouillage', note: '+1 DMG à chaque ennemi touché par ses sorts de dégâts, si un allié est dans sa portée DIST.' },
   'Sukel|Pluie contagieuse': {

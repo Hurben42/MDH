@@ -46,10 +46,11 @@ import {
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange, kosmoPreview, starZoneCells,
   moveTargetCells, drainAllyTargets, castsMagic, hasCondition, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf, featherCells, FEATHER_RANGE, wingCells, wingZoneCells, wingsOpen,
-  breakableDunes, DUNE_BREAK_COST,
+  breakableDunes, DUNE_BREAK_COST, openableCrates, CRATE_OPEN_COST, itemById,
 } from '../engine/game';
 import { duneMoveCells } from '../engine/skills';
 import DuneBreakModal from './DuneBreakModal';
+import { CrateOpenModal, CrateRevealModal } from './CrateModal';
 import { seesInvisible } from '../engine/core';
 import { innatePassives } from '../engine/skillDefs';
 import './arena.css';
@@ -908,6 +909,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const [hiveModal, setHiveModal] = useState(null); // Ruche d'ambre : Coulée de miel ou Éclosion annoncée, puis lancée à la fermeture
   const [handsModal, setHandsModal] = useState(false); // Nécropole : l'Étreinte annoncée, puis lancée à la fermeture
   const [dunePick, setDunePick] = useState(null); // dune voisine qu'un héros imposant propose de casser
+  const [cratePick, setCratePick] = useState(null); // Hangar à vapeur : caisse au contact que le héros propose d'ouvrir
+  const [crateReveal, setCrateReveal] = useState(null); // { heroId, item } : contenu de la caisse ouverte
   const [augurePick, setAugurePick] = useState(null); // pierre levée (ou œuf) cliquée : choix du camp vers lequel pousser l'augure
   const [augureModal, setAugureModal] = useState(false); // Sanctuaire des augures : le présage annoncé, puis appliqué à la fermeture
   const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
@@ -1146,6 +1149,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // Héros imposant du joueur : les dunes ennemies voisines qu'il peut casser (1 PE, une fois par tour), en surbrillance.
   const dunesHere = active && !mode && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === active.team)) ? breakableDunes(game) : [];
   const duneOpen = dunePick && dunesHere.some((d) => sameCell(d, dunePick)) ? dunePick : null;
+  const cratesHere = active && !mode && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === active.team)) ? openableCrates(game, active) : [];
+  const crateOpen = cratePick && cratesHere.some((d) => sameCell(d, cratePick)) ? cratePick : null;
+  // La caisse ouverte par le joueur : son contenu, l'objet qu'il porte maintenant.
+  const revealItem = crateReveal ? getHero(game, crateReveal.heroId)?.item : null;
   const options = heroOptions(game);
   // Corps qui se déplace : le héros actif, ou le double de Wyrn quand le joueur l'a choisi.
   const body = active ? mover(game) : null;
@@ -1614,6 +1621,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     }
     // Héros imposant : un clic sur une dune voisine propose de la casser.
     if (!mode && !h && dunesHere.some((d) => sameCell(d, cell))) { setDunePick(cell); return; }
+    if (!mode && !h && cratesHere.some((d) => sameCell(d, cell))) { setCratePick(cell); return; }
     // Sanctuaire des augures : un clic sur une pierre levée (ou l'œuf du Grand nid) ouvre le choix du camp.
     const stone = !mode && !h && game.augure?.awake ? game.map.augure.pylons.find((p) => sameCell(p, cell)) : null;
     if (stone) {
@@ -2212,6 +2220,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
           level={boardLevel}
           augure={game.augure ? { ...game.augure, ready: pickOpen ? [] : pylonsHere.map((p) => `${p.x},${p.y}`), lit: pickOpen ? [] : pylonsLit, split: !!pickOpen } : null}
           dunesReady={duneOpen ? [] : dunesHere.map((d) => `${d.x},${d.y}`)}
+          cratesReady={crateOpen ? [] : cratesHere.map((d) => `${d.x},${d.y}`)}
+          crateMarks={game.crateTargets?.cells ?? NO_ZONES}
           // Tant que la fenêtre « Tour de jeu n » est affichée, les orbes du tour attendent : elles jaillissent à sa fermeture.
           honey={game.honey ?? null}
           orbField={{ cells: game.map.orbCells ?? [], orbs: roundModal ? [] : game.groundOrbs ?? [], tdj: game.tdj, pickable: mode ? [] : pickups }}
@@ -2328,12 +2338,17 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       {levelModal != null && !roundModal && <LevelModal level={levelModal} tide={game.tidePending ?? null} tdj={game.tdj} onClose={closeLevelModal} />}
       {liftModal && !roundModal && <LevelModal lift={liftModal} tdj={game.tdj} onClose={closeLiftModal} />}
       {bannerModal && <BannerModal key={`${bannerModal.team}-${bannerModal.banner}`} capture={bannerModal} onClose={() => setBannerModal(null)} />}
-      {stormModal && !roundModal && !seasonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} meteor={!!game.map.meteors} onClose={closeStormModal} />}
+      {stormModal && !roundModal && !seasonModal && <StormModal key={`storm-${game.tdj}`} tdj={game.tdj} meteor={!!game.map.meteors} crates={!!game.map.crates} onClose={closeStormModal} />}
       {hiveModal && !roundModal && !seasonModal && <HiveModal key={`hive-${game.tdj}`} kind={hiveModal} tdj={game.tdj} onClose={closeHiveModal} />}
       {handsModal && !roundModal && !seasonModal && <HandsModal key={`hands-${game.tdj}`} tdj={game.tdj} onClose={closeHandsModal} />}
       {bisonModal && !roundModal && !seasonModal && (herdArena
         ? <HerdModal key={`herd-${game.tdj}`} tdj={game.tdj} arena={game.map.nom} onClose={closeBisonModal} />
         : <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />)}
+      {crateOpen && (
+        <CrateOpenModal hero={active} cost={CRATE_OPEN_COST} onClose={() => setCratePick(null)}
+          onOpen={() => { setCrateReveal({ heroId: active.id }); dispatch({ type: 'OPEN_CRATE', x: crateOpen.x, y: crateOpen.y }); setCratePick(null); }} />
+      )}
+      {revealItem && <CrateRevealModal hero={getHero(game, crateReveal.heroId)} item={itemById(revealItem)} onClose={() => setCrateReveal(null)} />}
       {duneOpen && (
         <DuneBreakModal hero={active} cost={DUNE_BREAK_COST} onBreak={() => { dispatch({ type: 'BREAK_DUNE', x: duneOpen.x, y: duneOpen.y }); setDunePick(null); }} onClose={() => setDunePick(null)} />
       )}
