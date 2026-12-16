@@ -131,10 +131,12 @@ function ShiftCard({ c, dir, locked, onPick, onHover }) {
     <div className={`ic-card ${dir < 0 ? 'back' : 'fwd'}`} onMouseEnter={() => onHover(c)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(c)} onBlur={() => onHover(null)}>
       {artUrl(c.id) && <img src={artUrl(c.id)} alt="" draggable={false} />}
       <div className="ic-body">
-        <small className="ic-tag">{dir < 0 ? 'Reculer d\'un cran' : 'Avancer d\'un cran'}</small>
+        <small className="ic-tag">{dir < 0 ? 'Un cran en arrière' : 'Un cran en avant'}</small>
         <b>{c.nom}</b>
         <span className="ic-txt"><Effect c={c} /></span>
-        <button type="button" className="btn cu-btn" disabled={locked} onClick={onPick}>{dir < 0 ? '◀ Reculer' : 'Avancer ▶'}</button>
+        <button type="button" className={`ic-go ${dir < 0 ? 'back' : 'fwd'}`} disabled={locked} onClick={onPick}>
+          <span>{dir < 0 ? 'Reculer' : 'Avancer'}</span>
+        </button>
       </div>
     </div>
   );
@@ -162,10 +164,12 @@ export function InsectiChoice({ game, team, dispatch, locked, showTeam }) {
               : <>Changement de cycle déjà utilisé : la roue avance d'un cran.</>}
         </small>
       </header>
-      <div className={`ic-row ${opts ? '' : 'solo'}`}>
+      <div className={`ic-row ${opts ? 'ic-frise' : 'solo'}`}>
         {opts && <ShiftCard c={opts.back} dir={-1} locked={locked} onPick={() => pick(-1)} onHover={setHover} />}
         <div className="ic-center">
-          <InsectiWheel focus={INSECTI.findIndex((c) => c.id === shown.id)} size={170} />
+          {/* Halo flouté : la frise du temps passe derrière la roue et s'y perd. */}
+          <span className="ic-halo" aria-hidden="true" />
+          <InsectiWheel focus={INSECTI.findIndex((c) => c.id === shown.id)} size={150} />
           <small className="ic-tag">{hover ? 'Aperçu' : `Tour ${game.tdj + 1}`}</small>
           <b className="ic-name">{shown.nom}</b>
           <span className="ic-txt"><Effect c={shown} /></span>
