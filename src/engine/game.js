@@ -26,7 +26,7 @@ import { emptyScore, scoreAdd,
   damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, stickHoney, payToll, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
   chanceRoll,
-  flushOut, defiedBy, seesInvisible,
+  flushOut, defiedBy, seesInvisible, isImposing,
 } from './core.js';
 import { strike, attackDice, behindIce, iceDice, crateBonus, crateAuras, damageBonus, ignoresArmor, wingCells } from './combat.js';
 export { wingCells };
@@ -169,6 +169,15 @@ export const ATTACK_COST = 1;
 export const rangedCost = (h) => h.rangedCost ?? ATTACK_COST;
 
 /** Plus de plafond par héros : seule la réserve de l'équipe compte (et la course bloque). */
+/** Héros imposant : casser une dune voisine coûte 1 PE, une fois par tour de jeu. */
+export const DUNE_BREAK_COST = 1;
+/** Dunes ennemies que le héros actif (imposant) peut casser maintenant : [{ x, y }]. */
+export function breakableDunes(s) {
+  const h = activeHero(s);
+  if (!isActive(s, h) || !isImposing(h) || h.duneBreakTdj === s.tdj || !canSpend(s, h, DUNE_BREAK_COST)) return [];
+  return s.map.obstacles.filter((o) => o.kind === 'dune' && o.team !== h.team && bodiesOf(s, h).some((b) => diagDistance(b, o) <= 1)).map((o) => ({ x: o.x, y: o.y }));
+}
+
 export function canSpend(s, h, n) {
   return !h.ran && s.pe[h.team] >= n;
 }
@@ -1952,6 +1961,21 @@ const handlers = {
     augureOmen(s, rng);
   },
   /** Le héros actif, à côté d'un pylône (ou du Grand nid), pousse l'augure d'un cran vers un camp (`dir` : -1 bleu, +1 rouge). */
+  // Héros imposant : il casse une dune ennemie voisine (Séí), pour 1 PE, une fois par tour de jeu.
+  BREAK_DUNE(s, { x, y }) {
+    const h = requireActive(s);
+    if (!isImposing(h)) fail(`${h.nom} n'est pas assez imposant pour casser une dune.`);
+    if (h.duneBreakTdj === s.tdj) fail(`${h.nom} a déjà cassé une dune ce tour-ci.`);
+    const d = s.map.obstacles.find((o) => o.kind === 'dune' && o.x === x && o.y === y);
+    if (!d) fail('Il n\'y a pas de dune ici.');
+    if (d.team === h.team) fail('On ne casse pas une dune de son camp.');
+    if (!bodiesOf(s, h).some((b) => diagDistance(b, d) <= 1)) fail(`${h.nom} doit se tenir juste à côté de la dune.`);
+    spend(s, h, DUNE_BREAK_COST);
+    h.duneBreakTdj = s.tdj;
+    s.map = { ...s.map, obstacles: s.map.obstacles.filter((o) => o !== d) };
+    emit(s, { type: 'area', cells: [{ x, y }], heroId: h.id, name: 'Dune brisée' });
+    log(s, `${h.nom} écrase la dune de tout son poids.`, 'skill', { heroId: h.id });
+  },
   PYLON(s, { x, y, dir }) {
     const h = requireActive(s);
     const a = s.augure, pylon = s.map.augure?.pylons.find((p) => p.x === x && p.y === y);

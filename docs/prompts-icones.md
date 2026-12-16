@@ -477,13 +477,13 @@ python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/gnome fenka-6
 mv src/assets/icons/gnome/ymir-5.png src/assets/icons/devian/ymir-5.png
 ```
 
-## Planche des nouvelles compétences — équilibrage du 16 décembre 2026 (6 icônes)
+## Planche des nouvelles compétences — équilibrage du 16 décembre 2026 (7 icônes)
 
 Toutes les compétences ajoutées à l'équilibrage, tous héros confondus, sur une seule planche. Une nouvelle compétence s'ajoute ici, pas sur une planche à part. Joindre la planche
 Scribs comme référence de style.
 
 ```text
-Game ability icon sheet: exactly 6 square icons arranged in a grid of 3 columns and 2 rows, read left to right and top to bottom,
+Game ability icon sheet: exactly 7 square icons arranged in a grid of 4 columns and 2 rows (the last row has 3 icons), read left to right and top to bottom,
 all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping. Match the attached reference sheet exactly
 (same rendering, same symbol thickness, same thin gold frame for passives).
 
@@ -500,16 +500,18 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 4) Marama – Pluie sanglante (a powerful melee attack, +2 dice, every critical hit deals 2 extra damage): a heavy downpour of red blood drops falling from a dark cloud onto a curved blade, one big drop bursting into a bright starburst; deep crimson background.
 5) Sirius – Péage (a 2 × 2 toll barrier on the ground: every enemy inside loses 1 HP and its team loses 1 action point): a striped toll gate barrier arm lowered across a small square of glowing starry ground, a single coin with a star on it dropping into a slot; deep indigo background.
 6) Ohma – Marchandage (she trades a stored die: a 6 for +1 action point, or a 1 for +1 orb): an open leather pouch with two dice spilling out (a six and a one), a curved double arrow swapping them for a small glowing orb and a lightning spark; emerald background.
+7) Séí – Bac à sable (he moves one of his sand dunes to another tile near him, as often as he likes): a mound of golden sand gliding along a curved dotted arrow from one tile to another, a few grains trailing behind it; teal background.
 ```
 
-Fichiers : `hexapoda/hotaru-6`, `hexapoda/hotaru-veille`, `nalga/marama-6`, `nalga/marama-7`, `kosmo/sirius-6`, `gnome/ohma-6`.
+Fichiers : `hexapoda/hotaru-6`, `hexapoda/hotaru-veille`, `nalga/marama-6`, `nalga/marama-7`, `kosmo/sirius-6`, `gnome/ohma-6`, `kawap/sei-5`.
 
 Découpe (une planche, deux dossiers) :
 
 ```bash
-python3 scripts/slice-sheet.py --opaque <planche> /tmp/icones-nouvelles hotaru-6 hotaru-veille marama-6 marama-7 sirius-6 ohma-6
+python3 scripts/slice-sheet.py --opaque <planche> /tmp/icones-nouvelles hotaru-6 hotaru-veille marama-6 marama-7 sirius-6 ohma-6 sei-5
 mv /tmp/icones-nouvelles/hotaru-* src/assets/icons/hexapoda/ && mv /tmp/icones-nouvelles/marama-* src/assets/icons/nalga/
 mv /tmp/icones-nouvelles/sirius-* src/assets/icons/kosmo/ && mv /tmp/icones-nouvelles/ohma-* src/assets/icons/gnome/
+mv /tmp/icones-nouvelles/sei-* src/assets/icons/kawap/
 ```
 
 ## Planche Statistiques (10 icônes — fiche héros en jeu)
@@ -1038,7 +1040,7 @@ doit comprendre d'un coup d'œil « c'est mon rôle, et ça se joue au dé ». F
 mais chaque icône garde une **lueur de couleur** qui dit le rôle.
 
 ```text
-Game ability icon sheet: exactly 6 square icons arranged in a grid of 3 columns and 2 rows, read left to right and top to bottom,
+Game ability icon sheet: exactly 7 square icons arranged in a grid of 4 columns and 2 rows (the last row has 3 icons), read left to right and top to bottom,
 all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping.
 
 Icon style, identical for every icon: painterly yet clean fantasy game UI passive icon, a square with a charcoal slate background

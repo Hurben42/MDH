@@ -463,7 +463,11 @@ export const SKILL_DEFS = {
   },
 
   'Séí|Corps de sable': { passive: 'pasSpectral', note: 'Se téléporte (jusqu\'à MOUV cases) au lieu de marcher : ignore obstacles, héros, engagement et pièges.' },
-  'Séí|Dune': { target: 'freeCell', range: 3, los: false, dune: true, note: 'On ne peut ni la traverser à pied ni s\'y poser ; bonds et téléportations passent par-dessus. Se détruit par une attaque de base qui touche.' },
+  'Séí|Dune': { target: 'freeCell', range: 3, los: false, dune: true, pits: 2, note: 'Jusqu\'à 2 dunes par lancer, chacune sur sa case. On ne peut ni la traverser à pied ni s\'y poser ; bonds et téléportations passent par-dessus. Sans limite de durée. 1 PV : une attaque de base qui touche la détruit ; un héros imposant voisin peut aussi la casser (1 PE, une fois par tour de jeu).' },
+  'Séí|Bac à sable': {
+    target: 'cell', duneMove: 4, los: false, repeatable: true, afterRun: true,
+    note: 'Choisissez une de ses dunes, où qu\'elle soit, puis une case libre à 4 cases ou moins de Séí : la dune s\'y déplace. Autant de fois que voulu pendant l\'activation, 2 PE à chaque fois.',
+  },
   'Séí|Tempête de sable': {
     target: 'self', area: { shape: 'square', size: 5, at: 'self', affects: 'enemies', duneStorm: true }, effects: [{ cond: 'Aveuglement' }],
     note: 'Carré de 5 × 5 centré sur Séí. Chaque ennemi dedans perd 1 PV par dune de Séí sur le plateau ; toutes ses dunes disparaissent.',

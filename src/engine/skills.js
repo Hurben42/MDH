@@ -165,7 +165,7 @@ export function skillBlocker(s, h, index) {
   if (def.preyOnly && !getHero(s, h.preyId)?.alive) return 'Aucune proie : elle doit d\'abord blesser un ennemi.';
   if (def.activePassive) {
     if (!def.repeat && h.passiveUsed.includes(def.comp.nom)) return 'Déjà utilisée ce tour.';
-  } else if (h.skillsUsed.filter((i) => i === index).length >= (def.repeatStar ? starLimit(h) : 1)) return 'Déjà utilisée pendant cette activation.';
+  } else if (!def.repeatable && h.skillsUsed.filter((i) => i === index).length >= (def.repeatStar ? starLimit(h) : 1)) return 'Déjà utilisée pendant cette activation.';
   if ((def.kosmo === 'constellation' || def.kosmo === 'fullMoon' || def.kosmo === 'ricochet') && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
   if (def.starCells && !starsOf(s, h.team).length) return 'Aucune étoile en jeu.';
   if (def.needsHole && !holesOf(s, h.team).some((o) => o.owner === h.id)) return 'Son trou noir n\'est pas en jeu.';
@@ -228,6 +228,8 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   const sees = (c) => !needsLos(def) || bodies.some((b) => (distance(b, c) === 0 || hasLineOfSight(b, c, sight)) && rawDist(b, c) <= r);
   // Ressac (Onu) : n'importe quelle case d'une de ses bulles, où qu'elle soit.
   if (def.suck && !def.suck.all) return bubblesOf(s, h).flatMap((b) => b.cells);
+  // Bac à sable (Séí) : ses dunes, où qu'elles soient.
+  if (def.duneMove) return dunesOf(s, h).map((o) => ({ x: o.x, y: o.y }));
   // Détonateur (Zefyn) : ses caisses posées à un tour précédent, où qu'elles soient.
   if (def.detonate) return detonableCrates(s, h).map((o) => ({ x: o.x, y: o.y }));
   // Kosmo : compétences qui visent une étoile alliée, une case de trait, ou l'étoile au bout d'un trait (Filante).
@@ -812,6 +814,18 @@ export function syncCorals(s) {
   }
 }
 
+/** Dunes de Séí (le héros `h`) en jeu. */
+export const dunesOf = (s, h) => s.map.obstacles.filter((o) => o.kind === 'dune' && o.owner === h.id);
+/** Bac à sable : cases libres où une dune peut glisser, à `duneMove` cases ou moins de Séí (diagonales comprises). */
+export function duneMoveCells(s, h) {
+  const n = SKILL_DEFS[skillKey(h.nom, 'Bac à sable')]?.duneMove ?? 4;
+  const out = [];
+  for (let y = 0; y < s.map.height; y++) for (let x = 0; x < s.map.width; x++) {
+    if (diagDistance(h, { x, y }) <= n && isFree(s, x, y)) out.push({ x, y });
+  }
+  return out;
+}
+
 /** Attire `t` de `n` cases vers `h`, case par case, tant qu'une case libre l'en rapproche. Renvoie le nombre de cases. */
 function drawToward(s, t, h, n) {
   let moved = 0;
@@ -1003,7 +1017,12 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
       if (seen.has(key(sp.x, sp.y))) fail('Deux Sprits ne peuvent pas partager une case.');
       seen.add(key(sp.x, sp.y));
     }
-  } else if (def.pits) {
+  } else if (def.duneMove) {
+    // Bac à sable (Séí) : la dune (case), puis sa case d'arrivée (cell2).
+    if (!cell || !dunesOf(s, h).some((o) => o.x === cell.x && o.y === cell.y)) fail('Choisissez une de ses dunes.');
+    if (!cell2 || !duneMoveCells(s, h).some((c) => c.x === cell2.x && c.y === cell2.y)) fail(`La dune se pose sur une case libre, à ${def.duneMove} cases ou moins de ${h.nom}.`);
+    at = cell;
+} else if (def.pits) {
     // Fosse (Oktav) : 1 à `def.pits` cases libres à portée, où il veut (pas forcément voisines).
     cells = cells ?? (cell ? [cell] : []);
     const allowed = skillTargets(s, h, index, variant);
@@ -1439,11 +1458,22 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     afterMove(s, h, [spot], rng);
   }
 
+  // Bac à sable (Séí) : la dune choisie glisse sur sa nouvelle case.
+  if (def.duneMove) {
+    const d = dunesOf(s, h).find((o) => o.x === at.x && o.y === at.y);
+    s.map = { ...s.map, obstacles: s.map.obstacles.map((o) => (o === d ? { ...o, x: cell2.x, y: cell2.y } : o)) };
+    emit(s, { type: 'area', cells: [{ x: cell2.x, y: cell2.y }], heroId: h.id, name });
+    log(s, `${h.nom} déplace une dune.`, 'skill', { heroId: h.id });
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Dune (Séí) : la case devient un obstacle bas, qui bloque le passage mais pas la vue.
   if (def.dune) {
-    s.map = { ...s.map, obstacles: [...s.map.obstacles, { x: at.x, y: at.y, low: true, kind: 'dune', dune: true, owner: h.id, team: h.team }] };
-    emit(s, { type: 'area', cells: [at], heroId: h.id, name });
-    log(s, `${h.nom} dresse une dune.`, 'skill');
+    const placed = cells?.length ? cells : [at];
+    s.map = { ...s.map, obstacles: [...s.map.obstacles, ...placed.map((c) => ({ x: c.x, y: c.y, low: true, kind: 'dune', dune: true, owner: h.id, team: h.team }))] };
+    emit(s, { type: 'area', cells: placed.map(({ x, y }) => ({ x, y })), heroId: h.id, name });
+    log(s, placed.length > 1 ? `${h.nom} dresse ${placed.length} dunes.` : `${h.nom} dresse une dune.`, 'skill');
     applyEffects(s, h, h, def.self, rng);
     return;
   }

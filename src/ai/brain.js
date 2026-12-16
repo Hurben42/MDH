@@ -16,9 +16,9 @@ import {
   applyAction, getHero, moveOptions, meleeTargets, rangedTargets, healTargets, heroOptions,
   activatable, orbOffers, pickupOptions, stanceSkill,
   minionTargets, minionMoveCells,
-  OMENS, augureSide, featherCells,
+  OMENS, augureSide, featherCells, breakableDunes,
 } from '../engine/game.js';
-import { skillDef, skillBlocker, skillTargets, moveTargetCells, drainAllyTargets, pendingBomb, bombReady } from '../engine/skills.js';
+import { skillDef, skillBlocker, skillTargets, moveTargetCells, drainAllyTargets, pendingBomb, bombReady, duneMoveCells } from '../engine/skills.js';
 import { starLinks, isKosmo } from '../engine/kosmo.js';
 import { CONDITIONS, effStat, attackDist, rangedStat, minionsOf } from '../engine/core.js';
 import { diagDistance } from '../engine/grid.js';
@@ -289,12 +289,23 @@ export function effectActions(s) {
           } else acts.push({ type: 'USE_SKILL', index, variant, targetId });
         }
       } else {
+        // Bac à sable (Séí) : chaque dune vers les cases utiles autour de lui.
+        if (vdef.duneMove) {
+          const to = usefulCells(s, duneMoveCells(s, h), h).slice(0, 4);
+          for (const d of targets) for (const c of to) acts.push({ type: 'USE_SKILL', index, variant, cell: d, cell2: c });
+          continue;
+        }
         for (const c of usefulCells(s, targets, h)) {
           if (vdef.sprits) {
             const free = usefulCells(s, targets, h).filter((x) => x !== c);
             const sprits = [c, ...free].slice(0, vdef.sprits).map((x, i) => ({ x: x.x, y: x.y, kind: i % 2 ? 'air' : 'feu' }));
             if (sprits.length === vdef.sprits) acts.push({ type: 'USE_SKILL', index, variant, sprits });
-          } else if (vdef.pits) acts.push({ type: 'USE_SKILL', index, variant, cells: [c] });
+          } else if (vdef.pits) {
+            acts.push({ type: 'USE_SKILL', index, variant, cells: [c] });
+            // Plusieurs cases d'un coup (Dune de Séí : deux dunes) : la case et sa voisine la plus utile.
+            const other = vdef.pits > 1 && usefulCells(s, targets, h).find((x) => x !== c && (x.x !== c.x || x.y !== c.y));
+            if (other) acts.push({ type: 'USE_SKILL', index, variant, cells: [c, other] });
+          }
           else acts.push({ type: 'USE_SKILL', index, variant, cell: c });
         }
       }
@@ -308,6 +319,8 @@ export function effectActions(s) {
     } catch { /* rien */ }
   }
   try { for (const p of pickupOptions(s)) acts.push({ type: 'PICKUP', x: p.x, y: p.y }); } catch { /* rien */ }
+  // Héros imposant : casser une dune ennemie voisine.
+  try { for (const d of breakableDunes(s)) acts.push({ type: 'BREAK_DUNE', x: d.x, y: d.y }); } catch { /* rien */ }
   for (const p of pylonsNear(s, h)) for (const dir of [-1, 1]) acts.push({ type: 'PYLON', x: p.x, y: p.y, dir });
   return acts;
 }

@@ -1025,10 +1025,12 @@ const LENS_RGB = '255, 122, 26';
 /** Jetons d'étoile plus larges que leur socle : largeur de l'image rapportée à celle du socle. */
 const STAR_WIDE = { Wezen: 1.22 };
 
+const NO_DUNES = [];
+
 export default function IsoBoard({
   map, heroes, activeHeroId, moverId = null, portalPicks = [], closedPortals = [], revealTeam = null, highlights = {}, hover, zoom = 1, anims = [], floaters = [], flashes = [], heroFx = [],
   onCellClick, onHover, onZoom, onView, sidePanels = false, xray = false, view = 0, orbField = NO_ORBS, banners = NO_BANNERS,
-  level = 0, augure = null, auraFocus = null, honey = null,
+  level = 0, augure = null, auraFocus = null, honey = null, dunesReady = NO_DUNES,
 }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -2495,7 +2497,8 @@ export default function IsoBoard({
         // du camp qui l'a activée est tracé à son pied. Celle que le héros actif peut activer s'entoure d'or, au sol, sous
         // la pierre (le doigt qui invite à cliquer flotte au-dessus : plus bas).
         const stoneBy = augure?.usedBy?.[`${o.x},${o.y}`];
-        if (!stoneBy && augure?.ready?.includes(`${o.x},${o.y}`)) {
+        // Dune qu'un héros imposant voisin peut casser : le même cercle doré que les pylônes des augures.
+        if ((!stoneBy && augure?.ready?.includes(`${o.x},${o.y}`)) || dunesReady.includes(`${o.x},${o.y}`)) {
           const pulse = calm ? 1 : 0.5 + 0.5 * Math.sin(now / 260), over = hover && hover.x === o.x && hover.y === o.y;
           ctx.save();
           ctx.lineWidth = Math.max(2, tw * (over ? 0.055 : 0.04));
@@ -2696,11 +2699,12 @@ export default function IsoBoard({
 
     // Sanctuaire des augures : au-dessus de chaque pierre levée (ou de l'œuf) que le héros actif peut activer, une
     // bulle avec un doigt qui clique, par-dessus les décors et les héros (le cercle doré, lui, est au sol).
-    for (const k of augure?.ready ?? []) {
+    for (const k of [...(augure?.ready ?? []), ...dunesReady]) {
       const [x, y] = k.split(',').map(Number), { px, py } = toScreen(x, y);
       // Hauteur du décor : l'œuf est bas, les mâts à l'aigle hauts.
       const kind = map.augure?.pylons.find((p) => p.x === x && p.y === y)?.kind;
-      drawClickBadge(ctx, px, py + th / 2 - tw * ({ oeuf: 1.45, mat: 2.55 }[kind] ?? 1.85), tw, calm ? 0 : now, hover && hover.x === x && hover.y === y);
+      const low = dunesReady.includes(k);
+      drawClickBadge(ctx, px, py + th / 2 - tw * (low ? 1.1 : { oeuf: 1.45, mat: 2.55 }[kind] ?? 1.85), tw, calm ? 0 : now, hover && hover.x === x && hover.y === y);
       if (!calm) busy = true;
     }
 
@@ -3215,7 +3219,7 @@ export default function IsoBoard({
           : orbField?.pickable?.some((o) => o.x === hover.x && o.y === hover.y)
             ? { cursor: ((k) => (k === 'plant' ? PLANT_CURSOR : k === 'banner' ? BANNER_TAKE_CURSOR : PICK_CURSOR))(orbField.pickable.find((o) => o.x === hover.x && o.y === hover.y)?.kind) }
             : portalPicks.some((p) => p.x === hover.x && p.y === hover.y) ? { cursor: PORTAL_CURSOR }
-              : augure?.ready?.includes(`${hover.x},${hover.y}`) ? { cursor: 'pointer' } : undefined}
+              : augure?.ready?.includes(`${hover.x},${hover.y}`) || dunesReady.includes(`${hover.x},${hover.y}`) ? { cursor: 'pointer' } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

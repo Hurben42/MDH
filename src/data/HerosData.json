@@ -1232,7 +1232,7 @@
         {
           "nom": "Dune",
           "pe": "1 PE",
-          "description": "Vous dressez une dune sur une case libre à **3 cases** au plus. La case devient **bloquante** mais ne coupe pas la vue. La dune a **1 PV** : une attaque qui la touche la détruit, sinon elle reste toute la partie. Une **Tempête de sable** la fait **exploser** : **-1 PV par dune** à chaque ennemi pris dans la tempête."
+          "description": "Vous dressez jusqu'à **2 dunes** sur des cases libres à **3 cases** au plus, chacune sur sa case. Une dune est **bloquante** mais ne coupe pas la vue, et reste **toute la partie**. Elle a **1 PV** : une attaque qui la touche la détruit, et un héros **imposant** juste à côté peut la **casser** pour **1 PE** (une fois par tour de jeu). Une **Tempête de sable** la fait **exploser** : **-1 PV par dune** à chaque ennemi pris dans la tempête."
         },
         {
           "nom": "Tempête de sable",
@@ -1243,6 +1243,12 @@
           "nom": "Ensevelissement",
           "pe": "4 PE",
           "description": "Vous abattez vos deux poings sur un ennemi à votre allonge : **-3 PV** et la condition **immobilisation**."
+        },
+        {
+          "nom": "Bac à sable",
+          "pe": "2 PE",
+          "rang": 2,
+          "description": "Séí choisit une de ses **dunes**, où qu'elle soit, et la fait glisser sur une **case libre à 4 cases** ou moins de lui. **Autant de fois que vous le voulez** pendant son activation, **2 PE** à chaque fois."
         }
       ]
     },
