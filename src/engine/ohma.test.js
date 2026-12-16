@@ -52,11 +52,13 @@ test('Ohma, Arc électrique : sans blessure, pas de saut ; un 1 obtenu entre dan
   s = use(s, 'Arc électrique', { targetId: 'B:E' }, dice(1));
   assert.equal(getHero(s, 'B:E').pv, 20);
   assert.equal(getHero(s, 'B:F').pv, 20);
-  assert.deepEqual(getHero(s, 'A:Ohma').battery, [1]);
+  // La besace commence avec un 6.
+  assert.deepEqual(getHero(s, 'A:Ohma').battery, [6, 1]);
 });
 
 test('Ohma, Décharge : il faut un 6 ; le plus mauvais dé du prochain jet de l\'allié devient un 6', () => {
   let s = battle({ 'A:Ohma': [3, 5], 'A:X': [5, 5], 'B:E': [6, 5] });
+  getHero(s, 'A:Ohma').battery = [];
   assert.match(skillBlocker(s, getHero(s, 'A:Ohma'), idx('Décharge')), /Aucun 6/);
   getHero(s, 'A:Ohma').battery = [6, 1];
   s = use(s, 'Décharge', { targetId: 'A:X' });

@@ -643,7 +643,7 @@ export function applyEffects(s, h, t, effects, rng) {
     }
     // Duel (Takouba) : +1D l'un contre l'autre, -1D contre tout autre, jusqu'à la fin du tour de jeu (combat.js).
     if (e.duel && t.alive) {
-      h.duelWith = t.id; t.duelWith = h.id;
+      h.duelWith = t.id;
       emit(s, { type: 'text', heroId: t.id, text: 'Duel !' });
       log(s, `${h.nom} provoque ${t.nom} en duel.`, 'skill', { heroId: h.id, targetId: t.id });
     }
@@ -796,7 +796,8 @@ export function burstCoral(s, o, { dmg = 1, heal = 1 } = {}) {
  * appeler après chaque action (un déplacement, une poussée ou le début du tour peuvent le déclencher).
  */
 export function syncCorals(s) {
-  for (const o of s.map.obstacles.filter((c) => c.coral && c.born < s.tdj)) {
+  // Armé dès la fin de l'activation qui l'a posé.
+  for (const o of s.map.obstacles.filter((c) => c.coral && (c.born < s.tdj || s.activeHeroId !== c.owner))) {
     if (onField(s).some((t) => t.team !== o.team && !isPawn(t) && diagDistance(t, o) <= 1)) burstCoral(s, o);
   }
 }
@@ -1950,7 +1951,7 @@ function castKosmo(s, h, def, { at, target, targets, cell2 }, rng) {
   const show = (cells) => emit(s, { type: 'area', cells, heroId: h.id, name });
   const warp = (t, c) => {
     relocate(s, t, c.x, c.y, 'teleport');
-    if (t.team === h.team && hasPassive(h, 'passeur')) t.ferried = s.tdj;
+    if (t.team === h.team && hasPassive(h, 'passeur')) { t.ferried = s.tdj; addMod(s, t, { stat: 'MOUV', v: 1, until: 'tdj', src: 'Passeur' }); }
     if (t.alive) afterMove(s, t, [c], rng);
   };
   switch (def.kosmo) {
@@ -2044,7 +2045,7 @@ function castKosmo(s, h, def, { at, target, targets, cell2 }, rng) {
       const [a, b] = targets, pa = { x: a.x, y: a.y }, pb = { x: b.x, y: b.y };
       relocate(s, a, pb.x, pb.y, 'teleport');
       relocate(s, b, pa.x, pa.y, 'teleport');
-      for (const t of [a, b]) if (t.team === h.team && hasPassive(h, 'passeur')) t.ferried = s.tdj;
+      for (const t of [a, b]) if (t.team === h.team && hasPassive(h, 'passeur')) { t.ferried = s.tdj; addMod(s, t, { stat: 'MOUV', v: 1, until: 'tdj', src: 'Passeur' }); }
       if ([a, b].some((t) => t.id === h.id)) h.leapt = true;
       emit(s, { type: 'text', heroId: a.id, text: 'Conjonction !' });
       log(s, `${a.nom} et ${b.nom} échangent leurs places.`, 'skill', { heroId: h.id });

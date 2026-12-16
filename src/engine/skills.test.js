@@ -238,7 +238,7 @@ test('prochaine attaque préparée : +DMG et condition', () => {
   s = act(s, 'A:Galmir');
   s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(galmir, 'Flèche mortelle') });
   // 4 dés ATT : 4, 1, 1, 1 → 1 touche ; DEF 0. +1 DMG (une fois).
-  s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(4, 1, 1, 1));
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(4, 1, 1, 1, 1));
   const e = getHero(s, 'B:E');
   assert.equal(e.pv, 18);
   assert.ok(e.conditions.some((c) => c.nom === 'Poison'));
@@ -301,7 +301,7 @@ test('passives : Aura protectrice, Insaisissable, Regain victorieux', () => {
   assert.equal(s.lastEvent.type, 'dodge');
   assert.equal(s.lastEvent.die, 5);
   assert.equal(bawal.competences[s.lastEvent.skill].nom, 'insaisissable', 'la compétence est jointe pour l\'affichage');
-  assert.equal(getHero(s, 'B:Bawal').pv, 13);
+  assert.equal(getHero(s, 'B:Bawal').pv, 16);
   // Esquive ratée : l'attaque passe, avec le jet d'esquive joint (affiché avant les dés d'attaque).
   s = battle([plain('Att'), plain('X'), plain('Y')], [bawal, plain('F'), plain('G')], { 'A:Att': [5, 5], 'B:Bawal': [6, 5] });
   s = act(s, 'A:Att');
@@ -477,10 +477,15 @@ test('Poudre d\'escampette : 1D3, puis Marama se téléporte sur la case libre c
   assert.deepEqual([getHero(s, 'A:Marama').x, getHero(s, 'A:Marama').y], [0, 11]);
 });
 
-test('passive non automatisée : affichée mais pas lançable', () => {
+test('Sombre vengeance : passive automatique ; l\'ennemi qui blesse Marama subit 2D ATT sans défense', () => {
   const marama = byName('Marama');
-  const s = act(battle([marama, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')]), 'A:Marama');
-  assert.match(skillBlocker(s, getHero(s, 'A:Marama'), skillIndex(marama, 'Sombre vengence')), /non automatisé/);
+  let s = battle([marama, plain('X'), plain('Y')], [plain('E', { ATT: 8 }), plain('F'), plain('G')], { 'A:Marama': [5, 5], 'B:E': [6, 5] });
+  assert.match(skillBlocker(act(s, 'A:Marama'), getHero(s, 'A:Marama'), skillIndex(marama, 'Sombre vengence')), /passive/);
+  s.currentPlayer = 'B';
+  s = act(s, 'B:E');
+  s = applyAction(s, { type: 'MELEE', targetId: 'A:Marama' }, dice(6, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 6, 6));
+  assert.ok(getHero(s, 'A:Marama').pv < 11, 'Marama est blessée');
+  assert.equal(getHero(s, 'B:E').pv, 18, 'deux 6 : -2 PV, sans défense');
 });
 
 test('passives de mages : Afflux de mana et Gribouillage renforcent les sorts de dégâts', () => {
@@ -488,7 +493,7 @@ test('passives de mages : Afflux de mana et Gribouillage renforcent les sorts de
   let s = battle([kaliana, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Kaliana': [5, 5], 'B:E': [6, 5] });
   s = act(s, 'A:Kaliana');
   s = applyAction(s, { type: 'USE_SKILL', index: skillIndex(kaliana, 'Rayon brûlant') });
-  assert.equal(getHero(s, 'B:E').pv, 20 - 1 - 2, 'Rayon brûlant 1 + Afflux de mana 2');
+  assert.equal(getHero(s, 'B:E').pv, 20 - 1 - 1, 'Rayon brûlant 1 + Afflux de mana 1');
   assert.equal(getHero(s, 'A:X').pv, 20, 'les alliés ne sont pas touchés');
 
   const sukel = byName('Sukel');
@@ -995,8 +1000,8 @@ test('renforts Nains : Merlo (main-crochet, vendange, tournée générale, vin r
   s = act(s, 'A:Merlo');
   s = applyAction(s, { type: 'USE_SKILL', index: idx('Tournée générale') });
   assert.deepEqual(['A:A2', 'A:A3', 'A:Merlo'].map((id) => effStat(getHero(s, id), 'ATT')), [3, 2, 5]);
-  // … et la prochaine attaque des alliés servis critique sur 4+ (pas celle de l'allié éloigné, ni de Merlo).
-  assert.deepEqual(['A:A2', 'A:A3', 'A:Merlo'].map((id) => getHero(s, id).nextAttack?.critMin ?? 6), [4, 6, 6]);
+  // … et la prochaine attaque des alliés servis critique sur 5+ (pas celle de l'allié éloigné, ni de Merlo).
+  assert.deepEqual(['A:A2', 'A:A3', 'A:Merlo'].map((id) => getHero(s, id).nextAttack?.critMin ?? 6), [5, 6, 6]);
 
   // … et elle reste permise après une course (soutien), contrairement à la bouteille.
   s = battle(team(), foes(), { 'A:Merlo': [5, 5], 'A:A2': [6, 6], 'B:E1': [8, 5] });

@@ -216,7 +216,7 @@ export const SKILL_DEFS = {
     note: 'Quitte le corps à corps, puis 1D3 : Marama se téléporte sur la case libre de votre choix, à ce nombre de cases ou moins (diagonales comprises).',
   },
   'Marama|Griffes acérées': { target: 'self', self: [M('DMG_ONCE', 2, 'melee')] },
-  'Marama|Sombre vengence': { passive: 'sombreVengeance', manual: true, note: 'Effet non décrit sur la carte : non automatisé.' },
+  'Marama|Sombre vengence': { passive: 'sombreVengeance', note: 'Un ennemi qui la blesse subit aussitôt 2D ATT sans défense. 1 fois par tour.' },
 
   'Kraama|Regain victorieux': { passive: 'regainVictorieux' },
   'Kraama|Pas de l\'ombre': { target: 'freeCell', range: 3, los: false, leap: 'cell', teleport: true, unveil: true, note: 'Téléportation : ignore les obstacles et quitte le corps à corps. Seul moment où Kraama perçoit l\'invisible : les cases voisines d\'un ennemi invisible à portée sont signalées, et cet ennemi redevient visible si elle s\'y pose.' },
@@ -272,7 +272,7 @@ export const SKILL_DEFS = {
   'Toa|Peau neuve': { passive: 'peauNeuve', note: '+1 PV au début de chaque tour de jeu.' },
   'Toa|Barrière de corail': {
     target: 'freeCell', range: 2, los: false, pit: 5, pits: 3, coral: true,
-    note: 'Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Posé au tour N, un corail est armé au tour N+1 : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
+    note: 'Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Armé dès la fin de l\'activation de Toa : il éclate dès qu\'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1.',
   },
   'Toa|Remous': { target: 'enemy', range: 3, effects: [{ push: 2 }] },
   'Toa|Chant de la conque': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('DEF', 1), { cleanse: 1 }] },
@@ -334,9 +334,9 @@ export const SKILL_DEFS = {
 
   'Merlo|Vendange': { passive: 'vendange', note: '+1 PE pour son équipe quand la Main-crochet réussit son jet, 1 fois par tour de jeu.' },
   'Merlo|Tournée générale': {
-    target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), { next: { critMin: 4 } }],
+    target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'allies' }, effects: [M('ATT', 1), { next: { critMin: 5 } }],
     // Soutien pur (bonus aux alliés) : permise après une course, malgré le `next` que la règle automatique prend pour une attaque.
-    afterRun: true, note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 4+. Utilisable après une course.',
+    afterRun: true, note: 'Alliés voisins, diagonales comprises ; pas Merlo. Leur prochaine attaque critique sur 5+. Utilisable après une course.',
   },
   'Merlo|Vin renversé': {
     target: 'cell', range: 3, area: { shape: 'line', length: 3, affects: 'enemies' },
@@ -357,7 +357,7 @@ export const SKILL_DEFS = {
   },
   'Bromm|Grand sceau sacré': {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'allies' },
-    effects: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }], self: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }],
+    effects: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }, { ...M('DEF', 1), until: 'tdj' }], self: [{ heal: 1 }, { ...M('ATT', 1), until: 'tdj' }, { ...M('DEF', 1), until: 'tdj' }],
   },
   // Korso (nain pirate).
   'Korso|Sabre et pistolet': { passive: 'sabreEtPistolet', note: 'Après un tir, sa première attaque au corps à corps de l\'activation gagne +1D ; après une attaque au corps à corps, son premier tir.' },
@@ -388,8 +388,8 @@ export const SKILL_DEFS = {
   // Wakinya : le sorcier du nuage d'orage. Il vole et voit par-dessus tout.
   'Wakinya|Nuage d\'orage': { passive: 'nuageDorage', note: 'Il traverse héros et décors, hauts comme bas, et finit sur une case libre ; il reste soumis à l\'engagement. Avec la bannière, il marche comme tout le monde.' },
   'Wakinya|Brume': {
-    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 2, affects: 'allies' }, fog: { need: 4 }, afterRun: true,
-    note: 'Sur 1 à 3, la brume ne prend pas et les PE sont dépensés. L\'invisibilité suit la règle habituelle : jusqu\'à la prochaine activation de chacun, ou sa prochaine attaque.',
+    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 2, affects: 'allies' }, fog: { need: 3 }, afterRun: true,
+    note: 'Sur 1 ou 2, la brume ne prend pas et les PE sont dépensés. L\'invisibilité suit la règle habituelle : jusqu\'à la prochaine activation de chacun, ou sa prochaine attaque.',
   },
   'Wakinya|Foudre': {
     target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 6, affects: 'all' }, bolts: { n: 3, size: 2, blind: 4 },
@@ -421,7 +421,7 @@ export const SKILL_DEFS = {
     ],
     note: 'Sur une case libre juste autour d\'elle (diagonales comprises). Le totem bloque le passage, pas la vue ; il a 1 PV (une attaque ennemie qui touche l\'abat), sinon il reste. Un totem par tour de jeu, jamais deux du même type en jeu. Bonus aux alliés (Kaliana comprise) à 2 cases ou moins, tant qu\'ils y sont.',
   },
-  'Kaliana|Afflux de mana': { passive: 'affluxMana', note: '+2 DMG à chaque ennemi touché par ses sorts de dégâts.' },
+  'Kaliana|Afflux de mana': { passive: 'affluxMana', note: '+1 DMG à chaque ennemi touché par ses sorts de dégâts.' },
 
   'Bawal|insaisissable': { passive: 'insaisissable', note: '1D6 à chaque attaque subie (1 fois par tour) : sur 5+, l\'attaque est annulée.' },
   'Bawal|Chef de meute': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'enemies' }, effects: [{ push: 2 }], note: 'Rayon non précisé : ennemis à 3 cases ou moins.' },
@@ -573,7 +573,7 @@ export const SKILL_DEFS = {
     target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies', allies: [{ heal: 2 }, { cleanse: 'all' }] }, effects: [{ cond: 'Aveuglement' }],
     note: 'Lirièn et ses alliés à 2 cases : +2 PV et toutes leurs conditions retirées. Ennemis à 2 cases : Aveuglement.',
   },
-  'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }] },
+  'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }, { heal: 1 }] },
   'Nerdaël|Rapidité féline': { target: 'ally', range: 'DIST', effects: [MOUV(2)], self: [MOUV(2)] },
   'Nerdaël|Aura naturelle': { passive: 'auraNaturelle', note: 'Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque.' },
   'Nerdaël|Reflet lunaire': { target: 'self', self: [M('SORT', 1)], afterRun: true, note: '+1 dé pour le soin de ce tour (le soin reste permis après une course).' },
@@ -693,8 +693,8 @@ export const SKILL_DEFS = {
   'Azrok|Recul': { target: 'freeCell', range: 2, los: false, leap: 'cell', note: 'Bond : ignore les obstacles et l\'engagement.' },
   'Azrok|Coup de crosse': { target: 'enemy', range: 1, los: false, effects: [{ push: 2 }], note: 'Diagonales comprises. Sans effet sur un ennemi que rien ne déplace.' },
   'Azrok|Double détente': {
-    target: 'enemy', range: 'DIST', multi: 2, multiSame: true, multiDice: [5, 3], effects: [{ strike: { kind: 'ranged' } }],
-    note: 'Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 5 puis 3 dés, quels que soient ses dés de tir.',
+    target: 'enemy', range: 'DIST', multi: 2, multiSame: true, multiDice: [4, 3], effects: [{ strike: { kind: 'ranged' } }],
+    note: 'Deux jets séparés, chacun avec sa défense. Une seule cible choisie : elle reçoit les deux tirs. 4 puis 3 dés, quels que soient ses dés de tir.',
   },
   'Azrok|Gueule de l\'enfer': {
     target: 'cell', range: 2, area: { shape: 'cone', length: 2, width: 3, affects: 'all', blast: 1, recoil: 1 },
@@ -725,7 +725,7 @@ export const SKILL_DEFS = {
   },
 
   'Virgil|Balafre': { target: 'self', self: [{ dmg: 2 }, { next: { dmgOnce: 3, conds: ['Saignement'] } }], note: 'Prochaine attaque : +3 DMG et Saignement.' },
-  'Virgil|Perse muraille': { passive: 'perseMuraille', note: 'Au CàC après s\'être déplacé : un dé de défense adverse est ignoré.' },
+  'Virgil|Perse muraille': { passive: 'perseMuraille', note: 'Au CàC après s\'être déplacé : deux dés de défense adverses sont ignorés.' },
   'Virgil|Mutilation': { target: 'self', self: [{ dmg: 1 }, { next: { dmgOnce: 2 } }] },
   'Virgil|Paix intérieure': { target: 'self', self: [M('ATT', 1), M('DMG_ONCE', 1), { cond: 'Immobilisation' }], note: 'L\'immobilisation s\'applique à Virgil.' },
   'Virgil|Bond dévastateur': {
@@ -1200,7 +1200,7 @@ export const INNATE_PASSIVES = {
   }],
   Séí: [{
     id: 'sablierFele', nom: 'Sablier fêlé', glyph: '⏳',
-    description: 'Défaut. **Une fois par tour de jeu**, quand un ennemi lui inflige un **critique**, son équipe **perd 1 orbe**.',
+    description: 'Défaut. **Une fois par tour de jeu**, au **deuxième critique** qu\'il subit dans le tour, son équipe **perd 1 orbe**.',
   }],
   Vanatü: [REGAIN_VICTORIEUX, {
     id: 'frappeDuSol', nom: 'Frappe du sol', glyph: '👊',

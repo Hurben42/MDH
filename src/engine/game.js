@@ -90,6 +90,8 @@ export function makeHero(raw, team) {
       ...innatePassives(raw).map((p) => p.id),
     ],
     unlocked, // index des compétences éveillées (utilisables)
+    // Batterie (Ohma) : la besace commence la partie avec un 6.
+    ...(competences.some((c) => c.nom === 'Batterie') ? { battery: [6] } : {}),
     xpTiers: raw.paliersXp ?? null, // paliers d'XP propres au héros (Elyth : 4, 7, 10), sinon ceux de tous
     awaken: [], // points d'éveil en attente : rang maximal que chacun peut débloquer
     mastery: false,
@@ -1594,7 +1596,8 @@ export const CADENCE_ARMOR_AT = 2, CADENCE_HEAL_AT = 3;
 function cadenceBeat(s) {
   for (const k of s.heroes) {
     if (!hasPassive(k, 'cadence') || !k.alive || !k.placed || isPawn(k)) continue;
-    k.cadence = (k.cadence ?? 0) + 1;
+    // Elle part d'un cran : 2 crans dès le premier tour de jeu.
+    k.cadence = (k.cadence ?? 1) + 1;
     emit(s, { type: 'text', heroId: k.id, text: `Cadence ${k.cadence}` });
     const inAura = s.heroes.filter((a) => a.team === k.team && a.alive && a.placed && !isPawn(a) && diagDistance(k, a) <= k.cadence);
     for (const a of inAura) {

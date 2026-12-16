@@ -189,7 +189,7 @@ test('Étreinte des branches : la cible ne peut pas se désengager ; Bois sec : 
   let t = r;
   for (const id of ['A:Vivécorce', 'B:E', 'A:X', 'B:F', 'A:Y', 'B:G']) t = applyAction(act(t, id), { type: 'END_ACTIVATION' });
   if (t.phase === 'CLEANUP') t = applyAction(t, { type: 'END_TDJ' });
-  assert.equal(getHero(t, 'A:Vivécorce').pv, 8);
+  assert.equal(getHero(t, 'A:Vivécorce').pv, 12);
 });
 
 test('Lancer de tronc : le premier critique à distance du tour rapporte 2 XP', () => {
