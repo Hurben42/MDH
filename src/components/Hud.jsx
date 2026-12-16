@@ -12,7 +12,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, STAR_RGB } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, INSECTI, insectiParts, insectiOf, insectiNext, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -1067,7 +1067,16 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
   // Contre l'IA : le joueur a CLEANUP_SECONDS pour retirer ses malus ; à zéro, il est déclaré prêt et le tour reprend.
   const human = aiTeam === 'A' ? 'B' : aiTeam === 'B' ? 'A' : null;
   const waiting = !solo && !!human && !ready[human];
-  const [left, setLeft] = useState(CLEANUP_SECONDS);
+  // Insecti-cycle : le joueur Hexapoda a deux fois plus de temps tant que son changement de cycle est possible.
+  const shiftable = !!human && !!insectiShiftOptions(game, human, LAST_TDJ);
+  const [left, setLeft] = useState(shiftable ? CLEANUP_SECONDS * 2 : CLEANUP_SECONDS);
+  // La fenêtre ne s'est ouverte que pour le changement de cycle de l'IA : le joueur n'a rien à faire ici, il est prêt d'office.
+  // (Jugé à l'ouverture : après son changement de cycle, le joueur valide lui-même l'écran.)
+  const [idle] = useState(() => !!human && !shiftable && !game.heroes.some((h) => h.alive && !h.decoy && !h.minion && game.pe[h.team] > 0
+    && h.conditions.some((c) => CONDITIONS[c.nom]?.removable)));
+  useEffect(() => {
+    if (waiting && idle) dispatch({ type: 'READY_TDJ', team: human });
+  }, [waiting, idle, human, dispatch]);
   useEffect(() => {
     if (!waiting) return undefined;
     const id = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
@@ -1086,9 +1095,9 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
         (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.{!solo && <> Le tour reprend quand <b>les deux camps</b> sont prêts.</>}
       </p>
       {/* Insecti-cycle des Hexapoda : sur toute la largeur, au-dessus des deux camps (visible des deux joueurs). */}
-      {Object.keys(game.insecti ?? {}).map((team, _, all) => (
-        <InsectiChoice key={team} game={game} team={team} dispatch={dispatch} showTeam={all.length > 1}
-          locked={!!ready[team] || team === aiTeam || aiTeam === 'both'} />
+      {/* Visible du seul joueur Hexapoda : contre l'IA, son bloc à elle reste caché (à deux sur cet écran, il s'affiche). */}
+      {Object.keys(game.insecti ?? {}).filter((team) => team !== aiTeam && aiTeam !== 'both').map((team, _, all) => (
+        <InsectiChoice key={team} game={game} team={team} dispatch={dispatch} showTeam={all.length > 1} locked={!!ready[team]} />
       ))}
       <div className="cu-teams">
         {['A', 'B'].map((team) => {

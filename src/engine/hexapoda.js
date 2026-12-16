@@ -80,6 +80,7 @@ export function shiftInsecti(s, team, dir, lastTdj, fail) {
   const w = s.insecti[team];
   w.next = w.order.indexOf(INSECTI.findIndex((c) => c.id === target.id));
   w.shifted = s.tdj;
+  w.dir = dir;
   emit(s, { type: 'insectiShift', team, cycle: target.id, dir });
   log(s, `Insecti-cycle : le joueur ${team} ${dir < 0 ? 'recule' : 'avance'} la roue, le tour suivant sera ${target.nom}.`, 'skill');
 }

@@ -137,3 +137,10 @@
 .ic-card.fwd img { left: calc(50% - 17px); }
 .ic-card .ic-body, .ic-card.fwd .ic-body { align-items: center; width: 100%; }
 .ic-card .ic-txt { max-width: none; }
+
+/* Confirmation du changement de cycle, dans le même bloc. */
+.ic-ask-row { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 14px 10px 4px; }
+.ic-ask-txt { max-width: 440px; text-align: left; }
+.ic-ask-txt p { margin: 0 0 8px; font-size: 14px; color: #efe2c4; }
+.ic-ask-txt p b { color: #f2c46b; }
+.ic-ask-btns { display: flex; align-items: center; gap: 14px; margin-top: 6px; }

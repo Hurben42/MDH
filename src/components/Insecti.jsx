@@ -155,18 +155,39 @@ function ShiftCard({ c, dir, locked, onPick, onHover }) {
  */
 export function InsectiChoice({ game, team, dispatch, locked, showTeam }) {
   const [hover, setHover] = useState(null);
+  // Demande de confirmation dans le même bloc (sens choisi : -1 / +1), avant d'user du changement unique.
+  const [ask, setAsk] = useState(0);
   const w = game.insecti?.[team];
   if (!w || game.tdj >= LAST_TDJ) return null;
   const next = insectiNext(game, team), opts = insectiShiftOptions(game, team, LAST_TDJ);
   const shown = hover ?? next;
-  const pick = (dir) => dispatch({ type: 'INSECTI_SHIFT', team, dir });
+  const pick = (dir) => { setHover(null); setAsk(dir); };
+  if (ask && opts) {
+    const c = ask < 0 ? opts.back : opts.forward;
+    return (
+      <section className={`ic-block ic-ask team-${team}`}>
+        <header><b>Insecti-cycle{showTeam ? ` · ${TEAM_LABEL[team]}` : ''}</b></header>
+        <div className="ic-ask-row">
+          <InsectiWheel focus={INSECTI.findIndex((x) => x.id === c.id)} size={130} />
+          <div className="ic-ask-txt">
+            <p>Êtes-vous sûr de vouloir <b>{ask < 0 ? 'reculer' : 'avancer'}</b> la roue d'un cran ? Ce changement ne sert qu'<b>une fois par partie</b>.</p>
+            <p className="ic-txt">Le tour {game.tdj + 1} sera <b>{c.nom}</b> (au lieu de {opts.normal.nom}) : <Effect c={c} /></p>
+            <div className="ic-ask-btns">
+              <button type="button" className="ic-go fwd ic-yes" disabled={locked} onClick={() => { dispatch({ type: 'INSECTI_SHIFT', team, dir: ask }); setAsk(0); }}><span>Confirmer</span></button>
+              <button type="button" className="btn cu-btn" onClick={() => setAsk(0)}>Annuler</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className={`ic-block team-${team}`}>
       <header>
         <b>Insecti-cycle{showTeam ? ` · ${TEAM_LABEL[team]}` : ''}</b>
         <small>
           {opts ? <>Une fois par partie : <b>reculer</b> ou <b>avancer d'un cran</b> la roue pour le tour {game.tdj + 1}.</>
-            : w.shifted === game.tdj ? <>Roue changée : le tour {game.tdj + 1} sera <b>{next.nom}</b>.</>
+            : w.shifted === game.tdj ? <>Votre choix : la roue {w.dir < 0 ? 'recule' : 'avance'} d'un cran, le tour {game.tdj + 1} sera <b>{next.nom}</b>.</>
               : <>Changement de cycle déjà utilisé : la roue avance d'un cran.</>}
         </small>
       </header>
