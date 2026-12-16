@@ -18,3 +18,9 @@
 .crate-card .crate-hint { font-size: 12px; color: #c9b27a; }
 .crate-fam { position: relative; display: inline-block; margin-top: 10px; padding: 2px 10px; border-radius: 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #2a1806; }
 .fam-bonus { background: #7fd1a0; } .fam-arme { background: #f08a6a; } .fam-zone { background: #a99af0; }
+/* Contenu révélé : le texte dans un cartouche sombre, lisible sur l'illustration dorée de la caisse. */
+.crate-text { position: relative; margin: 10px -6px 14px; padding: 10px 14px 8px; border-radius: 10px; background: rgba(14, 9, 4, .88); box-shadow: inset 0 0 0 1px rgba(201, 151, 63, .45); }
+.crate-text h3 { margin-top: 0; }
+.crate-text p:last-child { margin-bottom: 2px; }
+.crate-card .crate-hint { color: #d9c592; }
+.crate-card .crate-fam { display: block; width: max-content; margin: 8px auto 0; }

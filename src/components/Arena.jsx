@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { InsectiDrawModal } from './Insecti';
 import IsoBoard from './IsoBoard';
+import { skillPeCost } from '../engine/skills';
 import {
-  ActionBar, AttackPreview, PhaseOverlay, Timeline,
+  ActionBar, AttackPreview, PhaseOverlay, Timeline, RichText,
 } from './Hud';
 import { JournalModal } from './Journal';
 import { RulesModal } from './RulesBook';
@@ -154,6 +155,41 @@ const turnKey = (g) => `${g.phase}-${g.tdj}-${g.currentPlayer}-${g.activations.l
 const sameCell = (a, b) => a && b && a.x === b.x && a.y === b.y;
 
 /**
+ * Fiche des zones posées sous la case survolée : pièges, sceaux et flaques, fumées, zones de bombardement (celles-ci
+ * pour le seul camp `viewer`). Pour chacune : son nom, qui l'a posée, la description de la compétence et sa règle.
+ */
+const ZONE_KINDS = [
+  ['traps', 'Piège', 'Se déclenche sur le premier ennemi qui le traverse, puis disparaît.'],
+  ['glyphs', 'Zone', null],
+  ['smokes', 'Fumée', null],
+  ['bombs', 'Zone visée', null],
+];
+function ZoneTip({ game, cell, viewer }) {
+  if (!cell) return null;
+  const zones = ZONE_KINDS.flatMap(([list, kind, rule]) => (game[list] ?? [])
+    .filter((z) => (list !== 'bombs' || z.team === viewer) && z.cells?.some((c) => sameCell(c, cell)))
+    .map((z) => ({ ...z, kind, rule })));
+  if (!zones.length) return null;
+  return (
+    <div className="zone-tip" role="status">
+      {zones.map((z) => {
+        const owner = getHero(game, z.owner);
+        const skill = owner?.competences?.find((c) => c.nom === z.name);
+        const until = z.until != null && z.until < 99 ? `Jusqu'à la fin du tour ${z.until}.` : null;
+        return (
+          <section key={z.id} className={`team-${z.team}`}>
+            <b>{z.name ?? z.kind}</b>
+            <small>{z.kind}{owner ? ` de ${owner.nom}` : ''} · {TEAM_LABEL[z.team]}</small>
+            {skill?.description && <p><RichText text={skill.description} /></p>}
+            {(z.rule || until) && <p className="zone-tip-rule">{[z.rule, until].filter(Boolean).join(' ')}</p>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * Emplacement « Tir », ou « Attaque magique » pour un mage sans TIR (dés = SORT). `reason` : pourquoi il est grisé,
  * affiché quand on clique dessus.
  */
@@ -296,7 +332,8 @@ function buildSlots(game, hero, options, mode, veiled = [], moveLocked = null) {
       twinId: def.twin ? `skill-${hero.competences.findIndex((o) => o.nom === def.twin)}` : null,
       icon: def.manual ? '✎' : undefined, category: skillCategory(def), iconUrl: skillIconUrl(hero, i),
       name: c.nom, dice: skillDice(hero, def),
-      cost: passive ? 'Passif' : def.activePassive ? 'Passif · actif' : c.pe,
+      // Coût du moment : une étoile de Kosmo est gratuite à la lune croissante.
+      cost: passive ? 'Passif' : def.activePassive ? 'Passif · actif' : def.cost > 0 && skillPeCost(game, hero, def) === 0 ? 'Gratuit' : c.pe,
       desc: c.description,
       note: def.note,
       // Condition de lancement non remplie pendant cette activation (Souffle retenu après un déplacement).
@@ -905,6 +942,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const [liftModal, setLiftModal] = useState(null);
   const shownFloor = useRef(game.map.lift?.floor ?? null);
   const [bannerModal, setBannerModal] = useState(null); // capture de bannière annoncée
+  // Chute en cours (caisses du Hangar, pics, météorites) : les annonces suivantes (lune, éveil…) attendent sa fin.
+  const [stormAnim, setStormAnim] = useState(false);
+  const stormTimer = useRef(null);
   const [stormModal, setStormModal] = useState(false); // Lac givré : la tempête annoncée, puis lancée à la fermeture
   const [hiveModal, setHiveModal] = useState(null); // Ruche d'ambre : Coulée de miel ou Éclosion annoncée, puis lancée à la fermeture
   const [handsModal, setHandsModal] = useState(false); // Nécropole : l'Étreinte annoncée, puis lancée à la fermeture
@@ -1072,8 +1112,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // (nouveau tour, annonces d'arène, éveil) soient fermées. Un geste refusé termine son activation : la partie
   // ne reste jamais bloquée.
   // Une annonce d'arène est-elle à l'écran (ou en attente) ? Les annonces de faction attendent qu'elle soit fermée.
-  const arenaModalOpen = !!(seasonModal || levelModal != null || liftModal || stormModal || handsModal || hiveModal || bisonModal || augureModal);
-  const aiBusy = !!(insectiDraw || roundModal || levelModal != null || seasonModal || moonModal || bannerModal || stormModal || handsModal || hiveModal || bisonModal || augureModal || awakened.length);
+  const arenaModalOpen = !!(seasonModal || levelModal != null || liftModal || stormModal || stormAnim || handsModal || hiveModal || bisonModal || augureModal);
+  const aiBusy = !!(insectiDraw || roundModal || stormAnim || levelModal != null || seasonModal || moonModal || bannerModal || stormModal || handsModal || hiveModal || bisonModal || augureModal || awakened.length);
   // Fin de partie : l'écran de victoire attend que le dernier geste se voie en entier (jet de dés, coup, héros mis
   // K.O.), puis encore un instant : le coup de grâce ne se joue pas derrière la fenêtre.
   const [endShown, setEndShown] = useState(false);
@@ -1920,15 +1960,20 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // annonces d'entre-tours fermées (nouveau tour, niveau, monte-charge, saison, bison, mains, tempête, présage),
   // sinon l'annonce de l'arène les masque.
   useEffect(() => {
-    if (!deferredDue.current || roundModal || levelModal != null || liftModal || seasonModal || moonModal || bisonModal || handsModal || hiveModal || stormModal || augureModal) return;
+    if (!deferredDue.current || roundModal || levelModal != null || liftModal || seasonModal || moonModal || bisonModal || handsModal || hiveModal || stormModal || stormAnim || augureModal) return;
     deferredDue.current = false;
     playDeferred();
-  }, [roundModal, levelModal, liftModal, seasonModal, moonModal, bisonModal, handsModal, hiveModal, stormModal, augureModal, playDeferred]);
+  }, [roundModal, levelModal, liftModal, seasonModal, moonModal, bisonModal, handsModal, hiveModal, stormModal, stormAnim, augureModal, playDeferred]);
   const closeStormModal = useCallback(() => {
     setStormModal(false);
     dispatch({ type: 'ICE_STORM' });
+    // La chute se joue seule sur le plateau : rien d'autre ne s'ouvre avant qu'elle ait fini.
+    setStormAnim(true);
+    clearTimeout(stormTimer.current);
+    stormTimer.current = setTimeout(() => { setStormAnim(false); setDeadline(Date.now() + TURN_SECONDS * 1000); }, STORM_MS + 350);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [dispatch]);
+  useEffect(() => () => clearTimeout(stormTimer.current), []);
   const closeHandsModal = useCallback(() => {
     setHandsModal(false);
     dispatch({ type: 'HANDS_RISE' });
@@ -1971,7 +2016,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
 
   // Démo : les fenêtres se ferment seules, après le temps de les voir.
   useEffect(() => {
-    if (!ai?.demo) return undefined;
+    // Pendant la chute des caisses (ou des pics), la fenêtre suivante n'est pas encore affichée : on ne la ferme pas.
+    if (!ai?.demo || stormAnim) return undefined;
     // Dans l'ordre où elles s'affichent : les annonces de l'arène d'abord (saison, tempête, étage…), la lune ensuite.
     const close = roundModal ? closeRoundModal : seasonModal ? closeSeasonModal : stormModal ? closeStormModal : handsModal ? closeHandsModal : hiveModal ? closeHiveModal
       : bisonModal ? closeBisonModal : augureModal ? closeAugureModal : levelModal != null ? closeLevelModal : moonModal ? closeMoonModal
@@ -1979,7 +2025,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     if (!close) return undefined;
     const t = setTimeout(close, 1400);
     return () => clearTimeout(t);
-  }, [ai, roundModal, stormModal, handsModal, hiveModal, closeHiveModal, bisonModal, augureModal, seasonModal, moonModal, levelModal, bannerModal, awakened, closeRoundModal,
+  }, [ai, stormAnim, roundModal, stormModal, handsModal, hiveModal, closeHiveModal, bisonModal, augureModal, seasonModal, moonModal, levelModal, bannerModal, awakened, closeRoundModal,
     closeStormModal, closeHandsModal, closeBisonModal, closeAugureModal, closeSeasonModal, closeMoonModal, closeLevelModal]);
 
   const closeJournal = useCallback(() => setJournalOpen(false), []);
@@ -2020,7 +2066,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       }
     };
   });
-  const betweenTurns = insectiDraw || !!roundModal || levelModal != null || !!liftModal || !!seasonModal || !!moonModal || bisonModal || handsModal || !!hiveModal || stormModal || augureModal;
+  const betweenTurns = insectiDraw || !!roundModal || stormAnim || levelModal != null || !!liftModal || !!seasonModal || !!moonModal || bisonModal || handsModal || !!hiveModal || stormModal || augureModal;
   useEffect(() => {
     if (!timerOn || !(game.phase === 'BATTLE' || humanPlacing) || !deadline) return undefined;
     // Annonce d'entre-tours ouverte (nouveau tour et ses statistiques, niveau, saison, bison…) : le chrono du tour ne
@@ -2208,6 +2254,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   return (
     <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'} ${awakenHold ? 'awaken-hold' : ''}`} data-view={boardTurn} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
+        <ZoneTip game={game} cell={hover} viewer={ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.currentPlayer} />
         <IsoBoard
           map={game.map} heroes={boardHeroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}
           // Contre l'IA, l'écran est celui du joueur : ce que l'IA cache (vrai corps de Wyrn…) reste caché, même à son tour.
@@ -2363,7 +2410,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       {seasonModal && !roundModal && <SeasonModal key={`${game.tdj}-${seasonModal}`} season={seasonModal} tdj={game.tdj} onClose={closeSeasonModal} />}
       {/* Éveil : après l'animation d'arène et les autres fenêtres (tour, saison, arène, bannière), jamais par-dessus. */}
       {awakened[0] && getHero(game, awakened[0].heroId) && !arenaBusy && !roundModal && !seasonModal && !moonModal && levelModal == null && !liftModal
-        && !stormModal && !handsModal && !hiveModal && !bisonModal && !augureModal && !bannerModal && (
+        && !stormModal && !stormAnim && !handsModal && !hiveModal && !bisonModal && !augureModal && !bannerModal && (
         <AwakenModal key={awakened[0].key} hero={getHero(game, awakened[0].heroId)} index={awakened[0].index}
           auto={awakened[0].auto} more={awakened.length - 1} onClose={closeAwakened} />
       )}

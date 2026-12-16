@@ -877,3 +877,14 @@
 .tg-insecti .tgi-wheel { width: 22px; height: 22px; object-fit: contain; }
 .tg-insecti .tgi-shift { font-size: 11px; color: #f2c46b; }
 .tg-insecti .tgi-shift.used { color: #9c8c6c; }
+/* Phase en cours : nettement plus grande et plus claire que les autres, cerclée d'or sur un liseré sombre, avec un
+   halo ; les phases passées et à venir s'effacent pour ne pas lui disputer le regard. */
+.tg-kosmo .tgk-step.past img.tgc-ico { filter: saturate(.55) brightness(.5); box-shadow: 0 0 0 1.5px #6f5c33; }
+.tg-kosmo .tgk-step.off img.tgc-ico { filter: grayscale(.7) brightness(.4); box-shadow: 0 0 0 1.5px #2c3452; }
+.tg-kosmo .tgk-step.on img.tgc-ico { width: 46px; height: 46px; filter: brightness(1.25) contrast(1.08);
+  box-shadow: 0 0 0 2px #0d0a06, 0 0 0 5px var(--gold, #f2c46b), 0 0 16px 4px rgba(242, 196, 107, .75); }
+.tg-kosmo .tgk-path { padding: 8px 5px; }
+.tg-kosmo .tgk-moon > .tgc-name { font-family: var(--font-title); font-variant: small-caps; font-size: 15.5px; letter-spacing: .04em; color: var(--gold, #f2c46b); text-shadow: 0 1px 2px #000; }
+/* Les icônes de lune sont des vignettes carrées à cadre doré : on les montre entières, sans les rogner en rond. */
+.tg-kosmo .tgk-step img.tgc-ico { border-radius: 3px; }
+.tg-kosmo .tgk-step.on img.tgc-ico { box-shadow: 0 0 0 2px #0d0a06, 0 0 0 4px var(--gold, #f2c46b), 0 0 14px 3px rgba(242, 196, 107, .7); }

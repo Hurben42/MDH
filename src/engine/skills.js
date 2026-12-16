@@ -107,6 +107,9 @@ export const pendingBomb = (s, h) => (s.bombs ?? []).find((b) => b.owner === h.i
 export const bombReady = (s, h) => { const b = pendingBomb(s, h); return !!b && b.tdj < s.tdj; };
 /** Une caisse de cette sorte (Zefyn) est-elle déjà posée par `h` ? */
 export const crateStanding = (s, h, type) => s.map.obstacles.some((o) => o.crate === type && o.owner === h.id);
+/** Coût en PE d'une compétence pour ce héros, maintenant. Lune croissante : un Kosmo pose son étoile sans rien payer. */
+export const skillPeCost = (s, h, def) => (def.kosmo === 'star' && isKosmo(h) && moonIs(s, 'croissante') ? 0 : def.cost);
+
 /** Caisses de `h` que son Détonateur peut faire sauter : celles posées à un tour de jeu précédent. */
 export const detonableCrates = (s, h) => s.map.obstacles.filter((o) => o.crate && o.owner === h.id && (o.tdj ?? 0) < s.tdj);
 
@@ -184,7 +187,7 @@ export function skillBlocker(s, h, index) {
   // Crépuscule (Elyth) : se lance avant d'attaquer, pas pour frapper une seconde fois gratuitement.
   if (def.beforeAttack && h.attacked) return `${h.nom} a déjà attaqué pendant cette activation : ${def.comp.nom} se lance avant l'attaque.`;
   if (h.exposed && (def.self ?? []).some((e) => e.invisible)) return 'Débusqué : impossible de disparaître pendant cette activation.';
-  if (s.pe[h.team] < def.cost) return 'Plus assez de PE.';
+  if (s.pe[h.team] < skillPeCost(s, h, def)) return 'Plus assez de PE.';
   if (def.pillage && !skillTargets(s, h, index).some((id) => lootOptions(s, h, getHero(s, id)).length)) return 'Aucun butin à portée.';
   if (def.coralTide && !s.map.obstacles.some((o) => o.coral && o.owner === h.id)) return 'Aucun corail en jeu.';
   if ((def.target !== 'self') && skillTargets(s, h, index).length === 0) return def.maxPv ? `Aucun ennemi à ${def.maxPv} PV ou moins à portée.` : 'Aucune cible à portée.';
@@ -1073,8 +1076,7 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   // Coût. Osselets (Drill) : 1D6 à chaque sort payant ; sur 6 il est gratuit, sur 1 il coûte 1 PE de plus (s'il reste).
   // Échange (Zefyn) : plus cher sur un ennemi.
   // Lune croissante : un Kosmo pose son étoile sans dépenser de PE.
-  const baseCost = def.kosmo === 'star' && isKosmo(h) && moonIs(s, 'croissante') ? 0
-    : def.enemyCost && target && target.team !== h.team ? def.enemyCost : def.cost;
+  const baseCost = def.enemyCost && target && target.team !== h.team ? def.enemyCost : skillPeCost(s, h, def);
   let cost = baseCost;
   if (cost > 0 && hasPassive(h, 'osselets')) {
     const die = roll(6, rng);

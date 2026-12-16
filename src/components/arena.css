@@ -223,3 +223,13 @@
 .bl-row span { display: flex; flex-direction: column; line-height: 1.2; }
 .bl-row strong { font-size: 13px; }
 .bl-row small { font-size: 11px; color: #bfae8c; }
+
+/* Fiche de la zone posée sous la case survolée (piège, sceau, fumée…) : en haut du plateau, sous la frise des tours. */
+.zone-tip { position: absolute; z-index: 6; left: 50%; top: 72px; width: 340px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.zone-tip section { --tone: #d9a441; padding: 9px 11px; border-radius: 8px; color: #efe4cf; font-size: 12.5px; line-height: 1.4;
+  background: rgba(10, 7, 4, .96); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 60%, transparent), 0 8px 20px rgba(0, 0, 0, .7); }
+.zone-tip section.team-A { --tone: #5b9bff; } .zone-tip section.team-B { --tone: #ff6a5c; }
+.zone-tip section > b { display: block; font-family: var(--font-title); font-variant: small-caps; font-size: 15px; color: color-mix(in srgb, var(--tone) 45%, #fff); }
+.zone-tip section > small { display: block; margin-bottom: 4px; font-size: 11px; letter-spacing: .04em; color: #b9a882; }
+.zone-tip p { margin: 0; }
+.zone-tip .zone-tip-rule { margin-top: 4px; font-style: italic; color: #c9b88f; }
