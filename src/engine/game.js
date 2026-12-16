@@ -33,7 +33,7 @@ export { wingCells };
 export { wingZoneCells, wingsOpen } from './combat.js';
 import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
 import { BIRD, birdParts, birdOf, isScribs } from './scribs.js';
-import { initInsecti, advanceInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
+import { initInsecti, advanceInsecti, applyInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
@@ -1709,9 +1709,9 @@ export function startTdj(s) {
     log(s, `${moon.nom} : ${moon.effet}.`, 'info');
     emit(s, { type: 'moon', moon: moon.id });
   }
-  // L'Insecti-cycle des Hexapoda : la roue avance d'un cran (ou va au cran choisi en fin de tour). Au premier tour,
-  // c'est applyAction qui la tire au hasard (il a les dés).
-  if (s.insecti && s.tdj > 1) advanceInsecti(s);
+  // L'Insecti-cycle des Hexapoda : tirée avant la pose des héros (applyAction, qui a les dés) ; au tour 1 son cran
+  // prend effet, ensuite la roue avance d'un cran (ou va au cran choisi en fin de tour).
+  if (s.insecti) { if (s.tdj > 1) advanceInsecti(s); else applyInsecti(s); }
   // Le cycle de l'oiseau des Scribs : une phase par tour de jeu.
   s.heroes.forEach((h) => { delete h.hatch; delete h.bird; });
   const bird = birdOf(s);
@@ -2716,7 +2716,7 @@ export function applyAction(state, action, rng = Math.random) {
   handler(s, action, rng);
   if (s.minionBursts || s.heroes.some((m) => m.minion)) settleMinions(s, rng);
   if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
-  if (!s.insecti && s.phase === 'BATTLE' && hasHexapoda(s)) initInsecti(s, rng);
+  if (!s.insecti && ['PLACEMENT', 'BATTLE'].includes(s.phase) && hasHexapoda(s)) initInsecti(s, rng);
   if (!s.sticky) s.sticky = stickyCheck(s, watch);
   // Un héros mis hors de combat pendant sa propre activation (piège, riposte…) la termine.
   const h = activeHero(s);

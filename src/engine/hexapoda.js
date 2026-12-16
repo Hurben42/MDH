@@ -79,15 +79,21 @@ export function shiftInsecti(s, team, dir, lastTdj, fail) {
   log(s, `Insecti-cycle : le joueur ${team} ${dir < 0 ? 'recule' : 'avance'} la roue, le tour suivant sera ${target.nom}.`, 'skill');
 }
 
-/** Départ de la roue (au premier tour de jeu) : un cran au hasard parmi les quatre premiers. */
+/**
+ * Tirage de la roue, avant la pose des héros (les deux joueurs connaissent le cran du tour 1 en plaçant) : un cran au
+ * hasard parmi les quatre premiers. Ses effets partent au début du tour 1 (startTdj), ou tout de suite si la partie
+ * est déjà en combat.
+ */
 export function initInsecti(s, rng) {
   s.insecti = {};
   for (const team of ['A', 'B']) {
     if (!hasHexapoda(s, team)) continue;
     const id = INSECTI_START[Math.floor(rng() * INSECTI_START.length)];
     s.insecti[team] = { at: INSECTI.findIndex((c) => c.id === id), next: null, shifted: false };
+    log(s, `Insecti-cycle (joueur ${team}) : la roue tourne et s'arrête sur ${INSECTI.find((c) => c.id === id).nom}.`, 'info');
+    emit(s, { type: 'insectiDraw', team, cycle: id });
   }
-  applyInsecti(s);
+  if (s.phase === 'BATTLE') applyInsecti(s);
 }
 
 /** Début d'un tour de jeu (à partir du deuxième) : la roue avance d'un cran, ou va au cran choisi. */
@@ -100,7 +106,7 @@ export function advanceInsecti(s) {
 }
 
 /** Effets du cran au début du tour de jeu, pour chaque Hexapoda en vie. */
-function applyInsecti(s) {
+export function applyInsecti(s) {
   for (const h of s.heroes) delete h.cycle;
   for (const team of Object.keys(s.insecti ?? {})) {
     const c = insectiOf(s, team);

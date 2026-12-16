@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { InsectiDrawModal } from './Insecti';
 import IsoBoard from './IsoBoard';
 import {
   ActionBar, AttackPreview, PhaseOverlay, Timeline,
@@ -912,6 +913,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const [bisonModal, setBisonModal] = useState(false); // Arène du bison : la charge annoncée, puis lancée à la fermeture
   const herdArena = !!game.map.migration; // Savane du grand acacia : la même annonce d'entre-tours lance la grande migration
   const [moonModal, setMoonModal] = useState(null); // lune du tour (Kosmo), annoncée après la saison
+  // Insecti-cycle (Hexapoda) : le tirage animé de la roue, avant la pose des héros ; le placement attend sa fermeture.
+  const [insectiSeen, setInsectiSeen] = useState(false);
+  const insectiDraw = game.phase === 'PLACEMENT' && !!game.insecti && !insectiSeen;
   const [seasonModal, setSeasonModal] = useState(null); // saison annoncée (Clairière), à la fermeture du résumé du tour
   const [awakened, setAwakened] = useState([]); // compétences tout juste éveillées, à célébrer l'une après l'autre
   // Compétences éveillées par un jet : elles restent verrouillées dans la barre jusqu'à la fin des dés (pas de spoil).
@@ -1066,7 +1070,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // ne reste jamais bloquée.
   // Une annonce d'arène est-elle à l'écran (ou en attente) ? Les annonces de faction attendent qu'elle soit fermée.
   const arenaModalOpen = !!(seasonModal || levelModal != null || liftModal || stormModal || handsModal || hiveModal || bisonModal || augureModal);
-  const aiBusy = !!(roundModal || levelModal != null || seasonModal || moonModal || bannerModal || stormModal || handsModal || hiveModal || bisonModal || augureModal || awakened.length);
+  const aiBusy = !!(insectiDraw || roundModal || levelModal != null || seasonModal || moonModal || bannerModal || stormModal || handsModal || hiveModal || bisonModal || augureModal || awakened.length);
   // Fin de partie : l'écran de victoire attend que le dernier geste se voie en entier (jet de dés, coup, héros mis
   // K.O.), puis encore un instant : le coup de grâce ne se joue pas derrière la fenêtre.
   const [endShown, setEndShown] = useState(false);
@@ -2008,7 +2012,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       }
     };
   });
-  const betweenTurns = !!roundModal || levelModal != null || !!liftModal || !!seasonModal || !!moonModal || bisonModal || handsModal || !!hiveModal || stormModal || augureModal;
+  const betweenTurns = insectiDraw || !!roundModal || levelModal != null || !!liftModal || !!seasonModal || !!moonModal || bisonModal || handsModal || !!hiveModal || stormModal || augureModal;
   useEffect(() => {
     if (!timerOn || !(game.phase === 'BATTLE' || humanPlacing) || !deadline) return undefined;
     // Annonce d'entre-tours ouverte (nouveau tour et ses statistiques, niveau, saison, bison…) : le chrono du tour ne
@@ -2286,6 +2290,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         />
       </div>
 
+      {insectiDraw && <InsectiDrawModal game={game} auto={ai?.team === 'both'} onClose={() => setInsectiSeen(true)} />}
       {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? null} solo={!!guide} />}
       <LeaveGuard onLeave={onExit} />
       {sheetId && (

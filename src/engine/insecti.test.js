@@ -24,11 +24,15 @@ function battle(rng = dice(1)) {
   const a = HEXA.map(byName), b = [plain('E'), plain('F'), plain('G')];
   let s = createGame({ teamA: a, teamB: b, map });
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, dice(6, 6, 1, 1));
-  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
+  s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true }, rng);
+  // La roue est tirée avant la pose : les deux joueurs connaissent le cran du tour 1 en plaçant.
+  assert.equal(s.phase, 'PLACEMENT');
+  assert.ok(s.insecti.A);
   for (let i = 0; i < 3; i++) {
     s = applyAction(s, { type: 'PLACE', heroId: `A:${a[i].nom}`, x: 0, y: i });
-    s = applyAction(s, { type: 'PLACE', heroId: `B:${b[i].nom}`, x: 11, y: i }, rng);
+    s = applyAction(s, { type: 'PLACE', heroId: `B:${b[i].nom}`, x: 11, y: i });
   }
+  assert.equal(getHero(s, `A:${a[0].nom}`).cycle, insectiOf(s, 'A').id);
   return s;
 }
 /** Joue toutes les activations jusqu'à la fenêtre de fin de tour (ou le tour suivant). */

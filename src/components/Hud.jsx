@@ -12,7 +12,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, STAR_RGB } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, INSECTI, insectiParts, insectiOf, insectiNext, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
@@ -24,6 +24,7 @@ import InitiativeModal from './InitiativeModal';
 /** Nom de la polarité d'un état d'après la couleur de son cercle (info-bulle de la barre d'actions). */
 const POLARITY_NAME = { [POLARITY_COLOR.bonus]: 'Bonus', [POLARITY_COLOR.malus]: 'Malus', [POLARITY_COLOR.neutral]: 'État' };
 import VictoryModal from './VictoryModal';
+import { InsectiChoice } from './Insecti';
 
 /** Racines des mots qui désignent un état (poison, empoisonnement, empoisonné…) → l'état, pour sa couleur de badge. */
 const CONDITION_WORDS = [
@@ -451,54 +452,6 @@ export function InsectiCounter({ game, team }) {
         <span className={`tgi-shift ${w.shifted ? 'used' : ''}`}>
           {w.shifted ? `Roue changée au tour ${w.shifted} · suivant : ${next.nom}` : 'Changement de cycle disponible (fin de tour)'}
         </span>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Fenêtre de fin de tour : le bloc de l'Insecti-cycle d'une équipe. Le cran du tour suivant, et tant que le changement
- * n'a pas servi, deux choix illustrés (reculer d'un cran, avancer d'un cran). Visible des deux joueurs.
- */
-function InsectiChoice({ game, team, dispatch, locked }) {
-  const w = game.insecti?.[team];
-  if (!w || game.tdj >= LAST_TDJ) return null;
-  const next = insectiNext(game, team), opts = insectiShiftOptions(game, team, LAST_TDJ);
-  const card = (c, label, dir) => {
-    const art = tileUrl('hexapoda', `insecti-${c.id}`), parts = insectiParts(c);
-    return (
-      <div key={label} className={`cu-cycle-card ${dir === 0 ? 'next' : ''}`}>
-        <small className="cu-cycle-tag">{label}</small>
-        {art ? <img src={art} alt="" draggable={false} /> : <span className="cu-cycle-art">{c.nom[0]}</span>}
-        <b>{c.nom}</b>
-        <span className="cu-cycle-txt">{parts[0]}<b className="tgc-up">{parts[1]}</b>{parts[2]}.</span>
-        {dir !== 0 && (
-          <button type="button" className="btn cu-btn" disabled={locked} onClick={() => dispatch({ type: 'INSECTI_SHIFT', team, dir })}>
-            {dir < 0 ? '◀ Reculer' : 'Avancer ▶'}
-          </button>
-        )}
-      </div>
-    );
-  };
-  return (
-    <div className="cu-insecti">
-      <div className="cu-insecti-head">
-        {tileUrl('hexapoda', 'insecti-roue') && <img className="cu-wheel" src={tileUrl('hexapoda', 'insecti-roue')} alt="" draggable={false} />}
-        <div>
-          <b>Insecti-cycle</b>
-          <small>
-            {opts
-              ? <>Une fois par partie, la roue peut <b>reculer</b> ou <b>avancer d'un cran</b> pour le tour {game.tdj + 1}.</>
-              : w.shifted === game.tdj ? <>Roue changée : le tour {game.tdj + 1} sera <b>{next.nom}</b>.</>
-                : <>Changement de cycle déjà utilisé.</>}
-          </small>
-        </div>
-      </div>
-      <div className="cu-cycle-cards">
-        {opts?.back && card(opts.back, 'Reculer', -1)}
-        {opts?.back === null && <div className="cu-cycle-card off"><small className="cu-cycle-tag">Reculer</small><span className="cu-cycle-txt">Impossible de revenir sur l'Essaimage.</span></div>}
-        {card(next, `Tour ${game.tdj + 1}`, 0)}
-        {opts && card(opts.forward, 'Avancer', 1)}
       </div>
     </div>
   );
@@ -1131,6 +1084,11 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
         Les malus de dégâts s'appliquent maintenant. Chaque équipe peut dépenser ses <b>PE restants</b> pour en retirer
         (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.{!solo && <> Le tour reprend quand <b>les deux camps</b> sont prêts.</>}
       </p>
+      {/* Insecti-cycle des Hexapoda : sur toute la largeur, au-dessus des deux camps (visible des deux joueurs). */}
+      {Object.keys(game.insecti ?? {}).map((team, _, all) => (
+        <InsectiChoice key={team} game={game} team={team} dispatch={dispatch} showTeam={all.length > 1}
+          locked={!!ready[team] || team === aiTeam || aiTeam === 'both'} />
+      ))}
       <div className="cu-teams">
         {['A', 'B'].map((team) => {
           const heroes = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy && !h.minion && removable(h).length);
@@ -1146,7 +1104,6 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
                   <em><StatIcon stat="pe" size={16} />{pe} PE</em>
                 </span>
               </header>
-              <InsectiChoice game={game} team={team} dispatch={dispatch} locked={!!ready[team] || team === aiTeam || aiTeam === 'both'} />
               {heroes.length === 0 && <p className="cu-none">Aucun malus à retirer.</p>}
               {heroes.map((h) => (
                 <div key={h.id} className="cu-hero">
