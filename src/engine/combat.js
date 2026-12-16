@@ -407,6 +407,8 @@ export function strike(s, h, t, opts, rng) {
     emit(s, { type: 'text', heroId: h.id, text: 'Court-circuit !' });
   }
   let { hits, crits } = readAttackDice(atkDice, critMin);
+  // Folie furieuse (Marama) : cette attaque ne fait jamais de critique.
+  if (opts.noCrit && crits > 0) { hits += crits; crits = 0; }
   // Plumage de l'oracle (Oka) : pas de critique à distance contre lui, et aucun état infligé par cette attaque.
   const plumage = kind === 'ranged' && hasPassive(t, 'plumageOracle');
   if (plumage) {

@@ -427,12 +427,12 @@
       "faction": "nalga",
       "role": "Assassin",
       "stats": {
-        "PV": 11,
-        "ARMURE": 6,
+        "PV": 14,
+        "ARMURE": 2,
         "DEF": 3,
         "MOUV": 5,
         "ATT": 4,
-        "CAC": 2,
+        "CAC": 1,
         "DIST": 0,
         "SORT": 0,
         "PE": 2
@@ -462,6 +462,16 @@
           "nom": "Sombre vengence",
           "pe": "Passif",
           "description": "Chaque fois qu'un ennemi vous blesse, il subit aussitôt une attaque à **2D ATT** sans défense (1 fois par tour)."
+        },
+        {
+          "nom": "Folie furieuse",
+          "pe": "3 PE",
+          "description": "Marama se jette sur un ennemi au contact : une attaque au corps à corps qui lance **autant de dés que de PV qu'elle a perdus**. Cette attaque ne fait **aucun critique**."
+        },
+        {
+          "nom": "Bain de sang",
+          "pe": "4 PE",
+          "description": "Une attaque au corps à corps avec **+2D ATT** ; chaque **critique** inflige **+2 DEG**."
         }
       ]
     },

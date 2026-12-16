@@ -157,6 +157,8 @@ export function skillBlocker(s, h, index) {
   // Embûche (Sobek) : seulement s'il a passé le changement de tour sous l'eau, invisible.
   if (def.ambush && !h.ambush) return 'Il doit avoir commencé le tour de jeu invisible.';
   if (def.dismiss && !minionsOf(s, h).length) return 'Aucune invocation à renvoyer.';
+  // Folie furieuse (Marama) : autant de dés que de PV perdus.
+  if (def.effects?.some((e) => e.strike?.dice === 'LOST_PV') && h.pv >= h.stats.PV) return 'Elle n\'a perdu aucun PV.';
   if (def.suck && !bubblesOf(s, h).length) return 'Aucune bulle d\'air en jeu.';
   if (def.summon === 'revenant' && minionsOf(s, h).filter((m) => m.minion === 'revenant').length >= MINIONS.revenant.max) return 'Il a déjà ses trois revenants.';
   if (def.summon === 'revenant' && !summonSpots(s, h).length) return 'Aucune case libre autour de lui.';
@@ -614,10 +616,10 @@ export function applyEffects(s, h, t, effects, rng) {
       delete t.guarded;
       strike(s, h, t, {
         // `dice: 'HALF'` (Visée mécanique) : la moitié de son ATT, arrondie au-dessus.
-        kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice === 'ATT' ? effStat(h, 'ATT') : e.strike.dice,
+        kind: e.strike.kind ?? 'melee', dice: e.strike.dice === 'HALF' ? Math.ceil(effStat(h, 'ATT') / 2) : e.strike.dice === 'ATT' ? effStat(h, 'ATT') : e.strike.dice === 'LOST_PV' ? Math.max(0, h.stats.PV - h.pv) : e.strike.dice,
         extraDice: extra, noDefense: e.strike.noDefense, consumeNext: !e.strike.dice, moveOnCrit: e.strike.moveOnCrit,
         dmgOnce: (e.strike.dmgOnce ?? 0) + (e.strike.perRun ? Math.floor((h.chargeRun ?? 0) / e.strike.perRun) : 0), critConds: e.strike.critConds, plantedDice: e.strike.plantedDice, healPerCrit: e.strike.healPerCrit,
-        critMin: e.strike.critMin, critBonus: e.strike.critBonus, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit, healAllyOnHit: e.strike.healAllyOnHit,
+        critMin: e.strike.critMin, critBonus: e.strike.critBonus, noCrit: e.strike.noCrit, ignoreArmor: e.strike.ignoreArmor, healOnKill: e.strike.healOnKill, healOnCrit: e.strike.healOnCrit, healAllyOnHit: e.strike.healAllyOnHit,
         label: `(${h.lastSkill})`, skill: h.competences.findIndex((c) => c.nom === h.lastSkill),
       }, rng);
       // Lame ensorcelée (Flink) : il récupère les PV retirés.

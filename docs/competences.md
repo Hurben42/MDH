@@ -113,6 +113,8 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Poudre d'escampette | 2 PE | Vous quittez le corps à corps et prenez la fuite : 1D3 cases, sur la case libre de votre choix. | sur soi · fuite : 1D3 cases, téléportation sur une case libre au choix | Quitte le corps à corps, puis 1D3 : Marama se téléporte sur la case libre de votre choix, à ce nombre de cases ou moins (diagonales comprises). |
 | Griffes acérées | 2 PE | Vous augmentez votre force de frappe de +2 DEG sur un dé réussi au CàC. | sur soi · lanceur : +2 DMG_ONCE (CàC) |  |
 | Sombre vengence | Passif | Chaque fois qu'un ennemi vous blesse, il subit aussitôt une attaque à 2D ATT sans défense (1 fois par tour). | ✦ Passive automatique | Un ennemi qui la blesse subit aussitôt 2D ATT sans défense. 1 fois par tour. |
+| Folie furieuse | 3 PE | Marama se jette sur un ennemi au contact : une attaque au corps à corps qui lance autant de dés que de PV qu'elle a perdus. Cette attaque ne fait aucun critique. | un ennemi · allonge CàC → attaque LOST_PVD | Autant de dés que de PV perdus (PV de départ moins PV actuels). Aucun critique : les 6 comptent comme des touches simples. |
+| Bain de sang | 4 PE | Une attaque au corps à corps avec +2D ATT ; chaque critique inflige +2 DEG. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Attaque au corps à corps avec +2D ATT ; +2 dégâts sur chaque critique. |
 
 ### Kraama (Assassin)
 

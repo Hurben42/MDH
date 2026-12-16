@@ -219,6 +219,14 @@ export const SKILL_DEFS = {
     note: 'Quitte le corps à corps, puis 1D3 : Marama se téléporte sur la case libre de votre choix, à ce nombre de cases ou moins (diagonales comprises).',
   },
   'Marama|Griffes acérées': { target: 'self', self: [M('DMG_ONCE', 2, 'melee')] },
+  'Marama|Folie furieuse': {
+    target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 'LOST_PV', noCrit: true } }],
+    note: 'Autant de dés que de PV perdus (PV de départ moins PV actuels). Aucun critique : les 6 comptent comme des touches simples.',
+  },
+  'Marama|Bain de sang': {
+    target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critBonus: 2 } }],
+    note: 'Attaque au corps à corps avec +2D ATT ; +2 dégâts sur chaque critique.',
+  },
   'Marama|Sombre vengence': { passive: 'sombreVengeance', note: 'Un ennemi qui la blesse subit aussitôt 2D ATT sans défense. 1 fois par tour.' },
 
   'Kraama|Regain victorieux': { passive: 'regainVictorieux' },

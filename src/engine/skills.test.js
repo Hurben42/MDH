@@ -72,6 +72,8 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.prism) getHero(s, 'B:E1').conditions.push({ nom: 'Poison' }); // Prisme : la cible doit porter un état
       if (def.needs) getHero(s, `A:${raw.nom}`).battery = [6, 1]; // Besace d'Ohma : il lui faut des dés gardés
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
+      // Folie furieuse : il faut avoir perdu des PV.
+      if (def.effects?.some((e) => e.strike?.dice === 'LOST_PV')) getHero(s, `A:${raw.nom}`).pv -= 3;
       // Coup de corne (Kifaru) : il lui faut une cible qui a encore de l'armure.
       if (def.armoredOnly) getHero(s, 'B:E1').arm = 2;
       // Détonateur (Zefyn) : il lui faut une de ses caisses, posée à un tour précédent.
@@ -486,6 +488,22 @@ test('Sombre vengeance : passive automatique ; l\'ennemi qui blesse Marama subit
   s = applyAction(s, { type: 'MELEE', targetId: 'A:Marama' }, dice(6, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 6, 6));
   assert.ok(getHero(s, 'A:Marama').pv < 11, 'Marama est blessée');
   assert.equal(getHero(s, 'B:E').pv, 18, 'deux 6 : -2 PV, sans défense');
+});
+
+test('Marama : Folie furieuse (autant de dés que de PV perdus, sans critique) et Bain de sang (+2D, +2 DMG par critique)', () => {
+  const marama = byName('Marama');
+  assert.deepEqual([marama.stats.PV, marama.stats.ARMURE, marama.stats.CAC], [14, 2, 1]);
+  let s = battle([marama, plain('X'), plain('Y')], [plain('E'), plain('F'), plain('G')], { 'A:Marama': [5, 5], 'B:E': [6, 5] });
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  s = act(s, 'A:Marama');
+  assert.match(skillBlocker(s, getHero(s, 'A:Marama'), skillIndex(marama, 'Folie furieuse')), /aucun PV/);
+  getHero(s, 'A:Marama').pv = 8;
+  const f = applyAction(s, { type: 'USE_SKILL', index: skillIndex(marama, 'Folie furieuse'), targetId: 'B:E' }, dice(6));
+  assert.equal(f.lastEvent.atkDice.length, 6, '14 - 8 = 6 PV perdus : 6 dés');
+  assert.equal(f.lastEvent.crits, 0, 'aucun critique');
+  const b = applyAction(s, { type: 'USE_SKILL', index: skillIndex(marama, 'Bain de sang'), targetId: 'B:E' }, dice(6, 1, 1, 1, 1, 1, 1));
+  assert.equal(b.lastEvent.atkDice.length, 4 + 2);
+  assert.equal(getHero(b, 'B:E').pv, 20 - 3, 'un critique : 1 + 2 DMG');
 });
 
 test('passives de mages : Afflux de mana et Gribouillage renforcent les sorts de dégâts', () => {
