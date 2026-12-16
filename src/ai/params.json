@@ -15,7 +15,8 @@
    "wLead": 0,
    "wPlace": 1,
    "draft": "hasard",
-   "draftTemp": 1
+   "draftTemp": 1,
+   "wPe": 0
   },
   "normal": {
    "samples": 2,
@@ -29,7 +30,8 @@
    "wLead": 0.49,
    "wPlace": 1,
    "draft": "souple",
-   "draftTemp": 0.12
+   "draftTemp": 0.12,
+   "wPe": 0.014
   },
   "difficile": {
    "samples": 3,
@@ -43,7 +45,8 @@
    "wLead": 0.7,
    "wPlace": 1,
    "draft": "optimal",
-   "draftTemp": 0.03
+   "draftTemp": 0.03,
+   "wPe": 0.02
   }
  },
  "stats": {

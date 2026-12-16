@@ -25,7 +25,7 @@ const HIST_URL = new URL('historique.json', DIR);
 const history = existsSync(HIST_URL) ? JSON.parse(readFileSync(HIST_URL)) : [];
 
 // Poids réglés par l'entraînement, et leurs bornes.
-const KEYS = { wScore: [0, 0.5], wThreat: [0, 3], wOpp: [0, 1.5], wNext: [0, 1], wLead: [0, 2.5], wPlace: [0.2, 3] };
+const KEYS = { wScore: [0, 0.5], wThreat: [0, 3], wOpp: [0, 1.5], wNext: [0, 1], wLead: [0, 2.5], wPlace: [0.2, 3], wPe: [0, 0.08] };
 const rng = rngFrom(o.graine);
 const gauss = () => { let u = 0, v = 0; while (!u) u = rng(); while (!v) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
