@@ -434,11 +434,12 @@ export function InsectiCounter({ game, team }) {
     <div className="tg-kosmo tg-bird tg-insecti" role="group" aria-label={`Insecti-cycle : ${now.nom}, ${now.effet}.`}>
       <div className="tgk-moon">
         <b className="tgk-title">{wheel && <img className="tgi-wheel" src={wheel} alt="" draggable={false} />}Insecti-cycle</b>
-        <div className="tgk-path" style={{ '--at': w.at }}>
-          {INSECTI.map((c, i) => {
-            const on = i === w.at, url = cycleIcon(c.id), parts = insectiParts(c);
+        {/* Dans l'ordre de la partie (depuis le tirage, l'Essaimage en cinquième). */}
+        <div className="tgk-path" style={{ '--at': w.pos }}>
+          {w.order.map((ci, i) => {
+            const c = INSECTI[ci], on = i === w.pos, url = cycleIcon(c.id), parts = insectiParts(c);
             return (
-              <span key={c.id} className={`tgc-badge tgk-step ${on ? 'on' : i < w.at ? 'past' : 'off'}`} tabIndex={0} aria-label={`${c.nom} : ${c.effet}.${on ? ' Cran en cours.' : ''}`}>
+              <span key={c.id} className={`tgc-badge tgk-step ${on ? 'on' : i < w.pos ? 'past' : 'off'}`} tabIndex={0} aria-label={`${c.nom} : ${c.effet}.${on ? ' Cran en cours.' : ''}`}>
                 {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b className="tgk-letter">{c.nom[0]}</b>}
                 <span className="tgc-tip" role="tooltip">
                   <b>{c.nom}</b>

@@ -45,7 +45,8 @@ function toCleanup(s) {
   }
   return s;
 }
-const at = (s, id) => { s.insecti.A.at = INSECTI.findIndex((c) => c.id === id); };
+/** Place la roue de A sur le cran `id` (dans l'ordre de la partie). */
+const at = (s, id) => { const w = s.insecti.A, i = INSECTI.findIndex((c) => c.id === id); w.pos = w.order.indexOf(i); w.at = i; };
 
 test('Insecti-cycle : les huit Hexapoda ont le passif, le départ n\'est jamais l\'Essaimage', () => {
   for (const h of HEROS.filter((x) => x.faction === 'hexapoda')) {
@@ -182,4 +183,30 @@ test('IA : elle avance vers l\'Essaimage quand ses insectes tiennent l\'ennemi',
   s.heroes.filter((h) => h.team === 'B').forEach((h, i) => Object.assign(h, { x: 7, y: 4 + i }));
   assert.deepEqual(insectiAction(s, 'A'), { type: 'INSECTI_SHIFT', team: 'A', dir: 1 });
   assert.equal(insectiAction(s, 'B'), null);
+});
+
+test('Insecti-cycle : les quatre crans tournent depuis le tirage, l\'Essaimage vient toujours en cinquième (tours 5 et 10)', () => {
+  // dice(5) : (5-1)/6 → troisième des quatre crans, la Mue.
+  let s = battle(dice(5));
+  assert.deepEqual(s.insecti.A.order.map((i) => INSECTI[i].id), ['mue', 'envol', 'couvee', 'voracite', 'essaimage']);
+  const seen = [insectiOf(s, 'A').id];
+  for (let t = 2; t <= 11; t++) { s = applyAction(toCleanup(s), { type: 'END_TDJ' }); seen.push(insectiOf(s, 'A').id); }
+  assert.deepEqual(seen, ['mue', 'envol', 'couvee', 'voracite', 'essaimage', 'mue', 'envol', 'couvee', 'voracite', 'essaimage', 'mue']);
+});
+
+test('Insecti-cycle : avancer juste avant l\'Essaimage le saute ; avancer deux tours avant l\'avance d\'un tour', () => {
+  let s = toCleanup(battle(dice(5))); // ordre : mue, envol, couvée, voracité, essaimage
+  at(s, 'voracite');
+  let o = insectiShiftOptions(s, 'A', LAST_TDJ);
+  assert.equal(o.normal.id, 'essaimage');
+  assert.equal(o.forward.id, 'mue');
+  assert.equal(o.back.id, 'voracite');
+  at(s, 'couvee');
+  o = insectiShiftOptions(s, 'A', LAST_TDJ);
+  assert.equal(o.forward.id, 'essaimage');
+  s = applyAction(s, { type: 'INSECTI_SHIFT', team: 'A', dir: 1 });
+  s = applyAction(s, { type: 'END_TDJ' });
+  assert.equal(insectiOf(s, 'A').id, 'essaimage');
+  s = toCleanup(s); // changement utilisé : plus de fenêtre, le tour suivant part tout seul
+  assert.equal(insectiOf(s, 'A').id, 'mue');
 });

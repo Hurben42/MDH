@@ -2,11 +2,13 @@
  * Hexapoda : l'Insecti-cycle, passif d'armée. Une roue de cinq crans (la métamorphose de l'insecte) qui avance d'un
  * cran à chaque tour de jeu, pour tous les Hexapoda en vie de l'équipe. Inspirée de la roue de Nurgle.
  *
- *  s.insecti  { [team]: { at, next, shifted } } : cran du tour en cours (index dans INSECTI), cran choisi pour le tour
- *             suivant (null : l'avance normale), et le changement de cycle (une fois par partie) déjà utilisé.
+ *  s.insecti  { [team]: { order, pos, at, next, shifted } } : l'ordre des cinq crans pour la partie (index dans
+ *             INSECTI), la place du tour en cours dans cet ordre (`at` : son cran), la place choisie pour le tour
+ *             suivant (null : l'avance normale), et le tour où le changement de cycle (une fois par partie) a servi.
  *  h.cycle    l'id du cran que le héros vit ce tour de jeu (repère des effets et de ses états à l'écran).
  *
- * Départ tiré au hasard entre la Couvée et l'Envol (jamais l'Essaimage). Une fois par partie, à la fin d'un tour
+ * Le tirage (avant la pose des héros) donne le cran du tour 1 parmi les quatre premiers ; les quatre tournent dans
+ * l'ordre à partir de lui, et l'Essaimage vient toujours en cinquième (tours 5 et 10). Une fois par partie, à la fin d'un tour
  * (fenêtre de fin de tour, avant que le tour suivant commence), le joueur peut avancer ou reculer d'un cran le cran
  * annoncé pour le tour suivant. Reculer garde le cran du tour qui se termine : impossible depuis l'Essaimage.
  */
@@ -36,6 +38,9 @@ export function insectiParts(c) {
 
 export const hasHexapoda = (s, team) => s.heroes.some((h) => isHexapoda(h) && !h.minion && !h.decoy && (!team || h.team === team));
 const step = (i, d) => (i + d + INSECTI.length) % INSECTI.length;
+const ESSAIMAGE = INSECTI.findIndex((c) => c.id === 'essaimage');
+/** L'ordre de la partie : les quatre premiers crans à partir de `start`, puis l'Essaimage. */
+export const insectiOrder = (start) => [0, 1, 2, 3].map((k) => (start + k) % 4).concat(ESSAIMAGE);
 
 /** Cran du tour en cours pour l'équipe (objet de INSECTI), ou null sans Hexapoda. */
 export function insectiOf(s, team) {
@@ -45,7 +50,7 @@ export function insectiOf(s, team) {
 /** Cran annoncé pour le tour suivant (avance normale, ou celui choisi), ou null. */
 export function insectiNext(s, team) {
   const w = s.insecti?.[team];
-  return w ? INSECTI[w.next ?? step(w.at, 1)] : null;
+  return w ? INSECTI[w.order[w.next ?? step(w.pos, 1)]] : null;
 }
 
 /**
@@ -56,13 +61,13 @@ export function insectiShiftOptions(s, team, lastTdj) {
   const w = s.insecti?.[team];
   if (!w || w.shifted || s.phase !== 'CLEANUP' || s.tdj >= lastTdj || s.cleanupReady?.[team]) return null;
   if (!s.heroes.some((h) => h.team === team && h.alive && isHexapoda(h) && !h.minion && !h.decoy)) return null;
-  const base = step(w.at, 1);
-  const back = step(base, -1), forward = step(base, 1);
+  const base = step(w.pos, 1);
+  const back = w.order[step(base, -1)], forward = w.order[step(base, 1)];
   return {
     // Reculer, c'est revivre le cran du tour qui se termine : jamais l'Essaimage une seconde fois.
-    back: INSECTI[back].id === 'essaimage' ? null : INSECTI[back],
+    back: back === ESSAIMAGE ? null : INSECTI[back],
     forward: INSECTI[forward],
-    normal: INSECTI[base],
+    normal: INSECTI[w.order[base]],
   };
 }
 
@@ -73,7 +78,7 @@ export function shiftInsecti(s, team, dir, lastTdj, fail) {
   const target = dir < 0 ? opts.back : opts.forward;
   if (!target) fail('Impossible de revenir sur l\'Essaimage.');
   const w = s.insecti[team];
-  w.next = INSECTI.findIndex((c) => c.id === target.id);
+  w.next = w.order.indexOf(INSECTI.findIndex((c) => c.id === target.id));
   w.shifted = s.tdj;
   emit(s, { type: 'insectiShift', team, cycle: target.id, dir });
   log(s, `Insecti-cycle : le joueur ${team} ${dir < 0 ? 'recule' : 'avance'} la roue, le tour suivant sera ${target.nom}.`, 'skill');
@@ -89,7 +94,8 @@ export function initInsecti(s, rng) {
   for (const team of ['A', 'B']) {
     if (!hasHexapoda(s, team)) continue;
     const id = INSECTI_START[Math.floor(rng() * INSECTI_START.length)];
-    s.insecti[team] = { at: INSECTI.findIndex((c) => c.id === id), next: null, shifted: false };
+    const order = insectiOrder(INSECTI.findIndex((c) => c.id === id));
+    s.insecti[team] = { order, pos: 0, at: order[0], next: null, shifted: false };
     log(s, `Insecti-cycle (joueur ${team}) : la roue tourne et s'arrête sur ${INSECTI.find((c) => c.id === id).nom}.`, 'info');
     emit(s, { type: 'insectiDraw', team, cycle: id });
   }
@@ -99,7 +105,8 @@ export function initInsecti(s, rng) {
 /** Début d'un tour de jeu (à partir du deuxième) : la roue avance d'un cran, ou va au cran choisi. */
 export function advanceInsecti(s) {
   for (const w of Object.values(s.insecti ?? {})) {
-    w.at = w.next ?? step(w.at, 1);
+    w.pos = w.next ?? step(w.pos, 1);
+    w.at = w.order[w.pos];
     w.next = null;
   }
   applyInsecti(s);

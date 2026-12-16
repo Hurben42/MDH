@@ -119,3 +119,8 @@
 .iw-pointer-img { position: absolute; left: 50%; top: -7%; width: calc(var(--size) * .2); transform: translateX(-50%); transform-origin: 50% 15%; z-index: 2;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); pointer-events: none; }
 .iw-spin .iw-pointer-img { animation: iw-tick .11s ease-in-out 30 alternate; }
+.iw-order { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; color: #d9c49c; }
+.iw-order li { display: flex; align-items: center; gap: 4px; }
+.iw-order li i { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; font-size: 10px; color: #2a1806; background: #c9973f; }
+.iw-order li.top { color: #ffe08a; font-weight: 600; }
+.iw-order li.top i { background: #ffd35a; box-shadow: 0 0 6px rgba(255, 200, 80, .7); }

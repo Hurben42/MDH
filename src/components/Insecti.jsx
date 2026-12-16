@@ -101,7 +101,7 @@ export function InsectiDrawModal({ game, auto = false, onClose }) {
     <div className="modal-back iw-back">
       <div className="iw-draw">
         <h2>Insecti-cycle</h2>
-        <p className="iw-lead">{solo ? `${TEAM_LABEL[team]} · ` : ''}La roue des Hexapoda tourne : son cran vaudra pour le tour 1, puis elle avancera d'un cran à chaque tour.</p>
+        <p className="iw-lead">{solo ? `${TEAM_LABEL[team]} · ` : ''}La roue des Hexapoda tourne : son cran vaut pour le tour 1, les autres suivent dans l'ordre, et l'Essaimage vient toujours en cinquième.</p>
         <div className="iw-stage">
           <InsectiWheel focus={INSECTI.findIndex((c) => c.id === now.id)} size={300} spin onDone={() => setDone(true)} />
           {done && <Burst />}
@@ -111,6 +111,9 @@ export function InsectiDrawModal({ game, auto = false, onClose }) {
           <div>
             <b>{now.nom}</b>
             <span><Effect c={now} /></span>
+            <ol className="iw-order">
+              {game.insecti[team].order.map((ci, k) => <li key={ci} className={INSECTI[ci].id === 'essaimage' ? 'top' : ''}><i>{k + 1}</i>{INSECTI[ci].nom}</li>)}
+            </ol>
             {teams.length > 1 && <small>{teams.map((t) => `${TEAM_LABEL[t]} : ${insectiOf(game, t).nom}`).join(' · ')}</small>}
           </div>
         </div>

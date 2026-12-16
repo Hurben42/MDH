@@ -1201,7 +1201,7 @@ const ESSAIM = {
 /** Passif d'armée des Hexapoda : l'Insecti-cycle, une roue de cinq crans (hexapoda.js). */
 const INSECTI_CYCLE = {
   id: 'insectiCycle', nom: 'Insecti-cycle', glyph: '🐛', icon: 'hexapoda/insecti-cycle',
-  description: 'Passif d\'armée des Hexapoda. Une roue de cinq crans qui avance d\'un cran à chaque tour de jeu ; départ au hasard (jamais l\'Essaimage). **Couvée** : **+1D DEF** au contact d\'un autre Hexapoda. **Voracité** : l\'Essaim compte dès qu\'un autre Hexapoda est **à 2 cases** de la cible. **Mue** : il perd **ses états** au début du tour et n\'en reçoit **aucun** ce tour. **Envol** : **+2 MOUV**, désengagement **gratuit**. **Essaimage** : l\'Essaim fait aussi **+1 DMG** et critique sur **5+**. **Une fois par partie**, à la fin d\'un tour, le joueur peut **avancer ou reculer d\'un cran** le cran du tour suivant (jamais revenir sur l\'Essaimage).',
+  description: 'Passif d\'armée des Hexapoda. Une roue de cinq crans, un par tour de jeu : le tirage, avant la pose des héros, donne le cran du tour 1 parmi les quatre premiers, ils tournent dans l\'ordre à partir de lui, et l\'**Essaimage** vient toujours en **cinquième** (tours 5 et 10). **Couvée** : **+1D DEF** au contact d\'un autre Hexapoda. **Voracité** : l\'Essaim compte dès qu\'un autre Hexapoda est **à 2 cases** de la cible. **Mue** : il perd **ses états** au début du tour et n\'en reçoit **aucun** ce tour. **Envol** : **+2 MOUV**, désengagement **gratuit**. **Essaimage** : l\'Essaim fait aussi **+1 DMG** et critique sur **5+**. **Une fois par partie**, à la fin d\'un tour, le joueur peut **avancer ou reculer d\'un cran** le cran du tour suivant (jamais revenir sur l\'Essaimage).',
 };
 
 export const INNATE_PASSIVES = {
