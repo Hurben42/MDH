@@ -124,3 +124,16 @@
 .iw-order li i { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; font-size: 10px; color: #2a1806; background: #c9973f; }
 .iw-order li.top { color: #ffe08a; font-weight: 600; }
 .iw-order li.top i { background: #ffd35a; box-shadow: 0 0 6px rgba(255, 200, 80, .7); }
+
+/*
+ * Cartes compactes : l'illustration sort de la flèche, à cheval sur son bord haut (moitié dehors), centrée sur la
+ * partie droite de la flèche ; le texte et le bouton prennent toute la largeur, centrés.
+ */
+.ic-row.ic-frise { padding-top: 14px; }
+.ic-card, .ic-card.back, .ic-card.fwd { flex-direction: column; justify-content: center; align-items: center; gap: 2px; min-height: 0;
+  padding-top: 34px; padding-bottom: 10px; text-align: center; overflow: visible; }
+.ic-card img { position: absolute; top: -31px; left: calc(50% + 17px); width: 62px; height: 62px; transform: translateX(-50%);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); }
+.ic-card.fwd img { left: calc(50% - 17px); }
+.ic-card .ic-body, .ic-card.fwd .ic-body { align-items: center; width: 100%; }
+.ic-card .ic-txt { max-width: none; }

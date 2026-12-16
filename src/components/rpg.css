@@ -577,7 +577,7 @@ img.face-focus.face-focus {
 
 /* --- Fin du tour : suppression des malus ---------------------------------------------- */
 .modal-box.cleanup-modal { width: min(800px, 94vw); max-height: 88vh; overflow-y: auto; }
-.cu-intro { font-size: 14px; color: #efe4cf; max-width: 620px; margin: 0 auto 14px; }
+.cu-intro { font-size: 14px; color: #efe4cf; max-width: none; margin: 0 0 14px; }
 .cu-intro b { color: var(--gold); }
 .cu-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
 .cu-team { padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--team) 55%, #5a4126); }
