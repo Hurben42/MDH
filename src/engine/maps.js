@@ -1164,6 +1164,65 @@ function verriereKosmo() {
 }
 DRAFT_ARENAS.kosmo = verriereKosmo();
 
+/**
+ * Hangar à vapeur (Gnome), 18 × 18, EN PRÉPARATION (16 décembre) : remplacera l'Atelier à vapeur. Seulement dans
+ * DRAFT_ARENAS, il se joue par ?arene=hangar. Un hangar de machinerie steampunk : chaudières, machines, établis, et la
+ * chaîne de montage au plafond qui largue des caisses de matériel (voir crates.js) sur trois points de chute, un près
+ * de chaque camp et un au centre, chacun avec trois trappes possibles (en haut, au milieu, en bas ; au centre, la
+ * trappe du milieu est l'une des deux cases centrales). Le joueur 1 à gauche, le joueur 2 à droite. Symétrique par le
+ * centre ((x, y) → (17 - x, 17 - y)). Une chaîne par rangée (y = 0 en premier) :
+ *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `A` / `B` base de bannière · `O` orbe · `x` trappe de largage
+ *   (sol) · `K` chaudière (2 × 2) · `M` machine à vapeur · `p` pilier de fer · `c` pile de caisses (`pile`) · `E` établi (bas :
+ *   on voit et on tire par-dessus) · `u` tuyaux au sol (bas).
+ */
+export const HANGAR_PLAN = [
+  '..............c...',
+  '.......O...M..c.O.',
+  'c.M...............',
+  '....x....x...x..p.',
+  '..E...............',
+  '......KK....E.....',
+  'aa....KKuu.p..u.bb',
+  'aaa............bbb',
+  'Aa..x...x..O....bb',
+  'aa....O..x...x..bB',
+  'aaa............bbb',
+  'aa.u..p.uuKK....bb',
+  '.....E....KK......',
+  '...............E..',
+  '.p..x...x....x....',
+  '...............M.c',
+  '.O.c..M...O.......',
+  '...c..............',
+];
+const HANGAR_KINDS = { M: 'machine', p: 'pilier', c: 'pile', E: 'etabli', u: 'tuyaux' };
+const HANGAR_LOW = new Set(['etabli', 'tuyaux']);
+function hangarGnome() {
+  const obstacles = [], orbCells = [], bases = [], drops = [], props = [], startZones = { A: [], B: [] };
+  HANGAR_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    const kind = HANGAR_KINDS[ch];
+    if (kind) obstacles.push({ x, y, kind, ...(HANGAR_LOW.has(kind) ? { low: true } : {}) });
+    else if (ch === 'O') orbCells.push({ x, y });
+    else if (ch === 'A' || ch === 'B') bases.push({ x, y, team: ch });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+    else if (ch === 'x') drops.push({ x, y });
+    // Chaudière 2 × 2 : son coin arrière est la première case `K` rencontrée (deux chaudières, une par moitié).
+    else if (ch === 'K' && !props.some((p) => Math.abs(p.x - x) <= 1 && Math.abs(p.y - y) <= 1)) props.push({ x, y, kind: 'chaudiere', size: 2 });
+  }));
+  for (const p of props) {
+    for (let dx = 0; dx < p.size; dx++) for (let dy = 0; dy < p.size; dy++) obstacles.push({ x: p.x + dx, y: p.y + dy, kind: p.kind, part: true });
+  }
+  // Les trois points de chute, de la gauche (camp du joueur 1) à la droite : chacun a ses trappes possibles.
+  const zone = (c) => (c.x <= 5 ? 0 : c.x >= 12 ? 2 : 1);
+  const dropZones = [0, 1, 2].map((z) => drops.filter((c) => zone(c) === z));
+  return {
+    id: 'hangar', nom: 'Hangar à vapeur', faction: 'Gnome', width: HANGAR_PLAN.length, height: HANGAR_PLAN.length,
+    // Chaîne de montage : aux tours 2, 5, 8 et 11, trois caisses de matériel tombent, une par point de chute.
+    obstacles, props, deploy: 'arene', startZones, orbCells, bases, dropZones, crates: true,
+  };
+}
+DRAFT_ARENAS.hangar = hangarGnome();
+
 export const ARENAS = BASE_ARENAS.map((a) => insetFromRim(ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
 
 export const arenaById = (id) => ARENAS.find((a) => a.id === id);

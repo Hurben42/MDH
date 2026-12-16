@@ -524,6 +524,60 @@ mv /tmp/icones-nouvelles/marama-* src/assets/icons/nalga/ && mv /tmp/icones-nouv
 mv /tmp/icones-nouvelles/ohma-* src/assets/icons/gnome/ && mv /tmp/icones-nouvelles/sei-* src/assets/icons/kawap/
 ```
 
+## Planche du Hangar à vapeur (Gnomes) : chaîne de montage, caisse et objets (14 icônes, 16 décembre)
+
+Les icônes de la nouvelle arène des Gnomes, sur une seule planche : l'évènement (la chaîne de montage), la caisse de
+matériel, puis les 12 objets qu'on trouve dans les caisses (4 bonus, 4 armes, 4 zones). Joindre la planche Scribs
+(cycle de l'oiseau) comme référence de style.
+
+```text
+Game ability icon sheet: exactly 14 square icons arranged in a grid of 5 columns and 3 rows (the last row has 4
+icons), read left to right and top to bottom, all the same size, separated by wide pure black (#000000) gutters,
+nothing touching or overlapping. Match the attached reference sheet exactly (same rendering, same symbol thickness,
+same thin gold frame where asked).
+
+Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
+(the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette
+at the edges; one single bold, simple, centered symbol with a strong readable silhouette that clearly shows what it
+does; flat shapes with 2 or 3 tones and crisp edges, a soft glow only on magical, burning or glowing parts; light,
+bright symbol on a darker background; readable even when shrunk to 48 pixels; no text, no letters, no numbers, no
+words, no border except where a thin gold frame is asked. Steampunk gnome theme: brass, copper, iron, oak. Icon
+backgrounds are rich mid-tone colors, never pure black.
+
+1) Chaîne de montage (arena event: three supply crates drop from the overhead assembly line): an overhead rail with a
+   chain and an iron hook releasing a wooden crate, a short downward arrow under it; burnt orange background with a
+   thin gold frame.
+2) Caisse de matériel (the supply crate, opened for 1 action point): a sturdy wooden crate with brass corners and a
+   golden cogwheel emblem, a crack of golden light under its lid; warm brown background.
+3) Burette d'huile (bonus: +2 movement and free disengage this round): a brass oil can with a long spout, a drop of
+   oil and two motion streaks; teal background.
+4) Plaque de blindage (bonus: +2 armor until the end of the next round): a thick riveted iron plate shaped like a
+   shield, bolts at its corners; steel blue background.
+5) Thermos de chauffe (bonus: +2 HP and removes one ailment): a copper flask with a steaming cap, a small green heart
+   glow in the steam; emerald background.
+6) Ressort tendu (bonus: +2 dice on the next roll): a coiled brass spring under tension with a small bright spark, two
+   small dice beside it; golden yellow background.
+7) Clé à molette (one-use weapon: a heavy melee blow, 4 dice and +1 damage): a big adjustable wrench swung in an arc
+   with an impact star; deep crimson background.
+8) Pistolet à rivets (one-use weapon: a ranged shot that ignores 1 armor): a brass rivet gun firing a glowing rivet,
+   a small cracked armor plate in its path; dark slate background.
+9) Lance-grappin (one-use weapon: pulls an enemy 3 tiles towards you): a grappling hook flying on a chain, a curved
+   arrow pulling back; indigo background.
+10) Marteau-piqueur (one-use weapon: a melee blow that pushes the target back 2 tiles and stuns it): a steam jackhammer
+    with a burst of steam and a jagged shockwave; burnt red background.
+11) Grenade fumigène (one-use zone: a 3 × 3 cloud that blocks line of sight): a round brass grenade spewing a thick
+    grey smoke cloud; ash grey background.
+12) Bombe à vapeur (one-use zone: 2 × 2, 2 direct damage and burning): a riveted iron bomb bursting with white-hot
+    steam and orange flames; dark orange background.
+13) Mine magnétique (one-use zone: a trap that immobilizes the first enemy who steps on it): a flat round magnetic
+    mine with blinking light and small lightning arcs, a horseshoe magnet shape on top; purple background.
+14) Flaque de graisse (one-use zone: a 3 × 3 slick where you slide to the end): a big black glossy grease puddle with
+    a slipping footprint and a curved slide arrow; dark olive background.
+```
+
+Fichiers (dossier `src/assets/icons/hangar/`) : `chaine`, `caisse`, `burette`, `blindage`, `thermos`, `ressort`,
+`cle`, `rivets`, `grappin`, `marteau`, `fumigene`, `bombe`, `mine`, `graisse`.
+
 ## Planche Statistiques (10 icônes — fiche héros en jeu)
 
 Petites icônes **sans fond** (symbole seul, comme les emblèmes de faction), pour la grille de statistiques
