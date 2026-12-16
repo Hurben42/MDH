@@ -258,8 +258,12 @@ test('Hotaru : Signal (+1D ATT pour ses alliés, plus d\'invisibilité), Synchro
   assert.ok(getHero(r, 'B:E').conditions.some((c) => c.nom === 'Poison'));
 });
 
-test('Hotaru : Synchronie avec un seul allié (pas de +1 DMG), Éclair à 4 cases, Feu des lucioles, Veille vive', () => {
+test('Hotaru : départ avec Signal et Synchronie ; Synchronie avec un seul allié (pas de +1 DMG), Éclair à 4 cases, Feu des lucioles, Veille vive', () => {
+  const start = initialUnlocked(byName('Hotaru').competences).map((i) => byName('Hotaru').competences[i].nom);
+  assert.deepEqual(start, ['Signal', 'Synchronie', 'Toxines']);
   let s = battle([byName('Hotaru'), ...friends()], foes(), { 'A:Hotaru': [2, 5], 'A:X': [3, 5], 'A:Y': [11, 0], 'B:E': [6, 5], 'B:F': [10, 9] });
+  // Éclair coûte 3 PE : rang II, à éveiller (on éveille tout pour le test).
+  s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
   s = act(s, 'A:Hotaru');
   s = use(s, 'Hotaru', 'Synchronie');
   assert.equal(effStat(getHero(s, 'A:Hotaru'), 'DEF'), 5);

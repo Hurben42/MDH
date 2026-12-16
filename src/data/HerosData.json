@@ -3348,8 +3348,7 @@
         {
           "nom": "Éclair",
           "pe": "3 PE",
-          "description": "Un flash éclate autour d'elle : les ennemis à **4 cases** ou moins subissent la condition **aveuglement**.",
-          "rang": 1
+          "description": "Un flash éclate autour d'elle : les ennemis à **4 cases** ou moins subissent la condition **aveuglement**."
         },
         {
           "nom": "Synchronie",
