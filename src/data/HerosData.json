@@ -3645,7 +3645,7 @@
         "ATT": 4,
         "TIR": 4,
         "CAC": 1,
-        "DIST": 4,
+        "DIST": 3,
         "SORT": 0,
         "PE": 3
       },
@@ -3667,7 +3667,7 @@
         },
         {
           "nom": "Lance tournoyante",
-          "pe": "3 PE",
+          "pe": "2 PE",
           "description": "La lance part en ligne sur **3 cases** et revient : chaque ennemi touché perd **-1 PV** et subit **saignement**."
         },
         {
