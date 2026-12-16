@@ -3354,7 +3354,7 @@
         {
           "nom": "Synchronie",
           "pe": "2 PE",
-          "description": "Hotaru synchronise l'essaim : si au moins **un allié** est à portée, lui et Hotaru gagnent **+1D ATT** (tir compris), **+1D SORT** et **+1D DEF** jusqu'à la fin du tour de jeu. Avec **deux alliés** à portée, chacun gagne en plus **+1 DMG** sur un dé réussi à chaque attaque."
+          "description": "Hotaru synchronise l'essaim : si au moins **un allié** est à portée, ses alliés à portée et elle-même gagnent **+1D ATT** (tir compris), **+1D SORT** et **+1D DEF** jusqu'à la fin du tour de jeu. Avec **deux alliés** à portée, chacun gagne en plus **+1 DMG** sur un dé réussi à chaque attaque."
         },
         {
           "nom": "Feu des lucioles",

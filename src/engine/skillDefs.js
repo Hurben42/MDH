@@ -929,7 +929,7 @@ export const SKILL_DEFS = {
       selfIfAllies: SYNC, bonusIfCount: { n: 2, self: true, effects: [{ ...M('DMG_ONCE', 1), until: 'tdj' }] },
     },
     effects: SYNC,
-    note: 'Au moins un allié à portée : lui et Hotaru gagnent +1D en ATT (tir compris), SORT et DEF jusqu\'à la fin du tour de jeu. Deux alliés : en plus, +1 DMG sur un dé réussi à chaque attaque.',
+    note: 'Au moins un allié à portée : ses alliés à portée et Hotaru gagnent +1D en ATT (tir compris), SORT et DEF jusqu\'à la fin du tour de jeu. Deux alliés : en plus, +1 DMG sur un dé réussi à chaque attaque.',
   },
   'Hotaru|Feu des lucioles': {
     target: 'enemy', range: 'DIST', glow: { heal: 2 },
