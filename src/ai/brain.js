@@ -324,7 +324,7 @@ function bestEffect(s, team, seed, n = cfg.samples, depth = 0) {
     const j = judge(s, a, team, seed, n);
     if (!j) continue;
     let v = j.v;
-    if (base != null && a.type === 'USE_SKILL' && j.v - base < 0.02 && j.s.activeHeroId === s.activeHeroId) {
+    if (base != null && a.type === 'USE_SKILL' && Math.abs(j.v - base) < 0.005 && j.s.activeHeroId === s.activeHeroId) {
       // Dédoublement : le vrai corps se choisit avant toute autre action.
       let after = j.s;
       if (getHero(after, after.activeHeroId)?.doubleChoice) after = tryAct(after, { type: 'CHOOSE_REAL', swap: false }, rngFrom(seed)) ?? after;
