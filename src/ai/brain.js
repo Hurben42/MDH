@@ -49,9 +49,13 @@ export function rngFrom(seed) {
  *  wThreat poids des menaces adverses sur ses héros ; wOpp, de ses propres menaces sur l'adversaire ;
  *  wNext   part d'une menace qui ne joue qu'au tour suivant (héros déjà activé) ;
  *  wLead   prudence avec de l'avance (et audace en retard), qui grandit vers la fin de la partie ;
- *  wPlace  poids du placement (approcher, garder sa portée).
+ *  wPlace  poids du placement (approcher, garder sa portée) ;
+ *  wPe     valeur d'un PE gardé tant qu'un allié doit encore jouer ce tour (sans elle, l'IA dépense ses PE dans le
+ *          moindre petit bonus et prive ses alliés d'attaques).
  */
-export const DEFAULT_WEIGHTS = { wScore: 0, wThreat: 0, wOpp: 0, wNext: 0.5, wLead: 0, wPlace: 1 };
+export const DEFAULT_WEIGHTS = { wScore: 0, wThreat: 0, wOpp: 0, wNext: 0.5, wLead: 0, wPlace: 1, wPe: 0 };
+/** Bonus qui ne servent qu'à agir : inutiles sur un héros qui a déjà joué ce tour. */
+const ACTING_STATS = new Set(['ATT', 'TIR', 'SORT', 'MOUV', 'DIST', 'CAC', 'CAC_MAX']);
 export const LEVELS = Object.fromEntries(Object.entries(PARAMS.levels).map(([k, v]) => [k, { ...DEFAULT_WEIGHTS, ...v }]));
 let cfg = LEVELS.difficile;
 /** Règle le niveau des fonctions qui suivent (le simulateur joue en « difficile »). */
@@ -147,11 +151,14 @@ export function evaluate(s, team) {
     // Malus subis : un peu de valeur pour l'adversaire.
     v -= sign * 0.03 * h.conditions.filter((c) => CONDITIONS[c.nom]).length;
     v -= sign * 0.02 * h.mods.filter((m) => m.v < 0).length;
-    v += sign * 0.015 * h.mods.filter((m) => m.v > 0).length;
+    // Un bonus d'attaque ou de mouvement ne vaut que pour un héros qui doit encore agir ce tour.
+    const done = h.activated && h.id !== s.activeHeroId;
+    v += sign * 0.015 * h.mods.filter((m) => m.v > 0 && !(done && m.until === 'tdj' && ACTING_STATS.has(m.stat))).length;
   }
   v += 0.02 * ((s.orbs?.[team] ?? 0) - (s.orbs?.[team === 'A' ? 'B' : 'A'] ?? 0));
   v += augureValue(s, team);
   v += planValue(s, team);
+  v += peValue(s, team);
   if (s.stars?.length) v += starValue(s, team) - starValue(s, team === 'A' ? 'B' : 'A');
   return v;
 }
@@ -184,6 +191,17 @@ function planValue(s, team) {
     if (cfg.wOpp) v += (cfg.wOpp / risk) * teamThreat(s, team, OTHER_TEAM[team], cfg, heroWorth);
   }
   return v;
+}
+
+/**
+ * PE gardés : ils valent tant qu'un allié doit encore jouer ce tour (en fin de tour, ils sont perdus). L'IA ne lance
+ * donc plus une compétence qui rapporte moins que les PE qu'elle coûte à ses alliés.
+ */
+function peValue(s, team) {
+  if (!cfg.wPe || s.phase !== 'BATTLE') return 0;
+  const left = s.heroes.filter((h) => h.team === team && h.alive && !h.activated && !h.decoy && !h.minion && h.id !== s.activeHeroId).length;
+  if (!left) return 0;
+  return cfg.wPe * Math.min(s.pe?.[team] ?? 0, 4 * left) * Math.min(1, left / 2 + 0.25);
 }
 
 /** Danger qui pèse sur `h` (0 à 1) : la plus forte chance qu'un ennemi le mette hors de combat à son activation. */

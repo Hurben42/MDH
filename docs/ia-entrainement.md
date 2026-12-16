@@ -24,6 +24,7 @@ Les poids de l'évaluation (dans `params.json`, par niveau) :
 | `wNext` | Part d'une menace qui ne jouera qu'au tour suivant (héros déjà activé). |
 | `wLead` | Prudence avec de l'avance, audace en retard ; grandit vers la fin de la partie. |
 | `wPlace` | Poids du placement (approcher, garder sa portée). |
+| `wPe` | Valeur d'un PE gardé tant qu'un allié doit encore jouer ce tour : l'IA ne gaspille plus ses PE dans de petits bonus. |
 
 ## Lancer sur un ordinateur
 

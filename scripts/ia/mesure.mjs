@@ -3,7 +3,8 @@
  * au hasard dans deux factions différentes, sur une arène au hasard. Chaque partie est ajoutée à un fichier JSONL :
  * on peut lancer plusieurs séries de suite (graines différentes) et tout cumuler.
  *
- *   node scripts/ia/mesure.mjs jouer <fichier.jsonl> [--parties 100] [--graine 1] [--fils 7]
+ *   node scripts/ia/mesure.mjs jouer <fichier.jsonl> [--parties 100] [--graine 1] [--fils 7] [--heros Maboa,Hotaru]
+ *     (--heros : chaque héros cité joue --parties parties dans le camp A, avec deux alliés de sa faction au hasard)
  *   node scripts/ia/mesure.mjs rapport <fichier.jsonl> [--avant <autre.jsonl>] [--sortie rapports/ia/mesure.md]
  *
  * Le rapport donne les victoires par faction et par héros (et, avec --avant, l'écart avec une mesure précédente).
@@ -16,7 +17,7 @@ import { runGames } from './pool.mjs';
 import { args, drawMatchup, rngFrom, pct, HEROES } from './common.mjs';
 
 const [cmd, file] = process.argv.slice(2).filter((a) => !a.startsWith('--')).slice(0, 2);
-const o = args({ parties: 100, graine: 1, fils: Math.max(1, cpus().length - 1), avant: '', sortie: '' });
+const o = args({ parties: 100, graine: 1, fils: Math.max(1, cpus().length - 1), avant: '', sortie: '', heros: '' });
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
 if (cmd === 'jouer') {
@@ -24,9 +25,10 @@ if (cmd === 'jouer') {
   const w = params.levels.difficile;
   const rng = rngFrom(o.graine);
   const tasks = [];
-  for (let i = 0; i < o.parties; i++) {
-    const m = drawMatchup(rng, { drafted: 0 });
-    tasks.push({ id: `${o.graine}-${i}`, ...m, seed: Math.floor(rng() * 1e9), brainA: { which: 'new', weights: w, smart: true }, brainB: { which: 'new', weights: w, smart: true } });
+  const focus = o.heros ? String(o.heros).split(',').map((x) => x.trim()) : [null];
+  for (const f of focus) for (let i = 0; i < o.parties; i++) {
+    const m = drawMatchup(rng, { drafted: 0, focus: f });
+    tasks.push({ id: `${o.graine}-${f ?? ''}${i}`, ...m, seed: Math.floor(rng() * 1e9), brainA: { which: 'new', weights: w, smart: true }, brainB: { which: 'new', weights: w, smart: true } });
   }
   const out = resolve(root, file);
   mkdirSync(dirname(out), { recursive: true });

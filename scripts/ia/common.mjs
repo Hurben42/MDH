@@ -26,8 +26,10 @@ const shuffle = (arr, rng) => { const a = [...arr]; for (let i = a.length - 1; i
  * Un affrontement tiré au sort : deux factions, une arène, et pour chaque camp un trio, soit au hasard, soit choisi
  * par la sélection de l'IA (`drafted`, avec les statistiques en cours).
  */
-export function drawMatchup(rng, { drafted = 0.5, stats = null } = {}) {
-  const fa = FACTIONS[Math.floor(rng() * FACTIONS.length)];
+export function drawMatchup(rng, { drafted = 0.5, stats = null, focus = null } = {}) {
+  // `focus` : ce héros joue toujours dans le camp A, avec deux alliés de sa faction tirés au hasard.
+  const hero = focus && HEROES.find((h) => h.nom === focus);
+  const fa = hero ? hero.faction : FACTIONS[Math.floor(rng() * FACTIONS.length)];
   let fb = fa;
   while (fb === fa) fb = FACTIONS[Math.floor(rng() * FACTIONS.length)];
   const mapId = MAP_IDS[Math.floor(rng() * MAP_IDS.length)];
@@ -36,7 +38,8 @@ export function drawMatchup(rng, { drafted = 0.5, stats = null } = {}) {
     if (rng() < drafted) return draftTeam(pool, { level: 'difficile', mapId, oppFaction: opp, stats: stats ?? undefined, rng }).map((h) => h.nom);
     return shuffle(pool, rng).slice(0, 3).map((h) => h.nom);
   };
-  return { fa, fb, mapId, teamA: team(fa, fb), teamB: team(fb, fa) };
+  const teamA = hero ? [hero.nom, ...shuffle(HEROES.filter((h) => h.faction === fa && h !== hero), rng).slice(0, 2).map((h) => h.nom)] : team(fa, fb);
+  return { fa, fb, mapId, teamA, teamB: team(fb, fa) };
 }
 
 /** Ajoute une partie aux statistiques (héros, trios, arènes, affrontements de factions). */
