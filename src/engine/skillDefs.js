@@ -87,6 +87,9 @@ const MOUV = (v) => M('MOUV', v);
 /** Les trois assauts de Slam s'excluent : la note commune de leurs infobulles. */
 const SLAM_ASSAUT = 'Une seule de ses trois attaques spéciales (Ruée, Tourbillon rouillé, Exécution) par activation ; son attaque au CàC reste possible.';
 
+/** Synchronie (Hotaru) : +1D en ATT (le tir en profite), en SORT et en DEF jusqu'à la fin du tour de jeu. */
+const SYNC = ['ATT', 'SORT', 'DEF'].map((stat) => ({ ...M(stat, 1), until: 'tdj' }));
+
 export const SKILL_DEFS = {
   // ---------------------------------------------------------------- Scribs
   'Sukel|Gribouillage': { passive: 'gribouillage', note: '+1 DMG à chaque ennemi touché par ses sorts de dégâts, si un allié est dans sa portée DIST.' },
@@ -918,10 +921,19 @@ export const SKILL_DEFS = {
   },
   'Hotaru|Signal': { target: 'enemy', range: 'DIST', effects: [{ mark: true }], note: 'Jusqu\'à la fin du tour de jeu : plus d\'invisibilité, et +1D ATT pour ses alliés contre lui.' },
   'Hotaru|Faux signal': { target: 'enemy', range: 3, effects: [{ pullBy: 3 }] },
-  'Hotaru|Éclair': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Hotaru|Éclair': { target: 'self', area: { shape: 'radius', r: 4, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
   'Hotaru|Synchronie': {
-    target: 'self', area: { shape: 'radius', r: 'DIST', at: 'self', affects: 'allies', bonusIfCount: { n: 2, effects: [{ ...M('ATT', 1), until: 'tdj' }] } },
-    effects: [{ ...M('DEF', 1), until: 'tdj' }], note: 'Alliés à portée (pas Hotaru) : +1D DEF, et +1D ATT s\'ils sont au moins 2.',
+    target: 'self',
+    area: {
+      shape: 'radius', r: 'DIST', at: 'self', affects: 'allies',
+      selfIfAllies: SYNC, bonusIfCount: { n: 2, self: true, effects: [{ ...M('DMG_ONCE', 1), until: 'tdj' }] },
+    },
+    effects: SYNC,
+    note: 'Au moins un allié à portée : lui et Hotaru gagnent +1D en ATT (tir compris), SORT et DEF jusqu\'à la fin du tour de jeu. Deux alliés : en plus, +1 DMG sur un dé réussi à chaque attaque.',
+  },
+  'Hotaru|Feu des lucioles': {
+    target: 'enemy', range: 'DIST', glow: { heal: 2 },
+    note: 'Dégâts directs, sans armure : 1 PV par état différent de la cible (chaque condition, plus chaque bonus et chaque malus de caractéristique, un par caractéristique et par sens). Un état cumulé (deux saignements, une malédiction à plusieurs charges) ne compte qu\'une fois. Ne comptent pas : l\'engagement et les autres états d\'information, ni les auras passives de groupe (étoiles, Cadence, totems, saison, cycle de l\'oiseau). Hotaru récupère +2 PV.',
   },
   'Hotaru|Toxines': { passive: 'toxines', note: 'Un ennemi qui la blesse au corps à corps est empoisonné.' },
   // Kumado (punaise, acteur de kabuki).
@@ -1221,7 +1233,11 @@ export const INNATE_PASSIVES = {
     description: 'Après chacune de ses attaques, lance **1D6** : sur **5+**, la cible subit la condition **immobilisation**. Dard spectral fait le même jet.',
   }],
   Oktav: [VOILE_NECROTIQUE],
-  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Hotaru: [ESSAIM], Kumado: [ESSAIM],
+  Akito: [ESSAIM], Shinzu: [ESSAIM], Jindo: [ESSAIM], Wagu: [ESSAIM], Kumado: [ESSAIM],
+  Hotaru: [ESSAIM, {
+    id: 'veilleVive', nom: 'Veille vive', glyph: '✚',
+    description: 'Sa **Veille** (rôle des soutiens) protège l\'allié adjacent sur **3+** au lieu de 4+.',
+  }],
   'Hönur': [ENGELURE], Virgil: [ENGELURE], Frigg: [ENGELURE], Ulf: [ENGELURE], Stig: [ENGELURE], Grim: [ENGELURE], Snaer: [ENGELURE],
   Ymir: [ENGELURE, {
     id: 'sansCourse', nom: 'Colosse de glace', glyph: '🧊',

@@ -13,7 +13,7 @@ import {
   MINIONS, isPawn, minionsOf, spawnMinion, dispelMinion, bubblesOf,
   triggerPassive, damage, healHero, addCondition, addMod, push, slide, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
-  hasCondition, stateCount,
+  hasCondition, stateCount, glowCount,
   attackDist, rangedStat, castsMagic,
   flushOut, defiedBy, seesInvisible, isFree,
 } from './core.js';
@@ -1143,6 +1143,16 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     return;
   }
 
+  // Feu des lucioles (Hotaru) : 1 PV direct par état différent de la cible, puis elle se soigne.
+  if (def.glow) {
+    const n = glowCount(target);
+    log(s, `${name} sur ${target.nom} : ${n} état${n > 1 ? 's' : ''} différent${n > 1 ? 's' : ''}.`, 'skill', { heroId: h.id, targetId: target.id });
+    if (n) applyEffects(s, h, target, afterGuard(s, h, target, [{ dmg: n }], rng), rng);
+    if (h.alive && def.glow.heal) healHero(s, h, def.glow.heal, h);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Prisme (Lirièn) : autant de dés que la cible porte d'états ; chaque dé réussi lui retire 1 PV.
   if (def.prism) {
     const dice = Array.from({ length: stateCount(target) }, () => roll(6, rng));
@@ -1497,7 +1507,10 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     // Porte étendard : le lanceur gagne un bonus de plus si au moins un allié est dans la zone.
     if (def.area.selfIfAllies && hit.some((t) => t.team === h.team && t.id !== h.id)) applyEffects(s, h, h, def.area.selfIfAllies, rng);
     // Synchronie (Hotaru) : un bonus de plus pour chacun s'ils sont assez nombreux dans la zone.
-    if (def.area.bonusIfCount && hit.length >= def.area.bonusIfCount.n) hit.forEach((t) => applyEffects(s, h, t, def.area.bonusIfCount.effects, rng));
+    if (def.area.bonusIfCount && hit.length >= def.area.bonusIfCount.n) {
+      hit.forEach((t) => applyEffects(s, h, t, def.area.bonusIfCount.effects, rng));
+      if (def.area.bonusIfCount.self && !hit.includes(h)) applyEffects(s, h, h, def.area.bonusIfCount.effects, rng);
+    }
     // Tourbillon de colère : -1 PE à chaque équipe qui a un héros dans la zone.
     if (def.area.drainPe) {
       const lost = {};

@@ -3325,8 +3325,8 @@
       "lanceSorts": true,
       "stats": {
         "PV": 12,
-        "ARMURE": 1,
-        "DEF": 3,
+        "ARMURE": 0,
+        "DEF": 4,
         "MOUV": 5,
         "ATT": 2,
         "CAC": 1,
@@ -3347,13 +3347,19 @@
         },
         {
           "nom": "Éclair",
-          "pe": "2 PE",
-          "description": "Un flash éclate autour d'elle : les ennemis à **2 cases** ou moins subissent la condition **aveuglement**."
+          "pe": "3 PE",
+          "description": "Un flash éclate autour d'elle : les ennemis à **4 cases** ou moins subissent la condition **aveuglement**.",
+          "rang": 1
         },
         {
           "nom": "Synchronie",
           "pe": "2 PE",
-          "description": "Chaque allié à portée gagne **+1D DEF** jusqu'à la fin du tour de jeu, et **+1D ATT** en plus s'il y a au moins **2 alliés** à portée."
+          "description": "Hotaru synchronise l'essaim : si au moins **un allié** est à portée, lui et Hotaru gagnent **+1D ATT** (tir compris), **+1D SORT** et **+1D DEF** jusqu'à la fin du tour de jeu. Avec **deux alliés** à portée, chacun gagne en plus **+1 DMG** sur un dé réussi à chaque attaque."
+        },
+        {
+          "nom": "Feu des lucioles",
+          "pe": "4 PE",
+          "description": "Les lucioles s'abattent sur un ennemi à portée : il perd **1 PV par état différent** qu'il porte (conditions, bonus et malus de caractéristiques ; un état cumulé ne compte qu'une fois ; ni l'engagement, ni les auras passives de groupe). Dégâts directs, sans armure. Hotaru récupère **+2 PV**."
         },
         {
           "nom": "Toxines",

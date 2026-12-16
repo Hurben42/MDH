@@ -118,6 +118,15 @@ export const teamHeroes = (s, team) => s.heroes.filter((h) => h.team === team &&
  * Nombre d'états d'un héros (Prisme de Lirièn) : chaque condition active, plus chaque bonus et chaque malus de
  * caractéristique en cours, comptés une fois par caractéristique et par sens.
  */
+/**
+ * Feu des lucioles (Hotaru) : états différents de `h` — chaque condition (une fois, même cumulée), plus chaque bonus
+ * et chaque malus de caractéristique (un par caractéristique et par sens). Les auras passives de groupe (étoiles,
+ * Cadence, totems, saison, cycle de l'oiseau, bannière, orbes) ne comptent pas ; les états d'information
+ * (engagement, course…) ne sont pas des états du moteur.
+ */
+const GROUP_AURAS = /^(Cadence|Printemps|totem|Grande envolée|Ponte|Garde du nid|Naissance|Grande Bannière|Orbes)/i;
+export const glowCount = (h) => new Set(h.conditions.map((c) => c.nom)).size
+  + new Set((h.mods ?? []).filter((m) => m.v && !m.starAura && !GROUP_AURAS.test(String(m.src ?? ''))).map((m) => `${m.stat}:${m.v > 0}`)).size;
 export const stateCount = (h) => h.conditions.length + new Set((h.mods ?? []).filter((m) => m.v).map((m) => `${m.stat}:${m.v > 0}`)).size;
 // Aura étincelante (Lirièn) : un allié à 1 case d'elle (`h.glow`) l'ignore aussi.
 export const hasCondition = (h, nom) => !(nom === 'Aveuglement' && (h.lantern || h.glow)) && h.conditions.some((c) => c.nom === nom);
@@ -678,9 +687,11 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
   // Veille (rôle des soutiens) : un soutien allié à 1 case (diagonales comprises) l'en protège sur 4+.
   const keeper = !self && onField(s).find((g) => g.team === h.team && g.id !== h.id && !isPawn(g) && hasPassive(g, 'roleSoutien') && diagDistance(g, h) <= 1);
   if (keeper) {
+    // Veille vive (Hotaru) : sur 3+.
+    const need = hasPassive(keeper, 'veilleVive') ? 3 : ROLE_NEED;
     const { die, success } = chanceRoll(s, keeper, {
-      passive: 'roleSoutien', targetId: h.id,
-      ok: { text: 'Protégé !', detail: `${h.nom} ne subit pas ${nom}` }, ko: { text: 'Raté', detail: `il fallait ${ROLE_NEED}+` },
+      passive: 'roleSoutien', targetId: h.id, need,
+      ok: { text: 'Protégé !', detail: `${h.nom} ne subit pas ${nom}` }, ko: { text: 'Raté', detail: `il fallait ${need}+` },
     }, rng);
     if (success) { log(s, `${keeper.nom} veille sur ${h.nom} : ${nom} ne prend pas (${die}).`, 'condition'); return; }
     log(s, `${keeper.nom} tente de protéger ${h.nom} de ${nom} (${die}) : raté.`, 'condition');
