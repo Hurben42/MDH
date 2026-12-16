@@ -410,7 +410,8 @@ test('Mitsuki : elle vole par-dessus les héros, et la Gelée royale lui rend 1 
   s.pe.A = 30;
   s = act(s, 'A:Mitsuki');
   s = use(s, 'Mitsuki', 'Miel', { cell: { x: 5, y: 5 } });
-  assert.equal(effStat(m(), 'MOUV'), 5, 'son miel ne la ralentit pas');
+  // (Envol de l'Insecti-cycle, tiré au hasard : +2 MOUV.)
+  assert.equal(effStat(m(), 'MOUV'), 5 + (m().cycle === 'envol' ? 2 : 0), 'son miel ne la ralentit pas');
   m().arm = 3;
   s = nextTdj(s);
   s = act(s, 'A:Mitsuki');
