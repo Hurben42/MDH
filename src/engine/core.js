@@ -734,6 +734,24 @@ export function stickHoney(s, h, cells = [h]) {
 }
 
 /**
+ * Péage (Sirius) : un ennemi qui entre dans la barrière, ou qui y commence son activation, perd 1 PV (une fois par tour
+ * de jeu et par héros) ; la première fois du tour, son équipe subit aussi l'Épuisement (-1 PE), une seule fois même si
+ * plusieurs ennemis passent.
+ */
+export function payToll(s, h, cells = [h], rng = Math.random) {
+  if (!h.alive || isPawn(h)) return false;
+  const g = (s.glyphs ?? []).find((z) => z.toll && z.team !== h.team && z.cells.some((c) => cells.some((p) => p.x === c.x && p.y === c.y)));
+  if (!g || g.paid?.[h.id] === s.tdj) return false;
+  g.paid = { ...(g.paid ?? {}), [h.id]: s.tdj };
+  const owner = s.heroes.find((o) => o.id === g.owner);
+  emit(s, { type: 'text', heroId: h.id, text: 'Péage' });
+  log(s, `${h.nom} passe le ${g.name} : -1 PV.`, 'attack', { heroId: h.id });
+  damage(s, h, 1, 0, owner);
+  if (h.alive && g.peTdj !== s.tdj) { g.peTdj = s.tdj; addCondition(s, h, 'Epuisement', undefined, rng); }
+  return true;
+}
+
+/**
  * Ajoute un bonus/malus temporaire.
  * until : 'tdj' (fin du tour de jeu), 'activation' (fin de l'activation en cours du héros),
  *         'next' (fin de la prochaine activation du héros — malus infligés aux ennemis).

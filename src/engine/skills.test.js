@@ -135,7 +135,9 @@ test('toutes les compétences actives se lancent sans planter', () => {
         const stolen = next.pe.B < TEAM_PE && h.passives.includes('volALaTire') ? 1 : 0;
         // Échange (Zefyn) : plus cher sur un ennemi.
         const cost = def.enemyCost && action.targetId?.startsWith('B:') ? def.enemyCost : skillDef(h, index).cost;
-        assert.equal(next.pe.A, TEAM_PE - cost + stolen, `${raw.nom}|${c.nom} : coût`);
+        // Marchandage (Ohma) : un 6 de la besace contre +1 PE.
+        const barter = (skillDef(h, index, action.variant).self ?? []).some((e) => e.barter === 6) ? 1 : 0;
+        assert.equal(next.pe.A, TEAM_PE - cost + stolen + barter, `${raw.nom}|${c.nom} : coût`);
       } catch (e) {
         errors.push(`${raw.nom}|${c.nom} : ${e.message}`);
       }

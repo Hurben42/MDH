@@ -670,8 +670,16 @@ export const SKILL_DEFS = {
   'Kalha|Coup de massue': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 1, pushOnHit: 2 } }] },
   'Kalha|Éruption': { target: 'self', area: { shape: 'square', size: 3, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Brûlure' }, { push: 1 }] },
   // Ohma : la mage à condensateur. Sa besace garde des 6 et des 1 (Batterie, combat.js) qu'elle rejoue.
-  'Ohma|Batterie': { passive: 'batterie', note: 'Un 6 et un 1 obtenus à ses jets d\'attaque sont copiés dans sa besace (3 dés au plus).' },
+  'Ohma|Batterie': { passive: 'batterie', note: 'Un 6 et un 1 obtenus à ses jets d\'attaque sont copiés dans sa besace (5 dés au plus).' },
   'Ohma|Arc électrique': { target: 'enemy', range: 'DIST', effects: [{ arc: { jumps: 2, reach: 2 } }], note: 'Attaque magique qui saute sur 2 autres ennemis à 2 cases, un dé de moins à chaque saut, tant qu\'elle blesse.' },
+  'Ohma|Marchandage': {
+    target: 'self', needs: 'any', afterRun: true,
+    variants: [
+      { label: 'Un 6 contre 1 PE', detail: 'Elle dépense un 6 de sa besace : son équipe gagne +1 PE.', self: [{ barter: 6 }] },
+      { label: 'Un 1 contre 1 orbe', detail: 'Elle dépense un 1 de sa besace : son équipe gagne +1 orbe.', self: [{ barter: 1 }] },
+    ],
+    note: 'Gratuite. Un 6 de la besace contre +1 PE pour l\'équipe, ou un 1 contre +1 orbe. Une fois par activation.',
+  },
   'Ohma|Décharge': { target: 'allyOrSelf', range: 'DIST', needs: 6, effects: [{ spend: 6 }] },
   'Ohma|Court-circuit': { target: 'enemy', range: 'DIST', needs: 1, effects: [{ spend: 1 }] },
   'Ohma|Surtension': { target: 'enemy', range: 'DIST', needs: 'any', effects: [{ surge: 2 }] },
@@ -1084,6 +1092,10 @@ export const SKILL_DEFS = {
   'Sirius|Étoile du Grand Chien': { kosmo: 'star', target: 'freeCell', range: 3, los: false },
   'Sirius|Portail': { kosmo: 'portal', target: 'allyOrSelf', range: 'DIST', los: false, moveTarget: 'portal' },
   'Sirius|Conjonction': { kosmo: 'conjunction', target: 'other', range: 'DIST', los: false, multi: 2, exact: 2, note: 'Choisissez deux héros, chacun dans la zone de 3 × 3 d\'une étoile alliée différente.' },
+  'Sirius|Péage': {
+    target: 'cell', range: 'DIST', los: false, area: { shape: 'square', size: 2, affects: 'none' }, toll: true,
+    note: 'Barrière de 2 × 2 cases, n\'importe où à portée, jusqu\'à la fin du tour de jeu suivant ; une seule à la fois. Un ennemi qui s\'y trouve à la pose, y entre ou y commence son activation perd 1 PV (une fois par tour de jeu) ; son équipe subit l\'Épuisement (-1 PE) une seule fois par tour, même si plusieurs ennemis passent.',
+  },
   'Sirius|Grand passage': { kosmo: 'passage', target: 'cell', starCells: 'star', range: 99, los: false },
 
   'Mira|Marée': { passive: 'maree' },

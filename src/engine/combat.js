@@ -12,7 +12,7 @@ import {
 import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 
 /** Batterie (Ohma) : nombre de dés que garde sa besace. */
-export const BATTERY_MAX = 3;
+export const BATTERY_MAX = 5;
 import { starAttack, starDefense, moonOf, horizonMalus } from './kosmo.js';
 
 export { chanceRoll };

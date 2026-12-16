@@ -23,7 +23,7 @@ import { emptyScore, scoreAdd,
   TEAM_PE, HEAL_COST, OTHER, XP_CRIT, CONDITIONS, RuleError, fail, log, getHero, activeHero, teamHeroes,
   MINIONS, isPawn, minionsOf, syncPack, isFree,
   hasCondition, heroAt, effStat, baseStat, blockedCells, sightBlockers, isEngaged, inContact, enemiesOf, grantXp, breakEngagements,
-  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, stickHoney, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
+  damage, healHero, freeAround, relocate, triggerPassive, syncLanterns, syncTotems, syncDoubles, doubleOf, swapDouble, bodiesOf, actFrom, addCondition, addMod, modSum, stickHoney, payToll, emit, hasPassive, track, STAT_FIELDS, bonusXp, castsMagic, rangedStat, critFace, MAX_CAC, onField,
   seasonOf, attackDist, critXp, SUMMER_PE, SPRING_MOUV, dotOf,
   chanceRoll,
   flushOut, defiedBy, seesInvisible,
@@ -2031,7 +2031,7 @@ const handlers = {
     if (s.heroes.every((o) => o.placed)) startTdj(s);
   },
 
-  ACTIVATE(s, { heroId }) {
+  ACTIVATE(s, { heroId }, rng) {
     if (s.phase !== 'BATTLE') fail('Ce n\'est pas la phase de combat.');
     // Cliquer le double de Wyrn active Wyrn.
     const picked = getHero(s, heroId);
@@ -2080,6 +2080,8 @@ const handlers = {
     if (hasPassive(h, 'amePaisible') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Âme en paix (+1 PV).`, 'heal');
     // Miel (Mitsuki) : l'ennemi qui commence son activation dans une nappe est englué.
     stickHoney(s, h);
+    // Péage (Sirius) : l'ennemi qui commence son activation dans la barrière paie.
+    payToll(s, h, [h], rng);
     // Gelée royale (Mitsuki) : sur son miel, elle regagne 1 armure.
     if (hasPassive(h, 'geleeRoyale') && h.arm < h.stats.ARM && (s.glyphs ?? []).some((g) => g.honey && g.team === h.team && g.cells.some((c) => c.x === h.x && c.y === h.y))) {
       h.arm += 1;

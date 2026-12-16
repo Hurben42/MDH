@@ -1703,7 +1703,7 @@
         {
           "nom": "Batterie",
           "pe": "Passif",
-          "description": "Chaque fois qu'Ohma lance ses dés d'attaque, un **6** et un **1** obtenus sont **copiés dans sa besace**, sans rien retirer à son jet. La besace garde **3 dés** au plus, d'un tour à l'autre, et commence la partie avec un **6**."
+          "description": "Chaque fois qu'Ohma lance ses dés d'attaque, un **6** et un **1** obtenus sont **copiés dans sa besace**, sans rien retirer à son jet. La besace garde **5 dés** au plus, d'un tour à l'autre, et commence la partie avec un **6**."
         },
         {
           "nom": "Arc électrique",
@@ -1724,6 +1724,11 @@
           "nom": "Surtension",
           "pe": "4 PE",
           "description": "Ohma **vide sa besace** sur un ennemi à portée : chaque **6** lui retire **2 PV**, chaque **1** lui retire **1D DEF** jusqu'à la fin du tour."
+        },
+        {
+          "nom": "Marchandage",
+          "pe": "0 PE",
+          "description": "Ohma marchande un dé de sa besace : un **6** contre **+1 PE** pour son équipe, ou un **1** contre **+1 orbe**. Gratuite, une fois par activation."
         }
       ]
     },
@@ -3988,6 +3993,11 @@
           "nom": "Grand passage",
           "pe": "4 PE",
           "description": "Rassemble l'équipe. Choisissez une étoile alliée : tous les Kosmo alliés sont téléportés dans le carré de **3 × 3** centré sur elle, **même au contact** d'un ennemi. Le porteur de la bannière reste où il est."
+        },
+        {
+          "nom": "Péage",
+          "pe": "2 PE",
+          "description": "Sirius dresse une **barrière de péage** de **2 × 2 cases** n'importe où à sa portée (5 cases), pour **2 tours de jeu**. Chaque ennemi qui s'y trouve, y entre ou y commence son activation perd **-1 PV** (une fois par tour) et subit l'**épuisement** : son équipe ne perd qu'**1 PE** par tour, même si plusieurs ennemis passent."
         }
       ]
     },

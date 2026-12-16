@@ -400,11 +400,12 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Batterie | Passif | Chaque fois qu'Ohma lance ses dés d'attaque, un 6 et un 1 obtenus sont copiés dans sa besace, sans rien retirer à son jet. La besace garde 3 dés au plus, d'un tour à l'autre, et commence la partie avec un 6. | ✦ Passive automatique | Un 6 et un 1 obtenus à ses jets d'attaque sont copiés dans sa besace (3 dés au plus). |
+| Batterie | Passif | Chaque fois qu'Ohma lance ses dés d'attaque, un 6 et un 1 obtenus sont copiés dans sa besace, sans rien retirer à son jet. La besace garde 5 dés au plus, d'un tour à l'autre, et commence la partie avec un 6. | ✦ Passive automatique | Un 6 et un 1 obtenus à ses jets d'attaque sont copiés dans sa besace (5 dés au plus). |
 | Arc électrique | 2 PE | Ohma lance son attaque magique sur un ennemi à portée. S'il est blessé, l'éclair saute sur l'ennemi le plus proche à 2 cases de lui, avec 1 dé de moins, puis une fois encore : 3 ennemis au plus. | un ennemi · portée DIST → {"arc":{"jumps":2,"reach":2}} | Attaque magique qui saute sur 2 autres ennemis à 2 cases, un dé de moins à chaque saut, tant qu'elle blesse. |
 | Décharge | 3 PE | Ohma dépense un 6 de sa besace sur un allié à portée (ou sur elle-même) : à son prochain jet d'attaque, son plus mauvais dé devient un 6. Vaut pour un tir, une attaque au corps à corps ou une attaque magique. | un allié ou soi · portée DIST → {"spend":6} |  |
 | Court-circuit | 3 PE | Ohma dépense un 1 de sa besace sur un ennemi à portée : son prochain critique devient un 1. | un ennemi · portée DIST → {"spend":1} |  |
 | Surtension | 4 PE | Ohma vide sa besace sur un ennemi à portée : chaque 6 lui retire 2 PV, chaque 1 lui retire 1D DEF jusqu'à la fin du tour. | un ennemi · portée DIST → {"surge":2} |  |
+| Marchandage | 0 PE | Ohma marchande un dé de sa besace : un 6 contre +1 PE pour son équipe, ou un 1 contre +1 orbe. Gratuite, une fois par activation. | sur soi — au choix : 1) Un 6 contre 1 PE ; 2) Un 1 contre 1 orbe | Gratuite. Un 6 de la besace contre +1 PE pour l'équipe, ou un 1 contre +1 orbe. Une fois par activation. |
 
 ## Elfe
 
@@ -936,6 +937,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Portail | 1 PE | Téléporte un héros d'une étoile à une autre. Choisissez Sirius ou un allié à portée, placé dans le carré de 3 × 3 d'une étoile alliée, puis une case libre du carré de 3 × 3 d'une autre étoile alliée : il y apparaît. Impossible pour un héros au contact d'un ennemi, ou qui porte la bannière. | un allié ou soi · portée DIST · sans ligne de vue · déplace la cible (portal) |  |
 | Conjonction | 3 PE | Échange deux héros. Choisissez deux héros, alliés ou ennemis, chacun dans le carré de 3 × 3 d'une étoile alliée différente : ils échangent leurs places. Impossible si l'un des deux porte une bannière, ou si un ennemi visé est insensible au contrôle. | portée DIST · sans ligne de vue | Choisissez deux héros, chacun dans la zone de 3 × 3 d'une étoile alliée différente. |
 | Grand passage | 4 PE | Rassemble l'équipe. Choisissez une étoile alliée : tous les Kosmo alliés sont téléportés dans le carré de 3 × 3 centré sur elle, même au contact d'un ennemi. Le porteur de la bannière reste où il est. | une case · 99 case(s) · sans ligne de vue |  |
+| Péage | 2 PE | Sirius dresse une barrière de péage de 2 × 2 cases n'importe où à sa portée (5 cases), pour 2 tours de jeu. Chaque ennemi qui s'y trouve, y entre ou y commence son activation perd -1 PV (une fois par tour) et subit l'épuisement : son équipe ne perd qu'1 PE par tour, même si plusieurs ennemis passent. | une case · portée DIST · sans ligne de vue · zone 2×2, undefined | Barrière de 2 × 2 cases, n'importe où à portée, jusqu'à la fin du tour de jeu suivant ; une seule à la fois. Un ennemi qui s'y trouve à la pose, y entre ou y commence son activation perd 1 PV (une fois par tour de jeu) ; son équipe subit l'Épuisement (-1 PE) une seule fois par tour, même si plusieurs ennemis passent. |
 
 ### Mira (Mage, capitaine)
 

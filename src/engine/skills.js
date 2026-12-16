@@ -9,7 +9,7 @@ export const BLIND_SKILL_NEED = 4;
 import { key, distance, diagDistance, inBounds, isObstacle, hasLineOfSight, reachableCells, DIRS } from './grid.js';
 import {
   fail, log, emit, getHero, activeHero, effStat, blockedCells, sightBlockers, onField, enemiesOf, alliesOf, hasPassive,
-  honeyUnder, stickHoney,
+  honeyUnder, stickHoney, payToll,
   MINIONS, isPawn, minionsOf, spawnMinion, dispelMinion, bubblesOf,
   triggerPassive, damage, healHero, addCondition, addMod, push, slide, unmovable, freeAdjacent, freeAround, inContact, relocate, autoRetreat,
   breakEngagements, isEngaged, CONDITIONS, track, bonusXp, grantXp, doubleOf, dispelDouble, swapDouble, bodiesOf, actFrom, mirrorAbsorbs, critFace,
@@ -456,6 +456,14 @@ export function applyEffects(s, h, t, effects, rng) {
     if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
     // Besace d'Ohma. Décharge : elle dépense un 6, le prochain jet d'attaque de l'allié voit son plus mauvais dé devenir
     // un 6. Court-circuit : elle dépense un 1, le prochain critique de l'ennemi devient un 1 (combat.js, strike).
+    // Marchandage (Ohma) : un 6 de la besace contre +1 PE, un 1 contre +1 orbe.
+    if (e.barter) {
+      const i = (h.battery ?? []).indexOf(e.barter);
+      if (i < 0) fail(`Aucun ${e.barter} dans sa besace.`);
+      h.battery = h.battery.filter((_, k) => k !== i);
+      if (e.barter === 6) { s.pe[h.team] += 1; emit(s, { type: 'text', heroId: h.id, text: '+1 PE' }); log(s, `${h.nom} marchande un 6 : +1 PE pour son équipe.`, 'skill', { heroId: h.id }); }
+      else { s.orbs = { ...s.orbs, [h.team]: (s.orbs?.[h.team] ?? 0) + 1 }; emit(s, { type: 'text', heroId: h.id, text: '+1 orbe' }); log(s, `${h.nom} marchande un 1 : +1 orbe pour son équipe.`, 'skill', { heroId: h.id }); }
+    }
     if (e.spend) {
       const i = (h.battery ?? []).indexOf(e.spend);
       if (i < 0) return;
@@ -1351,6 +1359,18 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     return;
   }
 
+  // Péage (Sirius) : une barrière de 2 × 2 au sol, jusqu'à la fin du tour de jeu suivant ; une seule à la fois.
+  if (def.toll) {
+    const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
+    s.glyphs = [...(s.glyphs ?? []).filter((g) => !(g.toll && g.owner === h.id)),
+      { id: `peage-${h.id}-${s.tdj}`, team: h.team, owner: h.id, name: `Péage de ${h.nom}`, cells, heal: 0, until: s.tdj + 1, toll: true }];
+    emit(s, { type: 'area', cells, heroId: h.id, name });
+    log(s, `${h.nom} dresse un péage.`, 'skill', { heroId: h.id });
+    for (const e of onField(s).filter((o) => o.team !== h.team)) payToll(s, e, [e], rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
   // Miel (Mitsuki) : une nappe au sol jusqu'à la fin du tour de jeu suivant, deux au plus (la plus ancienne part).
   if (def.honey) {
     const cells = clipToRange(h, def, areaCells(s, h, def.area, at));
@@ -1848,6 +1868,9 @@ export function afterMove(s, mover, path, rng) {
   if (!mover.alive) return;
   // Miel (Mitsuki) : traversé à pied, ou à l'arrivée pour qui vole ou se téléporte.
   stickHoney(s, mover, [...path, mover]);
+  // Péage (Sirius) : traversé ou rejoint, il fait payer.
+  payToll(s, mover, [...path, mover], rng);
+  if (!mover.alive) return;
   // Pièges ennemis traversés (Pas spectral : le héros qui se téléporte ne les déclenche pas).
   const pathKeys = new Set((hasPassive(mover, 'pasSpectral') || mover.windWalk) && !mover.banner ? [] : path.map((c) => key(c.x, c.y)));
   for (const trap of [...s.traps]) {
