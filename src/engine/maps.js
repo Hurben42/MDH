@@ -1168,8 +1168,7 @@ DRAFT_ARENAS.kosmo = verriereKosmo();
  * Hangar à vapeur (Gnome), 18 × 18, EN PRÉPARATION (16 décembre) : remplacera l'Atelier à vapeur. Seulement dans
  * DRAFT_ARENAS, il se joue par ?arene=hangar. Un hangar de machinerie steampunk : chaudières, machines, établis, et la
  * chaîne de montage au plafond qui largue des caisses de matériel (voir crates.js) sur trois points de chute, un près
- * de chaque camp et un au centre, chacun avec trois trappes possibles (en haut, au milieu, en bas ; au centre, la
- * trappe du milieu est l'une des deux cases centrales). Le joueur 1 à gauche, le joueur 2 à droite. Symétrique par le
+ * de chaque camp et un au centre, chacun avec trois trappes possibles (en haut, au milieu, en bas), peintes sur le plateau. Le joueur 1 à gauche, le joueur 2 à droite. Symétrique par le
  * centre ((x, y) → (17 - x, 17 - y)). Une chaîne par rangée (y = 0 en premier) :
  *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `A` / `B` base de bannière · `O` orbe · `x` trappe de largage
  *   (sol) · `K` chaudière (2 × 2) · `M` machine à vapeur · `p` pilier de fer · `c` pile de caisses (`pile`) · `E` établi (bas :
@@ -1185,7 +1184,7 @@ export const HANGAR_PLAN = [
   'aa....KKuu.p..u.bb',
   'aaa............bbb',
   'Aa..x...x..O....bb',
-  'aa....O..x...x..bB',
+  'aa....O......x..bB',
   'aaa............bbb',
   'aa.u..p.uuKK....bb',
   '.....E....KK......',
