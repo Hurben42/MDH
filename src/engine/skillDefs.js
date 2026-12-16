@@ -223,7 +223,7 @@ export const SKILL_DEFS = {
     target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 'LOST_PV', noCrit: true } }],
     note: 'Autant de dés que de PV perdus (PV de départ moins PV actuels). Aucun critique : les 6 comptent comme des touches simples.',
   },
-  'Marama|Bain de sang': {
+  'Marama|Pluie sanglante': {
     target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critBonus: 2 } }],
     note: 'Attaque au corps à corps avec +2D ATT ; +2 dégâts sur chaque critique.',
   },

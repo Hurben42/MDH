@@ -469,7 +469,7 @@
           "description": "Marama se jette sur un ennemi au contact : une attaque au corps à corps qui lance **autant de dés que de PV qu'elle a perdus**. Cette attaque ne fait **aucun critique**."
         },
         {
-          "nom": "Bain de sang",
+          "nom": "Pluie sanglante",
           "pe": "4 PE",
           "description": "Une attaque au corps à corps avec **+2D ATT** ; chaque **critique** inflige **+2 DEG**."
         }
