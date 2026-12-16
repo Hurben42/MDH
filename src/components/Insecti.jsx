@@ -59,7 +59,10 @@ export function InsectiWheel({ focus, size = 180, spin = false, onDone }) {
           </svg>
         )}
       </div>
-      <span className="iw-pointer" aria-hidden="true" />
+      {/* Pointeur fixe : l'image dédiée si elle existe (tiles/hexapoda/insecti-pointeur), sinon une pointe dessinée. */}
+      {tileUrl('hexapoda', 'insecti-pointeur')
+        ? <img className="iw-pointer-img" src={tileUrl('hexapoda', 'insecti-pointeur')} alt="" draggable={false} />
+        : <span className="iw-pointer" aria-hidden="true" />}
     </div>
   );
 }

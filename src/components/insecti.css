@@ -116,3 +116,6 @@
 .ic-card .ic-tag { white-space: nowrap; font-size: 9.5px; }
 .ic-card .ic-txt { max-width: 200px; }
 .ic-card.off .ic-txt, .ic-card.off .ic-tag { opacity: .7; }
+.iw-pointer-img { position: absolute; left: 50%; top: -7%; width: calc(var(--size) * .2); transform: translateX(-50%); transform-origin: 50% 15%; z-index: 2;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); pointer-events: none; }
+.iw-spin .iw-pointer-img { animation: iw-tick .11s ease-in-out 30 alternate; }
