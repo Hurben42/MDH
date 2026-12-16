@@ -788,3 +788,51 @@ Image format: landscape with a 4:3 aspect ratio, the mass filling the whole widt
 right borders. On a plain flat solid magenta (#FF00FF) background, no ground, no sky, no cast shadow, no text, no
 labels, no signature, no watermark, no frame.
 ```
+
+## 9. Insecti-cycle : illustrations de la fenêtre de fin de tour (5 crans + la roue)
+
+Dans la fenêtre de fin de tour, le joueur Hexapoda voit le cran du tour suivant et, une fois par partie, peut
+**reculer** ou **avancer** la roue d'un cran : chaque choix montre l'illustration du cran visé et son effet. La roue
+illustre l'en-tête du bloc. Fichiers : `src/assets/tiles/hexapoda/insecti-<cran>.webp` (fond retiré),
+`insecti-roue.webp`.
+
+### Prompt : planche des 5 crans (une rangée)
+
+```text
+Illustration sheet for a fantasy tactics video game: exactly 5 separate illustrations in one single horizontal row,
+read left to right, all the same size, separated by wide gaps, nothing touching or overlapping. Image format: wide
+landscape 5:1. Each illustration is a small centered scene seen slightly from above, the whole subject visible,
+nothing cropped. Hand-painted fantasy game art, the same style as the game's heroes: large clean shapes, warm amber,
+gold and dark brown chitin, soft glows, readable at a small size. Plain flat magenta (#FF00FF) background behind
+everything, no shadow on the ground, no text, no frame, no character, no letters or numbers.
+
+1) Couvée (the egg): a clutch of five pale, glossy, slightly translucent insect eggs nestled together in a little
+   nest of amber wax, a faint protective golden glow wrapped around the clutch like a dome.
+2) Voracité (the larva): a fat, segmented, cream-and-amber larva rearing up with its jagged mandibles wide open,
+   lunging forward hungrily, a few crumbs of wax flying from its jaws.
+3) Mue (the chrysalis): a jade-green chrysalis hanging from a twig, split open down its back, the old dry brown husk
+   peeling off and falling away in flakes, small dark stains and drops falling with it, a clean bright green light
+   shining from inside.
+4) Envol (the adult): a slender amber insect taking off, four large translucent veined wings spread wide and blurred
+   by motion, two curved wind streaks under it, a little dust kicked up below.
+5) Essaimage (the swarm): a dense, dark swarm of dozens of small amber-winged insects spiralling together into a
+   single tight point, a bright golden star-shaped spark bursting at the tip of the spiral.
+```
+
+### Prompt : la roue (en-tête)
+
+```text
+A single illustration for a fantasy tactics video game: a round wheel carved from dark amber resin and honeycomb wax,
+seen straight from the front, divided into five equal segments by thin gold ribs. Each segment holds one small carved
+emblem, clockwise from the top: a cluster of eggs, a curled larva, a chrysalis, a pair of insect wings, a swarm of tiny
+dots spiralling to a point. A small glowing amber arrow-shaped pointer sits on the rim at the top. The centre of the
+wheel is a single hexagonal honey cell glowing softly. Centered, the whole wheel visible, nothing cropped.
+Hand-painted fantasy game art, the same style as the game's heroes: large clean shapes, amber, gold and dark brown,
+readable at a small size. Plain flat magenta (#FF00FF) background, no shadow, no text, no frame, no character.
+```
+
+Découpe :
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/tiles/hexapoda insecti-couvee insecti-voracite insecti-mue insecti-envol insecti-essaimage
+```

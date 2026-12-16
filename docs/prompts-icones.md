@@ -477,15 +477,17 @@ python3 scripts/slice-sheet.py --opaque <planche> src/assets/icons/gnome fenka-6
 mv src/assets/icons/gnome/ymir-5.png src/assets/icons/devian/ymir-5.png
 ```
 
-## Planche des nouvelles compétences — équilibrage du 16 décembre 2026 (7 icônes)
+## Planche des nouvelles compétences — équilibrage du 16 décembre 2026 (13 icônes)
 
-Toutes les compétences ajoutées à l'équilibrage, tous héros confondus, sur une seule planche. Une nouvelle compétence s'ajoute ici, pas sur une planche à part. Joindre la planche
-Scribs comme référence de style.
+Toutes les compétences ajoutées à l'équilibrage, tous héros confondus, sur une seule planche : les 7 compétences de
+l'équilibrage, puis l'Insecti-cycle des Hexapoda (le passif d'armée et ses 5 crans). Une nouvelle compétence s'ajoute
+ici, pas sur une planche à part. Joindre la planche Scribs (cycle de l'oiseau) comme référence de style.
 
 ```text
-Game ability icon sheet: exactly 7 square icons arranged in a grid of 4 columns and 2 rows (the last row has 3 icons), read left to right and top to bottom,
-all the same size, separated by wide pure black (#000000) gutters, nothing touching or overlapping. Match the attached reference sheet exactly
-(same rendering, same symbol thickness, same thin gold frame for passives).
+Game ability icon sheet: exactly 13 square icons arranged in a grid of 5 columns and 3 rows (the last row has 3 icons),
+read left to right and top to bottom, all the same size, separated by wide pure black (#000000) gutters, nothing touching
+or overlapping. Match the attached reference sheet exactly (same rendering, same symbol thickness, same thin gold frame
+for passives).
 
 Icon style, identical for every icon: modern flat vector game UI icon, a square with a solid rich colored background
 (the color given for each icon) with a very subtle radial lighter glow behind the symbol and a slight darker vignette at the edges;
@@ -501,17 +503,25 @@ Icon backgrounds are rich mid-tone colors, never pure black.
 5) Sirius – Péage (a 2 × 2 toll barrier on the ground: every enemy inside loses 1 HP and its team loses 1 action point): a striped toll gate barrier arm lowered across a small square of glowing starry ground, a single coin with a star on it dropping into a slot; deep indigo background.
 6) Ohma – Marchandage (she trades a stored die: a 6 for +1 action point, or a 1 for +1 orb): an open leather pouch with two dice spilling out (a six and a one), a curved double arrow swapping them for a small glowing orb and a lightning spark; emerald background.
 7) Séí – Bac à sable (he moves one of his sand dunes to another tile near him, as often as he likes): a mound of golden sand gliding along a curved dotted arrow from one tile to another, a few grains trailing behind it; teal background.
+8) Hexapoda – Insecti-cycle (army passive: a wheel of five insect life stages that turns one step every round): a round wheel split into five segments, each segment holding a tiny pictogram (an egg, a larva, a chrysalis, a wing, a swarm of dots), a small amber arrow curving around the rim; warm amber background with a thin gold frame.
+9) Couvée, egg stage (+1 defense die for every insect standing next to another insect): a cluster of three pale glossy insect eggs nestled together behind a small round shield; honey gold background.
+10) Voracité, larva stage (the swarm bonus counts from 2 tiles away): a fat segmented larva with open jagged mandibles lunging forward, two short dotted lines showing a reach of two tiles; burnt orange background.
+11) Mue, chrysalis stage (every insect sheds all its ailments and cannot get new ones this round): a cracked chrysalis with an old dry husk peeling away, small status marks (a drop, a spiral) falling off it, a clean green glow inside; jade green background.
+12) Envol, adult stage (+2 movement, leaving melee is free): a pair of translucent insect wings spread wide with two short motion streaks under them; sky blue background.
+13) Essaimage, swarm stage (the swarm bonus also deals +1 damage and crits on 5+): a dense swarm of small dark insects spiralling into a point, a bright star-shaped critical spark at its tip; deep wine red background.
 ```
 
-Fichiers : `hexapoda/hotaru-6`, `hexapoda/hotaru-veille`, `nalga/marama-6`, `nalga/marama-7`, `kosmo/sirius-6`, `gnome/ohma-6`, `kawap/sei-5`.
+Fichiers : `hexapoda/hotaru-6`, `hexapoda/hotaru-veille`, `nalga/marama-6`, `nalga/marama-7`, `kosmo/sirius-6`, `gnome/ohma-6`,
+`kawap/sei-5`, `hexapoda/insecti-cycle`, `hexapoda/cycle-couvee`, `hexapoda/cycle-voracite`, `hexapoda/cycle-mue`,
+`hexapoda/cycle-envol`, `hexapoda/cycle-essaimage`.
 
-Découpe (une planche, deux dossiers) :
+Découpe (une planche, plusieurs dossiers) :
 
 ```bash
-python3 scripts/slice-sheet.py --opaque <planche> /tmp/icones-nouvelles hotaru-6 hotaru-veille marama-6 marama-7 sirius-6 ohma-6 sei-5
-mv /tmp/icones-nouvelles/hotaru-* src/assets/icons/hexapoda/ && mv /tmp/icones-nouvelles/marama-* src/assets/icons/nalga/
-mv /tmp/icones-nouvelles/sirius-* src/assets/icons/kosmo/ && mv /tmp/icones-nouvelles/ohma-* src/assets/icons/gnome/
-mv /tmp/icones-nouvelles/sei-* src/assets/icons/kawap/
+python3 scripts/slice-sheet.py --opaque <planche> /tmp/icones-nouvelles hotaru-6 hotaru-veille marama-6 marama-7 sirius-6 ohma-6 sei-5 insecti-cycle cycle-couvee cycle-voracite cycle-mue cycle-envol cycle-essaimage
+mv /tmp/icones-nouvelles/hotaru-* /tmp/icones-nouvelles/insecti-* /tmp/icones-nouvelles/cycle-* src/assets/icons/hexapoda/
+mv /tmp/icones-nouvelles/marama-* src/assets/icons/nalga/ && mv /tmp/icones-nouvelles/sirius-* src/assets/icons/kosmo/
+mv /tmp/icones-nouvelles/ohma-* src/assets/icons/gnome/ && mv /tmp/icones-nouvelles/sei-* src/assets/icons/kawap/
 ```
 
 ## Planche Statistiques (10 icônes — fiche héros en jeu)
