@@ -129,6 +129,32 @@
       ],
       "ref": 182,
       "sheet": "gnome-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 181,
+          "ay": 365
+        },
+        {
+          "ax": 137,
+          "ay": 363
+        },
+        {
+          "ax": 150,
+          "ay": 363
+        },
+        {
+          "ax": 171,
+          "ay": 363
+        },
+        {
+          "ax": 203,
+          "ay": 364
+        }
+      ],
+      "ref": 366,
+      "sheet": "C.png"
     }
   },
   "brumin": {
@@ -371,6 +397,33 @@
       ],
       "ref": 177,
       "sheet": "planche.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 136,
+          "ay": 353
+        },
+        {
+          "ax": 151,
+          "ay": 351
+        },
+        {
+          "ax": 162,
+          "ay": 343
+        },
+        {
+          "ax": 158,
+          "ay": 348
+        },
+        {
+          "ax": 146,
+          "ay": 352
+        }
+      ],
+      "ref": 354,
+      "sheet": "B.png",
+      "scale": 0.88
     }
   },
   "groum": {
@@ -451,6 +504,32 @@
       ],
       "ref": 220,
       "sheet": "gnome-groum-surpression.webp"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 149,
+          "ay": 385
+        },
+        {
+          "ax": 161,
+          "ay": 378
+        },
+        {
+          "ax": 176,
+          "ay": 376
+        },
+        {
+          "ax": 165,
+          "ay": 381
+        },
+        {
+          "ax": 151,
+          "ay": 385
+        }
+      ],
+      "ref": 386,
+      "sheet": "A.png"
     }
   },
   "muryn": {
@@ -583,6 +662,32 @@
       ],
       "ref": 197,
       "sheet": "gnome-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 156,
+          "ay": 359
+        },
+        {
+          "ax": 163,
+          "ay": 355
+        },
+        {
+          "ax": 172,
+          "ay": 355
+        },
+        {
+          "ax": 166,
+          "ay": 359
+        },
+        {
+          "ax": 157,
+          "ay": 357
+        }
+      ],
+      "ref": 360,
+      "sheet": "A.png"
     }
   },
   "ohma": {
@@ -689,6 +794,33 @@
       ],
       "ref": 235,
       "sheet": "ohma-skills.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 129,
+          "ay": 404
+        },
+        {
+          "ax": 144,
+          "ay": 402
+        },
+        {
+          "ax": 173,
+          "ay": 404
+        },
+        {
+          "ax": 169,
+          "ay": 404
+        },
+        {
+          "ax": 164,
+          "ay": 403
+        }
+      ],
+      "ref": 405,
+      "sheet": "C.png",
+      "scale": 0.972
     }
   },
   "zefyn": {
@@ -795,6 +927,33 @@
       ],
       "ref": 387,
       "sheet": "Planche sprite steampunk _ siphon et bombardement.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 124,
+          "ay": 380
+        },
+        {
+          "ax": 134,
+          "ay": 379
+        },
+        {
+          "ax": 147,
+          "ay": 380
+        },
+        {
+          "ax": 150,
+          "ay": 380
+        },
+        {
+          "ax": 138,
+          "ay": 380
+        }
+      ],
+      "ref": 381,
+      "sheet": "B.png",
+      "scale": 0.85
     },
     "Échange": {
       "frames": [
