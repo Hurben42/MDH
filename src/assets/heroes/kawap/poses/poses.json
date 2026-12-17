@@ -7,9 +7,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 156,
-        "ay": 368,
-        "k": 0.5501,
+        "ax": 128,
+        "ay": 204,
         "manual": true
       },
       "ko": {
@@ -28,6 +27,7 @@
       }
     },
     "ref": 203,
+    "rest": "se",
     "sheet": "kawap-poses.webp"
   },
   "gramdah": {
@@ -37,9 +37,8 @@
         "ay": 195
       },
       "idle": {
-        "ax": 166,
-        "ay": 362,
-        "k": 0.5372,
+        "ax": 96,
+        "ay": 196,
         "manual": true
       },
       "ko": {
@@ -57,6 +56,7 @@
       }
     },
     "ref": 195,
+    "rest": "se",
     "scale": 0.95,
     "sheet": "kawap-poses.webp"
   },
@@ -68,9 +68,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 124,
-        "ay": 371,
-        "k": 0.5699,
+        "ax": 97,
+        "ay": 213,
         "manual": true
       },
       "ko": {
@@ -87,6 +86,7 @@
       }
     },
     "ref": 212,
+    "rest": "se",
     "sheet": "kawap-poses.webp"
   },
   "komoh": {
@@ -96,10 +96,8 @@
         "ay": 497
       },
       "idle": {
-        "ax": 173,
-        "ay": 366,
-        "k": 1.209,
-        "manual": true
+        "ax": 210,
+        "ay": 494
       },
       "ko": {
         "ax": 242,
@@ -124,10 +122,8 @@
         "ay": 324
       },
       "idle": {
-        "ax": 116,
-        "ay": 387,
-        "k": 0.9433,
-        "manual": true
+        "ax": 123,
+        "ay": 367
       },
       "ko": {
         "ax": 133,
@@ -152,10 +148,8 @@
         "ay": 409
       },
       "idle": {
-        "ax": 174,
-        "ay": 380,
-        "k": 1.189,
-        "manual": true
+        "ax": 188,
+        "ay": 454
       },
       "ko": {
         "ax": 235,
@@ -180,10 +174,8 @@
         "ay": 354
       },
       "idle": {
-        "ax": 172,
-        "ay": 379,
-        "k": 0.9763,
-        "manual": true
+        "ax": 164,
+        "ay": 372
       },
       "ko": {
         "ax": 199,
@@ -209,9 +201,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 149,
-        "ay": 363,
-        "k": 1.4341,
+        "ax": 185,
+        "ay": 523,
         "manual": true
       },
       "ko": {

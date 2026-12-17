@@ -6,10 +6,8 @@
         "ay": 443
       },
       "idle": {
-        "ax": 178,
-        "ay": 358,
-        "k": 1.2758,
-        "manual": true
+        "ax": 175,
+        "ay": 459
       },
       "ko": {
         "ax": 235,
@@ -35,9 +33,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 174,
-        "ay": 366,
-        "k": 0.6649,
+        "ax": 127,
+        "ay": 245,
         "manual": true
       },
       "ko": {
@@ -56,6 +53,7 @@
       }
     },
     "ref": 244,
+    "rest": "se",
     "sheet": "drakko-poses.png"
   },
   "flink": {
@@ -65,10 +63,8 @@
         "ay": 271
       },
       "idle": {
-        "ax": 132,
-        "ay": 353,
-        "k": 0.7551,
-        "manual": true
+        "ax": 189,
+        "ay": 298
       },
       "ko": {
         "ax": 170,
@@ -94,9 +90,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 130,
-        "ay": 374,
-        "k": 0.5573,
+        "ax": 85,
+        "ay": 210,
         "manual": true
       },
       "ko": {
@@ -115,6 +110,7 @@
       }
     },
     "ref": 209,
+    "rest": "se",
     "sheet": "drakko-poses.png"
   },
   "kalha": {
@@ -124,10 +120,8 @@
         "ay": 284
       },
       "idle": {
-        "ax": 177,
-        "ay": 348,
-        "k": 0.9,
-        "manual": true
+        "ax": 158,
+        "ay": 350
       },
       "ko": {
         "ax": 168,
@@ -152,10 +146,8 @@
         "ay": 471
       },
       "idle": {
-        "ax": 138,
-        "ay": 386,
-        "k": 1.3049,
-        "manual": true
+        "ax": 211,
+        "ay": 506
       },
       "ko": {
         "ax": 242,
@@ -180,10 +172,8 @@
         "ay": 400
       },
       "idle": {
-        "ax": 178,
-        "ay": 358,
-        "k": 1.2256,
-        "manual": true
+        "ax": 125,
+        "ay": 441
       },
       "ko": {
         "ax": 236,
@@ -209,9 +199,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 115,
-        "ay": 363,
-        "k": 0.6676,
+        "ax": 104,
+        "ay": 244,
         "manual": true
       },
       "ko": {
@@ -230,6 +219,7 @@
       }
     },
     "ref": 243,
+    "rest": "se",
     "sheet": "drakko-poses.png"
   }
 }

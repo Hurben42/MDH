@@ -7,9 +7,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 173,
-        "ay": 361,
-        "k": 0.837,
+        "ax": 122,
+        "ay": 304,
         "manual": true
       },
       "ko": {
@@ -28,6 +27,7 @@
       }
     },
     "ref": 303,
+    "rest": "se",
     "sheet": "nalga-poses.png"
   },
   "hunapo": {
@@ -38,9 +38,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 146,
-        "ay": 331,
-        "k": 0.7651,
+        "ax": 138,
+        "ay": 255,
         "manual": true
       },
       "ko": {
@@ -59,6 +58,7 @@
       }
     },
     "ref": 254,
+    "rest": "se",
     "sheet": "nalga-poses.png"
   },
   "kraama": {
@@ -68,10 +68,8 @@
         "ay": 284
       },
       "idle": {
-        "ax": 123,
-        "ay": 365,
-        "k": 0.7678,
-        "manual": true
+        "ax": 122,
+        "ay": 282
       },
       "ko": {
         "ax": 179,
@@ -97,9 +95,8 @@
         "manual": true
       },
       "idle": {
-        "ax": 166,
-        "ay": 373,
-        "k": 0.8262,
+        "ax": 121,
+        "ay": 310,
         "manual": true
       },
       "ko": {
@@ -118,6 +115,7 @@
       }
     },
     "ref": 309,
+    "rest": "se",
     "scale": 1.06,
     "sheet": "nalga-poses.png"
   },
@@ -187,10 +185,8 @@
         "ay": 391
       },
       "idle": {
-        "ax": 170,
-        "ay": 376,
-        "k": 1.1353,
-        "manual": true
+        "ax": 168,
+        "ay": 429
       },
       "ko": {
         "ax": 236,
@@ -215,10 +211,8 @@
         "ay": 319
       },
       "idle": {
-        "ax": 192,
-        "ay": 351,
-        "k": 0.8977,
-        "manual": true
+        "ax": 203,
+        "ay": 317
       },
       "ko": {
         "ax": 207,
