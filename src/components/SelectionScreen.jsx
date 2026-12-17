@@ -466,12 +466,11 @@ function FactionArmy({ army, info }) {
       ))}
     </span>
   );
-  // Roue (Insecti-cycle des Hexapoda) : son nom au-dessus, l'illustration au centre, et chaque cran en médaillon posé
+  // Roue (Insecti-cycle des Hexapoda) : l'illustration au centre, et chaque cran en médaillon posé
   // sur un cercle, en face de son secteur (le premier en haut, puis dans le sens des aiguilles d'une montre).
   const wheel = (r) => (
     <>
-      <b className="fa-wheel-title">{r.nom}</b>
-      <div className="fa-wheel" role="group" aria-label={r.text}>
+      <div className="fa-wheel" role="group" aria-label={`${r.nom}. ${r.text}`}>
         <img className="fa-art" src={tileUrl(...r.image.split('/'))} alt="" draggable={false} />
         {r.steps.map((st, i) => {
           const a = (i / r.steps.length) * Math.PI * 2;
