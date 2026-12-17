@@ -51,6 +51,32 @@
       ],
       "ref": 207,
       "sheet": "elfe-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 166,
+          "ay": 376
+        },
+        {
+          "ax": 156,
+          "ay": 376
+        },
+        {
+          "ax": 164,
+          "ay": 376
+        },
+        {
+          "ax": 169,
+          "ay": 376
+        },
+        {
+          "ax": 177,
+          "ay": 376
+        }
+      ],
+      "ref": 377,
+      "sheet": "A.png"
     }
   },
   "elyth": {
@@ -419,6 +445,32 @@
       ],
       "ref": 200,
       "sheet": "elfe-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 140,
+          "ay": 379
+        },
+        {
+          "ax": 148,
+          "ay": 379
+        },
+        {
+          "ax": 162,
+          "ay": 373
+        },
+        {
+          "ax": 163,
+          "ay": 380
+        },
+        {
+          "ax": 172,
+          "ay": 379
+        }
+      ],
+      "ref": 380,
+      "sheet": "A.png"
     }
   },
   "lirien": {
@@ -499,6 +551,32 @@
       ],
       "ref": 229,
       "sheet": "Sprite de mage blaireau lançant des sorts lumineux (1).png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 134,
+          "ay": 365
+        },
+        {
+          "ax": 145,
+          "ay": 365
+        },
+        {
+          "ax": 155,
+          "ay": 366
+        },
+        {
+          "ax": 167,
+          "ay": 365
+        },
+        {
+          "ax": 175,
+          "ay": 365
+        }
+      ],
+      "ref": 366,
+      "sheet": "B.png"
     },
     "Éclat d'aube": {
       "frames": [
@@ -657,6 +735,32 @@
       ],
       "ref": 220,
       "sheet": "elfe-malfuri-rugissement.webp"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 146,
+          "ay": 378
+        },
+        {
+          "ax": 158,
+          "ay": 374
+        },
+        {
+          "ax": 161,
+          "ay": 378
+        },
+        {
+          "ax": 175,
+          "ay": 375
+        },
+        {
+          "ax": 179,
+          "ay": 377
+        }
+      ],
+      "ref": 379,
+      "sheet": "B.png"
     }
   },
   "nerdael": {
@@ -711,6 +815,33 @@
       ],
       "ref": 219,
       "sheet": "elfe-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 142,
+          "ay": 402
+        },
+        {
+          "ax": 149,
+          "ay": 402
+        },
+        {
+          "ax": 150,
+          "ay": 402
+        },
+        {
+          "ax": 147,
+          "ay": 402
+        },
+        {
+          "ax": 142,
+          "ay": 402
+        }
+      ],
+      "ref": 403,
+      "sheet": "C.png",
+      "scale": 0.88
     }
   },
   "vivecorce": {
@@ -900,6 +1031,32 @@
       ],
       "ref": 191,
       "sheet": "elfe-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 156,
+          "ay": 355
+        },
+        {
+          "ax": 157,
+          "ay": 351
+        },
+        {
+          "ax": 167,
+          "ay": 356
+        },
+        {
+          "ax": 165,
+          "ay": 348
+        },
+        {
+          "ax": 169,
+          "ay": 355
+        }
+      ],
+      "ref": 356,
+      "sheet": "C.png"
     }
   }
 }

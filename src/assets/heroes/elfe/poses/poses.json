@@ -6,8 +6,10 @@
         "ay": 364
       },
       "idle": {
-        "ax": 141,
-        "ay": 368
+        "ax": 166,
+        "ay": 376,
+        "k": 0.9735,
+        "manual": true
       },
       "ko": {
         "ax": 202,
@@ -85,8 +87,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 108,
-        "ay": 226,
+        "ax": 140,
+        "ay": 379,
+        "k": 0.5921,
         "manual": true
       },
       "ko": {
@@ -105,7 +108,6 @@
       }
     },
     "ref": 225,
-    "rest": "se",
     "sheet": "elfe-poses.png"
   },
   "lirien": {
@@ -115,8 +117,10 @@
         "ay": 496
       },
       "idle": {
-        "ax": 158,
-        "ay": 501
+        "ax": 134,
+        "ay": 365,
+        "k": 1.3661,
+        "manual": true
       },
       "ko": {
         "ax": 244,
@@ -142,8 +146,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 97,
-        "ay": 240,
+        "ax": 146,
+        "ay": 378,
+        "k": 0.6306,
         "manual": true
       },
       "ko": {
@@ -162,7 +167,6 @@
       }
     },
     "ref": 239,
-    "rest": "se",
     "sheet": "elfe-poses.png"
   },
   "nerdael": {
@@ -173,8 +177,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 86,
-        "ay": 220,
+        "ax": 142,
+        "ay": 402,
+        "k": 0.4782,
         "manual": true
       },
       "ko": {
@@ -193,7 +198,6 @@
       }
     },
     "ref": 219,
-    "rest": "se",
     "sheet": "elfe-poses.png"
   },
   "vivecorce": {
@@ -229,8 +233,10 @@
         "ay": 286
       },
       "idle": {
-        "ax": 155,
-        "ay": 333
+        "ax": 156,
+        "ay": 355,
+        "k": 0.9326,
+        "manual": true
       },
       "ko": {
         "ax": 192,
