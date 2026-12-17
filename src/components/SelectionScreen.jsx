@@ -505,12 +505,12 @@ function FactionArmy({ army, info }) {
         </>
       ) : (
         <ul>
-          {full.map((r) => (
+          {full.map((r) => (r.image ? <li key={r.nom} className="fa-wheel-row">{wheel(r)}</li> : (
             <li key={r.nom}>
               <span className="fa-ico"><GameIcon name={r.icon} size={30} fallback="" /></span>
               <span><b>{r.nom}</b>{r.text}{steps(r)}</span>
             </li>
-          ))}
+          )))}
         </ul>
       )}
       {compact.length > 0 && (

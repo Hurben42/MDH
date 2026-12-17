@@ -146,7 +146,6 @@ export const FACTIONS_LORE = {
     weaknesses: ['Presque aucun tir', 'Mages fragiles', 'Akito très lent'],
     army: {
       style: 'Attaquez à plusieurs la même cible, au contact.',
-      tabs: true,
       rules: [
         {
           nom: 'Insecti-cycle', icon: 'hexapoda/insecti-cycle', cycle: true, image: 'hexapoda/insecti-roue',
