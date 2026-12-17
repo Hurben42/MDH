@@ -97,6 +97,16 @@ test('Lune croissante : poser son étoile ne coûte rien', () => {
   assert.equal(s.pe.A, 10);
 });
 
+test('Lune croissante : l\'étoile se pose même sans aucun PE', () => {
+  let s = battle(['Vega', 'Rigel', 'Sirius'], 'Rigel', { 'A:Rigel': [5, 5] }, 2);
+  s.pe.A = 0;
+  const rigel = getHero(s, 'A:Rigel'), index = rigel.competences.findIndex((c) => c.nom === 'Étoile d\'Orion');
+  assert.equal(skillBlocker(s, rigel, index), null);
+  s = use(s, 'Rigel', 'Étoile d\'Orion', { cell: { x: 5, y: 6 } });
+  assert.equal(s.stars.length, 1);
+  assert.equal(s.pe.A, 0);
+});
+
 test('Un ennemi qui termine son déplacement sur une étoile l\'éteint ; poussé dessus, non', () => {
   const s = star(battle(['Vega', 'Rigel', 'Sirius'], 'Vega', { 'B:Thorak': [5, 6] }), 'Rigel', 5, 6);
   const t = getHero(s, 'B:Thorak');

@@ -93,7 +93,7 @@ const SOURCE = [
             'Chacun choisit ensuite **3 héros** de sa faction, à tour de rôle (l\'IA choisit les siens seule). Entre amis, l\'écran « Prêts au combat » propose aussi le [[#chrono|chrono]].',
             'L\'[[#arenes-liste|arène]] est tirée au sort parmi celles du jeu.',
           ] },
-          { img: 'selection', caption: 'Choix des héros : la fiche montre les caractéristiques, le rôle et l\'arbre des talents.' },
+          { img: 'selection', caption: 'Choix des héros : la fiche montre le rôle, les caractéristiques et [[#competences|l\'arbre des talents]].' },
         ],
       },
       {
@@ -340,7 +340,7 @@ const SOURCE = [
             'Chaque touche restante et chaque critique fait **1 dégât**.',
             'L\'**armure** absorbe les dégâts en premier (et ces points d\'armure sont perdus), puis les **PV** baissent.',
           ] },
-          { img: 'des', caption: 'Virgil attaque Krimah au corps à corps : 3 dés d\'attaque contre 4 dés de défense, 2 touches et 1 parade.' },
+          { img: 'des', caption: 'Kaliana lance une attaque magique sur Ulf : 5 dés d\'attaque contre 2 dés de défense. 3 touches dont 1 critique, 2 parades : les deux touches barrées sont parées.' },
           { img: 'apercu-attaque', caption: 'Au survol d\'un ennemi, l\'aperçu (en bas) donne les dés, les dégâts moyens et la chance de K.O.' },
         ],
       },
@@ -622,6 +622,14 @@ illustrate('competences', [
   { h: 'Quelques exemples' },
   { cards: ['Hönur|Chaud devant', 'Sukel|Pluie contagieuse', 'Aata|Regain victorieux', 'Kalha|Éruption'] },
   { frames: 'drakko/kalha-eruption', caption: 'Éruption de [[Kalha]] : chaque compétence a sa propre animation sur le plateau.' },
+  { h: 'L\'arbre des talents' },
+  { p: 'Toutes les compétences d\'un héros tiennent dans son **arbre des talents** : les **passifs** en haut (ronds), puis une rangée par rang. On le consulte au choix des héros et, en partie, dans la **fiche** du héros (bouton « Fiche » de son panneau).' },
+  { list: [
+    'Une compétence **acquise** est en couleur ; une compétence **verrouillée** porte un cadenas et, dans sa pastille violette, l\'XP à atteindre pour l\'éveiller.',
+    'Survolez un nœud pour lire sa fiche : coût, catégorie, effet.',
+    'Quand un héros a un point d\'éveil, les compétences qu\'il peut débloquer **pulsent en violet** : un clic arme, un second confirme ([[#xp|expérience et éveil]]).',
+  ] },
+  { tree: 'Kalha', caption: 'L\'arbre de [[Kalha]], tel qu\'on le voit en jeu : survolez ses nœuds.' },
 ]);
 // 3 · Bonus, malus et états
 tableToDefs('etats', ([etat, effet, duree]) => [etat, `${effet[0].toUpperCase()}${effet.slice(1)}. **Durée** : ${duree}.`, `states/${noAccent(etat)}`]);

@@ -11,7 +11,7 @@ import { FACTIONS_LORE } from '../data/factionsLore';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { CATEGORY_STYLE, skillCategory, isTwoFaced } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
-import { faceFocus, heroSelectionAnim, hasFightPoses, hasCinematic, hasPresentation, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
+import { tileUrl, faceFocus, heroSelectionAnim, hasFightPoses, hasCinematic, hasPresentation, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import { HeroSheet } from './TeamPanel';
 import { RichText } from './Hud';
@@ -451,8 +451,10 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
 function FactionArmy({ army, info }) {
   const full = army.rules.filter((r) => !r.compact), compact = army.rules.filter((r) => r.compact);
   const tabbed = !!army.tabs && full.length > 1;
-  const [tab, setTab] = useState(0);
-  const stepLabel = (r, st, i) => (r.cycle ? `T${i + 1}` : st.label);
+  // L'onglet ouvert d'entrée : celui marqué `open` (la roue des Hexapoda), sinon le premier.
+  const [tab, setTab] = useState(() => Math.max(0, full.findIndex((r) => r.open)));
+  // Cycle : le tour de jeu de chaque étape, sauf si l'étape donne sa propre étiquette (roue des Hexapoda, au départ tiré au sort).
+  const stepLabel = (r, st, i) => st.label ?? (r.cycle ? `T${i + 1}` : undefined);
   const steps = (r) => r.steps && (
     <span className={`fa-steps ${r.cycle ? 'cycle' : ''}`}>
       {r.steps.map((st, i) => (
@@ -463,6 +465,25 @@ function FactionArmy({ army, info }) {
         </span>
       ))}
     </span>
+  );
+  // Roue (Insecti-cycle des Hexapoda) : l'illustration au centre, et chaque cran en médaillon posé
+  // sur un cercle, en face de son secteur (le premier en haut, puis dans le sens des aiguilles d'une montre).
+  const wheel = (r) => (
+    <>
+      <div className="fa-wheel" role="group" aria-label={`${r.nom}. ${r.text}`}>
+        <img className="fa-art" src={tileUrl(...r.image.split('/'))} alt="" draggable={false} />
+        {r.steps.map((st, i) => {
+          const a = (i / r.steps.length) * Math.PI * 2;
+          return (
+            <span key={st.nom} className="fa-step fa-orbit" tabIndex={0} aria-label={`${st.nom}. ${st.text}`}
+              style={{ left: `${50 + Math.sin(a) * 41}%`, top: `${50 - Math.cos(a) * 41}%` }}>
+              <GameIcon name={st.icon} size={30} fallback="" />
+              <span className="fa-tip" role="tooltip"><b>{st.nom}</b>{st.text}</span>
+            </span>
+          );
+        })}
+      </div>
+    </>
   );
   const shown = tabbed ? full[Math.min(tab, full.length - 1)] : null;
   return (
@@ -477,16 +498,18 @@ function FactionArmy({ army, info }) {
               </button>
             ))}
           </div>
-          <div className="fa-panel" role="tabpanel" key={shown.nom}>{shown.text}{steps(shown)}</div>
+          <div className="fa-panel" role="tabpanel" key={shown.nom}>
+            {shown.image ? wheel(shown) : <>{shown.text}{steps(shown)}</>}
+          </div>
         </>
       ) : (
         <ul>
-          {full.map((r) => (
+          {full.map((r) => (r.image ? <li key={r.nom} className="fa-wheel-row">{wheel(r)}</li> : (
             <li key={r.nom}>
               <span className="fa-ico"><GameIcon name={r.icon} size={30} fallback="" /></span>
               <span><b>{r.nom}</b>{r.text}{steps(r)}</span>
             </li>
-          ))}
+          )))}
         </ul>
       )}
       {compact.length > 0 && (

@@ -1002,24 +1002,24 @@ export function enlarge(a, n) {
  *   on voit et on tire par-dessus) · `u` tuyaux au sol (bas).
  */
 export const HANGAR_PLAN = [
-  '..............c...',
-  '.......O...M..c.O.',
-  'c.M...............',
+  'KK................',
+  'KK.....O...M....O.',
+  '..................',
   '....x....x...x..p.',
-  '..E...............',
-  '......KK....E.....',
-  'aa....KKuu.p..u.bb',
+  '..................',
+  '..................',
+  'aa.......u.p..u.bb',
   'aaa............bbb',
   'Aa..x...x..O....bb',
   'aa....O......x..bB',
   'aaa............bbb',
-  'aa.u..p.uuKK....bb',
-  '.....E....KK......',
-  '...............E..',
+  'aa.u..p.u.......bb',
+  '..................',
+  '..................',
   '.p..x...x....x....',
-  '...............M.c',
-  '.O.c..M...O.......',
-  '...c..............',
+  '..................',
+  '.O....M...O.....KK',
+  '................KK',
 ];
 const HANGAR_KINDS = { M: 'machine', p: 'pilier', c: 'pile', E: 'etabli', u: 'tuyaux' };
 const HANGAR_LOW = new Set(['etabli', 'tuyaux']);
@@ -1221,8 +1221,10 @@ function verriereKosmo() {
 }
 DRAFT_ARENAS.kosmo = verriereKosmo();
 
-// L'ancien Atelier à vapeur, hors du tirage (le Hangar à vapeur l'a remplacé).
+// L'ancien Atelier à vapeur, hors du tirage (le Hangar à vapeur l'a remplacé) : il se joue par « ?arene=atelier »
+// (« ?arene=gnome » ouvre le Hangar, voir drawArena).
 DRAFT_ARENAS.gnome = atelier();
+DRAFT_ARENAS.atelier = DRAFT_ARENAS.gnome;
 
 export const ARENAS = BASE_ARENAS.map((a) => insetFromRim(ARENA_SIZES[a.id] ? enlarge(a, ARENA_SIZES[a.id]) : a));
 

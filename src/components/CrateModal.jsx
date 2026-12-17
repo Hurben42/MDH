@@ -56,9 +56,12 @@ export function CrateRevealModal({ hero, item, onClose }) {
         <span className="crate-rays" aria-hidden="true" />
         {ico ? <img className="crate-item" src={ico} alt="" /> : <span className="crate-item crate-glyph">⚙</span>}
         <small className={`crate-fam fam-${item.famille}`}>{FAMILLE[item.famille]}</small>
-        <h3>{item.nom}</h3>
-        <p>{item.effet}</p>
-        <p className="crate-hint">{hero?.nom} le porte : il apparaît parmi ses compétences, gratuit, à jouer une seule fois.</p>
+        {/* Le texte sur un cartouche sombre : l'illustration de la caisse est trop claire pour le porter. */}
+        <div className="crate-text">
+          <h3>{item.nom}</h3>
+          <p>{item.effet}</p>
+          <p className="crate-hint">{hero?.nom} le porte : il apparaît parmi ses compétences, gratuit, à jouer une seule fois.</p>
+        </div>
         <button type="button" className="btn primary" onClick={onClose}>Compris</button>
       </div>
     </div>

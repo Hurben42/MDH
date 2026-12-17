@@ -2715,6 +2715,20 @@ export default function IsoBoard({
       if (!calm) busy = true;
     }
 
+    // Caisses de matériel au sol : le contour de leur case, en ambre, par-dessus l'image (la caisse et sa plaque
+    // débordent sur les cases voisines : sans lui, on se trompe de case).
+    if (!cratesFalling) for (const o of map.obstacles) {
+      if (o.kind !== 'materiel') continue;
+      const { px, py } = toScreen(o.x, o.y);
+      ctx.save();
+      diamond(px, py, 0, 1);
+      ctx.fillStyle = 'rgba(255, 190, 60, .16)'; ctx.fill();
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(20, 12, 4, .9)'; ctx.lineWidth = Math.max(5, tw * 0.09); ctx.stroke();
+      ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = Math.max(2.5, tw * 0.05); ctx.stroke();
+      ctx.restore();
+    }
+
     // Sanctuaire des augures : au-dessus de chaque pierre levée (ou de l'œuf) que le héros actif peut activer, une
     // bulle avec un doigt qui clique, par-dessus les décors et les héros (le cercle doré, lui, est au sol).
     for (const k of [...(augure?.ready ?? []), ...dunesReady, ...cratesReady]) {

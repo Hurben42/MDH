@@ -2,28 +2,28 @@
   "akito": {
     "frames": {
       "hurt": {
-        "ax": 91,
-        "ay": 288
+        "ax": 130,
+        "ay": 401
       },
       "idle": {
-        "ax": 123,
-        "ay": 296
+        "ax": 170,
+        "ay": 411
       },
       "ko": {
-        "ax": 144,
-        "ay": 110
+        "ax": 182,
+        "ay": 146
       },
       "prep": {
-        "ax": 172,
-        "ay": 278
+        "ax": 195,
+        "ay": 400
       },
       "strike": {
-        "ax": 116,
-        "ay": 238
+        "ax": 153,
+        "ay": 323
       }
     },
-    "ref": 295,
-    "sheet": "9DEC589A-3C57-405A-AA41-5E01F0C64EBC.PNG"
+    "ref": 410,
+    "sheet": "akito-sep.png"
   },
   "hotaru": {
     "frames": {
@@ -54,28 +54,29 @@
   "jindo": {
     "frames": {
       "hurt": {
-        "ax": 134,
-        "ay": 283
+        "ax": 120,
+        "ay": 273
       },
       "idle": {
-        "ax": 124,
-        "ay": 300
+        "ax": 120,
+        "ay": 305
       },
       "ko": {
-        "ax": 158,
-        "ay": 76
+        "ax": 160,
+        "ay": 89
       },
       "prep": {
-        "ax": 82,
-        "ay": 328
+        "ax": 106,
+        "ay": 319
       },
       "strike": {
-        "ax": 116,
-        "ay": 244
+        "ax": 105,
+        "ay": 226,
+        "manual": true
       }
     },
-    "ref": 299,
-    "sheet": "9DEC589A-3C57-405A-AA41-5E01F0C64EBC.PNG"
+    "ref": 304,
+    "sheet": "Planche de sprites des gardiens insectoïdes.png"
   },
   "kumado": {
     "frames": {
@@ -134,79 +135,81 @@
   "shinzu": {
     "frames": {
       "hurt": {
-        "ax": 135,
-        "ay": 300
+        "ax": 125,
+        "ay": 292,
+        "manual": true
       },
       "idle": {
-        "ax": 114,
-        "ay": 298
+        "ax": 128,
+        "ay": 303
       },
       "ko": {
-        "ax": 150,
-        "ay": 77
+        "ax": 160,
+        "ay": 134
       },
       "prep": {
-        "ax": 144,
-        "ay": 269
+        "ax": 108,
+        "ay": 281
       },
       "strike": {
-        "ax": 104,
-        "ay": 239
+        "ax": 120,
+        "ay": 270,
+        "manual": true
       }
     },
-    "ref": 297,
-    "sheet": "9DEC589A-3C57-405A-AA41-5E01F0C64EBC.PNG"
+    "ref": 302,
+    "sheet": "Planche de sprites des gardiens insectoïdes.png"
   },
   "sono": {
     "frames": {
       "hurt": {
-        "ax": 134,
-        "ay": 288
+        "ax": 128,
+        "ay": 338
       },
       "idle": {
-        "ax": 134,
-        "ay": 336
+        "ax": 150,
+        "ay": 349
       },
       "ko": {
-        "ax": 181,
-        "ay": 120
+        "ax": 193,
+        "ay": 127
       },
       "prep": {
-        "ax": 188,
-        "ay": 374
+        "ax": 186,
+        "ay": 382
       },
       "strike": {
-        "ax": 167,
-        "ay": 256
+        "ax": 177,
+        "ay": 311
       }
     },
-    "ref": 335,
-    "sheet": "1903193C-F92F-4E7B-B96D-4C48FEDC1093.PNG"
+    "ref": 348,
+    "sheet": "Sprites de combat Wagu et Sono.png"
   },
   "wagu": {
     "frames": {
       "hurt": {
-        "ax": 140,
-        "ay": 318
+        "ax": 170,
+        "ay": 289
       },
       "idle": {
-        "ax": 116,
-        "ay": 325
+        "ax": 138,
+        "ay": 380
       },
       "ko": {
-        "ax": 146,
-        "ay": 120
+        "ax": 144,
+        "ay": 127
       },
       "prep": {
-        "ax": 142,
-        "ay": 312
+        "ax": 162,
+        "ay": 303
       },
       "strike": {
-        "ax": 137,
-        "ay": 247
+        "ax": 236,
+        "ay": 285
       }
     },
-    "ref": 324,
-    "sheet": "wagu-poses.webp"
+    "ref": 379,
+    "sheet": "Sprites de combat Wagu et Sono.png"
   }
 }

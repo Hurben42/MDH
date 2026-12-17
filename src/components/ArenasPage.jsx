@@ -18,7 +18,8 @@ import './arenas.css';
 
 // Arènes en cours de peinture (pas encore tirées au sort en partie) : montrées avec la mention « Bientôt ».
 const DRAFT_IDS = new Set(Object.keys(DRAFT_ARENAS));
-const LIST = [...ARENAS, ...Object.values(DRAFT_ARENAS).filter((d) => !ARENAS.some((a) => a.id === d.id))]
+// L'Atelier à vapeur (id gnome) est retiré, remplacé par le Hangar : il n'est plus montré.
+const LIST = [...ARENAS, ...new Set(Object.values(DRAFT_ARENAS))].filter((d, i, all) => d.id !== 'gnome' && all.findIndex((a) => a.id === d.id) === i)
   .sort((a, b) => a.faction.localeCompare(b.faction, 'fr') || a.nom.localeCompare(b.nom, 'fr'));
 
 /** L'effet d'un présage selon le cran (1, 2 ou 3), en abrégé. */
