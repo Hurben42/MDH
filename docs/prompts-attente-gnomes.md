@@ -213,20 +213,20 @@ TOP ROW, Duna, an old gnome sage: a purple pointed hat with brass goggles, a ver
 a dark purple cloak over leather armor, a big wrench at his belt, and a tall brass staff topped with a crescent and a
 blue crystal.
 
-1) Rest pose: exactly the pose of his reference image.
-2) He pulls the goggles off his hat with his free hand.
-3) He wipes the goggle lenses on his long beard.
-4) He puts the goggles back on his hat.
-5) Rest pose, exactly as frame 1.
+1) Rest pose: exactly the pose of his reference image: the tall brass staff held upright in his left hand, the big wrench hanging at his belt.
+2) He takes the big wrench from his belt with his right hand and looks up at the blue crystal rune at the top of his staff.
+3) He holds the staff steady with his left hand and, with the wrench in his right hand, tightens the brass claws that hold the blue crystal rune at the top of his staff, his tongue out in concentration.
+4) A small glint on the blue crystal, now firmly fixed; he lowers the staff, satisfied, the wrench going back toward his belt.
+5) Rest pose, exactly as frame 1, the wrench back at his belt.
 
 BOTTOM ROW, Brumin, a gnome pilot inside a stout steam-powered iron mech: grey riveted armor plates with brass cogs,
 chimneys and a pressure gauge on top, a rotary gatling gun on one arm and a huge iron fist with a blue gem on the
 other, the small white-bearded gnome visible in the cockpit.
 
 1) Rest pose: exactly the pose of his reference image.
-2) White faceted puffs of steam rise from the chimneys on top of the mech.
-3) The gatling barrels turn one full turn, a puff of steam from the chimneys, the needle of the gauge jumping.
-4) The steam fading, the gnome in the cockpit wiping his brow.
+2) The whole mech tenses: it crouches slightly, the shoulders hunch, the arms pulled in, the iron plates pressed together as if building up pressure.
+3) Peak: the mech still crouched and contracted, big white faceted puffs of steam burst out of the chimneys on the top and back of the mech, the needle of the pressure gauge jumping into the red.
+4) The mech relaxing and straightening up, the last puffs of steam drifting up from the chimneys.
 5) Rest pose, exactly as frame 1.
 
 Rules for the whole sheet. Within a row it must be exactly the same character in all five figures: same face, same
