@@ -7,8 +7,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 122,
-        "ay": 304,
+        "ax": 173,
+        "ay": 361,
+        "k": 0.837,
         "manual": true
       },
       "ko": {
@@ -27,7 +28,6 @@
       }
     },
     "ref": 303,
-    "rest": "se",
     "sheet": "nalga-poses.png"
   },
   "hunapo": {
@@ -38,8 +38,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 138,
-        "ay": 255,
+        "ax": 146,
+        "ay": 331,
+        "k": 0.7651,
         "manual": true
       },
       "ko": {
@@ -58,7 +59,6 @@
       }
     },
     "ref": 254,
-    "rest": "se",
     "sheet": "nalga-poses.png"
   },
   "kraama": {
@@ -68,8 +68,10 @@
         "ay": 284
       },
       "idle": {
-        "ax": 122,
-        "ay": 282
+        "ax": 123,
+        "ay": 365,
+        "k": 0.7678,
+        "manual": true
       },
       "ko": {
         "ax": 179,
@@ -95,8 +97,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 121,
-        "ay": 310,
+        "ax": 166,
+        "ay": 373,
+        "k": 0.8262,
         "manual": true
       },
       "ko": {
@@ -115,7 +118,6 @@
       }
     },
     "ref": 309,
-    "rest": "se",
     "scale": 1.06,
     "sheet": "nalga-poses.png"
   },
@@ -127,8 +129,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 245,
-        "ay": 396,
+        "ax": 151,
+        "ay": 368,
+        "k": 1.0976,
         "manual": true
       },
       "ko": {
@@ -156,8 +159,10 @@
         "ay": 475
       },
       "idle": {
-        "ax": 122,
-        "ay": 476
+        "ax": 146,
+        "ay": 327,
+        "k": 1.4482,
+        "manual": true
       },
       "ko": {
         "ax": 220,
@@ -182,8 +187,10 @@
         "ay": 391
       },
       "idle": {
-        "ax": 168,
-        "ay": 429
+        "ax": 170,
+        "ay": 376,
+        "k": 1.1353,
+        "manual": true
       },
       "ko": {
         "ax": 236,
@@ -208,8 +215,10 @@
         "ay": 319
       },
       "idle": {
-        "ax": 203,
-        "ay": 317
+        "ax": 192,
+        "ay": 351,
+        "k": 0.8977,
+        "manual": true
       },
       "ko": {
         "ax": 207,

@@ -103,6 +103,32 @@
       ],
       "ref": 190,
       "sheet": "Sprite sheet des gardiens marins fantastiques.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 173,
+          "ay": 361
+        },
+        {
+          "ax": 184,
+          "ay": 371
+        },
+        {
+          "ax": 196,
+          "ay": 362
+        },
+        {
+          "ax": 201,
+          "ay": 360
+        },
+        {
+          "ax": 206,
+          "ay": 361
+        }
+      ],
+      "ref": 362,
+      "sheet": "C.png"
     }
   },
   "hunapo": {
@@ -157,6 +183,32 @@
       ],
       "ref": 172,
       "sheet": "nalga-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 146,
+          "ay": 331
+        },
+        {
+          "ax": 167,
+          "ay": 334
+        },
+        {
+          "ax": 185,
+          "ay": 317
+        },
+        {
+          "ax": 188,
+          "ay": 341
+        },
+        {
+          "ax": 183,
+          "ay": 331
+        }
+      ],
+      "ref": 332,
+      "sheet": "A.png"
     }
   },
   "kraama": {
@@ -237,6 +289,32 @@
       ],
       "ref": 189,
       "sheet": "nalga-kraama-laceration.webp"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 123,
+          "ay": 365
+        },
+        {
+          "ax": 128,
+          "ay": 367
+        },
+        {
+          "ax": 130,
+          "ay": 365
+        },
+        {
+          "ax": 181,
+          "ay": 352
+        },
+        {
+          "ax": 165,
+          "ay": 365
+        }
+      ],
+      "ref": 366,
+      "sheet": "A.png"
     }
   },
   "marama": {
@@ -291,6 +369,32 @@
       ],
       "ref": 211,
       "sheet": "nalga-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 166,
+          "ay": 373
+        },
+        {
+          "ax": 163,
+          "ay": 371
+        },
+        {
+          "ax": 171,
+          "ay": 384
+        },
+        {
+          "ax": 190,
+          "ay": 375
+        },
+        {
+          "ax": 200,
+          "ay": 373
+        }
+      ],
+      "ref": 374,
+      "sheet": "C.png"
     }
   },
   "onu": {
@@ -397,6 +501,32 @@
       ],
       "ref": 191,
       "sheet": "Planche de sprites d’Onu, guerrier corallien.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 151,
+          "ay": 368
+        },
+        {
+          "ax": 167,
+          "ay": 367
+        },
+        {
+          "ax": 175,
+          "ay": 371
+        },
+        {
+          "ax": 190,
+          "ay": 382
+        },
+        {
+          "ax": 203,
+          "ay": 368
+        }
+      ],
+      "ref": 369,
+      "sheet": "B.png"
     },
     "À contre-courant": {
       "frames": [
@@ -531,6 +661,32 @@
       ],
       "ref": 169,
       "sheet": "planche.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 146,
+          "ay": 327
+        },
+        {
+          "ax": 162,
+          "ay": 338
+        },
+        {
+          "ax": 183,
+          "ay": 336
+        },
+        {
+          "ax": 194,
+          "ay": 353
+        },
+        {
+          "ax": 202,
+          "ay": 327
+        }
+      ],
+      "ref": 328,
+      "sheet": "B.png"
     },
     "Écholocation": {
       "frames": [
@@ -714,6 +870,32 @@
       ],
       "ref": 189,
       "sheet": "toa-anim.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 170,
+          "ay": 376
+        },
+        {
+          "ax": 179,
+          "ay": 377
+        },
+        {
+          "ax": 190,
+          "ay": 382
+        },
+        {
+          "ax": 191,
+          "ay": 381
+        },
+        {
+          "ax": 187,
+          "ay": 377
+        }
+      ],
+      "ref": 377,
+      "sheet": "D.png"
     }
   },
   "vanatu": {
@@ -846,6 +1028,32 @@
       ],
       "ref": 169,
       "sheet": "Sprite sheet des gardiens marins fantastiques.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 192,
+          "ay": 351
+        },
+        {
+          "ax": 186,
+          "ay": 355
+        },
+        {
+          "ax": 212,
+          "ay": 335
+        },
+        {
+          "ax": 212,
+          "ay": 334
+        },
+        {
+          "ax": 209,
+          "ay": 351
+        }
+      ],
+      "ref": 352,
+      "sheet": "D.png"
     }
   }
 }
