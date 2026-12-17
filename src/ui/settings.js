@@ -12,6 +12,10 @@ import { useSyncExternalStore } from 'react';
 const STORE = 'mdh-reglages';
 const AI_LEVEL = 'mdh-ai-level'; // clé historique du niveau de l'IA (accueil)
 
+/** Zoom du plateau : de 100 % (le plateau entier, jamais plus petit) à 300 %. */
+export const ZOOM_MIN = 1, ZOOM_MAX = 3;
+export const clampZoom = (z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(z) || 1));
+
 export const DEFAULTS = { xray: false, ranges: true, zoom: 1, friendsTimer: false, aiPace: 'normal', aiLevel: 'normal' };
 
 /** Rythme de l'IA : multiplie le temps laissé pour voir chacun de ses gestes. */
@@ -31,7 +35,8 @@ function read() {
   try { saved = JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { /* stockage indisponible */ }
   let aiLevel = DEFAULTS.aiLevel;
   try { aiLevel = localStorage.getItem(AI_LEVEL) ?? aiLevel; } catch { /* idem */ }
-  return { ...DEFAULTS, ...saved, aiLevel };
+  const all = { ...DEFAULTS, ...saved, aiLevel };
+  return { ...all, zoom: clampZoom(all.zoom) }; // un ancien réglage sous 100 % remonte à 100 %
 }
 
 let state = typeof localStorage === 'undefined' ? { ...DEFAULTS } : read();
@@ -42,6 +47,7 @@ export const settings = () => state;
 /** Change un ou plusieurs réglages (et les garde). */
 export function setSettings(patch) {
   state = { ...state, ...patch };
+  state.zoom = clampZoom(state.zoom);
   try {
     const { aiLevel, ...rest } = state;
     localStorage.setItem(STORE, JSON.stringify(rest));

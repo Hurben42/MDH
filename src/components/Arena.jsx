@@ -65,7 +65,7 @@ import { playMusic } from '../ui/music';
 import { playSfx, playTick, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
 import { recordDuel, recordFriendly } from '../ui/profile';
-import { settings, setSettings, aiPaceFactor } from '../ui/settings';
+import { settings, setSettings, aiPaceFactor, clampZoom, ZOOM_MIN, ZOOM_MAX } from '../ui/settings';
 import { duelFeats } from '../ui/feats';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
 import './gameui.css';
@@ -2222,7 +2222,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     else if (game.phase === 'BATTLE') setPeekId((id) => (id === h.id ? null : h.id));
     else if (game.phase === 'PLACEMENT' && h.team === game.currentPlayer && !h.placed) setPlacingId(h.id);
   };
-  const zoomBy = (f) => setZoom((z) => Math.min(2.5, Math.max(0.6, Math.round(z * f * 10) / 10)));
+  const zoomBy = (f) => setZoom((z) => clampZoom(Math.round(z * f * 10) / 10));
   const hudTools = (
     <div className="hud-tools">
       {!preparing && <>
@@ -2232,11 +2232,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
             aria-label="Tourner la vue vers la gauche" title={`${VIEW_NAMES[boardTurn / 90]} : tourner la vue d'un quart de tour vers la gauche (Maj+R)`}>
             <ToolIcon name="turnRight" /></button>
           <span className="vc-zoom">
-            <button type="button" className="vc-btn" onClick={() => zoomBy(1 / 1.1)} disabled={zoom <= 0.6} aria-label="Dézoomer"><ToolIcon name="minus" size={14} /></button>
+            <button type="button" className="vc-btn" onClick={() => zoomBy(1 / 1.1)} disabled={zoom <= ZOOM_MIN} aria-label="Dézoomer"><ToolIcon name="minus" size={14} /></button>
             <button type="button" className={`vc-pct ${Math.abs(zoom - 1) < 0.01 ? '' : 'off'}`} onClick={() => setZoom(1)}
               aria-label={`Zoom ${Math.round(zoom * 100)} %, revenir à 100 %`} title="Revenir à 100 % · molette : zoom · glisser : déplacer la vue">
               {Math.round(zoom * 100)}<small>%</small></button>
-            <button type="button" className="vc-btn" onClick={() => zoomBy(1.1)} disabled={zoom >= 2.5} aria-label="Zoomer"><ToolIcon name="plus" size={14} /></button>
+            <button type="button" className="vc-btn" onClick={() => zoomBy(1.1)} disabled={zoom >= ZOOM_MAX} aria-label="Zoomer"><ToolIcon name="plus" size={14} /></button>
           </span>
           <button type="button" className="vc-btn round" onClick={() => turnBoard()}
             aria-label="Tourner la vue vers la droite" title={`${VIEW_NAMES[boardTurn / 90]} : tourner la vue d'un quart de tour vers la droite (R)`}>

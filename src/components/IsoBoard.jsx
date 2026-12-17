@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { clampZoom } from '../ui/settings';
 import { roleIcon, CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR } from '../ui/constants';
 import { modIconKey, STAR_RGB } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
@@ -3332,7 +3333,7 @@ export default function IsoBoard({
 
   return (
     <div ref={wrapRef} className="iso-board"
-      onWheel={(e) => onZoom?.(Math.min(2.5, Math.max(0.6, zoom * (e.deltaY < 0 ? 1.1 : 0.9))))}>
+      onWheel={(e) => onZoom?.(clampZoom(zoom * (e.deltaY < 0 ? 1.1 : 0.9)))}>
       <canvas
         ref={canvasRef}
         style={!hover ? undefined
