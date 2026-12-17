@@ -209,6 +209,32 @@
       ],
       "ref": 193,
       "sheet": "gnome-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 186,
+          "ay": 362
+        },
+        {
+          "ax": 191,
+          "ay": 325
+        },
+        {
+          "ax": 198,
+          "ay": 384
+        },
+        {
+          "ax": 204,
+          "ay": 381
+        },
+        {
+          "ax": 207,
+          "ay": 362
+        }
+      ],
+      "ref": 363,
+      "sheet": "D.png"
     }
   },
   "duna": {
@@ -263,6 +289,32 @@
       ],
       "ref": 207,
       "sheet": "gnome-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 150,
+          "ay": 372
+        },
+        {
+          "ax": 156,
+          "ay": 370
+        },
+        {
+          "ax": 170,
+          "ay": 370
+        },
+        {
+          "ax": 179,
+          "ay": 370
+        },
+        {
+          "ax": 183,
+          "ay": 370
+        }
+      ],
+      "ref": 373,
+      "sheet": "D.png"
     }
   },
   "fenka": {
@@ -422,8 +474,8 @@
         }
       ],
       "ref": 354,
-      "sheet": "B.png",
-      "scale": 0.88
+      "scale": 0.88,
+      "sheet": "B.png"
     }
   },
   "groum": {
@@ -819,8 +871,8 @@
         }
       ],
       "ref": 405,
-      "sheet": "C.png",
-      "scale": 0.972
+      "scale": 0.972,
+      "sheet": "C.png"
     }
   },
   "zefyn": {
@@ -952,8 +1004,8 @@
         }
       ],
       "ref": 381,
-      "sheet": "B.png",
-      "scale": 0.85
+      "scale": 0.85,
+      "sheet": "B.png"
     },
     "Échange": {
       "frames": [
