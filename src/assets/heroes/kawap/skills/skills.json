@@ -77,6 +77,32 @@
       ],
       "ref": 159,
       "sheet": "kawap-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 156,
+          "ay": 368
+        },
+        {
+          "ax": 166,
+          "ay": 370
+        },
+        {
+          "ax": 183,
+          "ay": 370
+        },
+        {
+          "ax": 190,
+          "ay": 368
+        },
+        {
+          "ax": 191,
+          "ay": 368
+        }
+      ],
+      "ref": 369,
+      "sheet": "A.png"
     }
   },
   "gramdah": {
@@ -183,6 +209,32 @@
       ],
       "ref": 210,
       "sheet": "kawap-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 166,
+          "ay": 362
+        },
+        {
+          "ax": 175,
+          "ay": 375
+        },
+        {
+          "ax": 185,
+          "ay": 358
+        },
+        {
+          "ax": 192,
+          "ay": 351
+        },
+        {
+          "ax": 184,
+          "ay": 362
+        }
+      ],
+      "ref": 363,
+      "sheet": "C.png"
     },
     "À bout de souffle": {
       "frames": [
@@ -315,6 +367,32 @@
       ],
       "ref": 178,
       "sheet": "Gramdah et Kaliana _ danses magiques.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 124,
+          "ay": 371
+        },
+        {
+          "ax": 133,
+          "ay": 369
+        },
+        {
+          "ax": 140,
+          "ay": 380
+        },
+        {
+          "ax": 154,
+          "ay": 370
+        },
+        {
+          "ax": 155,
+          "ay": 370
+        }
+      ],
+      "ref": 372,
+      "sheet": "A.png"
     }
   },
   "komoh": {
@@ -447,6 +525,33 @@
       ],
       "ref": 194,
       "sheet": "Guerrier lézard, cinq rythmes tribaux.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 173,
+          "ay": 366
+        },
+        {
+          "ax": 176,
+          "ay": 382
+        },
+        {
+          "ax": 180,
+          "ay": 366
+        },
+        {
+          "ax": 189,
+          "ay": 364
+        },
+        {
+          "ax": 189,
+          "ay": 367
+        }
+      ],
+      "ref": 367,
+      "sheet": "B.png",
+      "scale": 0.9
     }
   },
   "krimah": {
@@ -501,6 +606,32 @@
       ],
       "ref": 231,
       "sheet": "kawap-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 116,
+          "ay": 387
+        },
+        {
+          "ax": 128,
+          "ay": 385
+        },
+        {
+          "ax": 153,
+          "ay": 384
+        },
+        {
+          "ax": 147,
+          "ay": 386
+        },
+        {
+          "ax": 149,
+          "ay": 387
+        }
+      ],
+      "ref": 388,
+      "sheet": "C.png"
     }
   },
   "nahuk": {
@@ -634,6 +765,32 @@
       ],
       "ref": 196,
       "sheet": "planche.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 174,
+          "ay": 380
+        },
+        {
+          "ax": 179,
+          "ay": 380
+        },
+        {
+          "ax": 191,
+          "ay": 381
+        },
+        {
+          "ax": 186,
+          "ay": 380
+        },
+        {
+          "ax": 190,
+          "ay": 380
+        }
+      ],
+      "ref": 381,
+      "sheet": "D.png"
     }
   },
   "sei": {
@@ -688,6 +845,32 @@
       ],
       "ref": 209,
       "sheet": "kawap-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 172,
+          "ay": 379
+        },
+        {
+          "ax": 181,
+          "ay": 379
+        },
+        {
+          "ax": 201,
+          "ay": 379
+        },
+        {
+          "ax": 186,
+          "ay": 378
+        },
+        {
+          "ax": 192,
+          "ay": 379
+        }
+      ],
+      "ref": 380,
+      "sheet": "D.png"
     }
   },
   "wakinya": {
@@ -794,6 +977,32 @@
       ],
       "ref": 228,
       "sheet": "Planche d’animation du sage lézard mystique.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 149,
+          "ay": 363
+        },
+        {
+          "ax": 172,
+          "ay": 366
+        },
+        {
+          "ax": 175,
+          "ay": 366
+        },
+        {
+          "ax": 172,
+          "ay": 364
+        },
+        {
+          "ax": 165,
+          "ay": 363
+        }
+      ],
+      "ref": 364,
+      "sheet": "B.png"
     }
   }
 }
