@@ -20,7 +20,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Oeil du faucon | 2 PE | Vous augmentez votre capacité d'attaque à distance de +2 TIR. | sur soi · lanceur : +2 TIR | +2 dés de tir. |
+| Oeil du faucon | 2 PE | Vous augmentez votre capacité d'attaque à distance de +2 TIR. | sur soi · lanceur : +2 TIR | +2D de tir. |
 | Griffes acérées | 3 PE | Cela augmente votre distance de 2 pouces et vos dégâts de +2 DMG sur un dé réussi uniquement lors d'une attaque à distance. | sur soi · lanceur : +2 DIST, +2 DMG_ONCE (distance) |  |
 | Bec et ongle | Passif | Lorsqu'un ennemi se trouve à 2 pouces ou moins, votre faucon l'attaque avec 2D ATT sans esquive passive. | ✦ Passive automatique | Quand un ennemi termine un déplacement à 2 cases ou moins : 2D ATT sans jet de défense. 1 fois par tour. |
 | Migration | 2 PE | Vous augmenter votre capacité de déplacement de +2 MOUV. | sur soi · lanceur : +2 MOUV |  |
@@ -71,7 +71,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Pacte de sang | Passif | Chaque critique d'attaque d'un allié scarifié lui rend +1 PV, sans dépasser les PV perdus par sa scarification, jusqu'à la fin du tour de jeu. | ✦ Passive automatique | Chaque critique d'attaque d'un allié scarifié lui rend 1 PV, dans la limite des PV de sa scarification, jusqu'à la fin du tour de jeu. |
 | Cicatrisation | 2 PE | Skara ou un allié à portée de DIST récupère +1 PV et perd la condition saignement. | un allié ou soi · portée DIST → +1 PV, {"cleanseCond":"Saignement"} |  |
 | Parade de l'ara | 2 PE | Skara déploie sa coiffe : la condition aveuglement aux ennemis à 2 cases ou moins. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
-| Scarification | 3 PE | Skara entaille un allié, n'importe où sur le plateau : il perd des PV et subit saignement, mais gagne des dés d'attaque jusqu'à la fin du tour de jeu. Au choix : -1 PV pour +1 dé ; -2 PV pour +1 à 3 dés ; -3 PV pour +2 à 4 dés. Une seule fois par allié et par tour de jeu ; l'allié garde toujours au moins 1 PV. |  — au choix : 1) -1 PV : +1 dé ; 2) -2 PV : +1 à 3 dés ; 3) -3 PV : +2 à 4 dés | Sur tout le plateau, sans ligne de vue. Dés pour l'ATT (Tank, Guerrier, Assassin), le TIR (Archer) ou le SORT (Mage) ; Chasseur et Soutien : chacune de leurs attaques. Une seule par allié et par tour de jeu ; l'allié doit garder au moins 1 PV. |
+| Scarification | 3 PE | Skara entaille un allié, n'importe où sur le plateau : il perd des PV et subit saignement, mais gagne des dés d'attaque jusqu'à la fin du tour de jeu. Au choix : -1 PV pour +1 dé ; -2 PV pour +1 à 3 dés ; -3 PV pour +2 à 4 dés. Une seule fois par allié et par tour de jeu ; l'allié garde toujours au moins 1 PV. |  — au choix : 1) -1 PV : +1D ; 2) -2 PV : +1 à 3 dés ; 3) -3 PV : +2 à 4 dés | Sur tout le plateau, sans ligne de vue. Dés pour l'ATT (Tank, Guerrier, Assassin), le TIR (Archer) ou le SORT (Mage) ; Chasseur et Soutien : chacune de leurs attaques. Une seule par allié et par tour de jeu ; l'allié doit garder au moins 1 PV. |
 | Poupée d'encre | 3 PE | Skara pique une poupée à l'effigie d'un ennemi à portée de DIST : -1 PV et la condition saignement. | un ennemi · portée DIST → -1 PV, Saignement |  |
 
 ### Kuntur (Tank)
@@ -415,10 +415,10 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Don de mère nature | Passif | À la fin de chaque activation, vous régénérez de +1 PV. | ✦ Passive automatique | +1 PV à la fin de chacune de ses activations. |
-| Métamorphose | 4 PE | Forme d'ours : vous régénérez +2 PV, gagnez +2D ATT et +1 DEG sur chaque dé réussi durant le tour. | sur soi · lanceur : +2 PV, +2 ATT, +1 DMG_EACH | Forme d'ours : +2 PV, puis jusqu'à la fin du tour +2 dés d'ATT et +1 DEG sur chaque dé réussi (toutes ses attaques). |
+| Métamorphose | 4 PE | Forme d'ours : vous régénérez +2 PV, gagnez +2D ATT et +1 DEG sur chaque dé réussi durant le tour. | sur soi · lanceur : +2 PV, +2 ATT, +1 DMG_EACH | Forme d'ours : +2 PV, puis jusqu'à la fin du tour +2D d'ATT et +1 DEG sur chaque dé réussi (toutes ses attaques). |
 | Enraciner | 1 PE | Cible à distance de MOUV : condition immobilisation. | un ennemi · portée = MOUV → Immobilisation |  |
 | Griffure infectée | 3 PE | Attaque au CàC : inflige -1 PV et la condition saignement. | un ennemi · allonge CàC → -1 PV, Saignement |  |
-| Âme de l'ours | Passif | L'ours ne le quitte plus : Malfuri gagne +1D ATT en permanence, et ses attaques sont critiques sur 5+. | ✦ Passive automatique | Passif de rang III : à éveiller avec un point du palier de 6 XP. Ensuite permanent : +1 dé d'ATT, critique sur 5+ (cumulable avec les autres bonus de critique). |
+| Âme de l'ours | Passif | L'ours ne le quitte plus : Malfuri gagne +1D ATT en permanence, et ses attaques sont critiques sur 5+. | ✦ Passive automatique | Passif de rang III : à éveiller avec un point du palier de 6 XP. Ensuite permanent : +1D d'ATT, critique sur 5+ (cumulable avec les autres bonus de critique). |
 
 ### Nerdaël (Soutien)
 
@@ -427,7 +427,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Eau de source | 2 PE | Enlève toutes les conditions actives à un allié à max 3 pouces et lui rend +1 PV. | un allié ou soi · 3 case(s) → retire toutes les conditions, +1 PV |  |
 | Rapidité féline | 1 PE | Vous et votre cible augmentez votre capacité de déplacement de +2 MOUV. | un allié · portée DIST → +2 MOUV · lanceur : +2 MOUV |  |
 | Aura naturelle | Passif | Alliés à distance augmentent leurs dégâts de +1 DMG sur un dé réussi. | ✦ Passive automatique | Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque. |
-| Reflet lunaire | 3 PE | Augmente votre capacité de sortilège de +1D SORT. | sur soi · lanceur : +1 SORT | +1 dé pour le soin de ce tour (le soin reste permis après une course). |
+| Reflet lunaire | 3 PE | Augmente votre capacité de sortilège de +1D SORT. | sur soi · lanceur : +1 SORT | +1D pour le soin de ce tour (le soin reste permis après une course). |
 | Sommeil réparateur | 3 PE | Restaure +1 PV à un allié mais lui impose la condition immobilisation. | un allié · portée DIST → +1 PV, Immobilisation |  |
 
 ### Galmir (Chasseur)
