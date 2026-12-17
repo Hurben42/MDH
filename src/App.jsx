@@ -12,6 +12,8 @@ import ToolIcon from './components/ToolIcons';
 import herosData from './data/HerosData.json';
 import { LEVEL_LABEL } from './ai/duel';
 import { initAccount } from './ui/account';
+import OnlineLobby from './components/OnlineLobby';
+import { codeFromAddress } from './net/duel';
 
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 // « ?demo=…&humain » : le camp A (les trois premiers héros) se joue à la main, pour essayer un héros précis.
@@ -44,6 +46,10 @@ function App() {
   const [players, setPlayers] = useState(demoTeams);
   const [rules, setRules] = useState(false);
   const [tutorial, setTutorial] = useState(false);
+  // Duel en ligne (chacun sur son écran) : l'écran où l'on crée ou rejoint une partie. Un lien d'invitation
+  // (`?partie=CODE`) l'ouvre d'entrée, avec son code.
+  const [inviteCode] = useState(codeFromAddress);
+  const [online, setOnline] = useState(() => inviteCode !== '');
   // Accueil et choix des factions : musique du menu (l'arène lance la sienne).
   useEffect(() => { if (!players && !tutorial) playMusic('menu'); }, [players, tutorial]);
   // Compte : session relue dans le navigateur, puis profil chargé une fois (rien sans configuration).
@@ -58,9 +64,11 @@ function App() {
         <Arena teamA={players.a} teamB={players.b} setup={players.setup} ai={ai} onExit={() => { setPlayers(null); setPicking(false); }} />
       ) : (
         <>
-          {picking
+          {online
+            ? <OnlineLobby initialCode={inviteCode} onBack={() => setOnline(false)} />
+            : picking
             ? <SelectionScreen aiTeam={ai?.team} aiLevel={ai?.level} onStartGame={(a, b, setup) => setPlayers({ a, b, setup })} onBack={() => setPicking(false)} />
-            : <HomeScreen onPlay={play} onRules={() => setRules(true)} onTutorial={() => { setTeamLabels(null); setTutorial(true); }} />}
+            : <HomeScreen onPlay={play} onOnline={() => setOnline(true)} onRules={() => setRules(true)} onTutorial={() => { setTeamLabels(null); setTutorial(true); }} />}
           {rules && <RulesPage onBack={() => setRules(false)} />}
           {hasMusic('menu') && <div className="music-corner"><MusicControl className="tool ico round" icon={(off) => <ToolIcon name={off ? 'mute' : 'sound'} size={22} />} /></div>}
         </>

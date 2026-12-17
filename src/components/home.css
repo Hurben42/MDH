@@ -251,7 +251,7 @@ img.home-logo {
   text-shadow: 0 0 2px #000, 0 2px 0 #6b4a17, 0 0 14px rgba(242, 196, 107, .8);
 }
 /* Bande des petites entrées (Héros, Règles, Compte), sous les modes. */
-.hm-small { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-height: 0; }
+.hm-small { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; min-height: 0; }
 .hm-tile.small .ht-band { padding-top: 5px; padding-bottom: 6px; }
 .hm-tile.small .ht-band b { font-size: clamp(15px, 2.1vh, 19px); }
 .hm-tile.small .ht-band small { display: none; }
