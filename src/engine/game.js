@@ -134,7 +134,8 @@ export function createGame({ teamA, teamB, map = DEFAULT_MAP, seed = Math.floor(
     activeHeroId: null,
     pe: { A: 0, B: 0 },
     orbs: { A: 0, B: 0 },
-    seed, // graine des tirages du plateau (cases à orbes) : indépendants des dés, rejouables à l'identique
+    seed, // graine de la partie : tirages du plateau (cases à orbes) et, avec `actionRng`, dés de chaque action
+    seq: 0, // nombre d'actions appliquées depuis le début (une action refusée ne compte pas)
     orbChance, // chance d'apparition par case à orbes, si elle diffère de ORB_SPAWN.chance (essais : `?orbes` dans l'adresse)
     banners: {}, // bannières des arènes qui ont des bases : { [équipe]: { team, x, y, state, carrier, heldBy } }
     groundOrbs: [], // orbes posées sur le plateau pour le TDJ en cours : { x, y, n }
@@ -813,9 +814,9 @@ function spend(s, h, n, { afterRun = false } = {}) {
  */
 export const ORB_SPAWN = { chance: 1 / 3, amount: 1 };
 
-/** Générateur pseudo-aléatoire du plateau pour ce tour de jeu (mulberry32), à partir de la graine de la partie. */
-function boardRng(s, salt = 0) {
-  let a = ((s.seed ?? 0) + Math.imul(s.tdj + 1, 0x9e3779b1) + Math.imul(salt + 1, 0x85ebca6b)) >>> 0;
+/** Générateur pseudo-aléatoire (mulberry32) : une suite de nombres dans [0, 1[, toujours la même pour un même départ. */
+function mulberry(start) {
+  let a = start >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = a;
@@ -824,6 +825,15 @@ function boardRng(s, salt = 0) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** Tirages du plateau pour ce tour de jeu, à partir de la graine de la partie. */
+const boardRng = (s, salt = 0) => mulberry((s.seed ?? 0) + Math.imul(s.tdj + 1, 0x9e3779b1) + Math.imul(salt + 1, 0x85ebca6b));
+/**
+ * Dés de la prochaine action : tirés de la graine de la partie et du numéro de l'action (`seq`, compté par
+ * `applyAction`). Deux écrans qui appliquent les mêmes actions dans le même ordre obtiennent donc les mêmes dés, et une
+ * partie se rejoue à l'identique à partir de sa graine et de la liste de ses actions. À passer comme `rng` à
+ * `applyAction` ; l'IA, elle, garde des dés au hasard quand elle essaie un coup, pour ne pas connaître le résultat.
+ */
+export const actionRng = (s) => mulberry((s.seed ?? 0) ^ Math.imul((s.seq ?? 0) + 1, 0xc2b2ae35) ^ 0x27d4eb2f);
 
 function spawnGroundOrbs(s) {
   s.groundOrbs = [];
@@ -2707,6 +2717,7 @@ export function applyAction(state, action, rng = Math.random) {
   const handler = handlers[action.type];
   if (!handler) fail(`Action inconnue : ${action.type}`);
   const s = structuredClone(state);
+  s.seq = (state.seq ?? 0) + 1;
   s.lastEvent = null;
   s.events = [];
   // Pattes collantes (Shinzu) : tant que son joueur n'a pas dit si elle suit, rien d'autre ne se joue.

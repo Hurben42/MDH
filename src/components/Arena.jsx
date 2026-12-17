@@ -42,7 +42,7 @@ import { MINIONS } from '../engine/core.js';
 import { ACTION_CATEGORY, GROUND_COLOR, rgbOf, skillCategory, skillGroundColor } from '../ui/heroUi';
 import { TEAM_LABEL } from '../ui/constants';
 import {
-  createGame, applyAction, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
+  createGame, applyAction, actionRng, RuleError, getHero, activeHero, heroAt, heroOptions, moveOptions,
   movePath, extendMoveTrail, moveBudget, mover, meleeTargets, rangedTargets, healTargets, duneTargets, lensFor, minionTargets, minionMoveCells, bubblesOf, placementCells, activatable, teamHeroes, pickupOptions, pickupNeedsPe, portalOptions,
   actionRangeCells, attackPreview, skillDef, skillBlocker, skillTargets, lootOptions, lootChoices, lootHero, rainCells, skillRangeCells, areaCells, clipToRange, kosmoPreview, starZoneCells,
   moveTargetCells, drainAllyTargets, castsMagic, hasCondition, teleports, stanceSkill, escapeCells, escapeArea, isObstacle, skillExhaustedBy, BLIND_NEED, totemStanding, crateStanding, pendingBomb, bombReady,
@@ -93,14 +93,16 @@ const TURN_ACTIONS = new Set(['CHOOSE_FIRST', 'CHANGE_ARENA', 'PLACE', 'ACTIVATE
   'ESCAPE_TO', 'PICKUP', 'END_ACTIVATION']);
 /** Grande envergure (Kuntur) : la couleur de chacune des quatre zones, sur le plateau et sur son bouton. */
 const WING_RGB = ['96, 165, 250', '250, 204, 21', '244, 114, 182', '74, 222, 128'];
-function aiTurnRefusal(g, a, aiTeam) {
+function aiTurnRefusal(g, a, aiTeam, online = false) {
+  // `online` : l'autre camp est un adversaire sur son propre écran, pas l'IA.
+  const say = (forAi, forRival) => (online ? forRival : forAi);
   // Pattes collantes : c'est le camp de Shinzu qui répond, pas celui dont c'est le tour.
-  if (a.type === 'STICKY_FOLLOW') return g.sticky && getHero(g, g.sticky.heroId)?.team === aiTeam ? 'C\'est à l\'IA de répondre pour son héros.' : null;
+  if (a.type === 'STICKY_FOLLOW') return g.sticky && getHero(g, g.sticky.heroId)?.team === aiTeam ? say('C\'est à l\'IA de répondre pour son héros.', 'C\'est à votre adversaire de répondre pour son héros.') : null;
   // Rempart de plumes : de même, c'est le camp de Kuntur qui répond.
-  if (a.type === 'FEATHER_ANSWER' || a.type === 'FEATHER_TO') return g.feather && getHero(g, g.feather.heroId)?.team === aiTeam ? 'C\'est à l\'IA de répondre pour son héros.' : null;
-  if (TURN_ACTIONS.has(a.type) && g.currentPlayer === aiTeam) return 'C\'est au tour de l\'IA.';
-  if ((a.type === 'CLEANSE' || a.type === 'AWAKEN') && getHero(g, a.heroId)?.team === aiTeam) return 'Ce héros est à l\'IA.';
-  if (a.type === 'READY_TDJ' && a.team === aiTeam) return 'L\'IA valide elle-même.';
+  if (a.type === 'FEATHER_ANSWER' || a.type === 'FEATHER_TO') return g.feather && getHero(g, g.feather.heroId)?.team === aiTeam ? say('C\'est à l\'IA de répondre pour son héros.', 'C\'est à votre adversaire de répondre pour son héros.') : null;
+  if (TURN_ACTIONS.has(a.type) && g.currentPlayer === aiTeam) return say('C\'est au tour de l\'IA.', 'C\'est au tour de votre adversaire.');
+  if ((a.type === 'CLEANSE' || a.type === 'AWAKEN') && getHero(g, a.heroId)?.team === aiTeam) return say('Ce héros est à l\'IA.', 'Ce héros est à votre adversaire.');
+  if (a.type === 'READY_TDJ' && a.team === aiTeam) return say('L\'IA valide elle-même.', 'Votre adversaire valide lui-même.');
   if (a.type === 'END_TDJ' && aiTeam !== 'both') return 'Les deux camps doivent valider la fin du tour.';
   return null;
 }
@@ -861,7 +863,12 @@ function QuickTools({ open, onOpen, items }) {
 /** Nom de l'attaque de chaque invocation de Félix, sur sa barre d'action. */
 const MINION_ATTACK_NAME = { revenant: 'Griffer', goule: 'Baffer', charnier: 'Étriper' };
 
-export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, setup = null }) {
+export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, net = null, setup = null }) {
+  // Mon camp : celui qu'on joue sur cet écran, quand l'autre est tenu ailleurs (par l'IA, ou par un adversaire sur son
+  // propre écran : `net.team` est alors mon camp). Aucun (`null`) quand les deux camps se jouent ici (même écran, démo).
+  const myTeam = net ? net.team : ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : null;
+  // Ce camp se joue-t-il ailleurs que sous ma main (IA, ou adversaire en ligne) ?
+  const away = (team) => (!!ai && (ai.team === 'both' || ai.team === team)) || (!!net && team !== net.team);
   // `?orbes` dans l'adresse (essais) : des orbes apparaissent sur toutes les cases à orbes, à chaque tour de jeu.
   const [game, setGame] = useState(() => guide?.initialGame ?? createGame({
     // `setup` : arène et initiative déjà jouées sur l'écran de sélection ; la partie s'ouvre alors au placement.
@@ -1009,8 +1016,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const playDeferred = useCallback(() => {
     const later = deferred.current;
     deferred.current = null;
-    if (later?.events.length) { const t0 = performance.now(); playVisuals(visualsFrom(later, t0, ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : null), t0); }
-  }, [playVisuals, ai]);
+    if (later?.events.length) { const t0 = performance.now(); playVisuals(visualsFrom(later, t0, myTeam), t0); }
+  }, [playVisuals, myTeam]);
 
   /** Applique une ou plusieurs actions ; affiche les refus de règle. `auto` : coup de l'adversaire du didacticiel. */
   const run = useCallback((actions, auto = false) => {
@@ -1023,13 +1030,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       let later = null; // fin de tour : ses animations attendent la fermeture de la fenêtre du tour
       for (const a of actions) {
         // Didacticiel : l'action doit suivre la consigne de la leçon, avec ses dés prévus.
-        const refusal = guide?.guard(next, a, { auto }) ?? (!auto && ai ? aiTurnRefusal(next, a, ai.team) : null);
+        const refusal = guide?.guard(next, a, { auto }) ?? (!auto && ai ? aiTurnRefusal(next, a, ai.team) : !auto && net ? aiTurnRefusal(next, a, net.team === 'A' ? 'B' : 'A', true) : null);
         if (refusal) { setError(refusal); return false; }
         const songBefore = next.songCrits;
-        next = applyAction(next, a, guide?.rng?.(a) ?? Math.random);
+        next = applyAction(next, a, guide?.rng?.(a) ?? actionRng(next));
         const cut = next.events.findIndex((e) => e.type === 'tdjEnd');
         if (cut >= 0 && next.phase !== 'END') later = { ...next, events: next.events.slice(cut + 1), lastEvent: null };
-        const v = visualsFrom(cut >= 0 && next.phase !== 'END' ? { ...next, events: next.events.slice(0, cut) } : next, t0, ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : null);
+        const v = visualsFrom(cut >= 0 && next.phase !== 'END' ? { ...next, events: next.events.slice(0, cut) } : next, t0, myTeam);
         for (const ev of next.events) {
           if (ev.type !== 'awaken' || ev.skill == null) continue;
           unlocked.push({ key: `${t0}-${unlocked.length}`, heroId: ev.heroId, index: ev.skill, auto: !!ev.auto });
@@ -1099,7 +1106,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       setError(e.message);
       return false;
     }
-  }, [game, playVisuals, guide, ai]);
+  }, [game, playVisuals, guide, ai, net, myTeam]);
   const dispatch = useCallback((...actions) => run(actions), [run]);
   // Développement : la partie et ses actions, pour piloter l'écran depuis la console (captures, essais).
   useEffect(() => { if (import.meta.env.DEV) window.__mdh = { game, dispatch, setGame }; }, [game, dispatch]);
@@ -1177,7 +1184,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // Wyrn dédoublé : chacun de ses deux corps peut activer le pylône à son pied.
   const activeBodies = active ? [active, ...game.heroes.filter((d) => d.decoy && d.ownerId === active.id && d.alive && d.placed)] : [];
   const pylonsHere = game.augure?.awake && active && game.phase === 'BATTLE' && !mode
-    && !(ai && (ai.team === 'both' || ai.team === active.team))
+    && !away(active.team)
     ? game.map.augure.pylons.filter((p) => !game.augure.used.includes(`${p.x},${p.y}`)
       && activeBodies.some((b) => Math.max(Math.abs(p.x - b.x), Math.abs(p.y - b.y)) <= 1))
     : [];
@@ -1187,14 +1194,14 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   };
   const pylonNames = (p) => PYLON_NAMES[p?.kind] ?? PYLON_NAMES.pierre;
   // Tous les pylônes encore allumés, signalés d'un cercle doré pâle pendant le tour du joueur (le plus proche du héros actif brille).
-  const humanTurn = game.augure?.awake && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === game.currentPlayer));
+  const humanTurn = game.augure?.awake && game.phase === 'BATTLE' && !away(game.currentPlayer);
   const pylonsLit = humanTurn ? game.map.augure.pylons.filter((p) => !game.augure.used.includes(`${p.x},${p.y}`)).map((p) => `${p.x},${p.y}`) : [];
   // Le choix se ferme de lui-même si le héros actif change ou n'est plus au pied de la pierre.
   const pickOpen = augurePick && pylonsHere.some((p) => sameCell(augurePick, p)) ? augurePick : null;
   // Héros imposant du joueur : les dunes ennemies voisines qu'il peut casser (1 PE, une fois par tour), en surbrillance.
-  const dunesHere = active && !mode && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === active.team)) ? breakableDunes(game) : [];
+  const dunesHere = active && !mode && game.phase === 'BATTLE' && !away(active.team) ? breakableDunes(game) : [];
   const duneOpen = dunePick && dunesHere.some((d) => sameCell(d, dunePick)) ? dunePick : null;
-  const cratesHere = active && !mode && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === active.team)) ? openableCrates(game, active) : [];
+  const cratesHere = active && !mode && game.phase === 'BATTLE' && !away(active.team) ? openableCrates(game, active) : [];
   const crateOpen = cratePick && cratesHere.some((d) => sameCell(d, cratePick)) ? cratePick : null;
   // La caisse ouverte par le joueur : son contenu, l'objet qu'il porte maintenant.
   const revealItem = crateReveal && !crateReveal.wait ? getHero(game, crateReveal.heroId)?.item : null;
@@ -1217,16 +1224,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // Invisibilité : face à l'IA (et partout où l'écran n'est qu'à un camp), l'ennemi invisible disparaît du plateau, sans
   // survol ni clic sur sa case. Reste visible : celui qu'un de mes héros perçoit (Écholocation, Oreilles dressées).
   // Entre amis, sur le même écran, il reste affiché en transparence pour celui qui le joue.
-  const viewerTeam = ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : null;
-  const unseen = (h) => !!viewerTeam && !!h && h.invisible && h.team !== viewerTeam
-    && !game.heroes.some((v) => v.team === viewerTeam && v.alive && v.placed && seesInvisible(v, h));
+  const unseen = (h) => !!myTeam && !!h && h.invisible && h.team !== myTeam
+    && !game.heroes.some((v) => v.team === myTeam && v.alive && v.placed && seesInvisible(v, h));
   const seenAt = (x, y) => { const h = heroAt(game, x, y); return unseen(h) ? null : h; };
   const hovered = hover ? seenAt(hover.x, hover.y) : null;
   const boardHeroes = useMemo(() => {
-    if (!viewerTeam) return shown.heroes;
-    const mine = shown.heroes.filter((v) => v.team === viewerTeam && v.alive && v.placed);
-    return shown.heroes.filter((h) => !(h.invisible && h.team !== viewerTeam && !mine.some((v) => seesInvisible(v, h))));
-  }, [shown.heroes, viewerTeam]);
+    if (!myTeam) return shown.heroes;
+    const mine = shown.heroes.filter((v) => v.team === myTeam && v.alive && v.placed);
+    return shown.heroes.filter((h) => !(h.invisible && h.team !== myTeam && !mine.some((v) => seesInvisible(v, h))));
+  }, [shown.heroes, myTeam]);
 
   const toPlace = game.phase === 'PLACEMENT'
     ? (teamHeroes(game, game.currentPlayer).find((h) => h.id === placingId && !h.placed)
@@ -1288,7 +1294,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
     const moveTargetOptions = skill?.moveTarget && mode.targetId ? moveTargetCells(game, casting(mode).hero, casting(mode).index, mode.targetId) : [];
     // Zones posées : pièges, sceaux au sol (Bromm), fumées (Fenka) et zones marquées par le Bombardement de Zefyn.
     // Celles du Bombardement ne se montrent qu'au camp de Zefyn (le joueur contre l'IA, sinon le camp dont c'est le tour).
-    const bombSide = ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.currentPlayer;
+    const bombSide = myTeam ?? game.currentPlayer;
     const traps = [...game.traps, ...(game.glyphs ?? []), ...(game.smokes ?? []), ...(game.bombs ?? []).filter((b) => b.team === bombSide)]
       .map((t) => ({ id: t.id, cells: t.cells, team: t.team, name: t.name, effects: t.effects ?? [] }))
       // Kosmo : les étoiles posées, les traits qui les relient et les traits changés en murs (Trait de lumière).
@@ -1335,7 +1341,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
       };
     }
     // Rempart de plumes (Kuntur) : les cases libres où il envoie l'allié dont il prend la place.
-    if (game.feather?.pick && !(ai && (ai.team === 'both' || ai.team === getHero(game, game.feather.heroId)?.team))) {
+    if (game.feather?.pick && !away(getHero(game, game.feather.heroId)?.team)) {
       const cells = featherCells(game, getHero(game, game.feather.allyId));
       return { traps, tone: rgbOf(GROUND_COLOR.move), range: cells.map((c) => ({ ...c, los: false })), cellTargets: cells, path: hover && cells.some((c) => sameCell(c, hover)) ? [hover] : [] };
     }
@@ -2057,7 +2063,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   // Le délai est fixé dans dispatch (changement d'activation) ou à l'activation du chrono.
   const onExpire = useRef(null);
   // Placement : le joueur (pas l'IA) a PLACE_SECONDS pour chaque héros ; le chrono repart à chaque héros posé.
-  const humanPlacing = timerOn && game.phase === 'PLACEMENT' && !(ai && (ai.team === 'both' || ai.team === game.currentPlayer));
+  const humanPlacing = timerOn && game.phase === 'PLACEMENT' && !away(game.currentPlayer);
   useEffect(() => {
     // Temps écoulé : l'activation se termine (on active d'office un héros si besoin). Au placement, l'IA pose le héros.
     onExpire.current = () => {
@@ -2088,7 +2094,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
 
   // Les 5 dernières secondes d'un joueur humain : un tic par seconde (pas pendant les tours de l'IA).
   const timerTeam = active?.team ?? game.currentPlayer;
-  const humanClock = (timerOn && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === timerTeam))) || humanPlacing;
+  const humanClock = (timerOn && game.phase === 'BATTLE' && !away(timerTeam)) || humanPlacing;
   const lastTick = useRef(null);
   useEffect(() => {
     if (!humanClock || remaining > 5 || remaining < 1 || lastTick.current === `${deadline}-${remaining}`) return;
@@ -2259,11 +2265,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   return (
     <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'} ${awakenHold ? 'awaken-hold' : ''}`} data-view={boardTurn} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
-        <ZoneTip game={game} cell={hover} viewer={ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.currentPlayer} />
+        <ZoneTip game={game} cell={hover} viewer={myTeam ?? game.currentPlayer} />
         <IsoBoard
           map={game.map} heroes={boardHeroes} activeHeroId={game.activeHeroId} moverId={options?.moveBody ? body?.id : null} portalPicks={mode ? [] : portals} closedPortals={game.portalsUsed ?? []}
           // Contre l'IA, l'écran est celui du joueur : ce que l'IA cache (vrai corps de Wyrn…) reste caché, même à son tour.
-          revealTeam={ai && ai.team !== 'both' ? (ai.team === 'A' ? 'B' : 'A') : game.phase === 'BATTLE' ? game.currentPlayer : null}
+          revealTeam={myTeam ?? game.phase === 'BATTLE' ? game.currentPlayer : null}
           highlights={highlights} hover={hover} zoom={zoom} auraFocus={auraFocus}
           anims={fx.anims} floaters={fx.floaters} flashes={fx.flashes} heroFx={fx.heroFx}
           onHover={onHover} onCellClick={onCellClick} onZoom={setZoom} sidePanels xray={xrayOn || xrayHold}
@@ -2343,7 +2349,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
             : peekOptions ? { activated: peekHero.activated, back: active?.nom, onClose: () => setPeekId(null) } : null}
           onSlot={minionSlots ? onMinionSlot : peekOptions ? () => {} : onSlot} timer={timer}
           // Tour de l'IA : pas de bouton « Fin d'activation ».
-          onEnd={ai && (ai.team === 'both' || game.currentPlayer === ai.team) ? null : endActivation}
+          onEnd={away(game.currentPlayer) ? null : endActivation}
           stance={peekOptions || minionSlots ? null : stanceChoice} variant={peekOptions || minionSlots ? null : hasVariantChoice ? variantChoice : lootChoice} escape={peekOptions || minionSlots ? null : escapeChoice}
           onPreview={(s) => setPreviewSlot(s && active ? { ...s, heroId: active.id } : null)}
           placement={game.phase === 'PLACEMENT' ? {
