@@ -1762,6 +1762,10 @@ function duneStorm(s, h, hit, rng) {
  */
 export function crateBlast(s, h, crate) {
   if (!crate?.crate || crate.owner === h.id) return;
+  // L'explosion couvre le carré de 3 × 3 autour de la caisse (à l'écran, en plus de l'éclat de la caisse).
+  const blast = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: crate.x + dx, y: crate.y + dy })))
+    .filter((c) => c.x >= 0 && c.y >= 0 && c.x < s.map.width && c.y < s.map.height);
+  emit(s, { type: 'area', cells: blast, heroId: h.id, name: 'Explosion de caisse' });
   const hit = onField(s).filter((t) => Math.max(Math.abs(t.x - crate.x), Math.abs(t.y - crate.y)) === 1);
   log(s, `La caisse explose${hit.length ? ` : ${hit.map((t) => t.nom).join(', ')} ${hit.length > 1 ? 'perdent' : 'perd'} 1 PV` : ', sans toucher personne'}.`, 'attack', { heroId: h.id });
   hit.forEach((t) => damage(s, t, 1, 0, h));

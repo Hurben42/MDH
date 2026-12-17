@@ -143,6 +143,9 @@ Hand-painted fantasy game art, warm steampunk palette, crisp. No text, no charac
 shows the item itself).
 ```
 
+Joindre `src/assets/tiles/hangar/caisse.png` (la caisse posée, pour qu'elle soit la même). Seules les images 2 à 7
+servent à l'ouverture ; découpe : `python3 scripts/fx-sheet.py --tuiles hangar <planche> 7 caisse-ouverture`.
+
 ## 5. Prompt : la vapeur des chaudières (animation)
 
 ```text

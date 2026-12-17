@@ -201,6 +201,11 @@ const LAYER_RANK = (o) => (o.layer === 'obstacle' || o.layer === 'portal' ? 0 : 
 
 /** Part de la largeur de la zone que couvre un effet au sol à son apogée. */
 const FX_COVER = 1.1;
+// Caisse larguée (Zefyn) : sa chute depuis le ballon, après le geste du lanceur.
+const CRATE_DROP_DELAY_MS = 260, CRATE_FALL_MS = 380, CRATE_SQUASH_MS = 170;
+const crateKey = (o) => `${o.owner}|${o.crate}|${o.x},${o.y}|${o.tdj}`;
+// Caisse qui éclate : l'image intacte (1re de la bande) a la taille et la place de la caisse posée sur sa case.
+const CRATE_W = 0.66;
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const C = {
@@ -1038,6 +1043,7 @@ export default function IsoBoard({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
   const activeSince = useRef({ id: null, at: 0 }); // début de l'activation en cours (petit sursaut du héros)
+  const crateBorn = useRef(null); // caisses de Zefyn : instant où chacune est apparue (pour sa chute du ballon)
   const featherBorn = useRef(new Map()); // tapis de plumes : instant où chaque zone est apparue (pour la chute)
   const levelFade = useRef({ level: null, from: null, at: -Infinity }); // niveau affiché (0 surface, 1 niveau -1) et fondu en cours
   const orbSeen = useRef({ tdj: null, at: new Map() }); // quand chaque orbe posée sur le plateau est apparue
@@ -1183,8 +1189,15 @@ export default function IsoBoard({
           : e.style.over ? [0, front ? s.h : 0]
             : front ? [cut, s.h] : [0, cut];
         if (bottom <= top) continue;
-        const k = ((e.width * FX_COVER) / (2 * s.rx)) * e.step.scale;
-        const x = e.cx - s.ax * k, y = e.cy - (s.ay - top) * k;
+        let k = ((e.width * FX_COVER) / (2 * s.rx)) * e.step.scale;
+        let x = e.cx - s.ax * k, y = e.cy - (s.ay - top) * k;
+        if (s.box) {
+          // Éclat de caisse : calé sur la caisse posée (même largeur, même coin avant), sans grossir.
+          const cw = tw * CRATE_W;
+          k = cw / (s.box[2] - s.box[0]);
+          x = e.cx - cw * 0.49 - s.box[0] * k;
+          y = e.cy - th / 2 + th * 0.84 + cw * 0.031 - (s.box[3] - top) * k;
+        }
         const blit = () => ctx.drawImage(s.img, e.step.index * s.w, top, s.w, bottom - top, x, y, s.w * k, (bottom - top) * k);
         ctx.save();
         ctx.globalAlpha = e.step.alpha;
@@ -1585,6 +1598,14 @@ export default function IsoBoard({
     }
     // Tapis de plumes (Grande envergure de Kuntur) : des plumes de condor éparses sur la zone couverte, noires et
     // blanches, qui laissent voir le plateau. À l'ouverture des ailes, elles tombent une à une et se posent.
+    // Caisses de Zefyn : la première fois qu'on les voit (celles déjà là à l'ouverture du plateau ne tombent pas).
+    {
+      const crates = map.obstacles.filter((o) => o.kind === 'caisse');
+      if (!crateBorn.current) crateBorn.current = new Map(crates.map((o) => [crateKey(o), -Infinity]));
+      const keys = new Set(crates.map(crateKey));
+      for (const k of keys) if (!crateBorn.current.has(k)) crateBorn.current.set(k, now);
+      for (const k of crateBorn.current.keys()) if (!keys.has(k)) crateBorn.current.delete(k);
+    }
     const seenFeathers = new Set();
     for (const t of traps) {
       if (!t.feathers) continue;
@@ -2458,15 +2479,23 @@ export default function IsoBoard({
         // Une image par sorte : assaut (caisse-melee), visée (caisse-tir), munitions (caisse-larguee, aussi le repli).
         const crate = tileSprite('gnome', { melee: 'caisse-melee', tir: 'caisse-tir' }[o.crate] ?? 'caisse-larguee', onSpriteReady) ?? tileSprite('gnome', 'caisse-larguee', onSpriteReady);
         const cw = tw * 0.66, chh = crate ? cw * (crate.h / crate.w) : 0;
+        // Larguée : elle tombe du ballon (accélérée), s'écrase un instant au sol, puis se tient droite.
+        const age = calm ? Infinity : now - (crateBorn.current?.get(crateKey(o)) ?? -Infinity) - CRATE_DROP_DELAY_MS;
+        if (age < CRATE_FALL_MS + CRATE_SQUASH_MS) busy = true;
+        if (age < 0) continue;
+        const u = Math.min(1, age / CRATE_FALL_MS), lift = (1 - u * u) * tw * 2.6;
+        const squash = age > CRATE_FALL_MS && age < CRATE_FALL_MS + CRATE_SQUASH_MS
+          ? Math.sin(((age - CRATE_FALL_MS) / CRATE_SQUASH_MS) * Math.PI) * 0.14 : 0;
         ctx.save();
         if (xray || coversFocus(depth(o.x, o.y), px - tw / 2, px + tw / 2, py - tw * 0.3, py + th)) ctx.globalAlpha = GHOST.alpha;
         if (crate) {
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-          ctx.beginPath(); ctx.ellipse(px, py + th * 0.56, tw * 0.3, th * 0.28, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.drawImage(crate.img, px - cw * 0.49, py + th * 0.84 - chh * 0.975, cw, chh);
-        } else drawCrate(ctx, px, py, tw, th, diamond, faces);
+          const sh = 0.45 + 0.55 * u, w = cw * (1 + squash * 0.6), hh = chh * (1 - squash);
+          ctx.fillStyle = `rgba(0, 0, 0, ${0.3 * sh})`;
+          ctx.beginPath(); ctx.ellipse(px, py + th * 0.56, tw * 0.3 * sh, th * 0.28 * sh, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(crate.img, px - w * 0.49, py + th * 0.84 + chh * 0.025 - hh - lift, w, hh);
+        } else drawCrate(ctx, px, py - lift, tw, th, diamond, faces);
         ctx.restore();
-        drawObstacleHp(ctx, px, crate ? py + th * 0.84 - chh - tw * 0.06 : py - th * 0.62, tw, o.team);
+        if (u >= 1) drawObstacleHp(ctx, px, crate ? py + th * 0.84 - chh - tw * 0.06 : py - th * 0.62, tw, o.team);
         continue;
       }
       if (o.layer === 'obstacle' && (o.kind === 'dune' || o.kind === 'fosse')) {

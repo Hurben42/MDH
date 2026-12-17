@@ -6,7 +6,7 @@
 /** Effet joué par chaque compétence, « Héros|Compétence » → nom de l'effet. */
 export const SKILL_FX = {
   'Aata|Saccageur': 'seisme', 'Berim|Tremblements': 'seisme', 'Hunapo|Saut brutal': 'seisme', 'Virgil|Bond dévastateur': 'seisme',
-  'Baldur|Pétarade': 'explosion', 'Muryn|Pluie explosive': 'explosion', 'Jikh|Bombardement': 'explosion',
+  'Baldur|Pétarade': 'explosion', 'Muryn|Pluie explosive': 'explosion', 'Jikh|Bombardement': 'explosion', 'Zefyn|Bombardement': 'explosion',
   'Trakna|Piège de feu': 'brasier', 'Brakkar|Piège de feu': 'brasier', 'Kaliana|Rayon brûlant': 'brasier', 'Trakna|Souffle aveuglant': 'brasier',
   'Jikh|Enflammade': 'brasier',
   'Sukel|Pluie contagieuse': 'poison', 'Koav|Nid de vipères': 'poison', 'Faria|Traquenard': 'poison', 'Galmir|Paralysie': 'poison',
@@ -95,6 +95,8 @@ export const AREA_FX = {
   'Éclat de corail': ['corail-eclat', 'explosion'],
   // Caisses de Zefyn qui éclatent (brisées ou soufflées par son Détonateur) : une animation par sorte.
   'Éclat de caisse degats': ['caisse-eclat', 'explosion'], 'Éclat de caisse melee': ['caisse-melee-eclat', 'explosion'], 'Éclat de caisse tir': ['caisse-tir-eclat', 'explosion'],
+  // Caisse brisée par l'adversaire : elle souffle les 8 cases autour d'elle.
+  'Explosion de caisse': ['explosion'],
   // Effets de zone des nouveaux héros (docs/prompts-zones.md, planche B) : leur bande, sinon un effet existant.
   'Onde mentale': ['onde-mentale', 'onde'],
   Sonar: ['sonar', 'onde'],
