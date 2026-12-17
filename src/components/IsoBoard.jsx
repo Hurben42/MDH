@@ -208,6 +208,8 @@ const crateKey = (o) => `${o.owner}|${o.crate}|${o.x},${o.y}|${o.tdj}`;
 const CRATE_W = 0.66;
 // Animation d'attente : 5 ou 6 images de 260 ms ; chaque héros qui en a une la joue toutes les 8 à 15 s environ (l'écart est
 // partagé entre les héros au repos), jamais deux à la fois.
+// Coupée le 17 décembre (rendu jugé laid) : les héros gardent leur nouvelle pose de repos, sans la jouer.
+const FIDGET_ON = false;
 const FIDGET_FRAME_MS = 260, FIDGET_FIRST_MS = 4000, FIDGET_MIN_GAP_MS = 1800, FIDGET_EVERY_MS = [8000, 15000];
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -2310,7 +2312,7 @@ export default function IsoBoard({
     // Animation d'attente : de temps en temps, un héros au repos qui en a une (compétence dessinée « attente ») joue sa
     // petite scène de 5 images ; elle part de sa pose de repos et y revient. Un seul héros à la fois, jamais celui qui
     // agit, et elle s'arrête dès qu'il bouge, frappe ou est frappé.
-    if (!calm) {
+    if (FIDGET_ON && !calm) {
       const f = fidget.current;
       const idleNow = (o) => o.h.alive && o.h.id !== activeHeroId && !o.gait && !o.moving
         && !o.pose.frame && !o.pose.skill && !o.pose.busy && !o.pose.dying && hasSkillAnim(o.h, 'attente');
