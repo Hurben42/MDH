@@ -148,9 +148,8 @@ export const FACTIONS_LORE = {
       style: 'Attaquez à plusieurs la même cible, au contact.',
       tabs: true,
       rules: [
-        { nom: 'Essaim', icon: 'hexapoda/akito-essaim', text: '+1D au corps à corps quand un autre Hexapoda est lui aussi au contact de la cible.' },
         {
-          nom: 'Insecti-cycle', icon: 'hexapoda/insecti-cycle', cycle: true, open: true, image: 'hexapoda/insecti-roue',
+          nom: 'Insecti-cycle', icon: 'hexapoda/insecti-cycle', cycle: true, image: 'hexapoda/insecti-roue',
           text: 'Une roue de cinq crans : un cran par tour de jeu, pour tous vos Hexapoda.',
           steps: [
             { nom: 'Couvée', icon: 'hexapoda/cycle-couvee', label: '↻', text: '+1D DEF pour chaque Hexapoda au contact d\'un autre Hexapoda.' },
@@ -160,6 +159,7 @@ export const FACTIONS_LORE = {
             { nom: 'Essaimage', icon: 'hexapoda/cycle-essaimage', label: 'T5', text: 'L\'Essaim donne aussi +1 DMG et le critique sur 5+.' },
           ],
         },
+        { nom: 'Essaim', icon: 'hexapoda/akito-essaim', text: '+1D au corps à corps quand un autre Hexapoda est lui aussi au contact de la cible.' },
       ],
     },
     skills: [
