@@ -33,8 +33,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 127,
-        "ay": 245,
+        "ax": 174,
+        "ay": 366,
+        "k": 0.6649,
         "manual": true
       },
       "ko": {
@@ -53,7 +54,6 @@
       }
     },
     "ref": 244,
-    "rest": "se",
     "sheet": "drakko-poses.png"
   },
   "flink": {

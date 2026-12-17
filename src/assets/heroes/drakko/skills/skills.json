@@ -235,6 +235,32 @@
       ],
       "ref": 183,
       "sheet": "Planche de sprites _ guerriers monstrueux en action.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 174,
+          "ay": 366
+        },
+        {
+          "ax": 182,
+          "ay": 357
+        },
+        {
+          "ax": 183,
+          "ay": 381
+        },
+        {
+          "ax": 177,
+          "ay": 365
+        },
+        {
+          "ax": 183,
+          "ay": 366
+        }
+      ],
+      "ref": 367,
+      "sheet": "E2.png"
     }
   },
   "flink": {
