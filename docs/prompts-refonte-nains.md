@@ -165,7 +165,7 @@ no contact shadow, no scenery, no text, no labels, no names, no signature, no wa
 ## 4. Après les trois portraits : tout ce qui suit le nouveau dessin
 
 Les nouveaux portraits sont en jeu (fiche, initiative, sélection), mais sur le plateau les nains gardent encore
-l'ancien dessin : poses, marche, course et compétences. Neuf planches au total, chacune complète, à coller telle
+l'ancien dessin : poses, marche, course et compétences. Dix planches au total, chacune complète, à coller telle
 quelle. **À chaque planche, joindre les trois nouvelles images dans cet ordre** (sauf mention) :
 `src/assets/heroes/nain/faria-se.png`, `baldur-se.png`, `thorak-se.png`.
 
@@ -175,11 +175,12 @@ quelle. **À chaque planche, joindre les trois nouvelles images dans cet ordre**
 | 4.2 | Marche (3 × 5) | 3:2 | `python3 scripts/skill-sheet.py --allure --sans-rose <planche> nain "faria:marche" "baldur:marche" "thorak:marche"` |
 | 4.3 | Course (3 × 5) | 3:2 | `python3 scripts/skill-sheet.py --allure --sans-rose <planche> nain "faria:course" "baldur:course" "thorak:course"` |
 | 4.4 | Faria : Oracle de l'Ours, Traquenard | 5:2 | `python3 scripts/skill-sheet.py --sans-rose <planche> nain "faria:Oracle de l'Ours" "faria:Traquenard"` |
+| 4.4 bis | Faria C : Riposte rageuse, Hébétement, Salve ravageuse | 3:2 | `python3 scripts/skill-sheet.py --sans-rose <planche> nain "faria:Riposte rageuse" "faria:Hébétement" "faria:Salve ravageuse"` |
 | 4.5 | Baldur A : Pétarade, Combustion, Tir frénétique | 3:2 | `python3 scripts/skill-sheet.py --sans-rose <planche> nain "baldur:Pétarade" "baldur:Combustion" "baldur:Tir frénétique"` |
 | 4.6 | Baldur B : Visée ajustée, Brume | 5:2 | `python3 scripts/skill-sheet.py --sans-rose <planche> nain "baldur:Visée ajustée" "baldur:Brume"` |
 | 4.7 | Thorak A : Cri barbare, Frisson | 5:2 | `python3 scripts/skill-sheet.py --sans-rose <planche> nain "thorak:Cri barbare" "thorak:Frisson"` |
 | 4.8 | Thorak B : Allonge, Double tranchant | 5:2 | `python3 scripts/skill-sheet.py --sans-rose <planche> nain "thorak:Allonge" "thorak:Double tranchant"` |
-| 4.9 | Attente (essai, voir § 5) | 3:2 | à brancher dans le jeu d'abord |
+| 4.9 | Attente (voir § 5) | 3:2 | `python3 scripts/skill-sheet.py --sans-rose <planche> nain "faria:attente" "baldur:attente" "thorak:attente"` |
 
 Pour les planches d'une seule compétence ou d'un seul héros, ne joindre que l'image de ce héros.
 
@@ -472,6 +473,83 @@ shadow, no scenery, no grid lines, no cell borders, no text, no labels, no numbe
 pink or magenta on the characters.
 ```
 
+### 4.4 bis Faria, planche C : Riposte rageuse, Hébétement, Salve ravageuse (joindre `faria-se.png`)
+
+Ces trois compétences n'avaient pas encore d'animation.
+
+```bash
+python3 scripts/skill-sheet.py --sans-rose <planche> nain "faria:Riposte rageuse" "faria:Hébétement" "faria:Salve ravageuse"
+```
+
+```text
+Skill animation sheet for a fantasy tactics video game: one character, 3 skills, one skill per row, five frames per
+skill, 15 figures in total. Use the attached image as the exact character reference for every row.
+
+Faria, the dwarf captain: a stout broad-shouldered dwarf woman with no beard, a stern face with heavy blond eyebrows
+and glowing pale turquoise eyes, platinum-blond braids tied with gold rings, a huge brown bear pelt worn as a hooded
+cloak with the bear's open-jawed head over her head, bulky ivory-white plate armor with gold trim and engraved knot
+patterns, a diamond-shaped gold chest plate with a turquoise gem, a round gold belt medallion, a massive square grey
+stone warhammer with gold corner plates and a glowing turquoise knot rune, and a short golden clan sceptre crowned
+with turquoise crystals.
+
+ROW 1, Faria, skill "Furious riposte": an enemy steps next to her and she strikes back at once.
+1) Calm idle pose: feet planted, hammer head-down on the ground beside her, sceptre held low.
+2) She turns sharply toward the bottom-right, teeth bared, yanking the hammer up from the ground with both hands.
+3) Peak: a short, brutal backhand swing of the hammer toward the bottom-right at chest height, the bear head of her
+   hood snarling; a short wide arc of turquoise and white faceted shards follows the hammer head.
+4) The hammer at the end of its swing, the shards breaking up.
+5) Calm idle pose, the hammer back on the ground.
+
+ROW 2, Faria, skill "Daze": a distant enemy is struck with exhaustion.
+1) Calm idle pose: feet planted, hammer head-down on the ground beside her, sceptre held low.
+2) She raises the golden sceptre and points it toward the bottom-right, her eyes glowing brighter.
+3) Peak: a ring of three heavy turquoise faceted knot runes spins out of the crystals of the sceptre toward the
+   bottom-right, the sceptre arm fully stretched.
+4) The runes sinking down and fading into small turquoise shards.
+5) Calm idle pose, the sceptre lowered.
+
+ROW 3, Faria, skill "Ravaging volley": a strike at range that leaves the target bleeding and readies her next blow.
+1) Calm idle pose: feet planted, hammer head-down on the ground beside her, sceptre held low.
+2) She lifts the warhammer high over her shoulder with both hands, the sceptre tucked in her belt, the bear pelt
+   flaring.
+3) Peak: she slams the hammer into the ground; a fan of sharp grey stone shards with dark red tips bursts toward the
+   bottom-right along the ground, her turquoise hammer rune flashing.
+4) The hammer back up on her shoulder, the stone shards falling, a few dark red drops.
+5) Calm idle pose, a faint turquoise glow left on the hammer rune.
+
+Rules for the whole sheet. Within a row it must be exactly the same character in all five figures: same face, same
+body proportions, same outfit, same colors, same weapon and accessories as its reference, nothing added, nothing
+removed,. Art style and quality, exactly as the attached reference images: flat 2D vector illustration in a low-poly
+faceted style, every form built from large, crisp, clearly separated angular facets; no outlines; each material in 2
+or 3 flat tones with hard straight edges and a strong contrast between lit and shadow facets; no gradients, no
+texture, no blur; strong light from the upper left; rich saturated colors, every material clearly distinct; the runes
+in vivid turquoise (#2dd4bf). Chunky dwarf proportions in every figure (about three heads tall, built like a boulder,
+huge forearms and hands, short stubby legs): never taller or slimmer than the reference.
+
+The skill effects ARE drawn in this sheet, in the same faceted style: every flame, spark, shockwave, smoke puff,
+poison drop or slash trail is a solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no
+halo, no blur, no transparency. The effects stay attached to the character (weapon, hands, body, the ground right
+under the feet) and never reach into another cell. Never pink, magenta, violet or purple in the effects.
+
+Layout: a strict grid of 3 rows and 5 columns of equal cells. Image format: landscape 3:2, highest resolution
+available. The five columns are the five moments of the same animation, from left to right: 1) start, the calm idle
+pose (frame 1 of the reference sheet), 2) wind-up, 3) peak, the gesture and the effect at full strength, 4) release,
+the effect dying down, 5) back to the calm idle pose, only small traces of the effect left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure
+touches or overlaps another, and nothing crosses into another row or column: not the hammer, the axe, the cannon, the
+bear pelt, a braid or an effect. Within a row, all five figures are drawn at exactly the same scale and rest on the
+same invisible horizontal ground line. The character as large as possible within its row, the feet at the same height
+in all five frames. Every figure entirely visible with a margin, nothing cropped.
+
+Same camera for every figure: the 3/4 view of the references, seen from slightly above, turned toward the right and
+bottom-right of the image, never mirrored toward the left, never seen from behind, never a pure side profile.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact
+shadow, no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark. Never any
+pink or magenta on the characters.
+```
+
 ### 4.5 Baldur A : Pétarade, Combustion, Tir frénétique (joindre `baldur-se.png`)
 
 ```text
@@ -735,7 +813,13 @@ images qui **part de cette pose et y revient** ; pendant la scène, la respirati
   héros qui agit, ni pendant un déplacement, une attaque ou une compétence ; elle se coupe dès qu'il faut une autre pose.
 - Sans bande d'attente, le héros respire seulement : rien ne casse pour les héros qui n'en ont pas.
 
+Le jeu sait déjà la jouer (17 décembre) : il suffit d'installer la bande.
+
 ### 5.1 Planche d'attente des trois nains (3 × 5)
+
+```bash
+python3 scripts/skill-sheet.py --sans-rose <planche> nain "faria:attente" "baldur:attente" "thorak:attente"
+```
 
 ```text
 Idle fidget animation sheet for a fantasy tactics video game: three characters, five frames each, 15 figures in

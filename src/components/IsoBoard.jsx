@@ -3,7 +3,7 @@ import { roleIcon, CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR } from '../ui/co
 import { modIconKey, STAR_RGB } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
 import {
-  heroSprite, heroPoseSprite, heroSkillSprite, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite, starSprite, stalagmiteSprite,
+  heroSprite, heroPoseSprite, heroSkillSprite, hasSkillAnim, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite, starSprite, stalagmiteSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -206,6 +206,9 @@ const CRATE_DROP_DELAY_MS = 260, CRATE_FALL_MS = 380, CRATE_SQUASH_MS = 170;
 const crateKey = (o) => `${o.owner}|${o.crate}|${o.x},${o.y}|${o.tdj}`;
 // Caisse qui éclate : l'image intacte (1re de la bande) a la taille et la place de la caisse posée sur sa case.
 const CRATE_W = 0.66;
+// Animation d'attente : 5 images de 260 ms ; chaque héros qui en a une la joue toutes les 8 à 15 s environ (l'écart est
+// partagé entre les héros au repos), jamais deux à la fois.
+const FIDGET_FRAME_MS = 260, FIDGET_FIRST_MS = 4000, FIDGET_MIN_GAP_MS = 1800, FIDGET_EVERY_MS = [8000, 15000];
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const C = {
@@ -1043,6 +1046,7 @@ export default function IsoBoard({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef(null);
   const activeSince = useRef({ id: null, at: 0 }); // début de l'activation en cours (petit sursaut du héros)
+  const fidget = useRef({ id: null, start: 0, next: 0 }); // animation d'attente en cours (un seul héros à la fois)
   const crateBorn = useRef(null); // caisses de Zefyn : instant où chacune est apparue (pour sa chute du ballon)
   const featherBorn = useRef(new Map()); // tapis de plumes : instant où chaque zone est apparue (pour la chute)
   const levelFade = useRef({ level: null, from: null, at: -Infinity }); // niveau affiché (0 surface, 1 niveau -1) et fondu en cours
@@ -2303,6 +2307,25 @@ export default function IsoBoard({
         dir: pos.dir ?? (pose.face ? dirFrom(pose.face.dx, pose.face.dy) : null),
       };
     });
+    // Animation d'attente : de temps en temps, un héros au repos qui en a une (compétence dessinée « attente ») joue sa
+    // petite scène de 5 images ; elle part de sa pose de repos et y revient. Un seul héros à la fois, jamais celui qui
+    // agit, et elle s'arrête dès qu'il bouge, frappe ou est frappé.
+    if (!calm) {
+      const f = fidget.current;
+      const idleNow = (o) => o.h.alive && o.h.id !== activeHeroId && !o.gait && !o.moving
+        && !o.pose.frame && !o.pose.skill && !o.pose.busy && !o.pose.dying && hasSkillAnim(o.h, 'attente');
+      const ready = heroDraw.filter(idleNow);
+      if (!f.next) f.next = now + FIDGET_FIRST_MS;
+      if (f.id) {
+        const o = ready.find((d) => d.h.id === f.id), step = Math.floor((now - f.start) / FIDGET_FRAME_MS) + 1;
+        if (!o || step > 5) {
+          f.id = null;
+          f.next = now + Math.max(FIDGET_MIN_GAP_MS, (FIDGET_EVERY_MS[0] + Math.random() * (FIDGET_EVERY_MS[1] - FIDGET_EVERY_MS[0])) / Math.max(1, ready.length));
+        } else { o.pose = { ...o.pose, skill: { name: 'attente', step } }; busy = true; }
+      } else if (ready.length && now >= f.next) {
+        f.id = ready[Math.floor(Math.random() * ready.length)].h.id; f.start = now; busy = true;
+      }
+    }
     if (activeSince.current.id !== activeHeroId) activeSince.current = { id: activeHeroId, at: now };
     // Sprits d'Alfred : ceux qu'il est en train de poser, et ceux de son dernier sort, jusqu'à leur explosion.
     const spritDraw = [
@@ -3856,7 +3879,7 @@ function drawHero(ctx, h, cx, cy, tw, {
     const dpr = window.devicePixelRatio || 1;
     const feetY = cy + r * 0.12 - up;
     // Au repos, le héros respire : il s'étire d'un rien en hauteur, les pieds restant au sol.
-    const breath = moving || pose?.dying ? 1 : 1 + 0.014 * Math.sin(now / 850 + breathPhase(h.id));
+    const breath = moving || pose?.dying || pose?.skill ? 1 : 1 + 0.014 * Math.sin(now / 850 + breathPhase(h.id));
     // Image fixe : pieds au bas de la boîte visible. Pose dessinée : même échelle que l'image fixe (la pose de repos
     // a sa hauteur), posée sur son point d'appui ; elle peut dépasser en largeur (arme tendue, héros à terre).
     let img, ix, iy, dw, dh;
