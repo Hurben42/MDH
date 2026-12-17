@@ -2241,6 +2241,21 @@ export default function IsoBoard({
 
     // --- 3 ter. Tempête des glaces (Lac givré) : chaque zone ciblée est marquée au sol, cases rouges rayées de bandes
     // obliques qui défilent et bordure rouge autour de la zone. Sous les décors et les héros ; les pics tombent par-dessus.
+    // Hangar à vapeur : la caisse de matériel ouverte par un héros, à la place et à la taille de la caisse posée
+    // (sa 1re image est la caisse fermée) ; la caisse vide s'efface à la fin.
+    for (const f of flashes) {
+      if (!f.crateOpen || now < f.start || now > f.until) continue;
+      const sheet = animTileSprite('hangar', 'caisse-ouverture', onSpriteReady);
+      if (!sheet) continue;
+      busy = true;
+      const u = (now - f.start) / (f.until - f.start), i = Math.min(sheet.frames - 1, Math.floor((u / 0.8) * sheet.frames));
+      const { px, py } = toScreen(f.cells[0].x, f.cells[0].y), box = sheet.box ?? [0, 0, sheet.w, sheet.h];
+      const k = (tw * 0.8) / (box[2] - box[0]), baseY = py + th / 2 + (th / 2) * 0.86;
+      ctx.save();
+      ctx.globalAlpha = u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1;
+      ctx.drawImage(sheet.img, i * sheet.w, 0, sheet.w, sheet.h, px - ((box[0] + box[2]) / 2) * k, baseY - box[3] * k, sheet.w * k, sheet.h * k);
+      ctx.restore();
+    }
     for (const f of flashes) {
       if (!f.storm || now < f.start || now > f.until) continue;
       const u = (now - f.start) / (f.until - f.start);

@@ -618,6 +618,9 @@ function visualsFrom(next, t0, viewer = null) {
         spritWait = Math.max(spritWait, STORM_HIT_MS - delay);
         break;
       }
+      case 'crateOpen':
+        flashes.push({ cells: [{ x: ev.x, y: ev.y }], start: t0, until: t0 + CRATE_OPEN_MS, crateOpen: true, quiet: true });
+        break;
       case 'omen': {
         // Sanctuaire des augures : le présage frappe ; la moitié du camp touché s'embrase à sa couleur, ses héros sont cerclés.
         if (ev.team && !ev.announce) flashes.push({ cells: [], start: t0, until: t0 + OMEN_MS, omen: { team: ev.team, hits: ev.hits ?? [] }, quiet: true });
@@ -775,6 +778,8 @@ const OMEN_MS = 2600;
 const TIDE_MS = 1800;
 /** Lac givré : durée de la chute des pics de glace, et moment où ils touchent le sol. */
 const STORM_MS = 1700, STORM_HIT_MS = 800;
+// Hangar à vapeur : la caisse de matériel s'ouvre sur le plateau (planche caisse-ouverture), puis son contenu s'affiche.
+const CRATE_OPEN_MS = 1500;
 const BISON_RUN_MS = 1500, BISON_HIT_MS = 750;
 /** La grande migration : durée de la traversée du troupeau, et moment où il piétine. */
 const HERD_RUN_MS = 2600, HERD_HIT_MS = 1300;
@@ -1192,7 +1197,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
   const cratesHere = active && !mode && game.phase === 'BATTLE' && !(ai && (ai.team === 'both' || ai.team === active.team)) ? openableCrates(game, active) : [];
   const crateOpen = cratePick && cratesHere.some((d) => sameCell(d, cratePick)) ? cratePick : null;
   // La caisse ouverte par le joueur : son contenu, l'objet qu'il porte maintenant.
-  const revealItem = crateReveal ? getHero(game, crateReveal.heroId)?.item : null;
+  const revealItem = crateReveal && !crateReveal.wait ? getHero(game, crateReveal.heroId)?.item : null;
   const options = heroOptions(game);
   // Corps qui se déplace : le héros actif, ou le double de Wyrn quand le joueur l'a choisi.
   const body = active ? mover(game) : null;
@@ -2393,7 +2398,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, s
         : <BisonModal key={`bison-${game.tdj}`} tdj={game.tdj} onClose={closeBisonModal} />)}
       {crateOpen && (
         <CrateOpenModal hero={active} cost={CRATE_OPEN_COST} onClose={() => setCratePick(null)}
-          onOpen={() => { setCrateReveal({ heroId: active.id }); dispatch({ type: 'OPEN_CRATE', x: crateOpen.x, y: crateOpen.y }); setCratePick(null); }} />
+          onOpen={() => { setCrateReveal({ heroId: active.id, wait: true }); setTimeout(() => setCrateReveal((r) => (r ? { ...r, wait: false } : r)), CRATE_OPEN_MS); dispatch({ type: 'OPEN_CRATE', x: crateOpen.x, y: crateOpen.y }); setCratePick(null); }} />
       )}
       {revealItem && <CrateRevealModal hero={getHero(game, crateReveal.heroId)} item={itemById(revealItem)} onClose={() => setCrateReveal(null)} />}
       {duneOpen && (
