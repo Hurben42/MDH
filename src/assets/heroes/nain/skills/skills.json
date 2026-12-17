@@ -129,6 +129,32 @@
       ],
       "ref": 180,
       "sheet": "Planche de sprites des nains guerriers.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 166,
+          "ay": 351
+        },
+        {
+          "ax": 178,
+          "ay": 347
+        },
+        {
+          "ax": 191,
+          "ay": 331
+        },
+        {
+          "ax": 198,
+          "ay": 350
+        },
+        {
+          "ax": 182,
+          "ay": 351
+        }
+      ],
+      "ref": 352,
+      "sheet": "D.png"
     }
   },
   "brenna": {
@@ -261,6 +287,32 @@
       ],
       "ref": 199,
       "sheet": "Sprite sheet d’animations magiques naines.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 154,
+          "ay": 348
+        },
+        {
+          "ax": 164,
+          "ay": 348
+        },
+        {
+          "ax": 176,
+          "ay": 348
+        },
+        {
+          "ax": 185,
+          "ay": 347
+        },
+        {
+          "ax": 192,
+          "ay": 348
+        }
+      ],
+      "ref": 349,
+      "sheet": "B.png"
     }
   },
   "bromm": {
@@ -393,6 +445,32 @@
       ],
       "ref": 189,
       "sheet": "planche.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 156,
+          "ay": 368
+        },
+        {
+          "ax": 159,
+          "ay": 368
+        },
+        {
+          "ax": 169,
+          "ay": 368
+        },
+        {
+          "ax": 169,
+          "ay": 368
+        },
+        {
+          "ax": 177,
+          "ay": 368
+        }
+      ],
+      "ref": 369,
+      "sheet": "A.png"
     }
   },
   "faria": {
@@ -447,6 +525,32 @@
       ],
       "ref": 210,
       "sheet": "nain-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 160,
+          "ay": 355
+        },
+        {
+          "ax": 169,
+          "ay": 355
+        },
+        {
+          "ax": 176,
+          "ay": 352
+        },
+        {
+          "ax": 183,
+          "ay": 356
+        },
+        {
+          "ax": 177,
+          "ay": 356
+        }
+      ],
+      "ref": 356,
+      "sheet": "C.png"
     }
   },
   "frym": {
@@ -527,6 +631,32 @@
       ],
       "ref": 190,
       "sheet": "nain-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 157,
+          "ay": 348
+        },
+        {
+          "ax": 160,
+          "ay": 366
+        },
+        {
+          "ax": 175,
+          "ay": 369
+        },
+        {
+          "ax": 181,
+          "ay": 344
+        },
+        {
+          "ax": 186,
+          "ay": 347
+        }
+      ],
+      "ref": 349,
+      "sheet": "B.png"
     }
   },
   "korso": {
@@ -633,6 +763,32 @@
       ],
       "ref": 244,
       "sheet": "Sprite sheet d’animations du pirate nain Korso.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 171,
+          "ay": 365
+        },
+        {
+          "ax": 165,
+          "ay": 365
+        },
+        {
+          "ax": 177,
+          "ay": 364
+        },
+        {
+          "ax": 181,
+          "ay": 364
+        },
+        {
+          "ax": 179,
+          "ay": 366
+        }
+      ],
+      "ref": 366,
+      "sheet": "A.png"
     }
   },
   "merlo": {
@@ -687,6 +843,32 @@
       ],
       "ref": 212,
       "sheet": "nain-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 150,
+          "ay": 350
+        },
+        {
+          "ax": 146,
+          "ay": 350
+        },
+        {
+          "ax": 159,
+          "ay": 353
+        },
+        {
+          "ax": 154,
+          "ay": 351
+        },
+        {
+          "ax": 166,
+          "ay": 351
+        }
+      ],
+      "ref": 351,
+      "sheet": "C.png"
     }
   },
   "thorak": {
@@ -793,6 +975,32 @@
       ],
       "ref": 209,
       "sheet": "nain-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 183,
+          "ay": 378
+        },
+        {
+          "ax": 189,
+          "ay": 378
+        },
+        {
+          "ax": 189,
+          "ay": 378
+        },
+        {
+          "ax": 195,
+          "ay": 379
+        },
+        {
+          "ax": 199,
+          "ay": 378
+        }
+      ],
+      "ref": 379,
+      "sheet": "D.png"
     }
   }
 }
