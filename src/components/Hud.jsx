@@ -1010,7 +1010,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
  * Scarification (Skara) : un choix illustré. À gauche le prix (une goutte de sang par PV perdu), à droite le gain
  * (les dés d'attaque, pleins s'ils sont sûrs, en pointillé s'ils dépendent du jet).
  */
-const SCAR_GAIN = { 1: { text: '+1 dé', sure: 1, maybe: 0, sub: 'd\'attaque' }, 2: { text: '+1 à 3 dés', sure: 1, maybe: 2, sub: 'd\'attaque · 1D3' }, 3: { text: '+2 à 4 dés', sure: 2, maybe: 2, sub: 'd\'attaque · 1D3+1' } };
+const SCAR_GAIN = { 1: { text: '+1D', sure: 1, maybe: 0, sub: 'd\'attaque' }, 2: { text: '+1 à 3 dés', sure: 1, maybe: 2, sub: 'd\'attaque · 1D3' }, 3: { text: '+2 à 4 dés', sure: 2, maybe: 2, sub: 'd\'attaque · 1D3+1' } };
 function ScarChoice({ n }) {
   const g = SCAR_GAIN[n];
   const die = (key, maybe) => (
@@ -1037,10 +1037,10 @@ function ScarChoice({ n }) {
 // Fenêtres de phase
 // ---------------------------------------------------------------------------
 
-export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null, solo = false }) {
+export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null, online = false, solo = false }) {
   // Même composant pour le lancer et le choix : il garde le fil du duel de dés d'une phase à l'autre.
   if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} aiTeam={aiTeam} />;
-  if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} aiTeam={aiTeam} solo={solo} />;
+  if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} aiTeam={aiTeam} online={online} solo={solo} />;
   if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} feats={feats} />;
   return null;
 }
@@ -1060,7 +1060,8 @@ const Modal = ({ title, children, className = '' }) => (
  */
 /** Fin de tour contre l'IA : temps laissé au joueur avant d'être déclaré prêt d'office. */
 const CLEANUP_SECONDS = 15;
-function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
+function CleanupModal({ game, dispatch, aiTeam = null, online = false, solo = false }) {
+  // `online` : le camp `aiTeam` est un adversaire sur son propre écran, pas l'IA.
   const ready = game.cleanupReady ?? {};
   const removable = (h) => heroStatuses(h).filter((st) => st.tone === 'cond' && CONDITIONS[st.name]?.removable);
   const dot = (h) => h.conditions.reduce((n, c) => n + dotOf(h, c.nom), 0);
@@ -1161,7 +1162,7 @@ function CleanupModal({ game, dispatch, aiTeam = null, solo = false }) {
             // Sceau vert pour les deux camps (pas la couleur de l'équipe), avec le nom de celui qui a validé.
             ? <span key={team} className="cu-seal"><span className="cu-check" aria-hidden="true">✓</span><span className="cu-who"><small>{TEAM_LABEL[team]}</small>Prêt</span></span>
             : team === aiTeam || aiTeam === 'both'
-              ? <span key={team} className={`cu-pending team-${team}`}>L'IA termine…</span>
+              ? <span key={team} className={`cu-pending team-${team}`}>{online ? 'Votre adversaire termine…' : 'L\'IA termine…'}</span>
               : (
                 <button key={team} type="button" className={`cu-ready-btn team-${team}`} onClick={() => dispatch({ type: 'READY_TDJ', team })}>
                   <small>{TEAM_LABEL[team]}</small>Je suis prêt

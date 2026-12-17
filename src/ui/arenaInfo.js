@@ -149,7 +149,7 @@ export function arenaInfo(map, tdj = 0, { full = false } = {}) {
       key: 'bases', group: 'plateau', kind: 'regle', glyph: '⚑', title: 'Capture de bannière',
       text: `Volez la bannière adverse et plantez-la sur votre base (${PLANT_COST} PE).`,
       points: [
-        `Toute l'équipe : +1 dé d'attaque, +1 DEF, +1 SORT, +${BANNER_BONUS.PV} PV`,
+        `Toute l'équipe : +1D d'attaque, +1 DEF, +1 SORT, +${BANNER_BONUS.PV} PV`,
         `Porteur : ${BANNER_MAX_MOVE} cases au plus, lâche la bannière sous la moitié de ses PV`,
         `Ramasser : gratuit sur sa base, ${PICKUP_COST} PE au sol ; renvoyer la vôtre : 1 à ${RETURN_COST} PE`,
       ],

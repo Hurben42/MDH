@@ -330,11 +330,11 @@ export function strike(s, h, t, opts, rng) {
   const drum = opts.basic && t.team !== h.team && hasPassive(h, 'tambourDeGuerre') && t.drummed?.[h.team] === s.tdj ? 1 : 0;
   if (drum) emit(s, { type: 'text', heroId: h.id, text: 'Tambour !' });
   if (opts.basic && t.team !== h.team) markDrum(s, h, t);
-  // Caisse d'assaut, caisse de visée (Zefyn) : +1 dé pour l'allié posté contre la caisse.
+  // Caisse d'assaut, caisse de visée (Zefyn) : +1D pour l'allié posté contre la caisse.
   const crateDie = opts.dice == null ? crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') : 0;
   // Kosmo : pleine lune (+1D aux tirs et à la magie près d'une étoile) et Constellation (+1D près d'une étoile).
   const starDie = opts.dice == null ? starAttack(s, h, kind) : 0;
-  // Naissance (cycle de l'oiseau des Scribs) : +1 dé à sa première attaque du tour de jeu contre un ennemi.
+  // Naissance (cycle de l'oiseau des Scribs) : +1D à sa première attaque du tour de jeu contre un ennemi.
   const hatch = h.hatch && t.team !== h.team && opts.dice == null ? 1 : 0;
   if (hatch) { delete h.hatch; emit(s, { type: 'text', heroId: h.id, text: 'Naissance', tone: 'gain' }); }
   // Horizon (Wezen) : -1D au tir ou à la magie dont la ligne passe par le carré de 3 × 3 d'un trou noir ennemi.
@@ -434,7 +434,7 @@ export function strike(s, h, t, opts, rng) {
     if (hasPassive(h, 'chantDeLaTerre')) count(h.team, 'made');
     if (hasPassive(t, 'chantDeLaTerre')) count(t.team, 'taken');
   }
-  // Peau de bête (Bogo) : un allié au contact de Bogo défend avec 1 dé de plus.
+  // Peau de bête (Bogo) : un allié au contact de Bogo défend avec +1D.
   const hide = onField(s).find((a) => a.team === t.team && a.id !== t.id && a.team !== h.team && hasPassive(a, 'peauDeBete') && diagDistance(a, t) <= 1);
   if (hide && !noDefense) noteMod(hide, 'peauDeBete');
   // Couvée (Insecti-cycle des Hexapoda) : +1D DEF au contact d'un autre Hexapoda.

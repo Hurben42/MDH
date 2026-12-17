@@ -705,7 +705,7 @@ export const ORB_SHOP = {
 };
 /**
  * Capture de la bannière adverse (une fois par partie) : chaque héros de l'équipe gagne, jusqu'à la fin de la
- * partie, +1 dé sur la plus forte de ses deux attaques (ATT au corps à corps ou TIR ; l'ATT à égalité, et ce bonus
+ * partie, +1D sur la plus forte de ses deux attaques (ATT au corps à corps ou TIR ; l'ATT à égalité, et ce bonus
  * d'ATT ne passe pas au TIR), +1 DEF, +1 SORT (s'il lance des sorts) et +2 PV.
  */
 export const BANNER_BONUS = { ATT: 1, DEF: 1, SORT: 1, TIR: 1, PV: 2 };
@@ -825,6 +825,8 @@ function mulberry(start) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** Tirages rejouables hors partie (arène, jet d'initiative du duel en ligne) : une suite par graine et par usage (`salt`). */
+export const seededRng = (seed, salt = 0) => mulberry((seed ?? 0) ^ Math.imul(salt + 1, 0x9e3779b1) ^ 0x51ed270b);
 /** Tirages du plateau pour ce tour de jeu, à partir de la graine de la partie. */
 const boardRng = (s, salt = 0) => mulberry((s.seed ?? 0) + Math.imul(s.tdj + 1, 0x9e3779b1) + Math.imul(salt + 1, 0x85ebca6b));
 /**
@@ -955,7 +957,7 @@ function plantBanner(s, h) {
   if (own?.state === 'carried') { const c = getHero(s, own.carrier); if (c) c.banner = null; }
   delete s.banners[h.team];
   emit(s, { type: 'bannerCapture', heroId: h.id, team: h.team, banner: b.team });
-  log(s, `${h.nom} plante la bannière adverse sur sa base : capture ! Toute son équipe gagne, jusqu'à la fin de la partie, +1 dé d'ATT, +1 DEF, +1 SORT, +1 TIR et +${BANNER_BONUS.PV} PV (selon ce que chaque héros sait faire).`, 'turn', { heroId: h.id, action: 'banner' });
+  log(s, `${h.nom} plante la bannière adverse sur sa base : capture ! Toute son équipe gagne, jusqu'à la fin de la partie, +1D d'ATT, +1 DEF, +1 SORT, +1 TIR et +${BANNER_BONUS.PV} PV (selon ce que chaque héros sait faire).`, 'turn', { heroId: h.id, action: 'banner' });
 }
 
 /**

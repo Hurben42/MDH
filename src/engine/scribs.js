@@ -11,7 +11,7 @@ export const BIRD = [
   { id: 'envolee', nom: 'Grande envolée', effet: '+1 MOUV pour chaque Scribs', fort: '+1 MOUV' },
   { id: 'ponte', nom: 'Ponte', effet: 'chaque Scribs récupère 1 PV au début du tour', fort: '1 PV' },
   { id: 'nid', nom: 'Garde du nid', effet: '+1 ARMURE pour chaque Scribs', fort: '+1 ARMURE' },
-  { id: 'naissance', nom: 'Naissance', effet: '+1 dé à la première attaque de chaque Scribs', fort: '+1 dé' },
+  { id: 'naissance', nom: 'Naissance', effet: '+1D à la première attaque de chaque Scribs', fort: '+1D' },
 ];
 /** L'effet d'une phase, majuscule en tête, coupé autour de sa partie en gras : [avant, gras, après]. */
 export function birdParts(b) {

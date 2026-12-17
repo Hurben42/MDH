@@ -24,7 +24,7 @@ export const ITEMS = [
   { id: 'burette', nom: 'Burette d\'huile', famille: 'bonus', effet: '+2 MOUV jusqu\'à la fin du tour, et il quitte le corps à corps.' },
   { id: 'blindage', nom: 'Plaque de blindage', famille: 'bonus', effet: '+2 d\'armure jusqu\'à la fin du tour.' },
   { id: 'thermos', nom: 'Thermos de chauffe', famille: 'bonus', effet: '+2 PV, et il perd un état.' },
-  { id: 'ressort', nom: 'Ressort tendu', famille: 'bonus', effet: '+2 dés à sa prochaine attaque.' },
+  { id: 'ressort', nom: 'Ressort tendu', famille: 'bonus', effet: '+2D à sa prochaine attaque.' },
   { id: 'cle', nom: 'Clé à molette', famille: 'arme', effet: 'Une attaque au contact à 4 dés, critique sur 5+, en plus de son attaque de base.' },
   { id: 'rivets', nom: 'Pistolet à rivets', famille: 'arme', effet: 'Un tir à 3 dés, portée 5, qui ignore l\'armure.' },
   { id: 'grappin', nom: 'Lance-grappin', famille: 'arme', effet: 'Portée 4 : il tire un ennemi de 3 cases vers lui.' },

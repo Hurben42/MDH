@@ -450,7 +450,7 @@ const SOURCE = [
             `**Planter** : sur sa base ou à côté, d'un clic : **${PLANT_COST} PE**. La bannière volée trône chez les voleurs, l'autre disparaît.`,
           ] },
           { img: 'porteur', caption: 'Un porteur : la bannière adverse dans le dos, l\'icône de porteur au-dessus de sa jauge.' },
-          { p: `**Récompense**, pour toute l'équipe et jusqu'à la fin de la partie : +1 dé sur sa meilleure attaque (ATT ou TIR, ATT à égalité), +${BANNER_BONUS.DEF} DEF, +${BANNER_BONUS.SORT} SORT (pour qui lance des sorts), +${BANNER_BONUS.PV} PV. Et **${SCORE.plant} points** ([[#bareme|barème]]).` },
+          { p: `**Récompense**, pour toute l'équipe et jusqu'à la fin de la partie : +1D sur sa meilleure attaque (ATT ou TIR, ATT à égalité), +${BANNER_BONUS.DEF} DEF, +${BANNER_BONUS.SORT} SORT (pour qui lance des sorts), +${BANNER_BONUS.PV} PV. Et **${SCORE.plant} points** ([[#bareme|barème]]).` },
           { img: 'capture', caption: 'La capture : fenêtre de victoire et bannière qui trône sur la base.' },
           { note: 'Sous la moitié de ses PV, ou mis K.O., le porteur **lâche** la bannière sur une case voisine, la plus loin possible de sa base. Il est **Ébranlé** : il ne peut plus la porter jusqu\'à la fin du tour suivant. Pas de relais : on ne passe pas la bannière à un allié.', tone: 'warn' },
           { p: 'Sa **propre** bannière tombée au sol, on la **sauve** en la renvoyant sur sa base, pour un coût qui dépend de la distance :' },
@@ -646,7 +646,7 @@ illustrate('bonus-malus', [
 // 4 · Attaquer
 illustrate('cac', [
   { cards: [BASE.melee, 'Kalha|Coup de massue'] },
-  { frames: 'drakko/kalha-coup-de-massue', caption: 'Coup de massue de [[Kalha]] : une attaque au corps à corps avec un dé de plus, qui repousse sa cible.' },
+  { frames: 'drakko/kalha-coup-de-massue', caption: 'Coup de massue de [[Kalha]] : une attaque au corps à corps avec +1D, qui repousse sa cible.' },
 ]);
 illustrate('distance', [
   { cards: [BASE.ranged, BASE.magic, 'Galmir|Tir multiple', 'Ohma|Arc électrique'] },

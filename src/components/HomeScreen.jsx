@@ -22,6 +22,8 @@ const CAMPAIGN_ART = cardArt('campagne'), HEROES_ART = cardArt('heros'), RULES_A
 // Illustration de « Duel » (même document) : prise si elle existe, sinon un héros seul.
 const DUEL_ART = Object.values(import.meta.glob('../assets/ui/duel.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 const FRIENDS_ART = Object.values(import.meta.glob('../assets/ui/entre-amis.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
+// Illustration de « En ligne » (docs/prompts-accueil.md) : prise si elle existe, sinon le face-à-face de deux héros.
+const ONLINE_ART = Object.values(import.meta.glob('../assets/ui/en-ligne.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
 import ruleAttack from '../assets/rules/attaque.webp';
 import ruleInitiative from '../assets/rules/initiative.webp';
 import ruleCapture from '../assets/rules/capture.webp';
@@ -166,8 +168,10 @@ function MontageTile({ className = '', layers, title, sub, soon = false, onClick
 /** Tranches des vignettes montées. */
 const heroLayer = (nom) => { const h = byName(nom); return h && { bg: factionBgUrl(h), img: heroImageUrl(h) }; };
 const HEROES_MONTAGE = ['Groum', 'Kaliana', 'Brakkar', 'Elowen'].map(heroLayer).filter(Boolean);
-// « En ligne » : deux adversaires face à face, chacun de son côté.
-const ONLINE_MONTAGE = ['Virgil', 'Azrok'].map(heroLayer).filter(Boolean);
+// « Entre amis » (sans son illustration) : deux héros côte à côte.
+const FRIENDS_MONTAGE = ['Virgil', 'Bawal'].map(heroLayer).filter(Boolean);
+// La campagne n'est pas encore prête : sa vignette est masquée.
+const SHOW_CAMPAIGN = false;
 const RULES_MONTAGE = [ruleInitiative, ruleAttack, rulePlateau, ruleCapture].map((bg) => ({ bg }));
 // « Arènes » : trois plateaux peints, coupés en biais comme les saisons sur la fiche de la Clairière.
 const ARENAS_MONTAGE = ['elfe', 'drakko', 'devian'].map((id) => ({ bg: plateauUrl(id) })).filter((l) => l.bg);
@@ -314,19 +318,22 @@ export default function HomeScreen({ onPlay, onOnline, onRules, onTutorial }) {
               ))}
             </div>
           </Tile>
-          {FRIENDS_ART
-            ? <Tile className="friends" faction="scribs" shot={FRIENDS_ART} title="Entre amis" sub="Jouer sur le même écran" onClick={() => onPlay(null)} />
-            : <VersusTile left={byName('Virgil')} right={byName('Bawal')} title="Entre amis" sub="Jouer sur le même écran" onClick={() => onPlay(null)} />}
+          {/* Duel en ligne : chacun sur son écran (« Entre amis » se joue sur le même écran, en bas). */}
+          {onOnline && (ONLINE_ART
+            ? <Tile className="lan" faction="kosmo" shot={ONLINE_ART} title="En ligne" sub="Chacun sur son écran" onClick={onOnline} />
+            : <VersusTile left={byName('Virgil')} right={byName('Bawal')} title="En ligne" sub="Chacun sur son écran" onClick={onOnline} />)}
           {/* La bannière du didacticiel : Bawal, en pause, apprend à jouer sur un ordinateur. */}
           <Tile className="tuto" faction="kawap" shot={tutoShot} title="Didacticiel" sub="Apprendre en jouant" onClick={onTutorial} />
-          <Tile className="campaign" faction="drakko" shot={CAMPAIGN_ART} heroes={CAMPAIGN_ART ? [] : [byName('Brakkar')]} title="Campagne" soon />
+          {SHOW_CAMPAIGN && <Tile className="campaign" faction="drakko" shot={CAMPAIGN_ART} heroes={CAMPAIGN_ART ? [] : [byName('Brakkar')]} title="Campagne" soon />}
           {/* Les entrées secondaires : petites, sur une bande en dessous. */}
           <div className="hm-small">
             {RULES_ART ? <Tile className="small rules" shot={RULES_ART} title="Règles" onClick={onRules} /> : <MontageTile className="small" layers={RULES_MONTAGE} title="Règles" onClick={onRules} />}
             {HEROES_ART ? <Tile className="small" shot={HEROES_ART} title="Héros" onClick={() => setGallery({ faction: null })} /> : <MontageTile className="small" layers={HEROES_MONTAGE} title="Héros" onClick={() => setGallery({ faction: null })} />}
             <MontageTile className="small arenas" layers={ARENAS_MONTAGE} title="Arènes" onClick={() => setArenas(true)} />
-            {/* Duel en ligne : chacun sur son écran (« Entre amis », lui, se joue sur le même écran). */}
-            {onOnline && <MontageTile className="small" layers={ONLINE_MONTAGE} title="En ligne" onClick={onOnline} />}
+            {/* Entre amis : à deux sur le même écran. */}
+            {FRIENDS_ART
+              ? <Tile className="small friends" shot={FRIENDS_ART} title="Entre amis" onClick={() => onPlay(null)} />
+              : <MontageTile className="small" layers={FRIENDS_MONTAGE} title="Entre amis" onClick={() => onPlay(null)} />}
           </div>
         </div>
       </main>

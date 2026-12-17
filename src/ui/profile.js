@@ -94,6 +94,17 @@ export function recordDuel(won, featsFor = null, { game = null, me = null } = {}
   return fresh;
 }
 
+/**
+ * Un duel en ligne terminé (`me` : mon camp) : compté dans les statistiques (mode, factions, héros), une écriture.
+ * Le bilan `games`/`wins` reste celui des duels contre l'IA.
+ */
+export function recordOnline(game, me) {
+  const r = remote();
+  const stats = addGame(r ? r.stats : guestProfile().stats, game, { mode: 'ligne', me });
+  if (r && remoteSink) remoteSink({ stats });
+  else save({ ...guestProfile(), stats });
+}
+
 /** Un duel entre amis sur le même écran terminé : compté dans les statistiques seulement (une écriture). */
 export function recordFriendly(game) {
   const r = remote();

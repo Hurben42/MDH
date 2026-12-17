@@ -117,7 +117,7 @@ export const SKILL_DEFS = {
   'Sukel|Chemin de croix': { target: 'self', self: [M('MOUV', 'BASE'), M('SORT', 1)], note: 'MOUV doublé (+MOUV de base) et +1D SORT jusqu\'à la fin du tour.' },
   'Sukel|Tempête de l\'ombre': { target: 'enemy', range: 'DIST', effects: [{ dmg: 3 }, { cond: 'Aveuglement' }] },
 
-  'Kujom|Oeil du faucon': { target: 'self', self: [M('TIR', 2)], note: '+2 dés de tir.' },
+  'Kujom|Oeil du faucon': { target: 'self', self: [M('TIR', 2)], note: '+2D de tir.' },
   'Kujom|Griffes acérées': { target: 'self', self: [M('DIST', 2), M('DMG_ONCE', 2, 'ranged')] },
   'Kujom|Bec et ongle': { passive: 'becEtOngle', note: 'Quand un ennemi termine un déplacement à 2 cases ou moins : 2D ATT sans jet de défense. 1 fois par tour.' },
   'Kujom|Migration': { target: 'self', self: [MOUV(2)] },
@@ -172,7 +172,7 @@ export const SKILL_DEFS = {
   'Skara|Parade de l\'ara': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
   'Skara|Scarification': {
     variants: [1, 2, 3].map((n) => ({
-      label: `-${n} PV : ${n === 1 ? '+1 dé' : n === 2 ? '+1 à 3 dés' : '+2 à 4 dés'}`,
+      label: `-${n} PV : ${n === 1 ? '+1D' : n === 2 ? '+1 à 3 dés' : '+2 à 4 dés'}`,
       detail: `Un allié, n'importe où sur le plateau, perd ${n} PV et saigne. Il gagne ${n === 1 ? '1 dé' : n === 2 ? '1 à 3 dés (1D3)' : '2 à 4 dés (1D3+1)'} d'attaque jusqu'à la fin du tour de jeu.`,
       target: 'ally', range: 99, los: false, scar: n, effects: [{ scarify: n }],
     })),
@@ -556,8 +556,8 @@ export const SKILL_DEFS = {
   'Zefyn|Caisse larguée': {
     crates: true, target: 'freeCell', range: 'DIST',
     variants: [
-      { crate: 'melee', label: 'Caisse d\'assaut', detail: 'Zefyn et ses alliés à 2 cases ou moins de la caisse lancent +1 dé à leurs attaques au corps à corps.', art: { icons: ['gnome/caisse-melee'], title: 'Caisse d\'assaut', sub: '+1 dé au corps à corps' } },
-      { crate: 'tir', label: 'Caisse de visée', detail: 'Zefyn et ses alliés à 2 cases ou moins de la caisse lancent +1 dé à leurs tirs.', art: { icons: ['gnome/caisse-tir'], title: 'Caisse de visée', sub: '+1 dé au tir' } },
+      { crate: 'melee', label: 'Caisse d\'assaut', detail: 'Zefyn et ses alliés à 2 cases ou moins de la caisse lancent +1D à leurs attaques au corps à corps.', art: { icons: ['gnome/caisse-melee'], title: 'Caisse d\'assaut', sub: '+1D au corps à corps' } },
+      { crate: 'tir', label: 'Caisse de visée', detail: 'Zefyn et ses alliés à 2 cases ou moins de la caisse lancent +1D à leurs tirs.', art: { icons: ['gnome/caisse-tir'], title: 'Caisse de visée', sub: '+1D au tir' } },
       { crate: 'degats', label: 'Caisse de munitions', detail: 'Zefyn et ses alliés à 2 cases ou moins de la caisse font +1 dégât quand leur attaque passe.', art: { icons: ['gnome/caisse-degats'], title: 'Caisse de munitions', sub: '+1 dégât si l\'attaque passe' } },
     ].map((v) => ({ ...v, target: 'freeCell', range: 'DIST' })),
     pickHint: 'Choisissez la caisse, puis sa case',
@@ -580,11 +580,11 @@ export const SKILL_DEFS = {
   'Malfuri|Don de mère nature': { passive: 'donMereNature', note: '+1 PV à la fin de chacune de ses activations.' },
   'Malfuri|Métamorphose': {
     target: 'self', self: [{ heal: 2 }, M('ATT', 2), M('DMG_EACH', 1)],
-    note: 'Forme d\'ours : +2 PV, puis jusqu\'à la fin du tour +2 dés d\'ATT et +1 DEG sur chaque dé réussi (toutes ses attaques).',
+    note: 'Forme d\'ours : +2 PV, puis jusqu\'à la fin du tour +2D d\'ATT et +1 DEG sur chaque dé réussi (toutes ses attaques).',
   },
   'Malfuri|Enraciner': { target: 'enemy', range: 'MOUV', effects: [{ cond: 'Immobilisation' }] },
   'Malfuri|Griffure infectée': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement' }] },
-  'Malfuri|Âme de l\'ours': { passive: 'ameDeLOurs', note: 'Passif de rang III : à éveiller avec un point du palier de 6 XP. Ensuite permanent : +1 dé d\'ATT, critique sur 5+ (cumulable avec les autres bonus de critique).' },
+  'Malfuri|Âme de l\'ours': { passive: 'ameDeLOurs', note: 'Passif de rang III : à éveiller avec un point du palier de 6 XP. Ensuite permanent : +1D d\'ATT, critique sur 5+ (cumulable avec les autres bonus de critique).' },
 
   // Lirièn, mage blanche des Elfes (blaireau). `drainDice` : avec `drainTo`, les PV retirés se jouent aux dés
   // ({ dice, need } : 1 PV par dé réussi). `prism` : autant de dés que la cible porte d'états (stateCount, core.js),
@@ -606,7 +606,7 @@ export const SKILL_DEFS = {
   'Nerdaël|Eau de source': { target: 'allyOrSelf', range: 3, effects: [{ cleanse: 'all' }, { heal: 1 }] },
   'Nerdaël|Rapidité féline': { target: 'ally', range: 'DIST', effects: [MOUV(2)], self: [MOUV(2)] },
   'Nerdaël|Aura naturelle': { passive: 'auraNaturelle', note: 'Les alliés dans sa portée DIST gagnent +1 DMG (une fois) par attaque.' },
-  'Nerdaël|Reflet lunaire': { target: 'self', self: [M('SORT', 1)], afterRun: true, note: '+1 dé pour le soin de ce tour (le soin reste permis après une course).' },
+  'Nerdaël|Reflet lunaire': { target: 'self', self: [M('SORT', 1)], afterRun: true, note: '+1D pour le soin de ce tour (le soin reste permis après une course).' },
   'Nerdaël|Sommeil réparateur': { target: 'ally', range: 'DIST', effects: [{ heal: 1 }, { cond: 'Immobilisation' }] },
 
   'Wyrn|Force du double': { passive: 'forceDuDouble' },
@@ -1204,7 +1204,7 @@ const ENGELURE = {
 /** Passif d'armée des Scribs : le cycle de l'oiseau, une phase par tour de jeu (birdCycle, game.js). */
 const CYCLE_DE_L_OISEAU = {
   id: 'cycleDeLOiseau', nom: 'Cycle de l\'oiseau', glyph: '🥚', icon: 'scribs/cycle-de-l-oiseau',
-  description: 'Passif d\'armée des Scribs. Une phase par tour de jeu, dans l\'ordre. **Grande envolée** : **+1 MOUV**. **Ponte** : il récupère **1 PV** au début du tour. **Garde du nid** : **+1 ARMURE**. **Naissance** : **+1 dé** à sa première attaque du tour. Puis le cycle reprend.',
+  description: 'Passif d\'armée des Scribs. Une phase par tour de jeu, dans l\'ordre. **Grande envolée** : **+1 MOUV**. **Ponte** : il récupère **1 PV** au début du tour. **Garde du nid** : **+1 ARMURE**. **Naissance** : **+1D** à sa première attaque du tour. Puis le cycle reprend.',
 };
 
 /** Passif d'armée des Hexapoda : chaque héros de la faction l'a. */

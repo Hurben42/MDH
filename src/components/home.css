@@ -115,7 +115,7 @@ img.home-logo {
      si bien que les coupes se prolongent d'une vignette à l'autre. */
   --skew: -9deg; --tan: .158;
   width: min(900px, calc(100% - 60px)); height: min(70vh, 700px); transform: skewX(var(--skew));
-  display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)) 17%; gap: 12px;
+  display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)) 17%; gap: 12px;
 }
 .hm-tile {
   position: relative; min-height: 0; overflow: hidden; border-radius: 12px; isolation: isolate;
@@ -123,7 +123,7 @@ img.home-logo {
   box-shadow: 0 10px 24px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 230, 180, .12);
   transition: transform .2s, box-shadow .2s, border-color .2s; container-type: size;
 }
-.hm-tile.big { grid-row: 1 / 4; }
+.hm-tile.big { grid-row: 1 / 3; } /* deux vignettes à sa droite (En ligne, Didacticiel) ; la Campagne est masquée */
 /* Contenu redressé, élargi pour remplir le parallélogramme (décalage : --tan × hauteur, la moitié de chaque côté). */
 .ht-in {
   position: absolute; top: 0; bottom: 0; left: calc(-.5 * var(--tan) * 100cqh - 2px); right: calc(-.5 * var(--tan) * 100cqh - 2px);
@@ -293,7 +293,7 @@ img.home-logo {
   .hp-card { gap: 8px; padding-right: 12px; }
   .hp-id { min-width: 90px; }
   .home-play { grid-column: 1; grid-row: 2; padding: 0 14px 20px; }
-  .hm-tiles { height: auto; width: calc(100% - 24px); --skew: -6deg; --tan: .105; grid-template-columns: 1fr 1fr; grid-template-rows: 300px repeat(2, 140px) 90px; }
+  .hm-tiles { height: auto; width: calc(100% - 24px); --skew: -6deg; --tan: .105; grid-template-columns: 1fr 1fr; grid-template-rows: 300px 140px 90px; }
   .hm-tile.big { grid-row: auto; grid-column: 1 / -1; }
   .hm-tile.big .ht-video { object-position: 50% 33%; } /* carte large : on garde les deux visages */
 }
@@ -376,3 +376,4 @@ button.hp-card:hover .hp-drop, .hp-drop.open { background: rgba(242, 196, 107, .
 .hp-card { border-radius: 8px; }
 .hp-card .hp-avatar, .hp-card .hp-face { border-radius: 6px; }
 .hp-card .hp-face { overflow: hidden; }
+.hm-tile.lan .ht-video { object-position: 50% 30%; }

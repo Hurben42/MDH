@@ -25,7 +25,7 @@ export const FACTIONS_LORE = {
             { nom: 'Grande envolée', icon: 'scribs/cycle-envolee', text: '+1 MOUV.' },
             { nom: 'Ponte', icon: 'scribs/cycle-ponte', text: 'Chaque Scribs récupère 1 PV au début du tour.' },
             { nom: 'Garde du nid', icon: 'scribs/cycle-nid', text: '+1 ARMURE.' },
-            { nom: 'Naissance', icon: 'scribs/cycle-naissance', text: '+1 dé à la première attaque du tour.' },
+            { nom: 'Naissance', icon: 'scribs/cycle-naissance', text: '+1D à la première attaque du tour.' },
           ],
         },
       ],

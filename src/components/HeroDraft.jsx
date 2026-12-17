@@ -188,9 +188,17 @@ function QuitConfirm({ onQuit, onStay, loss = false }) {
   );
 }
 
-function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = null }) {
+function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = null, net = null }) {
   const [quitting, setQuitting] = useState(false);
-  const [ready, setReady] = useState(() => ({ A: aiTeam === 'A', B: aiTeam === 'B' }));
+  // En ligne (`net`) : « prêt » passe par le journal partagé, chacun pour son camp ; l'adversaire tient la place de l'IA.
+  const away = net ? (net.team === 'A' ? 'B' : 'A') : aiTeam;
+  const [localReady, setLocalReady] = useState(() => ({ A: aiTeam === 'A', B: aiTeam === 'B' }));
+  const ready = net ? net.pre.ready : localReady;
+  const setReady = (next) => {
+    if (!net) { setLocalReady(next); return; }
+    const want = (typeof next === 'function' ? next(ready) : next)[net.team];
+    if (want !== ready[net.team]) net.send({ type: 'PRE_READY', ready: want });
+  };
   const start = useRef(onStart);
   useEffect(() => { start.current = onStart; });
   const both = ready.A && ready.B;
@@ -201,6 +209,8 @@ function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = nu
     return () => clearTimeout(id);
   }, [both]);
   // 20 s pour se dire prêt : passé ce délai, les deux camps sont déclarés prêts et le combat part.
+  const autoReady = useRef(null);
+  useEffect(() => { autoReady.current = () => setReady({ A: true, B: true }); });
   const [left, setLeft] = useState(READY_WAIT_S);
   useEffect(() => {
     if (both) return undefined;
@@ -208,7 +218,7 @@ function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = nu
     const id = setInterval(() => {
       const s = Math.max(0, READY_WAIT_S - Math.floor((Date.now() - t0) / 1000));
       setLeft(s);
-      if (s === 0) { clearInterval(id); setReady({ A: true, B: true }); }
+      if (s === 0) { clearInterval(id); autoReady.current(); }
     }, 250);
     return () => clearInterval(id);
   }, [both]);
@@ -273,14 +283,14 @@ function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = nu
                 {/* « Je suis prêt » : lame dorée à cliquer. Validé : un sceau vert « Prêt » (cliquable pour annuler). */}
                 {ready[team]
                   ? (
-                    <button type="button" className="dready-seal" disabled={team === aiTeam}
-                      onClick={() => setReady((r) => ({ ...r, [team]: false }))} title={team === aiTeam ? undefined : 'Annuler'}>
+                    <button type="button" className="dready-seal" disabled={team === away}
+                      onClick={() => setReady((r) => ({ ...r, [team]: false }))} title={team === away ? undefined : 'Annuler'}>
                       <span className="dready-check" aria-hidden="true">✓</span>Prêt
                     </button>
                   )
                   : (
-                    <button type="button" className="dready-btn" onClick={() => setReady((r) => ({ ...r, [team]: true }))}>
-                      Je suis prêt
+                    <button type="button" className="dready-btn" disabled={team === away} onClick={() => setReady((r) => ({ ...r, [team]: true }))}>
+                      {team === away ? 'En attente…' : 'Je suis prêt'}
                     </button>
                   )}
               </section>
@@ -289,7 +299,7 @@ function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = nu
           <span className="dready-vs" aria-hidden="true">VS</span>
         </div>
         {/* Entre amis : le chrono se décide ici, avant le combat (contre l'IA, il est toujours là). */}
-        {!aiTeam && (
+        {!away && (
           <div className={`dready-rule ${friendsTimer ? 'on' : ''}`}>
             <GameIcon name="ui/chrono" size={22} fallback="" />
             <span><b>Chrono</b><small>{friendsTimer ? '40 s par activation, +10 s à chaque action, jusqu\'à la fin de la partie' : 'Sans limite de temps (activable en partie, sans retour)'}</small></span>
@@ -313,11 +323,19 @@ function DraftReady({ factions, roster, aiTeam, onStart, onQuit = null, map = nu
 const PICK_S = 30;
 
 /** `first` : le camp qui a pris l'initiative choisit son héros en premier ; `map` : l'arène de la partie, déjà tirée. */
-export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = null, aiLevel = null, first = 'A', map = null }) {
+export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = null, aiLevel = null, first = 'A', map = null, net = null }) {
+  // En ligne (`net`) : les choix viennent du journal partagé ; l'adversaire, sur son écran, tient la place de l'IA.
+  const away = net ? (net.team === 'A' ? 'B' : 'A') : aiTeam;
   const mobile = useIsMobile();
   const pools = useMemo(() => ({ A: teamOf(factions.A), B: teamOf(factions.B) }), [factions.A, factions.B]);
   // Choix faits, dans l'ordre : { team, nom }. Le capitaine se choisit comme les autres : il n'est pas imposé.
-  const [picks, setPicks] = useState([]);
+  const [localPicks, setPicks] = useState([]);
+  const picks = net ? net.pre.picks : localPicks;
+  /** Prend ce héros pour le camp dont c'est le tour (en ligne : seulement le mien, par le journal). */
+  const take = (team, nom, expect = null) => {
+    if (net) { if (team === net.team) net.send({ type: 'PRE_HERO', nom }); return; }
+    setPicks((p) => (expect == null || p.length === expect ? [...p, { team, nom }] : p));
+  };
   const [quitting, setQuitting] = useState(false); // « Quitter la partie ? », avant de revenir à l'accueil
   /** Héros qu'un camp doit encore choisir lui-même (0 pour une faction de trois héros). */
   const toPick = (team) => (pools[team].filter((h) => !soon(h)).length > TEAM_SIZE ? TEAM_SIZE : 0);
@@ -348,11 +366,14 @@ export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = n
   const shownSoon = soon(shown);
 
   const confirm = () => {
-    if (done || shownTaken || shownSoon || turn === aiTeam) return;
-    setPicks((p) => [...p, { team: turn, nom: shown.nom }]);
+    if (done || shownTaken || shownSoon || turn === away) return;
+    take(turn, shown.nom);
     setLooked(null);
   };
   // Retour en arrière : contre l'IA, on retire aussi ses choix faits depuis, jusqu'au dernier héros du joueur.
+  // En ligne, un choix envoyé ne se reprend pas ; et c'est le tour de l'adversaire : il choisit sur son écran.
+  const canUndo = !net && picks.length > 0;
+  const theirTurn = !!net && turn === away;
   const undo = () => {
     setPicks((p) => {
       let n = p.length;
@@ -376,10 +397,12 @@ export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = n
   // 30 s par choix (pas pour l'IA) : à zéro, le héros regardé est pris, ou le premier libre s'il ne peut pas l'être.
   const [left, setLeft] = useState(PICK_S);
   const auto = useRef(null);
+  const autoTake = useRef(null);
+  useEffect(() => { autoTake.current = take; });
   useEffect(() => { auto.current = (!shownTaken && !shownSoon ? shown : free(turn)[0])?.nom ?? null; });
   const nPicks = picks.length;
   useEffect(() => {
-    if (!turn || turn === aiTeam) return undefined;
+    if (!turn || turn === away) return undefined;
     const t0 = Date.now();
     const tick = () => {
       const s = Math.max(0, PICK_S - Math.floor((Date.now() - t0) / 1000));
@@ -387,14 +410,14 @@ export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = n
       if (s === 0) {
         clearInterval(id);
         const nom = auto.current;
-        if (nom) { setPicks((p) => (p.length === nPicks ? [...p, { team: turn, nom }] : p)); setLooked(null); }
+        if (nom) { autoTake.current(turn, nom, nPicks); setLooked(null); }
       }
     };
     const id = setInterval(tick, 250);
     tick();
     return () => clearInterval(id);
-  }, [turn, aiTeam, nPicks]);
-  const pickTimer = turn && turn !== aiTeam ? (
+  }, [turn, away, nPicks]);
+  const pickTimer = turn && turn !== away ? (
     <span className={`turn-timer init-timer ${left <= 5 ? 'low' : ''}`} style={{ '--p': `${(left / PICK_S) * 100}%` }}
       role="timer" aria-label={`${left} secondes pour choisir`}><span>{left}</span></span>
   ) : null;
@@ -406,14 +429,14 @@ export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = n
 
   // Les deux équipes sont complètes : chaque joueur valide la sienne (« Prêt »), puis on passe à l'initiative.
   if (done) {
-    return <DraftReady factions={factions} roster={roster} aiTeam={aiTeam} map={map} onQuit={onQuit}
+    return <DraftReady factions={factions} roster={roster} aiTeam={aiTeam} net={net} map={map} onQuit={onQuit}
       onStart={() => onStart(roster('A'), roster('B'))} onUndo={undo} />;
   }
 
   if (mobile) {
     return (
       <MobileDraft factions={factions} pools={pools} roster={roster} turn={turn} nth={nth} viewTeam={viewTeam}
-        shown={shown} shownTaken={shownTaken} canUndo={picks.length > 0}
+        shown={shown} shownTaken={shownTaken} canUndo={canUndo} theirTurn={theirTurn}
         onLook={(nom) => setLooked({ team: viewTeam, nom })} onConfirm={confirm} onUndo={undo} timer={pickTimer} />
     );
   }
@@ -534,8 +557,10 @@ export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = n
                         </button>
                       )
                       : (
-                        <button type="button" className="drr-start dr-confirm" disabled={shownTaken || shownSoon} onClick={confirm}>
-                          {shownSoon
+                        <button type="button" className="drr-start dr-confirm" disabled={shownTaken || shownSoon || theirTurn} onClick={confirm}>
+                          {theirTurn
+                            ? 'Votre adversaire choisit…'
+                            : shownSoon
                             ? 'Bientôt disponible'
                             : shownTaken
                             ? 'Déjà dans l\'équipe'
@@ -544,7 +569,7 @@ export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = n
                       )}
                   </span>
                 </div>
-                {picks.length > 0 && <button type="button" className="dr-undo" onClick={undo}>↶ Annuler le dernier choix</button>}
+                {canUndo && <button type="button" className="dr-undo" onClick={undo}>↶ Annuler le dernier choix</button>}
               </div>
 
               <div className="dr-col right" key={`r-${shown.nom}`}>
@@ -568,7 +593,7 @@ export default function HeroDraft({ factions, onStart, onQuit = null, aiTeam = n
  * équipes en miniature, puis les héros de sa faction en bande qui défile ; dessous, le héros regardé (nom, figure,
  * caractéristiques, arbre des talents) ; en bas, la barre fixe « Choisir ».
  */
-function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, shownTaken, canUndo, onLook, onConfirm, onUndo, timer }) {
+function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, shownTaken, canUndo, theirTurn = false, onLook, onConfirm, onUndo, timer }) {
   const info = FACTIONS_INFO[factions[viewTeam]];
   const bg = factionBgUrl({ faction: factions[viewTeam] });
   const mine = roster(viewTeam);
@@ -650,8 +675,8 @@ function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, show
 
       <footer className="m-bar">
         {canUndo && <button type="button" className="m-undo" onClick={onUndo} aria-label="Annuler le dernier choix">↶</button>}
-        <button type="button" className="btn primary m-go" disabled={shownTaken || soon(shown)} onClick={onConfirm}>
-          {soon(shown) ? 'Bientôt disponible' : shownTaken ? 'Déjà dans l\'équipe' : `Choisir ${shown.nom}`}
+        <button type="button" className="btn primary m-go" disabled={shownTaken || soon(shown) || theirTurn} onClick={onConfirm}>
+          {theirTurn ? 'Votre adversaire choisit…' : soon(shown) ? 'Bientôt disponible' : shownTaken ? 'Déjà dans l\'équipe' : `Choisir ${shown.nom}`}
         </button>
       </footer>
     </div>

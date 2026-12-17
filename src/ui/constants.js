@@ -30,8 +30,8 @@ export const POLARITY_COLOR = { bonus: '#3ccf6e', malus: '#ef4444', neutral: '#f
  * bleu pour le tir, violet pour les dégâts.
  */
 export const CRATE_STYLE = {
-  melee: { color: '#ef4444', rgb: '239, 68, 68', label: 'Caisse d\'assaut', short: '+1 dé au corps à corps', iconKey: 'gnome/caisse-melee', fallback: 'actions/melee' },
-  tir: { color: '#3b9eff', rgb: '59, 158, 255', label: 'Caisse de visée', short: '+1 dé au tir', iconKey: 'gnome/caisse-tir', fallback: 'actions/ranged' },
+  melee: { color: '#ef4444', rgb: '239, 68, 68', label: 'Caisse d\'assaut', short: '+1D au corps à corps', iconKey: 'gnome/caisse-melee', fallback: 'actions/melee' },
+  tir: { color: '#3b9eff', rgb: '59, 158, 255', label: 'Caisse de visée', short: '+1D au tir', iconKey: 'gnome/caisse-tir', fallback: 'actions/ranged' },
   degats: { color: '#a970ff', rgb: '169, 112, 255', label: 'Caisse de munitions', short: '+1 dégât si l\'attaque passe', iconKey: 'gnome/caisse-degats', fallback: 'gnome/zefyn-3' },
 };
 

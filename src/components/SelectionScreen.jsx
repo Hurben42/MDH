@@ -17,6 +17,11 @@ import { HeroSheet } from './TeamPanel';
 import { RichText } from './Hud';
 import { CinePlayer, SelectionPlayer } from './HeroCinematic';
 import ghostDuelUrl from '../assets/ui/selection/fantome-duel.png';
+// Duel en ligne : le salon d'attente de chaque faction (docs/prompts-salons.md), montré pendant que l'adversaire
+// choisit : src/assets/ui/salons/<faction>.webp, pris s'il existe.
+const LOUNGES = Object.fromEntries(Object.entries(import.meta.glob('../assets/ui/salons/*.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))
+  .map(([path, url]) => [path.replace(/^.*\//, '').replace(/\.\w+$/, ''), url]));
+const loungeOf = (faction) => LOUNGES[String(faction ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()];
 import './rpg.css';
 import './selection.css';
 import GameIcon from './GameIcon';
@@ -51,16 +56,26 @@ function Emblem({ faction, size }) {
  * de l'IA reste secrète jusqu'à l'écran suivant : tirée au sort à la validation, jamais la même que celle du joueur.
  * L'IA choisit ensuite ses héros elle-même.
  */
-export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, aiLevel = null }) {
-  const [picks, setPicks] = useState({ A: null, B: null });
+export default function SelectionScreen({ onStartGame, onBack, aiTeam: aiSide = null, aiLevel = null, net = null }) {
+  // Duel en ligne (`net` : { team, pre, send }) : chacun est sur son écran. L'adversaire tient la place de l'IA
+  // (son camp ne se joue pas ici) et l'avancée vient du journal partagé (`net.pre`, src/net/pregame.js).
+  const aiTeam = net ? (net.team === 'A' ? 'B' : 'A') : aiSide;
+  const [localPicks, setPicks] = useState({ A: null, B: null });
+  const sent = net ? net.pre.factions[net.team] : null; // ma faction, une fois validée
+  const picks = !net ? localPicks : net.pre.phase === 'factions' ? { ...localPicks, [net.team]: sent ?? localPicks[net.team] } : net.pre.factions;
   // Étapes : choix des factions, puis l'initiative sur l'arène tirée au sort, puis la sélection des héros.
-  const [step, setStep] = useState('factions');
+  const [localStep, setStep] = useState('factions');
+  const step = !net ? localStep : net.pre.phase === 'factions' ? 'factions' : net.pre.phase === 'initiative' ? 'initiative' : 'heroes';
   // Arène de la partie et jet d'initiative, joués avant le choix des héros : { map, initiative, firstPlayer }.
-  const [setup, setSetup] = useState(null);
-  const pick = (team, f) => setPicks((p) => ({ ...p, [team]: f }));
+  const [localSetup, setSetup] = useState(null);
+  const netMap = net?.pre.map, netInit = net?.pre.initiative, netFirst = net?.pre.firstPlayer;
+  const netSetup = useMemo(() => (netMap ? { map: netMap, initiative: netInit ?? null, firstPlayer: netFirst ?? null } : null), [netMap, netInit, netFirst]);
+  const setup = net ? netSetup : localSetup;
+  const pick = (team, f) => { if (!sent) setPicks((p) => ({ ...p, [team]: f })); };
   const human = aiTeam === 'A' ? 'B' : 'A';
   /** Valider : contre l'IA, c'est là qu'elle prend sa faction (une autre que celle du joueur). */
   const validate = () => {
+    if (net) { if (!sent && picks[human]) net.send({ type: 'PRE_FACTION', faction: picks[human] }); return; }
     if (aiTeam) {
       const others = FACTIONS.filter((f) => f !== picks[human]);
       setPicks((p) => ({ ...p, [aiTeam]: aiFactionPick(others, picks[human], aiLevel) }));
@@ -70,6 +85,12 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, ai
   };
   /** L'écran d'initiative parle au moteur par des actions : ici, le jet et le choix se jouent sans partie. */
   const initDispatch = useCallback((action) => {
+    if (net) {
+      // Le jet sort de la graine : l'hôte le déclenche, les deux écrans le voient. Seul le vainqueur choisit.
+      if (action.type === 'ROLL_INITIATIVE') { if (net.team === 'A') net.send({ type: 'PRE_ROLL' }); }
+      else if (action.type === 'CHOOSE_FIRST' && net.pre.initiative?.winner === net.team) net.send({ type: 'PRE_FIRST', startFirst: !!action.startFirst });
+      return;
+    }
     if (action.type === 'ROLL_INITIATIVE') {
       const d = () => 1 + Math.floor(Math.random() * 6);
       const ties = [];
@@ -84,9 +105,9 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, ai
       setSetup((s) => ({ ...s, firstPlayer: action.startFirst ? s.initiative.winner : (s.initiative.winner === 'A' ? 'B' : 'A') }));
       setStep('heroes');
     }
-  }, []);
+  }, [net]);
   // L'IA qui gagne le jet prend l'initiative, après le temps de voir les dés et le verdict.
-  const aiWon = step === 'initiative' && !!aiTeam && setup?.initiative?.winner === aiTeam;
+  const aiWon = step === 'initiative' && !net && !!aiTeam && setup?.initiative?.winner === aiTeam;
   const initOf = setup?.initiative;
   useEffect(() => {
     if (!aiWon) return undefined;
@@ -104,6 +125,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, ai
   };
   const sheetHero = useMemo(() => (sheet ? makeHero(sheet.raw, sheet.team) : null), [sheet]);
   const ready = aiTeam ? !!picks[human] : picks.A && picks.B;
+  const waiting = !!sent; // en ligne : ma faction est validée, j'attends celle de l'adversaire
   const mobile = useIsMobile();
   // Vue mobile : un joueur à la fois, Joueur 1 puis Joueur 2, chacun sur son écran (contre l'IA : le joueur seul).
   const [mTeam, setMTeam] = useState(human);
@@ -113,7 +135,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, ai
     return <InitiativeModal game={pseudo} dispatch={initDispatch} aiTeam={aiTeam} factions={picks} />;
   }
   if (step === 'heroes') {
-    return <HeroDraft factions={picks} aiTeam={aiTeam} aiLevel={aiLevel} first={setup?.firstPlayer ?? 'A'} map={setup?.map} onQuit={onBack}
+    return <HeroDraft factions={picks} aiTeam={aiSide} aiLevel={aiLevel} net={net} first={setup?.firstPlayer ?? 'A'} map={setup?.map} onQuit={onBack}
       onStart={(a, b) => onStartGame({ faction: picks.A, heroes: a }, { faction: picks.B, heroes: b }, setup)} />;
   }
 
@@ -155,9 +177,15 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, ai
 
       {aiTeam ? (
         // Contre l'IA : le camp du joueur seul ; l'adversaire se découvre à l'écran suivant.
-        <div className="sel-versus solo">
-          <PlayerSide team={human} faction={picks[human]} onPick={(f) => pick(human, f)}
+        // En ligne, l'invité (Joueur 2) a la même mise en page que le Joueur 1, à sa couleur : rien n'est inversé.
+        <div className={`sel-versus solo ${net ? 'net' : ''}`}>
+          <PlayerSide team={human} layout="A" faction={picks[human]} onPick={(f) => pick(human, f)}
             onOpenHero={(raw) => setSheet({ team: human, raw })} />
+          {net && <span className={`sel-online-tag team-${human}`}>{TEAM_LABEL[human]}</span>}
+          {/* En ligne, ma faction validée : ses héros patientent dans leur salon d'attente. */}
+          {waiting && loungeOf(sent) && (
+            <div className="sel-lounge" style={{ '--lounge': `url("${loungeOf(sent)}")` }} aria-hidden="true" />
+          )}
         </div>
       ) : (
         <div className="sel-versus">
@@ -170,9 +198,9 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, ai
       )}
 
       <footer className="sel-footer">
-        {aiTeam && <small className="sel-ai-note">L'IA choisira une autre faction : vous la découvrirez à l'écran suivant.</small>}
-        <button type="button" className="btn btn-epic sel-start" disabled={!ready} onClick={validate}>
-          {aiTeam ? (ready ? 'Valider ma faction ›' : 'Choisissez votre faction') : ready ? 'Valider les factions ›' : 'Choisissez deux factions'}
+        {aiTeam && <small className="sel-ai-note">{net ? (waiting ? 'Votre adversaire choisit sa faction sur son écran.' : 'Votre adversaire choisit de son côté : vous découvrirez sa faction à l\'écran suivant.') : 'L\'IA choisira une autre faction : vous la découvrirez à l\'écran suivant.'}</small>}
+        <button type="button" className="btn btn-epic sel-start" disabled={!ready || waiting} onClick={validate}>
+          {waiting ? 'En attente de votre adversaire…' : aiTeam ? (ready ? 'Valider ma faction ›' : 'Choisissez votre faction') : ready ? 'Valider les factions ›' : 'Choisissez deux factions'}
         </button>
       </footer>
 
@@ -181,7 +209,7 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam = null, ai
   );
 }
 
-function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false }) {
+function PlayerSide({ team, layout = team, faction: picked, onPick, onOpenHero, mobile = false }) {
   // Survol d'un emblème : tant qu'aucune faction n'est choisie, elle s'affiche en aperçu.
   // Une fois une faction choisie, le survol ne change plus l'affichage.
   const [hovered, setHovered] = useState(null);
@@ -196,7 +224,7 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
   const bg = faction ? factionBgUrl({ faction }) : null;
 
   return (
-    <section className={`sel-side side-${team} team-${team} ${faction ? 'chosen' : ''} ${previewing ? 'previewing' : ''} ${cine && cine.faction === faction ? 'cine-playing' : ''}`}
+    <section className={`sel-side side-${layout} team-${team} ${faction ? 'chosen' : ''} ${previewing ? 'previewing' : ''} ${cine && cine.faction === faction ? 'cine-playing' : ''}`}
       style={{ '--fc': info?.color ?? '#a77a3e', '--side-bg': bg ? `url("${bg}")` : 'none' }}>
       {cine && cine.faction === faction && (
         <HeroCinematic key={cine.nom} hero={cine}
@@ -246,8 +274,8 @@ function PlayerSide({ team, faction: picked, onPick, onOpenHero, mobile = false 
           </>
         ) : (
           <div className="side-empty">
-            <GhostFaction team={team} />
-            <p>{mobile ? '' : team === 'A' ? '‹ ' : ''}Choisissez une faction{!mobile && team === 'B' ? ' ›' : ''}</p>
+            <GhostFaction team={layout} />
+            <p>{mobile ? '' : layout === 'A' ? '‹ ' : ''}Choisissez une faction{!mobile && layout === 'B' ? ' ›' : ''}</p>
             <small>Trois héros par équipe, à choisir à l'étape suivante.</small>
           </div>
         )}

@@ -224,7 +224,7 @@ export function effStat(h, stat) {
   const own = rolled ? h.mods.reduce((n, m) => (m.stat === 'MOUV' && m.v > 0 ? n + m.v : n), 0) : modSum(h, stat);
   // (Un bonus d'ATT réservé au corps à corps, `scope: 'melee'`, ne passe pas au TIR.)
   const mods = own + (stat === 'TIR' ? modSum(h, 'ATT', 'ranged') : 0);
-  // Âme de l'ours (Malfuri, une fois éveillée) : +1 dé d'ATT en permanence.
+  // Âme de l'ours (Malfuri, une fois éveillée) : +1D d'ATT en permanence.
   const soul = stat === 'ATT' && hasPassive(h, 'ameDeLOurs') ? 1 : 0;
   const v = Math.max(0, baseStat(h, stat) + mods + soul);
   // Aveuglé : il ne frappe plus qu'au contact (allonge 1).

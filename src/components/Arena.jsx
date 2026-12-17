@@ -64,7 +64,7 @@ import LeaveGuard from './LeaveGuard';
 import { playMusic } from '../ui/music';
 import { playSfx, playTick, preloadSfx, scheduleSfx } from '../ui/sfx';
 import { aiStep } from '../ai/duel';
-import { recordDuel, recordFriendly } from '../ui/profile';
+import { recordDuel, recordFriendly, recordOnline } from '../ui/profile';
 import { settings, setSettings, aiPaceFactor, clampZoom, ZOOM_MIN, ZOOM_MAX } from '../ui/settings';
 import { duelFeats } from '../ui/feats';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
@@ -874,6 +874,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
     // `setup` : arène et initiative déjà jouées sur l'écran de sélection ; la partie s'ouvre alors au placement.
     teamA: teamA.heroes, teamB: teamB.heroes, map: setup?.map ?? drawArena(), initiative: setup?.initiative, firstPlayer: setup?.firstPlayer,
     orbChance: new URLSearchParams(window.location.search).has('orbes') ? 1 : null,
+    // En ligne : la graine de la partie, la même sur les deux écrans (les dés de chaque action en sortent).
+    ...(net ? { seed: net.seed } : null),
   }));
   const [error, setError] = useState(null);
   const [hover, setHover] = useState(null);
@@ -925,7 +927,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   const [menuOpen, setMenuOpen] = useState(false);
   const [mapInfoOpen, setMapInfoOpen] = useState(false);
   // Chrono : imposé contre l'IA ; entre amis, choisi avant le combat, et une fois lancé il reste jusqu'à la fin.
-  const [timerOn, setTimerOn] = useState(() => Boolean(ai) || settings().friendsTimer);
+  const [timerOn, setTimerOn] = useState(() => Boolean(ai) || Boolean(net) || settings().friendsTimer); // toujours là contre l'IA et en ligne
   const [deadline, setDeadline] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [journalOpen, setJournalOpen] = useState(false);
@@ -1019,8 +1021,32 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
     if (later?.events.length) { const t0 = performance.now(); playVisuals(visualsFrom(later, t0, myTeam), t0); }
   }, [playVisuals, myTeam]);
 
-  /** Applique une ou plusieurs actions ; affiche les refus de règle. `auto` : coup de l'adversaire du didacticiel. */
-  const run = useCallback((actions, auto = false) => {
+  /**
+   * Applique une ou plusieurs actions ; affiche les refus de règle. `auto` : coup de l'adversaire du didacticiel.
+   * En ligne (`net`), une action décidée ici n'est pas appliquée : elle part au journal partagé, et c'est sa
+   * réception (`fromLog`) qui l'applique, ici comme chez l'adversaire. Elle est d'abord essayée à blanc, pour
+   * refuser tout de suite ce que les règles interdisent.
+   */
+  const run = useCallback((actions, auto = false, fromLog = false) => {
+    if (net && !fromLog) {
+      try {
+        let dry = game;
+        for (const a of actions) {
+          const refusal = auto ? null : aiTurnRefusal(dry, a, net.team === 'A' ? 'B' : 'A', true);
+          if (refusal) { setError(refusal); return false; }
+          dry = applyAction(dry, a, actionRng(dry));
+        }
+      } catch (e) {
+        if (!(e instanceof RuleError)) throw e;
+        if (!auto) setError(e.message);
+        return false;
+      }
+      actions.forEach((a) => net.send(a));
+      setError(null);
+      setMode(null);
+      setVariantPick(null);
+      return true;
+    }
     try {
       let next = game;
       const t0 = performance.now();
@@ -1030,7 +1056,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       let later = null; // fin de tour : ses animations attendent la fermeture de la fenêtre du tour
       for (const a of actions) {
         // Didacticiel : l'action doit suivre la consigne de la leçon, avec ses dés prévus.
-        const refusal = guide?.guard(next, a, { auto }) ?? (!auto && ai ? aiTurnRefusal(next, a, ai.team) : !auto && net ? aiTurnRefusal(next, a, net.team === 'A' ? 'B' : 'A', true) : null);
+        const refusal = guide?.guard(next, a, { auto }) ?? (!auto && ai ? aiTurnRefusal(next, a, ai.team) : null);
         if (refusal) { setError(refusal); return false; }
         const songBefore = next.songCrits;
         next = applyAction(next, a, guide?.rng?.(a) ?? actionRng(next));
@@ -1103,7 +1129,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       return true;
     } catch (e) {
       if (!(e instanceof RuleError)) throw e;
-      setError(e.message);
+      if (!fromLog) setError(e.message); // une entrée du journal sans objet (doublon) est ignorée, des deux côtés
       return false;
     }
   }, [game, playVisuals, guide, ai, net, myTeam]);
@@ -1126,6 +1152,18 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   // Une annonce d'arène est-elle à l'écran (ou en attente) ? Les annonces de faction attendent qu'elle soit fermée.
   const arenaModalOpen = !!(seasonModal || levelModal != null || liftModal || stormModal || stormAnim || handsModal || hiveModal || bisonModal || augureModal);
   const aiBusy = !!(insectiDraw || roundModal || stormAnim || levelModal != null || seasonModal || moonModal || bannerModal || stormModal || handsModal || hiveModal || bisonModal || augureModal || awakened.length);
+  // En ligne : les entrées du journal s'appliquent une à une, dans l'ordre. Les miennes tout de suite ; celles de
+  // l'adversaire après le temps de voir le geste précédent, et pas derrière une fenêtre (nouveau tour, annonce).
+  const [applied, setApplied] = useState(0);
+  const pendingEntry = net && applied < net.entries.length ? net.entries[applied] : null;
+  useEffect(() => {
+    if (!pendingEntry) return undefined;
+    const mine = pendingEntry.by === net.me;
+    if (!mine && aiBusy) return undefined;
+    const t = setTimeout(() => { run([pendingEntry.action], true, true); setApplied((n) => n + 1); },
+      mine ? 0 : Math.max(0, fxUntil.current - performance.now()));
+    return () => clearTimeout(t);
+  }, [pendingEntry, net, aiBusy, run]);
   // Fin de partie : l'écran de victoire attend que le dernier geste se voie en entier (jet de dés, coup, héros mis
   // K.O.), puis encore un instant : le coup de grâce ne se joue pas derrière la fenêtre.
   const [endShown, setEndShown] = useState(false);
@@ -1143,11 +1181,12 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   useEffect(() => {
     if (guide || ai?.team === 'both' || game.phase !== 'END' || recorded.current) return;
     recorded.current = true;
+    if (net) { recordOnline(game, net.team); return; }
     if (!ai) { recordFriendly(game); return; }
     const me = ai.team === 'A' ? 'B' : 'A';
     const fresh = recordDuel(game.winner === me, (totals, owned) => duelFeats(game, { me, level: ai.level, totals, owned }), { game, me });
     if (fresh.length) queueMicrotask(() => setNewFeats(fresh));
-  }, [ai, game, guide]);
+  }, [ai, net, game, guide]);
   const aiLast = useRef(null); // dernier geste de l'IA : le suivant attend le temps de le voir (AI_PACE)
   useEffect(() => {
     if (!ai || aiBusy || game.phase === 'END') return undefined;
@@ -2359,7 +2398,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       </div>
 
       {insectiDraw && <InsectiDrawModal game={game} auto={ai?.team === 'both'} onClose={() => setInsectiSeen(true)} />}
-      {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? null} solo={!!guide} />}
+      {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? (net ? (net.team === 'A' ? 'B' : 'A') : null)} online={!!net} solo={!!guide} />}
       <LeaveGuard onLeave={onExit} />
       {sheetId && (
         <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}

@@ -13,6 +13,8 @@ import herosData from './data/HerosData.json';
 import { LEVEL_LABEL } from './ai/duel';
 import { initAccount } from './ui/account';
 import OnlineLobby from './components/OnlineLobby';
+import OnlineDuel from './components/OnlineDuel';
+import { leaveMatch } from './net/duel';
 import { codeFromAddress } from './net/duel';
 
 const DEMO = new URLSearchParams(window.location.search).get('demo');
@@ -50,14 +52,19 @@ function App() {
   // (`?partie=CODE`) l'ouvre d'entrée, avec son code.
   const [inviteCode] = useState(codeFromAddress);
   const [online, setOnline] = useState(() => inviteCode !== '');
+  // La partie en ligne en cours, une fois les deux joueurs réunis au salon.
+  const [match, setMatch] = useState(null);
+  const leaveOnline = () => { if (match) leaveMatch(match.id).catch(() => {}); setMatch(null); setOnline(false); };
   // Accueil et choix des factions : musique du menu (l'arène lance la sienne).
-  useEffect(() => { if (!players && !tutorial) playMusic('menu'); }, [players, tutorial]);
+  useEffect(() => { if (!players && !tutorial && !match) playMusic('menu'); }, [players, tutorial, match]);
   // Compte : session relue dans le navigateur, puis profil chargé une fois (rien sans configuration).
   useEffect(() => { initAccount(); }, []);
 
   return (
     <div className="App">
-      {tutorial ? (
+      {match ? (
+        <OnlineDuel key={match.id} match={match} onExit={leaveOnline} />
+      ) : tutorial ? (
         <Tutorial onBack={() => setTutorial(false)} />
       ) : players ? (
         // Fin de partie (« Terminé ») ou abandon : retour à l'accueil du jeu.
@@ -65,7 +72,7 @@ function App() {
       ) : (
         <>
           {online
-            ? <OnlineLobby initialCode={inviteCode} onBack={() => setOnline(false)} />
+            ? <OnlineLobby initialCode={inviteCode} onBack={() => setOnline(false)} onStart={setMatch} />
             : picking
             ? <SelectionScreen aiTeam={ai?.team} aiLevel={ai?.level} onStartGame={(a, b, setup) => setPlayers({ a, b, setup })} onBack={() => setPicking(false)} />
             : <HomeScreen onPlay={play} onOnline={() => setOnline(true)} onRules={() => setRules(true)} onTutorial={() => { setTeamLabels(null); setTutorial(true); }} />}

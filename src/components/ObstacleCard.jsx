@@ -14,7 +14,7 @@ const SPIKE_URLS = import.meta.glob('../assets/fx/devian/stalagmite-*.png', { ea
 const CRATE_FILE = { melee: 'caisse-melee', tir: 'caisse-tir', degats: 'caisse-larguee' };
 
 /** Effet de chaque totem de Kaliana, sur ses alliés à 2 cases ou moins. */
-const CRATE_EFFECT = { melee: '+1 dé au corps à corps', tir: '+1 dé au tir', degats: '+1 dégât si l\'attaque passe' };
+const CRATE_EFFECT = { melee: '+1D au corps à corps', tir: '+1D au tir', degats: '+1 dégât si l\'attaque passe' };
 const TOTEM_EFFECT = {
   feu: '+1 ATT',
   eau: '+1 SORT',

@@ -1,6 +1,6 @@
 # Illustrations des cartes de l'accueil
 
-Les grandes cartes de l'accueil (Duel, Entre amis, Didacticiel, Campagne) prennent une illustration en bandeau. Même
+Les grandes cartes de l'accueil (Duel, En ligne, Didacticiel, Campagne) prennent une illustration en bandeau. Même
 esprit que la bannière du didacticiel ([prompts-didacticiel.md](prompts-didacticiel.md)) : une petite scène drôle et
 chaleureuse plutôt qu'une affiche de combat.
 
@@ -66,6 +66,279 @@ No text anywhere, no letters, no "VS", no logo, no watermark, no signature, no f
 - Si les deux héros se tournent le dos : « they face each other, shoulder to shoulder, clearly friends ».
 - Si le boa disparaît : « the big boa snake drapes over BOTH heroes' shoulders, linking them ».
 - Si le générateur ajoute un « VS » ou du texte : ajouter en tête « No text, no letters, no versus sign. ».
+
+## En ligne
+
+La carte « En ligne » (duel à deux, **chacun sur son écran**) a pris la place d'Entre amis, à droite du Duel. Sans
+illustration, elle montre un face-à-face (Virgil contre Bawal). L'idée : une **partie en réseau local**, comme une
+LAN entre copains. **Rigel** (Kosmo) n'a pas de mains, seulement ses grandes ailes à griffes : pour se connecter, il
+pose son étoile sur son ordinateur, qui s'illumine. En face, à son propre écran, **Amanda** (Nécro) est prête à jouer.
+
+| Point | Attendu |
+|---|---|
+| Format | **3:2**, environ 2400 × 1600 px : depuis que la Campagne est masquée, la carte est plus haute qu'un bandeau |
+| Héros | Rigel à gauche, Amanda à droite, chacun derrière **son** ordinateur, face à face de part et d'autre d'une table ; à mi-corps, bien au centre |
+| Geste | Rigel pose délicatement son étoile rouge sur le haut de son écran, du bout de ses griffes ; Amanda, penchée sur son clavier, lui jette un regard en coin par-dessus son écran, sourire aux canines |
+| Lien | Un gros câble relie les deux ordinateurs à travers la table : la lumière de l'étoile y court jusqu'à l'écran d'Amanda |
+| Fond | Moitié gauche aux Kosmo (nuit étoilée, quadrillage de carte du ciel, bleu nuit), moitié droite aux Nécro (crypte, bougies, pierres) ; une touche de bleu à gauche et de rouge à droite (les deux camps) |
+| Zone utile | Tout ce qui compte au centre : la carte est coupée en biais, les bords et les coins peuvent disparaître |
+| Bas de l'image | Le cinquième du bas plus sombre et plus calme : le jeu y pose le titre « En ligne » |
+| Fichier | `src/assets/ui/en-ligne.webp` (ou `.png` / `.jpg`) : le jeu la prend toute seule à la place du face-à-face |
+| Références à joindre | `src/assets/heroes/kosmo/rigel-se.png`, `src/assets/heroes/necro/amanda-se.png` (les héros) et `src/assets/ui/didacticiel-banniere.webp` (le style) |
+
+### Prompt
+
+```text
+3:2 illustration for a fantasy tactics video game, for the "online duel" mode, where two friends each play on their
+own screen. A funny, warm scene: a LAN party between two heroes from two completely different tribes. Use the two
+attached character sheets as the exact designs of the heroes (same heads, colors, outfits and props). Use the
+attached tutorial banner as the style reference.
+
+Left hero: Rigel, a Kosmo, a being made of living starry night. A tall, narrow figure, smooth midnight blue and
+near-black body covered with a thin regular grid of pale straight lines like a star chart, with small pale dots
+where the lines cross. No face at all: his head is a smooth dark wedge under a tall flat-topped gold helmet with two
+long straight gold blades rising on each side like antennas, and in place of his face one bright red symbol, a ring
+with a dot in its center like a target. A gold angular collar, a gold V-shaped belt, a small red dot on his chest.
+He has no arms: two enormous curved wings hang from his shoulders, each a wide panel of midnight blue square tiles
+separated by thin red grid lines, with a stepped edge like a staircase of squares, each wing ending in a great hand
+of five long curved off-white claws. No legs: below the belt his body breaks up into falling midnight blue diamond
+shards and he floats.
+Right hero: Amanda, a slender vampire sniper. A huge pointed witch hat with a belt of machine-gun cartridges wrapped
+around it hides the top of her face: only two bright pink glints for eyes and a smile showing vampire fangs. Very
+long wavy hair, white at the roots and bright pink at the tips. A long, belted, double-breasted dark grey-green
+trench coat. Her long scoped rifle leans against her chair, with a dripping wax candle tied under the end of the
+barrel, its flame and smoke bright pink.
+
+Scene: a long, heavy wooden table across the middle of the image. On each side stands a chunky, old-fashioned
+computer, as if built by a fantasy craftsman: a big boxy monitor in dark wood and brass with a glowing screen, a
+clunky keyboard, a round mouse. A thick braided cable runs across the table from one computer to the other, linking
+them. Rigel, on the left, cannot type with his claws, so he does the only thing he can: with the tips of his long
+claws he carefully sets down his star, a small bright red five-pointed star of light, on top of his monitor, like
+plugging in an antenna. His screen lights up in red and blue, and the star's light runs along the braided cable all
+the way to Amanda's computer. Amanda, on the right, sits at her own computer, leaning over her keyboard, one hand on
+the mouse, her candle stuck in a little holder on top of her monitor; she glances at Rigel over the top of her
+screen with a cheeky, confident fang smile, ready to beat him. The two monitors face away from the viewer, toward
+each hero, so no screen content is visible. Both heroes are seen from the waist up, in three-quarter view, turned
+toward each other, close to the center of the image.
+
+Background: split in two halves that blend in the middle behind the heroes. On the left, the Kosmo world: a deep
+midnight blue starry night with a faint star-chart grid, a few gold constellations, a small blue banner. On the
+right, the Necro world: a gothic crypt of dark grey stone, arches, many melting candles with pink flames, a small red
+banner. Where the two halves meet, above the cable, little sparks of red starlight and pink candle smoke swirl
+together. The bottom fifth of the image is darker and simpler (soft shadow under the table) so a title can sit on it;
+the edges and corners are calmer and less important so they can be cropped diagonally.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, every form built from large angular polygonal
+facets like geometric papercraft; no outlines, shapes defined only by color, 2 or 3 flat tones per material separated
+by hard edges; exaggerated chunky cartoon proportions; warm golden palette with the red starlight, the midnight blue
+night and Amanda's bright pink as accents. Pink and magenta only on Amanda (her eyes, hair tips, candle flame and
+smoke), never on Rigel. Joyful, friendly, slightly cheeky mood.
+
+No text anywhere, no letters, no words or icons on the screens, no "VS", no logo, no watermark, no signature, no
+frame, no border.
+```
+
+### Variantes utiles
+
+- Si Rigel a des bras ou des mains : « Rigel has NO arms and NO hands: only two huge tiled wings ending in claws ».
+- Si l'étoile ne se voit pas : « the red star on top of Rigel's monitor is the brightest point of the image ».
+- Si les écrans montrent du texte ou une interface : « the monitors are seen from behind or from the side, their
+  screens only glow ».
+- Si Amanda montre ses yeux : « her witch hat hides the top of her face, only two pink glints show ».
+
+## Écran En ligne : créer et rejoindre une partie
+
+L'écran « Duel en ligne » montre deux encarts côte à côte : **Créer une partie** et **Rejoindre une partie**. Chacun
+peut porter une illustration en bandeau, au-dessus de son titre et de son bouton doré. Les deux images racontent une
+seule petite histoire, d'un encart à l'autre : **Rigel envoie l'invitation, Amanda la reçoit**. Le fond de l'écran
+reste l'image de la carte « En ligne », passée en sépia par le jeu (rien à générer pour lui). L'encart « compte
+nécessaire » montre Merlo sans compte (prompt plus bas) ; en attendant, il prend `accueil-compte.webp`.
+
+| Point | Attendu |
+|---|---|
+| Format | **2:1**, environ 2000 × 1000 px, pour chacune des deux images |
+| Zone utile | Le sujet dans les **deux tiers du haut**, bien au centre : le tiers du bas se fond dans le cuir de l'encart, sous le titre |
+| Fichiers | `src/assets/ui/en-ligne-creer.webp` et `src/assets/ui/en-ligne-rejoindre.webp` : le jeu les prend tout seul dès qu'elles existent |
+| Références à joindre | `src/assets/ui/en-ligne.webp` (le style et les deux héros, déjà dessinés ensemble), `src/assets/heroes/kosmo/rigel-se.png`, `src/assets/heroes/necro/amanda-se.png` |
+| Accord | Même lumière et même palette pour les deux, qu'elles aillent bien côte à côte ; le parchemin, son sceau étoilé et le messager sont **les mêmes** dans les deux images |
+
+### Prompt : Créer une partie
+
+```text
+2:1 illustration for a fantasy tactics video game, for the button "create an online match": a hero sends an
+invitation to a friend far away. A full scene, not just a portrait. Use the attached "online" illustration as the
+exact style reference, and the attached character sheet as the exact design of the hero.
+
+The hero is Rigel, a Kosmo, a being made of living starry night: a tall, narrow figure, smooth midnight blue body
+covered with a thin regular grid of pale straight lines like a star chart, with small pale dots where the lines
+cross. No face: a smooth dark wedge under a tall flat-topped gold helmet with two long straight gold blades rising
+like antennas, and in place of the face one bright red ring with a dot in its center, like a target. A gold angular
+collar and a gold V-shaped belt. He has no arms: two enormous wings of midnight blue square tiles with thin red grid
+lines, with a stepped edge like a staircase of squares, each ending in a great hand of five long curved off-white
+claws. No legs: below the belt his body breaks into falling midnight blue diamond shards and he floats.
+
+Scene: the top of a Kosmo observatory tower at night, a round stone balcony open on a huge starry sky with gold
+constellations, a big brass telescope and an armillary sphere beside him. Rigel holds a rolled parchment scroll
+between the tips of two claws and presses his small bright red five-pointed star on it like a wax seal: the seal
+glows red. A little messenger is ready to take it: a small dark blue owl with gold-tipped feathers and star-shaped
+white spots, perched on the balcony rail, one foot raised to grab the scroll, wings half open. Far away on the
+horizon, beyond dark hills, one small pink light glows in the window of a distant gothic tower: that is where the
+invitation will go. A faint trail of red stardust already points from the seal toward that pink light.
+
+Composition: Rigel and the owl in the center of the upper two thirds; the lower third is calmer and darker (the
+stone floor of the balcony in shadow) because the game fades it under a title. Edges calm and less important.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, every form built from large angular polygonal
+facets like geometric papercraft; no outlines, shapes defined only by color, 2 or 3 flat tones per material separated
+by hard edges; exaggerated chunky cartoon proportions; deep midnight blue night with warm gold, and the red
+starlight as the brightest accent. Warm, hopeful, slightly playful mood.
+
+No text anywhere, no letters or writing on the scroll, no logo, no watermark, no signature, no frame, no border.
+```
+
+### Prompt : Rejoindre une partie
+
+```text
+2:1 illustration for a fantasy tactics video game, for the button "join an online match": a hero receives an
+invitation and opens the way to the match. A full scene, not just a portrait. Use the attached "online" illustration
+as the exact style reference, and the attached character sheet as the exact design of the hero.
+
+The hero is Amanda, a slender vampire sniper. A huge pointed purple witch hat with a belt of machine-gun cartridges
+wrapped around it hides the top of her face: only two bright pink glints for eyes and a smile showing vampire fangs.
+Very long wavy hair, white at the roots and bright pink at the tips. A long, belted, double-breasted dark grey-green
+trench coat. Her long scoped rifle hangs on her back, with a dripping wax candle tied under the end of the barrel,
+its flame and smoke bright pink.
+
+Scene: inside a gothic crypt tower at night, dark grey stone arches, many melting candles with pink flames, a small
+red banner. Through a tall arched window, a small dark blue owl with gold-tipped feathers and star-shaped white spots
+has just landed on the sill, wings still open, starry night behind it. Amanda, in the center, has just broken the
+glowing red star-shaped seal of the parchment scroll it brought: she holds the open scroll in one hand, the broken
+red seal sparkling. In front of her, on the stone wall, an old arched stone door is opening, its frame set with six
+square stone tiles that light up one after the other in gold, each with a simple abstract rune; through the opening
+door spills warm golden light, and we glimpse the sunny sand of a fighting arena with banners beyond it. Amanda
+smiles with her fangs, confident, ready to step in.
+
+Composition: Amanda, the scroll and the glowing door in the center of the upper two thirds; the lower third is
+calmer and darker (the crypt floor in shadow) because the game fades it under a title. Edges calm and less important.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, every form built from large angular polygonal
+facets like geometric papercraft; no outlines, shapes defined only by color, 2 or 3 flat tones per material separated
+by hard edges; exaggerated chunky cartoon proportions; dark crypt stone with warm gold light from the door, Amanda's
+bright pink and the red seal as accents. Mischievous, exciting mood.
+
+No text anywhere, no letters or writing on the scroll or the tiles, no logo, no watermark, no signature, no frame,
+no border.
+```
+
+### Prompt : pas encore de compte (Merlo)
+
+Encart « Un compte pour jouer en ligne », affiché à qui n'est pas connecté, au-dessus du bouton « Se connecter ».
+L'idée : **Merlo** arrive à l'entrée de la salle des duels en ligne, mais il n'a pas de compte ; le gardien de la
+porte lui tend le grand registre, et Merlo doit y écrire son nom avant d'entrer.
+
+| Point | Attendu |
+|---|---|
+| Format | **3:1**, environ 2400 × 800 px (le bandeau de l'encart) |
+| Zone utile | Merlo et le registre au centre ; le quart du bas se fond dans le cuir de l'encart, sous le titre |
+| Fichier | `src/assets/ui/en-ligne-compte.webp` : le jeu la prend toute seule à la place du bureau au profil |
+| Références à joindre | `src/assets/heroes/nain/merlo-se.png` (le héros) et `src/assets/ui/en-ligne.webp` (le style) |
+
+```text
+3:1 wide banner illustration for a fantasy tactics video game, shown to players who do not have an account yet,
+above a "sign in" button. A funny full scene, not just a portrait. Use the attached character sheet as the exact
+design of the hero, and the attached "online" illustration as the style reference.
+
+The hero is Merlo, a stocky, muscular dwarf wine-maker: bald on top with a teal topknot, huge curled teal moustache
+and a long teal beard split into three braids held by gold rings, bare chest and arms with grey spiral tattoos, a
+belt with a big round steel buckle showing a bunch of grapes, a teal loincloth with a white wave pattern, steel
+greaves and fur-trimmed steel bracers. His left hand is a big steel hook, its tip stained with red wine. On his back,
+tied with a thick rope, he carries three wooden wine barrels with steel hoops; the biggest one has a brass tap that
+drips red wine.
+
+Scene: the entrance of the online duel hall, a heavy arched wooden door with iron studs, half open: through the gap
+spills warm golden light and we glimpse, far inside, two glowing old-fashioned wood-and-brass computers face to face
+on a long table, one with a small red star of light on top, linked by a braided cable. Merlo has just arrived,
+barrels on his back, ready to play, but a lectern blocks the way: on it lies a huge open register book with thick
+cream pages, a long list of names written as illegible golden scribbles, and one empty line glowing softly, waiting
+for his name. A small floating golden quill hovers above the empty line. Merlo looks at the book with a puzzled,
+comical frown, scratching his head with his hook, one eyebrow raised: he has no name in the book yet. A key ring with
+no key hangs empty on a nail by the door. Wine drips from his barrel tap onto the floor.
+
+Composition: Merlo slightly left of center, the register on its lectern in the center, the half-open glowing door
+right of center. The lower quarter of the image is calmer and darker (stone floor in shadow) because the game fades
+it under a title. Edges calm and less important.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, every form built from large angular polygonal
+facets like geometric papercraft; no outlines, shapes defined only by color, 2 or 3 flat tones per material separated
+by hard edges; exaggerated chunky cartoon proportions; warm golden palette, Merlo's teal and the wine red as
+accents. Funny, welcoming mood.
+
+No readable text anywhere: the names in the book are only illegible golden scribbles; no letters, no logo, no
+watermark, no signature, no frame, no border.
+```
+
+- Si les noms du registre deviennent lisibles : « the book shows only wavy golden scribbles, no letters ».
+- Si Merlo a deux mains : « his LEFT hand is a big steel hook, no fingers ».
+
+### Prompt : partie annulée (Jindo déconnecté)
+
+Encart d'alerte « Partie annulée », montré à l'invité quand l'hôte a annulé la partie. L'idée : **Jindo**, la mante
+samouraï, était prêt pour le duel, mais la connexion a sauté : il reste en garde, deux sabres levés, devant un écran
+éteint et un câble arraché.
+
+| Point | Attendu |
+|---|---|
+| Format | **2.4:1**, environ 2400 × 1000 px (le bandeau de l'encart) |
+| Zone utile | Jindo et l'écran éteint au centre ; le tiers du bas se fond dans l'encart, sous l'icône d'alerte et le titre |
+| Ambiance | Plus sombre et plus froide que les autres images : la lumière s'est éteinte, une seule lueur rouge d'alerte |
+| Fichier | `src/assets/ui/en-ligne-annulee.webp` : le jeu la prend toute seule |
+| Références à joindre | `src/assets/heroes/hexapoda/jindo-se.png` (le héros) et `src/assets/ui/en-ligne.webp` (le style, les ordinateurs) |
+
+```text
+2.4:1 wide banner illustration for a fantasy tactics video game, shown when an online match has been cancelled:
+the opponent disconnected. A funny, slightly sad full scene, not just a portrait. Use the attached character sheet as
+the exact design of the hero, and the attached "online" illustration as the style reference (same old-fashioned
+wood-and-brass computers).
+
+The hero is Jindo, a praying mantis samurai: a slender bright leaf-green insect with a triangular head, two big
+amber eyes, two long thin antennas, an amber bead necklace; his folded wings are long green leaves with pale veins,
+over a dark brown samurai robe and very wide brown hakama trousers, with a pale straw rope belt tied in a big knot
+and an amber gourd hanging from it; wooden sandals; spiky green forearms like mantis claws. He holds two curved
+katanas with gold guards, and carries a third one on his back.
+
+Scene: a small dark room at night. Jindo stands in a perfect combat stance, both katanas raised, ready for the duel,
+in front of one chunky wood-and-brass computer on a low table. But the monitor has just gone dark: its screen is
+black with a thin fading line in the middle, like an old screen switching off. The thick braided cable that should
+link it to the other player lies on the floor, cut clean in two, its broken end giving off a last tiny spark. Jindo
+turns his head toward the viewer with a blank, offended stare, one antenna drooping, as if to say "really?". A small
+cup of tea on the table has gone cold, no steam. A single red warning light glows on the computer case, the only
+warm light in the scene; everything else is cool dark green and deep blue shadow.
+
+Composition: Jindo slightly left of center, the dark computer and the cut cable right of center; the lower third of
+the image is calm and dark (floor in shadow) because the game puts an alert icon and a title there. Edges calm and
+less important.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, every form built from large angular polygonal
+facets like geometric papercraft; no outlines, shapes defined only by color, 2 or 3 flat tones per material separated
+by hard edges; exaggerated chunky cartoon proportions; darker and cooler palette than usual, Jindo's leaf green and
+amber and the red warning light as accents. Deadpan comedy mood.
+
+No text anywhere, nothing written on the screen, no letters, no logo, no watermark, no signature, no frame, no
+border.
+```
+
+- Si l'écran affiche quelque chose : « the monitor is completely black and switched off ».
+- Si Jindo a l'air menaçant plutôt que vexé : « his pose is ready to fight but his face is deadpan and offended,
+  comedic ».
+
+### Variantes utiles
+
+- Si l'oiseau change d'une image à l'autre : joindre la première image obtenue à la seconde et ajouter « the same
+  owl, the same scroll and the same red star seal as in the attached image ».
+- Si le sceau ne se voit pas : « the red star seal is the brightest point of the image ».
+- Si des lettres apparaissent sur les dalles de la porte : « the six tiles show only simple abstract runes, no
+  letters, no numbers ».
+- Si Rigel a des mains : « Rigel has NO arms and NO hands: he holds the scroll between two wing claws ».
 
 ## Duel
 

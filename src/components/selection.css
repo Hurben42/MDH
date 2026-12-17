@@ -816,3 +816,16 @@
 .fd-army .fa-step.fa-orbit { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
 .fd-army .fa-step.fa-orbit img { width: 27px; height: 27px; }
 .fd-army .fa-wheel { margin-top: 12px; }
+/* En ligne : le joueur voit son étiquette (« Joueur 1 » bleu, « Joueur 2 » rouge) sur le cadre, même mise en page pour les deux. */
+.sel-online-tag {
+  position: absolute; top: 14px; left: 50%; translate: -50% 0; z-index: 7; padding: 5px 24px; border-radius: 999px; pointer-events: none;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 20px; font-weight: 700; letter-spacing: .08em;
+  background: #120b06; border: 1px solid currentColor; box-shadow: 0 2px 10px rgba(0, 0, 0, .6);
+}
+.sel-online-tag.team-A { color: var(--a); }
+.sel-online-tag.team-B { color: var(--b); }
+/* En ligne, en attente de l'adversaire : le salon d'attente de ma faction couvre le camp, en fondu. */
+.sel-lounge { position: absolute; inset: 0 10px; z-index: 4; background: var(--lounge) center / cover; animation: sel-lounge-in .6s ease-out both; }
+.sel-lounge::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 70%, rgba(12, 8, 4, .75)); }
+@keyframes sel-lounge-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sel-lounge { animation: none; } }

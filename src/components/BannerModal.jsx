@@ -50,7 +50,7 @@ export default function BannerModal({ capture, onClose }) {
         <p>La bannière {capture.faction ?? 'adverse'} trône désormais sur votre base.</p>
         <div className="bn-effect">
           <b>Toute l'équipe, jusqu'à la fin de la partie</b>
-          <span>+1 dé d'ATT ou de TIR · +1 DEF · +1 SORT · +{BANNER_BONUS.PV} PV</span>
+          <span>+1D d'ATT ou de TIR · +1 DEF · +1 SORT · +{BANNER_BONUS.PV} PV</span>
         </div>
       </div>
     </div>

@@ -28,13 +28,13 @@ export function normalizeStats(s) {
 }
 
 /**
- * Les statistiques après une partie terminée. `mode` : 'ia' (avec `me`, le camp du joueur) ou 'amis'.
+ * Les statistiques après une partie terminée. `mode` : 'ia' ou 'ligne' (avec `me`, le camp du joueur), ou 'amis'.
  * Les leurres (`decoy`) ne comptent pas.
  */
 export function addGame(stats, game, { mode, me = null }) {
   const s = normalizeStats(stats);
   s.modes = bump(s.modes, mode);
-  if (mode !== 'ia' || !me) return s;
+  if (!['ia', 'ligne'].includes(mode) || !me) return s;
   const real = game.heroes.filter((h) => !h.decoy && !h.minion);
   const mine = real.filter((h) => h.team === me);
   const theirs = real.filter((h) => h.team !== me);
