@@ -798,3 +798,6 @@
 .rp-role .game-ico, .sp-role .game-ico { width: 100% !important; height: 100% !important; border-radius: 50%; object-fit: cover; }
 /* À côté d'un nom de classe (cartes, galerie, livre de règles) : une pastille ronde, jamais un carré aux coins vifs. */
 .dc-role img.game-ico, .dr-role img.game-ico, .galp-card-text small img.game-ico, .rb-hero-text small img.game-ico { border-radius: 50%; }
+
+/* Illustration d'une règle de faction (roue de l'Insecti-cycle) dans son onglet. */
+.fd-army .fa-art { display: block; width: 132px; height: 132px; margin: 2px auto 8px; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6)); }

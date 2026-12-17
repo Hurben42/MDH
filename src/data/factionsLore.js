@@ -150,8 +150,8 @@ export const FACTIONS_LORE = {
       rules: [
         { nom: 'Essaim', icon: 'hexapoda/akito-essaim', text: '+1D au corps à corps quand un autre Hexapoda est lui aussi au contact de la cible.' },
         {
-          nom: 'Insecti-cycle', icon: 'hexapoda/insecti-cycle', cycle: true,
-          text: 'Une roue de cinq crans : un cran par tour de jeu, pour tous vos Hexapoda. Le premier est tiré au sort avant la pose des héros, l\'Essaimage vient toujours en cinquième. Une fois par partie, en fin de tour, vous pouvez avancer ou reculer la roue d\'un cran.',
+          nom: 'Insecti-cycle', icon: 'hexapoda/insecti-cycle', cycle: true, open: true, image: 'hexapoda/insecti-roue',
+          text: 'Une roue de cinq crans : un cran par tour de jeu, pour tous vos Hexapoda.',
           steps: [
             { nom: 'Couvée', icon: 'hexapoda/cycle-couvee', label: '↻', text: '+1D DEF pour chaque Hexapoda au contact d\'un autre Hexapoda.' },
             { nom: 'Voracité', icon: 'hexapoda/cycle-voracite', label: '↻', text: 'L\'Essaim compte dès qu\'un autre Hexapoda est à 2 cases de la cible.' },

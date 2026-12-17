@@ -11,7 +11,7 @@ import { FACTIONS_LORE } from '../data/factionsLore';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { CATEGORY_STYLE, skillCategory, isTwoFaced } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
-import { faceFocus, heroSelectionAnim, hasFightPoses, hasCinematic, hasPresentation, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
+import { tileUrl, faceFocus, heroSelectionAnim, hasFightPoses, hasCinematic, hasPresentation, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import { HeroSheet } from './TeamPanel';
 import { RichText } from './Hud';
@@ -451,7 +451,8 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
 function FactionArmy({ army, info }) {
   const full = army.rules.filter((r) => !r.compact), compact = army.rules.filter((r) => r.compact);
   const tabbed = !!army.tabs && full.length > 1;
-  const [tab, setTab] = useState(0);
+  // L'onglet ouvert d'entrée : celui marqué `open` (la roue des Hexapoda), sinon le premier.
+  const [tab, setTab] = useState(() => Math.max(0, full.findIndex((r) => r.open)));
   // Cycle : le tour de jeu de chaque étape, sauf si l'étape donne sa propre étiquette (roue des Hexapoda, au départ tiré au sort).
   const stepLabel = (r, st, i) => st.label ?? (r.cycle ? `T${i + 1}` : undefined);
   const steps = (r) => r.steps && (
@@ -478,7 +479,11 @@ function FactionArmy({ army, info }) {
               </button>
             ))}
           </div>
-          <div className="fa-panel" role="tabpanel" key={shown.nom}>{shown.text}{steps(shown)}</div>
+          <div className="fa-panel" role="tabpanel" key={shown.nom}>
+            {/* Illustration de la règle (la roue de l'Insecti-cycle), au-dessus de son texte. */}
+            {shown.image && <img className="fa-art" src={tileUrl(...shown.image.split('/'))} alt="" draggable={false} />}
+            {shown.text}{steps(shown)}
+          </div>
         </>
       ) : (
         <ul>
