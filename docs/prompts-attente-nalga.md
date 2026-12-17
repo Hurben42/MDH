@@ -167,8 +167,7 @@ trident held upright.
 
 BOTTOM ROW, Marama, a slender naga sorceress: grey faceted skin, a mane of dark tentacle-like locks bound with gold
 rings, glowing yellow eyes, gold jewelry, a dark purple wrapped top and tattered skirt, a long deep green spotted
-serpent tail instead of legs, a curved pale coral blade in one hand and a tall gold staff topped with a blue orb in
-the other.
+serpent tail instead of legs, a curved pale coral blade in each hand.
 
 1) Rest pose: exactly the pose of her reference.
 2) Her tentacle locks begin to lift and sway to the left.
