@@ -829,3 +829,17 @@
 .sel-lounge::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 70%, rgba(12, 8, 4, .75)); }
 @keyframes sel-lounge-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sel-lounge { animation: none; } }
+/* En ligne, les deux factions choisies : compte à rebours au milieu du salon d'attente, avant l'initiative. */
+.sel-countdown {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 8; display: grid; justify-items: center; gap: 6px;
+  min-width: 340px; padding: 22px 40px 24px; text-align: center; border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(46, 31, 20, .96), rgba(14, 9, 5, .96));
+  border: 1px solid rgba(242, 196, 107, .7); box-shadow: 0 18px 50px rgba(0, 0, 0, .7), inset 0 0 0 4px rgba(10, 6, 3, .7), inset 0 0 0 5px rgba(242, 196, 107, .2);
+  animation: sel-cd-in .35s ease-out both;
+}
+.sel-countdown small { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: #d6c8a6; }
+.sel-countdown b { font-family: var(--font-title); font-size: 96px; line-height: 1; color: var(--gold); text-shadow: 0 3px 0 #000, 0 0 30px rgba(242, 196, 107, .6); animation: sel-cd-tick 1s ease-out both; }
+.sel-countdown span { font-family: var(--font-title); font-variant: small-caps; font-size: 22px; letter-spacing: .06em; color: #f3e5c4; }
+@keyframes sel-cd-in { from { opacity: 0; scale: .9; } }
+@keyframes sel-cd-tick { from { scale: 1.35; opacity: .3; } 30% { scale: 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sel-countdown, .sel-countdown b { animation: none; } }

@@ -173,8 +173,8 @@ function MailSent({ email, onSignIn }) {
 }
 
 /** Connexion / création de compte (e-mail et mot de passe, ou Google) et mot de passe oublié. */
-export function SignInForm() {
-  const [mode, setMode] = useState('in'); // in | up | lost
+export function SignInForm({ initialMode = 'in' }) {
+  const [mode, setMode] = useState(initialMode); // in | up | lost
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState(''); // création : le mot de passe une seconde fois

@@ -10,7 +10,7 @@ import { CreateProfile, NewPassword, SignInForm, WelcomeSplash } from './Account
 import './legal.css';
 import './account.css';
 
-export default function AccountModal({ onClose }) {
+export default function AccountModal({ onClose, mode = 'in' }) {
   const account = useAccount();
   const [welcome, setWelcome] = useState(null);
   const done = account.status === 'signed' && account.profile && !account.needsPseudo && !account.recovery;
@@ -44,7 +44,7 @@ export default function AccountModal({ onClose }) {
       <div className="ac-sign ac-wait" role="status"><span className="ac-spinner" aria-hidden="true" /><p>Ouverture de votre compte…</p><small>{account.email}</small></div>
     );
   }
-  else body = <SignInForm />;
+  else body = <SignInForm initialMode={mode} />;
   return (
     <div className="legal-back ac-back" onClick={onClose}>
       <div className="legal account" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>

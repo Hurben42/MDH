@@ -124,10 +124,21 @@
 /* Compte nécessaire : le bureau au profil en tête, puis le bouton « Se connecter ». */
 .ol-card.ol-gate { width: min(100%, 560px); }
 .ol-gate .ol-art { aspect-ratio: 3 / 1; }
-.ol-gate-body { display: grid; justify-items: center; gap: 12px; padding: 4px 28px 26px; margin-top: -12px; position: relative; }
-.ol-gate-body b { font-family: var(--font-title); font-variant: small-caps; font-size: 24px; letter-spacing: .05em; color: var(--gold); text-shadow: 0 2px 0 #000; }
-.ol-gate-body .btn-epic { margin-top: 4px; }
-.ol-gate-body small { font-size: 12.5px; color: var(--muted); }
+.ol-gate-body { display: grid; justify-items: center; gap: 14px; padding: 18px 30px 26px; position: relative; }
+.ol-gate-body > b { font-family: var(--font-title); font-variant: small-caps; font-size: 22px; color: var(--gold); }
+.ol-gate-body .ol-rule { width: min(70%, 300px); margin-top: -6px; }
+/* Les trois avantages : une icône dorée dans un anneau, un court libellé. */
+.ol-perks { list-style: none; margin: 2px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: 100%; }
+.ol-perks li { display: grid; justify-items: center; gap: 8px; font-size: 13px; line-height: 1.35; color: #d6c8a6; }
+.ol-perks span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--gold);
+  background: radial-gradient(circle at 50% 35%, #3a2a18, #120b06 80%); box-shadow: 0 0 0 1.5px rgba(242, 196, 107, .8), 0 0 0 4px rgba(12, 8, 4, .9), 0 0 14px rgba(242, 196, 107, .25); }
+.ol-perks svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ol-gate-body .btn-epic { margin-top: 2px; }
+/* Pas encore de compte : un séparateur, puis le bouton « Créer un compte » (ouvre l'onglet d'inscription). */
+.ol-signup { display: grid; justify-items: center; gap: 8px; width: 100%; padding-top: 14px; border-top: 1px solid rgba(242, 196, 107, .18); }
+.ol-signup > span { font-size: 13.5px; color: #d6c8a6; }
+.ol-signup small { font-size: 12px; color: var(--muted); }
+@media (max-width: 520px) { .ol-perks { grid-template-columns: minmax(0, 1fr); } .ol-perks li { grid-template-columns: auto 1fr; justify-items: start; align-items: center; text-align: left; } }
 
 .ol-error { margin: 0; padding: 8px 14px; border-radius: 4px; font-size: 14px; color: #ffd9d2; background: rgba(140, 40, 30, .45); border: 1px solid rgba(231, 154, 140, .5); }
 .ol-toast { position: fixed; left: 50%; bottom: 18px; translate: -50% 0; z-index: 200; }

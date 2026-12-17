@@ -53,6 +53,12 @@ const LinkIcon = () => (
 const BrokenIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l-2 2a3 3 0 0 1-4.2-4.2l2-2M15 9l2-2a3 3 0 0 1 4.2 4.2l-2 2" /><path d="M8 3v3M3 8h3M16 21v-3M21 16h-3" /></svg>
 );
+// Les trois avantages du compte, en icônes dessinées.
+const PERKS = [
+  { text: 'Votre pseudo face à votre adversaire', d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
+  { text: 'Vos duels en ligne dans vos statistiques', d: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+  { text: 'Votre progression sur tous vos appareils', d: 'M3 5h13v9H3zM7 18h5M18 9h3v11h-3z' },
+];
 const CheckIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
 // L'hôte joue le camp bleu (A), l'invité le camp rouge (B), comme sur le plateau.
@@ -76,7 +82,7 @@ export default function OnlineLobby({ initialCode = '', onBack, onStart }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
-  const [signIn, setSignIn] = useState(false); // fenêtre de connexion (ou de création de compte)
+  const [signIn, setSignIn] = useState(null); // fenêtre de connexion : 'in' (se connecter) ou 'up' (créer un compte)
   const tried = useRef(false);
 
   const enter = useCallback(async (job) => {
@@ -136,12 +142,23 @@ export default function OnlineLobby({ initialCode = '', onBack, onStart }) {
               <b>Chargement du compte…</b>
             ) : (
               <>
-                <b>Un compte pour jouer en ligne</b>
-                <p>Votre pseudo est montré à votre adversaire, et vos duels en ligne comptent dans vos statistiques.</p>
-                <button type="button" className="btn btn-epic ol-epic" onClick={() => setSignIn(true)}>
+                <h2>Un compte pour jouer en ligne</h2>
+                <span className="ol-rule" aria-hidden="true"><i /></span>
+                <ul className="ol-perks">
+                  {PERKS.map((p) => (
+                    <li key={p.text}><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d={p.d} /></svg></span>{p.text}</li>
+                  ))}
+                </ul>
+                <button type="button" className="btn btn-epic ol-epic" onClick={() => setSignIn('in')}>
                   {account.status === 'signed' ? 'Choisir mon pseudo ›' : 'Se connecter ›'}
                 </button>
-                <small>Pas encore de compte ? Créez-le dans la même fenêtre, en quelques secondes.</small>
+                {account.status !== 'signed' && (
+                  <div className="ol-signup">
+                    <span>Pas encore de compte ?</span>
+                    <button type="button" className="ol-copy" onClick={() => setSignIn('up')}>Créer un compte</button>
+                    <small>Gratuit, en quelques secondes.</small>
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -217,7 +234,7 @@ export default function OnlineLobby({ initialCode = '', onBack, onStart }) {
         )
       )}
       {error && <p className="ol-error" role="alert">{error}</p>}
-      {signIn && <AccountModal onClose={() => setSignIn(false)} />}
+      {signIn && <AccountModal mode={signIn} onClose={() => setSignIn(null)} />}
       {onlineMode === 'local' && <span className="ol-dev">Relais d'essai : deux onglets de ce navigateur</span>}
     </div>
   );

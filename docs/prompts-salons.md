@@ -32,13 +32,16 @@ jointes, joindre en priorité `en-ligne.webp` et les héros les plus particulier
 | Héros présents | Hönur, Virgil, Frigg, Ulf, Stig, Ymir, Grim, Snaer |
 | Fichier | `src/assets/ui/salons/devian.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/devian.webp`
+
+![Les héros devian](salons/devian.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Dévian faction, shown while the player
 waits for an online opponent to join. Like a cozy airport lounge before a flight, but in the faction's own world. A
-funny, warm scene where all eight heroes of the faction wait together, each doing something in character. Use the
-attached character sheets as the exact designs of the heroes (same heads, colors, outfits and props). Use the
+funny, warm scene where all eight heroes of the faction wait together, each doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors, outfits and props). Use the
 attached online-duel illustration as the style reference.
 
 Setting: the inside of a great Norse longhouse of the far North, at the edge of a frozen lake. Thick dark carved
@@ -107,13 +110,16 @@ border.
 | Héros présents | Trakna, Jikh, Brakkar, Kalha, Flink, Mouza, Azrok, Malkhor |
 | Fichier | `src/assets/ui/salons/drakko.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/drakko.webp`
+
+![Les héros drakko](salons/drakko.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Drakko faction, shown while the player
 waits for an online opponent to join. Like a cozy airport lounge before a flight, but in the faction's own world. A
-funny, warm scene where all eight heroes of the faction wait together, each doing something in character. Use the
-attached character sheets as the exact designs of the heroes (same heads, colors, outfits and props). Use the
+funny, warm scene where all eight heroes of the faction wait together, each doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors, outfits and props). Use the
 attached online-duel illustration as the style reference.
 
 Setting: a lounge carved inside a volcano. Dark basalt walls and columns, wide arches opening onto slow rivers of
@@ -182,13 +188,16 @@ border.
 | Héros présents | Malfuri, Nerdaël, Galmir, Wyrn, Elowen (et son loup), Vivécorce, Elyth, Lirièn |
 | Fichier | `src/assets/ui/salons/elfe.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/elfe.webp`
+
+![Les héros elfe](salons/elfe.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Elf faction, shown while the player
 waits for an online opponent to join. Like a cozy airport lounge before a flight, but in the faction's own world. A
-funny, warm scene where all eight heroes of the faction wait together, each doing something in character. Use the
-attached character sheets as the exact designs of the heroes (same heads, colors, outfits and props). Use the
+funny, warm scene where all eight heroes of the faction wait together, each doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors, outfits and props). Use the
 attached online-duel illustration as the style reference.
 
 Setting: a lounge inside the hollow trunk of a giant ancient tree, open on one side onto a sunny forest glade. Walls
@@ -257,13 +266,16 @@ border.
 | Héros présents | Muryn, Berim, Duna, Brumin, Groum, Fenka, Zefyn, Ohma |
 | Fichier | `src/assets/ui/salons/gnome.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/gnome.webp`
+
+![Les héros gnome](salons/gnome.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Gnome faction, shown while the player
 waits for an online opponent to join. Like a cozy airport lounge before a flight, but in the faction's own world. A
-funny, warm scene where all eight heroes of the faction wait together, each doing something in character. Use the
-attached character sheets as the exact designs of the heroes (same heads, colors, outfits and props). Use the
+funny, warm scene where all eight heroes of the faction wait together, each doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors, outfits and props). Use the
 attached online-duel illustration as the style reference.
 
 Setting: the boarding lounge of an airship port at the top of a steam-powered tower. Brass pipes and big gears along
@@ -333,13 +345,17 @@ border.
 | Héros présents | Akito, Shinzu, Jindo, Wagu, Sono, Hotaru, Kumado, Mitsuki |
 | Fichier | `src/assets/ui/salons/hexapoda.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/hexapoda.webp`
+
+![Les héros hexapoda](salons/hexapoda.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Hexapoda faction, insect samurai of
 the Amber Hive, shown while the player waits for an online opponent to join. Like a cozy airport lounge before a
 flight, but in the faction's own world. A funny, warm scene where all eight heroes of the faction wait together, each
-doing something in character. Use the attached character sheets as the exact designs of the heroes (same heads,
+doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads,
 colors, outfits and props). Use the attached online-duel illustration as the style reference.
 
 Setting: a Japanese tea pavilion built inside a giant insect hive carved in sandstone. Tatami mats, low lacquered
@@ -407,14 +423,17 @@ signature, no frame, no border.
 | Héros présents | Gramdah, Kaliana, Bawal, Krimah, Séí, Nahuk, Komoh, Wakinya |
 | Fichier | `src/assets/ui/salons/kawap.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/kawap.webp`
+
+![Les héros kawap](salons/kawap.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Kawap faction, lizard and snake
 shamans of wind and lightning, shown while the player waits for an online opponent to join. Like a cozy airport
 lounge before a flight, but in the faction's own world. A funny, warm scene where all eight heroes of the faction
-wait together, each doing something in character. Use the attached character sheets as the exact designs of the
-heroes (same heads, colors, outfits and props). Use the attached online-duel illustration as the style reference.
+wait together, each doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors, outfits and props). Use the attached online-duel illustration as the style reference.
 
 Setting: a wide shaded camp at the foot of a sandstone mesa in an arid desert, at the end of the afternoon. A great
 awning of painted hides stretched on long poles, woven rugs with zigzag patterns, low clay benches, carved totem
@@ -481,13 +500,17 @@ border.
 | Héros présents | Vega, Altaïr, Rigel, Sirius, Mira, Deneb, Algol, Wezen |
 | Fichier | `src/assets/ui/salons/kosmo.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/kosmo.webp`
+
+![Les héros kosmo](salons/kosmo.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Kosmo faction, beings of living starry
 night, shown while the player waits for an online opponent to join. Like a cozy airport lounge before a flight, but
 in the faction's own world. A funny, warm scene where all eight heroes of the faction wait together, each doing
-something in character. Use the attached character sheets as the exact designs of the heroes (same heads, colors,
+something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors,
 outfits and props). Use the attached online-duel illustration as the style reference.
 
 All the Kosmo share these traits: a smooth midnight blue and near-black body covered with a thin grid of pale lines
@@ -562,13 +585,16 @@ border.
 | Héros présents | Faria, Baldur, Thorak, Frym, Merlo, Bromm, Korso, Brenna |
 | Fichier | `src/assets/ui/salons/nain.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/nain.webp`
+
+![Les héros nain](salons/nain.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Dwarf faction, shown while the player
 waits for an online opponent to join. Like a cozy airport lounge before a flight, but in the faction's own world. A
-funny, warm scene where all eight heroes of the faction wait together, each doing something in character. Use the
-attached character sheets as the exact designs of the heroes (same heads, colors, outfits and props). Use the
+funny, warm scene where all eight heroes of the faction wait together, each doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors, outfits and props). Use the
 attached online-duel illustration as the style reference.
 
 Setting: a tavern carved in a vast mine hall of warm brown rock, veins of mithril glowing pale blue-white in the
@@ -637,13 +663,17 @@ border.
 | Héros présents | Aata, Hunapo, Marama, Kraama, Vanatü, Tavaké, Toa, Onu |
 | Fichier | `src/assets/ui/salons/nalga.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/nalga.webp`
+
+![Les héros nalga](salons/nalga.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Nalga faction, sea warriors of the
 abyss, shown while the player waits for an online opponent to join. Like a cozy airport lounge before a flight, but
 in the faction's own world. A funny, warm scene where all eight heroes of the faction wait together, each doing
-something in character. Use the attached character sheets as the exact designs of the heroes (same heads, colors,
+something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors,
 outfits and props). Use the attached online-duel illustration as the style reference.
 
 Setting: the hold of an old sunken ship at the bottom of the deep sea, turned into a lounge. Curved dark wooden ribs
@@ -712,13 +742,17 @@ border.
 | Héros présents | Alfred, Herni, Slam, Philipp, Oktav, Ernest, Amanda, Félix |
 | Fichier | `src/assets/ui/salons/necro.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/necro.webp`
+
+![Les héros necro](salons/necro.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Necro faction, necromancers and
 revenants, shown while the player waits for an online opponent to join. Like a cozy airport lounge before a flight,
 but in the faction's own world. A funny, warm scene where all eight heroes of the faction wait together, each doing
-something in character. Use the attached character sheets as the exact designs of the heroes (same heads, colors,
+something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes (same heads, colors,
 outfits and props). Use the attached online-duel illustration as the style reference.
 
 Setting: a gothic crypt of dark grey stone turned into a lounge. Pointed arches and pillars, coffins used as benches,
@@ -788,13 +822,17 @@ border.
 | Héros présents | Sukel, Kujom, Koav, Blac, Oka, Maboa, Skara, Kuntur |
 | Fichier | `src/assets/ui/salons/scribs.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/scribs.webp`
+
+![Les héros scribs](salons/scribs.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Scribs faction, voodoo scribe
 sorcerers with bird skulls, shown while the player waits for an online opponent to join. Like a cozy airport lounge
 before a flight, but in the faction's own world. A funny, warm scene where all eight heroes of the faction wait
-together, each doing something in character. Use the attached character sheets as the exact designs of the heroes
+together, each doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes
 (same heads, colors, outfits and props). Use the attached online-duel illustration as the style reference.
 
 Setting: the aerie of the augurs at the top of a sacred mountain, high above a sea of clouds, in warm daylight. A
@@ -864,13 +902,17 @@ signature, no frame, no border.
 | Héros présents | Bogo, Kifaru, Takouba, Dzata, Kito, Bok, Drill, Sobek |
 | Fichier | `src/assets/ui/salons/zamba.webp` |
 
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/zamba.webp`
+
+![Les héros zamba](salons/zamba.webp)
+
 ### Prompt
 
 ```text
 16:9 illustration for a fantasy tactics video game: the waiting lounge of the Zamba faction, savanna beast warriors
 in a Maasai-inspired world, shown while the player waits for an online opponent to join. Like a cozy airport lounge
 before a flight, but in the faction's own world. A funny, warm scene where all eight heroes of the faction wait
-together, each doing something in character. Use the attached character sheets as the exact designs of the heroes
+together, each doing something in character. The attached board shows all eight heroes side by side, each with their name under them (the names are only to tell them apart: never write them in the image): use it as the exact designs of the heroes
 (same heads, colors, outfits and props). Use the attached online-duel illustration as the style reference.
 
 Setting: a war camp of the savanna tribes at sunset, in the wide shade of a giant flat-topped acacia tree. Red ochre

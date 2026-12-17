@@ -21,6 +21,7 @@ import ghostDuelUrl from '../assets/ui/selection/fantome-duel.png';
 // choisit : src/assets/ui/salons/<faction>.webp, pris s'il existe.
 const LOUNGES = Object.fromEntries(Object.entries(import.meta.glob('../assets/ui/salons/*.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))
   .map(([path, url]) => [path.replace(/^.*\//, '').replace(/\.\w+$/, ''), url]));
+const START_COUNTDOWN = 5; // secondes entre les deux factions validées et l'initiative, en ligne
 const loungeOf = (faction) => LOUNGES[String(faction ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()];
 import './rpg.css';
 import './selection.css';
@@ -65,7 +66,21 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam: aiSide = 
   const picks = !net ? localPicks : net.pre.phase === 'factions' ? { ...localPicks, [net.team]: sent ?? localPicks[net.team] } : net.pre.factions;
   // Étapes : choix des factions, puis l'initiative sur l'arène tirée au sort, puis la sélection des héros.
   const [localStep, setStep] = useState('factions');
-  const step = !net ? localStep : net.pre.phase === 'factions' ? 'factions' : net.pre.phase === 'initiative' ? 'initiative' : 'heroes';
+  // En ligne, les deux factions validées : on reste 5 s sur le salon d'attente, un compte à rebours au milieu,
+  // avant l'initiative (les deux écrans le voient au même moment).
+  const netPhase = net?.pre.phase;
+  const [seenPhase, setSeenPhase] = useState(netPhase);
+  const [countdown, setCountdown] = useState(0); // secondes restantes, 0 = pas de compte à rebours
+  if (netPhase !== seenPhase) {
+    setSeenPhase(netPhase);
+    if (seenPhase === 'factions' && netPhase !== 'factions') setCountdown(START_COUNTDOWN);
+  }
+  useEffect(() => {
+    if (!countdown) return undefined;
+    const id = setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [countdown]);
+  const step = !net ? localStep : netPhase === 'factions' || countdown ? 'factions' : netPhase === 'initiative' ? 'initiative' : 'heroes';
   // Arène de la partie et jet d'initiative, joués avant le choix des héros : { map, initiative, firstPlayer }.
   const [localSetup, setSetup] = useState(null);
   const netMap = net?.pre.map, netInit = net?.pre.initiative, netFirst = net?.pre.firstPlayer;
@@ -186,6 +201,13 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam: aiSide = 
           {waiting && loungeOf(sent) && (
             <div className="sel-lounge" style={{ '--lounge': `url("${loungeOf(sent)}")` }} aria-hidden="true" />
           )}
+          {countdown > 0 && (
+            <div className="sel-countdown" role="status" aria-live="polite">
+              <small>Votre adversaire a choisi sa faction</small>
+              <b key={countdown}>{countdown}</b>
+              <span>La partie commence…</span>
+            </div>
+          )}
         </div>
       ) : (
         <div className="sel-versus">
@@ -198,9 +220,9 @@ export default function SelectionScreen({ onStartGame, onBack, aiTeam: aiSide = 
       )}
 
       <footer className="sel-footer">
-        {aiTeam && <small className="sel-ai-note">{net ? (waiting ? 'Votre adversaire choisit sa faction sur son écran.' : 'Votre adversaire choisit de son côté : vous découvrirez sa faction à l\'écran suivant.') : 'L\'IA choisira une autre faction : vous la découvrirez à l\'écran suivant.'}</small>}
+        {aiTeam && <small className="sel-ai-note">{net ? (countdown ? 'Les deux factions sont choisies : vous découvrirez celle de votre adversaire à l\'écran suivant.' : waiting ? 'Votre adversaire choisit sa faction sur son écran.' : 'Votre adversaire choisit de son côté : vous découvrirez sa faction à l\'écran suivant.') : 'L\'IA choisira une autre faction : vous la découvrirez à l\'écran suivant.'}</small>}
         <button type="button" className="btn btn-epic sel-start" disabled={!ready || waiting} onClick={validate}>
-          {waiting ? 'En attente de votre adversaire…' : aiTeam ? (ready ? 'Valider ma faction ›' : 'Choisissez votre faction') : ready ? 'Valider les factions ›' : 'Choisissez deux factions'}
+          {countdown ? `La partie commence dans ${countdown}…` : waiting ? 'En attente de votre adversaire…' : aiTeam ? (ready ? 'Valider ma faction ›' : 'Choisissez votre faction') : ready ? 'Valider les factions ›' : 'Choisissez deux factions'}
         </button>
       </footer>
 
