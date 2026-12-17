@@ -863,3 +863,624 @@ readable at a small size. Plain flat magenta (#FF00FF) background, no shadow, no
 ```
 
 Découpe : `insecti-roue` (la roue) et `insecti-pointeur` (le pointeur), fond retiré, dans `src/assets/tiles/hexapoda/`.
+
+## 10. Redesign de Sono, Jindo et Shinzu (17 décembre)
+
+Trois héros à refaire **un par un**, en gardant le style de la planche et les codes de la faction. Pour chacun,
+joindre son image actuelle (`src/assets/heroes/hexapoda/<nom>-se.png`) et une image d'un héros que l'on ne touche pas
+(`akito-se.png`) pour tenir le style. Fichier attendu : le même nom, qui remplace l'ancien.
+
+Après validation d'un héros, **ses poses sont à refaire** avec la nouvelle image en référence (section 2 : `prep`,
+`strike`, `hurt`, `ko`, et les planches de marche, de course et de sélection si elles existent), sinon le héros
+change d'apparence quand il agit.
+
+Le bloc de style est commun aux trois prompts : il est répété dans chacun pour pouvoir les copier tels quels.
+
+### 10.1 Sono : même personnage, plus de détails
+
+```text
+Redesign of the attached character (first reference image): keep exactly the same character, the same pose, the same
+silhouette, the same proportions and the same colors, and add more detail and finish. Second reference image: another
+character of the same game, for the art style only.
+One single full-body character, entirely visible from the tips of the antennae to the feet, nothing cropped,
+3/4 view seen from slightly above, body and face turned toward the bottom-right of the image. Square image, 1:1.
+
+Art style, to follow exactly: flat 2D vector illustration in a low-poly faceted style, every form built from angular
+polygonal facets like geometric papercraft; no outlines at all, no line art, shapes defined only by color;
+each material painted with only 2 or 3 flat tones (a light facet, a mid tone, a darker shadow facet) separated by hard
+straight edges; no gradients, no texture, no noise, no painterly brushwork, no glow halos;
+soft light from the upper left; exaggerated chunky cartoon proportions; fur and cloth drawn as jagged triangular shards;
+muted earthy palette with amber (#f59e0b) as the only saturated accent.
+
+The character: Sono, the night moth mage, an upright humanoid moth with a feudal Japanese onmyoji look, frail and
+slightly hunched under two very large wings worn like a heavy cloak that reaches the ground.
+What stays: the golden ochre and deep umber wing-cloak with round eye spots, the thick dark brown fur collar, the
+small pale bone-white face with two large round amber eyes, the two long feathery antennae, the string of amber beads,
+the tall crooked wooden staff with a round paper lantern, the paper talisman held up in the other hand, the straw
+sandals.
+What is added, all in flat facets:
+- wings: a real moth pattern instead of plain bands. Each wing has one large eye spot made of three concentric rings
+  (umber, rust-orange, pale cream centre) and two smaller ones near the hem, a scalloped lower edge cut in pointed
+  lobes, a thin cream border line, and a few darker vein facets fanning out from the shoulder; the inner side of the
+  cloak is a darker plum-brown so that the body reads clearly in front of it;
+- antennae: wider, like two comb-shaped feathers with clearly separated barbs, amber fading to rust at the tips;
+- fur collar: three layered rows of shards, the top row lighter, with a few pale cream tufts;
+- face: a small dark lacquer mark on the forehead, like a painted moon crescent;
+- robe: a layered onmyoji robe under the wings, sandstone-beige over rust, with a wide amber-edged sash tied in a
+  flat knot, a row of three paper talismans tucked in the sash, and wide sleeves ending in pointed cuffs;
+- staff: gnarled wood with two knots and a wrapped cord grip, a short tassel under the lantern; the lantern is a
+  ribbed paper lantern with a dark top and bottom cap and one small painted moth symbol, its light a flat amber shape;
+- a small pouch of wing scales hanging at the hip, and a few flat amber scale flakes drifting near the lantern
+  (four or five small diamond shapes, no glow).
+
+Isolated on a plain flat solid magenta (#FF00FF) background: no floor, no ground line, no cast shadow, no contact
+shadow, no scenery, no text, no label, no signature, no watermark, no frame.
+```
+
+### 10.2 Jindo : verte comme une mante religieuse, ailes refaites
+
+Le vert reste **éteint** (feuille, sauge, olive) pour ne pas jurer avec l'ambre de la faction ; c'est la seule
+Hexapoda verte, ce qui la distingue aussi d'un coup d'œil. Les ailes actuelles sont abîmées (bords crénelés, pixels
+roses) : elles sont redessinées en formes nettes et opaques.
+
+```text
+Redesign of the attached character (first reference image): same character, same pose, same proportions and same
+outfit, with two changes: her body becomes green like a real praying mantis, and her wings are redrawn cleanly.
+Second reference image: another character of the same game, for the art style only.
+One single full-body character, entirely visible from the tips of the antennae to the feet and to the tips of both
+blades, nothing cropped, 3/4 view seen from slightly above, body and face turned toward the bottom-right of the image.
+Square image, 1:1.
+
+Art style, to follow exactly: flat 2D vector illustration in a low-poly faceted style, every form built from angular
+polygonal facets like geometric papercraft; no outlines at all, no line art, shapes defined only by color;
+each material painted with only 2 or 3 flat tones (a light facet, a mid tone, a darker shadow facet) separated by hard
+straight edges; no gradients, no texture, no noise, no painterly brushwork, no glow halos;
+soft light from the upper left; exaggerated chunky cartoon proportions; muted earthy palette.
+
+The character: Jindo, the praying mantis assassin, female, tall, lean and angular, in a low wide sword stance, an
+upright humanoid mantis with a feudal Japanese look.
+What stays: the small triangular head with two large slanted amber eyes and two long thin antennae swept back; the
+two katanas, one raised behind her head and one held low in front, pale steel blades with a thin amber edge line; the
+string of amber beads at the collar; the pale straw rope belt with a small amber gourd; the wide pleated dark
+umber-brown hakama; the straw sandals.
+What changes:
+- body color: head, neck, arms, spiked forearms, chest and legs are mantis green, in three flat tones: a light sage
+  green (#9bb86a) on the lit facets, a leaf green (#5f8f3e) as the mid tone, a deep olive (#33521f) in the shadows.
+  A muted natural green, never neon, never emerald. The belly and the inside of the forearms are a paler yellow-green;
+- forearms: clear mantis raptorial arms, each with a row of five or six short dark spikes along the inner edge;
+- chest: a narrow dark lacquer chest plate with a thin amber trim, so that the green does not cover everything;
+- wings, fully redrawn: two long leaf-shaped wing covers hanging from the shoulders down to the knees like an open
+  haori jacket, plus the tips of two thinner hind wings showing below them. Wing covers in leaf green with one pale
+  midrib and four or five straight side veins drawn as lighter facets, a slightly darker olive border, pointed tips.
+  Hind wings in flat pale cream-green. Every wing is an opaque flat shape with clean straight edges: no transparency,
+  no ragged or frayed edge, no stray pixels, no pink, no magenta, no speckles;
+- two empty dark scabbards crossed at the back of the belt.
+
+Isolated on a plain flat solid magenta (#FF00FF) background: no floor, no ground line, no cast shadow, no contact
+shadow, no scenery, no text, no label, no signature, no watermark, no frame.
+```
+
+Si le vert de ses ailes est mangé au détourage, ce n'est pas le fond (magenta) : vérifier plutôt qu'aucun reflet rose
+n'est resté sur les bords, et redemander « flat opaque wings, hard clean edges ».
+
+### 10.3 Shinzu : une mouche obèse, et un nouveau sasumata
+
+Elle passe de grande et fine à **ronde et lourde** : sa silhouette ne ressemblera plus à l'actuelle, les poses sont
+donc toutes à refaire. Elle reste une guerrière qui colle à l'ennemi (« Pattes collantes », « Toujours dans les
+pattes ») : massive, mais plantée et menaçante, pas comique. Sa taille en jeu (`sprites.js`) sera à revoir une fois
+l'image installée.
+
+```text
+New design of the attached character (first reference image): the same fly warrior, with the same colors, the same
+outfit pieces and the same weapon type, but her body is now very fat and heavy, and her polearm is redesigned.
+Second reference image: another character of the same game, for the art style only.
+One single full-body character, entirely visible from the tips of the antennae to the feet and to both ends of the
+polearm, nothing cropped, 3/4 view seen from slightly above, body and face turned toward the bottom-right of the
+image. Square image, 1:1.
+
+Art style, to follow exactly: flat 2D vector illustration in a low-poly faceted style, every form built from angular
+polygonal facets like geometric papercraft; no outlines at all, no line art, shapes defined only by color;
+each material painted with only 2 or 3 flat tones (a light facet, a mid tone, a darker shadow facet) separated by hard
+straight edges; no gradients, no texture, no noise, no painterly brushwork, no glow halos;
+soft light from the upper left; exaggerated chunky cartoon proportions; muted earthy palette with amber (#f59e0b) as
+the only saturated accent.
+
+The character: Shinzu, the fly warrior, female, an upright humanoid housefly with a feudal Japanese look, built like
+a heavyweight: an enormous round belly and a huge round rear abdomen, a thick short neck, wide sloping shoulders,
+thick upper arms and thick thighs, standing firmly with her feet wide apart. A powerful, intimidating bruiser, not a
+clown.
+- head: small compared with the body, sunk between the shoulders, with two very large round faceted amber eyes that
+  take up most of the face, two short antennae, a dark lacquer half-mask over the lower face, and a tuft of long dark
+  bristles tied up in a topknot;
+- body: dark brown-black chitin; the big belly is a rounded dome of clay-ochre plates with three dark horizontal
+  bands, like a fly's striped abdomen, bulging over the belt; short stiff dark bristles drawn as triangular shards on
+  the shoulders and along the sides of the belly;
+- outfit: a small dark lacquer cuirass with terracotta trim that looks too small for her and only covers the chest;
+  a sand-colored wrap with short sleeves; a thick pale straw rope belt tied in a big knot under the belly, with a
+  round amber resin gourd hanging from it; wide puffed rust-brown hakama trousers gathered below the knees; cloth
+  wraps on the shins; straw sandals on wide two-toed feet;
+- wings: four small wings, clearly too small for such a body, spread a little behind her shoulders. Flat opaque pale
+  amber-tan shapes with two or three darker veins and clean straight edges: no transparency, no pink, no ragged edge;
+- arms: four arms. The thick upper pair holds the polearm upright beside her, its butt planted on the ground, taller
+  than she is. The smaller lower pair rests on her belly, hands on the belt;
+- weapon, redesigned: a sasumata, a Japanese man-catcher polearm. A thick dark lacquered wooden shaft with three
+  amber-edged metal collars and a pointed iron butt cap; near the top, a sleeve of dark iron studded with short
+  spikes; the head is a wide U-shaped iron fork, as wide as her shoulders, each prong thick, curving outward and
+  ending in a small backward-pointing barb, with a row of short teeth on the inside of the U. A sheet of amber resin
+  stretches between the two prongs like a sticky web, drawn as five or six flat amber strands with small drops, no
+  glow. A short rust cloth tassel hangs under the fork.
+
+Isolated on a plain flat solid magenta (#FF00FF) background: no floor, no ground line, no cast shadow, no contact
+shadow, no scenery, no text, no label, no signature, no watermark, no frame.
+```
+
+### 10.4 Akito : une ceinture noire à la place de la corde
+
+Joindre `src/assets/heroes/hexapoda/akito-se.png` seul. La ceinture du modèle fourni porte des étiquettes et une
+broderie de marque : on en garde l'idée (ceinture de judo noire, broderie dorée sur un pan) avec des signes inventés.
+Ses poses seront à refaire ensuite, comme pour les trois autres.
+
+```text
+Edit of the attached character: keep everything exactly as it is (same character, same pose, same silhouette, same
+proportions, same colors, same art style, same framing), and change one thing only: his belt.
+Remove the thick pale straw rope belt, its big knot and the white zigzag paper strips. In its place he wears a wide
+black martial arts belt, the kind worn in judo: a flat, stiff, thick cotton band wrapped twice around his huge
+belly, as wide as his hand, tied at the front in a flat square knot, with the two ends hanging down in front of his
+legs, one a little longer than the other, each end cut straight.
+The belt is deep black with a slightly lighter charcoal facet on the lit side and a few parallel stitching lines
+drawn as thin darker facets along its length. One hanging end carries a vertical column of four small gold-amber
+(#f59e0b) embroidered marks, simple invented angular signs that look like brush strokes, not real writing and not
+readable; near the tip of the other end, one small plain amber square patch. No brand label, no logo, no real letters
+or characters anywhere.
+The belt sits where the rope was, bulging slightly under the belly plate, and it does not hide the pincers.
+
+Art style, unchanged: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per
+material separated by hard straight edges, no gradients, no texture, no glow, soft light from the upper left.
+One single full-body character, entirely visible, nothing cropped, square image, 1:1.
+Isolated on a plain flat solid magenta (#FF00FF) background: no floor, no ground line, no cast shadow, no contact
+shadow, no scenery, no text, no label, no signature, no watermark, no frame.
+```
+
+### 10.5 Planche de poses de Sono, Jindo et Shinzu (3 × 5)
+
+Joindre les trois nouvelles images : `hexapoda/sono-se.png`, `hexapoda/jindo-se.png`, `hexapoda/shinzu-se.png`.
+Tant que cette planche n'est pas installée, le plateau montre encore les anciens dessins (les poses), alors que les
+portraits et la fiche du héros montrent déjà les nouveaux.
+
+```bash
+python3 scripts/pose-sheet.py <planche> hexapoda sono jindo shinzu
+```
+
+```text
+Animation pose sheet for a fantasy tactics video game: three characters, five poses each, 15 figures in total.
+Use the three attached images as the exact character references: Sono (night moth mage wrapped in a large golden
+ochre wing-cloak with eye spots, a fur collar, two feathery antennae, a crooked staff with a paper lantern), Jindo
+(lean green praying mantis with a triangular head, spiked forearms, two katanas, leaf-shaped green wing covers and a
+wide dark brown hakama) and Shinzu (very fat fly warrior with big round amber eyes, a striped ochre belly, four arms,
+four small wings, puffed rust-red trousers and a tall forked polearm).
+
+Layout: a strict grid of 3 rows and 5 columns. Image format: landscape with a 3:2 aspect ratio, not a wide banner.
+Top row = Sono, middle row = Jindo, bottom row = Shinzu. Each row shows the same character five times. The five
+columns are the same five poses for every row, from left to right: 1) idle, 2) attack wind-up, 3) attack release,
+4) hurt, 5) knocked out.
+
+TOP ROW, Sono: the wing-cloak with its large three-ring eye spots and scalloped cream-edged hem, the layered fur
+collar, the pale bone-white face with a small dark crescent on the forehead and two round amber eyes, the two
+comb-shaped feathery antennae, the amber bead necklace, the layered robe with an amber sash, three paper talismans
+and a small pouch, the gnarled crooked staff carrying a ribbed paper lantern with a moth symbol and an amber tassel.
+1) Idle: exactly the pose of his reference image, the staff upright in one hand, a paper talisman held up in the
+   other.
+2) Spell wind-up: the staff pulled back and raised over his shoulder, the lantern swinging behind him, the free hand
+   held in front of his face with the talisman between two fingers, the wing-cloak lifting and opening a little, the
+   antennae raised.
+3) Spell release: a step toward the bottom-right, the staff thrust forward at arm's length with the lantern leading,
+   the wing-cloak fully spread open on both sides like two great wings, the talisman hand flung forward, open.
+4) Hurt: knocked backward toward the upper-left, the body curled in, the wing-cloak wrapped tight around him, the
+   head turned aside, the antennae drooping, the staff tilted and held in one hand.
+5) Knocked out: lying on his back on the ground, the wing-cloak spread flat under him like an open moth, arms limp,
+   the staff lying beside him with the lantern on the ground, the antennae flat.
+
+MIDDLE ROW, Jindo: the green triangular head with two slanted amber eyes and two long thin antennae, the three-tone
+mantis green body, the dark chest plate with amber trim and its amber beads, the spiked green forearms each holding
+a katana with a thin amber edge line, the straw rope belt with an amber gourd, the two dark scabbards behind the
+belt, the wide pleated dark brown hakama, the green leaf-shaped wing covers with pale veins, the straw sandals.
+1) Idle: exactly the pose of her reference image, one katana raised behind her head, the other held low in front.
+2) Double strike wind-up: both katanas raised high above her head, the blades crossed and pointing upward, the body
+   stretched tall on her toes, the hakama flaring, the wing covers lifted.
+3) Double strike release: dropped into a deep lunge toward the bottom-right, both katanas driven forward and down
+   together, the two points side by side at arm's length, the antennae swept back.
+4) Hurt: thrown backward toward the upper-left, the head snapped to the side, one katana held low and trailing, the
+   other arm raised in front of the chest, one foot off the ground.
+5) Knocked out: collapsed face down on the ground, the long limbs folded at sharp angles, the wing covers spread
+   flat, the two katanas lying flat and crossed beside her, the amber eyes dull.
+
+BOTTOM ROW, Shinzu: the small head with two very large round amber eyes, the dark half-mask and the dark topknot of
+bristles, the amber bead necklace, the small dark cuirass with red trim, the huge round ochre belly with dark bands,
+the bristles on the shoulders and sides, the thick straw rope belt with its amber gourd, the puffed rust-red
+trousers, the wrapped shins and straw sandals, the four small pale amber-tan wings, four arms, and the polearm: a
+dark shaft with amber collars, a spiked iron sleeve, a red tassel, a wide U-shaped iron fork with barbed tips and
+inner teeth, and a web of amber resin strands between the prongs.
+1) Idle: exactly the pose of her reference image, the polearm upright beside her with its butt on the ground, the
+   two lower hands on her belly.
+2) Thrust wind-up: a wide low stance with the weight on the back leg, the belly swung back, the polearm gripped in
+   the two upper hands and pulled back along her side, the fork pointing toward the bottom-right, the small wings
+   lifted and spread.
+3) Thrust release: a heavy stamping step toward the bottom-right, the whole body leaning in behind the weapon, the
+   polearm thrust out at full arm's length with the open fork leading, the two lower arms swept back.
+4) Hurt: rocking backward toward the upper-left on her heels, the belly pushed up, the head turned aside, the
+   polearm held in one hand with its butt on the ground, the three other arms flung out, the wings crumpled.
+5) Knocked out: fallen flat on her back, the big round belly up, the four arms and two legs limp and spread, the
+   wings flattened under her, the polearm lying flat beside her.
+
+Rules for the whole sheet. Within a row it must be exactly the same character in all five poses: same face, same body
+proportions, same outfit, same colors, same weapon and accessories as its reference, nothing added, nothing removed,
+and no item borrowed from another row. Jindo stays green and Shinzu stays very fat in every pose. Same art style as
+the references: flat 2D vector illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material
+separated by hard straight edges, no gradients, no texture, soft light from the upper left. Every wing is a flat
+opaque shape with clean edges, never transparent.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure touches
+or overlaps another figure, and nothing crosses into another row or column: not the staff, the lantern, the
+wing-cloak, a katana, an antenna, a wing or the polearm. Within a row, all five poses are drawn at exactly the same
+scale and rest on the same invisible horizontal ground line. The three characters do not need to share the same
+scale: size each one so that its standing poses fill most of the height of its row. Every figure entirely visible,
+with a margin, nothing cropped by the edges of the image.
+
+Same camera for all 15 figures: 3/4 view seen from slightly above. Each character keeps the facing of its reference,
+turned toward the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+No visual effects at all: no sparks, no slashes of light, no smoke, no blood splashes, no motion lines, no speed
+streaks, no impact stars, no dust, no floating symbols, no drifting scale flakes (effects are added later by the game
+engine). Keep only what is part of the characters: the amber eyes, the amber beads, the flat amber light of the
+lantern, the amber resin web of the polearm, the thin amber edge of the blades.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+Si les détails se perdent à quinze figures, générer une planche par héros (1 × 5) : garder un seul paragraphe de
+rangée, remplacer « three characters… 15 figures » par « one character, five poses, 5 figures », « 3 rows » par
+« 1 row », et lancer `pose-sheet.py` avec un seul nom.
+
+### 10.6 Animations de compétences à refaire ensuite
+
+Elles montrent encore l'ancien dessin (5 images chacune, dans `src/assets/heroes/hexapoda/skills/`). Reprendre leur
+prompt d'origine en joignant la nouvelle image du héros :
+
+- Sono : Poudre d'écailles, Lanterne, Poussière dorée, Danse de la lune, Pluie d'écailles ;
+- Jindo : Moulinet, Plein cœur ;
+- Shinzu : Sasumata, Vol stationnaire (avec ce corps, elle décolle lourdement, portée par quatre petites ailes).
+
+Les animations de sélection sont dans `docs/prompts-animations-selection.md` (Shinzu l. 1884, Jindo l. 1923,
+Sono l. 2000) : même principe, nouvelle image en référence.
+
+## 11. Planches de compétences de Sono, Jindo et Shinzu redessinés
+
+Elles remplacent les animations de `src/assets/heroes/hexapoda/skills/`, qui montrent encore les anciens dessins.
+Un héros par planche, une compétence par rangée, cinq images par compétence. Chaque bloc est complet.
+
+### 11.1 Sono, planche A (3 rangées)
+
+Joindre `src/assets/heroes/hexapoda/sono-se.png`.
+
+```bash
+python3 scripts/skill-sheet.py --sans-rose <planche> hexapoda "sono:Poudre d'écailles" "sono:Lanterne" "sono:Poussière dorée"
+```
+
+```text
+Skill animation sheet for a fantasy tactics video game: one character, 3 skills, one skill per row, five frames per
+skill, 15 figures in total. Use the attached image as the exact character reference for every row.
+
+Sono is a night moth mage: a large golden ochre wing-cloak with three-ring eye spots and a scalloped cream-edged hem, a
+layered fur collar, a pale bone-white face with a dark crescent on the forehead and two round amber eyes, two
+comb-shaped feathery antennae, an amber bead necklace, a layered robe with an amber sash, and a gnarled crooked staff
+carrying a ribbed paper lantern with a moth symbol and an amber tassel.
+
+ROW 1, Sono, skill "Scale powder": struck in melee, his wings release blinding golden scale powder.
+1) Idle pose of the reference.
+2) He flinches, folding the wing-cloak tight around him as if struck.
+3) Peak: he snaps the wing-cloak wide open; a thick burst of small golden and cream faceted scale flakes bursts out of
+   the wings all around him.
+4) The flakes drifting down around him.
+5) Idle pose, a few golden flakes on the ground.
+
+ROW 2, Sono, skill "Lantern": he lights his lantern to reach farther and cast stronger.
+1) Idle pose of the reference.
+2) He lifts the staff, a small amber flame lighting inside the paper lantern.
+3) Peak: the lantern held high, shining with a big flat amber and white star, three long straight amber rays pointing
+   toward the bottom-right, his antennae raised.
+4) The rays shortening, the lantern glowing softly.
+5) Idle pose, the lantern lowered.
+
+ROW 3, Sono, skill "Golden dust": he scatters golden dust over an area.
+1) Idle pose of the reference.
+2) He shakes the wing-cloak; small gold flakes start falling from its hem.
+3) Peak: a wide cloud of golden faceted dust bursting from the open wing-cloak toward the bottom-right.
+4) Golden dust drifting down in front of him.
+5) Idle pose.
+
+Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
+body proportions, same outfit, same colors, same weapon and accessories as the attached reference image, nothing
+added, nothing removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no
+outlines, 2 or 3 flat tones per material separated by hard straight edges, no gradients, no texture, soft light from
+the upper left. Every wing is a flat opaque shape with clean edges, never transparent.
+
+The skill effects ARE drawn in this sheet, in the same faceted style: every scale, spark, ray, dust cloud or slash arc
+is a solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no transparency,
+no gradient. The effects stay attached to the character (weapon, hands, wings, the ground right under the feet) and
+never reach into another cell. Never use pink, magenta, violet or purple in the effects.
+
+Layout: a strict grid of 3 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is the same character casting one skill; the five columns are the five moments of the
+same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up, 3) peak, the gesture
+and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small traces of the effect
+left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell, not a weapon, a wing, an antenna, a spark or a puff of dust. Within a row, the five
+frames are drawn at exactly the same scale and rest on the same invisible horizontal ground line, the character's feet
+at the same height in all five; a character who leaves the ground comes back down to that line in frame 5. Every
+figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all frames: 3/4 view seen from slightly above. The character keeps the facing of its reference, turned
+toward the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### 11.2 Sono, planche B (2 rangées)
+
+Joindre `src/assets/heroes/hexapoda/sono-se.png`.
+
+```bash
+python3 scripts/skill-sheet.py --sans-rose <planche> hexapoda "sono:Danse de la lune" "sono:Pluie d'écailles"
+```
+
+```text
+Skill animation sheet for a fantasy tactics video game: one character, 2 skills, one skill per row, five frames per
+skill, 10 figures in total. Use the attached image as the exact character reference for every row.
+
+Sono is a night moth mage: a large golden ochre wing-cloak with three-ring eye spots and a scalloped cream-edged hem, a
+layered fur collar, a pale bone-white face with a dark crescent on the forehead and two round amber eyes, two
+comb-shaped feathery antennae, an amber bead necklace, a layered robe with an amber sash, and a gnarled crooked staff
+carrying a ribbed paper lantern with a moth symbol and an amber tassel.
+
+ROW 1, Sono, skill "Moon dance": a dance that exhausts enemies.
+1) Idle pose of the reference.
+2) He raises the lantern staff and opens the wing-cloak.
+3) Peak: spinning on one foot, the wing-cloak fully spread like two great wings, a ring of pale gold and cream faceted
+   moon scales swirling around him, the lantern a flat amber shape.
+4) Slowing down, the scales falling.
+5) Idle pose.
+
+ROW 2, Sono, skill "Scale rain": he shakes his wings and sends up a cloud of sharp scales that will rain down on an area.
+1) Idle pose of the reference, the staff held upright.
+2) Wind-up: he raises the staff high and opens the wing-cloak wide behind him, his antennae trembling; the first amber
+   scales lift off the edges of the wings.
+3) Peak: he beats the wings in one strong stroke, bending forward toward the bottom-right; a big fan of small sharp
+   faceted scales in amber, rust and dark brown bursts up into the air above his head.
+4) Release: the wing-cloak folding back; the scales above him starting to fall in slanted lines.
+5) Back to calm: idle pose, the cloak closed, three amber scales lying on the ground at his feet.
+
+Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
+body proportions, same outfit, same colors, same weapon and accessories as the attached reference image, nothing
+added, nothing removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no
+outlines, 2 or 3 flat tones per material separated by hard straight edges, no gradients, no texture, soft light from
+the upper left. Every wing is a flat opaque shape with clean edges, never transparent.
+
+The skill effects ARE drawn in this sheet, in the same faceted style: every scale, spark, ray, dust cloud or slash arc
+is a solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no transparency,
+no gradient. The effects stay attached to the character (weapon, hands, wings, the ground right under the feet) and
+never reach into another cell. Never use pink, magenta, violet or purple in the effects.
+
+Layout: a strict grid of 2 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is the same character casting one skill; the five columns are the five moments of the
+same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up, 3) peak, the gesture
+and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small traces of the effect
+left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell, not a weapon, a wing, an antenna, a spark or a puff of dust. Within a row, the five
+frames are drawn at exactly the same scale and rest on the same invisible horizontal ground line, the character's feet
+at the same height in all five; a character who leaves the ground comes back down to that line in frame 5. Every
+figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all frames: 3/4 view seen from slightly above. The character keeps the facing of its reference, turned
+toward the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### 11.3 Jindo (2 rangées)
+
+Joindre `src/assets/heroes/hexapoda/jindo-se.png`.
+
+```bash
+python3 scripts/skill-sheet.py --sans-rose <planche> hexapoda "jindo:Moulinet" "jindo:Plein cœur"
+```
+
+```text
+Skill animation sheet for a fantasy tactics video game: one character, 2 skills, one skill per row, five frames per
+skill, 10 figures in total. Use the attached image as the exact character reference for every row.
+
+Jindo is a lean green praying mantis swordswoman: a green triangular head with two slanted amber eyes and two long
+thin antennae, a three-tone mantis green body, spiked green forearms each holding a katana with a thin amber edge
+line, a dark chest plate with amber beads, a straw rope belt with an amber gourd, two dark scabbards behind the belt,
+a wide pleated dark brown hakama, green leaf-shaped wing covers with pale veins, straw sandals. She stays green in
+every frame.
+
+ROW 1, Jindo, skill "Windmill": her two katanas spin.
+1) Idle pose of the reference.
+2) Both katanas raised above her head, crossed.
+3) Peak: both katanas spinning in front of her as two golden circles of faceted slash arcs, the wing covers lifted.
+4) The katanas slowing down, held in front of her.
+5) Idle pose.
+
+ROW 2, Jindo, skill "Right through the heart": a single fatal thrust.
+1) Idle pose of the reference.
+2) She sheathes one katana behind her belt and holds the other low, perfectly still, eyes narrowed.
+3) Peak: a lightning-fast lunge toward the bottom-right, the katana fully extended at arm's length, a thin golden
+   line along the blade.
+4) She stands still in the lunge, the blade extended.
+5) Idle pose, both katanas in hand again.
+
+Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
+body proportions, same outfit, same colors, same weapon and accessories as the attached reference image, nothing
+added, nothing removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no
+outlines, 2 or 3 flat tones per material separated by hard straight edges, no gradients, no texture, soft light from
+the upper left. Every wing is a flat opaque shape with clean edges, never transparent.
+
+The skill effects ARE drawn in this sheet, in the same faceted style: every scale, spark, ray, dust cloud or slash arc
+is a solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no transparency,
+no gradient. The effects stay attached to the character (weapon, hands, wings, the ground right under the feet) and
+never reach into another cell. Never use pink, magenta, violet or purple in the effects.
+
+Layout: a strict grid of 2 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is the same character casting one skill; the five columns are the five moments of the
+same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up, 3) peak, the gesture
+and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small traces of the effect
+left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell, not a weapon, a wing, an antenna, a spark or a puff of dust. Within a row, the five
+frames are drawn at exactly the same scale and rest on the same invisible horizontal ground line, the character's feet
+at the same height in all five; a character who leaves the ground comes back down to that line in frame 5. Every
+figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all frames: 3/4 view seen from slightly above. The character keeps the facing of its reference, turned
+toward the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### 11.4 Shinzu (2 rangées)
+
+Joindre `src/assets/heroes/hexapoda/shinzu-se.png`.
+
+```bash
+python3 scripts/skill-sheet.py --sans-rose <planche> hexapoda "shinzu:Sasumata" "shinzu:Vol stationnaire"
+```
+
+```text
+Skill animation sheet for a fantasy tactics video game: one character, 2 skills, one skill per row, five frames per
+skill, 10 figures in total. Use the attached image as the exact character reference for every row.
+
+Shinzu is a very fat fly warrior: a small head with two very large round amber eyes, a dark half-mask and a dark
+topknot of bristles, an amber bead necklace, a small dark cuirass with red trim, a huge round ochre belly with dark
+bands, bristles on the shoulders, a thick straw rope belt with an amber gourd, puffed rust-red trousers, wrapped
+shins and straw sandals, four small pale amber-tan wings, four arms, and a tall polearm: a dark shaft with amber
+collars, a spiked iron sleeve, a red tassel, a wide U-shaped iron fork with barbed tips and inner teeth, and a web of
+amber resin strands between the prongs. She stays very fat in every frame.
+
+ROW 1, Shinzu, skill "Sasumata": she pins an enemy to the ground with her fork.
+1) Idle pose of the reference, the polearm upright beside her.
+2) She lowers the polearm, the two upper hands on the shaft, the belly swung back, the small wings lifted.
+3) Peak: a heavy stamping lunge toward the bottom-right, the fork thrust forward at arm's length, a few flat amber
+   resin drops flying from the web.
+4) The fork pressed down to the ground in front of her, her whole weight leaning on the shaft.
+5) Idle pose.
+
+ROW 2, Shinzu, skill "Hovering": she flies over everything, heavily.
+1) Idle pose of the reference.
+2) Her four small wings start to beat (short curved faceted motion marks at the wings), she rises on her toes, the
+   belly lifting.
+3) Peak: hovering a little above the ground line, legs dangling, the wings drawn as four wide flat fans, the polearm
+   held across her body in the upper hands, the lower hands holding her belly.
+4) Coming down, knees bent, a small ring of dust shards under her feet.
+5) Idle pose on the ground line.
+
+Rules for the whole sheet. Within a row it must be exactly the same character in all five frames: same face, same
+body proportions, same outfit, same colors, same weapon and accessories as the attached reference image, nothing
+added, nothing removed. Same art style as the reference: flat 2D vector illustration in a low-poly faceted style, no
+outlines, 2 or 3 flat tones per material separated by hard straight edges, no gradients, no texture, soft light from
+the upper left. Every wing is a flat opaque shape with clean edges, never transparent.
+
+The skill effects ARE drawn in this sheet, in the same faceted style: every scale, spark, ray, dust cloud or slash arc
+is a solid opaque faceted shape with sharp edges, 2 or 3 flat tones; no soft glow, no halo, no blur, no transparency,
+no gradient. The effects stay attached to the character (weapon, hands, wings, the ground right under the feet) and
+never reach into another cell. Never use pink, magenta, violet or purple in the effects.
+
+Layout: a strict grid of 2 rows and 5 columns of equal cells. Image format: landscape with a 3:2 aspect ratio, highest
+resolution available. Each row is the same character casting one skill; the five columns are the five moments of the
+same animation, from left to right: 1) start, almost the idle pose of the reference, 2) wind-up, 3) peak, the gesture
+and the effect at full strength, 4) release, the effect dying down, 5) back to calm, only small traces of the effect
+left.
+
+Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the rows. No figure or
+effect touches another cell, not a weapon, a wing, an antenna, a spark or a puff of dust. Within a row, the five
+frames are drawn at exactly the same scale and rest on the same invisible horizontal ground line, the character's feet
+at the same height in all five; a character who leaves the ground comes back down to that line in frame 5. Every
+figure entirely visible with a margin, nothing cropped by the edges of the image.
+
+Same camera for all frames: 3/4 view seen from slightly above. The character keeps the facing of its reference, turned
+toward the right and bottom-right of the image, never mirrored toward the left, never seen from behind.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+## 12. Akito à la ceinture noire : poses et compétences
+
+Joindre `src/assets/heroes/hexapoda/akito-se.png` (la nouvelle image, ceinture noire) et **rien d'autre** : la
+planche de référence de la faction montre encore la corde de paille, c'est elle qui ramène la corde dans les poses.
+
+### 12.1 Planche de poses d'Akito (1 × 5)
+
+```bash
+python3 scripts/pose-sheet.py --sans-rose <planche> hexapoda akito
+```
+
+```text
+Animation pose sheet for a fantasy tactics video game: one character, five poses, 5 figures in total.
+Use the attached image as the exact character reference: Akito, a huge round sumo stag beetle with two big toothed
+mandibles rising above a small head, a domed dark lacquer shell with amber studs on the shoulders, a rust-orange
+belly plate, two heavy pincer gauntlets, short pale wings behind one shoulder, wrapped shins and straw sandals.
+His belt is a wide BLACK martial arts belt, flat and stiff, wrapped around his belly and tied at the front in a flat
+square knot, with two black ends hanging down in front of his legs: one end carries a vertical column of small
+gold-amber embroidered marks, the other a small amber square patch. He has no rope belt and no white paper strips:
+never draw a straw rope, never draw zigzag paper strips. The black belt and its two hanging ends must be clearly
+visible in all five poses.
+
+Layout: one single row of 5 figures. Image format: wide landscape with a 2:1 aspect ratio. The same character five
+times, from left to right: 1) idle, 2) attack wind-up, 3) attack release, 4) hurt, 5) knocked out.
+1) Idle: exactly the pose of his reference image, a low sumo crouch, pincers held low and open, the two black belt
+   ends hanging straight.
+2) Pincer wind-up: one leg lifted high to the side like a sumo stomp, both pincers pulled back wide open on each side
+   of the body, the head lowered, mandibles pointing toward the bottom-right, the belt ends swinging to the side.
+3) Pincer release: the lifted foot slammed down, a heavy step toward the bottom-right, both pincers thrust forward
+   and snapping shut in front of him at arm's length, the body leaning forward, the belt ends trailing behind.
+4) Hurt: rocking backward toward the upper-left on his heels, the belly plate pushed up, both pincers raised in front
+   of the face, the head turned aside, the belt ends flung forward.
+5) Knocked out: fallen on his back, the round shell on the ground, belly up, arms and legs folded limply in the air,
+   the mandibles resting on the ground, the black belt still tied around the belly, its two ends lying flat on the
+   ground.
+
+Rules. Exactly the same character in all five poses: same face, same body proportions, same armor, same colors, same
+black belt as the reference, nothing added, nothing removed. Same art style as the reference: flat 2D vector
+illustration in a low-poly faceted style, no outlines, 2 or 3 flat tones per material separated by hard straight
+edges, no gradients, no texture, soft light from the upper left. The wings are flat opaque shapes with clean edges.
+
+Spacing: wide empty magenta gaps between the figures; no figure touches or overlaps another, not a mandible, a
+pincer or a wing. All five poses at exactly the same scale, resting on the same invisible horizontal ground line,
+sized so that the standing poses fill most of the height of the image. Every figure entirely visible, with a margin,
+nothing cropped by the edges of the image.
+
+Same camera for all five: 3/4 view seen from slightly above, the character turned toward the right and bottom-right
+of the image, never mirrored toward the left, never seen from behind.
+
+No visual effects at all: no sparks, no dust, no motion lines, no impact stars, no floating symbols. Keep only what
+is part of the character: the amber eyes, the amber studs, the gold-amber marks of the belt.
+
+On a plain flat solid magenta (#FF00FF) background: no floor, no ground line drawn, no cast shadow, no contact shadow,
+no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no frame, no watermark.
+```
+
+### 12.2 Compétences d'Akito
+
+Ses animations de compétences (`skills/akito-*`) montrent aussi la corde. Reprendre ses rangées des planches A et B
+de `docs/prompts-animations-competences.md` (« Yorikiri » et « Rampart ») en joignant la nouvelle image seule, et en
+ajoutant à la description du personnage la phrase sur la ceinture ci-dessus (« His belt is a wide BLACK martial arts
+belt… never draw zigzag paper strips. »).

@@ -193,54 +193,54 @@
     "Moulinet": {
       "frames": [
         {
-          "ax": 76,
-          "ay": 192
+          "ax": 120,
+          "ay": 341
         },
         {
-          "ax": 117,
-          "ay": 196
+          "ax": 147,
+          "ay": 366
         },
         {
-          "ax": 151,
-          "ay": 192
+          "ax": 217,
+          "ay": 316
         },
         {
-          "ax": 79,
-          "ay": 163
+          "ax": 142,
+          "ay": 330
         },
         {
-          "ax": 63,
-          "ay": 192
+          "ax": 130,
+          "ay": 341
         }
       ],
-      "ref": 191,
-      "sheet": "hexapoda-competences-A.webp"
+      "ref": 340,
+      "sheet": "Planche d’animation du samouraï mante religieuse.png"
     },
     "Plein cœur": {
       "frames": [
         {
-          "ax": 78,
-          "ay": 195
-        },
-        {
           "ax": 120,
-          "ay": 183
+          "ay": 341
         },
         {
-          "ax": 165,
-          "ay": 162
+          "ax": 149,
+          "ay": 305
         },
         {
-          "ax": 93,
-          "ay": 168
+          "ax": 199,
+          "ay": 280
         },
         {
-          "ax": 67,
-          "ay": 195
+          "ax": 170,
+          "ay": 277
+        },
+        {
+          "ax": 130,
+          "ay": 342
         }
       ],
-      "ref": 194,
-      "sheet": "hexapoda-competences-B.webp"
+      "ref": 340,
+      "sheet": "Planche d’animation du samouraï mante religieuse.png"
     }
   },
   "kumado": {
@@ -404,186 +404,187 @@
     "Sasumata": {
       "frames": [
         {
-          "ax": 78,
-          "ay": 208
+          "ax": 130,
+          "ay": 328
         },
         {
-          "ax": 132,
-          "ay": 192
+          "ax": 141,
+          "ay": 278
         },
         {
-          "ax": 158,
-          "ay": 195
+          "ax": 177,
+          "ay": 275
         },
         {
-          "ax": 85,
-          "ay": 176
+          "ax": 79,
+          "ay": 263
         },
         {
-          "ax": 70,
-          "ay": 208
+          "ax": 111,
+          "ay": 328
         }
       ],
-      "ref": 207,
-      "sheet": "hexapoda-competences-A.webp"
+      "ref": 327,
+      "sheet": "Planche de sprites du guerrier-mouche volant.png"
     },
     "Vol stationnaire": {
       "frames": [
         {
-          "ax": 77,
-          "ay": 210
+          "ax": 130,
+          "ay": 329
         },
         {
-          "ax": 111,
-          "ay": 210
+          "ax": 161,
+          "ay": 335
         },
         {
-          "ax": 115,
-          "ay": 223
+          "ax": 171,
+          "ay": 391,
+          "manual": true
         },
         {
-          "ax": 101,
-          "ay": 198
+          "ax": 135,
+          "ay": 299
         },
         {
-          "ax": 69,
-          "ay": 210
+          "ax": 112,
+          "ay": 329
         }
       ],
-      "ref": 209,
-      "sheet": "hexapoda-competences-B.webp"
+      "ref": 328,
+      "sheet": "Planche de sprites du guerrier-mouche volant.png"
     }
   },
   "sono": {
     "Danse de la lune": {
       "frames": [
         {
-          "ax": 88,
-          "ay": 207
+          "ax": 123,
+          "ay": 294
         },
         {
           "ax": 150,
-          "ay": 220
+          "ay": 323
         },
         {
-          "ax": 174,
-          "ay": 221
+          "ax": 176,
+          "ay": 323
         },
         {
-          "ax": 102,
-          "ay": 201
+          "ax": 134,
+          "ay": 296
         },
         {
-          "ax": 82,
-          "ay": 207
+          "ax": 106,
+          "ay": 294
         }
       ],
-      "ref": 206,
-      "sheet": "hexapoda-competences-A.webp"
+      "ref": 293,
+      "sheet": "Sprite sheet du sorcier papillon Sono.png"
     },
     "Lanterne": {
       "frames": [
         {
-          "ax": 112,
-          "ay": 304
+          "ax": 123,
+          "ay": 291
         },
         {
-          "ax": 132,
-          "ay": 336
+          "ax": 145,
+          "ay": 303
         },
         {
-          "ax": 166,
-          "ay": 386
+          "ax": 158,
+          "ay": 306
         },
         {
-          "ax": 132,
-          "ay": 319
+          "ax": 123,
+          "ay": 290
         },
         {
-          "ax": 100,
-          "ay": 304
+          "ax": 104,
+          "ay": 290
         }
       ],
-      "ref": 303,
-      "sheet": "Planche d’animation du mage papillon.png"
+      "ref": 290,
+      "sheet": "Sprite-sheet du mage papillon lumineux.png"
     },
     "Pluie d'écailles": {
       "frames": [
         {
-          "ax": 78,
-          "ay": 207
+          "ax": 123,
+          "ay": 294
         },
         {
-          "ax": 120,
-          "ay": 256
+          "ax": 166,
+          "ay": 353
         },
         {
-          "ax": 122,
-          "ay": 244
+          "ax": 164,
+          "ay": 376
         },
         {
-          "ax": 77,
-          "ay": 230
+          "ax": 126,
+          "ay": 338
         },
         {
-          "ax": 68,
-          "ay": 205
+          "ax": 106,
+          "ay": 294
         }
       ],
-      "ref": 206,
-      "sheet": "hexapoda-sono-pluie.webp"
+      "ref": 293,
+      "sheet": "Sprite sheet du sorcier papillon Sono.png"
     },
     "Poudre d'écailles": {
       "frames": [
         {
+          "ax": 122,
+          "ay": 290
+        },
+        {
           "ax": 112,
-          "ay": 303
+          "ay": 246
         },
         {
-          "ax": 110,
-          "ay": 289
+          "ax": 217,
+          "ay": 297
         },
         {
-          "ax": 191,
-          "ay": 350
+          "ax": 151,
+          "ay": 291
         },
         {
-          "ax": 130,
-          "ay": 303
-        },
-        {
-          "ax": 101,
-          "ay": 303
+          "ax": 104,
+          "ay": 290
         }
       ],
-      "ref": 302,
-      "sheet": "Planche d’animation du mage papillon.png"
+      "ref": 289,
+      "sheet": "Sprite-sheet du mage papillon lumineux.png"
     },
     "Poussière dorée": {
       "frames": [
         {
-          "ax": 81,
-          "ay": 206
+          "ax": 122,
+          "ay": 291
         },
         {
-          "ax": 144,
-          "ay": 217
+          "ax": 148,
+          "ay": 291
         },
         {
-          "ax": 164,
-          "ay": 219
+          "ax": 180,
+          "ay": 289
         },
         {
-          "ax": 99,
-          "ay": 200
+          "ax": 141,
+          "ay": 289
         },
         {
-          "ax": 72,
-          "ay": 208
+          "ax": 103,
+          "ay": 291
         }
       ],
-      "ref": 205,
-      "sheet": "hexapoda-competences-B.webp"
+      "ref": 290,
+      "sheet": "Sprite-sheet du mage papillon lumineux.png"
     }
   },
   "wagu": {
