@@ -9,7 +9,10 @@ personnage = côté gauche de l'image (vue 3/4 tournée vers le bas à droite).
 | A | Galmir, Elowen | **nouvelle** | `elfe/galmir-se.png`, `elfe/elowen-se.png` |
 | B | Lirièn, Malfuri | **nouvelle** / inchangée | `elfe/lirien-se.png`, `elfe/malfuri-se.png` |
 | C | Nerdaël, Wyrn | inchangée | `elfe/nerdael-se.png`, `elfe/wyrn-se.png` |
-| D | Vivécorce, Elyth | inchangée | `elfe/vivecorce-se.png`, `elfe/elyth-se.png` |
+| D | Elyth de jour, Elyth de nuit | inchangée | `elfe/elyth-se.png`, `elfe/elyth-nuit-se.png` |
+
+Elyth a deux faces (jour, nuit) : le jeu choisit seul la bande de la face qu'il porte (`elyth:attente` ou
+`elyth-nuit:attente`). Vivécorce passe avec un héros Drakko (planche des Drakko, découpée en deux).
 
 Découpe : `python3 scripts/skill-sheet.py --sans-rose <planche> elfe "galmir:attente" "elowen:attente"` (etc.), puis
 l'image 1 de chaque ligne devient la pose de repos du plateau.
@@ -210,37 +213,39 @@ grid lines, no cell borders, no text, no labels, no numbers, no frame, no waterm
 characters.
 ```
 
-## Planche D : Vivécorce, Elyth
+## Planche D : Elyth de jour, Elyth de nuit
 
 ```text
-Idle animation sheet for a fantasy tactics video game: two characters of the Elves of the forest, elves and forest
-spirits, five frames each, 10 figures in total. The two attached images are the exact character references, in this
-order: 1) Vivécorce, 2) Elyth. For both characters frame 1 is exactly the pose of its reference image.
+Idle animation sheet for a fantasy tactics video game: the same character, Elyth, in its two forms (day and night),
+five frames each, 10 figures in total. The two attached images are the exact character references, in this order: 1)
+Elyth (day), 2) Elyth (night). For both rows frame 1 is exactly the pose of its reference image.
 
 Layout: a strict grid of 2 rows and 5 columns of equal cells. Image format: landscape 5:2, highest resolution
-available. Top row = Vivécorce, bottom row = Elyth. Each row is a short, quiet idle moment while the character waits
-for its turn on the board: frame 1 and frame 5 are exactly the same calm rest pose, so that the animation starts and
-ends on it; frames 2, 3 and 4 are a small natural gesture, clearly different from one another. The feet, hooves or
-paws never move from their spot.
+available. Top row = Elyth (day), bottom row = Elyth (night). Each row is a short, quiet idle moment while the
+character waits for its turn on the board: frame 1 and frame 5 are exactly the same calm rest pose, so that the
+animation starts and ends on it; frames 2, 3 and 4 are a small natural gesture, clearly different from one another.
+The paws never move from their spot.
 
-TOP ROW, Vivécorce, a walking tree: a tall thin body of twisted brown wood and roots covered with green and red
-leaves, a bark face with glowing eyes, branches with leaves on his head, long root-like fingers, and a big broken log
-carried on his left shoulder.
+TOP ROW, Elyth in its DAY form (first reference image), a fox spirit: a small fox-like creature with orange and red
+fur, a big white-tipped fluffy tail raised behind it, a mane and back of green, yellow and red autumn leaves, a swirl
+marking on the chest, glowing yellow eyes, and two long curling olive vines rising from its back, each ending in a
+golden leaf blade.
 
-1) Rest pose: exactly the pose of his reference image, the log on his left shoulder.
-2) A small blue bird flies toward the log.
-3) The bird lands on the end of the log; Vivécorce turns his head to look at it.
-4) The bird takes off again.
-5) Rest pose, exactly as frame 1, no bird.
-
-BOTTOM ROW, Elyth, a fox spirit: a small fox-like creature with orange and red fur, a big white-tipped fluffy tail, a
-mane and back of green, yellow and red leaves, a swirl marking on the chest, glowing yellow eyes, and two long
-curling vines with leaves rising from its back.
-
-1) Rest pose: exactly the pose of its reference image.
+1) Rest pose: exactly the pose of the day reference image.
 2) Its big tail sweeps to one side.
-3) The tail sweeps the ground to the other side, a few leaves lifted, its ears twitching.
-4) The tail curling back, the vines on its back swaying.
+3) The tail sweeps the ground to the other side, a few autumn leaves lifted, its ears twitching.
+4) The tail curling back up, the vines on its back swaying.
+5) Rest pose, exactly as frame 1.
+
+BOTTOM ROW, Elyth in its NIGHT form (second reference image), the same fox spirit at night: a cloak of dark blue,
+teal and green leaves covering its back, a red and cream fox head with glowing green eyes, the white-tipped tail
+tucked low, crouched low on its paws, and two curling green vines rising from its back, each ending in a glowing
+green crystal blade.
+
+1) Rest pose: exactly the pose of the night reference image.
+2) It crouches a little lower, head down, ears flat, as if stalking.
+3) Its green eyes narrow, the two vines curl forward over its head like raised scorpion tails, a small green glint on each crystal blade.
+4) The vines pulling back, it rises a little, ears up.
 5) Rest pose, exactly as frame 1.
 
 Rules for the whole sheet. Within a row it must be exactly the same character in all five figures: same face, same
@@ -250,21 +255,22 @@ flat 2D vector illustration in a low-poly faceted style, every form built from l
 angular facets; no outlines; each material in 2 or 3 flat tones with hard straight edges and a strong contrast
 between lit and shadow facets; no gradients, no texture, no blur; strong light from the upper left; rich saturated
 colors. Same body proportions and the same size as the reference: never taller, slimmer or more cartoony. The gesture
-stays small and readable at a small size. Hands: each object stays in the same hand as in the reference unless a
-frame says otherwise. 'Right hand' and 'left hand' always mean the character's own hands: in this 3/4 view turned
-toward the bottom-right, the character's right hand is the one on the LEFT side of the image and the left hand is the
-one on the RIGHT side of the image. Hands and paws keep the number of fingers or claws of the reference; never an
-extra hand or arm, never a hand that disappears, never an object floating without a hand holding it.
+stays small and readable at a small size. The two rows are the same creature: same body, same size, same head; only
+the colors, the leaf cloak, the vine blades and the attitude change between day and night. Hands: each object stays
+in the same hand as in the reference unless a frame says otherwise. 'Right hand' and 'left hand' always mean the
+character's own hands: in this 3/4 view turned toward the bottom-right, the character's right hand is the one on the
+LEFT side of the image and the left hand is the one on the RIGHT side of the image. Hands and paws keep the number of
+fingers or claws of the reference; never an extra hand or arm, never a hand that disappears, never an object floating
+without a hand holding it.
 
-Effects: only the small effects named in a row are drawn (a few falling leaves, a water drop, a golden glint), as
-solid opaque faceted shapes with sharp edges, 2 or 3 flat tones, no glow, no blur, no transparency; they stay close
-to the character, inside its cell. No other effect: no motion lines, no speed streaks, no sparkles.
+Effects: only the small effects named in a row are drawn (a few falling leaves, a small green glint), as solid opaque
+faceted shapes with sharp edges, 2 or 3 flat tones, no glow, no blur, no transparency; they stay close to the
+character, inside its cell. No other effect: no motion lines, no speed streaks, no sparkles.
 
 Spacing: wide empty magenta gaps between the columns and a wide empty magenta band between the two rows. No figure
-touches or overlaps another, nothing crosses into another cell: not a bow, a crossbow, a staff, the wolf, a log, an
-antler, a vine or a tail. Within a row, all five figures are drawn at exactly the same scale and rest on the same
-invisible horizontal ground line; each character as large as possible within its row. Every figure entirely visible
-with a margin, nothing cropped.
+touches or overlaps another, nothing crosses into another cell: not a vine, a blade, a leaf or the tail. Within a
+row, all five figures are drawn at exactly the same scale and rest on the same invisible horizontal ground line; each
+character as large as possible within its row. Every figure entirely visible with a margin, nothing cropped.
 
 Same camera for every figure: the 3/4 view of the references, seen from slightly above, turned toward the right and
 bottom-right of the image, never mirrored toward the left, never seen from behind, never a pure side profile.
