@@ -29,7 +29,7 @@ import tempfile
 import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STEPS = ['1', '2', '3', '4', '5']
+STEPS = ['1', '2', '3', '4', '5']  # --images N : bandes de N images (animation d'attente à 6 images)
 
 
 def load(name, file):
@@ -56,6 +56,10 @@ def main():
     strong = '--sans-rose' in sys.argv
     gait = '--allure' in sys.argv
     argv, cuts = [a for a in sys.argv[1:] if a not in ('--allure', '--avec-rose')], []
+    if '--images' in argv:
+        i = argv.index('--images')
+        STEPS[:] = [str(k + 1) for k in range(int(argv[i + 1]))]
+        del argv[i:i + 2]
     while '--coupe' in argv:
         i = argv.index('--coupe')
         cuts.append(tuple(int(v) for v in argv[i + 1].split(',')))

@@ -259,6 +259,11 @@ export const hasSkillAnim = (hero, skill) => !!(hero && skillMeta(hero, skill));
  * Image `step` (1 à 5) de l'animation de compétence du héros, au format de heroPoseSprite (frame : « skill »), ou null
  * (pas d'animation, ou image pas encore chargée : la pose ordinaire s'affiche). Les cinq images sont chargées ensemble.
  */
+// Nombre d'images d'une bande (5 pour une compétence ; l'animation d'attente peut en avoir 6).
+export function skillAnimLength(hero, skill) {
+  return skillMeta(hero, skill)?.frames.length ?? 0;
+}
+
 export function heroSkillSprite(hero, skill, step, dir, onReady) {
   const f = slug(hero.faction), n = skillArtName(hero, skill);
   const meta = skillMeta(hero, skill);

@@ -3,7 +3,7 @@ import { roleIcon, CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR } from '../ui/co
 import { modIconKey, STAR_RGB } from '../ui/heroUi';
 import { hpTier } from '../ui/health';
 import {
-  heroSprite, heroPoseSprite, heroSkillSprite, hasSkillAnim, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite, starSprite, stalagmiteSprite,
+  heroSprite, heroPoseSprite, heroSkillSprite, hasSkillAnim, skillAnimLength, preloadSkillAnims, heroGait, heroGaitSprite, heroSize, heroFloat, tileSprite, animTileSprite, seasonalTile, socleSprite, hasSocle, plateauSprite, hasPlateau, hasPlateauVariant, bannerImage, carriedBannerImage, orbCellSheet, portalSprite, emblemImage, idleDir, dirFrom, spriteAtHeight, iconImage, fxSprite, preloadFx, spritSprite, starSprite, stalagmiteSprite,
 } from './sprites';
 import PLATEAUX from '../data/plateaux.json';
 
@@ -206,7 +206,7 @@ const CRATE_DROP_DELAY_MS = 260, CRATE_FALL_MS = 380, CRATE_SQUASH_MS = 170;
 const crateKey = (o) => `${o.owner}|${o.crate}|${o.x},${o.y}|${o.tdj}`;
 // Caisse qui éclate : l'image intacte (1re de la bande) a la taille et la place de la caisse posée sur sa case.
 const CRATE_W = 0.66;
-// Animation d'attente : 5 images de 260 ms ; chaque héros qui en a une la joue toutes les 8 à 15 s environ (l'écart est
+// Animation d'attente : 5 ou 6 images de 260 ms ; chaque héros qui en a une la joue toutes les 8 à 15 s environ (l'écart est
 // partagé entre les héros au repos), jamais deux à la fois.
 const FIDGET_FRAME_MS = 260, FIDGET_FIRST_MS = 4000, FIDGET_MIN_GAP_MS = 1800, FIDGET_EVERY_MS = [8000, 15000];
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -2318,7 +2318,7 @@ export default function IsoBoard({
       if (!f.next) f.next = now + FIDGET_FIRST_MS;
       if (f.id) {
         const o = ready.find((d) => d.h.id === f.id), step = Math.floor((now - f.start) / FIDGET_FRAME_MS) + 1;
-        if (!o || step > 5) {
+        if (!o || step > skillAnimLength(o.h, 'attente')) {
           f.id = null;
           f.next = now + Math.max(FIDGET_MIN_GAP_MS, (FIDGET_EVERY_MS[0] + Math.random() * (FIDGET_EVERY_MS[1] - FIDGET_EVERY_MS[0])) / Math.max(1, ready.length));
         } else { o.pose = { ...o.pose, skill: { name: 'attente', step } }; busy = true; }
