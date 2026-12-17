@@ -35,7 +35,7 @@ Bilan : **50 à calmer**, 43 déjà OK. Les trois nains refaits (Faria, Baldur, 
 | Vanatü | OK : massif, au repos | — | frappe ses poings l'un après l'autre contre le sol, comme un sumo qui pose ses pieds un à un |
 | Tavaké | À calmer : main au front, symboles flottants | les deux mains sur le bâton à perle | fait tourner la perle du bâton, petites bulles |
 | Toa | OK : bâton de corail et conque | — | porte la conque à son oreille |
-| Onu | À calmer : main ouverte qui tient des bulles | poings au repos le long du corps | des bulles s'échappent de sa carapace |
+| Onu | À calmer : main ouverte qui tient des bulles | massue posée devant lui, tête au sol, les deux mains sur le manche | des bulles d'eau s'échappent de sa carapace |
 
 ## Nains
 
