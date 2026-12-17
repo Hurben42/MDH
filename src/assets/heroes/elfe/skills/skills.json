@@ -234,6 +234,32 @@
       ],
       "ref": 186,
       "sheet": "elyth-anim.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 174,
+          "ay": 362
+        },
+        {
+          "ax": 194,
+          "ay": 361
+        },
+        {
+          "ax": 171,
+          "ay": 361
+        },
+        {
+          "ax": 164,
+          "ay": 361
+        },
+        {
+          "ax": 176,
+          "ay": 361
+        }
+      ],
+      "ref": 363,
+      "sheet": "D.png"
     }
   },
   "elyth-nuit": {
@@ -391,6 +417,32 @@
       ],
       "ref": 178,
       "sheet": "elyth-nuit-anim.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 186,
+          "ay": 321
+        },
+        {
+          "ax": 183,
+          "ay": 288
+        },
+        {
+          "ax": 187,
+          "ay": 265
+        },
+        {
+          "ax": 191,
+          "ay": 318
+        },
+        {
+          "ax": 191,
+          "ay": 321
+        }
+      ],
+      "ref": 322,
+      "sheet": "D.png"
     }
   },
   "galmir": {
@@ -840,8 +892,8 @@
         }
       ],
       "ref": 403,
-      "sheet": "C.png",
-      "scale": 0.88
+      "scale": 0.88,
+      "sheet": "C.png"
     }
   },
   "vivecorce": {
