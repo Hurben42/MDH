@@ -32,7 +32,7 @@ Bilan : **50 à calmer**, 43 déjà OK. Les trois nains refaits (Faria, Baldur, 
 | Hunapo | À calmer : lance pointée en garde | lance verticale, pointe en haut | fait tourner la lance d'un tour |
 | Marama | OK : lame basse, bâton | — | ses cheveux-tentacules ondulent |
 | Kraama | À calmer : pinces écartées en garde | pinces basses le long du corps | claque deux fois des pinces |
-| Vanatü | OK : massif, au repos | — | un coquillage de son dos s'ouvre et se referme |
+| Vanatü | OK : massif, au repos | — | frappe ses poings l'un après l'autre contre le sol, comme un sumo qui pose ses pieds un à un |
 | Tavaké | À calmer : main au front, symboles flottants | les deux mains sur le bâton à perle | fait tourner la perle du bâton, petites bulles |
 | Toa | OK : bâton de corail et conque | — | porte la conque à son oreille |
 | Onu | À calmer : main ouverte qui tient des bulles | poings au repos le long du corps | des bulles s'échappent de sa carapace |
