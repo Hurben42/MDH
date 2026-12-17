@@ -7,8 +7,8 @@ la pose de repos du plateau ; images 2 à 4 = la petite scène d'attente.
 |---|---|---|---|
 | A | Kaliana, Bawal | **nouvelle** | `kawap/kaliana-se.png`, `kawap/bawal-se.png` |
 | B | Komoh, Wakinya | **nouvelle** | `kawap/komoh-se.png`, `kawap/wakinya-se.png` |
-| C | Gramdah, Krimah | inchangée | `kawap/gramdah-se.png`, `kawap/poses/krimah-idle.png` |
-| D | Séí, Nahuk | inchangée | `kawap/poses/sei-idle.png`, `kawap/poses/nahuk-idle.png` |
+| C | Gramdah, Krimah | inchangée | `kawap/gramdah-se.png`, `kawap/krimah-se.png` |
+| D | Séí, Nahuk | inchangée | `kawap/sei-se.png`, `kawap/nahuk-se.png` |
 
 Découpe : `python3 scripts/skill-sheet.py --sans-rose <planche> kawap "kaliana:attente" "bawal:attente"` (etc.), puis
 l'image 1 de chaque ligne devient la pose de repos du plateau.
