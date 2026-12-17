@@ -817,6 +817,8 @@ Le jeu sait déjà la jouer (17 décembre) : il suffit d'installer la bande.
 
 ### 5.1 Planche d'attente des trois nains (3 × 5)
 
+**Remplacée** par les planches C et D de `docs/prompts-attente-nains.md` (2 héros par planche).
+
 ```bash
 python3 scripts/skill-sheet.py --sans-rose <planche> nain "faria:attente" "baldur:attente" "thorak:attente"
 ```
