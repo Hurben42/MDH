@@ -51,6 +51,32 @@
       ],
       "ref": 189,
       "sheet": "devian-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 133,
+          "ay": 363
+        },
+        {
+          "ax": 141,
+          "ay": 363
+        },
+        {
+          "ax": 150,
+          "ay": 363
+        },
+        {
+          "ax": 156,
+          "ay": 363
+        },
+        {
+          "ax": 160,
+          "ay": 363
+        }
+      ],
+      "ref": 364,
+      "sheet": "A.png"
     }
   },
   "grim": {
@@ -131,6 +157,32 @@
       ],
       "ref": 197,
       "sheet": "Grille d’animations du sage aux bois.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 160,
+          "ay": 395
+        },
+        {
+          "ax": 168,
+          "ay": 396
+        },
+        {
+          "ax": 174,
+          "ay": 395
+        },
+        {
+          "ax": 162,
+          "ay": 395
+        },
+        {
+          "ax": 175,
+          "ay": 395
+        }
+      ],
+      "ref": 396,
+      "sheet": "D.png"
     },
     "Œil d'Urd": {
       "frames": [
@@ -237,6 +289,32 @@
       ],
       "ref": 224,
       "sheet": "devian-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 150,
+          "ay": 388
+        },
+        {
+          "ax": 147,
+          "ay": 388
+        },
+        {
+          "ax": 172,
+          "ay": 388
+        },
+        {
+          "ax": 171,
+          "ay": 387
+        },
+        {
+          "ax": 156,
+          "ay": 387
+        }
+      ],
+      "ref": 389,
+      "sheet": "B.png"
     }
   },
   "snaer": {
@@ -369,6 +447,32 @@
       ],
       "ref": 199,
       "sheet": "Planche d’animation du guerrier léopard des neiges.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 158,
+          "ay": 355
+        },
+        {
+          "ax": 162,
+          "ay": 355
+        },
+        {
+          "ax": 180,
+          "ay": 355
+        },
+        {
+          "ax": 151,
+          "ay": 355
+        },
+        {
+          "ax": 155,
+          "ay": 355
+        }
+      ],
+      "ref": 356,
+      "sheet": "B.png"
     }
   },
   "stig": {
@@ -423,6 +527,32 @@
       ],
       "ref": 202,
       "sheet": "devian-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 163,
+          "ay": 367
+        },
+        {
+          "ax": 166,
+          "ay": 367
+        },
+        {
+          "ax": 168,
+          "ay": 368
+        },
+        {
+          "ax": 171,
+          "ay": 367
+        },
+        {
+          "ax": 172,
+          "ay": 366
+        }
+      ],
+      "ref": 368,
+      "sheet": "C.png"
     }
   },
   "ulf": {
@@ -529,6 +659,32 @@
       ],
       "ref": 183,
       "sheet": "devian-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 161,
+          "ay": 378
+        },
+        {
+          "ax": 163,
+          "ay": 379
+        },
+        {
+          "ax": 172,
+          "ay": 379
+        },
+        {
+          "ax": 174,
+          "ay": 378
+        },
+        {
+          "ax": 180,
+          "ay": 379
+        }
+      ],
+      "ref": 379,
+      "sheet": "A.png"
     }
   },
   "virgil": {
@@ -583,6 +739,32 @@
       ],
       "ref": 206,
       "sheet": "devian-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 168,
+          "ay": 347
+        },
+        {
+          "ax": 184,
+          "ay": 350
+        },
+        {
+          "ax": 186,
+          "ay": 345
+        },
+        {
+          "ax": 177,
+          "ay": 347
+        },
+        {
+          "ax": 184,
+          "ay": 347
+        }
+      ],
+      "ref": 348,
+      "sheet": "C.png"
     }
   },
   "ymir": {
@@ -716,6 +898,32 @@
       ],
       "ref": 190,
       "sheet": "planche.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 147,
+          "ay": 362
+        },
+        {
+          "ax": 158,
+          "ay": 362
+        },
+        {
+          "ax": 183,
+          "ay": 362
+        },
+        {
+          "ax": 164,
+          "ay": 361
+        },
+        {
+          "ax": 163,
+          "ay": 362
+        }
+      ],
+      "ref": 363,
+      "sheet": "D.png"
     }
   }
 }
