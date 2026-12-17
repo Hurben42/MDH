@@ -20,6 +20,9 @@ export const ZONE_LOOP = {
   // Onu et Sobek (docs/prompts-huitiemes-heros.md § 10).
   'Bulle d\'air': 'bulle-air',
   'Point d\'eau': 'mare',
+  // Planche des boucles n° 2 (docs/prompts-personnages.md § 8 bis) : la sagaie de Dzata, la mine du Hangar.
+  Sagaie: 'piege-sagaie',
+  'Mine magnétique': 'piege-mine',
 };
 
 /** Boucles qui masquent ce qu'elles couvrent (fumée) : dessinées par-dessus les héros, pas au sol. */
@@ -31,6 +34,8 @@ export const zoneAbove = (zone) => ZONE_ABOVE.has(zoneLoop(zone));
 /** Boucle d'une zone : par son nom, sinon d'après ses effets (une brûlure fait du feu, le reste du poison). */
 export function zoneLoop(zone) {
   if (ZONE_LOOP[zone.name]) return ZONE_LOOP[zone.name];
+  // Péage de Sirius : son nom porte celui du héros (« Péage de Sirius »).
+  if (zone.toll || zone.name?.startsWith('Péage')) return 'piege-peage';
   return (zone.effects ?? []).some((e) => e.cond === 'Brûlure') ? 'piege-feu' : 'piege-traquenard';
 }
 

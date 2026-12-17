@@ -74,6 +74,9 @@ export const SKILL_FX = {
   'Ymir|Chute de stalactites': 'givre', 'Ymir|Poings de glace': 'poings',
   'Ernest|Galopade': 'vent', 'Ernest|Ronge-os': 'taillade',
   'Hotaru|Synchronie': 'aura',
+  // Objets des caisses (Hangar à vapeur) : la fumée de vapeur, l'explosion, la flaque.
+  'Objet|Grenade fumigène': 'fumee', 'Objet|Bombe à vapeur': 'explosion', 'Objet|Flaque de graisse': 'poison',
+  'Objet|Clé à molette': 'taillade', 'Objet|Marteau-piqueur': 'seisme', 'Objet|Lance-grappin': 'vent',
   'Kumado|Jet corrosif': 'poison', 'Kumado|Nuage de punaise': 'poison',
   // Huitièmes héros (docs/prompts-huitiemes-heros.md § 10).
   'Wakinya|Brume': 'brume', 'Wakinya|Foudre': 'foudre', 'Snaer|Tempête blanche': 'blizzard',

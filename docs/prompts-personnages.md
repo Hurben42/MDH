@@ -1644,6 +1644,87 @@ frame, no watermark.
 
 Noms pour le découpage : `piege-feu piege-traquenard`.
 
+## 8 bis. Boucles des pièges, planche n° 2 : Péage, Sagaie, Mine magnétique (17 décembre)
+
+Trois éléments qui restent au sol et qui n'avaient pas encore leur boucle (le jeu montrait la flaque verte du
+Traquenard). Même principe que la planche n° 1 : **seulement l'élément, sans sol**, pour que celui de la carte reste
+visible. Le jeu joue la boucle **case par case** sur toute la zone.
+
+| Boucle | Fichier | Compétence | Zone | Ce qu'on voit |
+| --- | --- | --- | --- | --- |
+| Péage | `piege-peage` | Péage (Sirius) | 2 × 2, 2 tours | une barrière de péage étoilée posée au sol, ses pièces d'or étoilées qui scintillent |
+| Sagaie | `piege-sagaie` | Sagaie (Dzata) | 1 case, jusqu'à ce qu'elle la ramasse | la grande sagaie plantée de biais dans le sol, qui vibre encore |
+| Mine | `piege-mine` | Mine magnétique (objet du Hangar) | 1 case | une mine aimantée posée à plat, son voyant et de petits arcs électriques |
+
+Joindre en référence de style **`src/assets/fx/piege-feu.png`** et **`src/assets/fx/bulle-air.png`** (« use the
+attached images only as a reference for the art style and the framing »), et pour la sagaie l'image de Dzata
+(`src/assets/heroes/zamba/dzata-se.png`, « only for the look of her spear »).
+
+```bash
+python3 scripts/fx-sheet.py <planche> 4 piege-peage piege-sagaie piege-mine
+```
+
+```text
+Visual effects sprite sheet for a fantasy tactics video game: three looping ground elements, four animation frames
+each, 12 images in total. Use the attached images only as a reference for the art style and the framing; do not
+draw any character.
+
+Layout: a strict grid of 3 rows and 4 columns of equal cells. Image format: landscape with a 4:3 aspect ratio. Each
+row is one element. In every row the four columns are four frames of a seamless loop that plays forever: frame 4
+must lead smoothly back into frame 1. There is no start and no end: all four frames have the same size and the same
+intensity, only small parts move a little from one frame to the next.
+
+Camera and ground: every element is seen from the same 3/4 view from above as an isometric game board. It stands on
+one square floor tile, seen as a flat diamond (rhombus) about twice as wide as it is tall, with its four points left,
+right, top and bottom; never a circle, never seen from the top, never from the side. In each cell the diamond is
+centred, at exactly the same place and size in the four cells of a row, so that the frames line up. The diamond is
+about 80% of the width of its cell. But do NOT draw the floor tile itself: no ground, no stone, no grass, no soil;
+only the element, standing or lying inside the invisible diamond. The elements stay low, except the spear.
+
+ROW 1, star toll barrier (a magical toll gate of a starry mage): a low striped barrier lying across the diamond from
+its left point to its right point: a thin bar of deep indigo and pale gold stripes resting on two small gold posts,
+a small gold star on each post; three small round gold coins stamped with a star lie flat on the diamond around it.
+1) the coins and the stars glint softly, one tiny four-pointed sparkle above the first coin;
+2) the sparkle moves to the second coin, the post stars a little brighter;
+3) the sparkle on the third coin, a tiny star chip floating up;
+4) the sparkles fade, back toward frame 1.
+Colors: deep indigo, pale gold, warm gold, a little white for the sparkles.
+
+ROW 2, a great hunting spear planted in the ground (the spear of a savanna huntress): a long spear stuck point down
+at a slant in the middle of the diamond, its wide leaf-shaped blade buried in the ground up to half its length, its
+shaft of pale wood wrapped with leather, the visible part of the blade painted red ochre with black triangles,
+two short tufts of feathers tied under the blade. A few small chips of dry earth around its base, drawn as flat
+faceted shapes; no ground under them. The spear is the only thing that rises: it can be about as tall as the width
+of the diamond.
+1) the spear still, slightly leaning to the right;
+2) the shaft vibrating: leaning a little less, two short vibration ticks beside it, the feathers lifted;
+3) leaning a little more than in frame 1, the feathers swinging back;
+4) almost still again, back toward frame 1.
+Colors: pale wood, brown leather, red ochre and black, beige feathers.
+
+ROW 3, a magnetic mine (a steampunk gnome device): a flat round iron mine lying on the diamond, a brass rim with
+rivets, a horseshoe magnet shape on top, a small round signal lamp at its center, four small brass claws around it.
+1) the lamp dim red, two tiny bright blue electric arcs between the magnet's tips;
+2) the lamp bright red, the arcs jumping to the brass claws;
+3) the lamp bright red, other small arcs on the rim, a few tiny blue sparks;
+4) the lamp dimming, the arcs fading, back toward frame 1.
+Colors: dark iron, brass, red lamp, bright electric blue arcs.
+
+Art style, for every cell: flat 2D vector illustration in a low-poly faceted style, every shape made of flat opaque
+facets with hard straight edges, 2 or 3 flat tones per material, no outlines. No gradients, no soft glow, no halo, no
+blur, no transparency, no haze: sparks, arcs and glints are drawn as solid opaque faceted shapes with sharp edges.
+Light from the upper left.
+
+Do not use any pink, magenta or purple color in the elements (deep indigo is fine). No character, no creature, no
+ground tiles, no floor texture, no scenery and no cast shadow: only the elements, floating on the background.
+
+Spacing: wide empty magenta gaps between the columns and between the rows; no element touches or crosses into
+another cell, not even a sparkle, a feather or an arc; nothing is cropped by the edges of the image.
+
+On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borders, no text, no labels, no numbers, no
+frame, no watermark.
+```
+
 ## 7. Animation signature (écran de sélection)
 
 **Prompts de tous les héros : `docs/prompts-animations-selection.md`** (une planche de 5 poses par héros, même
