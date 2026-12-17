@@ -517,5 +517,32 @@
   "ay": 160,
   "rx": 148,
   "manual": true
+ },
+ "piege-peage": {
+  "frames": 4,
+  "w": 287,
+  "h": 177,
+  "ax": 143,
+  "ay": 110,
+  "rx": 139,
+  "manual": true
+ },
+ "piege-sagaie": {
+  "frames": 4,
+  "w": 235,
+  "h": 312,
+  "ax": 114,
+  "ay": 272,
+  "rx": 120,
+  "manual": true
+ },
+ "piege-mine": {
+  "frames": 4,
+  "w": 281,
+  "h": 212,
+  "ax": 139,
+  "ay": 148,
+  "rx": 135,
+  "manual": true
  }
 }
