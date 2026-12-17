@@ -129,6 +129,32 @@
       ],
       "ref": 183,
       "sheet": "Démon Azrok, cinq attaques en action.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 178,
+          "ay": 358
+        },
+        {
+          "ax": 189,
+          "ay": 358
+        },
+        {
+          "ax": 199,
+          "ay": 350
+        },
+        {
+          "ax": 205,
+          "ay": 357
+        },
+        {
+          "ax": 208,
+          "ay": 358
+        }
+      ],
+      "ref": 359,
+      "sheet": "D1.png"
     }
   },
   "brakkar": {
@@ -341,6 +367,33 @@
       ],
       "ref": 194,
       "sheet": "drakko-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 132,
+          "ay": 353
+        },
+        {
+          "ax": 156,
+          "ay": 354
+        },
+        {
+          "ax": 181,
+          "ay": 353
+        },
+        {
+          "ax": 164,
+          "ay": 353
+        },
+        {
+          "ax": 148,
+          "ay": 353
+        }
+      ],
+      "ref": 354,
+      "sheet": "B.png",
+      "scale": 0.9
     }
   },
   "jikh": {
@@ -395,6 +448,32 @@
       ],
       "ref": 212,
       "sheet": "drakko-competences-B.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 130,
+          "ay": 374
+        },
+        {
+          "ax": 138,
+          "ay": 373
+        },
+        {
+          "ax": 152,
+          "ay": 378
+        },
+        {
+          "ax": 136,
+          "ay": 371
+        },
+        {
+          "ax": 126,
+          "ay": 373
+        }
+      ],
+      "ref": 375,
+      "sheet": "A.png"
     }
   },
   "kalha": {
@@ -449,6 +528,33 @@
       ],
       "ref": 199,
       "sheet": "Planche de sprites _ guerriers monstrueux en action.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 177,
+          "ay": 348
+        },
+        {
+          "ax": 189,
+          "ay": 350
+        },
+        {
+          "ax": 205,
+          "ay": 344
+        },
+        {
+          "ax": 204,
+          "ay": 347
+        },
+        {
+          "ax": 204,
+          "ay": 349
+        }
+      ],
+      "ref": 349,
+      "sheet": "C.png",
+      "scale": 0.9
     },
     "Éruption": {
       "frames": [
@@ -529,6 +635,32 @@
       ],
       "ref": 270,
       "sheet": "Planche de sprites du démon sorcier.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 138,
+          "ay": 386
+        },
+        {
+          "ax": 162,
+          "ay": 386
+        },
+        {
+          "ax": 187,
+          "ay": 386
+        },
+        {
+          "ax": 170,
+          "ay": 386
+        },
+        {
+          "ax": 154,
+          "ay": 386
+        }
+      ],
+      "ref": 387,
+      "sheet": "B.png"
     },
     "À la curée": {
       "frames": [
@@ -662,6 +794,32 @@
       "ref": 188,
       "sheet": "planche.png"
     },
+    "attente": {
+      "frames": [
+        {
+          "ax": 178,
+          "ay": 358
+        },
+        {
+          "ax": 193,
+          "ay": 355
+        },
+        {
+          "ax": 201,
+          "ay": 349
+        },
+        {
+          "ax": 210,
+          "ay": 358
+        },
+        {
+          "ax": 212,
+          "ay": 358
+        }
+      ],
+      "ref": 359,
+      "sheet": "C.png"
+    },
     "Étincelle": {
       "frames": [
         {
@@ -793,6 +951,32 @@
       ],
       "ref": 213,
       "sheet": "drakko-competences-A.png"
+    },
+    "attente": {
+      "frames": [
+        {
+          "ax": 115,
+          "ay": 363
+        },
+        {
+          "ax": 148,
+          "ay": 361
+        },
+        {
+          "ax": 187,
+          "ay": 371
+        },
+        {
+          "ax": 103,
+          "ay": 362
+        },
+        {
+          "ax": 108,
+          "ay": 362
+        }
+      ],
+      "ref": 364,
+      "sheet": "A.png"
     }
   }
 }

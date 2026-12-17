@@ -1003,6 +1003,32 @@
       "ref": 182,
       "sheet": "planche.png"
     },
+    "attente": {
+      "frames": [
+        {
+          "ax": 166,
+          "ay": 385
+        },
+        {
+          "ax": 178,
+          "ay": 385
+        },
+        {
+          "ax": 190,
+          "ay": 385
+        },
+        {
+          "ax": 193,
+          "ay": 385
+        },
+        {
+          "ax": 200,
+          "ay": 385
+        }
+      ],
+      "ref": 386,
+      "sheet": "D2.png"
+    },
     "Étreinte des branches": {
       "frames": [
         {
