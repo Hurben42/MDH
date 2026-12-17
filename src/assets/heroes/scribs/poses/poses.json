@@ -6,8 +6,10 @@
         "ay": 279
       },
       "idle": {
-        "ax": 126,
-        "ay": 281
+        "ax": 171,
+        "ay": 373,
+        "k": 0.7487,
+        "manual": true
       },
       "ko": {
         "ax": 188,
@@ -33,8 +35,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 121,
-        "ay": 260,
+        "ax": 174,
+        "ay": 364,
+        "k": 0.7096,
         "manual": true
       },
       "ko": {
@@ -53,7 +56,6 @@
       }
     },
     "ref": 259,
-    "rest": "se",
     "sheet": "scribs-poses.png"
   },
   "kujom": {
@@ -64,8 +66,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 121,
-        "ay": 276,
+        "ax": 150,
+        "ay": 360,
+        "k": 0.7161,
         "manual": true
       },
       "ko": {
@@ -84,7 +87,6 @@
       }
     },
     "ref": 275,
-    "rest": "se",
     "sheet": "scribs-poses.png"
   },
   "kuntur": {
@@ -94,8 +96,10 @@
         "ay": 473
       },
       "idle": {
-        "ax": 204,
-        "ay": 461
+        "ax": 157,
+        "ay": 373,
+        "k": 1.2299,
+        "manual": true
       },
       "ko": {
         "ax": 280,
@@ -120,8 +124,10 @@
         "ay": 411
       },
       "idle": {
-        "ax": 130,
-        "ay": 449
+        "ax": 136,
+        "ay": 386,
+        "k": 1.1576,
+        "manual": true
       },
       "ko": {
         "ax": 222,
@@ -146,8 +152,10 @@
         "ay": 336
       },
       "idle": {
-        "ax": 180,
-        "ay": 381
+        "ax": 127,
+        "ay": 371,
+        "k": 1.0215,
+        "manual": true
       },
       "ko": {
         "ax": 190,
@@ -172,8 +180,10 @@
         "ay": 407
       },
       "idle": {
-        "ax": 116,
-        "ay": 448
+        "ax": 164,
+        "ay": 372,
+        "k": 1.1984,
+        "manual": true
       },
       "ko": {
         "ax": 248,
@@ -199,8 +209,9 @@
         "manual": true
       },
       "idle": {
-        "ax": 131,
-        "ay": 307,
+        "ax": 128,
+        "ay": 363,
+        "k": 0.6894,
         "manual": true
       },
       "ko": {
@@ -219,7 +230,6 @@
       }
     },
     "ref": 306,
-    "rest": "se",
     "scale": 0.84,
     "sheet": "scribs-poses.png"
   }
