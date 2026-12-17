@@ -799,5 +799,14 @@
 /* À côté d'un nom de classe (cartes, galerie, livre de règles) : une pastille ronde, jamais un carré aux coins vifs. */
 .dc-role img.game-ico, .dr-role img.game-ico, .galp-card-text small img.game-ico, .rb-hero-text small img.game-ico { border-radius: 50%; }
 
-/* Illustration d'une règle de faction (roue de l'Insecti-cycle) dans son onglet. */
-.fd-army .fa-art { display: block; width: 132px; height: 132px; margin: 2px auto 8px; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6)); }
+/* Roue d'une règle de faction (Insecti-cycle) : le nom entier au-dessus, l'illustration au centre, et les crans en
+   médaillons ronds posés sur un cercle doré, comme les nœuds de l'arbre des talents. */
+.fd-army .fa-wheel-title { display: block; margin: 2px 0 6px; text-align: center; font-family: var(--font-title); font-variant: small-caps; font-size: 17px; letter-spacing: .06em; color: var(--gold); }
+.fd-army .fa-wheel { position: relative; width: 100%; aspect-ratio: 1; margin: 0 auto 4px; }
+.fd-army .fa-wheel::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--gold) 55%, transparent); box-shadow: 0 0 10px rgba(242, 196, 107, .25), inset 0 0 10px rgba(0, 0, 0, .5); pointer-events: none; }
+.fd-army .fa-wheel .fa-art { position: absolute; inset: 21%; width: 58%; height: 58%; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6)); }
+.fd-army .fa-step.fa-orbit { position: absolute; z-index: 2; width: 40px; height: 40px; margin: -20px 0 0 -20px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #3a2a17, #140d07 75%); box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px rgba(10, 7, 4, .9), 0 3px 8px rgba(0, 0, 0, .6); transition: box-shadow .15s, transform .15s; }
+.fd-army .fa-step.fa-orbit img { width: 30px; height: 30px; border-radius: 50%; }
+.fd-army .fa-step.fa-orbit:hover, .fd-army .fa-step.fa-orbit:focus-visible { z-index: 21; transform: scale(1.08); box-shadow: 0 0 0 2px #ffe19a, 0 0 0 4px rgba(10, 7, 4, .9), 0 0 12px rgba(242, 196, 107, .8); }
+.fd-army .fa-step.fa-orbit:hover img, .fd-army .fa-step.fa-orbit:focus-visible img { transform: none; }

@@ -466,6 +466,26 @@ function FactionArmy({ army, info }) {
       ))}
     </span>
   );
+  // Roue (Insecti-cycle des Hexapoda) : son nom au-dessus, l'illustration au centre, et chaque cran en médaillon posé
+  // sur un cercle, en face de son secteur (le premier en haut, puis dans le sens des aiguilles d'une montre).
+  const wheel = (r) => (
+    <>
+      <b className="fa-wheel-title">{r.nom}</b>
+      <div className="fa-wheel" role="group" aria-label={r.text}>
+        <img className="fa-art" src={tileUrl(...r.image.split('/'))} alt="" draggable={false} />
+        {r.steps.map((st, i) => {
+          const a = (i / r.steps.length) * Math.PI * 2;
+          return (
+            <span key={st.nom} className="fa-step fa-orbit" tabIndex={0} aria-label={`${st.nom}. ${st.text}`}
+              style={{ left: `${50 + Math.sin(a) * 41}%`, top: `${50 - Math.cos(a) * 41}%` }}>
+              <GameIcon name={st.icon} size={30} fallback="" />
+              <span className="fa-tip" role="tooltip"><b>{st.nom}</b>{st.text}</span>
+            </span>
+          );
+        })}
+      </div>
+    </>
+  );
   const shown = tabbed ? full[Math.min(tab, full.length - 1)] : null;
   return (
     <aside className="fd-army" style={{ '--fc': info?.color }} aria-label="Compétences de faction">
@@ -480,9 +500,7 @@ function FactionArmy({ army, info }) {
             ))}
           </div>
           <div className="fa-panel" role="tabpanel" key={shown.nom}>
-            {/* Illustration de la règle (la roue de l'Insecti-cycle), au-dessus de son texte. */}
-            {shown.image && <img className="fa-art" src={tileUrl(...shown.image.split('/'))} alt="" draggable={false} />}
-            {shown.text}{steps(shown)}
+            {shown.image ? wheel(shown) : <>{shown.text}{steps(shown)}</>}
           </div>
         </>
       ) : (
