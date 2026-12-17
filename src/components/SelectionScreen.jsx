@@ -452,7 +452,8 @@ function FactionArmy({ army, info }) {
   const full = army.rules.filter((r) => !r.compact), compact = army.rules.filter((r) => r.compact);
   const tabbed = !!army.tabs && full.length > 1;
   const [tab, setTab] = useState(0);
-  const stepLabel = (r, st, i) => (r.cycle ? `T${i + 1}` : st.label);
+  // Cycle : le tour de jeu de chaque étape, sauf si l'étape donne sa propre étiquette (roue des Hexapoda, au départ tiré au sort).
+  const stepLabel = (r, st, i) => st.label ?? (r.cycle ? `T${i + 1}` : undefined);
   const steps = (r) => r.steps && (
     <span className={`fa-steps ${r.cycle ? 'cycle' : ''}`}>
       {r.steps.map((st, i) => (

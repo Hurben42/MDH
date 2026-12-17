@@ -146,8 +146,20 @@ export const FACTIONS_LORE = {
     weaknesses: ['Presque aucun tir', 'Mages fragiles', 'Akito très lent'],
     army: {
       style: 'Attaquez à plusieurs la même cible, au contact.',
+      tabs: true,
       rules: [
         { nom: 'Essaim', icon: 'hexapoda/akito-essaim', text: '+1D au corps à corps quand un autre Hexapoda est lui aussi au contact de la cible.' },
+        {
+          nom: 'Insecti-cycle', icon: 'hexapoda/insecti-cycle', cycle: true,
+          text: 'Une roue de cinq crans : un cran par tour de jeu, pour tous vos Hexapoda. Le premier est tiré au sort avant la pose des héros, l\'Essaimage vient toujours en cinquième. Une fois par partie, en fin de tour, vous pouvez avancer ou reculer la roue d\'un cran.',
+          steps: [
+            { nom: 'Couvée', icon: 'hexapoda/cycle-couvee', label: '↻', text: '+1D DEF pour chaque Hexapoda au contact d\'un autre Hexapoda.' },
+            { nom: 'Voracité', icon: 'hexapoda/cycle-voracite', label: '↻', text: 'L\'Essaim compte dès qu\'un autre Hexapoda est à 2 cases de la cible.' },
+            { nom: 'Mue', icon: 'hexapoda/cycle-mue', label: '↻', text: 'Chaque Hexapoda perd ses états au début du tour et n\'en reçoit aucun jusqu\'à la fin du tour.' },
+            { nom: 'Envol', icon: 'hexapoda/cycle-envol', label: '↻', text: '+2 MOUV et désengagement gratuit.' },
+            { nom: 'Essaimage', icon: 'hexapoda/cycle-essaimage', label: 'T5', text: 'L\'Essaim donne aussi +1 DMG et le critique sur 5+.' },
+          ],
+        },
       ],
     },
     skills: [
