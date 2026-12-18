@@ -13,7 +13,8 @@
  *
  * Une partie, telle que le jeu la voit :
  *   { id, code, seed, status, setup, host: { id, pseudo, avatar }, guest: { … } | null, role: 'host' | 'guest' | null }
- * `status` : attente (l'hôte attend), complete (les deux sont là), en_cours, finie, annulee.
+ * `status` : attente (l'hôte attend), complete (les deux sont là), en_cours (le combat a commencé : `advanceMatch`),
+ * finie (combat terminé, ou un joueur a quitté en plein combat), annulee.
  */
 import { accountsEnabled, getSupabase } from './supabase.js';
 
@@ -47,7 +48,7 @@ const MESSAGES = {
   partie_complete: 'Cette partie a déjà ses deux joueurs.',
   code_indisponible: 'Impossible de créer la partie pour l\'instant. Réessayez.',
   action_hors_ordre: 'Votre adversaire a joué entre-temps.',
-  base_pas_a_jour: 'Le duel en ligne n\'est pas encore installé sur le serveur (script 005-duel-en-ligne.sql).',
+  base_pas_a_jour: 'Le duel en ligne n\'est pas à jour sur le serveur (scripts 005-duel-en-ligne.sql et 006-etat-des-parties.sql).',
   reseau: 'Connexion au serveur impossible. Vérifiez votre réseau.',
   off: 'Le jeu en ligne n\'est pas configuré.',
 };
@@ -141,6 +142,11 @@ const remote = {
   async leave(id) {
     const { sb } = await remote.session();
     const { error } = await sb.rpc('quitter_partie', { p_id: id });
+    if (error) throw refusal(error);
+  },
+  async advance(id, status) {
+    const { sb } = await remote.session();
+    const { error } = await sb.rpc('avancer_partie', { p_id: id, p_statut: status });
     if (error) throw refusal(error);
   },
   async read(id) {
@@ -244,6 +250,16 @@ const local = {
     else if (row.guest?.id === me) { row.guest = null; row.status = 'attente'; } else return;
     localWrite(db, { type: 'partie', id });
   },
+  async advance(id, status) {
+    const db = localRead(), me = localMe();
+    const row = db.parties.find((p) => p.id === id);
+    if (!row || (row.host.id !== me && row.guest?.id !== me)) return;
+    const next = status === 'en_cours' && row.status === 'complete' ? 'en_cours'
+      : status === 'finie' && ['complete', 'en_cours'].includes(row.status) ? 'finie' : null;
+    if (!next) return;
+    row.status = next;
+    localWrite(db, { type: 'partie', id });
+  },
   async read(id) { return localView(localRead().parties.find((p) => p.id === id)); },
   watch(id, onChange) {
     localBus();
@@ -289,6 +305,11 @@ export async function joinMatch(code) {
 }
 /** Quitte la partie (l'hôte l'annule, l'invité rend sa place). */
 export const leaveMatch = async (id) => relay().leave(id);
+/**
+ * Fait avancer la partie (jamais reculer) : 'en_cours' quand le combat commence, 'finie' quand il est terminé.
+ * Les deux écrans l'envoient ; un appel qui ne fait pas avancer la partie est sans effet (script 006).
+ */
+export const advanceMatch = async (id, status) => relay().advance(id, status);
 /** Suit les changements de la partie (adversaire arrivé, parti…). Renvoie de quoi arrêter. */
 export const watchMatch = (id, onChange) => relay().watch(id, onChange);
 /** Envoie l'action n° `seq` au journal. Refus `action_hors_ordre` si ce numéro est déjà pris. */

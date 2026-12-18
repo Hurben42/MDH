@@ -1181,7 +1181,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   useEffect(() => {
     if (guide || ai?.team === 'both' || game.phase !== 'END' || recorded.current) return;
     recorded.current = true;
-    if (net) { recordOnline(game, net.team); return; }
+    if (net) { recordOnline(game, net.team); net.onEnd?.(); return; }
     if (!ai) { recordFriendly(game); return; }
     const me = ai.team === 'A' ? 'B' : 'A';
     const fresh = recordDuel(game.winner === me, (totals, owned) => duelFeats(game, { me, level: ai.level, totals, owned }), { game, me });
