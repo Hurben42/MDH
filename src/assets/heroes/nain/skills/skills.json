@@ -3,132 +3,132 @@
     "Brume": {
       "frames": [
         {
-          "ax": 93,
-          "ay": 181
+          "ax": 162,
+          "ay": 342
         },
         {
-          "ax": 135,
-          "ay": 168
+          "ax": 205,
+          "ay": 339
         },
         {
-          "ax": 171,
-          "ay": 175
+          "ax": 260,
+          "ay": 340
         },
         {
-          "ax": 166,
-          "ay": 161
+          "ax": 198,
+          "ay": 331
         },
         {
-          "ax": 151,
-          "ay": 181
+          "ax": 177,
+          "ay": 342
         }
       ],
-      "ref": 180,
-      "sheet": "Planche de sprites des nains guerriers.png"
+      "ref": 341,
+      "sheet": "baldur-b.png"
     },
     "Combustion": {
       "frames": [
         {
-          "ax": 94,
-          "ay": 190
+          "ax": 141,
+          "ay": 293
         },
         {
-          "ax": 137,
-          "ay": 193
+          "ax": 144,
+          "ay": 292
         },
         {
-          "ax": 136,
-          "ay": 165
+          "ax": 152,
+          "ay": 289
         },
         {
-          "ax": 103,
-          "ay": 168
+          "ax": 142,
+          "ay": 289
         },
         {
-          "ax": 103,
-          "ay": 190
+          "ax": 146,
+          "ay": 293
         }
       ],
-      "ref": 189,
-      "sheet": "nain-competences-B.png"
+      "ref": 292,
+      "sheet": "Sprite sheet du nain artilleur Baldur.png"
     },
     "Pétarade": {
       "frames": [
         {
-          "ax": 94,
-          "ay": 191
+          "ax": 141,
+          "ay": 292
         },
         {
-          "ax": 124,
-          "ay": 176
+          "ax": 143,
+          "ay": 280
         },
         {
-          "ax": 174,
-          "ay": 195
+          "ax": 161,
+          "ay": 301
         },
         {
-          "ax": 132,
-          "ay": 191
+          "ax": 143,
+          "ay": 302
         },
         {
-          "ax": 104,
-          "ay": 190
+          "ax": 146,
+          "ay": 290
         }
       ],
-      "ref": 190,
-      "sheet": "nain-competences-A.png"
+      "ref": 291,
+      "sheet": "Sprite sheet du nain artilleur Baldur.png"
     },
     "Tir frénétique": {
       "frames": [
         {
-          "ax": 93,
-          "ay": 180
+          "ax": 141,
+          "ay": 292
         },
         {
-          "ax": 130,
-          "ay": 178
+          "ax": 145,
+          "ay": 284
         },
         {
-          "ax": 158,
-          "ay": 179
+          "ax": 165,
+          "ay": 290
         },
         {
-          "ax": 159,
-          "ay": 192
+          "ax": 145,
+          "ay": 305
         },
         {
-          "ax": 151,
-          "ay": 180
+          "ax": 146,
+          "ay": 291
         }
       ],
-      "ref": 179,
-      "sheet": "Planche de sprites des nains guerriers.png"
+      "ref": 291,
+      "sheet": "Sprite sheet du nain artilleur Baldur.png"
     },
     "Visée ajustée": {
       "frames": [
         {
-          "ax": 94,
-          "ay": 181
+          "ax": 162,
+          "ay": 342
         },
         {
-          "ax": 130,
-          "ay": 170
+          "ax": 186,
+          "ay": 334
         },
         {
-          "ax": 157,
-          "ay": 162
+          "ax": 218,
+          "ay": 328
         },
         {
-          "ax": 158,
-          "ay": 164
+          "ax": 182,
+          "ay": 322
         },
         {
-          "ax": 150,
-          "ay": 181
+          "ax": 177,
+          "ay": 342
         }
       ],
-      "ref": 180,
-      "sheet": "Planche de sprites des nains guerriers.png"
+      "ref": 341,
+      "sheet": "baldur-b.png"
     },
     "attente": {
       "frames": [
@@ -474,57 +474,135 @@
     }
   },
   "faria": {
+    "Hébétement": {
+      "frames": [
+        {
+          "ax": 122,
+          "ay": 270
+        },
+        {
+          "ax": 143,
+          "ay": 262
+        },
+        {
+          "ax": 164,
+          "ay": 258
+        },
+        {
+          "ax": 119,
+          "ay": 250
+        },
+        {
+          "ax": 173,
+          "ay": 270
+        }
+      ],
+      "ref": 269,
+      "sheet": "Sprite d’animations de guerrière naine ours.png"
+    },
     "Oracle de l'Ours": {
       "frames": [
         {
-          "ax": 94,
-          "ay": 211
+          "ax": 154,
+          "ay": 336
         },
         {
-          "ax": 128,
-          "ay": 189
+          "ax": 162,
+          "ay": 292
         },
         {
-          "ax": 144,
-          "ay": 174
+          "ax": 182,
+          "ay": 287
         },
         {
-          "ax": 112,
-          "ay": 181
+          "ax": 162,
+          "ay": 297
         },
         {
-          "ax": 110,
-          "ay": 214
+          "ax": 153,
+          "ay": 336
         }
       ],
-      "ref": 210,
-      "sheet": "nain-competences-A.png"
+      "ref": 335,
+      "sheet": "Oracle de l’Ours _ Séquence d’Ambush.png"
+    },
+    "Riposte rageuse": {
+      "frames": [
+        {
+          "ax": 126,
+          "ay": 293
+        },
+        {
+          "ax": 150,
+          "ay": 291
+        },
+        {
+          "ax": 154,
+          "ay": 297
+        },
+        {
+          "ax": 111,
+          "ay": 282
+        },
+        {
+          "ax": 106,
+          "ay": 293
+        }
+      ],
+      "ref": 292,
+      "sheet": "Sprite d’animations de guerrière naine ours.png"
+    },
+    "Salve ravageuse": {
+      "frames": [
+        {
+          "ax": 122,
+          "ay": 288
+        },
+        {
+          "ax": 143,
+          "ay": 318
+        },
+        {
+          "ax": 186,
+          "ay": 263
+        },
+        {
+          "ax": 119,
+          "ay": 286
+        },
+        {
+          "ax": 161,
+          "ay": 288
+        }
+      ],
+      "ref": 287,
+      "sheet": "Sprite d’animations de guerrière naine ours.png"
     },
     "Traquenard": {
       "frames": [
         {
-          "ax": 91,
-          "ay": 211
+          "ax": 158,
+          "ay": 338
         },
         {
-          "ax": 140,
-          "ay": 219
+          "ax": 166,
+          "ay": 367
         },
         {
-          "ax": 136,
-          "ay": 172
+          "ax": 192,
+          "ay": 299
         },
         {
-          "ax": 102,
-          "ay": 182
+          "ax": 168,
+          "ay": 305
         },
         {
-          "ax": 108,
-          "ay": 212
+          "ax": 157,
+          "ay": 338
         }
       ],
-      "ref": 210,
-      "sheet": "nain-competences-B.png"
+      "ref": 337,
+      "sheet": "Oracle de l’Ours _ Séquence d’Ambush.png"
     },
     "attente": {
       "frames": [
@@ -875,106 +953,106 @@
     "Allonge": {
       "frames": [
         {
-          "ax": 90,
-          "ay": 195
+          "ax": 159,
+          "ay": 352
         },
         {
-          "ax": 146,
-          "ay": 186
+          "ax": 250,
+          "ay": 320
         },
         {
-          "ax": 179,
-          "ay": 186
+          "ax": 220,
+          "ay": 328
         },
         {
-          "ax": 154,
-          "ay": 155
+          "ax": 169,
+          "ay": 298
         },
         {
-          "ax": 141,
-          "ay": 195
+          "ax": 136,
+          "ay": 352
         }
       ],
-      "ref": 194,
-      "sheet": "Planche de sprites des nains guerriers.png"
+      "ref": 351,
+      "sheet": "Planche de sprites _ fureur du nain guerrier.png"
     },
     "Cri barbare": {
       "frames": [
         {
-          "ax": 96,
-          "ay": 211
+          "ax": 158,
+          "ay": 353
         },
         {
-          "ax": 122,
-          "ay": 202
+          "ax": 178,
+          "ay": 349
         },
         {
-          "ax": 163,
-          "ay": 209
+          "ax": 211,
+          "ay": 344
         },
         {
-          "ax": 123,
-          "ay": 198
+          "ax": 167,
+          "ay": 336
         },
         {
-          "ax": 115,
-          "ay": 208
+          "ax": 156,
+          "ay": 353
         }
       ],
-      "ref": 210,
-      "sheet": "nain-competences-A.png"
+      "ref": 352,
+      "sheet": "Planche d’animation du berserker nain.png"
     },
     "Double tranchant": {
       "frames": [
         {
-          "ax": 90,
-          "ay": 199
+          "ax": 159,
+          "ay": 354
         },
         {
-          "ax": 123,
-          "ay": 204
+          "ax": 228,
+          "ay": 357
         },
         {
-          "ax": 180,
-          "ay": 189
+          "ax": 236,
+          "ay": 321
         },
         {
-          "ax": 170,
-          "ay": 167
+          "ax": 175,
+          "ay": 307
         },
         {
-          "ax": 141,
-          "ay": 198
+          "ax": 136,
+          "ay": 354
         }
       ],
-      "ref": 198,
-      "sheet": "Planche de sprites des nains guerriers.png"
+      "ref": 353,
+      "sheet": "Planche de sprites _ fureur du nain guerrier.png"
     },
     "Frisson": {
       "frames": [
         {
-          "ax": 96,
-          "ay": 210
+          "ax": 158,
+          "ay": 355
         },
         {
-          "ax": 144,
-          "ay": 201
+          "ax": 197,
+          "ay": 303
         },
         {
-          "ax": 147,
-          "ay": 228
+          "ax": 201,
+          "ay": 385
         },
         {
-          "ax": 110,
-          "ay": 163
+          "ax": 182,
+          "ay": 303
         },
         {
-          "ax": 101,
-          "ay": 209
+          "ax": 136,
+          "ay": 354
         }
       ],
-      "ref": 209,
-      "sheet": "nain-competences-B.png"
+      "ref": 354,
+      "sheet": "Planche d’animation du berserker nain.png"
     },
     "attente": {
       "frames": [

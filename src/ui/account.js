@@ -183,7 +183,7 @@ export const changeAvatar = (avatar) => updateProfile({ avatar });
 function explain(error) {
   const m = (error?.message ?? '').toLowerCase();
   if (m.includes('invalid login')) return 'E-mail ou mot de passe incorrect.';
-  if (m.includes('email not confirmed')) return 'Confirmez d\'abord votre adresse : un e-mail vous a été envoyé.';
+  if (m.includes('email not confirmed')) return 'Adresse pas encore confirmée : cliquez sur le lien reçu par e-mail.';
   if (m.includes('already registered')) return 'Un compte existe déjà avec cette adresse.';
   if (m.includes('password')) return 'Mot de passe trop faible : 8 caractères au moins.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Trop de tentatives : réessayez dans quelques minutes.';
@@ -202,7 +202,7 @@ export async function signUp(email, password) {
 export async function resendConfirmation(email) {
   const sb = await getSupabase();
   const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: back() } });
-  return error ? { error: explain(error) } : { info: 'E-mail renvoyé.' };
+  return error ? { error: explain(error) } : { info: 'E-mail renvoyé. Il peut mettre quelques minutes à arriver : pensez aux indésirables.' };
 }
 /** Une requête de connexion qui ne répond pas finit quand même : le joueur n'attend jamais sans fin. */
 const SLOW = { error: 'Le service des comptes ne répond pas. Vérifiez votre connexion, puis réessayez.' };
@@ -214,7 +214,8 @@ export async function signIn(email, password) {
   const sb = await getSupabase();
   const res = await timed(sb.auth.signInWithPassword({ email, password }));
   if (res.timeout) return SLOW;
-  if (res.error) return { error: explain(res.error) };
+  // Adresse pas encore confirmée : le formulaire propose de renvoyer l'e-mail.
+  if (res.error) return { error: explain(res.error), unconfirmed: (res.error.message ?? '').toLowerCase().includes('email not confirmed') };
   // Sans attendre l'événement du client : le profil se charge tout de suite avec la session reçue.
   if (res.data?.session && res.data.session.user.id !== userId) onSession(res.data.session);
   return {};

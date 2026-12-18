@@ -243,6 +243,11 @@ export function SignInForm({ initialMode = 'in' }) {
         {mode === 'lost' && <button type="button" className="ac-link" onClick={() => { setMode('in'); setMsg(null); }}>Retour à la connexion</button>}
       </form>
       <Note msg={msg} />
+      {msg?.unconfirmed && (
+        <button type="button" className="ac-link" onClick={async () => setMsg(await resendConfirmation(email))}>
+          Renvoyer l'e-mail de confirmation
+        </button>
+      )}
       <p className="ac-hint">Sans compte, vous jouez en invité : votre progression reste dans ce navigateur. En créant un compte, elle est reprise et vous la retrouvez sur tous vos appareils.</p>
     </div>
   );

@@ -3,54 +3,54 @@
     "course": {
       "frames": [
         {
-          "ax": 146,
-          "ay": 189
+          "ax": 165,
+          "ay": 268
         },
         {
-          "ax": 147,
-          "ay": 174
+          "ax": 165,
+          "ay": 256
         },
         {
-          "ax": 150,
-          "ay": 201
+          "ax": 154,
+          "ay": 281
         },
         {
-          "ax": 145,
-          "ay": 181
+          "ax": 158,
+          "ay": 261
         },
         {
-          "ax": 146,
-          "ay": 199
+          "ax": 160,
+          "ay": 279
         }
       ],
-      "ref": 188,
-      "sheet": "nain-course.png"
+      "ref": 267,
+      "sheet": "Course enragée des nains légendaires.png"
     },
     "marche": {
       "frames": [
         {
-          "ax": 96,
-          "ay": 194
+          "ax": 166,
+          "ay": 281
         },
         {
-          "ax": 99,
-          "ay": 188
+          "ax": 165,
+          "ay": 271
         },
         {
-          "ax": 109,
-          "ay": 203
+          "ax": 167,
+          "ay": 288
         },
         {
-          "ax": 98,
-          "ay": 193
+          "ax": 165,
+          "ay": 278
         },
         {
-          "ax": 99,
-          "ay": 201
+          "ax": 152,
+          "ay": 282
         }
       ],
-      "ref": 193,
-      "sheet": "nain-marche.png"
+      "ref": 280,
+      "sheet": "Marche des nains légendaires.png"
     }
   },
   "bromm": {
@@ -111,54 +111,54 @@
     "course": {
       "frames": [
         {
-          "ax": 120,
-          "ay": 191
+          "ax": 186,
+          "ay": 288
         },
         {
-          "ax": 125,
-          "ay": 175
+          "ax": 185,
+          "ay": 274
         },
         {
-          "ax": 124,
-          "ay": 203
+          "ax": 184,
+          "ay": 300
         },
         {
-          "ax": 120,
-          "ay": 184
+          "ax": 182,
+          "ay": 276
         },
         {
-          "ax": 104,
-          "ay": 204
+          "ax": 174,
+          "ay": 289
         }
       ],
-      "ref": 190,
-      "sheet": "nain-course.png"
+      "ref": 287,
+      "sheet": "Course enragée des nains légendaires.png"
     },
     "marche": {
       "frames": [
         {
-          "ax": 104,
-          "ay": 207
+          "ax": 160,
+          "ay": 296
         },
         {
-          "ax": 99,
-          "ay": 197
+          "ax": 153,
+          "ay": 289
         },
         {
-          "ax": 115,
-          "ay": 214
+          "ax": 150,
+          "ay": 300
         },
         {
-          "ax": 107,
-          "ay": 198
+          "ax": 159,
+          "ay": 289
         },
         {
-          "ax": 101,
-          "ay": 210
+          "ax": 151,
+          "ay": 300
         }
       ],
-      "ref": 206,
-      "sheet": "nain-marche.png"
+      "ref": 295,
+      "sheet": "Marche des nains légendaires.png"
     }
   },
   "frym": {
@@ -273,54 +273,54 @@
     "course": {
       "frames": [
         {
-          "ax": 105,
-          "ay": 216
+          "ax": 170,
+          "ay": 341
         },
         {
-          "ax": 103,
-          "ay": 203
+          "ax": 165,
+          "ay": 330
         },
         {
-          "ax": 122,
-          "ay": 220
+          "ax": 169,
+          "ay": 350
         },
         {
-          "ax": 108,
-          "ay": 208
+          "ax": 159,
+          "ay": 335
         },
         {
-          "ax": 112,
-          "ay": 221
+          "ax": 149,
+          "ay": 349
         }
       ],
-      "ref": 215,
-      "sheet": "nain-course.png"
+      "ref": 340,
+      "sheet": "Course enragée des nains légendaires.png"
     },
     "marche": {
       "frames": [
         {
-          "ax": 120,
-          "ay": 239
+          "ax": 156,
+          "ay": 332
         },
         {
-          "ax": 127,
-          "ay": 231
+          "ax": 155,
+          "ay": 327
         },
         {
-          "ax": 135,
-          "ay": 239
+          "ax": 163,
+          "ay": 336
         },
         {
-          "ax": 132,
-          "ay": 231
+          "ax": 148,
+          "ay": 330
         },
         {
-          "ax": 134,
-          "ay": 237
+          "ax": 143,
+          "ay": 337
         }
       ],
-      "ref": 238,
-      "sheet": "nain-marche.png"
+      "ref": 331,
+      "sheet": "Marche des nains légendaires.png"
     }
   }
 }
