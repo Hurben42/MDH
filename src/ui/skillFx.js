@@ -90,6 +90,13 @@ export const SKILL_FX = {
 export const AREA_FX = {
   'Sprit de feu': ['sprit-feu', 'brasier'],
   'Sprit d\'air': ['sprit-air', 'vent'],
+  // Mécaniques de faction (docs/prompts-mecaniques-factions.md § 3) : Sprit gardien, Courant marin, Établi.
+  'Sprit de pierre': ['sprit-pierre', 'seisme'],
+  'Sprit de boue': ['sprit-boue', 'poison'],
+  'Courant marin': ['courant-marin', 'eau'],
+  'Plaque de givre': ['givre'],
+  'Réparation': ['reparation'],
+  'Coulée': ['trempe'],
   Fracas: ['seisme'],
   // Corail de Toa qui éclate (Barrière de corail au second tour, Marée de corail).
   'Éclat de corail': ['corail-eclat', 'explosion'],
@@ -161,6 +168,11 @@ export const FX_STYLE = {
   vague: {},
   'sprit-feu': { over: true, glow: 0.3, shake: 0.02 },
   'sprit-air': { glow: 0.2 },
+  'sprit-pierre': { over: true, shake: 0.03 },
+  'sprit-boue': { over: true },
+  'courant-marin': {},
+  trempe: { over: true },
+  reparation: { over: true, glow: 0.2 },
   'onde-mentale': { over: true, glow: 0.2 },
   sonar: { glow: 0.2 },
   'grand-sceau': { glow: 0.35 },

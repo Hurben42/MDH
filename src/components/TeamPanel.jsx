@@ -1,6 +1,7 @@
 /**
  * Panneaux d'équipe (cartes des héros sur les côtés du plateau) et fiche détaillée d'un héros (fenêtre).
  */
+import { MobilePage } from './MobilePage';
 import { useEffect, useState } from 'react';
 import TalentTree, { FaceSwitch } from './TalentTree';
 import { isTwoFaced } from '../ui/heroUi';
@@ -19,7 +20,7 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
 import './teams.css';
 import './mobile.css';
-import { useIsMobile } from '../ui/useMobile';
+import { useIsMobile, useIsPhone } from '../ui/useMobile';
 import StateIcon from './StateIcon';
 import GameIcon, { CaseIcon, LockIcon } from './GameIcon';
 import { awakenOptions, nextTier as nextXpTier, unlockHint, tiersOf, MASTERY_TIER } from '../engine/ranks';
@@ -366,7 +367,7 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
 
 export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick, onAura, onCrate, minionId, onMinion, children }) {
   const heroes = teamHeroes(game, team);
-  const mobile = useIsMobile();
+  const mobile = useIsPhone();
   const emblem = factionEmblemUrl(heroes[0]?.faction);
   return (
     <div className={`team-panel ${side} team-${team} ${game.currentPlayer === team ? 'current' : ''} ${mobile ? '' : 'medals'}`}>
@@ -514,6 +515,8 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
     </button>
   );
   const shows = (key) => !mobile || open[key];
+  // Vue mobile : le bloc ouvert prend toute la page (retour en haut), au lieu de se déplier sous le héros.
+  const page = (key, label, node) => (mobile ? <MobilePage title={label} onClose={() => setOpen((o) => ({ ...o, [key]: false }))}>{node}</MobilePage> : node);
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
@@ -578,7 +581,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
           </header>
 
           {fold('stats', 'Caractéristiques')}
-          {shows('stats') && <section className="sheet-left">
+          {shows('stats') && page('stats', 'Caractéristiques', <section className="sheet-left">
             {!mobile && <h3 className="sheet-col-title">Caractéristiques</h3>}
             <div className="sheet-vitals">
               <VitalBars hero={statHero} className="sheet-vbars" />
@@ -614,7 +617,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
               <span><CaseIcon size={14} /> distance en cases</span>
             </p>
             <CortegeRule kind={kind} />
-          </section>}
+          </section>)}
         </div>
 
         <SheetStage hero={twoFaced ? { ...hero, face } : hero} key={`${heroKey}-${face ?? ''}`} kind={kind} onKind={(k) => setKindOf({ key: heroKey, kind: k })}>
@@ -622,7 +625,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
         </SheetStage>
 
         {fold('tree', 'Arbre des talents')}
-        {shows('tree') && <section className="sheet-right">
+        {shows('tree') && page('tree', 'Arbre des talents', <section className="sheet-right">
           {/* Seulement si un point peut vraiment éveiller une compétence verrouillée. */}
           {canAwaken && (
             <div className="awaken-banner">
@@ -662,7 +665,7 @@ export function HeroSheet({ hero, onClose, preview = false, onAwaken = null, nav
                 </>
               );
             }} />
-        </section>}
+        </section>)}
       </div>
     </div>
   );

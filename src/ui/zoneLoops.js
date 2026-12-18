@@ -23,7 +23,12 @@ export const ZONE_LOOP = {
   // Planche des boucles n° 2 (docs/prompts-personnages.md § 8 bis) : la sagaie de Dzata, la mine du Hangar.
   Sagaie: 'piege-sagaie',
   'Mine magnétique': 'piege-mine',
+  // Plaque de givre des Dévian (docs/prompts-mecaniques-factions.md § 4).
+  'Plaque de givre': 'plaque-givre',
 };
+
+/** Boucles à deux variantes, alternées d'une case à l'autre en damier (la seconde porte le suffixe « -b »). */
+export const ZONE_ALT = new Set(['plaque-givre']);
 
 /** Boucles qui masquent ce qu'elles couvrent (fumée) : dessinées par-dessus les héros, pas au sol. */
 export const ZONE_ABOVE = new Set(['fumee']);

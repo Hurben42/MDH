@@ -4,7 +4,7 @@
  * Une fois les deux factions validées, on passe à la sélection des héros (HeroDraft.jsx), puis au combat.
  */
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { FACTIONS_LORE } from '../data/factionsLore';
@@ -17,6 +17,7 @@ import { HeroSheet } from './TeamPanel';
 import { RichText } from './Hud';
 import { CinePlayer, SelectionPlayer } from './HeroCinematic';
 import ghostDuelUrl from '../assets/ui/selection/fantome-duel.png';
+import welcomeUrl from '../assets/ui/accueil-campagne.webp';
 // Duel en ligne : le salon d'attente de chaque faction (docs/prompts-salons.md), montré pendant que l'adversaire
 // choisit : src/assets/ui/salons/<faction>.webp, pris s'il existe.
 const LOUNGES = Object.fromEntries(Object.entries(import.meta.glob('../assets/ui/salons/*.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))
@@ -34,6 +35,7 @@ import { drawArena } from '../ui/arenaDraw';
 import { initiativeRevealMs } from '../ui/initiativeTiming';
 import { useIsMobile } from '../ui/useMobile';
 import './mobile.css';
+import { MobilePage } from './MobilePage';
 
 const HEROES = herosData.HerosData;
 // Factions par ordre alphabétique.
@@ -243,15 +245,39 @@ function PlayerSide({ team, layout = team, faction: picked, onPick, onOpenHero, 
   const lore = faction ? FACTIONS_LORE[faction] : null;
   const members = faction ? teamOf(faction) : [];
   const lineup = alphaOf(members);
-  const bg = faction ? factionBgUrl({ faction }) : null;
+  // Sans faction : la rangée de héros avec le Kawap choisi au centre, nette, façon écran de choix d'un MMORPG.
+  const bg = faction ? factionBgUrl({ faction }) : welcomeUrl;
+  // Vue mobile : les trois blocs repliables (compétences de faction, atouts et faiblesses, compétences à la une).
+  const [folds, setFolds] = useState({});
+  const fold = (key, label) => (
+    <button type="button" className={`m-fold ${folds[key] ? 'open' : ''}`} aria-expanded={!!folds[key]} onClick={() => setFolds((o) => ({ ...o, [key]: !o[key] }))}>
+      <span>{label}</span><i aria-hidden="true">›</i>
+    </button>
+  );
+  const page = (key, label, node) => <MobilePage portal style={{ '--fc': info?.color ?? '#a77a3e' }} title={label} onClose={() => setFolds((o) => ({ ...o, [key]: false }))}>{node}</MobilePage>;
+  // Fenêtre étroite (moins de 1000 px, vue mobile comprise) : pas de cinématique, le héros reste à l'écran.
+  const narrow = useSyncExternalStore(watchNarrow, isNarrow, () => false);
 
   return (
-    <section className={`sel-side side-${layout} team-${team} ${faction ? 'chosen' : ''} ${previewing ? 'previewing' : ''} ${cine && cine.faction === faction ? 'cine-playing' : ''}`}
+    <section className={`sel-side side-${layout} team-${team} ${faction ? 'chosen' : 'welcome'} ${previewing ? 'previewing' : ''} ${cine && cine.faction === faction ? 'cine-playing' : ''}`}
       style={{ '--fc': info?.color ?? '#a77a3e', '--side-bg': bg ? `url("${bg}")` : 'none' }}>
       {cine && cine.faction === faction && (
         <HeroCinematic key={cine.nom} hero={cine}
           first={(() => { const s = lore?.skills.find((sk) => sk.hero === cine.nom); return s && cine.competences[s.index]?.nom; })()} />
       )}
+      {/* En-tête sur toute la largeur du camp : il part du bord du bloc des factions. */}
+      <header className="side-head">
+        <span className="side-player">{TEAM_LABEL[team]}</span>
+        {faction && (
+          <div className="faction-title">
+            <Emblem faction={faction} size={58} />
+            <div>
+              <h3>{info?.nom ?? faction}{previewing && <span className="preview-tag">Aperçu</span>}</h3>
+              {lore?.tagline && <p>{lore.tagline}</p>}
+            </div>
+          </div>
+        )}
+      </header>
       {/* Les factions en colonne sur le bord extérieur du camp ; le nom apparaît au survol. Sur mobile, en bande
           avec des flèches de part et d'autre. */}
       <RailFrame mobile={mobile}>
@@ -272,31 +298,31 @@ function PlayerSide({ team, layout = team, faction: picked, onPick, onOpenHero, 
       </RailFrame>
 
       <div className="side-main">
-        <header className="side-head">
-          <span className="side-player">{TEAM_LABEL[team]}</span>
-          {faction && (
-            <div className="faction-title">
-              <Emblem faction={faction} size={58} />
-              <div>
-                <h3>{info?.nom ?? faction}{previewing && <span className="preview-tag">Aperçu</span>}</h3>
-                {lore?.tagline && <p>{lore.tagline}</p>}
-              </div>
-            </div>
-          )}
-        </header>
-
         {faction ? (
           <>
-            <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} onCine={previewing ? undefined : setCine} />
+            <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} onCine={previewing || narrow ? undefined : setCine} mobile={mobile} />
 
-            {lore?.army && <FactionArmy key={`army-${faction}`} army={lore.army} info={info} />}
-            <div className="fd-foot">
-              {lore && <FactionTiles key={`tiles-${faction}`} faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />}
-            </div>
+            {mobile ? (
+              // Vue mobile : trois blocs sous le nom du héros ; chacun s'ouvre en pleine page.
+              <div className="m-folds">
+                {lore?.army && fold('army', 'Compétences de faction')}
+                {lore && fold('traits', 'Atouts et faiblesses')}
+                {lore && fold('skills', 'Compétences à la une')}
+                {folds.army && lore?.army && page('army', 'Compétences de faction', <FactionArmy key={`army-${faction}`} army={lore.army} info={info} mobile />)}
+                {folds.traits && lore && page('traits', 'Atouts et faiblesses', <FactionTiles key={`traits-${faction}`} part="traits" faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />)}
+                {folds.skills && lore && page('skills', 'Compétences à la une', <FactionTiles key={`skills-${faction}`} part="skills" faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />)}
+              </div>
+            ) : (
+              <>
+                {lore?.army && <FactionArmy key={`army-${faction}`} army={lore.army} info={info} />}
+                <div className="fd-foot">
+                  {lore && <FactionTiles key={`tiles-${faction}`} faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />}
+                </div>
+              </>
+            )}
           </>
         ) : (
           <div className="side-empty">
-            <GhostFaction team={layout} />
             <p>{mobile ? '' : layout === 'A' ? '‹ ' : ''}Choisissez une faction{!mobile && layout === 'B' ? ' ›' : ''}</p>
             <small>Trois héros par équipe, à choisir à l'étape suivante.</small>
           </div>
@@ -360,7 +386,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 /** Durée d'une face (jour, puis nuit) du héros à deux faces dans l'anneau, fondu compris. */
 const FACE_MS = 3500;
 
-function HeroRing({ lineup, onOpenHero, onCine }) {
+function HeroRing({ lineup, onOpenHero, onCine, mobile = false }) {
   const n = lineup.length;
   const start = 0; // le premier par ordre alphabétique
   // `target` : le cran visé (entier, sans modulo, pour tourner toujours dans le bon sens) ; `rot` : l'angle affiché.
@@ -440,7 +466,8 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
         // La lumière suit le cran visé, pas l'angle affiché : dès le clic, le nouveau héros du centre est éclairé
         // (sans passer par l'ombre) et l'ancien s'assombrit.
         const dAim = Math.abs(wrapRank(i - target, n));
-        const light = dAim < 0.5 ? 1 : 0.2 * 0.55 ** (dAim - 1);
+        // Vue mobile : les deux voisins (précédent, suivant) restent bien lisibles de part et d'autre.
+        const light = dAim < 0.5 ? 1 : (mobile ? 0.6 : 0.2) * 0.55 ** (dAim - 1);
         // Écart de taille entre héros resserré (racine) : le héros au centre domine toujours, même petit face à un colosse.
         const url = heroImageUrl(h), ratio = heroSheetRatio(h) ** 0.4, boost = ringBoost(heroStandBoost(h));
         const center = i === active;
@@ -451,7 +478,7 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
             aria-label={i === active ? `Fiche de ${h.nom}` : `Amener ${h.nom} au centre`}
             title={i === active ? `Fiche de ${h.nom} : statistiques et compétences` : h.nom}
             style={{
-              left: `${50 + Math.sign(k) * RING_SPREAD * (1 - RING_FALL ** d)}%`,
+              left: `${50 + Math.sign(k) * (mobile ? 100 : RING_SPREAD) * (1 - RING_FALL ** d)}%`, // mobile : voisins écartés, sur les bords
               zIndex: Math.round(100 - d * 10),
               // Le héros du centre, ses voisins, puis ceux de derrière ; le plus lointain, au point où l'anneau se
               // referme (n / 2), s'efface : c'est là qu'un héros passe d'un bord à l'autre.
@@ -498,7 +525,22 @@ function HeroRing({ lineup, onOpenHero, onCine }) {
  * bref. Les étapes d'un cycle (`steps`) tiennent en une rangée d'icônes, leur explication au survol ou au focus.
  * Absent pour une faction sans règle commune.
  */
-function FactionArmy({ army, info }) {
+/** Fenêtre étroite (moins de 1000 px) : le cadre des compétences de faction n'a plus sa place à côté des héros. */
+const NARROW = '(max-width: 1000px)';
+const watchNarrow = (cb) => { const m = window.matchMedia(NARROW); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); };
+const isNarrow = () => window.matchMedia(NARROW).matches;
+
+function FactionArmy({ army, info, mobile = false }) {
+  // Sous 1000 px (hors vue mobile, qui a sa propre mise en page) : un bouton en haut à droite du camp ouvre le cadre
+  // dans une fenêtre, au lieu de le poser sur les héros.
+  const asButton = useSyncExternalStore(watchNarrow, isNarrow, () => false) && !mobile;
+  const [modal, setModal] = useState(false);
+  useEffect(() => {
+    if (!modal) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setModal(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modal]);
   const full = army.rules.filter((r) => !r.compact), compact = army.rules.filter((r) => r.compact);
   const tabbed = !!army.tabs && full.length > 1;
   // L'onglet ouvert d'entrée : celui marqué `open` (la roue des Hexapoda), sinon le premier.
@@ -536,8 +578,10 @@ function FactionArmy({ army, info }) {
     </>
   );
   const shown = tabbed ? full[Math.min(tab, full.length - 1)] : null;
-  return (
-    <aside className="fd-army" style={{ '--fc': info?.color }} aria-label="Compétences de faction">
+  const box = (
+    <aside className={`fd-army ${asButton ? 'in-modal' : ''}`} style={{ '--fc': info?.color }} aria-label="Compétences de faction"
+      role={asButton ? 'dialog' : undefined} aria-modal={asButton ? 'true' : undefined}>
+      {asButton && <button type="button" className="fa-close" onClick={() => setModal(false)} aria-label="Fermer (Échap)">✕</button>}
       <h4>Compétences de faction</h4>
       {tabbed ? (
         <>
@@ -574,20 +618,29 @@ function FactionArmy({ army, info }) {
       )}
     </aside>
   );
+  if (!asButton) return box;
+  return (
+    <>
+      <button type="button" className="fa-open" style={{ '--fc': info?.color }} onClick={() => setModal(true)} aria-haspopup="dialog">
+        <GameIcon name={army.rules[0]?.icon} size={22} fallback="" />Compétences de faction
+      </button>
+      {modal && createPortal(<div className="fa-veil" onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}>{box}</div>, document.body)}
+    </>
+  );
 }
 
 /**
  * Bas du camp, en blocs coupés en biais comme sur l'accueil : le profil de la faction (accroche et jauges de ses
  * statistiques face aux autres), ses atouts et ses faiblesses, puis trois sorts signatures illustrés par leur icône.
  */
-function FactionTiles({ faction, lore, info, onOpenHero }) {
+function FactionTiles({ faction, lore, info, onOpenHero, part = null }) {
   // Sort signature ouvert en grand, par-dessus le camp.
   const [open, setOpen] = useState(null);
   const losange = talentFrames({ faction }).losange;
   return (
     <>
-    <div className="fd-tiles" style={{ '--fc': info?.color }}>
-      <section className="fd-tile fd-traits">
+    <div className={`fd-tiles ${part ? `part part-${part}` : ''}`} style={{ '--fc': info?.color }}>
+      {part !== 'skills' && <section className="fd-tile fd-traits">
         <div className="fd-in">
           <div className="fd-half up">
             <h4>Atouts</h4>
@@ -598,8 +651,8 @@ function FactionTiles({ faction, lore, info, onOpenHero }) {
             <ul>{lore.weaknesses.map((s) => <li key={s}>{s}</li>)}</ul>
           </div>
         </div>
-      </section>
-      {lore.skills.map((sk) => (
+      </section>}
+      {part !== 'traits' && lore.skills.map((sk) => (
         <SignatureSkill key={`${sk.hero}-${sk.index}`} {...sk} losange={losange} onOpen={() => setOpen(sk)} />
       ))}
     </div>

@@ -4,6 +4,9 @@
  * particularités (les mêmes cartes que la fiche d'arène en jeu, sans fenêtre) ; en bas, toutes les arènes, rangées
  * par ordre alphabétique de leur faction.
  */
+import { useIsMobile } from '../ui/useMobile';
+import { MobilePage } from './MobilePage';
+import './mobile.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ARENAS, DRAFT_ARENAS } from '../engine/maps.js';
 import { arenaInfo } from '../ui/arenaInfo';
@@ -135,13 +138,15 @@ function Augure() {
 }
 
 export default function ArenasPage({ back = 'Accueil', onClose }) {
+  const mobile = useIsMobile();
+  const [page, setPage] = useState(null); // vue mobile : le bloc ouvert en pleine page
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1); // sens du dernier changement : le plateau entre du côté où l'on va
   const go = useCallback((n) => setI((cur) => { const next = (n + LIST.length) % LIST.length; setDir(next > cur ? 1 : -1); return next; }), []);
   const step = useCallback((d) => setI((cur) => { setDir(d); return (cur + d + LIST.length) % LIST.length; }), []);
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+      if (e.key === 'Escape') { if (document.querySelector('.arp .m-page')) return; e.stopPropagation(); onClose(); } // une page ouverte se ferme d'abord
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
     };
@@ -164,26 +169,8 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
     if (on) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }, [i]);
 
-  return (
-    <div className="arp" role="dialog" aria-modal="true" aria-label="Arènes">
-      {scene && <div key={`bg-${map.id}`} className="vx-bg arp-bg" style={{ backgroundImage: `url("${scene}")` }} aria-hidden="true" />}
-      <span className="vx-cave" aria-hidden="true" />
-      <header className="arp-top">
-        <button type="button" className="acp-back" onClick={onClose}><span aria-hidden="true">‹</span> {back}</button>
-        <h1>Arènes</h1>
-        <small className="arp-count">{i + 1} / {LIST.length}</small>
-      </header>
-
-      <div className="arp-plaque" key={`pl-${map.id}`}>
-        {factionEmblemUrl(map.faction) && <img src={factionEmblemUrl(map.faction)} alt="" draggable={false} />}
-        <span>
-          <h2>{map.nom}</h2>
-          <small>Domaine des <b>{map.faction}</b> · {info.size} cases{DRAFT_IDS.has(map.id) && <em>Bientôt</em>}</small>
-        </span>
-      </div>
-
-      <main className="arp-main">
-        <aside className="arp-side left" key={`l-${map.id}`}>
+  const placeBlock = (
+    <>
           {/* L'illustration de l'événement de l'arène (charge du bison, grande migration…), en bandeau. */}
           {/* Sans illustration d'événement, le bandeau montre le plateau peint, au même format ; sur la Clairière,
               découpé en quatre saisons comme en partie. */}
@@ -203,6 +190,10 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
             <div><dt>Faction</dt><dd>{map.faction}</dd></div>
             <div><dt>Plateau</dt><dd>{info.size} cases</dd></div>
           </dl>
+    </>
+  );
+  const commonBlock = (
+    <>
           {common.length > 0 && (
             <section className="arp-common">
               <h3>Sur le plateau</h3>
@@ -221,8 +212,27 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
               </ul>
             </section>
           )}
-        </aside>
-
+    </>
+  );
+  const ownBlock = (
+    <>
+          <h3>Particularités</h3>
+          {info.seasons && <Seasons map={map} seasons={info.seasons} />}
+          {map.augure && <Augure />}
+          {own.length > 0 && <MapRules map={map} info={{ ...info, rules: own }} media={(r) => clipOf(map, r.clip ?? r.key) && <Clip src={clipOf(map, r.clip ?? r.key)} label={r.title} />} />}
+          {!special && <p className="arp-none">Pas encore d'événement propre à cette arène : un plateau sans surprise.</p>}
+    </>
+  );
+  const plaque = (
+      <div className="arp-plaque" key={`pl-${map.id}`}>
+        {factionEmblemUrl(map.faction) && <img src={factionEmblemUrl(map.faction)} alt="" draggable={false} />}
+        <span>
+          <h2>{map.nom}</h2>
+          <small>Domaine des <b>{map.faction}</b> · {info.size} cases{DRAFT_IDS.has(map.id) && <em>Bientôt</em>}</small>
+        </span>
+      </div>
+  );
+  const center = (
         <div className="arp-center">
           <button type="button" className="arp-nav prev" onClick={() => step(-1)} aria-label="Arène précédente"><span aria-hidden="true">‹</span></button>
           <div className="arp-board">
@@ -232,16 +242,9 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
           </div>
           <button type="button" className="arp-nav next" onClick={() => step(1)} aria-label="Arène suivante"><span aria-hidden="true">›</span></button>
         </div>
-
-        <aside className="arp-side right" key={`r-${map.id}`}>
-          <h3>Particularités</h3>
-          {info.seasons && <Seasons map={map} seasons={info.seasons} />}
-          {map.augure && <Augure />}
-          {own.length > 0 && <MapRules map={map} info={{ ...info, rules: own }} media={(r) => clipOf(map, r.clip ?? r.key) && <Clip src={clipOf(map, r.clip ?? r.key)} label={r.title} />} />}
-          {!special && <p className="arp-none">Pas encore d'événement propre à cette arène : un plateau sans surprise.</p>}
-        </aside>
-      </main>
-
+  );
+  const stripNav = (
+    <>
       {/* Toutes les arènes, par ordre alphabétique de leur faction. */}
       <nav className="arp-strip" aria-label="Toutes les arènes" ref={strip}>
         {LIST.map((a, n) => (
@@ -252,6 +255,50 @@ export default function ArenasPage({ back = 'Accueil', onClose }) {
           </button>
         ))}
       </nav>
+    </>
+  );
+  // Vue mobile : même principe que le choix des factions. La bande des arènes en haut, le plateau au centre, son nom
+  // dessous, puis trois blocs qui s'ouvrent chacun en pleine page.
+  const fold = (key, label) => (
+    <button type="button" className="m-fold" onClick={() => setPage(key)}><span>{label}</span><i aria-hidden="true">›</i></button>
+  );
+  const pages = { lieu: ['Le lieu', placeBlock, 'left'], plateau: ['Sur le plateau', commonBlock, 'left'], propre: ['Particularités', ownBlock, 'right'] };
+  return (
+    <div className={`arp ${mobile ? 'mobile' : ''}`} role="dialog" aria-modal="true" aria-label="Arènes">
+      {scene && <div key={`bg-${map.id}`} className="vx-bg arp-bg" style={{ backgroundImage: `url("${scene}")` }} aria-hidden="true" />}
+      <span className="vx-cave" aria-hidden="true" />
+      <header className="arp-top">
+        <button type="button" className="acp-back" onClick={onClose}><span aria-hidden="true">‹</span> {back}</button>
+        <h1>Arènes</h1>
+        <small className="arp-count">{i + 1} / {LIST.length}</small>
+      </header>
+      {mobile ? (
+        <>
+          {stripNav}
+          {center}
+          {plaque}
+          <div className="arp-folds">
+            {fold('lieu', 'Le lieu')}
+            {common.length > 0 && fold('plateau', 'Sur le plateau')}
+            {fold('propre', 'Particularités')}
+          </div>
+          {page && pages[page] && (
+            <MobilePage title={`${pages[page][0]} · ${map.nom}`} onClose={() => setPage(null)}>
+              <aside className={`arp-side ${pages[page][2]}`}>{pages[page][1]}</aside>
+            </MobilePage>
+          )}
+        </>
+      ) : (
+        <>
+          {plaque}
+          <main className="arp-main">
+            <aside className="arp-side left" key={`l-${map.id}`}>{placeBlock}{commonBlock}</aside>
+            {center}
+            <aside className="arp-side right" key={`r-${map.id}`}>{ownBlock}</aside>
+          </main>
+          {stripNav}
+        </>
+      )}
     </div>
   );
 }

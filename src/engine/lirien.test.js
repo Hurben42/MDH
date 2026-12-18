@@ -22,6 +22,8 @@ function battle(pos = {}) {
   }
   for (const [id, [x, y]] of Object.entries(pos)) Object.assign(getHero(s, id), { x, y });
   s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  // Le Cycle des saisons des Elfes a ses propres tests (faction-mechanics.test.js) : pas de saison ici.
+  s.heroes.forEach((h) => { delete h.elfSeason; });
   s.pe.A = 30;
   return applyAction(s, { type: 'ACTIVATE', heroId: 'A:Lirièn' });
 }

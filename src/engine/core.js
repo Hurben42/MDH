@@ -416,6 +416,12 @@ export function damage(s, target, pvLoss, armorLoss, source) {
     // Le K.O. rapporte des points au camp adverse, quelle qu'en soit la cause (coup, piège, poison, vapeur).
     scoreAdd(s, target.team === 'A' ? 'B' : 'A', 'ko');
     if (byEnemy) track(s, source, 'kills');
+    // L'Établi (Gnomes) : un Gnome qui tombe laisse ses pièces, +1 rouage pour son armée (3 au plus).
+    if (target.faction === 'gnome' && target.passives.includes('etabli') && s.cogs) {
+      const before = s.cogs[target.team] ?? 0;
+      s.cogs = { ...s.cogs, [target.team]: Math.min(3, before + 1) };
+      if (s.cogs[target.team] > before) log(s, `Établi : les pièces de ${target.nom} donnent un rouage.`, 'info');
+    }
     if (byEnemy && !source.minion) grantXp(s, source, XP_KILL);
     // Félix tombe : ses invocations tombent avec lui.
     minionsOf(s, target).forEach((m) => dispelMinion(s, m, 's\'effondre avec son maître'));

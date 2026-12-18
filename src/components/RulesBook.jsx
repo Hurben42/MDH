@@ -29,6 +29,9 @@ import RulesFigure from './RulesFigures';
 import './journal.css';
 import PageHero from './PageHero';
 import './rules.css';
+import { useIsMobile } from '../ui/useMobile';
+import { MobilePage } from './MobilePage';
+import './mobile.css';
 
 // Bannière du Livre des règles (docs/prompts-accueil.md), en fond du bandeau de la page si elle existe.
 const RULES_BANNER = Object.values(import.meta.glob('../assets/ui/accueil-regles.{webp,png,jpg}', { eager: true, query: '?url', import: 'default' }))[0];
@@ -413,6 +416,9 @@ function RulesBook({ onClose, page = false, section = null }) {
   const [query, setQuery] = useState('');
   const [chapterId, setChapterId] = useState(chapterOf(section)?.id ?? CHAPTERS[0].id);
   const [zoom, setZoom] = useState(null);
+  // Vue mobile de la page : la liste des chapitres d'abord, le chapitre choisi s'ouvre en pleine page.
+  const mobile = useIsMobile() && page;
+  const [reading, setReading] = useState(!!section);
   const [overlay, setOverlay] = useState(null); // { kind: 'hero' | 'skill', raw, index? }
   const body = useRef(null);
   const grid = useRef(null); // page plein écran : le contenu, sous le bandeau illustré
@@ -433,6 +439,7 @@ function RulesBook({ onClose, page = false, section = null }) {
       if (e.key === 'Escape') {
         e.stopPropagation();
         if (zoom) setZoom(null);
+        else if (mobile && reading) setReading(false);
         else if (query) setQuery('');
         else onClose?.();
       }
@@ -443,14 +450,16 @@ function RulesBook({ onClose, page = false, section = null }) {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose, query, zoom, overlay]);
+  }, [onClose, query, zoom, overlay, mobile, reading]);
 
   const openChapter = (id, sectionId) => {
-    setQuery(''); setChapterId(id);
+    setQuery(''); setChapterId(id); setReading(true);
     requestAnimationFrame(() => {
       const el = sectionId && document.getElementById(`regle-${id}-${sectionId}`);
       // Sans section : en haut du chapitre (sous le bandeau, dans la page plein écran).
-      if (el) el.scrollIntoView({ block: 'start' }); else body.current?.scrollTo(0, grid.current?.offsetTop ?? 0);
+      if (el) el.scrollIntoView({ block: 'start' });
+      else if (mobile) document.querySelector('.rbp .m-page-body')?.scrollTo(0, 0);
+      else body.current?.scrollTo(0, grid.current?.offsetTop ?? 0);
     });
   };
 
@@ -536,7 +545,7 @@ function RulesBook({ onClose, page = false, section = null }) {
   if (page) {
     return (
       <BookCtx.Provider value={ctx}>
-        <div className="acp rbp" role="dialog" aria-modal="true" aria-labelledby="rb-title">
+        <div className={`acp rbp ${mobile ? 'mobile' : ''}`} role="dialog" aria-modal="true" aria-labelledby="rb-title">
           <header className="acp-top">
             <button type="button" className="acp-back" onClick={onClose}><span aria-hidden="true">‹</span> Accueil</button>
             <h1 id="rb-title">Livre des règles</h1>
@@ -553,7 +562,7 @@ function RulesBook({ onClose, page = false, section = null }) {
                   placeholder="Rechercher une règle…" aria-label="Rechercher dans les règles" />
                 {query && <button type="button" onClick={() => setQuery('')} aria-label="Effacer">✕</button>}
               </label>
-              {CHAPTERS.map((c) => (
+              {!(mobile && searching) && CHAPTERS.map((c) => (
                 <button key={c.id} type="button" aria-current={!searching && c.id === chapterId ? 'page' : undefined}
                   className={!searching && c.id === chapterId ? 'on' : ''} onClick={() => openChapter(c.id)}>
                   <ChapterIcon icon={c.icon} />
@@ -561,17 +570,25 @@ function RulesBook({ onClose, page = false, section = null }) {
                 </button>
               ))}
             </nav>
-            <div className="rbp-main" key={searching ? 'search' : chapterId}>
-              {!searching && (
-                <header className="rbp-chapter">
-                  <ChapterIcon icon={chapter.icon} size={64} />
-                  <div><small>Chapitre {chapter.num}</small><h2>{chapter.title}</h2><p>{chapter.tagline}</p></div>
-                </header>
-              )}
-              {content}
-            </div>
+            {!mobile && (
+              <div className="rbp-main" key={searching ? 'search' : chapterId}>
+                {!searching && (
+                  <header className="rbp-chapter">
+                    <ChapterIcon icon={chapter.icon} size={64} />
+                    <div><small>Chapitre {chapter.num}</small><h2>{chapter.title}</h2><p>{chapter.tagline}</p></div>
+                  </header>
+                )}
+                {content}
+              </div>
+            )}
+            {mobile && searching && <div className="rbp-main" key="search">{content}</div>}
           </div>
           </div>
+          {mobile && reading && !searching && (
+            <MobilePage title={`${chapter.num}. ${chapter.title}`} onClose={() => setReading(false)}>
+              <div className="rbp-main rb-body" key={chapterId}>{content}</div>
+            </MobilePage>
+          )}
           {popups}
           {/* Dans la page (au-dessus du reste de l'écran) : sinon la fiche s'ouvrirait derrière elle. */}
           {sheet}

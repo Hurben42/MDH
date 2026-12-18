@@ -43,6 +43,8 @@ function battle(a, b, pos = {}) {
   for (const [id, [x, y]] of Object.entries(pos)) Object.assign(getHero(s, id), { x, y });
   // Ces tests portent sur les effets : toutes les compétences sont éveillées (la progression a ses propres tests).
   s.heroes.forEach((h) => { h.unlocked = h.competences.map((_, i) => i); });
+  // Le Cycle des saisons des Elfes a ses propres tests (faction-mechanics.test.js) : pas de saison ici.
+  s.heroes.forEach((h) => { delete h.elfSeason; });
   return s;
 }
 const act = (s, id) => applyAction(s, { type: 'ACTIVATE', heroId: id });

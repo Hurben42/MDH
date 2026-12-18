@@ -19,6 +19,7 @@ import {
 } from './core.js';
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs, markDrum, wingCells, wingZoneCells } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
+import { skillElement, boostSkill, hasReach } from './factions.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 import {
   isKosmo, moonIs, hiddenByNewMoon, starsOf, starAt, nearStar, starLimit, starLinks, linkedStars, linkAt, around, removeStar, crossTraits, starZoneCells,
@@ -30,11 +31,22 @@ export function skillDef(h, index, variant) {
   const comp = h.competences[index];
   if (!comp) return null;
   // `stolenFrom` : compétence volée par le Pillage de Korso, jouée avec la définition de son vrai propriétaire.
-  const base = SKILL_DEFS[skillKey(comp.stolenFrom ?? h.nom, comp.nom)];
+  // Compétence de faction : une seule définition pour toute la faction, sous la clé « *|nom ».
+  const base = SKILL_DEFS[skillKey(comp.stolenFrom ?? h.nom, comp.nom)] ?? (comp.faction ? SKILL_DEFS[skillKey('*', comp.nom)] : undefined);
   if (!base) return { manual: true, pending: true, comp, cost: 0, note: 'Pas encore traduite en effets.' };
   const cost = comp.pe === 'Passif' ? 0 : parseInt(comp.pe, 10) || 0;
   const v = base.variants && variant != null ? base.variants[variant] : null;
-  return { ...base, ...(v ?? {}), comp, cost };
+  let def = { ...base, ...(v ?? {}), comp, cost };
+  if (def.passive && !def.activePassive) return def;
+  // Harmonie élémentaire (Kawaps) : la compétence de l'élément du tour est renforcée ; l'Orage allonge les portées.
+  if (h.element && skillElement(comp.nom) === h.element) def = boostSkill(def, 'element');
+  if (h.element === 'orage' && hasReach(def)) def = { ...def, rangeBonus: (def.rangeBonus ?? 0) + 1 };
+  // Surrégime (l'Établi des Gnomes) : +1D à la frappe de sa prochaine compétence, ou +1 case de portée.
+  if (h.overdrive === 'range' && hasReach(def)) def = { ...def, rangeBonus: (def.rangeBonus ?? 0) + 1, overdriven: true };
+  if (h.overdrive === 'die' && def.effects?.some((e) => e.strike)) {
+    def = { ...def, overdriven: true, effects: def.effects.map((e) => (e.strike ? { ...e, strike: { ...e.strike, extraDice: (e.strike.extraDice ?? 0) + 1 } } : e)) };
+  }
+  return def;
 }
 
 // Portée d'une compétence : diagonales comprises (comme le tir), sauf au CàC et pour les charges à portée de MOUV.
@@ -108,7 +120,9 @@ export const bombReady = (s, h) => { const b = pendingBomb(s, h); return !!b && 
 /** Une caisse de cette sorte (Zefyn) est-elle déjà posée par `h` ? */
 export const crateStanding = (s, h, type) => s.map.obstacles.some((o) => o.crate === type && o.owner === h.id);
 /** Coût en PE d'une compétence pour ce héros, maintenant. Lune croissante : un Kosmo pose son étoile sans rien payer. */
-export const skillPeCost = (s, h, def) => (def.kosmo === 'star' && isKosmo(h) && moonIs(s, 'croissante') ? 0 : def.cost);
+export const skillPeCost = (s, h, def) => (def.kosmo === 'star' && isKosmo(h) && moonIs(s, 'croissante') ? 0
+  // Soleil (Harmonie élémentaire) : la première compétence de l'armée des Kawaps dans le tour coûte 1 PE de moins.
+  : h.sunSpell && def.cost > 0 ? def.cost - 1 : def.cost);
 
 /** Caisses de `h` que son Détonateur peut faire sauter : celles posées à un tour de jeu précédent. */
 export const detonableCrates = (s, h) => s.map.obstacles.filter((o) => o.crate && o.owner === h.id && (o.tdj ?? 0) < s.tdj);
@@ -121,6 +135,8 @@ export function skillBlocker(s, h, index) {
     return `Verrouillée (rang ${RANK_LABEL[rank - 1]}) : à éveiller avec le ${unlockHint(rank, h)}.`;
   }
   if (def.manual) return 'Effet non automatisé.';
+  // Compétence de faction : une fois par tour de jeu pour toute l'armée.
+  if (def.factionOnce && s.factionSkill?.[h.team] === s.tdj) return 'Déjà lancée ce tour de jeu par un héros de la faction.';
   // Roulement final (Komoh) : il lui faut assez de cadence.
   if (def.cadenceMin && (h.cadence ?? 0) < def.cadenceMin) return `Il faut ${def.cadenceMin} crans de cadence (${h.cadence ?? 0}).`;
   if (def.stance) return 'Se choisit au début de l\'activation.';
@@ -219,7 +235,7 @@ const aligned = (h, t) => h.x === t.x || h.y === t.y || Math.abs(h.x - t.x) === 
 export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   const def = skillDef(h, index, variant);
   if (!def || def.target === 'self') return [];
-  const r = resolveRange(h, def.range), rawDist = rangeDistance(def.range);
+  const r = resolveRange(h, def.range) + (def.rangeBonus ?? 0), rawDist = rangeDistance(def.range);
   // `blockers` : cases occupées (pour poser quelque chose) ; `sight` : ce qui coupe la vue d'une compétence, le
   // décor seul (les héros ne gênent pas les sorts).
   const blockers = sightBlockers(s);
@@ -316,7 +332,7 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
 export function skillRangeCells(s, h, index, variant) {
   const def = skillDef(h, index, variant);
   if (!def || def.target === 'self' || def.detonate) return [];
-  const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
+  const r = resolveRange(h, def.range) + (def.rangeBonus ?? 0), dist = rangeDistance(def.range);
   const blockers = sightBlockers(s, { heroes: false });
   const cells = [];
   for (let x = Math.max(0, h.x - r); x <= Math.min(s.map.width - 1, h.x + r); x++) {
@@ -384,7 +400,7 @@ export function areaCells(s, h, area, c, { dunes = false } = {}) {
 export function clipToRange(h, def, cells) {
   // Une ligne part du lanceur : la case visée n'en donne que la direction (Nodachi), elle n'est pas rognée.
   if (!['cell', 'freeCell'].includes(def?.target) || def.area?.at === 'self' || DIRECTED.includes(def.area?.shape) || def.range == null) return cells;
-  const r = resolveRange(h, def.range), dist = rangeDistance(def.range);
+  const r = resolveRange(h, def.range) + (def.rangeBonus ?? 0), dist = rangeDistance(def.range);
   return cells.filter((c) => { const d = dist(h, c); return (d > 0 || ownCellOk(def)) && d <= r; });
 }
 
@@ -458,7 +474,8 @@ export function applyEffects(s, h, t, effects, rng) {
     }
     // KO direct (Point final) : tous ses PV restants, armure ignorée.
     if (e.ko) { log(s, `${h.nom} met ${t.nom} KO.`, 'attack'); emit(s, { type: 'text', heroId: t.id, text: 'KO !' }); damage(s, t, t.pv, 0, h); }
-    if (e.heal && healHero(s, t, e.heal, h) > 0) bonusXp(s, h, 'heal');
+    // Éclosion (Cycle des saisons, printemps) : le soin d'un Elfe rend 1 PV de plus.
+    if (e.heal && healHero(s, t, e.heal + (h.elfSeason === 'printemps' ? 1 : 0), h) > 0) bonusXp(s, h, 'heal');
     // Besace d'Ohma. Décharge : elle dépense un 6, le prochain jet d'attaque de l'allié voit son plus mauvais dé devenir
     // un 6. Court-circuit : elle dépense un 1, le prochain critique de l'ennemi devient un 1 (combat.js, strike).
     // Marchandage (Ohma) : un 6 de la besace contre +1 PE, un 1 contre +1 orbe.
@@ -923,6 +940,8 @@ export function lootChoices(s, h, victim) {
   const maxRank = Math.max(1, ...mine.map((i) => skillRank(h.competences[i])));
   return victim.competences.map((_, i) => i).flatMap((index) => {
     if (victim.unlocked && !victim.unlocked.includes(index)) return [];
+    // Compétence de faction (Courant marin, Plaque de givre, Sprit gardien) : celle de toute une armée, pas un butin.
+    if (victim.competences[index]?.faction) return [];
     const def = skillDef(victim, index);
     if (!def || def.passive || def.stance || def.manual || def.activePassive) return [];
     const barred = LOOT_BARRED.some((k) => def[k]) || [...(def.self ?? []), ...(def.effects ?? [])].some((e) => e.dusk);
@@ -1015,7 +1034,8 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     if (!Array.isArray(sprits) || sprits.length !== def.sprits) fail(`Posez ${def.sprits} Sprit(s).`);
     const seen = new Set();
     for (const sp of sprits) {
-      if (!SPRIT_KINDS[sp?.kind]) fail('Un Sprit est de feu ou d\'air.');
+      const kinds = def.spritKinds ?? ['feu', 'air'];
+      if (!kinds.includes(sp?.kind)) fail(`Un Sprit est ${kinds.map((k) => SPRIT_KINDS[k].de).join(' ou ')}.`);
       if (!allowed.some((c) => c.x === sp.x && c.y === sp.y)) fail('Un Sprit se pose sur une case libre, à portée.');
       if (seen.has(key(sp.x, sp.y))) fail('Deux Sprits ne peuvent pas partager une case.');
       seen.add(key(sp.x, sp.y));
@@ -1086,6 +1106,9 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   }
   s.pe[h.team] -= cost;
   h.peSpent += cost;
+  // Soleil : la remise est prise pour toute l'armée. Surrégime : il part avec la compétence qu'il renforce.
+  if (h.sunSpell && def.cost > 0) for (const o of s.heroes) if (o.team === h.team) delete o.sunSpell;
+  if (def.overdriven) delete h.overdrive;
   track(s, h, 'pe', cost);
   track(s, h, 'skills');
   if (def.activePassive) { if (!def.repeat) h.passiveUsed.push(name); } else h.skillsUsed.push(index);
@@ -1240,6 +1263,40 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
   // Fuite : le dé est lancé tout de suite, la case d'arrivée se choisit ensuite.
   if (def.escape) {
     startEscape(s, h, index, def.escape, rng);
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Compétence de faction : marquée pour toute l'armée jusqu'au tour de jeu suivant.
+  if (def.factionOnce) s.factionSkill = { ...s.factionSkill, [h.team]: s.tdj };
+
+  // Courant marin (Nalga) : le lanceur et les Nalga alliés du courant avancent dans son sens.
+  if (def.current) {
+    if (!def.dir) fail('Choisissez le sens du courant.');
+    const [sx, sy] = def.dir;
+    const along = (o) => (o.x - h.x) * sx + (o.y - h.y) * sy;
+    const riders = currentRiders(s, h, def).sort((a, b) => along(b) - along(a)); // le plus avancé d'abord : il libère la place des suivants
+    emit(s, { type: 'area', cells: riders.map((o) => ({ x: o.x, y: o.y })), heroId: h.id, name });
+    for (const o of riders) {
+      const from = { x: o.x, y: o.y };
+      if (unmovable(o, h)) continue;
+      slide(s, o, sx, sy, def.current);
+      const n = Math.abs(o.x - from.x) + Math.abs(o.y - from.y);
+      log(s, n ? `${o.nom} est emporté par le ${name} (${n} case${n > 1 ? 's' : ''}).` : `${o.nom} est bloqué : le ${name} ne l'emporte pas.`, 'skill', { heroId: o.id });
+    }
+    applyEffects(s, h, h, def.self, rng);
+    return;
+  }
+
+  // Plaque de givre (Dévian) : comme le miel de Mitsuki, une nappe qui ralentit l'ennemi, jusqu'à la fin du tour de
+  // jeu suivant ; une seule pour l'armée (la nouvelle remplace l'ancienne).
+  if (def.frost) {
+    const cells = areaCells(s, h, def.area, at);
+    s.glyphs = [...(s.glyphs ?? []).filter((g) => !(g.frost && g.team === h.team)),
+      { id: `givre-${h.team}-${s.tdj}`, team: h.team, owner: h.id, name, cells, heal: 0, until: s.tdj + 1, honey: true, frost: true, mouv: def.frost.mouv }];
+    emit(s, { type: 'area', cells, heroId: h.id, name });
+    log(s, `${h.nom} pose une ${name}.`, 'skill');
+    for (const e of onField(s).filter((o) => o.team !== h.team)) stickHoney(s, e);
     applyEffects(s, h, h, def.self, rng);
     return;
   }
@@ -1783,9 +1840,33 @@ function breakDunes(s, h, cells, affects, effects) {
   for (const o of broken) log(s, o.totem ? `Le totem de ${o.totem} tombe.` : o.coral ? 'Le corail se brise.' : o.crate ? 'La caisse éclate.' : 'La dune s\'effondre.', 'attack', { heroId: h.id });
 }
 
+/** Courant marin : le lanceur et les héros de sa faction, dans son camp, à `currentRadius` cases ou moins de lui. */
+export const currentRiders = (s, h, def) => [h, ...onField(s).filter((o) => o.id !== h.id && o.team === h.team && o.faction === h.faction
+  && !isPawn(o) && diagDistance(o, h) <= def.currentRadius)];
+/** Courant marin : la zone du courant, les cases à `currentRadius` ou moins du lanceur (pour l'affichage). */
+export function currentAura(s, h, def) {
+  const r = def.currentRadius, cells = [];
+  for (let x = h.x - r; x <= h.x + r; x++) for (let y = h.y - r; y <= h.y + r; y++) if (inBounds(s.map, x, y) && !isObstacle(s.map, x, y)) cells.push({ x, y });
+  return cells;
+}
+/** Courant marin : le trajet du lanceur dans le sens de la variante (jusqu'au bord ou au premier décor). */
+export function currentCells(s, h, def) {
+  if (!def?.dir) return [];
+  const cells = [];
+  for (let i = 1; i <= def.current; i++) {
+    const c = { x: h.x + def.dir[0] * i, y: h.y + def.dir[1] * i };
+    if (!inBounds(s.map, c.x, c.y) || isObstacle(s.map, c.x, c.y)) break;
+    cells.push(c);
+  }
+  return cells;
+}
+
 export const SPRIT_KINDS = {
-  feu: { nom: 'Sprit de feu', affects: 'enemies', effects: [{ dmg: 1 }] },
-  air: { nom: 'Sprit d\'air', affects: 'allies', effects: [{ heal: 1 }] },
+  feu: { nom: 'Sprit de feu', de: 'de feu', affects: 'enemies', effects: [{ dmg: 1 }] },
+  air: { nom: 'Sprit d\'air', de: 'd\'air', affects: 'allies', effects: [{ heal: 1 }] },
+  // Sprit gardien des Nécro : un effet pour les alliés, l'inverse pour les ennemis.
+  pierre: { nom: 'Sprit de pierre', de: 'de pierre', affects: 'both', allies: [{ tempArm: 1 }], effects: [{ shredArmor: 1 }] },
+  boue: { nom: 'Sprit de boue', de: 'de boue', affects: 'both', allies: [{ mod: { stat: 'MOUV', v: 1 } }], effects: [{ mod: { stat: 'MOUV', v: -1 } }] },
 };
 
 function summonSprits(s, h, sprits, rng) {
@@ -1796,10 +1877,13 @@ function summonSprits(s, h, sprits, rng) {
     const cells = areaCells(s, h, { shape: 'square', size: 3 }, sp);
     emit(s, { type: 'area', cells, heroId: h.id, name: kind.nom });
     const set = new Set(cells.map((c) => key(c.x, c.y)));
-    const hit = onField(s).filter((t) => set.has(key(t.x, t.y)) && (kind.affects === 'enemies' ? t.team !== h.team : t.team === h.team));
+    const hit = onField(s).filter((t) => set.has(key(t.x, t.y)) && (kind.affects === 'both' || (kind.affects === 'enemies' ? t.team !== h.team : t.team === h.team)));
     log(s, `${kind.nom} explose${hit.length ? ` : ${hit.map((t) => t.nom).join(', ')}` : ', sans toucher personne'}.`, 'skill');
-    hit.forEach((t) => { if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, kind.effects, rng); });
-    breakDunes(s, h, areaCells(s, h, { shape: 'square', size: 3 }, sp, { dunes: true }), kind.affects, kind.effects);
+    hit.forEach((t) => {
+      if (kind.affects === 'both' && t.team === h.team) applyEffects(s, h, t, kind.allies, rng);
+      else if (!veilIgnores(s, h, t, rng)) applyEffects(s, h, t, kind.effects, rng);
+    });
+    breakDunes(s, h, areaCells(s, h, { shape: 'square', size: 3 }, sp, { dunes: true }), kind.affects === 'both' ? 'enemies' : kind.affects, kind.effects);
   }
 }
 

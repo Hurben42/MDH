@@ -59,30 +59,53 @@
 .m-rail-arrow:disabled { cursor: default; opacity: .3; filter: grayscale(1); }
 .selection.mobile .faction-rail {
   flex: 1; min-width: 0; align-self: stretch; order: 0; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; gap: 4px;
-  overflow: hidden; padding: 4px 2px 2px; border-radius: 0; background: none; box-shadow: none;
-  scroll-snap-type: x mandatory; scroll-padding-inline: 2px; /* les flèches s'arrêtent toujours sur un emblème entier */
+  overflow: hidden; padding: 8px 8px 2px; border-radius: 0; background: none; box-shadow: none;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 8px; /* les flèches s'arrêtent toujours sur un emblème entier */
 }
 .selection.mobile .faction-btn { flex: none; width: 60px; display: flex; flex-direction: column; align-items: center; gap: 5px; scroll-snap-align: start; }
-.selection.mobile .faction-btn.on .fb-medal { transform: scale(1.06); }
+/* Faction choisie : l'anneau doré entier et un halo court, qui tiennent dans la marge de la bande (elle rogne ce qui
+   dépasse) ; pas de faisceau flou, il se faisait couper en carré. */
+.selection.mobile .faction-btn.on .fb-medal { transform: none; box-shadow: 0 0 0 3px var(--gold), 0 0 7px 2px color-mix(in srgb, var(--fc) 70%, transparent); }
+.selection.mobile .faction-btn.on .fb-medal::after { display: none; }
 .selection.mobile .fb-name, .selection.mobile .side-B .fb-name {
   position: static; opacity: 1; transform: none; padding: 0; background: none; box-shadow: none;
   font-size: 12px; color: #cdbb98; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
 .selection.mobile .faction-btn.on .fb-name { color: var(--gold); }
 .selection.mobile .side-main { display: flex; flex-direction: column; gap: 12px; }
-.selection.mobile .side-head, .selection.mobile .side-B .side-head { min-height: 0; align-items: flex-start; text-align: left; }
+.selection.mobile .side-head, .selection.mobile .side-B .side-head { min-height: 0; height: auto; align-items: flex-start; text-align: left; }
 .selection.mobile .side-player { display: none; }
-.selection.mobile .side-head { position: relative; z-index: 7; }
+/* Pas d'en-tête : la faction choisie se lit déjà sur la bande (emblème entouré d'or et nom doré). */
+.selection.mobile .side-head { display: none; }
 .selection.mobile .side-B .faction-title { flex-direction: row; }
 .selection.mobile .faction-title h3 { font-size: 27px; }
-.selection.mobile .faction-title p { font-size: 13.5px; }
+.selection.mobile .faction-title { gap: 8px; }
+.selection.mobile .faction-title > :first-child { width: 34px !important; height: 34px !important; }
+.selection.mobile .faction-title h3 { font-size: 22px; }
+/* En-tête réduit : le nom de la faction seul, l'accroche est laissée de côté. */
+.selection.mobile .faction-title p { display: none; }
+/* Scène : le héros choisi au centre, le précédent et le suivant de part et d'autre ; son nom et les flèches dessous. */
+.selection.mobile .lineup.ring { --top: 0px; }
+.selection.mobile .lineup.ring .ring-stand { bottom: calc(var(--plate) + 22px); width: 46%; }
+.selection.mobile .lineup.ring { overflow: hidden; }
+.selection.mobile .lineup.ring .hs-plate.ring-plate { top: auto; bottom: 4px; }
+.selection.mobile .lineup.ring .ring-arrow { top: auto; bottom: calc(4px + (var(--plate) + 10px) / 2); transform: translateY(50%); }
+.selection.mobile .lineup.ring .ring-arrow:hover, .selection.mobile .lineup.ring .ring-arrow:active { transform: translateY(50%); }
+.selection.mobile .lineup.ring .ring-arrow.prev { left: 2px; }
+.selection.mobile .lineup.ring .ring-arrow.next { right: 2px; }
+.selection.mobile .lineup.ring::after { top: 0; bottom: calc(var(--plate) + 22px); }
+/* Les trois blocs repliables, sous le nom du héros. */
+.selection.mobile .m-folds { display: flex; flex-direction: column; gap: 8px; }
+.selection.mobile .fd-tiles.part, .selection.mobile .side-B .fd-tiles.part { --skew: 0deg; --tan: 0; height: auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; gap: 8px; }
 /* La formation garde ses deux rangs, à la hauteur de l'écran. */
 .selection.mobile .lineup { --plate: 40px; flex: none; height: clamp(240px, 46vh, 420px); margin: 0; }
 .selection.mobile .hs-plate { padding: 0 4px; }
 .selection.mobile .hs-plate b { font-size: 13.5px; }
 .selection.mobile .hs-role { font-size: 10px; }
 .selection.mobile .hs-profile { display: none; }
-.selection.mobile .side-empty { flex: 1; padding: 40px 10px; }
+.selection.mobile .side-empty { flex: 1; padding: 40px 10px; place-content: center; }
+/* Sans faction : le fantôme sépia des héros, cadré sur le Kawap du centre (écran en hauteur). */
+.selection.mobile .sel-side.welcome::before { mask-image: radial-gradient(ellipse 90% 60% at 50% 50%, #000 45%, transparent 100%); }
 .selection.mobile .side-empty p { font-size: 24px; }
 
 /* --- Fiche du héros : plein écran, une colonne ------------------------------------------------------- */
@@ -221,3 +244,23 @@
 .m-fold.open { border-color: var(--gold); }
 .m-fold.open i { transform: rotate(90deg); }
 .m-show .m-fold { margin-top: 2px; }
+
+/* --- Page entière ouverte depuis un bloc (caractéristiques, arbre des talents, compétences de faction…) ---------- */
+.m-page { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: #0e0905; animation: sk-fade .16s ease-out; }
+.m-page-head {
+  flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 58px; box-sizing: border-box;
+  background: linear-gradient(180deg, #1b120c, #0e0905); border-bottom: 1px solid rgba(242, 196, 107, .45);
+}
+.m-page-head b { font-family: var(--font-title); font-variant: small-caps; font-size: 20px; letter-spacing: .06em; color: var(--gold); }
+.m-page-body { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 14px 12px 28px; display: flex; flex-direction: column; gap: 12px; }
+.m-page-body > * { flex: none; }
+/* Blocs de la faction ouverts en pleine page : hors de l'écran de sélection, ils reprennent ici leur mise en page. */
+.m-page .fd-army { position: static; width: auto; font-size: 14.5px; padding: 14px; }
+.m-page .fd-tiles.part .fd-tile { grid-row: auto; grid-column: auto; min-height: 84px; margin: 0; }
+.m-page .fd-tiles.part .fd-traits { min-height: 0; padding: 14px 10px; border-radius: 10px; border: 1px solid rgba(242, 196, 107, .4); background: linear-gradient(180deg, rgba(51, 35, 26, .92), rgba(26, 17, 11, .95)); font-size: 15px; }
+.m-page .fd-tiles.part { --skew: 0deg; --tan: 0; height: auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; gap: 10px; }
+/* Fiche du héros : le cadre du nom sur toute la largeur, et le héros seul, sans le socle de sa faction. */
+.sheet-back.mobile .sheet-head, .sheet-back.mobile .sheet-head-main { width: 100%; box-sizing: border-box; }
+.sheet-back.mobile .sheet-plate { width: 100%; max-width: none; flex: 1 1 auto; box-sizing: border-box; }
+.sheet-back.mobile .sheet-socle { display: none; }
+.sheet-back.mobile .has-socle .sheet-art { bottom: 14px; max-height: none; height: min(88cqh, 150cqw); max-width: 96cqw; object-fit: contain; object-position: bottom center; }

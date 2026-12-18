@@ -34,10 +34,12 @@ export function skillRank(comp) {
 
 /** Index des compétences acquises au départ (rang I, complété jusqu'à deux par les moins chères). */
 export function initialUnlocked(competences = []) {
-  const all = competences.map((_, i) => i);
+  // La compétence de faction (`faction`, rang I) est acquise en plus : elle ne compte pas dans les deux du départ.
+  const all = competences.map((_, i) => i).filter((i) => !competences[i]?.faction);
   const unlocked = all.filter((i) => skillRank(competences[i]) === 1);
   const rest = all.filter((i) => !unlocked.includes(i)).sort((a, b) => skillCost(competences[a]) - skillCost(competences[b]));
   while (unlocked.length < 2 && rest.length) unlocked.push(rest.shift());
+  competences.forEach((c, i) => { if (c?.faction) unlocked.push(i); });
   return unlocked.sort((a, b) => a - b);
 }
 

@@ -4,6 +4,10 @@
  * toutes les entrées en vignettes illustrées, « Contre l'IA » en tête.
  * Fond : des séquences de vraies parties en boucle. Logo : src/assets/ui/logo.png s'il existe, sinon le titre.
  */
+import ToolIcon from './ToolIcons';
+import { useIsMobile } from '../ui/useMobile';
+import { MusicSliders } from './MusicControl';
+import { toggleSound, useSoundOff } from '../ui/sound';
 import { useEffect, useState } from 'react';
 import herosData from '../data/HerosData.json';
 import { FACTIONS_INFO } from '../data/factionsInfo';
@@ -215,10 +219,12 @@ export default function HomeScreen({ onPlay, onOnline, onRules, onTutorial }) {
   const [later, setLater] = useState(false); // fenêtre refermée par le joueur : elle ne se rouvre plus seule
   const showSignIn = signIn || (pending && !later);
   const [arenas, setArenas] = useState(false); // page « Arènes »
+  const mobile = useIsMobile();
+  const soundOff = useSoundOff();
   const [menu, setMenu] = useState(false); // menu du compte (Compte, Paramètres, Se déconnecter)
   useEffect(() => {
     if (!menu) return undefined;
-    const close = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest?.('.hp-wrap')) setMenu(false); };
+    const close = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest?.('.hp-wrap, .hmm-sheet, .hm-burger')) setMenu(false); };
     window.addEventListener('pointerdown', close); window.addEventListener('keydown', close);
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', close); };
   }, [menu]);
@@ -237,7 +243,7 @@ export default function HomeScreen({ onPlay, onOnline, onRules, onTutorial }) {
   const [guestFace] = useState(() => byName(GUEST_FACES[Math.floor(Math.random() * GUEST_FACES.length)]) ?? avatar);
 
   return (
-    <div className="home" style={{ '--fc': color(hero.faction) }}>
+    <div className={`home ${mobile ? 'is-mobile' : ''}`} style={{ '--fc': color(hero.faction) }}>
       {/* Fond : des séquences de vraies parties en boucle (bande-annonce montée depuis le mode démo, « ?demo »), sous le voile. */}
       <video className="home-video" src={trailerUrl} poster={trailerPoster} autoPlay muted loop playsInline aria-hidden="true" />
       {bg && <div key={hero.faction} className="home-bg tint" style={{ backgroundImage: `url("${bg}")` }} aria-hidden="true" />}
@@ -246,7 +252,46 @@ export default function HomeScreen({ onPlay, onOnline, onRules, onTutorial }) {
       {/* Le logo à gauche ; le profil (local, en attendant les comptes) à droite, avant le bouton du son. */}
       <header className="home-top">
         <Logo />
-        <div className="hp-wrap">
+        {/* Vue mobile : le logo seul, centré ; le compte et le son passent dans un menu (bouton en haut à droite). */}
+        {mobile && (
+          <button type="button" className={`hm-burger ${menu ? 'open' : ''}`} aria-haspopup="dialog" aria-expanded={menu}
+            aria-label={menu ? 'Fermer le menu' : 'Menu : compte et son'} onClick={() => setMenu((m) => !m)}>
+            <i /><i /><i />
+          </button>
+        )}
+        {mobile && menu && (
+          <div className="hmm-sheet" role="dialog" aria-label="Compte et son" onClick={(e) => { if (e.target === e.currentTarget) setMenu(false); }}>
+            <div className="hmm-sheet-box">
+              <div className="hm-me">
+                <span className="hp-avatar"><Face hero={signed ? avatar : guestFace} /></span>
+                <div className="hp-id">
+                  <span className="hp-name">{signed ? me.name : 'Invité'}</span>
+                  {signed && <span className="hp-level-line"><b>Niv. {me.level}</b> {me.rank.name}</span>}
+                  {signed && <span className="hp-xp"><i style={{ width: `${Math.round(me.progress * 100)}%` }} /></span>}
+                </div>
+              </div>
+              <ul className="hm-links">
+                {signed ? (
+                  <>
+                    <li><button type="button" onClick={() => { setMenu(false); setAccountTab('profil'); }}>Mon compte</button></li>
+                    <li><button type="button" onClick={() => { setMenu(false); setAccountTab('hauts-faits'); }}>Hauts faits</button></li>
+                    <li><button type="button" onClick={() => { setMenu(false); setAccountTab('parametres'); }}>Paramètres</button></li>
+                    <li><button type="button" className="out" onClick={() => { setMenu(false); signOut(); }}>Se déconnecter</button></li>
+                  </>
+                ) : (
+                  <li><button type="button" onClick={() => { setMenu(false); setSignIn(true); }}>Se connecter</button></li>
+                )}
+              </ul>
+              <div className="hm-sound">
+                <button type="button" className={`hm-mute ${soundOff ? '' : 'on'}`} aria-pressed={!soundOff} onClick={toggleSound}>
+                  <ToolIcon name={soundOff ? 'mute' : 'sound'} size={20} />{soundOff ? 'Son coupé' : 'Son activé'}
+                </button>
+                <MusicSliders />
+              </div>
+            </div>
+          </div>
+        )}
+        {!mobile && <div className="hp-wrap">
         {signed ? (
           <>
             {/* Connecté : toute la carte ouvre le menu du compte. */}
@@ -289,7 +334,7 @@ export default function HomeScreen({ onPlay, onOnline, onRules, onTutorial }) {
             </span>
           </button>
         )}
-        </div>
+        </div>}
       </header>
 
       {/* Le héros en vedette. */}

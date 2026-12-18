@@ -18,7 +18,7 @@
 .sel-side {
   --seam: 46px;
   --medal: clamp(34px, calc((100vh - 250px) / 10 - 10px), 58px);
-  position: relative; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px;
+  position: relative; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px 16px;
   padding: 12px calc(var(--seam) + 10px) 12px 12px;
   background: linear-gradient(180deg, #33231a, #1b120c);
   isolation: isolate; /* les deux calques ci-dessous restent sous le contenu */
@@ -39,13 +39,22 @@
   background: var(--side-bg) center 38% / cover; filter: blur(9px) brightness(.55) saturate(.85);
   transition: opacity .25s;
 }
+/* Sans faction : même matière que l'écran « En ligne » (online.css) : fond brun en dégradé, et l'illustration en
+   fantôme sépia, fondue dans le fond. */
+.sel-side.welcome { background: radial-gradient(ellipse at 50% 0%, #4a3020 0%, #22150d 55%, #120a06 100%); }
+.sel-side.welcome::before {
+  inset: 0; background: var(--side-bg) center / cover no-repeat; /* plein cadre : aucun bord d'image visible */
+  filter: grayscale(1) sepia(1) saturate(.75) brightness(.62) contrast(1.15); opacity: .26; mix-blend-mode: luminosity;
+  mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, #000 45%, transparent 100%);
+}
+.sel-side.welcome::after { background: none; }
 .sel-side::after {
   content: ''; position: absolute; inset: 0; z-index: -1;
   background:
     radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--fc) 18%, transparent) 0%, transparent 60%),
     linear-gradient(180deg, rgba(14, 9, 6, .6) 0%, rgba(14, 9, 6, .15) 30%, rgba(14, 9, 6, .3) 62%, rgba(14, 9, 6, .9) 100%);
 }
-.side-main { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+.side-main { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
 .sel-side.previewing .faction-title, .sel-side.previewing .lineup, .sel-side.previewing .faction-details { opacity: .82; }
 .preview-tag {
   margin-left: 10px; vertical-align: middle; font-family: system-ui, sans-serif; font-variant: normal; font-size: 11px; font-weight: 800;
@@ -54,7 +63,8 @@
 }
 
 /* « Joueur 1 », puis la faction : emblème, nom et accroche. */
-.side-head { display: flex; flex-direction: column; gap: 2px; min-height: 64px; }
+/* Hauteur fixe : avec ou sans faction, accroche sur une ou deux lignes, rien ne bouge en dessous au survol des factions. */
+.side-head { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; height: 86px; }
 .side-player {
   font-family: var(--font-title); font-variant: small-caps; font-size: 16px; font-weight: 700; letter-spacing: .12em; color: var(--team);
   text-shadow: 0 2px 4px #000;
@@ -354,7 +364,7 @@
 .fg-label { display: none; }
 
 /* --- Vide : une faction au hasard, à peine visible, habille le camp ---------------------------------------------- */
-.side-empty { position: relative; display: grid; place-content: center; text-align: center; gap: 6px; color: #cdbb98; grid-row: 2 / -1; }
+.side-empty { position: relative; display: grid; place-content: center; text-align: center; gap: 6px; color: #cdbb98; grid-row: 1 / -1; }
 .side-empty p { margin: 0; font-family: var(--font-title); font-variant: small-caps; font-size: 26px; color: #e5d6b8; }
 .side-empty > :not(.side-ghost) { position: relative; z-index: 1; }
 .side-ghost { position: absolute; inset: -60px -20px -20px; z-index: 0; pointer-events: none; overflow: hidden; filter: grayscale(1); }
@@ -374,7 +384,7 @@
   .faction-rail { flex-direction: row; flex-wrap: wrap; justify-content: center; border-radius: 14px; }
   .fb-name, .side-B .fb-name { left: 50%; right: auto; top: auto; bottom: calc(100% + 8px); transform: translate(-50%, 4px); }
   .faction-btn:hover .fb-name, .faction-btn:focus-visible .fb-name { transform: translate(-50%, 0); }
-  .side-main { grid-template-rows: auto 300px auto; }
+  .side-main { grid-template-rows: 300px auto; }
   .sel-vs { position: relative; left: auto; top: auto; transform: none; margin: -20px auto; width: 64px; height: 64px; }
   .sel-vs span { font-size: 24px; }
   .fd-tiles, .side-B .fd-tiles { --skew: -6deg; --tan: .105; height: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 200px 150px 120px; }
@@ -628,11 +638,14 @@
 .faction-btn.on .fb-medal::after { filter: blur(6px); padding: 4px; }
 @media (prefers-reduced-motion: reduce) { .faction-btn.on .fb-medal::before, .faction-btn.on .fb-medal::after { animation: none; } }
 
-/* Contre l'IA : le camp du joueur seul (pas de diagonale ni de « VS »). Le décor occupe tout l'écran ; le contenu
-   (factions, scène, atouts, compétences) reste centré, sur 1280 px au plus. */
+/* Contre l'IA : le camp du joueur seul (pas de diagonale ni de « VS »). Le décor occupe tout l'écran ; la scène
+   et le bandeau du bas restent centrés. */
 .sel-versus.solo { grid-template-columns: minmax(0, 1fr); }
 .sel-footer { position: relative; z-index: 2; }
-.sel-versus.solo .sel-side { clip-path: none; margin-left: 0; padding: 16px max(22px, calc((100% - 1280px) / 2)) 22px; }
+/* Le camp prend toute la largeur : l'en-tête et les factions au bord gauche, les compétences de faction au bord
+   droit. Seuls la scène des héros et le bandeau du bas restent centrés, sur 1180 px au plus. */
+.sel-versus.solo .sel-side { clip-path: none; margin-left: 0; padding: 16px 30px 22px; }
+.sel-versus.solo .side-main > .lineup, .sel-versus.solo .side-main > .fd-foot { width: 100%; max-width: 1180px; justify-self: center; }
 .sel-footer { flex-direction: column; align-items: center; gap: 6px; }
 .sel-ai-note { font-size: 13px; color: #e6d7b8; text-shadow: 0 1px 2px #000; }
 .sel-versus.solo .side-player { display: none; }
@@ -661,7 +674,8 @@
 /* Règles de la faction : cadre en haut à droite du camp. Titre de règle doré, explication plus sourde ; les étapes
    d'un cycle en une rangée d'icônes numérotées, l'explication au survol. */
 .fd-army {
-  position: absolute; top: 4px; right: 4px; z-index: 6; width: clamp(220px, 17vw, 250px); box-sizing: border-box; padding: 10px 12px 12px;
+  /* L'en-tête de la faction est au-dessus de la zone des héros : le cadre remonte à sa hauteur. */
+  position: absolute; top: -76px; right: 4px; z-index: 6; width: clamp(220px, 17vw, 250px); box-sizing: border-box; padding: 10px 12px 12px;
   background: linear-gradient(180deg, rgba(20, 14, 9, .88), rgba(12, 8, 5, .92));
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 6px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(0, 0, 0, .6);
@@ -719,6 +733,27 @@
 .fd-army .fa-tip-step i { font-style: normal; font-family: var(--font-title); font-size: 11px; font-weight: 700; color: var(--gold); padding-top: 1px; }
 .fd-army .fa-tip-step em { font-style: normal; color: #f3e5c4; }
 .selection.mobile .fd-army { position: static; width: auto; }
+/* Sous 1000 px : un bouton en haut à droite du camp, et le cadre dans une fenêtre au centre de l'écran. */
+.fa-open {
+  position: absolute; top: -76px; right: 4px; z-index: 6; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px;
+  border-radius: 6px; cursor: pointer; font-family: var(--font-title); font-variant: small-caps; font-size: 14px; font-weight: 700; letter-spacing: .05em;
+  color: #f3e5c4; background: linear-gradient(180deg, rgba(30, 20, 13, .92), rgba(14, 9, 6, .94));
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); box-shadow: 0 4px 12px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .6);
+}
+/* La bande des factions passe entre l'en-tête et les héros : le bouton se cale sur le coin du camp, pas sur la scène. */
+@media (max-width: 1000px) {
+  .selection:not(.mobile) .side-main { position: static; }
+  .selection:not(.mobile) .fa-open { top: 26px; right: 30px; }
+}
+.fa-open img { width: 22px; height: 22px; object-fit: contain; }
+.fa-open:hover, .fa-open:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }
+.fa-veil { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 16px; background: rgba(6, 4, 2, .72); animation: sk-fade .15s ease-out; }
+.fd-army.in-modal { position: relative; top: auto; right: auto; width: min(100%, 380px); max-height: calc(100vh - 32px); overflow: auto; padding: 14px 16px 16px; font-size: 13.5px; }
+.fd-army .fa-close {
+  position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 14px; line-height: 1;
+  color: #f3e5c4; background: rgba(0, 0, 0, .35); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+}
+.fd-army .fa-close:hover { color: var(--gold); border-color: var(--gold); }
 
 /* --- Douze factions et plus : le choix en bloc de trois colonnes, au lieu d'une colonne d'emblèmes -------------
    Grand écran seulement (la bande à flèches du mobile ne change pas). Deux colonnes (six rangées pour douze factions),

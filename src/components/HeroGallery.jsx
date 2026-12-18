@@ -55,7 +55,7 @@ export default function HeroGallery({ onClose, faction: initial = null }) {
       <PageHero key={faction ?? 'all'} art={faction ? bg : HEROES_BANNER} pos={faction ? '50% 30%' : '50% 22%'}
         kicker={faction ? `${countOf(faction)} héros` : `${HEROES.length} héros · ${FACTIONS.length} factions`}
         title={faction ? info?.nom ?? faction : 'Tous les héros'}
-        sub={faction ? lore?.tagline ?? info?.orientation : 'Choisissez une faction à gauche, ou ouvrez la fiche d\'un héros.'}
+        sub={faction ? lore?.tagline ?? info?.orientation : 'Choisissez une faction, ou ouvrez la fiche d\'un héros.'}
         lead={faction && factionEmblemUrl(faction) && <img className="pg-hero-lead" src={factionEmblemUrl(faction)} alt="" draggable={false} />}>
         {lore?.strengths?.length > 0 && <ul className="galp-tags">{lore.strengths.map((x) => <li key={x}>{x}</li>)}</ul>}
       </PageHero>

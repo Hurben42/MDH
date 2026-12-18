@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsPhone } from '../ui/useMobile';
 import { CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
 import SkillIcon from './SkillIcon';
 import StatIcon from './StatIcon';
@@ -521,6 +522,20 @@ export function KosmoCounter({ game, team, onStar }) {
 }
 
 /** `onOrbs` : ouvre l'échange d'orbes (seulement pour l'équipe dont c'est le tour, pendant le combat). */
+/** Vue mobile : l'équipe en une pastille (PE, points, orbes) ; un appui ouvre son panneau en pleine page. */
+export function TeamChip({ game, team, onOpen }) {
+  const current = game.currentPlayer === team && game.phase !== 'END';
+  return (
+    <button type="button" className={`m-team-chip team-${team} ${current ? 'current' : ''}`} onClick={onOpen}
+      aria-label={`${TEAM_LABEL[team]} : ${game.pe[team]} PE, ${scoreBoard(game)[team].total} points, ${game.orbs[team]} orbes. Voir l'équipe`}>
+      <b>{TEAM_LABEL[team]}</b>
+      <span className="mtc-pe">{game.pe[team]} PE</span>
+      <span>{scoreBoard(game)[team].total} pt</span>
+      <span className="mtc-orbs"><GameIcon name="ui/orbe" size={14} fallback="◆" />{game.orbs[team]}</span>
+    </button>
+  );
+}
+
 export function TeamGauge({ game, team, onOrbs = null }) {
   const current = game.currentPlayer === team && game.phase !== 'END';
   const shop = onOrbs && current && game.phase === 'BATTLE';
@@ -624,6 +639,10 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   // Une posture à choisir passe avant une variante de compétence ; les deux s'affichent de la même façon.
   const stance = posture ?? variant;
   const [tip, setTip] = useState(null);
+  // Vue mobile : pas de survol. Un premier appui met la compétence au point (sa fiche s'ouvre au-dessus de la barre,
+  // sa zone s'affiche sur le plateau) ; « Utiliser » dans la fiche, ou un second appui, la lance.
+  const touch = useIsPhone();
+  const closeTip = () => { setTip(null); setArmed(null); onPreview?.(null); };
   // Infobulle rangée à gauche de la barre (largeur en px) quand l'écran laisse la place, sinon au-dessus (null).
   const [tipDock, setTipDock] = useState(null);
   // Choix en attente (posture, case de fuite) : la barre ne montre que lui, sans le bouton de fin d'activation.
@@ -772,14 +791,17 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
     const awakenCls = s.awaken ? `awakenable by-xp ${isArmed ? 'armed' : ''}` : '';
     return (
       <button key={s.id} type="button" data-slot={s.id}
-        className={`slot ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used && !s.bomb ? 'used' : ''} ${s.bomb ? `bomb-${s.bomb}` : ''} ${spent(s) ? 'exhausted' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
+        className={`slot ${touch && tip?.id === s.id ? 'm-focus' : ''} ${s.selected ? 'selected' : ''} ${s.passive ? 'passive' : ''} ${s.manual ? 'manual' : ''} ${s.used && !s.bomb ? 'used' : ''} ${s.bomb ? `bomb-${s.bomb}` : ''} ${spent(s) ? 'exhausted' : ''} ${s.locked ? 'locked' : ''} ${awakenCls} ${s.enabled || s.passive || s.awaken ? '' : 'off'}`}
         aria-disabled={!s.enabled && !s.awaken} aria-pressed={!!s.selected} aria-label={s.awaken ? `Éveiller ${s.name}` : s.name}
         onClick={() => {
-          if (!s.awaken) { onSlot(s); return; }
-          if (isArmed) { setArmed(null); setTip(null); onSlot(s, { confirmed: true }); } else setArmed(`${hero.id}/${s.id}`);
+          // Mobile : le premier appui ne fait que montrer la compétence (une compétence déjà choisie se désélectionne direct).
+          if (touch && tip?.id !== s.id && !s.selected) { setArmed(null); showTip(s); onPreview?.(s); return; }
+          if (touch && s.passive) { closeTip(); return; }
+          if (!s.awaken) { if (touch) closeTip(); onSlot(s); return; }
+          if (isArmed || touch) { setArmed(null); setTip(null); if (touch) onPreview?.(null); onSlot(s, { confirmed: true }); } else setArmed(`${hero.id}/${s.id}`);
         }}
-        onMouseEnter={() => { showTip(s); onPreview?.(s); }}
-        onMouseLeave={() => { setTip(null); setArmed(null); onPreview?.(null); }}>
+        onMouseEnter={touch ? undefined : () => { showTip(s); onPreview?.(s); }}
+        onMouseLeave={touch ? undefined : () => { setTip(null); setArmed(null); onPreview?.(null); }}>
         {key != null && <span className="slot-key">{key}</span>}
         <SkillIcon url={s.iconUrl} category={s.category} glyph={s.icon} size={s.passive ? 44 : 46} title="" />
         {s.locked && !s.awaken && <LockIcon size={s.passive ? 16 : 20} className="slot-lock" />}
@@ -873,12 +895,14 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
             {stance.variants.map((v, i) => {
               const why = stance.disabled?.(v) ?? null;
               return (
-                <button key={v.label} type="button" className={`abs-choice ${v.scar ? 'scar' : v.art?.skill ? 'art loot' : v.art ? 'art' : ''}`} disabled={!!why}
+                <button key={v.key ?? v.label} type="button" className={`abs-choice ${v.swatchOnly ? 'tint' : v.scar ? 'scar' : v.art?.skill ? 'art loot' : v.art ? 'art' : ''}`} disabled={!!why}
+                  style={v.swatchOnly ? { '--tint': v.swatch } : undefined} aria-label={v.swatchOnly ? v.label : undefined}
                   title={v.tip ? undefined : why ?? v.detail} onClick={() => stance.onPick(i)}
                   onMouseEnter={() => { if (v.tip) showTip(v.tip); stance.onHover?.(i); }} onMouseLeave={() => { if (v.tip) setTip(null); stance.onHover?.(null); }}
                   onFocus={() => { if (v.tip) showTip(v.tip); stance.onHover?.(i); }} onBlur={() => { if (v.tip) setTip(null); stance.onHover?.(null); }}>
                   <span className="slot-key">{i + 1}</span>
-                  {v.scar ? <ScarChoice n={v.scar} /> : v.art ? (
+                  {/* Choix par couleur (Courant marin) : la couleur de la zone sur le plateau, rien d'autre. */}
+                  {v.swatchOnly ? null : v.scar ? <ScarChoice n={v.scar} /> : v.art ? (
                     // Choix illustré : les icônes peintes de ce qu'il change, le résultat en gros, la précision dessous.
                     <span className="ch-art">
                       <span className="ch-pics">{v.art.skill ? <SkillIcon url={v.art.skill.url} category={v.art.skill.category} size={40} title="" /> : v.art.icons.map((name) => <GameIcon key={name} name={name} size={30} fallback="" />)}</span>
@@ -954,7 +978,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
         </>
       )}
       {tip && (
-        <div className={`slot-tip ${tipDock ? 'docked' : ''}`}
+        <div className={`slot-tip ${tipDock ? 'docked' : ''} ${touch ? 'touch' : ''}`}
           style={{ '--cat': CATEGORY_STYLE[tip.category]?.bg, '--tip-w': tipDock ? `${tipDock}px` : undefined }}>
           <div className="tip-head">
             <SkillIcon url={tip.iconUrl} category={tip.category} glyph={tip.icon} size={44} title="" />
@@ -983,6 +1007,21 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
               </p>
             )
             : tip.reason && <p className="tip-reason">⛔ {tip.reason}</p>}
+          {touch && (() => {
+            // La compétence telle qu'elle est maintenant (la fiche garde celle du moment de l'appui).
+            const live = slots.find((o) => o.id === tip.id) ?? tip, can = !live.passive && (live.enabled || live.awaken);
+            return (
+              <p className="tip-actions">
+                <button type="button" className="btn" onClick={closeTip}>Fermer</button>
+                {!live.passive && (
+                  <button type="button" className="btn primary" disabled={!can}
+                    onClick={() => { closeTip(); onSlot(live, live.awaken ? { confirmed: true } : undefined); }}>
+                    {live.awaken ? 'Éveiller' : live.confirm ? 'Valider' : `Utiliser · ${live.cost}`}
+                  </button>
+                )}
+              </p>
+            );
+          })()}
         </div>
       )}
       {(!pending || timer) && (

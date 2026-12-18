@@ -3,8 +3,16 @@
     "h": 557,
     "sheet": "sprits.png"
   },
+  "sprit-boue": {
+    "h": 585,
+    "sheet": "sprits-pierre-boue.png"
+  },
   "sprit-feu": {
     "h": 581,
     "sheet": "sprits.png"
+  },
+  "sprit-pierre": {
+    "h": 585,
+    "sheet": "sprits-pierre-boue.png"
   }
 }

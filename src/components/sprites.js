@@ -587,7 +587,9 @@ const ICON_URLS = Object.fromEntries(
 );
 /** Icône de la n-ième compétence (0-based) du héros, ou undefined. */
 // Objet de caisse (Hangar à vapeur) : son icône de la planche du hangar (icons/hangar/<objet>).
-export const skillIconUrl = (hero, index) => (hero.competences?.[index]?.objet
+// Compétence de faction (Courant marin, Plaque de givre, Sprit gardien) : une icône pour toute la faction (`icon`).
+export const skillIconUrl = (hero, index) => (hero.competences?.[index]?.icon ? ICON_URLS[hero.competences[index].icon]
+  : hero.competences?.[index]?.objet
   ? ICON_URLS[`hangar/${hero.competences[index].objet}`]
   : ICON_URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${index + 1}`]);
 /** Icône d'une action de base (melee, ranged, run, disengage, heal), ou undefined. */

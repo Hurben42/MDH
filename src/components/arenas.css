@@ -168,3 +168,24 @@
 .arp-omen-art.sprite { top: 10%; bottom: 8%; background-size: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .75)); }
 /* Atelier à vapeur : un étage par bande, le plateau entier dans sa bande. */
 .arp-omen-art.plateau { top: 4%; bottom: 4%; background-size: contain; }
+
+/* --- Vue mobile : comme le choix des factions. La bande des arènes en haut, le plateau au centre entre ses deux
+   flèches, son nom dessous, puis trois blocs qui s'ouvrent chacun en pleine page (MobilePage). ------------------- */
+.arp.mobile { display: flex; flex-direction: column; gap: 10px; overflow-x: hidden; overflow-y: auto; padding-bottom: 18px; }
+.arp.mobile > * { flex: none; }
+.arp.mobile > .m-page { position: fixed; z-index: 300; }
+.arp.mobile .arp-top { grid-template-columns: auto 1fr auto; gap: 10px; padding: 10px 12px 0; }
+.arp.mobile .arp-top h1 { font-size: 30px; text-align: center; }
+.arp.mobile .arp-strip { order: 0; justify-content: flex-start; gap: 6px; padding: 8px 10px 6px; background: linear-gradient(180deg, rgba(14, 9, 6, .94), rgba(30, 20, 13, .9)); box-shadow: inset 0 0 0 1px rgba(196, 150, 84, .35); margin: 0 10px; border-radius: 14px; scrollbar-width: none; }
+.arp.mobile .arp-strip::-webkit-scrollbar { display: none; }
+.arp.mobile .arp-strip button { width: 84px; padding: 5px 4px 6px; }
+.arp.mobile .arp-strip button:hover, .arp.mobile .arp-strip button.on { translate: none; }
+.arp.mobile .arp-thumb { height: 44px; }
+.arp.mobile .arp-strip b { font-size: 13px; }
+.arp.mobile .arp-strip small { display: none; }
+.arp.mobile .arp-center { height: clamp(230px, 40vh, 380px); padding: 0 8px; }
+.arp.mobile .arp-map { max-height: 100%; max-width: 100%; }
+.arp.mobile .arp-plaque { align-self: center; max-width: calc(100% - 24px); margin: 0 12px; }
+.arp-folds { display: flex; flex-direction: column; gap: 8px; padding: 0 12px; }
+/* Un bloc ouvert en pleine page : le panneau prend la largeur, sans cadre ni hauteur bornée. */
+.m-page .arp-side { align-self: stretch; max-height: none; overflow: visible; padding: 0; background: none; box-shadow: none; animation: none; font-size: 15px; }

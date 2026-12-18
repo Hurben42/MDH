@@ -44,6 +44,7 @@ export const FACTIONS_LORE = {
       style: 'Plus ils frappent fort, plus ils tiennent longtemps.',
       rules: [
         { nom: 'Regain victorieux', icon: 'nalga/aata-2', text: 'Un Nalga qui réussit un coup critique regagne 1 PV, une fois par tour.' },
+        { nom: 'Courant marin', icon: 'nalga/courant-marin', text: 'Compétence de faction (1 PE, une fois par tour pour l\'armée) : le lanceur et les Nalga à 4 cases ou moins de lui avancent de 3 cases dans le sens choisi.' },
       ],
     },
     skills: [
@@ -56,6 +57,12 @@ export const FACTIONS_LORE = {
     tagline: 'Clans des montagnes : bagarreurs robustes, au contact comme à moyenne portée.',
     strengths: ['Beaucoup de PV', 'Forte attaque', 'Pièges et saignements'],
     weaknesses: ['Armure moyenne', 'Défense moyenne', 'Une seule mage'],
+    army: {
+      style: 'Ne les touchez pas trop fort : ils s\'en souviennent.',
+      rules: [
+        { nom: 'Rancune', icon: 'nain/rancune', text: 'L\'ennemi qui fait un critique sur un Nain est marqué jusqu\'à ce qu\'il tombe : contre lui, chaque critique d\'un Nain fait +1 DMG.' },
+      ],
+    },
     skills: [
       { hero: 'Frym', index: 4, text: 'Ligne de feu : -3 PV et brûlure' },
       { hero: 'Baldur', index: 4, text: 'Explosion : -2 PV et brûlure en zone' },
@@ -66,6 +73,20 @@ export const FACTIONS_LORE = {
     tagline: 'Chamans du vent et de la foudre : magie puissante et contrôle des ennemis.',
     strengths: ['Meilleure défense', 'Magie de zone', 'Bonne portée'],
     weaknesses: ['Presque sans armure', 'Fragiles au contact'],
+    army: {
+      style: 'Un élément par tour : jouez les sorts qu\'il renforce.',
+      rules: [
+        {
+          nom: 'Harmonie élémentaire', icon: 'kawap/harmonie-elementaire', cycle: true, text: 'Un élément par tour de jeu : ses compétences ont +1 DMG (ou +1 case), et toute l\'armée a son effet.',
+          steps: [
+            { nom: 'Vent', icon: 'kawap/element-vent', text: '+1 MOUV.' },
+            { nom: 'Sable', icon: 'kawap/element-sable', text: 'L\'ennemi qui commence son activation au contact d\'un Kawap a −1 MOUV.' },
+            { nom: 'Orage', icon: 'kawap/element-orage', text: '+1 portée aux compétences.' },
+            { nom: 'Soleil', icon: 'kawap/element-soleil', text: 'La première compétence de l\'armée coûte 1 PE de moins.' },
+          ],
+        },
+      ],
+    },
     skills: [
       { hero: 'Gramdah', index: 4, text: 'Explosion : -3 PV et brûlure sur 3 pouces' },
       { hero: 'Bawal', index: 3, text: 'Charge électrique gratuite qui épuise' },
@@ -76,6 +97,19 @@ export const FACTIONS_LORE = {
     tagline: 'Artificiers tenaces : défense tactique, explosifs et terrain piégé.',
     strengths: ['PV et armure solides', 'Explosifs de zone', 'Attirent et figent'],
     weaknesses: ['Lents', 'Défense faible', 'Aucune magie'],
+    army: {
+      style: 'Amassez des rouages : réparez tout de suite, ou gardez-les pour un gros coup.',
+      rules: [
+        {
+          nom: 'L\'Établi', icon: 'gnome/etabli', text: 'Une réserve de rouages (3 au plus) : +1 par tour, +1 quand un Gnome tombe. Une dépense par activation, sans PE.',
+          steps: [
+            { nom: 'Réparation', icon: 'gnome/reparation', label: '1 rouage', text: '+2 ARMURE et fin d\'Immobilisation, pour lui ou un Gnome au contact.' },
+            { nom: 'Surrégime', icon: 'gnome/surregime', label: '2 rouages', text: 'Sa prochaine compétence du tour a +1D ou +1 case de portée.' },
+            { nom: 'Remise à neuf', icon: 'gnome/remise-a-neuf', label: '3 rouages', text: 'L\'armée regagne 2 PE.' },
+          ],
+        },
+      ],
+    },
     skills: [
       { hero: 'Muryn', index: 4, text: 'Pluie d\'obus : -2 PV et brûlure en zone' },
       { hero: 'Berim', index: 4, text: 'Séisme : -2 PV et immobilisation' },
@@ -86,6 +120,20 @@ export const FACTIONS_LORE = {
     tagline: 'Esprits de la forêt : mobilité, régénération et contrôle de zone.',
     strengths: ['Très mobiles', 'Soins et régénération', 'Contrôle de zone'],
     weaknesses: ['Attaque faible', 'Peu de points de vie'],
+    army: {
+      style: 'Une saison par tour : soignez, fuyez, tenez à distance ou encaissez selon le moment.',
+      rules: [
+        {
+          nom: 'Cycle des saisons', icon: 'elfe/cycle-des-saisons', cycle: true, text: 'Une saison par tour de jeu, pour chaque Elfe (sur la Clairière, celle de l\'arène), puis le cycle se répète.',
+          steps: [
+            { nom: 'Éclosion', icon: 'elfe/saison-eclosion', text: 'Printemps : ses soins rendent +1 PV.' },
+            { nom: 'Sève vive', icon: 'elfe/saison-seve-vive', text: 'Été : désengagement gratuit.' },
+            { nom: 'Feuilles mortes', icon: 'elfe/saison-feuilles-mortes', text: 'Automne : un ennemi qui l\'attaque à plus de 3 cases jette −1D.' },
+            { nom: 'Dormance', icon: 'elfe/saison-dormance', text: 'Hiver : une attaque ne le fait pas passer sous 1 PV, une fois par tour.' },
+          ],
+        },
+      ],
+    },
     skills: [
       { hero: 'Wyrn', index: 4, text: 'Frappe tous les ennemis au contact' },
       { hero: 'Elowen', index: 3, text: 'Le loup bondit : -3 PV et immobilisation' },
@@ -116,6 +164,7 @@ export const FACTIONS_LORE = {
       style: 'Encaissez : chaque critique reçu ralentit celui qui l\'a porté.',
       rules: [
         { nom: 'Engelure', icon: 'devian/engelure', text: 'L\'ennemi qui inflige un critique à un Dévian perd 1 MOUV par critique, jusqu\'à la fin du tour de jeu. Les pertes se cumulent.' },
+        { nom: 'Plaque de givre', icon: 'devian/plaque-de-givre', text: 'Compétence de faction (1 PE, une fois par tour pour l\'armée) : une plaque de 2 × 2 où l\'ennemi perd 2 MOUV, jusqu\'au tour suivant.' },
       ],
     },
     skills: [
@@ -132,6 +181,13 @@ export const FACTIONS_LORE = {
       style: 'Une armée qui craint peu les mages adverses.',
       rules: [
         { nom: 'Voile nécrotique', icon: 'necro/alfred-voileNecrotique', text: 'Chaque effet magique ennemi qui touche un Nécro est ignoré sur un 6 au dé.' },
+        {
+          nom: 'Sprit gardien', icon: 'necro/sprit-gardien', text: 'Compétence de faction (1 PE, une fois par tour pour l\'armée) : un Sprit qui explose aussitôt autour de lui.',
+          steps: [
+            { nom: 'Sprit de pierre', icon: 'necro/sprit-pierre', label: 'Pierre', text: '+1 ARMURE aux Nécro, −1 ARMURE aux ennemis.' },
+            { nom: 'Sprit de boue', icon: 'necro/sprit-boue', label: 'Boue', text: '+1 MOUV aux Nécro, −1 MOUV aux ennemis.' },
+          ],
+        },
       ],
     },
     skills: [

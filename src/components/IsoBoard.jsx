@@ -13,7 +13,7 @@ const NO_PLAN = { anims: {} };
 import { BLOCK_CODES } from '../ui/blockCodes';
 import { heroPose, koShowing, movePose, walkFrame } from '../ui/heroAnim';
 import { FX_STYLE, fxFrame } from '../ui/skillFx';
-import { loopFrame, zoneAbove, zoneBox, zoneLoop } from '../ui/zoneLoops';
+import { loopFrame, zoneAbove, zoneBox, zoneLoop, ZONE_ALT } from '../ui/zoneLoops';
 import { arenaTheme, tileAnimProgress, mistAt } from '../ui/arenaThemes';
 import { awakenOptions } from '../engine/ranks';
 import { seasonOf } from '../engine/core';
@@ -1583,7 +1583,8 @@ export default function IsoBoard({
       const rgb = zone.rgb ?? (zone.team === 'A' ? '120, 180, 255' : '255, 160, 90'), lit = zone.aura === 'lit' || strong;
       if (lit) { diamond(px, py, 0, 1); ctx.fillStyle = `rgba(${rgb}, ${strong ? 0.6 : zone.rgb ? 0.36 : 0.12})`; ctx.fill(); }
       const corners = [[px, py], [px + tw / 2, py + th / 2], [px, py + th], [px - tw / 2, py + th / 2]];
-      ctx.strokeStyle = `rgba(${rgb}, ${lit ? 0.85 : 0.4})`; ctx.lineWidth = strong ? 3 : lit ? 2 : 1.25;
+      // `edge` : contour d'une autre couleur, plus net (zone d'aspiration du Ressac, en blanc sur les bulles bleues).
+      ctx.strokeStyle = zone.edge ? `rgba(${zone.edge}, .95)` : `rgba(${rgb}, ${lit ? 0.85 : 0.4})`; ctx.lineWidth = zone.edge ? 2.5 : strong ? 3 : lit ? 2 : 1.25;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const side = auraCells.get(`${x + dx},${y + dy}`);
         if (zone.rgb ? side?.id === zone.id : side?.team === zone.team) continue;
@@ -1832,7 +1833,9 @@ export default function IsoBoard({
       if (!trap.cells?.length) return;
       const loop = zoneLoop(trap);
       const seed = hash(trap.cells[0].x, trap.cells[0].y, 3) * 10;
-      const sprite = fxSprite(loop, onSpriteReady);
+      const sprite0 = fxSprite(loop, onSpriteReady), sprite = sprite0;
+      // Variante « -b » en damier (Plaque de givre), si sa bande existe.
+      const alt = ZONE_ALT.has(loop) ? fxSprite(`${loop}-b`, onSpriteReady) : null;
       if (sprite) {
         // Une boucle par case, de l'arrière vers l'avant : l'animation reste exactement sur les cases de la zone, même
         // rognée par un décor, le bord du plateau ou la portée. La bande est un rectangle alors que la case est un
@@ -1846,6 +1849,7 @@ export default function IsoBoard({
         for (const spot of spots) {
           const c = toScreen(spot.x, spot.y);
           const cy = c.py + th / 2;
+          const sprite = alt && (spot.x + spot.y) % 2 ? alt : sprite0;
           const scale = (spot.size * (tw / 2)) / sprite.rx;
           const { frame, next, mix } = calm ? { frame: 0, next: 0, mix: 0 } : loopFrame(sprite.frames, now, spot.seed);
           const blit = (f, alpha) => {

@@ -5,6 +5,7 @@
  * à droite, ses compétences. Un clic sur un portrait le montre, « Confirmer » le prend dans l'équipe.
  * Une faction de trois héros n'a rien à choisir : son équipe est complète d'office et son tour est sauté.
  */
+import { MobilePage } from './MobilePage';
 import { CortegeSwitch, CortegeRule } from './Cortege';
 import { hasCortege, cortegeFigure } from './cortegeHero';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -660,16 +661,20 @@ function MobileDraft({ factions, pools, roster, turn, nth, viewTeam, shown, show
         <div className="m-stage"><HeroStage hero={shown} /></div>
         {fold('stats', 'Caractéristiques')}
         {open.stats && (
+          <MobilePage title="Caractéristiques" onClose={() => setOpen((o) => ({ ...o, stats: false }))}>
           <div className="dr-col left">
             {HEROS_LORE[shown.nom] && <p className="m-lore">{HEROS_LORE[shown.nom]}</p>}
             <StatWheel hero={shown} />
           </div>
+          </MobilePage>
         )}
         {fold('tree', 'Arbre des talents')}
         {open.tree && (
+          <MobilePage title="Arbre des talents" onClose={() => setOpen((o) => ({ ...o, tree: false }))}>
           <div className="dr-col right">
             <div className="dr-tree"><TalentTree hero={shown} key={shown.nom} /></div>
           </div>
+          </MobilePage>
         )}
       </section>
 

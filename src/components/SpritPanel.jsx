@@ -10,6 +10,9 @@ import './spritpanel.css';
 const KINDS = [
   { id: 'feu', nom: 'Sprit de feu', effet: '−1 PV', cible: 'aux ennemis autour', key: 'F', emoji: '🔥' },
   { id: 'air', nom: 'Sprit d\'air', effet: '+1 PV', cible: 'aux alliés autour', key: 'A', emoji: '💨' },
+  // Sprit gardien des Nécro (src/assets/fx/sprits/sprit-pierre, sprit-boue).
+  { id: 'pierre', nom: 'Sprit de pierre', effet: '+1 / −1 ARMURE', cible: 'alliés / ennemis autour', key: 'P', letter: 'P' },
+  { id: 'boue', nom: 'Sprit de boue', effet: '+1 / −1 MOUV', cible: 'alliés / ennemis autour', key: 'B', letter: 'B' },
 ];
 
 function SpritImage({ kind, size }) {
@@ -17,10 +20,10 @@ function SpritImage({ kind, size }) {
   const k = KINDS.find((x) => x.id === kind);
   return url
     ? <img src={url} alt="" draggable={false} style={{ width: size, height: size }} />
-    : <span className="sp-emoji" style={{ fontSize: size * 0.7 }}>{k.emoji}</span>;
+    : <span className={`sp-emoji ${k.letter ? 'sp-letter' : ''}`} style={{ fontSize: size * 0.7 }}>{k.letter ?? k.emoji}</span>;
 }
 
-export default function SpritPanel({ name, cost, iconUrl, total, placed, kind, onKind, onRemove, onCancel }) {
+export default function SpritPanel({ name, cost, iconUrl, total, kinds = ['feu', 'air'], placed, kind, onKind, onRemove, onCancel }) {
   const next = placed.length + 1;
   const many = total > 1;
   return (
@@ -40,7 +43,7 @@ export default function SpritPanel({ name, cost, iconUrl, total, placed, kind, o
       </p>
 
       <div className="sp-kinds" role="radiogroup" aria-label="Élément du Sprit">
-        {KINDS.map((k) => (
+        {KINDS.filter((k) => kinds.includes(k.id)).map((k) => (
           <button key={k.id} type="button" role="radio" aria-checked={kind === k.id}
             className={`sp-kind kind-${k.id} ${kind === k.id ? 'on' : ''}`} onClick={() => onKind(k.id)}>
             <SpritImage kind={k.id} size={46} />
@@ -80,7 +83,7 @@ export default function SpritPanel({ name, cost, iconUrl, total, placed, kind, o
  * `onConfirm` : bouton « Lancer » (compétence à plusieurs cibles, dès la première choisie) ; `targets` : ses cibles
  * { max, heroes: [{ hero, side }], onRemove } — un médaillon par cible (visage et numéro), vide tant qu'elle manque.
  */
-export function TargetPanel({ name, cost, iconUrl, glyph, count = null, extra = null, targets = null, onConfirm = null, confirmLabel = 'Lancer', onCancel }) {
+export function TargetPanel({ name, cost, iconUrl, glyph, prompt = null, none = false, count = null, extra = null, targets = null, onConfirm = null, confirmLabel = 'Lancer', onCancel }) {
   return (
     <div className="target-panel" role="status" aria-label={`${name} : ciblage`}>
       {iconUrl ? <img className="tp-icon" src={iconUrl} alt="" draggable={false} />
@@ -88,6 +91,8 @@ export function TargetPanel({ name, cost, iconUrl, glyph, count = null, extra = 
       <b className="tp-name">{name}</b>
       {cost && <span className="tp-cost">{cost}</span>}
       {count && <span className="tp-count">{count}</span>}
+      {/* Ce qu'il faut cliquer sur le plateau ; `none` : rien n'est à portée (en rouge). */}
+      {prompt && <span className={`tp-prompt ${none ? 'none' : ''}`}>{prompt}</span>}
       {targets && (
         <span className="tp-picks" aria-label={`${targets.heroes.length} cible(s) sur ${targets.max}`}>
           {Array.from({ length: targets.max }, (_, i) => {

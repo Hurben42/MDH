@@ -1142,9 +1142,44 @@ export const SKILL_DEFS = {
   'Wezen|Lentille': { kosmo: 'lens', target: 'self', needsHole: true, afterRun: false, note: 'Pour le tir et l\'attaque de magie des Kosmo alliés.' },
   'Wezen|Point de non-retour': { kosmo: 'noReturn', target: 'self', needsHole: true, afterRun: false, note: 'Marche et course seulement : une compétence peut encore en faire sortir.' },
   'Algol|Implosion': { kosmo: 'blackHole', target: 'cell', starCells: 'star', range: 'DIST', los: false, afterRun: false, area: { shape: 'square', size: 5, affects: 'enemies' } },
+  // Compétences de faction (docs/mecaniques-factions.md) : chaque héros de la faction les a, rang I, 1 PE, une fois
+  // par tour de jeu pour toute l'armée (`factionOnce`). Clé « *|nom » : voir FACTION_SKILLS et skillDef (skills.js).
+  '*|Courant marin': {
+    // Le sens se choisit comme une variante (barre d'action, ou clic sur une des quatre bandes au sol) : `dir`.
+    // `currentRadius` : les Nalga alliés à 4 cases ou moins du lanceur sont emportés avec lui, de `current` cases.
+    current: 3, currentRadius: 4, currentZones: true, pickHint: 'Choisissez le sens du courant', factionOnce: true, afterRun: false,
+    variants: [[1, 0], [-1, 0], [0, 1], [0, -1]].map((dir) => ({ label: 'Courant', detail: 'Lui et les Nalga à 4 cases ou moins avancent de 3 cases', target: 'self', dir })),
+    note: 'Le lanceur et chaque Nalga allié à 4 cases ou moins de lui avancent de 3 cases dans le sens choisi, sans MOUV, arrêtés par un obstacle ou un héros.',
+  },
+  '*|Plaque de givre': {
+    target: 'cell', range: 3, los: false, area: { shape: 'square', size: 2, affects: 'none' }, frost: { mouv: -2 }, factionOnce: true, afterRun: true,
+    note: 'Jusqu\'à la fin du tour de jeu suivant. Un ennemi qui y entre ou y commence son activation a -2 MOUV (jusqu\'à la fin de sa prochaine activation, une fois à la fois).',
+  },
+  '*|Sprit gardien': {
+    target: 'freeCell', range: 1, los: false, sprits: 1, spritKinds: ['pierre', 'boue'], factionOnce: true,
+    note: '1 Sprit (pierre ou boue) sur une case libre du carré 3×3 autour du lanceur ; explosion 3×3 : pierre +1 armure aux alliés, -1 armure aux ennemis ; boue +1 MOUV aux alliés, -1 MOUV aux ennemis.',
+  },
 };
 
 export const skillKey = (heroNom, skillNom) => `${heroNom}|${skillNom}`;
+
+/** Compétences de faction, ajoutées à chaque héros de la faction (makeHero) : définition sous la clé « *|nom ». */
+export const FACTION_SKILLS = {
+  nalga: {
+    nom: 'Courant marin', pe: '1 PE', rang: 1, faction: true, icon: 'nalga/courant-marin',
+    description: 'Choisissez une direction : le héros et chaque **Nalga** à **4 cases ou moins** de lui **avancent de 3 cases** dans ce sens, sans dépenser de MOUV. **Une fois par tour de jeu** pour toute l\'armée.',
+  },
+  'dévian': {
+    nom: 'Plaque de givre', pe: '1 PE', rang: 1, faction: true, icon: 'devian/plaque-de-givre',
+    description: 'Choisissez une case à **3 cases ou moins** : une plaque de givre de **2 × 2** s\'y forme jusqu\'à la fin du tour de jeu suivant. Un ennemi qui y entre ou y commence son activation a **−2 MOUV**. **Une fois par tour de jeu** pour toute l\'armée.',
+  },
+  'nécro': {
+    nom: 'Sprit gardien', pe: '1 PE', rang: 1, faction: true, icon: 'necro/sprit-gardien',
+    description: 'Invoque un Sprit sur une case libre juste autour du héros ; il explose aussitôt sur **1 case autour de lui**. **Sprit de pierre** : **+1 ARMURE** aux Nécro, **−1 ARMURE** aux ennemis. **Sprit de boue** : **+1 MOUV** aux Nécro, **−1 MOUV** aux ennemis. **Une fois par tour de jeu** pour toute l\'armée.',
+  },
+};
+/** Compétence de faction du héros (copie, marquée `faction`), ou null. */
+export const factionSkillOf = (raw) => (FACTION_SKILLS[raw?.faction] ? { ...FACTION_SKILLS[raw.faction] } : null);
 
 /**
  * Traits innés : des passives propres à un héros, hors de ses cartes de compétence, actives dès le départ.
@@ -1337,8 +1372,37 @@ const ROLE_KEYS = {
 export const rolePassive = (role) => ROLE_PASSIVES[ROLE_KEYS[role]] ?? null;
 
 /** Traits innés du héros (le héros, ou ses données brutes : `nom`, `role`), passif de rôle compris ; ou []. */
+/**
+ * Passifs d'armée donnés par la faction (docs/mecaniques-factions.md) : chaque héros de la faction les a. Les
+ * mécaniques elles-mêmes sont dans factions.js.
+ */
+export const FACTION_PASSIVES = {
+  elfe: [{
+    id: 'cycleDesSaisons', nom: 'Cycle des saisons', glyph: 'S', icon: 'elfe/cycle-des-saisons',
+    description: 'Passif d\'armée des Elfes. Une saison par tour de jeu, dans l\'ordre (sur la Clairière, celle de l\'arène). **Éclosion** (printemps) : ses soins rendent **+1 PV**. **Sève vive** (été) : **désengagement gratuit**. **Feuilles mortes** (automne) : un ennemi qui l\'attaque à plus de 3 cases jette **−1D**. **Dormance** (hiver) : une attaque ne le fait pas passer sous **1 PV**, une fois par tour.',
+  }],
+  // La Forge des Nains est en pause (18 décembre) : une autre mécanique est à trouver. Son code reste (factions.js,
+  // combat.js, game.js) mais aucun Nain n'a le passif ; pour la remettre, renommer `nainEnPause` en `nain`.
+  nain: [{
+    id: 'rancune', nom: 'Rancune', glyph: 'R', icon: 'nain/rancune',
+    description: 'Passif d\'armée des Nains. Un ennemi qui fait un **critique** sur un Nain est marqué **Rancune** jusqu\'à ce qu\'il tombe. Contre lui, chaque **critique** d\'un Nain fait **+1 DMG**.',
+  }],
+  nainEnPause: [{
+    id: 'forge', nom: 'La Forge', glyph: 'F', icon: 'nain/forge',
+    description: 'Passif d\'armée des Nains. Chaque attaque réussie au corps à corps d\'un Nain chauffe la forge (+1, au plus +2 par activation, 5 au plus) ; un tour sans coup au corps à corps la refroidit (−1). **2 et plus**, Métal chaud : chaque Nain relance **1D de défense** raté, une fois par tour. **3 et plus**, Métal rougi : **+1 DMG** sur une attaque au corps à corps réussie, une fois par tour. **5**, Coulée : au début de son activation, un Nain peut **tremper** : la chaleur retombe à 0 et chaque Nain gagne **+2 ARMURE**.',
+  }],
+  kawap: [{
+    id: 'harmonieElementaire', nom: 'Harmonie élémentaire', glyph: 'H', icon: 'kawap/harmonie-elementaire',
+    description: 'Passif d\'armée des Kawaps. Un élément par tour de jeu : **Vent**, **Sable**, **Orage**, **Soleil**. Les compétences de l\'élément du tour ont **+1 DMG** (ou +1 case). Vent : **+1 MOUV**. Sable : l\'ennemi qui commence son activation au contact d\'un Kawap a **−1 MOUV**. Orage : **+1 portée** aux compétences. Soleil : la première compétence de l\'armée coûte **1 PE de moins**.',
+  }],
+  gnome: [{
+    id: 'etabli', nom: 'L\'Établi', glyph: 'É', icon: 'gnome/etabli',
+    description: 'Passif d\'armée des Gnomes. Une réserve de **rouages** (3 au plus) : +1 au début de chaque tour, +1 quand un Gnome tombe. Pendant l\'activation d\'un Gnome, une dépense, sans PE : **Réparation** (1) : **+2 ARMURE** et fin d\'Immobilisation, pour lui ou un Gnome au contact. **Surrégime** (2) : sa prochaine compétence du tour a **+1D** ou **+1 case** de portée. **Remise à neuf** (3) : l\'armée regagne **2 PE**.',
+  }],
+};
+
 export const innatePassives = (h) => {
-  const own = INNATE_PASSIVES[h?.nom] ?? [];
+  const own = [...(FACTION_PASSIVES[h?.faction] ?? []), ...(INNATE_PASSIVES[h?.nom] ?? [])];
   const role = rolePassive(h?.role);
   return role ? [role, ...own] : own;
 };

@@ -31,8 +31,9 @@ import { emptyScore, scoreAdd,
 import { strike, attackDice, behindIce, iceDice, crateBonus, crateAuras, damageBonus, ignoresArmor, wingCells } from './combat.js';
 export { wingCells };
 export { wingZoneCells, wingsOpen } from './combat.js';
-import { SKILL_DEFS, skillKey, innatePassives } from './skillDefs.js';
+import { SKILL_DEFS, skillKey, innatePassives, factionSkillOf } from './skillDefs.js';
 import { BIRD, birdParts, birdOf, isScribs } from './scribs.js';
+import { elfSeasonOf, elementOf, isElf, isKawap, isDwarf, isGnome, hasForge, hasBench, gainCogs, forgeHeat, FORGE_MAX, QUENCH_ARMOR, BENCH, REPAIR_ARMOR, REFIT_PE, cogsOf } from './factions.js';
 import { initInsecti, advanceInsecti, applyInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
 import { CRATE_TDJS, planCrates, dropCrates, openCrate, dropItem } from './crates.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
@@ -67,7 +68,9 @@ export function makeHero(raw, team) {
   const s = raw.stats;
   const heal = parseHeal(s.SORT);
   const arm = s.ARMURE ?? s.ARM ?? 0;
-  const competences = raw.competences ?? [];
+  // Compétence de faction (Courant marin, Plaque de givre, Sprit gardien) : à la suite de celles de sa carte.
+  const extra = factionSkillOf(raw);
+  const competences = extra ? [...(raw.competences ?? []), extra] : raw.competences ?? [];
   const unlocked = initialUnlocked(competences);
   return {
     id: `${team}:${raw.nom}`,
@@ -286,9 +289,29 @@ function peLeft(s, h) {
 /** Étreinte des branches (Vivécorce) : retenu au corps à corps par celui qui l'enlace, encore engagé avec lui. */
 export const heldBack = (s, h) => !!h.heldBy && h.engagedWith.includes(h.heldBy) && !!getHero(s, h.heldBy)?.alive;
 
+/** Coulée : pourquoi `h` ne peut pas tremper maintenant, ou null. */
+export function quenchBlocker(s, h) {
+  if (!isDwarf(h) || !hasPassive(h, 'forge')) return 'Seul un Nain peut tremper.';
+  if (forgeHeat(s, h.team) < FORGE_MAX) return `Il faut ${FORGE_MAX} de chaleur (${forgeHeat(s, h.team)}).`;
+  if (h.moved || h.attacked || h.peSpent > 0 || h.skillsUsed.length || h.runRange) return 'Seulement au début de son activation.';
+  return null;
+}
+/** Réparation : le Gnome lui-même et les Gnomes alliés au contact. */
+export const repairTargets = (s, h) => onField(s).filter((o) => o.team === h.team && isGnome(o) && !isPawn(o) && diagDistance(o, h) <= 1);
+/** L'Établi : pourquoi `h` ne peut pas faire cette dépense, ou null. */
+export function benchBlocker(s, h, use) {
+  const b = BENCH.find((x) => x.id === use);
+  if (!b) return 'Dépense inconnue.';
+  if (!isGnome(h) || !hasPassive(h, 'etabli')) return 'Seul un Gnome se sert de l\'Établi.';
+  if (h.benchUsed) return 'Une seule dépense par activation.';
+  if (cogsOf(s, h.team) < b.cogs) return `Il faut ${b.cogs} rouage${b.cogs > 1 ? 's' : ''} (${cogsOf(s, h.team)}).`;
+  if (use === 'surregime' && h.overdrive) return 'Surrégime déjà engagé.';
+  return null;
+}
+
 /** Coût en PE du désengagement : gratuit pour Blac (Feuille volante). */
 // Envol (Insecti-cycle des Hexapoda) : gratuit aussi.
-export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') || h.cycle === 'envol' ? 0 : 1);
+export const disengageCost = (h) => (hasPassive(h, 'feuilleVolante') || h.cycle === 'envol' || h.elfSeason === 'ete' ? 0 : 1);
 
 /** Nombre de pas que le héros actif peut encore faire (0 s'il ne peut pas bouger). */
 export function moveBudget(s) {
@@ -1742,6 +1765,25 @@ export function startTdj(s) {
       else if (bird.id === 'naissance') h.hatch = true;
     }
   }
+  // Cycle des saisons (Elfes), Harmonie élémentaire (Kawaps), Établi (Gnomes) : docs/mecaniques-factions.md.
+  const elf = elfSeasonOf(s), element = elementOf(s);
+  for (const h of s.heroes) {
+    delete h.elfSeason; delete h.element; delete h.sunSpell; delete h.overdrive; delete h.dormant;
+    if (!h.alive || isPawn(h)) continue;
+    if (elf && isElf(h) && hasPassive(h, 'cycleDesSaisons')) h.elfSeason = elf.id;
+    if (element && isKawap(h) && hasPassive(h, 'harmonieElementaire')) {
+      h.element = element.id;
+      if (element.id === 'vent') h.mods.push({ stat: 'MOUV', v: 1, until: 'tdj', src: 'Vent' });
+      if (element.id === 'soleil') h.sunSpell = true;
+    }
+  }
+  if (elf) log(s, `Cycle des saisons, ${elf.saison.toLowerCase()} : ${elf.nom} (${elf.effet}).`, 'info');
+  if (element) log(s, `Harmonie élémentaire, ${element.nom} : ${element.effet}.`, 'info');
+  for (const team of ['A', 'B']) {
+    if (hasBench(s, team) && gainCogs(s, team, 1)) log(s, `Établi : +1 rouage (${cogsOf(s, team)}).`, 'info');
+    if (hasForge(s, team)) s.forge = { A: 0, B: 0, ...s.forge };
+  }
+  s.forgeStruck = { A: false, B: false };
   if (s.tdj === 1) initBanners(s);
   if (s.map.gate) lavaGate(s, s.tdj % 2 === 0);
   // Arène du bison : dès le tour 2, le bison esprit attend la fin de l'annonce pour charger (BISON_CHARGE).
@@ -1885,6 +1927,13 @@ function finishTdj(s) {
   // Fumigène à vapeur : la fumée se dissipe. Sceau de lumière : il s'éteint à la fin du tour de jeu qui suit sa pose.
   s.smokes = [];
   s.glyphs = (s.glyphs ?? []).filter((g) => g.until > s.tdj);
+  // La Forge refroidit : -1 à la fin d'un tour de jeu où aucun Nain n'a réussi d'attaque au corps à corps.
+  for (const team of ['A', 'B']) {
+    if (forgeHeat(s, team) > 0 && !s.forgeStruck?.[team]) {
+      s.forge[team] -= 1;
+      log(s, `La forge refroidit (chaleur ${s.forge[team]}).`, 'info');
+    }
+  }
   // Chant de la terre (passif d'armée des Zamba) : 4 critiques faits ce tour, +1 dégât sur la première touche de
   // chacun au tour suivant ; 4 critiques subis, cette première touche ne fait aucun dégât. Les deux s'annulent.
   const song = s.songCrits; s.songCrits = null;
@@ -2090,7 +2139,7 @@ const handlers = {
     if (!h || h.team !== s.currentPlayer) fail('Ce héros n\'appartient pas au joueur actif.');
     if (!h.alive || h.activated) fail(`${h.nom} a déjà été activé ce tour.`);
     const cur = activeHero(s);
-    if (cur && (cur.moved || doubleOf(s, cur)?.moved || cur.attacked || cur.peSpent > 0 || cur.runRange || cur.skillsUsed.length || cur.stance)) {
+    if (cur && (cur.moved || doubleOf(s, cur)?.moved || cur.attacked || cur.peSpent > 0 || cur.runRange || cur.skillsUsed.length || cur.stance || cur.benchUsed || cur.quenched)) {
       fail(`Terminez d'abord l'activation de ${cur.nom}.`);
     }
     s.activeHeroId = h.id;
@@ -2105,6 +2154,15 @@ const handlers = {
     // Grande envergure (Kuntur) : ses ailes se referment au début de son activation suivante.
     delete h.wings;
     h.critsOn = null; h.steps = 0; h.wake = false;
+    // La Forge : chaleur gagnée pendant cette activation (2 au plus). L'Établi : une dépense par activation.
+    h.forgeGain = 0; h.benchUsed = false; h.quenched = false;
+    // Sable (Harmonie élémentaire) : l'ennemi qui commence son activation au contact d'un Kawap perd 1 MOUV.
+    const sand = s.heroes.find((o) => o.alive && o.team !== h.team && o.element === 'sable' && diagDistance(o, h) <= 1);
+    if (sand && !isPawn(h)) {
+      h.mods.push({ stat: 'MOUV', v: -1, until: 'tdj', src: 'Sable' });
+      emit(s, { type: 'text', heroId: h.id, text: 'Sable' });
+      log(s, `${h.nom} : Sable de ${sand.nom} (-1 MOUV).`, 'info', { heroId: h.id });
+    }
     // Point de non-retour (Wezen) : l'ennemi qui commence son activation dans le carré de 3 × 3 du trou noir perd 1 PV.
     const pit = heldByHole(s, h);
     if (pit) {
@@ -2134,7 +2192,7 @@ const handlers = {
     // Péage (Sirius) : l'ennemi qui commence son activation dans la barrière paie.
     payToll(s, h, [h], rng);
     // Gelée royale (Mitsuki) : sur son miel, elle regagne 1 armure.
-    if (hasPassive(h, 'geleeRoyale') && h.arm < h.stats.ARM && (s.glyphs ?? []).some((g) => g.honey && g.team === h.team && g.cells.some((c) => c.x === h.x && c.y === h.y))) {
+    if (hasPassive(h, 'geleeRoyale') && h.arm < h.stats.ARM && (s.glyphs ?? []).some((g) => g.honey && !g.frost && g.team === h.team && g.cells.some((c) => c.x === h.x && c.y === h.y))) {
       h.arm += 1;
       emit(s, { type: 'text', heroId: h.id, text: '+1 🛡' });
       log(s, `${h.nom} : Gelée royale (+1 armure).`, 'heal', { heroId: h.id });
@@ -2424,6 +2482,50 @@ const handlers = {
     log(s, `${h.nom} attaque ${totem ? `un totem de ${totem}` : coral ? 'un corail' : crate ? 'une caisse' : 'une dune'} (${dice.join(', ')}) : ${hit ? (totem ? 'il tombe' : coral ? 'il se brise' : crate ? 'elle éclate' : 'elle s\'effondre') : 'raté'}.`, 'attack', { heroId: h.id });
   },
 
+  /** Coulée (la Forge des Nains) : à 5 de chaleur, au début de son activation, un Nain trempe le métal. */
+  QUENCH(s) {
+    const h = requireActive(s);
+    const why = quenchBlocker(s, h);
+    if (why) fail(why);
+    s.forge[h.team] = 0;
+    h.quenched = true;
+    emit(s, { type: 'text', heroId: h.id, text: 'Coulée !' });
+    log(s, `${h.nom} trempe le métal : la forge retombe à 0, +${QUENCH_ARMOR} ARMURE pour chaque Nain.`, 'skill', { heroId: h.id });
+    for (const d of onField(s).filter((o) => o.team === h.team && isDwarf(o) && hasPassive(o, 'forge'))) {
+      const n = Math.min(QUENCH_ARMOR, d.stats.ARM - d.arm);
+      if (n > 0) { d.arm += n; emit(s, { type: 'text', heroId: d.id, text: `+${n} 🛡` }); }
+    }
+  },
+
+  /** L'Établi des Gnomes : une dépense de rouages par activation, sans PE. */
+  BENCH(s, { use, targetId, choice }) {
+    const h = requireActive(s);
+    const why = benchBlocker(s, h, use);
+    if (why) fail(why);
+    const b = BENCH.find((x) => x.id === use);
+    if (use === 'reparation') {
+      const t = getHero(s, targetId ?? h.id);
+      if (!repairTargets(s, h).some((o) => o.id === t?.id)) fail('Réparation : lui-même ou un Gnome au contact.');
+      const n = Math.min(REPAIR_ARMOR, t.stats.ARM - t.arm);
+      t.arm += n;
+      t.conditions = t.conditions.filter((c) => c.nom !== 'Immobilisation');
+      emit(s, { type: 'area', cells: [{ x: t.x, y: t.y }], heroId: h.id, name: 'Réparation' });
+      emit(s, { type: 'text', heroId: t.id, text: n > 0 ? `+${n} 🛡` : 'Réparé' });
+      log(s, `${h.nom} répare ${t.id === h.id ? 'son armure' : t.nom} (+${n} ARMURE).`, 'skill', { heroId: h.id, targetId: t.id });
+    } else if (use === 'surregime') {
+      if (!['die', 'range'].includes(choice)) fail('Surrégime : +1D ou +1 case de portée.');
+      h.overdrive = choice;
+      emit(s, { type: 'text', heroId: h.id, text: 'Surrégime' });
+      log(s, `${h.nom} : Surrégime, sa prochaine compétence aura ${choice === 'die' ? '+1D' : '+1 case de portée'}.`, 'skill', { heroId: h.id });
+    } else {
+      s.pe[h.team] += REFIT_PE;
+      emit(s, { type: 'pe', heroId: h.id, amount: REFIT_PE });
+      log(s, `${h.nom} : Remise à neuf, l'armée regagne ${REFIT_PE} PE.`, 'skill', { heroId: h.id });
+    }
+    s.cogs[h.team] -= b.cogs;
+    h.benchUsed = true;
+  },
+
   HEAL(s, { targetId }, rng) {
     const h = requireActive(s);
     if (!h.heal) fail(`${h.nom} n'est pas soigneur.`);
@@ -2434,6 +2536,8 @@ const handlers = {
     const r = resolveHeal({ dice: effStat(h, 'SORT'), threshold: h.heal.threshold, critMin: critFace(h), rng });
     // Bonus d'élite (orbes) : +1 PV sur un soin réussi.
     if (r.amount > 0) r.amount += modSum(h, 'SORT_ONCE');
+    // Éclosion (Cycle des saisons, printemps) : le soin d'un Elfe rend 1 PV de plus.
+    if (r.amount > 0 && h.elfSeason === 'printemps') r.amount += 1;
     const before = t.pv;
     t.pv = Math.min(t.stats.PV, t.pv + r.amount);
     s.healUsed[h.team] = true;

@@ -5,6 +5,11 @@ import { skillPeCost } from '../engine/skills';
 import {
   ActionBar, AttackPreview, PhaseOverlay, Timeline, RichText,
 } from './Hud';
+import { TeamChip } from './Hud';
+import { useIsPhone, useIsPortrait } from '../ui/useMobile';
+import { MobilePage } from './MobilePage';
+import './mobile.css';
+import './arena-mobile.css';
 import { JournalModal } from './Journal';
 import { RulesModal } from './RulesBook';
 import BlockLegend from './BlockLegend';
@@ -49,7 +54,7 @@ import {
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf, featherCells, FEATHER_RANGE, wingCells, wingZoneCells, wingsOpen,
   breakableDunes, DUNE_BREAK_COST, openableCrates, CRATE_OPEN_COST, itemById,
 } from '../engine/game';
-import { duneMoveCells } from '../engine/skills';
+import { duneMoveCells, currentCells, currentAura, currentRiders } from '../engine/skills';
 import DuneBreakModal from './DuneBreakModal';
 import { CrateOpenModal, CrateRevealModal } from './CrateModal';
 import { seesInvisible } from '../engine/core';
@@ -925,6 +930,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   }, [holds]);
   const shown = useMemo(() => heldView(game, holds), [game, holds]);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Vue mobile (application) : les panneaux d'équipe quittent le plateau ; une pastille par équipe ouvre le sien en pleine page.
+  const mobile = useIsPhone();
+  // Sur téléphone le combat se joue en paysage : en portrait, l'écran est bloqué par une invitation à basculer.
+  const rotate = useIsPortrait() && mobile;
+  const [teamPage, setTeamPage] = useState(null); // 'A' | 'B' | null
   const [mapInfoOpen, setMapInfoOpen] = useState(false);
   // Chrono : imposé contre l'IA ; entre amis, choisi avant le combat, et une fois lancé il reste jusqu'à la fin.
   const [timerOn, setTimerOn] = useState(() => Boolean(ai) || Boolean(net) || settings().friendsTimer); // toujours là contre l'IA et en ligne
@@ -1367,11 +1377,40 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
         aura: wingFocus === z ? 'strong' : 'lit', rgb, tag: `${z + 1}`,
       }));
     }
+    // Courant marin (Nalga) : pendant le choix, les quatre courants possibles, chacun de sa couleur ; celui survolé
+    // (barre d'action ou plateau) ressort.
+    if (variantPick !== null && active && skillDef(active, variantPick)?.currentZones) {
+      // La zone du courant (4 cases autour du lanceur) en voile, les Nalga qu'il emporte cerclés.
+      const cdef = skillDef(active, variantPick);
+      traps.push({ id: 'courant-zone', team: active.team, name: 'Courant marin : les Nalga de cette zone sont emportés', effects: [], cells: currentAura(game, active, cdef), aura: 'soft', rgb: '94, 200, 235', edge: '255, 255, 255' });
+      traps.push({ id: 'courant-emportes', team: active.team, name: 'Emporté par le courant', effects: [], cells: currentRiders(game, active, cdef).map((o) => ({ x: o.x, y: o.y })), aura: 'strong', rgb: '94, 200, 235' });
+      skillDef(active, variantPick).variants.forEach((_, z) => {
+        const cells = currentCells(game, active, skillDef(active, variantPick, z));
+        if (!cells.length) return;
+        const lit = wingFocus === z || (hover && cells.some((c) => sameCell(c, hover)));
+        traps.push({ id: `courant-${z}`, team: active.team, name: 'Courant marin', effects: [], cells, aura: lit ? 'strong' : 'lit', rgb: WING_RGB[z] });
+      });
+    }
     // Bulle d'air (Onu) : la bulle qui va disparaître (survolée dans la barre, ou déjà choisie) est mise en lumière.
     const doomed = bubbleFocus ?? (mode?.kind === 'skill' ? mode.drop : null) ?? [];
     for (const g of game.glyphs ?? []) if (doomed.includes(g.id)) traps.push({ id: `${g.id}-focus`, team: g.team, name: g.name, effects: [], cells: g.cells, aura: 'lit' });
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
     if (game.phase !== 'BATTLE' || !active) return { traps };
+    // Ressac et Maelström (Onu) : la zone d'aspiration de chaque bulle (survol de la compétence, ou visée en cours),
+    // pour voir quels ennemis seront tirés vers elle.
+    const suck = mode?.kind === 'skill' ? skillDef(casting(mode).hero, casting(mode).index, mode.variant)?.suck : null;
+    if (suck) {
+      // Ressac avec deux bulles : la bulle survolée montre seule sa zone, pour voir ce que chacune prendrait.
+      const mine = bubblesOf(game, active);
+      const over = suck.all || !hover ? null : mine.find((b) => b.cells.some((c) => sameCell(c, hover)));
+      for (const b of over ? [over] : mine) {
+        const cells = [];
+        for (let x = b.x - suck.reach; x <= b.x + suck.reach; x++) for (let y = b.y - suck.reach; y <= b.y + suck.reach; y++) {
+          if (x >= 0 && y >= 0 && x < game.map.width && y < game.map.height && !isObstacle(game.map, x, y)) cells.push({ x, y });
+        }
+        traps.push({ id: `${b.id}-aspire`, team: active.team, name: `Aspiré vers la bulle (${suck.pull} cases)`, effects: [], cells, aura: 'soft', rgb: '94, 200, 235', edge: '255, 255, 255' });
+      }
+    }
     // Invocation de Félix choisie : les cases où la replacer, et les ennemis qu'elle peut frapper.
     if (minion) {
       return {
@@ -1463,13 +1502,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       if (skill.sprits) {
         const placed = mode.sprits ?? [];
         const free = skillCellTargets.filter((c) => !placed.some((p) => sameCell(p, c)));
-        const kind = mode.spritKind ?? 'feu';
+        const kind = mode.spritKind ?? skill.spritKinds?.[0] ?? 'feu';
         const blast = (c) => areaCells(game, active, { shape: 'square', size: 3 }, c);
         const hoverOk = hover && free.some((c) => sameCell(c, hover));
         return {
           traps, range, cellTargets: free, sprits: placed,
           area: [...placed.flatMap(blast), ...(hoverOk ? blast(hover) : [])],
-          tone: rgbOf(kind === 'air' ? GROUND_COLOR.support : GROUND_COLOR.attack),
+          tone: rgbOf(kind === 'feu' ? GROUND_COLOR.attack : GROUND_COLOR.support),
         };
       }
       // Fosse d'Oktav : jusqu'à `pits` cases libres à portée, où il veut.
@@ -1608,6 +1647,12 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       return;
     }
     if (game.phase !== 'BATTLE') return;
+    // Courant marin : pendant le choix du sens, un clic sur un des courants le lance.
+    if (variantPick !== null && active && skillDef(active, variantPick)?.currentZones) {
+      const z = skillDef(active, variantPick).variants.findIndex((_, i) => currentCells(game, active, skillDef(active, variantPick, i)).some((c) => sameCell(c, cell)));
+      if (z >= 0) pickCurrent(z);
+      return;
+    }
     // Rempart de plumes : le clic choisit la case où Kuntur envoie l'allié, rien d'autre.
     if (game.feather) {
       if (!game.feather.pick || (ai && (ai.team === 'both' || ai.team === getHero(game, game.feather.heroId)?.team))) return;
@@ -1660,7 +1705,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
         // Un clic sur un Sprit déjà posé le reprend.
         if (placed.some((p) => sameCell(p, cell))) { setMode({ ...mode, sprits: placed.filter((p) => !sameCell(p, cell)) }); return; }
         if (!skillCellTargets.some((c) => sameCell(c, cell))) { setError('Un Sprit se pose sur une case libre, à portée (Échap pour annuler).'); return; }
-        const sprits = [...placed, { x, y, kind: mode.spritKind ?? 'feu' }];
+        const sprits = [...placed, { x, y, kind: mode.spritKind ?? skill.spritKinds?.[0] ?? 'feu' }];
         if (sprits.length >= skill.sprits) castSkill({ sprits });
         else setMode({ ...mode, sprits });
         return;
@@ -1689,7 +1734,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       }
       if (['cell', 'freeCell'].includes(skill.target)) {
         if (skillCellTargets.some((c) => sameCell(c, cell))) castSkill({ cell });
-        else setError('Case hors de portée ou hors de vue (Échap pour annuler).');
+        else setError(skill.suck ? 'Cliquez sur une de vos bulles : elle aspire les ennemis de la zone bordée de blanc (Échap pour annuler).' : (skillCellTargets.length ? 'Cette case n\'est pas à portée : cliquez une case en surbrillance (Échap pour annuler).' : 'Aucune case à portée d\'ici (Échap pour annuler).'));
         return;
       }
       // Pillage (Korso) : l'ennemi visé ouvre la liste de ce qu'on peut lui voler.
@@ -1871,9 +1916,21 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
     onPick: (z) => { setVariantPick(null); setWingFocus(null); dispatch({ type: 'USE_SKILL', index: variantPick, variant: z }); },
     onCancel: () => { setVariantPick(null); setWingFocus(null); },
   } : null;
+  // Courant marin (Nalga) : un sens par bouton, de la couleur de son courant sur le plateau. Survoler un bouton fait
+  // ressortir son courant ; le clic (ou un clic sur le courant, au sol) lance la compétence.
+  const pickCurrent = (z) => { const index = variantPick; setVariantPick(null); setWingFocus(null); dispatch({ type: 'USE_SKILL', index, variant: z }); };
+  const currentChoice = variantDef?.currentZones ? {
+    slot: slots.find((sl) => sl.index === variantPick) ?? { name: variantDef.comp.nom },
+    hint: variantDef.pickHint,
+    variants: variantDef.variants.map((v, z) => ({ ...v, key: z, label: `Courant ${z + 1}`, detail: undefined, swatchOnly: true, swatch: `rgb(${WING_RGB[z]})` })),
+    disabled: (v) => (currentCells(game, active, { ...variantDef, ...v }).length ? null : 'Hors du plateau'),
+    onHover: (z) => setWingFocus(z),
+    onPick: pickCurrent,
+    onCancel: () => { setVariantPick(null); setWingFocus(null); },
+  } : null;
   // (Le choix se fait sur des drapeaux, pas sur les objets : ceux-ci portent des gestionnaires qui jouent une action.)
   const hasVariantChoice = !!bubbleOptions || (!!variantDef && !variantDef.totems);
-  const variantChoice = bubbleOptions ? bubbleChoice : variantDef?.wingZones ? wingChoice : (variantDef && !variantDef.totems ? {
+  const variantChoice = bubbleOptions ? bubbleChoice : variantDef?.wingZones ? wingChoice : variantDef?.currentZones ? currentChoice : (variantDef && !variantDef.totems ? {
     slot: slots.find((sl) => sl.index === variantPick) ?? { name: variantDef.comp.nom },
     hint: variantDef.pickHint ?? 'Choisissez l\'effet',
     variants: variantDef.variants,
@@ -2167,7 +2224,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       // Invocation choisie : 1 et 2 sont son attaque et son déplacement, pas les compétences de Félix.
       if (minionSlots && /^[1-9]$/.test(e.key)) { const sl = minionSlots[Number(e.key) - 1]; if (sl) onMinionSlot(sl); return; }
       // Sprits : F feu, A air (avant R, la rotation du plateau, qui reste possible).
-      if (skill?.sprits && ['f', 'a'].includes(e.key.toLowerCase())) { setSpritKind(e.key.toLowerCase() === 'f' ? 'feu' : 'air'); return; }
+      // Sprit gardien des Nécro : P pierre, B boue.
+      const spritKey = { f: 'feu', a: 'air', p: 'pierre', b: 'boue' }[e.key.toLowerCase()];
+      if (skill?.sprits && (skill.spritKinds ?? ['feu', 'air']).includes(spritKey)) { setSpritKind(spritKey); return; }
       // Déplacement retenu : Entrée le valide.
       if (e.key === 'Enter' && !mode && highlights.moveLocked) { confirmMove(); return; }
       // Fosse : Entrée creuse les cases déjà choisies (moins de 3).
@@ -2214,7 +2273,21 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
     // Ciblage en cours : panneau avec l'icône, le nom, le coût et le bouton « Annuler · Échap » (TargetPanel).
     if (skill) {
       if (skill.sprits) return null; // panneau de pose des Sprits (SpritPanel)
-      const at = (count = null, extra = null) => ({ name: mode.loot ? `Pillage · ${skill.comp.nom}` : skill.comp.nom, cost: skill.pillage ? null : skill.comp.pe, iconUrl: modeIconUrl(mode), count, extra });
+      // Ce qu'il faut cliquer sur le plateau, dit en clair ; rien à portée : on le dit aussi, en rouge.
+      const heroAim = !['cell', 'freeCell', 'self'].includes(skill.target);
+      const noTarget = !skill.confirm && (heroAim ? skillHeroTargets.length === 0 && !mode.targetId : skillCellTargets.length === 0);
+      const who = { enemy: 'un ennemi', ally: 'un allié', allyOrSelf: 'un allié ou lui-même', other: 'un autre héros' }[skill.target] ?? 'un héros';
+      const prompt = skill.confirm ? 'Validez pour lancer'
+        : skill.suck ? (noTarget ? 'Aucune bulle en jeu' : 'Cliquez une de vos bulles : elle aspire la zone bordée de blanc')
+        : skill.moveTarget && mode.targetId ? 'Cliquez la case dorée où l\'envoyer'
+        : skill.drainTo && mode.targetId ? 'Cliquez l\'allié qui reçoit les PV'
+        : skill.allyStrike && mode.targetId ? 'Cliquez l\'allié qui frappe'
+        : noTarget ? (heroAim ? `Aucune cible à portée (${who})` : 'Aucune case à portée')
+        : skill.multi ? `Cliquez jusqu'à ${skill.multi} cibles en surbrillance, puis validez`
+        : skill.pits ? 'Cliquez les cases en surbrillance, puis validez'
+        : heroAim ? `Cliquez ${who} en surbrillance`
+        : skill.target === 'freeCell' ? 'Cliquez une case libre en surbrillance' : 'Cliquez une case en surbrillance';
+      const at = (count = null, extra = null) => ({ name: mode.loot ? `Pillage · ${skill.comp.nom}` : skill.comp.nom, cost: skill.pillage ? null : skill.comp.pe, iconUrl: modeIconUrl(mode), count, extra, prompt, none: noTarget });
       if (skill.confirm) return { ...at(), onConfirm: () => { castSkill({}); setMode(null); } };
       if (skill.pits) return at(`${mode.pits?.length ?? 0}/${skill.pits}`, mode.pits?.length ? 'Entrée' : null);
       if (skill.multi) {
@@ -2302,7 +2375,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   );
 
   return (
-    <div className={`arena arena-${game.map.id} turn-${game.currentPlayer ?? 'A'} ${awakenHold ? 'awaken-hold' : ''}`} data-view={boardTurn} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
+    <div className={`arena arena-${game.map.id} ${mobile ? 'm-app' : ''} turn-${game.currentPlayer ?? 'A'} ${awakenHold ? 'awaken-hold' : ''}`} data-view={boardTurn} style={{ '--arena-bg': arenaBackdrop(game.map, game.tdj) }}>
       <div className={`arena-board ${turning ? 'turning' : ''}`}>
         <ZoneTip game={game} cell={hover} viewer={myTeam ?? game.currentPlayer} />
         <IsoBoard
@@ -2352,17 +2425,31 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       </div>
 
       {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}
-      {!PREPARATION_PHASES.includes(game.phase) && <>
+      {!PREPARATION_PHASES.includes(game.phase) && !mobile && <>
         <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
         <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
       </>}
+      {/* Vue mobile : deux pastilles sous la frise ; l'équipe choisie s'ouvre en pleine page. */}
+      {!PREPARATION_PHASES.includes(game.phase) && mobile && (
+        <div className="m-teams">
+          <TeamChip game={shown} team="A" onOpen={() => setTeamPage('A')} />
+          <TeamChip game={shown} team="B" onOpen={() => setTeamPage('B')} />
+        </div>
+      )}
+      {mobile && teamPage && !PREPARATION_PHASES.includes(game.phase) && (
+        <MobilePage title={TEAM_LABEL[teamPage]} onClose={() => setTeamPage(null)}>
+          {teamPage === 'A'
+            ? <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={(id) => { setTeamPage(null); setSheetId(id); }} onPick={pickHero} onOrbs={() => { setTeamPage(null); setOrbShop('A'); }} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
+            : <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={(id) => { setTeamPage(null); setSheetId(id); }} onPick={pickHero} onOrbs={() => { setTeamPage(null); setOrbShop('B'); }} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />}
+        </MobilePage>
+      )}
       <AttackPreview preview={preview} target={hovered} />
 
       {/* Résultats de combat toujours en haut : la frise des héros s'efface le temps de les lire (gameui.css). */}
       <DicePanel game={game} dock="top" />
       {spritsOpen ? (
         <SpritPanel name={skill.comp.nom} cost={skill.comp.pe} iconUrl={modeIconUrl(mode)}
-          total={skill.sprits} placed={mode.sprits ?? []} kind={mode.spritKind ?? 'feu'} onKind={setSpritKind}
+          total={skill.sprits} kinds={skill.spritKinds} placed={mode.sprits ?? []} kind={mode.spritKind ?? skill.spritKinds?.[0] ?? 'feu'} onKind={setSpritKind}
           onRemove={(sp) => setMode((m) => ({ ...m, sprits: (m.sprits ?? []).filter((p) => !sameCell(p, sp)) }))}
           onCancel={() => setMode(null)} />
       ) : null}
@@ -2400,6 +2487,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       {insectiDraw && <InsectiDrawModal game={game} auto={ai?.team === 'both'} onClose={() => setInsectiSeen(true)} />}
       {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? (net ? (net.team === 'A' ? 'B' : 'A') : null)} online={!!net} solo={!!guide} />}
       <LeaveGuard onLeave={onExit} />
+      {rotate && (
+        <div className="m-rotate" role="alertdialog" aria-modal="true" aria-label="Basculez en paysage pour jouer">
+          <span className="m-rotate-phone" aria-hidden="true" />
+          <b>Basculez en paysage pour jouer</b>
+          <small>Le combat se joue téléphone à l'horizontale.</small>
+        </div>
+      )}
       {sheetId && (
         <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}
           onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase)

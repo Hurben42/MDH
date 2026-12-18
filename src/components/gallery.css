@@ -77,3 +77,24 @@
 .galp-card-text b { font: 21px var(--font-title); font-variant: small-caps; color: #f6ead0; }
 .galp-card-text small { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; color: var(--gold, #f2c46b); }
 .galp-card-text em { font-style: normal; font-size: 12.5px; line-height: 1.35; color: #b9a47e; }
+
+/* --- Vue mobile : comme le choix des factions. Les factions en bande qui défile, collée en haut ; les héros dessous,
+   deux par ligne. ------------------------------------------------------------------------------------------------ */
+@media (max-width: 820px) {
+  .galp .acp-top { grid-template-columns: auto 1fr; }
+  .galp-count { display: none; }
+  .galp-body { grid-template-columns: minmax(0, 1fr); padding: 0 12px 20px; gap: 12px; }
+  .galp-menu {
+    position: sticky; top: 0; z-index: 3; flex-direction: row; gap: 2px; margin: 0 -12px; padding: 8px 10px; border-radius: 0;
+    overflow-x: auto; scrollbar-width: none; background: rgba(18, 12, 7, .96); box-shadow: 0 1px 0 rgba(242, 196, 107, .3), 0 10px 18px rgba(0, 0, 0, .45);
+  }
+  .galp-menu::-webkit-scrollbar { display: none; }
+  .galp-menu button { flex: none; width: 72px; flex-direction: column; gap: 3px; padding: 6px 2px; text-align: center; }
+  .galp-menu .rbp-menu-text { align-items: center; max-width: 100%; }
+  .galp-menu .rbp-menu-text b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .galp-menu .rbp-menu-text em { display: none; }
+  .galp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .galp-card-text { padding: 6px 10px 10px; }
+  .galp-card-text b { font-size: 18px; }
+  .galp-card-text em { display: none; }
+}

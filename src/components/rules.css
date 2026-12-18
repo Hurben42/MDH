@@ -388,3 +388,13 @@
 .rb-tree { margin: 14px 0; }
 .rb-tree > div { max-width: 560px; margin: 0 auto; padding: 14px 16px; border: 1px solid rgba(201, 162, 39, .3); border-radius: 10px; background: rgba(8, 6, 4, .55); }
 .rb-tree figcaption { margin-top: 8px; text-align: center; font-size: 12.5px; font-style: italic; color: #a8997c; }
+
+/* --- Vue mobile de la page : la liste des chapitres d'abord (pleine largeur), le chapitre choisi en pleine page. --- */
+.rbp.mobile .rbp-body { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 14px; }
+.rbp.mobile .rbp-menu { position: static; }
+.rbp.mobile .rbp-menu button { padding: 10px; }
+.rbp.mobile .rbp-menu button.on { background: none; box-shadow: none; } /* aucun chapitre « ouvert » tant qu'on est sur la liste */
+.rbp.mobile .rbp-menu button.on .rbp-menu-text b { color: #f3e5c4; }
+.rbp.mobile .m-page { z-index: 4; } /* sous l'image agrandie (5) et la fiche d'un héros (60) */
+.rbp.mobile .m-page-body { gap: 14px; }
+.rbp.mobile .m-page .rbp-main { animation: none; }

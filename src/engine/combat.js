@@ -15,6 +15,7 @@ import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 export const BATTERY_MAX = 5;
 import { starAttack, starDefense, moonOf, horizonMalus } from './kosmo.js';
 import { couveeDie, swarmRange } from './hexapoda.js';
+import { forgeHeat, FORGE_MAX, FORGE_PER_ACTIVATION, LEAVES_RANGE, isDwarf, grudgeBonus } from './factions.js';
 
 export { chanceRoll };
 
@@ -340,7 +341,10 @@ export function strike(s, h, t, opts, rng) {
   // Horizon (Wezen) : -1D au tir ou à la magie dont la ligne passe par le carré de 3 × 3 d'un trou noir ennemi.
   const horizon = kind === 'ranged' && opts.dice == null ? horizonMalus(s, h, t) : 0;
   if (horizon) emit(s, { type: 'text', heroId: h.id, text: 'Horizon' });
-  let n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie + hatch - horizon });
+  // Feuilles mortes (Cycle des saisons des Elfes, automne) : -1D à l'ennemi qui attaque un Elfe à plus de 3 cases.
+  const leaves = t.elfSeason === 'automne' && t.team !== h.team && diagDistance(h, t) > LEAVES_RANGE ? 1 : 0;
+  if (leaves) emit(s, { type: 'text', heroId: t.id, text: 'Feuilles mortes' });
+  let n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie + hatch - horizon - leaves });
   // Muraille de stalagmites (Ymir) : les tirs et la magie qui le visent perdent la moitié de leurs dés.
   if (kind === 'ranged' && behindIce(s, h, t)) { n = iceDice(n); emit(s, { type: 'text', heroId: t.id, text: 'Muraille' }); }
   if (halved) { n = iceDice(n); emit(s, { type: 'text', heroId: t.id, text: 'Envergure' }); }
@@ -429,6 +433,12 @@ export function strike(s, h, t, opts, rng) {
   const siphoned = siphon ? crits : 0;
   if (siphoned) { hits += crits; crits = 0; }
   // Chant de la terre (passif d'armée des Zamba) : les critiques faits et subis du tour de jeu sont comptés (finishTdj).
+  // Rancune (passif d'armée des Nains) : l'ennemi qui fait un critique sur un Nain est marqué jusqu'à ce qu'il tombe.
+  if (crits > 0 && t.team !== h.team && isDwarf(t) && hasPassive(t, 'rancune') && !h.grudge?.[t.team] && !h.minion) {
+    h.grudge = { ...h.grudge, [t.team]: true };
+    emit(s, { type: 'text', heroId: h.id, text: 'Rancune' });
+    log(s, `${h.nom} a blessé l'honneur de ${t.nom} : les Nains lui gardent Rancune.`, 'condition', { heroId: h.id });
+  }
   if (crits > 0 && t.team !== h.team) {
     const count = (team, field) => { s.songCrits = { A: { made: 0, taken: 0 }, B: { made: 0, taken: 0 }, ...(s.songCrits ?? {}) }; s.songCrits[team] = { ...s.songCrits[team], [field]: s.songCrits[team][field] + crits }; };
     if (hasPassive(h, 'chantDeLaTerre')) count(h.team, 'made');
@@ -446,6 +456,14 @@ export function strike(s, h, t, opts, rng) {
     noteMod(h, 'rature');
     emit(s, { type: 'text', heroId: h.id, text: 'Rature !' });
   }
+  // Métal chaud (la Forge des Nains, 2 de chaleur et plus) : un Nain relance 1 dé de défense raté, une fois par tour.
+  if (t.team !== h.team && isDwarf(t) && hasPassive(t, 'forge') && forgeHeat(s, t.team) >= 2 && t.hotMetal !== s.tdj && defDice.some((v) => v < 4)) {
+    t.hotMetal = s.tdj;
+    const i = defDice.indexOf(Math.min(...defDice)), from = defDice[i];
+    defDice = defDice.map((v, j) => (j === i ? roll(6, rng) : v));
+    emit(s, { type: 'text', heroId: t.id, text: 'Métal chaud' });
+    log(s, `${t.nom} : Métal chaud, il relance un dé de défense (${from} → ${defDice[i]}).`, 'skill', { heroId: t.id });
+  }
   let { blocks, crits: defCrits } = readDefenseDice(defDice);
   // Perse muraille : après un déplacement (charge), un dé de défense est ignoré.
   if (kind === 'melee' && h.moved && hasPassive(h, 'perseMuraille') && blocks > 0) { blocks = Math.max(0, blocks - 2); noteMod(h, 'perseMuraille'); }
@@ -454,7 +472,8 @@ export function strike(s, h, t, opts, rng) {
   const bonus = damageBonus(s, h, kind, t);
   // +DMG par critique : Rage au ventre, la compétence lancée (`critBonus`) et le bonus préparé (Hachoir).
   // Totem de foudre (Kaliana) : +1 DEG par critique (CRIT_DMG).
-  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + crits * (critBonus + modSum(h, 'CRIT_DMG', kind === 'ranged' ? 'ranged' : 'melee') + (consumeNext ? h.nextAttack?.critBonus ?? 0 : 0));
+  // Rancune : +1 DMG par critique d'un Nain contre l'ennemi marqué.
+  const rageAuVentre = (hasPassive(h, 'rageAuVentre') ? crits : 0) + grudgeBonus(h, t) * crits + crits * (critBonus + modSum(h, 'CRIT_DMG', kind === 'ranged' ? 'ranged' : 'melee') + (consumeNext ? h.nextAttack?.critBonus ?? 0 : 0));
   if (hasPassive(h, 'rageAuVentre') && crits && through > 0) noteMod(h, 'rageAuVentre');
   // Rage des dieux (Stig) : +2 DEG sur un critique, une fois par tour de jeu.
   const godRage = crits > 0 && through > 0 && enraged(h) && triggerPassive(h, 'rageDesDieux') ? 2 : 0;
@@ -475,7 +494,20 @@ export function strike(s, h, t, opts, rng) {
   // Marée (Mira) : lune décroissante ou nouvelle, son attaque de magie fait +1 dégât quand elle blesse.
   const tide = opts.basic && kind === 'ranged' && t.team !== h.team && hasPassive(h, 'maree') && ['decroissante', 'nouvelle'].includes(moonOf(s)?.id) ? 1 : 0;
   if (tide && through > 0) noteMod(h, 'maree');
-  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0) + ammo + tide + swarmBurst;
+  // La Forge des Nains : l'attaque réussie au corps à corps chauffe la forge (+1, au plus +2 par activation) ; à 3 de
+  // chaleur et plus (Métal rougi), elle fait +1 dégât, une fois par tour de jeu et par Nain.
+  const forging = kind === 'melee' && through > 0 && t.team !== h.team && isDwarf(h) && hasPassive(h, 'forge');
+  const redMetal = forging && forgeHeat(s, h.team) >= 3 && h.redMetal !== s.tdj ? 1 : 0;
+  if (redMetal) { h.redMetal = s.tdj; emit(s, { type: 'text', heroId: h.id, text: 'Métal rougi' }); }
+  if (forging) {
+    s.forgeStruck = { ...s.forgeStruck, [h.team]: true };
+    if ((h.forgeGain ?? 0) < FORGE_PER_ACTIVATION && forgeHeat(s, h.team) < FORGE_MAX) {
+      h.forgeGain = (h.forgeGain ?? 0) + 1;
+      s.forge = { A: 0, B: 0, ...s.forge, [h.team]: forgeHeat(s, h.team) + 1 };
+      log(s, `La forge chauffe (chaleur ${s.forge[h.team]}).`, 'info');
+    }
+  }
+  const skillDmg = (opts.dmgOnce ?? 0) + (h.invisible && hasPassive(h, 'traqueur') ? 1 : 0) + (song === 'bonus' ? 1 : 0) + ammo + tide + swarmBurst + redMetal;
   if (h.invisible && hasPassive(h, 'traqueur')) noteMod(h, 'traqueur');
   if (t.team !== h.team && hasPassive(h, 'charognard') && t.pv * 2 <= t.stats.PV) noteMod(h, 'charognard');
   let dmg = through > 0 && song !== 'malus' ? through + bonus.once + bonus.each * through + rageAuVentre + godRage + skillDmg : 0;
@@ -499,7 +531,14 @@ export function strike(s, h, t, opts, rng) {
   const breach = dmg > 0 && foe && kind === 'melee' && !ignoreArmor && t.arm > 0 && hasPassive(h, 'roleGuerrier')
     && roleRoll(h, 'roleGuerrier', { text: 'Brèche !', detail: `1 point d'armure de ${t.nom} ignoré` }, t.id) ? 1 : 0;
   const absorbed = ignoreArmor ? 0 : Math.min(t.arm - breach, dmg);
-  const pvLoss = dmg - absorbed;
+  let pvLoss = dmg - absorbed;
+  // Dormance (Cycle des saisons des Elfes, hiver) : une attaque ne le fait pas passer sous 1 PV, une fois par tour.
+  if (foe && t.elfSeason === 'hiver' && pvLoss >= t.pv && !t.minion && t.dormant !== s.tdj) {
+    t.dormant = s.tdj;
+    pvLoss = Math.max(0, t.pv - 1);
+    emit(s, { type: 'text', heroId: t.id, text: 'Dormance' });
+    log(s, `${t.nom} : Dormance, il reste à 1 PV.`, 'skill', { heroId: t.id });
+  }
 
   const result = {
     atkDice, defDice, hits, crits, blocks, defCrits, damage: dmg, absorbed, pvLoss,

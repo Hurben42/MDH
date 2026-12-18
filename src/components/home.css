@@ -286,7 +286,10 @@ img.home-logo {
   img.home-logo { max-width: min(420px, calc(100vw - 420px)); max-height: 14vh; }
 }
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
-  .home { grid-template-columns: 1fr; grid-template-rows: auto auto auto; overflow-y: auto; height: auto; min-height: 100vh; }
+  /* Colonne bornée à l'écran (minmax(0, …) : un contenu large ne l'élargit plus), et fonds fixés à l'écran : le fond
+     qui dérive ne dépasse plus de la page, donc plus de barre de défilement qui apparaît par moments. */
+  .home { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; overflow-x: hidden; overflow-y: auto; height: auto; min-height: 100vh; }
+  .home-bg, .home-video, .home-veil { position: fixed; }
   .home-top { padding: 10px 72px 0 14px; }
   img.home-logo { max-height: 9vh; max-width: 36vw; }
   .hp-wins { display: none; }
@@ -377,3 +380,46 @@ button.hp-card:hover .hp-drop, .hp-drop.open { background: rgba(242, 196, 107, .
 .hp-card .hp-avatar, .hp-card .hp-face { border-radius: 6px; }
 .hp-card .hp-face { overflow: hidden; }
 .hm-tile.lan .ht-video { object-position: 50% 30%; }
+
+/* --- Accueil en vue mobile : logo centré et agrandi, compte et son dans un menu, tuiles en colonne ------------- */
+.home.is-mobile ~ .music-corner { display: none; }
+.home.is-mobile .home-top { position: relative; z-index: 45; justify-content: center; padding: 14px 64px 4px; min-height: 0; }
+.home.is-mobile img.home-logo { position: static; transform: none; max-width: min(78vw, 360px); max-height: 20vh; width: auto; height: auto; }
+.hm-burger {
+  position: absolute; top: 14px; right: 12px; z-index: 41; width: 44px; height: 44px; padding: 0; border-radius: 8px; cursor: pointer;
+  display: grid; place-content: center; gap: 5px; color: var(--gold);
+  border: 1px solid rgba(242, 196, 107, .55); background: linear-gradient(180deg, rgba(40, 27, 17, .92), rgba(18, 12, 7, .94)); box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
+}
+.hm-burger i { display: block; width: 20px; height: 2px; border-radius: 1px; background: currentColor; transition: transform .18s, opacity .18s; }
+.hm-burger.open i:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.hm-burger.open i:nth-child(2) { opacity: 0; }
+.hm-burger.open i:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+.hmm-sheet { position: fixed; inset: 0; z-index: 40; background: rgba(6, 4, 2, .72); animation: fade .15s ease-out; }
+.hmm-sheet-box {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(86vw, 340px); box-sizing: border-box; padding: 72px 16px 20px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 16px;
+  background: linear-gradient(180deg, rgba(30, 20, 13, .98), rgba(12, 8, 5, .99)); border-left: 1px solid rgba(242, 196, 107, .5); box-shadow: -18px 0 40px rgba(0, 0, 0, .6);
+}
+.hm-me { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid rgba(242, 196, 107, .25); }
+.hm-me .hp-avatar { position: relative; flex: none; width: 52px; height: 52px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--gold); }
+.hm-me .hp-id { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.hm-me .hp-name { font-family: var(--font-title); font-variant: small-caps; font-size: 21px; color: #f6ead0; }
+.hm-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.hm-links button {
+  width: 100%; min-height: 48px; padding: 0 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 19px; letter-spacing: .04em; color: #f3e5c4;
+}
+.hm-links button:hover, .hm-links button:focus-visible { background: linear-gradient(90deg, rgba(242, 196, 107, .18), transparent); color: var(--gold); outline: none; }
+.hm-links button.out { color: #fca5a5; }
+.hm-links li + li { border-top: 1px solid rgba(242, 196, 107, .12); }
+.hm-sound { display: grid; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(242, 196, 107, .25); color: #e6d7b8; }
+.hm-mute {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; border-radius: 8px; cursor: pointer;
+  font-family: var(--font-title); font-variant: small-caps; font-size: 18px; color: #b9a27a;
+  border: 1px solid rgba(242, 196, 107, .4); background: rgba(0, 0, 0, .3);
+}
+.hm-mute.on { color: var(--gold); border-color: var(--gold); }
+.hm-mute svg, .hm-mute img { width: 20px; height: 20px; }
+/* Tuiles : droites et centrées (le biais faisait déborder la rangée à droite). */
+.home.is-mobile .home-play { padding: 6px 12px 20px; }
+.home.is-mobile .hm-tiles { --skew: 0deg; --tan: 0; width: 100%; margin: 0 auto; gap: 10px; grid-template-rows: 280px 130px 96px; }
