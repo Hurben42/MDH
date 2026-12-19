@@ -4530,6 +4530,7 @@
       "nom": "Fanous",
       "faction": "shado",
       "role": "Soutien",
+      "lanceSorts": true,
       "stats": {
         "PV": 12,
         "ARMURE": 0,
