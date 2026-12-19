@@ -190,3 +190,11 @@ test('Danse des voiles : 4D au contact, un critique fait saigner et empoisonne',
   const comp = byName('Shabnam').competences.find((c) => c.nom === 'Danse des voiles');
   assert.deepEqual([comp.pe, comp.rang], ['2 PE', 1]);
 });
+
+test('Fanous lance des sorts : son attaque à distance est magique, avec ses dés de SORT', async () => {
+  const { castsMagic, rangedStat } = await import('./core.js');
+  const s = battle(['Fanous']);
+  const f = getHero(s, 'A:Fanous');
+  assert.equal(castsMagic(f), true);
+  assert.equal(rangedStat(f), 'SORT');
+});
