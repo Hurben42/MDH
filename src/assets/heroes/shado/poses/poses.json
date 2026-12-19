@@ -77,6 +77,32 @@
     "ref": 445,
     "sheet": "111.webp"
   },
+  "palang": {
+    "frames": {
+      "hurt": {
+        "ax": 168,
+        "ay": 339
+      },
+      "idle": {
+        "ax": 180,
+        "ay": 415
+      },
+      "ko": {
+        "ax": 218,
+        "ay": 104
+      },
+      "prep": {
+        "ax": 184,
+        "ay": 341
+      },
+      "strike": {
+        "ax": 218,
+        "ay": 308
+      }
+    },
+    "ref": 414,
+    "sheet": "120.webp"
+  },
   "pashmak": {
     "frames": {
       "hurt": {
@@ -102,6 +128,32 @@
     },
     "ref": 383,
     "sheet": "108.webp"
+  },
+  "sayeh": {
+    "frames": {
+      "hurt": {
+        "ax": 248,
+        "ay": 409
+      },
+      "idle": {
+        "ax": 165,
+        "ay": 438
+      },
+      "ko": {
+        "ax": 226,
+        "ay": 108
+      },
+      "prep": {
+        "ax": 150,
+        "ay": 491
+      },
+      "strike": {
+        "ax": 198,
+        "ay": 445
+      }
+    },
+    "ref": 437,
+    "sheet": "123.webp"
   },
   "shabnam": {
     "frames": {

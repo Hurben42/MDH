@@ -395,6 +395,138 @@
       "sheet": "113.webp"
     }
   },
+  "palang": {
+    "Bond du léopard": {
+      "frames": [
+        {
+          "ax": 92,
+          "ay": 195
+        },
+        {
+          "ax": 132,
+          "ay": 138
+        },
+        {
+          "ax": 156,
+          "ay": 195
+        },
+        {
+          "ax": 144,
+          "ay": 155
+        },
+        {
+          "ax": 105,
+          "ay": 195
+        }
+      ],
+      "ref": 196,
+      "sheet": "palang-band-5.png"
+    },
+    "Fer de lune": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 195
+        },
+        {
+          "ax": 160,
+          "ay": 173
+        },
+        {
+          "ax": 192,
+          "ay": 161
+        },
+        {
+          "ax": 148,
+          "ay": 158
+        },
+        {
+          "ax": 106,
+          "ay": 195
+        }
+      ],
+      "ref": 196,
+      "sheet": "palang-band-3.png"
+    },
+    "Garde perse": {
+      "frames": [
+        {
+          "ax": 96,
+          "ay": 185
+        },
+        {
+          "ax": 158,
+          "ay": 170
+        },
+        {
+          "ax": 171,
+          "ay": 153
+        },
+        {
+          "ax": 147,
+          "ay": 150
+        },
+        {
+          "ax": 108,
+          "ay": 185
+        }
+      ],
+      "ref": 186,
+      "sheet": "palang-band-4.png"
+    },
+    "Regard du léopard": {
+      "frames": [
+        {
+          "ax": 94,
+          "ay": 195
+        },
+        {
+          "ax": 123,
+          "ay": 192
+        },
+        {
+          "ax": 188,
+          "ay": 162
+        },
+        {
+          "ax": 146,
+          "ay": 156
+        },
+        {
+          "ax": 107,
+          "ay": 195
+        }
+      ],
+      "ref": 196,
+      "sheet": "palang-band-2.png"
+    },
+    "Rosettes": {
+      "frames": [
+        {
+          "ax": 93,
+          "ay": 206
+        },
+        {
+          "ax": 123,
+          "ay": 201
+        },
+        {
+          "ax": 143,
+          "ay": 206
+        },
+        {
+          "ax": 126,
+          "ay": 205
+        },
+        {
+          "ax": 106,
+          "ay": 206
+        }
+      ],
+      "ref": 205,
+      "sheet": "palang-band-1.png"
+    }
+  },
   "pashmak": {
     "Grande ombre": {
       "frames": [
@@ -525,6 +657,138 @@
       ],
       "ref": 187,
       "sheet": "110.webp"
+    }
+  },
+  "sayeh": {
+    "Faux-semblant": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 195
+        },
+        {
+          "ax": 141,
+          "ay": 188
+        },
+        {
+          "ax": 169,
+          "ay": 195
+        },
+        {
+          "ax": 111,
+          "ay": 188
+        },
+        {
+          "ax": 110,
+          "ay": 195
+        }
+      ],
+      "ref": 196,
+      "sheet": "sayeh-band-4.png"
+    },
+    "Fil d'ombre": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 199
+        },
+        {
+          "ax": 132,
+          "ay": 193
+        },
+        {
+          "ax": 179,
+          "ay": 191
+        },
+        {
+          "ax": 128,
+          "ay": 190
+        },
+        {
+          "ax": 111,
+          "ay": 199
+        }
+      ],
+      "ref": 198,
+      "sheet": "sayeh-band-3.png"
+    },
+    "L'ombre d'abord": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 197
+        },
+        {
+          "ax": 131,
+          "ay": 187
+        },
+        {
+          "ax": 148,
+          "ay": 192
+        },
+        {
+          "ax": 114,
+          "ay": 195
+        },
+        {
+          "ax": 111,
+          "ay": 197
+        }
+      ],
+      "ref": 196,
+      "sheet": "sayeh-band-2.png"
+    },
+    "La nuit tombe": {
+      "frames": [
+        {
+          "ax": 82,
+          "ay": 199
+        },
+        {
+          "ax": 128,
+          "ay": 202
+        },
+        {
+          "ax": 175,
+          "ay": 202
+        },
+        {
+          "ax": 112,
+          "ay": 194
+        },
+        {
+          "ax": 111,
+          "ay": 199
+        }
+      ],
+      "ref": 198,
+      "sheet": "sayeh-band-5.png"
+    },
+    "Ombre longue": {
+      "frames": [
+        {
+          "ax": 81,
+          "ay": 201
+        },
+        {
+          "ax": 120,
+          "ay": 198
+        },
+        {
+          "ax": 142,
+          "ay": 197
+        },
+        {
+          "ax": 122,
+          "ay": 198
+        },
+        {
+          "ax": 111,
+          "ay": 201
+        }
+      ],
+      "ref": 200,
+      "sheet": "sayeh-band-1.png"
     }
   },
   "shabnam": {

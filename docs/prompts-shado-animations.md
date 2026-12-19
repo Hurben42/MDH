@@ -1325,6 +1325,8 @@ no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no f
 
 Image à joindre aux trois planches : [palang-se.png](../src/assets/heroes/shado/palang-se.png).
 
+**Installées** le 19 décembre 2026 : poses, sélection et compétences, découpées avec `--sans-rose` ; planche de compétences coupée en cinq bandes, une par compétence.
+
 ### Poses de combat <a id="palang-poses"></a>
 
 ```bash
@@ -1537,6 +1539,8 @@ no scenery, no grid lines, no cell borders, no text, no labels, no numbers, no f
 ## 8. Sayeh — la mage aux deux ombres <a id="sayeh"></a>
 
 Image à joindre aux trois planches : [sayeh-se.png](../src/assets/heroes/shado/sayeh-se.png).
+
+**Installées** le 19 décembre 2026 : poses, sélection et compétences, découpées avec `--sans-rose` (l'ombre translucide derrière elle ressort gris lilas) ; planche de compétences coupée en cinq bandes, une par compétence.
 
 ### Poses de combat <a id="sayeh-poses"></a>
 
