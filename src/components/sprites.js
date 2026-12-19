@@ -162,7 +162,8 @@ export const spritePath = (hero, view) => `src/assets/heroes/${slug(hero.faction
 // Gnomes : le plus petit peuple ; Berim (mi-homme) reste le plus grand de sa planche.
 // Scribs : petit peuple chétif, de la taille des Gnomes et des Nains. La hauteur de base de leur planche est
 // celle de Sukel AVEC les écritures enflammées au-dessus de son bâton (son corps n'en fait que les trois quarts).
-const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
+// Shado : chats de l'ombre, 10 % sous la taille de base.
+const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79, shado: 0.9 };
 // Elyth : à quatre pattes et très large (cape, lianes), dispensé du plafond de largeur ; ses deux images (jour, nuit) partagent la même planche dans sizes.json pour garder la même carrure. Nahuk : un peu sous Gramdah, sans plafond de largeur (WIDE_HEROES). Ernest : de la taille d'un nain (0,644). Ymir : aussi grand que Vanatü (1.125 / 1.08 de la faction). Mouza : tout petit, comme Kraama. Azrok : réduit de 30 % puis encore de 10 % (0,82), sans plafond de largeur à cause de ses ailes d'encre. Kito (serval) : de la taille de Kraama. Takouba : réduite de 30 % ; Dzata : de 30 % puis encore 15 %. Vivécorce : plus grand que Malfuri (le plus grand des Elfes). Vanatü : monstre des mers, le plus grand des Nalga ; Kraama, petit serpent des mers ; Aata réduit de 15 %.
 // Zefyn : seul sur sa planche, et son ballon fait les 2/5 de son image ; agrandi pour que le gnome lui-même ait la carrure de Groum.
 // Kuntur : le condor, géant des Scribs, d'une tête de plus qu'Oka et bien plus large (ailes ouvertes).
