@@ -881,3 +881,31 @@
 @keyframes sel-cd-in { from { opacity: 0; scale: .9; } }
 @keyframes sel-cd-tick { from { scale: 1.35; opacity: .3; } 30% { scale: 1; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sel-countdown, .sel-countdown b { animation: none; } }
+
+/* Grand écran : comme sur mobile, trois barres sous le héros (compétences de faction, atouts et faiblesses, compétences
+   à la une) au lieu des blocs posés sur le décor. Chacune s'ouvre par-dessus le camp de son joueur seulement. */
+.selection:not(.mobile) .m-folds { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.selection:not(.mobile) .m-folds .m-fold { min-height: 46px; }
+.sel-side.cine-playing .m-folds { visibility: hidden; }
+.sel-side > .m-page.sel-fold-page {
+  position: absolute; inset: 0; z-index: 200; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(14, 9, 5, .97), rgba(14, 9, 5, .94));
+}
+/* Le camp est coupé en biais côté couture : la page s'en écarte d'autant. */
+.side-A > .sel-fold-page { padding-right: var(--seam); }
+.side-B > .sel-fold-page { padding-left: var(--seam); }
+.sel-fold-page .m-page-body { padding: 16px 20px 24px; }
+.sel-fold-page .m-page-body > * { width: 100%; max-width: 620px; align-self: center; }
+.sel-fold-page .fd-tile, .sel-fold-page .fd-tiles { height: auto; container-type: normal; }
+.sel-fold-page .fd-in { position: static; }
+/* Le carrousel des héros : seul le héros actif est à l'écran ; les flèches et le cadre du nom font défiler les autres. */
+.selection:not(.mobile) .lineup.ring { overflow: hidden; }
+.selection:not(.mobile) .lineup.ring .ring-stand { width: 46%; }
+.selection:not(.mobile) .lineup.ring .ring-stand:not(.center) { visibility: hidden; pointer-events: none; }
+/* Comme sur mobile : le cadre du nom et ses flèches sous le héros, juste au-dessus des trois barres. */
+.selection:not(.mobile) .lineup.ring { --top: 0px; }
+.selection:not(.mobile) .lineup.ring .ring-stand { bottom: calc(var(--plate) + 22px); }
+.selection:not(.mobile) .lineup.ring .hs-plate.ring-plate { top: auto; bottom: 4px; }
+.selection:not(.mobile) .lineup.ring .ring-arrow { top: auto; bottom: calc(4px + (var(--plate) + 10px) / 2); transform: translateY(50%); }
+.selection:not(.mobile) .lineup.ring .ring-arrow:hover, .selection:not(.mobile) .lineup.ring .ring-arrow:active { transform: translateY(50%); }
+.selection:not(.mobile) .lineup.ring::after { top: 0; bottom: calc(var(--plate) + 22px); }

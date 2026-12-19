@@ -941,7 +941,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   const [teamPage, setTeamPage] = useState(null); // 'A' | 'B' | null
   const [mapInfoOpen, setMapInfoOpen] = useState(false);
   // Chrono : imposé contre l'IA ; entre amis, choisi avant le combat, et une fois lancé il reste jusqu'à la fin.
-  const [timerOn, setTimerOn] = useState(() => Boolean(ai) || Boolean(net) || settings().friendsTimer); // toujours là contre l'IA et en ligne
+  const [timerOn, setTimerOn] = useState(() => !guide && (Boolean(ai) || Boolean(net) || settings().friendsTimer)); // toujours là contre l'IA et en ligne ; jamais dans le didacticiel
   const [deadline, setDeadline] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [journalOpen, setJournalOpen] = useState(false);
@@ -2087,6 +2087,14 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
     if (game.augurePending) setAugureModal(true);
     setDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [game, boardLevel]);
+  // Didacticiel : pas de fenêtre « Nouveau tour », mais les annonces de l'arène (saison, lune, bison, mains, tempête,
+  // présage, vague…) s'ouvrent quand même : leur effet ne part qu'à leur fermeture.
+  const guideTdj = useRef(game.tdj);
+  useEffect(() => {
+    if (!guide || game.phase === 'END' || game.tdj <= guideTdj.current) return undefined;
+    const id = setTimeout(() => { guideTdj.current = game.tdj; closeRoundModal(); }, 300);
+    return () => clearTimeout(id);
+  }, [guide, game.tdj, game.phase, closeRoundModal]);
   // Effets du début de tour (coraux qui éclatent, malus de fin de tour…) : ils ne partent qu'une fois toutes les
   // annonces d'entre-tours fermées (nouveau tour, niveau, monte-charge, saison, bison, mains, tempête, présage),
   // sinon l'annonce de l'arène les masque.
@@ -2347,8 +2355,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   // Outils, en icônes, en haut à droite : chrono, vue dégagée, portées, vue opposée, zoom, son, journal, et la roue
   // dentée du menu de jeu (tous ces réglages expliqués, les volumes, quitter la partie).
   // Le chrono s'active en cours de partie (entre amis), mais ne se coupe plus : la partie reste rythmée.
-  const timerLocked = timerOn;
-  const timerHint = ai ? `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · toujours actif contre l'IA` : timerOn ? `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · actif jusqu'à la fin` : `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · ne se coupe plus une fois lancé`;
+  const timerLocked = timerOn || !!guide;
+  const timerHint = guide ? 'Pas de chrono dans le didacticiel : prends ton temps.' : ai ? `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · toujours actif contre l'IA` : timerOn ? `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · actif jusqu'à la fin` : `${TURN_SECONDS} s, +${ACTION_BONUS_SECONDS} s par action · ne se coupe plus une fois lancé`;
   const toggleTimer = () => {
     if (timerLocked) return;
     setDeadline(Date.now() + TURN_SECONDS * 1000);
@@ -2440,6 +2448,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
           <MapBadge map={game.map} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)}>
             {game.augure?.awake && game.phase !== 'END' && <AugureBadge augure={game.augure} tdj={game.tdj} />}
           </MapBadge>
+          {/* Didacticiel : « Quitter la leçon », à côté du nom de l'arène. */}
+          {guide?.mapExtra}
         </div>
         <Timeline game={shown} onInspect={setInspectId}
           onPick={pickHero}

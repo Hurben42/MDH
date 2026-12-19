@@ -2,21 +2,26 @@
  * Moteur de leçon : ce que l'élève a le droit de faire, les dés prévus, le passage d'une étape à l'autre et les
  * coups de l'adversaire. Fonctions pures : l'écran (Tutorial.jsx) garde le n° d'étape.
  */
-import { activatable, getHero } from '../engine/game.js';
+import { activatable, getHero, offeringDue } from '../engine/game.js';
 import { scriptedRng } from './setup.js';
 
 /** L'étape en cours, ou null quand la leçon est finie. */
 export const stepOf = (lesson, i) => lesson.steps[i] ?? null;
 
+/** Annonces d'arène (bison, migration, ruche, mains, vague, tempête, présage) : l'élève les ferme toujours. */
+const ARENA_EVENTS = new Set(['BISON_CHARGE', 'HERD_RUN', 'HIVE_WAKE', 'HANDS_RISE', 'TIDE', 'ICE_STORM', 'AUGURE_OMEN']);
+
 /**
  * Refus d'une action de l'élève : un message, ou null si elle est permise. Les coups de l'adversaire (`auto`)
- * passent toujours ; la leçon finie, tout est permis.
+ * passent toujours, les annonces d'arène aussi (leurs dés : `dice` de l'étape) ; la leçon finie, tout est permis.
  */
 export function guard(lesson, i, game, action, { auto = false } = {}) {
-  if (auto) return null;
+  if (auto || ARENA_EVENTS.has(action.type)) return null;
   const step = stepOf(lesson, i);
   if (!step || step.free) return null;
-  if (game.currentPlayer === 'B' && game.phase === 'BATTLE') return 'C\'est au tour de l\'adversaire.';
+  // Réponses demandées à l'élève pendant le tour adverse (Rempart de plumes, Pattes collantes) : selon l'étape.
+  const answer = ['FEATHER_ANSWER', 'FEATHER_TO', 'STICKY_FOLLOW'].includes(action.type);
+  if (!answer && game.currentPlayer === 'B' && game.phase === 'BATTLE') return 'C\'est au tour de l\'adversaire.';
   const rule = step.allow?.[action.type];
   if (rule === undefined || rule === false) {
     return step.next ? 'Lis la consigne, puis « Suivant ».' : 'Pas maintenant : suis la consigne du bandeau.';
@@ -55,7 +60,14 @@ export const next = (lesson, i, game) => advance(lesson, i + 1, game);
  * consigne de la leçon), et il ferme le tour de jeu quand vient le nettoyage des malus.
  */
 export function autoAction(lesson, game) {
-  if (game.phase === 'CLEANUP') return { type: 'END_TDJ' };
+  if (game.phase === 'CLEANUP') {
+    // Fenêtre de fin de tour : l'adversaire peut y jouer (`enemyCleanup` : son offrande au Soleil…), et l'élève fait
+    // la sienne (étape qui permet OFFER) avant que le tour se ferme. END_TDJ fait l'offrande d'office des retardataires.
+    const scripted = lesson.enemyCleanup?.(game);
+    if (scripted) return scripted;
+    if (lesson.offering && offeringDue(game, 'A')) return null;
+    return { type: 'END_TDJ' };
+  }
   if (game.phase !== 'BATTLE' || game.currentPlayer !== 'B') return null;
   const scripted = lesson.enemy?.(game);
   if (scripted) return scripted;

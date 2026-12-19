@@ -343,7 +343,7 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
           <span className="hm-name">{hero.nom}</span>
           <span className="hm-nums">
             {/* Chaque valeur avec son icône et son maximum, aux couleurs de l'anneau (vie verte, armure bleue). */}
-            <b className="pv" title="Points de vie"><StatIcon stat="pv" size={13} />{Math.max(0, hero.pv)}<small>/{hero.stats.PV}</small></b>}
+            <b className="pv" title="Points de vie"><StatIcon stat="pv" size={13} />{Math.max(0, hero.pv)}<small>/{hero.stats.PV}</small></b>
             {hero.stats.ARM > 0 && <b className="arm" title="Armure"><StatIcon stat="armure" size={13} />{hero.arm}<small>/{hero.stats.ARM}</small></b>}
             <b className="xp" title={xpTitle(hero)}><StatIcon stat="xp" size={13} />{hero.xp}{next ? <small>/{next}</small> : null}</b>
             {/* L'XP permet d'éveiller une compétence : un vrai bouton, à côté de l'XP, qui ouvre la fiche pour choisir. */}

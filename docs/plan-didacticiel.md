@@ -46,6 +46,21 @@ Les héros des leçons 6 à 10 sont à revoir selon le principe « toutes les fa
 les autres leçons passent à d'autres factions et d'autres classes. À ajouter : une leçon **« Les arènes »**, qui joue un
 tour complet sur une arène à effet d'entre-tours ; la fiche d'arène reste le rappel au début de chaque partie.
 
+## Les factions (étape 2)
+
+Une carte par faction (`src/tutorial/factionLessons.js`, écran `src/components/FactionCourse.jsx`) :
+
+- **Le cours** : `docs/cours/<faction>.md`, lu dans le jeu. L'essentiel, la règle de faction, les capacités hors normes,
+  les synergies, trois combos pas à pas, les faiblesses, comment la contrer, son arène, un trio pour débuter. Les notes
+  « À vérifier : … » restent dans les fichiers pour l'équipe et ne s'affichent pas.
+- **La leçon** : `src/tutorial/factions/<faction>.js` (et son test), jouée **chez elle, dans son arène** (`setup.map`,
+  effets coupés au besoin par `setup.mapPatch`). Les Shado, sans arène à eux, jouent aux Mines de mithril. Les tests
+  jouent chaque leçon de bout en bout, sans aucun dé laissé au hasard.
+- Le moteur de leçon gère aussi les annonces d'arène (toujours permises, dés prévus par l'étape), les réponses demandées
+  pendant le tour adverse (Rempart de plumes, Pattes collantes) et l'offrande au Soleil (`offering`, `enemyCleanup`).
+- La leçon Gnome explique l'Établi sans le faire jouer : il n'a pas encore de boutons dans la barre d'action
+  (`ETABLI_UI` dans `src/tutorial/factions/gnome.js`, à passer à `true` quand ils existeront).
+
 ## L'écran
 
 - **Bandeau de consigne** en haut : l'objectif de la leçon, une coche quand il est atteint, puis « Suivant ».

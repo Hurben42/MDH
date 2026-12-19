@@ -11,7 +11,7 @@ import { FACTIONS_LORE } from '../data/factionsLore';
 import { roleIcon, roleIconName, TEAM_LABEL } from '../ui/constants';
 import { CATEGORY_STYLE, skillCategory, isTwoFaced } from '../ui/heroUi';
 import { makeHero, skillDef } from '../engine/game';
-import { tileUrl, faceFocus, heroSelectionAnim, hasFightPoses, hasCinematic, hasPresentation, heroVideoUrl, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
+import { tileUrl, faceFocus, hasCinematic, hasPresentation, talentFrames, factionBgUrl, factionEmblemUrl, heroImageUrl, heroSheetRatio, heroSize, heroStandBoost, skillIconUrl } from './sprites';
 import SkillIcon from './SkillIcon';
 import { HeroSheet } from './TeamPanel';
 import { RichText } from './Hud';
@@ -237,8 +237,6 @@ function PlayerSide({ team, layout = team, faction: picked, onPick, onOpenHero, 
   // Survol d'un emblème : tant qu'aucune faction n'est choisie, elle s'affiche en aperçu.
   // Une fois une faction choisie, le survol ne change plus l'affichage.
   const [hovered, setHovered] = useState(null);
-  // Héros en focus depuis 2 s : sa cinématique passe en fond du camp.
-  const [cine, setCine] = useState(null);
   const faction = picked ?? hovered;
   const previewing = !picked && !!hovered;
   const info = faction ? FACTIONS_INFO[faction] : null;
@@ -247,24 +245,19 @@ function PlayerSide({ team, layout = team, faction: picked, onPick, onOpenHero, 
   const lineup = alphaOf(members);
   // Sans faction : la rangée de héros avec le Kawap choisi au centre, nette, façon écran de choix d'un MMORPG.
   const bg = faction ? factionBgUrl({ faction }) : welcomeUrl;
-  // Vue mobile : les trois blocs repliables (compétences de faction, atouts et faiblesses, compétences à la une).
+  // Les trois blocs repliables (compétences de faction, atouts et faiblesses, compétences à la une), comme sur mobile.
+  // Sur grand écran, chaque bloc s'ouvre par-dessus le camp de son joueur seulement.
   const [folds, setFolds] = useState({});
   const fold = (key, label) => (
     <button type="button" className={`m-fold ${folds[key] ? 'open' : ''}`} aria-expanded={!!folds[key]} onClick={() => setFolds((o) => ({ ...o, [key]: !o[key] }))}>
       <span>{label}</span><i aria-hidden="true">›</i>
     </button>
   );
-  const page = (key, label, node) => <MobilePage portal style={{ '--fc': info?.color ?? '#a77a3e' }} title={label} onClose={() => setFolds((o) => ({ ...o, [key]: false }))}>{node}</MobilePage>;
-  // Fenêtre étroite (moins de 1000 px, vue mobile comprise) : pas de cinématique, le héros reste à l'écran.
-  const narrow = useSyncExternalStore(watchNarrow, isNarrow, () => false);
+  const page = (key, label, node) => <MobilePage portal={mobile} className={mobile ? '' : 'sel-fold-page'} style={{ '--fc': info?.color ?? '#a77a3e' }} title={label} onClose={() => setFolds((o) => ({ ...o, [key]: false }))}>{node}</MobilePage>;
 
   return (
-    <section className={`sel-side side-${layout} team-${team} ${faction ? 'chosen' : 'welcome'} ${previewing ? 'previewing' : ''} ${cine && cine.faction === faction ? 'cine-playing' : ''}`}
+    <section className={`sel-side side-${layout} team-${team} ${faction ? 'chosen' : 'welcome'} ${previewing ? 'previewing' : ''}`}
       style={{ '--fc': info?.color ?? '#a77a3e', '--side-bg': bg ? `url("${bg}")` : 'none' }}>
-      {cine && cine.faction === faction && (
-        <HeroCinematic key={cine.nom} hero={cine}
-          first={(() => { const s = lore?.skills.find((sk) => sk.hero === cine.nom); return s && cine.competences[s.index]?.nom; })()} />
-      )}
       {/* En-tête sur toute la largeur du camp : il part du bord du bloc des factions. */}
       <header className="side-head">
         <span className="side-player">{TEAM_LABEL[team]}</span>
@@ -300,26 +293,14 @@ function PlayerSide({ team, layout = team, faction: picked, onPick, onOpenHero, 
       <div className="side-main">
         {faction ? (
           <>
-            <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} onCine={previewing || narrow ? undefined : setCine} mobile={mobile} />
+            <HeroRing key={faction} lineup={lineup} onOpenHero={onOpenHero} />
 
-            {mobile ? (
-              // Vue mobile : trois blocs sous le nom du héros ; chacun s'ouvre en pleine page.
-              <div className="m-folds">
-                {lore?.army && fold('army', 'Compétences de faction')}
-                {lore && fold('traits', 'Atouts et faiblesses')}
-                {lore && fold('skills', 'Compétences à la une')}
-                {folds.army && lore?.army && page('army', 'Compétences de faction', <FactionArmy key={`army-${faction}`} army={lore.army} info={info} mobile />)}
-                {folds.traits && lore && page('traits', 'Atouts et faiblesses', <FactionTiles key={`traits-${faction}`} part="traits" faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />)}
-                {folds.skills && lore && page('skills', 'Compétences à la une', <FactionTiles key={`skills-${faction}`} part="skills" faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />)}
-              </div>
-            ) : (
-              <>
-                {lore?.army && <FactionArmy key={`army-${faction}`} army={lore.army} info={info} />}
-                <div className="fd-foot">
-                  {lore && <FactionTiles key={`tiles-${faction}`} faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />}
-                </div>
-              </>
-            )}
+            {/* Trois blocs sous le nom du héros ; chacun s'ouvre en page (pleine page sur mobile, le camp sur grand écran). */}
+            <div className="m-folds">
+              {lore?.army && fold('army', 'Compétences de faction')}
+              {lore && fold('traits', 'Atouts et faiblesses')}
+              {lore && fold('skills', 'Compétences à la une')}
+            </div>
           </>
         ) : (
           <div className="side-empty">
@@ -328,6 +309,9 @@ function PlayerSide({ team, layout = team, faction: picked, onPick, onOpenHero, 
           </div>
         )}
       </div>
+      {faction && folds.army && lore?.army && page('army', 'Compétences de faction', <FactionArmy key={`army-${faction}`} army={lore.army} info={info} mobile />)}
+      {faction && folds.traits && lore && page('traits', 'Atouts et faiblesses', <FactionTiles key={`traits-${faction}`} part="traits" faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />)}
+      {faction && folds.skills && lore && page('skills', 'Compétences à la une', <FactionTiles key={`skills-${faction}`} part="skills" faction={faction} lore={lore} info={info} onOpenHero={onOpenHero} />)}
     </section>
   );
 }
@@ -365,7 +349,7 @@ function RailFrame({ mobile, children }) {
  * Écartement des héros de l'anneau, en % de la scène : chaque rang s'écarte moins que le précédent (RING_FALL), pour
  * que les voisins du centre soient proches et que ceux de derrière tiennent à l'écran (7 héros par armée).
  */
-const RING_SPREAD = 56, RING_FALL = 0.66;
+const RING_SPREAD = 100, RING_FALL = 0.66;
 /** Rang signé d'un héros autour du centre, ramené entre -n/2 et n/2. */
 const wrapRank = (x, n) => { const k = ((x % n) + n) % n; return k > n / 2 ? k - n : k; };
 /** Durée d'un quart de tour… d'un cran de l'anneau, en millisecondes. */
@@ -386,7 +370,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 /** Durée d'une face (jour, puis nuit) du héros à deux faces dans l'anneau, fondu compris. */
 const FACE_MS = 3500;
 
-function HeroRing({ lineup, onOpenHero, onCine, mobile = false }) {
+function HeroRing({ lineup, onOpenHero, onCine }) {
   const n = lineup.length;
   const start = 0; // le premier par ordre alphabétique
   // `target` : le cran visé (entier, sans modulo, pour tourner toujours dans le bon sens) ; `rot` : l'angle affiché.
@@ -466,8 +450,8 @@ function HeroRing({ lineup, onOpenHero, onCine, mobile = false }) {
         // La lumière suit le cran visé, pas l'angle affiché : dès le clic, le nouveau héros du centre est éclairé
         // (sans passer par l'ombre) et l'ancien s'assombrit.
         const dAim = Math.abs(wrapRank(i - target, n));
-        // Vue mobile : les deux voisins (précédent, suivant) restent bien lisibles de part et d'autre.
-        const light = dAim < 0.5 ? 1 : (mobile ? 0.6 : 0.2) * 0.55 ** (dAim - 1);
+        // Comme sur mobile : les deux voisins (précédent, suivant) restent bien lisibles de part et d'autre.
+        const light = dAim < 0.5 ? 1 : 0.6 * 0.55 ** (dAim - 1);
         // Écart de taille entre héros resserré (racine) : le héros au centre domine toujours, même petit face à un colosse.
         const url = heroImageUrl(h), ratio = heroSheetRatio(h) ** 0.4, boost = ringBoost(heroStandBoost(h));
         const center = i === active;
@@ -478,7 +462,7 @@ function HeroRing({ lineup, onOpenHero, onCine, mobile = false }) {
             aria-label={i === active ? `Fiche de ${h.nom}` : `Amener ${h.nom} au centre`}
             title={i === active ? `Fiche de ${h.nom} : statistiques et compétences` : h.nom}
             style={{
-              left: `${50 + Math.sign(k) * (mobile ? 100 : RING_SPREAD) * (1 - RING_FALL ** d)}%`, // mobile : voisins écartés, sur les bords
+              left: `${50 + Math.sign(k) * RING_SPREAD * (1 - RING_FALL ** d)}%`, // un héros au centre, ses deux voisins sur les bords
               zIndex: Math.round(100 - d * 10),
               // Le héros du centre, ses voisins, puis ceux de derrière ; le plus lointain, au point où l'anneau se
               // referme (n / 2), s'efface : c'est là qu'un héros passe d'un bord à l'autre.
@@ -745,22 +729,6 @@ function SkillSpotlight({ hero: nom, index, onClose, onOpenHero }) {
   );
 }
 
-/**
- * Cinématique du héros en focus, en fond du camp : le décor de sa faction s'approche lentement, et le héros enchaîne
- * son animation de sélection puis ses poses de combat ; sans l'une ni l'autre, ses compétences dessinées. Une vidéo du héros (src/assets/heroes/<faction>/videos/<nom>.mp4),
- * si elle existe, la remplace.
- */
-function HeroCinematic({ hero, first }) {
-  const video = heroVideoUrl(hero);
-  const bg = factionBgUrl(hero);
-  return (
-    <div className="cine" aria-hidden="true">
-      {bg && <span className="cine-bg" style={{ backgroundImage: `url("${bg}")` }} />}
-      {video ? <video className="cine-video" src={video} autoPlay muted loop playsInline />
-        : heroSelectionAnim(hero) || hasFightPoses(hero) ? <SelectionPlayer hero={hero} /> : <CinePlayer hero={hero} first={first} />}
-    </div>
-  );
-}
 
 /**
  * Camp sans faction : un duel de deux héros, sans décor, à peine visible et en grisaille, pour habiller le vide

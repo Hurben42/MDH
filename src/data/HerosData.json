@@ -4277,6 +4277,7 @@
         "DEF": 3,
         "MOUV": 5,
         "ATT": 2,
+        "TIR": 4,
         "CAC": 1,
         "DIST": 5,
         "SORT": 0,

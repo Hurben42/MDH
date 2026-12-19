@@ -5,7 +5,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Arena from './Arena';
 import { RulesModal } from './RulesBook';
-import { LESSONS } from '../tutorial/lessons';
+import { LESSONS as BASE_LESSONS } from '../tutorial/lessons';
+import { FACTION_COURSES, FACTION_LESSONS } from '../tutorial/factionLessons';
+import { CourseReader, FactionGrid } from './FactionCourse';
 import { lessonGame } from '../tutorial/setup';
 import { advance, autoAction, doneLessons, guard, markDone, next, rngFor, stepOf } from '../tutorial/runner';
 import bannerArt from '../assets/ui/victoire-2.webp';
@@ -18,6 +20,9 @@ import './rules.css';
 import './teams.css';
 import './tutorial.css';
 
+/** Toutes les leçons : les bases, puis une par faction (jouée dans son arène). */
+const LESSONS = [...BASE_LESSONS, ...FACTION_LESSONS];
+
 /** Texte de consigne : **gras** permis. */
 function Rich({ text }) {
   return text.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : <Fragment key={i}>{part}</Fragment>));
@@ -28,7 +33,9 @@ function Rich({ text }) {
  * `soon` : celles qui restent à écrire, montrées grisées.
  */
 const STAGES = [
-  { id: 'bases', title: 'Les bases', tagline: 'Se déplacer, frapper, jouer son tour', lessons: LESSONS.map((l) => l.id), soon: [] },
+  { id: 'bases', title: 'Les bases', tagline: 'Se déplacer, frapper, jouer son tour', lessons: BASE_LESSONS.map((l) => l.id), soon: [] },
+  // Une faction à la fois : son cours (combos, synergies, capacités hors normes) et sa leçon, chez elle.
+  { id: 'factions', title: 'Les factions', tagline: 'Chaque faction chez elle : règles, combos, synergies', lessons: FACTION_LESSONS.map((l) => l.id), soon: [], grid: true },
   {
     id: 'avance', title: 'Aller plus loin', tagline: 'États, orbes, combinaisons', lessons: [],
     soon: [
@@ -51,22 +58,24 @@ const STAGES = [
 ];
 
 /** La page du didacticiel, sur le modèle des pages Les héros et Livre des règles : étapes à gauche, leçons à droite. */
-function LessonList({ done, onPick, onBack }) {
-  const [stageId, setStageId] = useState(STAGES[0].id);
+function LessonList({ done, onPick, onBack, stageId, setStageId }) {
+  const [course, setCourse] = useState(null);
   const stage = STAGES.find((x) => x.id === stageId);
   const stageNum = STAGES.indexOf(stage) + 1;
   const lessonsOf = (st) => LESSONS.filter((l) => st.lessons.includes(l.id));
-  const first = LESSONS.find((l) => !done.includes(l.id)) ?? LESSONS[0];
-  const finished = LESSONS.filter((l) => done.includes(l.id));
-  const xp = finished.reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
-  const totalXp = LESSONS.reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
+  // Progression de l'étape ouverte.
   const shown = lessonsOf(stage);
+  const first = shown.find((l) => !done.includes(l.id)) ?? shown[0];
+  const finished = shown.filter((l) => done.includes(l.id));
+  const xp = finished.reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
+  const totalXp = shown.reduce((n, l) => n + (l.reward?.xp ?? 0), 0);
 
   useEffect(() => {
+    if (course) return undefined; // le cours ouvert garde Échap pour lui
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onBack(); } };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [onBack]);
+  }, [onBack, course]);
 
   return (
     <div className="acp rbp tutop" role="dialog" aria-modal="true" aria-labelledby="tutop-title">
@@ -82,7 +91,7 @@ function LessonList({ done, onPick, onBack }) {
           <nav className="rbp-menu" aria-label="Étapes">
             {STAGES.map((st, i) => {
               const all = lessonsOf(st), ok = all.filter((l) => done.includes(l.id)).length;
-              const state = !all.length ? 'Bientôt' : ok === all.length ? 'Terminée' : `${ok} / ${all.length} leçons`;
+              const state = st.grid ? `${FACTION_COURSES.length} factions` : !all.length ? 'Bientôt' : ok === all.length ? 'Terminée' : `${ok} / ${all.length} leçons`;
               return (
                 <button key={st.id} type="button" className={`${st.id === stageId ? 'on' : ''} ${all.length ? '' : 'soon'}`}
                   aria-current={st.id === stageId ? 'page' : undefined} onClick={() => setStageId(st.id)}>
@@ -101,14 +110,15 @@ function LessonList({ done, onPick, onBack }) {
             {shown.length > 0 && (
               <section className="tuto-progress" aria-label="Progression">
                 <div className="tp-line">
-                  <b>{finished.length} / {LESSONS.length} leçons</b>
+                  <b>{finished.length} / {shown.length} leçons</b>
                   <span>{xp} / {totalXp} XP · {finished.length} haut{finished.length > 1 ? 's' : ''} fait{finished.length > 1 ? 's' : ''}</span>
                 </div>
-                <div className="tp-bar"><i style={{ width: `${(finished.length / LESSONS.length) * 100}%` }} /></div>
+                <div className="tp-bar"><i style={{ width: `${(finished.length / shown.length) * 100}%` }} /></div>
               </section>
             )}
-            {shown.length === 0 && <p className="sr-info" role="note"><b>Bientôt</b> · ces leçons arrivent dans une prochaine version.</p>}
-            <ol className="tuto-lessons">
+            {stage.grid && <FactionGrid courses={FACTION_COURSES} lessons={FACTION_LESSONS} done={done} onCourse={setCourse} onLesson={onPick} />}
+            {shown.length === 0 && !stage.grid && <p className="sr-info" role="note"><b>Bientôt</b> · ces leçons arrivent dans une prochaine version.</p>}
+            {!stage.grid && <ol className="tuto-lessons">
               {shown.map((l) => {
                 const ok = done.includes(l.id);
                 return (
@@ -133,10 +143,12 @@ function LessonList({ done, onPick, onBack }) {
                   </div>
                 </li>
               ))}
-            </ol>
+            </ol>}
           </div>
         </div>
       </div>
+      {course && <CourseReader course={course} lesson={FACTION_LESSONS.find((l) => l.faction === course.faction)}
+        onClose={() => setCourse(null)} onLesson={onPick} />}
     </div>
   );
 }
@@ -225,17 +237,17 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
     goals: current?.goal ?? [],
     // Héros à activer (« Clique sur Bawal ») : une flèche le montre tant qu'il n'est pas actif.
     point: typeof current?.allow?.ACTIVATE === 'string' ? [current.allow.ACTIVATE] : [],
-  }), [lesson, initial, current]);
+    mapExtra: recap ? null : <button type="button" className="btn tuto-quit" onClick={() => setQuitting(true)}>✕ Quitter la leçon</button>,
+  }), [lesson, initial, current, recap]);
 
   return (
     <>
       <Arena teamA={{ heroes: [] }} teamB={{ heroes: [] }} guide={guide} onExit={onExit} />
       {/* Coin bas droit, au-dessus de la barre d'action : la consigne, et « Quitter la leçon » à sa gauche (confirmé dans le jeu). */}
       <div className="tuto-dock">
-        {!recap && <button type="button" className="btn tuto-quit" onClick={() => setQuitting(true)}>✕ Quitter la leçon</button>}
         <aside className={`tuto-banner ${finished ? 'won' : ''}`} aria-live="polite">
           <div className="tb-head">
-            <span className="tb-title">Leçon {lesson.num} · {lesson.title}</span>
+            <span className="tb-title">{lesson.faction ? 'Leçon de faction' : `Leçon ${lesson.num}`} · {lesson.title}</span>
             <span className="tb-dots" aria-hidden="true">
               {lesson.steps.map((_, i) => <i key={i} className={i < step ? 'done' : i === step ? 'on' : ''} />)}
             </span>
@@ -263,7 +275,7 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
       {quitting && <QuitConfirm onQuit={onExit} onStay={() => setQuitting(false)} />}
       {rulesOpen && <RulesModal section={lesson.rules[0]} onClose={() => setRulesOpen(false)} />}
       {recap && (
-        <div className="tuto-recap-back" role="dialog" aria-modal="true" aria-label={`Leçon ${lesson.num} réussie`}>
+        <div className="tuto-recap-back" role="dialog" aria-modal="true" aria-label={`${lesson.title} : leçon réussie`}>
           <div className="tuto-recap">
             <div className="tr-banner" aria-hidden="true"><img src={bannerArt} alt="" /></div>
             <div className="tr-seal-wrap" aria-hidden="true">
@@ -274,7 +286,7 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
               <div className="tr-seal">✓</div>
             </div>
             <div className="tr-body">
-            <p className="tr-kicker">Leçon {lesson.num} réussie</p>
+            <p className="tr-kicker">{lesson.faction ? 'Leçon de faction réussie' : `Leçon ${lesson.num} réussie`}</p>
             <h2>{lesson.title}</h2>
             {lesson.learned?.length > 0 && (
               <>
@@ -308,14 +320,18 @@ function LessonPlay({ lesson, onExit, onNext, onRestart }) {
   );
 }
 
-export default function Tutorial({ onBack }) {
-  const [lessonId, setLessonId] = useState(null);
+export default function Tutorial({ onBack, startLesson = null }) {
+  const [lessonId, setLessonId] = useState(startLesson);
   const [run, setRun] = useState(0); // « Rejouer » : nouvelle partie de la même leçon
   const [done, setDone] = useState(doneLessons);
+  // Étape ouverte dans le menu de gauche : gardée ici pour y revenir après une leçon.
+  const [stageId, setStageId] = useState(STAGES[0].id);
   const lesson = LESSONS.find((l) => l.id === lessonId);
   const back = () => { setDone(doneLessons()); setLessonId(null); };
-  if (!lesson) return <LessonList done={done} onPick={setLessonId} onBack={onBack} />;
-  const after = LESSONS[LESSONS.indexOf(lesson) + 1];
+  if (!lesson) return <LessonList done={done} onPick={setLessonId} onBack={onBack} stageId={stageId} setStageId={setStageId} />;
+  // Leçon suivante : dans la même étape seulement (les leçons de faction ne s'enchaînent pas).
+  const group = lesson.faction ? [] : BASE_LESSONS;
+  const after = group[group.indexOf(lesson) + 1];
   return (
     <LessonPlay key={`${lesson.id}-${run}`} lesson={lesson} onExit={back}
       onRestart={() => setRun((n) => n + 1)} onNext={after ? () => { setDone(doneLessons()); setLessonId(after.id); } : null} />

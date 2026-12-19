@@ -67,7 +67,7 @@ export function veilIgnores(s, h, t, rng) {
 }
 
 /**
- * Bonus propres aux sorts offensifs de `h` sur `t` (ennemi) : Afflux de mana +2, Gribouillage +1 si un allié est à
+ * Bonus propres aux sorts offensifs de `h` sur `t` (ennemi) : Afflux de mana +1, Gribouillage +1 si un allié est à
  * portée. `elite` : compter aussi le bonus d'élite aux sorts (SORT_ONCE) ; l'attaque magique ne le compte pas, elle
  * le reçoit déjà comme toute attaque (DMG_ONCE).
  */

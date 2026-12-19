@@ -6,14 +6,14 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 /** `portal` : la page sort de son écran (posée sur le document), pour passer au-dessus de ses barres fixes. */
-export function MobilePage({ title, onClose, children, portal = false, style }) {
+export function MobilePage({ title, onClose, children, portal = false, style, className = '' }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
   const page = (
-    <div className="m-page" role="dialog" aria-modal="true" aria-label={title} style={style}>
+    <div className={`m-page ${className}`.trim()} role="dialog" aria-modal="true" aria-label={title} style={style}>
       <header className="m-page-head">
         <button type="button" className="m-back" onClick={onClose} aria-label="Retour">‹</button>
         <b>{title}</b>

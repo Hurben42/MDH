@@ -15,6 +15,8 @@
  *   watch  geste dans l'interface (ouvrir une fiche, tourner la vue…) : () => valeur lue à l'écran ; l'étape passe
  *          quand elle change (et, avec `until(valeur)`, quand elle remplit la condition)
  * `enemy(game)` : action de l'adversaire quand c'est à lui de jouer (par défaut, il active un héros et passe).
+ * `enemyCleanup(game)` : son action dans la fenêtre de fin de tour (offrande au Soleil…) ; `offering: true` : la leçon
+ *   attend l'offrande de l'élève (étape qui permet OFFER) avant de fermer le tour.
  */
 import { getHero } from '../engine/game.js';
 import { diagDistance } from '../engine/grid.js';
@@ -217,7 +219,7 @@ export const LESSONS = [
         allow: { RANGED: true }, dice: { RANGED: [6, 5, 4, 4, 2, 5, 1, 1, 2] }, done: (g) => !!at(g, 'A:Kaliana').attacked,
       },
       {
-        text: 'Touché ! Son passif **Afflux de mana** ajoute **+2 dégâts** à ses sorts. Astuce : maintiens **Maj** pour la **vue dégagée**, qui montre les cases qui bloquent.',
+        text: 'Touché ! Son passif **Afflux de mana** ajoute **+1 dégât** à ses sorts. Astuce : maintiens **Maj** pour la **vue dégagée**, qui montre les cases qui bloquent.',
         next: true,
       },
       {
@@ -266,7 +268,7 @@ export const LESSONS = [
         goal: [{ x: 8, y: 9 }], allow: { ACTIVATE: 'A:Kaliana', MOVE: [{ x: 8, y: 9 }] }, done: (g) => on(g, 'A:Kaliana', { x: 8, y: 9 }),
       },
       {
-        text: 'Lance **Rayon brûlant** : c\'est une **zone**. Chaque ennemi à 2 cases ou moins d\'elle perd 1 PV… et +2 avec son Afflux de mana.',
+        text: 'Lance **Rayon brûlant** : c\'est une **zone**. Chaque ennemi à 2 cases ou moins d\'elle perd 1 PV… et +1 avec son Afflux de mana.',
         allow: { USE_SKILL: 0 }, done: (g) => at(g, 'A:Kaliana').skillsUsed.includes(0),
       },
       {

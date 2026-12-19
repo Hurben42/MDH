@@ -3,8 +3,9 @@
  * Tout passe par le vrai moteur : la leçon part d'une partie normale, arrêtée au début du tour 1.
  */
 import { createGame, applyAction } from '../engine/game.js';
-import { arenaById } from '../engine/maps.js';
+import { arenaById, DRAFT_ARENAS } from '../engine/maps.js';
 import { SKILL_DEFS, skillKey } from '../engine/skillDefs.js';
+import { LANTERN_PV as LANTERN, syncLanterns } from '../engine/core.js';
 import HEROES_DATA from '../data/HerosData.json' with { type: 'json' };
 
 const HEROES = HEROES_DATA.HerosData;
@@ -38,14 +39,24 @@ export function scriptedRng(faces = []) {
   return rng;
 }
 
+/** Plateau d'une leçon : le terrain d'entraînement, ou l'arène `spec.map` corrigée par `spec.mapPatch`. */
+export const lessonMap = (spec) => {
+  if (!spec.map) return TRAINING_MAP;
+  const base = arenaById(spec.map) ?? DRAFT_ARENAS[spec.map];
+  if (!base) throw new Error(`Arène inconnue : ${spec.map}`);
+  return { ...base, ...(spec.mapPatch ?? {}) };
+};
+
 /**
  * Partie d'une leçon, au début du tour 1, le joueur A (l'élève) commence.
- * spec = { a: [{ nom, x, y, pv?, unlock?: [n° de compétence], conditions? }], b: [...], pe?: { A, B } }
+ * spec = { a: [{ nom, x, y, pv?, unlock?: [n° de compétence], conditions? }], b: [...], pe?: { A, B },
+ *   map?: id d'arène (leçons de faction : l'arène de la faction, tirée au sort ou hors tirage), mapPatch?: champs de
+ *   l'arène à remplacer (couper un effet d'entre-tours pendant la leçon : { bison: false }, { offrande: false }…) }
  */
 export function lessonGame(spec) {
   const teamA = spec.a.map((h) => heroData(h.nom));
   const teamB = spec.b.map((h) => heroData(h.nom));
-  let s = createGame({ teamA, teamB, map: TRAINING_MAP, seed: 1 });
+  let s = createGame({ teamA, teamB, map: lessonMap(spec), seed: 1 });
   // Initiative : 6 + 6 contre 1 + 1, l'élève choisit de commencer.
   s = applyAction(s, { type: 'ROLL_INITIATIVE' }, scriptedRng([6, 6, 1, 1]));
   s = applyAction(s, { type: 'CHOOSE_FIRST', startFirst: true });
@@ -60,6 +71,9 @@ export function lessonGame(spec) {
     s = applyAction(s, { type: 'PLACE', heroId: h.id, x: cell.x, y: cell.y });
   }
   s = structuredClone(s);
+  // Lanterne du veilleur (Oktav) : sur les cases de départ, elle a éclairé d'autres voisins. On l'éteint, puis on la
+  // rallume sur les cases de la leçon (sans le « quitte la lumière » qui sinon tomberait à la première action).
+  for (const h of s.heroes) if (h.lantern) { h.lantern = false; h.stats.PV -= LANTERN; h.pv -= LANTERN; }
   for (const h of s.heroes) {
     const w = want.get(h.id);
     if (!w) continue;
@@ -74,6 +88,7 @@ export function lessonGame(spec) {
     }
     if (w.conditions) h.conditions = w.conditions.map((c) => ({ ...c }));
   }
+  syncLanterns(s);
   if (spec.pe) s.pe = { ...s.pe, ...spec.pe };
   s.log = [];
   s.events = [];

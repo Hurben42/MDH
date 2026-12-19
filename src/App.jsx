@@ -47,7 +47,9 @@ function App() {
   // « &humain » : le camp A se joue à la main.
   const [players, setPlayers] = useState(demoTeams);
   const [rules, setRules] = useState(false);
-  const [tutorial, setTutorial] = useState(false);
+  // Didacticiel ; en développement, « ?lecon=<id> » ouvre une leçon d'entrée (captures des combos, essais).
+  const [startLesson] = useState(() => (import.meta.env.DEV ? new URLSearchParams(window.location.search).get('lecon') : null));
+  const [tutorial, setTutorial] = useState(() => !!startLesson);
   // Duel en ligne (chacun sur son écran) : l'écran où l'on crée ou rejoint une partie. Un lien d'invitation
   // (`?partie=CODE`) l'ouvre d'entrée, avec son code.
   const [inviteCode] = useState(codeFromAddress);
@@ -65,7 +67,7 @@ function App() {
       {match ? (
         <OnlineDuel key={match.id} match={match} onExit={leaveOnline} />
       ) : tutorial ? (
-        <Tutorial onBack={() => setTutorial(false)} />
+        <Tutorial startLesson={startLesson} onBack={() => setTutorial(false)} />
       ) : players ? (
         // Fin de partie (« Terminé ») ou abandon : retour à l'accueil du jeu.
         <Arena teamA={players.a} teamB={players.b} setup={players.setup} ai={ai} onExit={() => { setPlayers(null); setPicking(false); }} />

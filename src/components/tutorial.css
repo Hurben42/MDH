@@ -185,3 +185,74 @@
   .tuto-dock .tuto-banner { width: auto; }
   .tuto-dock .tuto-quit { right: 0; bottom: calc(100% + 6px); }
 }
+
+/* Étape « Les factions » : une carte par faction (emblème, arène, Cours et Leçon), puis le cours en pleine page. */
+.fc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.fc-card {
+  display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; gap: 8px 12px; align-items: center;
+  padding: 12px 14px; border-radius: 12px; background: rgba(20, 16, 12, .72);
+  border: 1px solid color-mix(in srgb, var(--fc) 35%, transparent);
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--fc) 10%, transparent);
+}
+.fc-card.done { border-color: color-mix(in srgb, #7fd28a 60%, transparent); }
+.fc-emblem { grid-row: 1 / 3; width: 56px; height: 56px; display: grid; place-items: center; }
+.fc-emblem img { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .6)); }
+.fc-text { display: flex; flex-direction: column; min-width: 0; }
+.fc-text b { font-size: 17px; color: var(--fc); letter-spacing: .02em; }
+.fc-text small { color: #c9bda6; font-size: 12.5px; }
+.fc-actions { display: flex; gap: 8px; }
+.fc-actions .btn { flex: 1; padding: 6px 10px; font-size: 13.5px; }
+.fc-actions .btn:disabled { opacity: .45; cursor: default; }
+
+.fc-reader { z-index: 260; }
+.fc-reader .acp-top .fc-play { justify-self: end; padding: 6px 14px; }
+.fc-course { padding: 22px 28px 60px; color: #e9dfcb; font-size: 15.5px; line-height: 1.6; }
+/* En-tête du cours : la bannière du salon de la faction, l'emblème et le titre, le trio de la leçon en portraits. */
+.fc-head {
+  position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; min-height: 260px;
+  margin: 0 -28px 10px; padding: 24px 28px 18px; overflow: hidden; border-radius: 0 0 14px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--fc) 45%, transparent);
+}
+.fc-head-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; z-index: 0;
+  mask-image: linear-gradient(180deg, #000 30%, transparent 100%); opacity: .75; }
+.fc-head::after { content: ''; position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(90deg, rgba(12, 8, 5, .85), rgba(12, 8, 5, .2) 55%, rgba(12, 8, 5, .6)); }
+.fc-head-text { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; }
+.fc-head-text img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .8)); }
+.fc-head small { text-transform: uppercase; letter-spacing: .12em; font-size: 11.5px; color: #d6c7a6; }
+.fc-head h2 { margin: 2px 0 0; font-size: 38px; color: var(--fc); text-shadow: 0 2px 12px rgba(0, 0, 0, .9); }
+.fc-trio { position: relative; z-index: 1; display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.fc-trio li { display: flex; flex-direction: column; align-items: center; width: 104px; text-align: center; }
+.fc-trio img { height: 150px; width: auto; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .8)); }
+.fc-trio b { font-size: 14px; color: #fff1cf; text-shadow: 0 1px 4px #000; }
+.fc-trio small { font-size: 11px; letter-spacing: .06em; color: #cdbd9c; text-transform: none; }
+
+/* Le combo en images : la planche des plans, agrandis au clic. */
+.fc-film { margin: 6px 0 18px; }
+.fc-plans { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.fc-plans button { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: zoom-in;
+  background: #000; box-shadow: 0 0 0 1px rgba(242, 196, 107, .3); }
+.fc-plans img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: scale .25s; }
+.fc-plans button:hover img, .fc-plans button:focus-visible img { scale: 1.06; }
+.fc-plan-cap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: baseline; gap: 8px; padding: 18px 10px 7px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .85)); text-align: left; }
+.fc-plan-cap small { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--fc); }
+.fc-plan-cap b { font-size: 14px; color: #fff1cf; }
+.fc-zoom { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: rgba(0, 0, 0, .82); }
+.fc-zoom figure { margin: 0; width: min(1100px, 92vw); }
+.fc-zoom img { width: 100%; border-radius: 10px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc) 50%, #000), 0 20px 50px #000; }
+.fc-zoom figcaption { margin-top: 10px; text-align: center; color: #fff1cf; }
+.fc-zoom figcaption small { color: var(--fc); letter-spacing: .12em; text-transform: uppercase; margin-right: 6px; }
+.fc-zoom-nav { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+.fc-course h3 {
+  margin: 28px 0 8px; padding-bottom: 4px; font-size: 19px; color: #f1d9a0;
+  border-bottom: 1px solid color-mix(in srgb, var(--fc) 40%, transparent);
+}
+.fc-course h4 { margin: 18px 0 6px; font-size: 16px; color: var(--fc); }
+.fc-course p { margin: 6px 0; }
+.fc-course ul, .fc-course ol { margin: 6px 0 10px; padding-left: 22px; }
+.fc-course li { margin: 3px 0; }
+.fc-course b { color: #fff1cf; }
+.fc-course em { color: #d6c8ab; }
+/* « Quitter la leçon » dans la barre du haut, à côté du nom de l'arène. */
+.hud-map .tuto-quit { align-self: stretch; pointer-events: auto; white-space: nowrap; }
