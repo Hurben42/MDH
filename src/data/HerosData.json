@@ -4603,6 +4603,7 @@
         {
           "nom": "Paumes jointes",
           "pe": "2 PE",
+          "rang": 2,
           "description": "**+2 d'armure** jusqu'à la fin du tour ; le premier ennemi qui l'attaque au corps à corps avant sa prochaine activation perd **1 PV**."
         },
         {
@@ -4689,6 +4690,7 @@
         {
           "nom": "Valse des ombres",
           "pe": "2 PE",
+          "rang": 2,
           "description": "Échange sa place avec un héros, allié ou ennemi, à **3 cases** ou moins."
         },
         {
@@ -4776,6 +4778,7 @@
         {
           "nom": "Crochet",
           "pe": "2 PE",
+          "rang": 2,
           "description": "Un ennemi à **3 cases** ou moins perd **-1 PV** et est attiré de **2 cases** vers lui."
         },
         {
@@ -4819,6 +4822,7 @@
         {
           "nom": "Garde perse",
           "pe": "2 PE",
+          "rang": 2,
           "description": "Jusqu'à sa prochaine activation, il attaque gratuitement le **premier ennemi** qui s'arrête dans son allonge."
         },
         {
