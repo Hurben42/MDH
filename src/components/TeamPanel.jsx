@@ -14,7 +14,7 @@ import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
 import { CortegeSwitch, CortegeRule } from './Cortege';
 import { hasCortege, cortegeFigure } from './cortegeHero';
-import { SongCounter, CadenceCounter, CrateCounter, BatteryCounter, MinionCounter, KosmoCounter, BirdCounter, InsectiCounter, TeamGauge, StatusText } from './Hud';
+import { SongCounter, CadenceCounter, CrateCounter, BatteryCounter, QuipuCounter, MinionCounter, KosmoCounter, BirdCounter, InsectiCounter, TeamGauge, StatusText } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
@@ -389,6 +389,7 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
         <CadenceCounter game={game} team={team} onAura={onAura} />
         <CrateCounter game={game} team={team} onCrate={onCrate} />
         <BatteryCounter game={game} team={team} />
+        <QuipuCounter game={game} team={team} />
         <MinionCounter game={game} team={team} picked={minionId} onMinion={onMinion} />
         <KosmoCounter game={game} team={team} onStar={onCrate} />
         <BirdCounter game={game} team={team} />

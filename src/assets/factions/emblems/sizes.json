@@ -7,6 +7,14 @@
     "h": 1110,
     "sheet": "Médaillon étoilé aux anneaux dorés.png"
   },
+  "qomirs": {
+    "h": 1225,
+    "sheet": "Médaillon inca au soleil doré.png"
+  },
+  "shado": {
+    "h": 1240,
+    "sheet": "Œil mystique dans un médaillon doré.png"
+  },
   "zamba": {
     "h": 511,
     "sheet": "medaillon-zamba"

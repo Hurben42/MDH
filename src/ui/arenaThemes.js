@@ -330,6 +330,20 @@ export const ARENA_THEMES = {
     decor: [],
     animated: [],
   },
+  // Citadelle du Soleil (Qomirs, en préparation) : esplanade de pierre blanche inca au-dessus des nuages, au lever du
+  // soleil. Décors bas : on voit et on tire par-dessus.
+  qomirs: {
+    backdrop: 'linear-gradient(180deg, #f3c98a 0%, #b9c8e6 40%, #8fa3c8 100%)',
+    ground: ['#d9cdb8', '#d2c5af'], alt: ['#cbbd9f', '#c4b597'], grid: 'rgba(70, 60, 40, 0.28)',
+    obstacles: {
+      // Grosse perle de jade, en 4 vues.
+      perle: { ...img('perle', 0.8, 0.9, 0.82), ...mound(['#5fc98a', '#2f9e62', '#1b6e42'], 0.8) },
+      // Pavé herbu, en 4 vues.
+      pave: { ...img('pave', 0.9, 0.7, 0.8), ...mound(['#e6dccb', '#c8bba3', '#9d8f78'], 0.55) },
+    },
+    decor: [],
+    animated: [],
+  },
 };
 
 /** Thème d'une carte (celui des Terres de lave pour une carte inconnue). */

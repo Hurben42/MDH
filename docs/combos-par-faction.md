@@ -98,7 +98,7 @@ Identité : une faction de corps à corps, lourde en armure, qui regroupe les en
 - Héros et compétences : Toa (Barrière de corail, Remous, Marée de corail), Tavaké (Suggestion).
 - Déroulé :
   1. Toa s'approche à 3 cases d'un ennemi et pose ses 3 coraux sur des cases libres voisines de cet ennemi.
-  2. Dans la même activation, Toa lance Marée de corail : tous ses coraux éclatent, -2 PV à chaque ennemi par corail voisin, +2 PV à chaque allié par corail voisin.
+  2. Dans la même activation, Toa lance Marée de corail : tous ses coraux éclatent, -2 PV à chaque ennemi par corail voisin, +1 PV à chaque allié par corail voisin.
 - Coût : 2 + 4 = 6 PE, sur un seul tour, pour jusqu'à -6 PV directs sur un ennemi entouré de trois coraux.
 - Rangs : Barrière de corail est de rang I. Marée de corail est de rang III (Toa à 6 XP), ce qui est long pour un Soutien à 2 dés d'ATT.
 - Version sans éveil, sur deux tours : Barrière de corail au tour N (2 PE). Au tour N+1 les coraux sont armés et éclatent dès qu'un ennemi est sur une case voisine (-1 PV par corail). Remous de Toa (2 PE, repousse de 2 cases) ou Suggestion de Tavaké (3 PE, rang I, déplace la cible de 2 cases) y jettent un ennemi.

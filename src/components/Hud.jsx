@@ -2,7 +2,7 @@
  * Éléments d'interface de l'arène (frise des tours, barre de sorts, infobulles, fenêtres).
  * Purement présentatifs : ils lisent l'état du moteur et remontent des intentions.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsPhone } from '../ui/useMobile';
 import { CONDITION_STYLE, CRATE_STYLE, POLARITY_COLOR, roleIcon, TEAM_LABEL } from '../ui/constants';
@@ -13,14 +13,16 @@ import { FACTIONS_INFO } from '../data/factionsInfo';
 import { CATEGORY_STYLE, heroStatuses, MOD_STAT, STAR_RGB } from '../ui/heroUi';
 import { hpTier, hpVars } from '../ui/health';
 import VitalBars from './VitalBars';
-import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA } from '../engine/game';
+import { LAST_TDJ, scoreBoard, SONG_CRITS, CADENCE_ARMOR_AT, CADENCE_HEAL_AT, getHero, activeHero, teamHeroes, OTHER, CONDITIONS, TEAM_PE, ORB_SHOP, seasonOf, dotOf, OMENS, BIRD, birdParts, birdOf, isScribs, INSECTI, insectiParts, insectiOf, insectiNext, insectiShiftOptions, MOON, moonParts, moonOf, starsOf, isKosmo, STAR_AURA, offeringDue, OFFERING_BLOOD } from '../engine/game';
 
 /** Orbes minimum pour un échange (l'offre la moins chère : +1 XP, 3 orbes). */
 const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
 import GameIcon, { LockIcon } from './GameIcon';
 import StateIcon from './StateIcon';
 import { BATTERY_MAX } from '../engine/combat';
+import { isQomir, KNOT_COLOR, KNOT_NAME, knotMax, offeringsAhead } from '../engine/qomirs';
 import InitiativeModal from './InitiativeModal';
+import { OfferingAnnounce, OfferingTeams } from './OfferingModal';
 
 /** Nom de la polarité d'un état d'après la couleur de son cercle (info-bulle de la barre d'actions). */
 const POLARITY_NAME = { [POLARITY_COLOR.bonus]: 'Bonus', [POLARITY_COLOR.malus]: 'Malus', [POLARITY_COLOR.neutral]: 'État' };
@@ -295,12 +297,10 @@ export function BatteryCounter({ game, team }) {
   const ohma = teamHeroes(game, team).find((h) => h.passives?.includes('batterie'));
   if (!ohma) return null;
   const kept = ohma.alive ? ohma.battery ?? [] : [];
-  const art = iconUrl('gnome/ohma-1');
   const six = kept.filter((d) => d === 6).length, one = kept.length - six;
   return (
     <div className={`tg-cadence tg-battery ${kept.length ? 'on' : ''}`} role="group"
       aria-label={`Besace de ${ohma.nom} : ${kept.length} dé${kept.length > 1 ? 's' : ''} sur ${BATTERY_MAX}${kept.length ? ` (${six} six, ${one} un)` : ''}.`}>
-      {art && <img className="tgc-drum" src={art} alt="" draggable={false} />}
       <div className="tgc-body">
         <span className="tgc-name">Besace de {ohma.nom}</span>
         <div className="tgc-bonus">
@@ -318,6 +318,45 @@ export function BatteryCounter({ game, team }) {
             );
           })}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Quipus (Qomirs) : les nœuds de chaque Qomir de l'équipe, sous le bloc de l'équipe, une rangée par héros (du plus
+ * ancien au plus récent). Au survol d'un quipu, les offrandes que le prochain nœud déclencherait. Rien pour une équipe
+ * sans Qomir.
+ */
+export function QuipuCounter({ game, team }) {
+  const qomirs = teamHeroes(game, team).filter((h) => isQomir(h) && h.alive);
+  if (!qomirs.length) return null;
+  const any = qomirs.some((h) => h.knots?.length);
+  return (
+    <div className={`tg-cadence tg-battery tg-quipu ${any ? 'on' : ''}`} role="group" aria-label="Quipus des Qomirs.">
+      <div className="tgc-body">
+        <span className="tgc-name">Quipus</span>
+        {qomirs.map((h) => {
+          const knots = h.knots ?? [], ahead = offeringsAhead(h);
+          return (
+            <span key={h.id} className="tgq-row" tabIndex={0}
+              aria-label={`${h.nom} : ${knots.length ? knots.map((k) => KNOT_NAME[k]).join(', ') : 'aucun nœud'}.`}>
+              <Portrait hero={h} size={28} />
+              <span className="tgq-knots">
+                {Array.from({ length: knotMax(h) }, (_, i) => (
+                  <i key={i} className={`tgq-knot ${knots[i] ? '' : 'off'}`} style={knots[i] ? { '--knot': KNOT_COLOR[knots[i]] } : undefined} />
+                ))}
+              </span>
+              <span className="tgc-tip" role="tooltip">
+                <b className="tgc-plain">{h.nom}</b>
+                <small>{knots.length ? `Nœuds : ${knots.map((k) => KNOT_NAME[k]).join(', ')}.` : 'Aucun nœud pour l\'instant.'}</small>
+                {ahead.map((o) => (
+                  <small key={o.offering.nom}>Un nœud {KNOT_NAME[o.color]} : <b>{o.offering.nom}</b> ({o.offering.effet}).</small>
+                ))}
+              </span>
+            </span>
+          );
+        })}
       </div>
     </div>
   );
@@ -1079,9 +1118,21 @@ function ScarChoice({ n }) {
 export function PhaseOverlay({ game, dispatch, onExit, feats = [], aiTeam = null, online = false, solo = false }) {
   // Même composant pour le lancer et le choix : il garde le fil du duel de dés d'une phase à l'autre.
   if (game.phase === 'INITIATIVE' || game.phase === 'CHOOSE_FIRST') return <InitiativeModal game={game} dispatch={dispatch} aiTeam={aiTeam} />;
+  // Citadelle du Soleil : l'annonce de l'offrande au Soleil, puis la fenêtre de fin de tour (où chaque camp la fait).
+  if (game.phase === 'CLEANUP' && game.map?.offrande && game.tdj < LAST_TDJ) {
+    return <OfferingPhase key={game.tdj} game={game} dispatch={dispatch} aiTeam={aiTeam} online={online} solo={solo} />;
+  }
   if (game.phase === 'CLEANUP') return <CleanupModal game={game} dispatch={dispatch} aiTeam={aiTeam} online={online} solo={solo} />;
   if (game.phase === 'END') return <VictoryModal game={game} onExit={onExit} feats={feats} />;
   return null;
+}
+
+/** Offrande au Soleil : l'annonce passe toute seule, puis la fenêtre de fin de tour. */
+function OfferingPhase({ game, dispatch, aiTeam, online, solo }) {
+  const [announced, setAnnounced] = useState(false);
+  const done = useCallback(() => setAnnounced(true), []);
+  return announced ? <CleanupModal game={game} dispatch={dispatch} aiTeam={aiTeam} online={online} solo={solo} />
+    : <OfferingAnnounce game={game} onDone={done} />;
 }
 
 const Modal = ({ title, children, className = '' }) => (
@@ -1104,15 +1155,18 @@ function CleanupModal({ game, dispatch, aiTeam = null, online = false, solo = fa
   const ready = game.cleanupReady ?? {};
   const removable = (h) => heroStatuses(h).filter((st) => st.tone === 'cond' && CONDITIONS[st.name]?.removable);
   const dot = (h) => h.conditions.reduce((n, c) => n + dotOf(h, c.nom), 0);
+  // Citadelle du Soleil : sans malus à retirer d'aucun côté, la fenêtre ne montre que l'offrande.
+  const showMalus = !game.map?.offrande || game.heroes.some((h) => h.alive && !h.decoy && !h.minion && removable(h).length);
   // Contre l'IA : le joueur a CLEANUP_SECONDS pour retirer ses malus ; à zéro, il est déclaré prêt et le tour reprend.
   const human = aiTeam === 'A' ? 'B' : aiTeam === 'B' ? 'A' : null;
-  const waiting = !solo && !!human && !ready[human];
+  // Offrande au Soleil (obligatoire) : le chrono ne part qu'une fois l'offrande du joueur faite.
+  const waiting = !solo && !!human && !ready[human] && !offeringDue(game, human);
   // Insecti-cycle : le joueur Hexapoda a deux fois plus de temps tant que son changement de cycle est possible.
   const shiftable = !!human && !!insectiShiftOptions(game, human, LAST_TDJ);
   const [left, setLeft] = useState(shiftable ? CLEANUP_SECONDS * 2 : CLEANUP_SECONDS);
   // La fenêtre ne s'est ouverte que pour le changement de cycle de l'IA : le joueur n'a rien à faire ici, il est prêt d'office.
   // (Jugé à l'ouverture : après son changement de cycle, le joueur valide lui-même l'écran.)
-  const [idle] = useState(() => !!human && !shiftable && !game.heroes.some((h) => h.alive && !h.decoy && !h.minion && game.pe[h.team] > 0
+  const [idle] = useState(() => !!human && !shiftable && !game.map?.offrande && !game.heroes.some((h) => h.alive && !h.decoy && !h.minion && game.pe[h.team] > 0
     && h.conditions.some((c) => CONDITIONS[c.nom]?.removable)));
   useEffect(() => {
     if (waiting && idle) dispatch({ type: 'READY_TDJ', team: human });
@@ -1130,16 +1184,18 @@ function CleanupModal({ game, dispatch, aiTeam = null, online = false, solo = fa
       <div className="cu-stack">
       <div className="modal-box cleanup-modal">
       <h2>{`Fin du tour ${game.tdj}`}</h2>
-      <p className="cu-intro">
+      {showMalus && <p className="cu-intro">
         Les malus de dégâts s'appliquent maintenant. Chaque équipe peut dépenser ses <b>PE restants</b> pour en retirer
         (<b>1 PE</b> par malus) ; les PE non utilisés sont perdus.{!solo && <> Le tour reprend quand <b>les deux camps</b> sont prêts.</>}
-      </p>
+      </p>}
       {/* Insecti-cycle des Hexapoda : sur toute la largeur, au-dessus des deux camps (visible des deux joueurs). */}
       {/* Visible du seul joueur Hexapoda : contre l'IA, son bloc à elle reste caché (à deux sur cet écran, il s'affiche). */}
       {Object.keys(game.insecti ?? {}).filter((team) => team !== aiTeam && aiTeam !== 'both').map((team, _, all) => (
         <InsectiChoice key={team} game={game} team={team} dispatch={dispatch} showTeam={all.length > 1} locked={!!ready[team]} />
       ))}
-      <div className="cu-teams">
+      {/* Citadelle du Soleil : l'offrande, obligatoire, des deux camps côte à côte. */}
+      {game.map?.offrande && game.tdj < LAST_TDJ && <OfferingTeams game={game} aiTeam={aiTeam} online={online} dispatch={dispatch} />}
+      {showMalus && <div className="cu-teams">
         {['A', 'B'].map((team) => {
           const heroes = game.heroes.filter((h) => h.team === team && h.alive && !h.decoy && !h.minion && removable(h).length);
           const faction = game.heroes.find((h) => h.team === team)?.faction;
@@ -1181,7 +1237,7 @@ function CleanupModal({ game, dispatch, aiTeam = null, online = false, solo = fa
             </section>
           );
         })}
-      </div>
+      </div>}
       {solo && <button type="button" className="btn primary cu-go" onClick={() => dispatch({ type: 'END_TDJ' })}>Appliquer les malus et continuer</button>}
       </div>
       {/* Sous la fenêtre : un bouton « Je suis prêt » par camp, comme avant le combat ; validé, un sceau vert « Prêt ». */}
@@ -1203,7 +1259,8 @@ function CleanupModal({ game, dispatch, aiTeam = null, online = false, solo = fa
             : team === aiTeam || aiTeam === 'both'
               ? <span key={team} className={`cu-pending team-${team}`}>{online ? 'Votre adversaire termine…' : 'L\'IA termine…'}</span>
               : (
-                <button key={team} type="button" className={`cu-ready-btn team-${team}`} onClick={() => dispatch({ type: 'READY_TDJ', team })}>
+                <button key={team} type="button" className={`cu-ready-btn team-${team}`} disabled={offeringDue(game, team)}
+                  title={offeringDue(game, team) ? 'Faites d\'abord votre offrande au Soleil.' : undefined} onClick={() => dispatch({ type: 'READY_TDJ', team })}>
                   <small>{TEAM_LABEL[team]}</small>Je suis prêt
                 </button>
               )))}

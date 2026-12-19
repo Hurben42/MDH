@@ -1,0 +1,34 @@
+{
+  "arash-se": {
+    "h": 480,
+    "sheet": "Guerrier félin à l’arbalète ornée.png"
+  },
+  "fanous-se": {
+    "h": 480,
+    "sheet": "Mage félin et lanterne étoilée.png"
+  },
+  "nakhoun-se": {
+    "h": 480,
+    "sheet": "Assassin félin aux lames d’argent.png"
+  },
+  "palang-se": {
+    "h": 480,
+    "sheet": "Guerrier félin au regard d’or.png"
+  },
+  "pashmak-se": {
+    "h": 480,
+    "sheet": "Chat moine félin aux flammes sacrées.png"
+  },
+  "sayeh-se": {
+    "h": 1231,
+    "sheet": "Sorcière féline et esprit d’ombre enveloppés de magie.png"
+  },
+  "shabnam-se": {
+    "h": 480,
+    "sheet": "Danseuse féline aux deux cimeterres.png"
+  },
+  "sharare-se": {
+    "h": 480,
+    "sheet": "Chat félin acrobatique au bâton flamboyant.png"
+  }
+}

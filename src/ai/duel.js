@@ -5,7 +5,7 @@
  * `aiStep(state, team, level)` rend les actions à jouer maintenant, ou null quand ce n'est pas à l'IA d'agir : tour
  * de l'adversaire, événement d'arène à annoncer (bison, tempête…), fin de tour à valider par le joueur.
  */
-import { activatable, getHero, orbOffers, placementCells, teamHeroes, LAST_TDJ } from '../engine/game.js';
+import { activatable, getHero, offeringDue, orbOffers, placementCells, teamHeroes, LAST_TDJ, OFFERING_BLOOD } from '../engine/game.js';
 import { CONDITIONS } from '../engine/core.js';
 import { diagDistance } from '../engine/grid.js';
 import { insectiShiftOptions, isHexapoda } from '../engine/hexapoda.js';
@@ -101,6 +101,18 @@ export function insectiAction(s, team) {
   return null;
 }
 
+/**
+ * Offrande au Soleil : son meilleur attaquant verse son sang (et gagne +1D) s'il en a de reste (8 PV ou plus) ; sinon
+ * l'équipe donne 1 PE.
+ */
+function offerAction(s, team) {
+  if (!offeringDue(s, team)) return null;
+  const mine = teamHeroes(s, team).filter((h) => h.alive && !h.minion && !h.decoy);
+  if (!mine.length) return null;
+  const best = mine.reduce((a, b) => ((b.stats.ATT ?? 0) > (a.stats.ATT ?? 0) ? b : a));
+  return best.pv >= 8 && best.pv > OFFERING_BLOOD ? { type: 'OFFER', team, heroId: best.id, kind: 'sang' } : { type: 'OFFER', team, kind: 'pe' };
+}
+
 /** Actions de l'IA pour l'état `s` (camp `team`), ou null si elle n'a rien à faire maintenant. */
 export function aiStep(s, team, level = 'normal', rng = Math.random) {
   setLevel(level);
@@ -109,7 +121,7 @@ export function aiStep(s, team, level = 'normal', rng = Math.random) {
   // Fin de tour : elle retire ses malus, puis valide (le tour ne se termine que quand les deux camps ont validé).
   if (s.phase === 'CLEANUP') {
     if (s.cleanupReady?.[team]) return null;
-    return [cleanseAction(s, team) ?? insectiAction(s, team) ?? { type: 'READY_TDJ', team }];
+    return [offerAction(s, team) ?? cleanseAction(s, team) ?? insectiAction(s, team) ?? { type: 'READY_TDJ', team }];
   }
   // Pattes collantes : la question revient au camp de Shinzu, quel que soit le camp dont c'est le tour. L'IA répond
   // pour la sienne (même pendant le tour du joueur), et attend la réponse du joueur pour la sienne à lui.

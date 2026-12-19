@@ -59,6 +59,15 @@ test('Courant marin : le lanceur et les Nalga à 4 cases ou moins avancent de 3 
   assert.throws(() => use(s, 'A:Marama', 'Courant marin', { variant: 0 }), /Déjà lancée ce tour/);
 });
 
+test('Courant marin : un allié laissé sur place (stay) ne bouge pas', () => {
+  const a = [byName('Aata'), byName('Hunapo'), byName('Marama')], b = [plain('E'), plain('F'), plain('G')];
+  let s = battle(a, b, { 'A:Hunapo': [3, 6], 'A:Marama': [2, 9], 'A:Aata': [3, 8] });
+  s = use(act(s, 'A:Hunapo'), 'A:Hunapo', 'Courant marin', { variant: 0, stay: ['A:Marama', 'A:Hunapo'] });
+  assert.deepEqual([getHero(s, 'A:Marama').x, getHero(s, 'A:Marama').y], [2, 9], 'Marama reste');
+  assert.deepEqual([getHero(s, 'A:Aata').x, getHero(s, 'A:Aata').y], [6, 8], 'Aata est emmené');
+  assert.deepEqual([getHero(s, 'A:Hunapo').x, getHero(s, 'A:Hunapo').y], [6, 6], 'le lanceur part toujours');
+});
+
 test('Courant marin : un héros sur la route arrête le Nalga devant lui', () => {
   const a = [byName('Aata'), byName('Hunapo'), byName('Marama')], b = [plain('E'), plain('F'), plain('G')];
   let s = battle(a, b, { 'A:Hunapo': [3, 6], 'B:E': [5, 6] });

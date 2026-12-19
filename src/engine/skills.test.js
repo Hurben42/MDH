@@ -74,6 +74,10 @@ test('toutes les compétences actives se lancent sans planter', () => {
       if (def.needsCond) getHero(s, 'B:E1').conditions.push({ nom: def.needsCond });
       if (def.prism) getHero(s, 'B:E1').conditions.push({ nom: 'Poison' }); // Prisme : la cible doit porter un état
       if (def.needs) getHero(s, `A:${raw.nom}`).battery = [6, 1]; // Besace d'Ohma : il lui faut des dés gardés
+      // Bond d'ombre (Nakhoun) : depuis une nappe d'ombre.
+      if (def.needsShadow) { const h = getHero(s, `A:${raw.nom}`); s.shadows = [{ id: 'ombre-test', team: 'A', x: h.x, y: h.y, owner: h.id, until: 9, seq: 1 }]; }
+      // Le Compte est bon (Yupanki) : il lui faut six nœuds ; Fil rouge : un nœud à changer.
+      if (def.needKnots || def.recolor) getHero(s, `A:${raw.nom}`).knots = ['R', 'V', 'B', 'R', 'V', 'B'].slice(0, def.needKnots ?? 1);
       if (def.maxPv) getHero(s, 'B:E1').pv = def.maxPv;
       // Folie furieuse : il faut avoir perdu des PV.
       if (def.effects?.some((e) => e.strike?.dice === 'LOST_PV')) getHero(s, `A:${raw.nom}`).pv -= 3;

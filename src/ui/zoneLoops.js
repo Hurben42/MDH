@@ -25,6 +25,9 @@ export const ZONE_LOOP = {
   'Mine magnétique': 'piege-mine',
   // Plaque de givre des Dévian (docs/prompts-mecaniques-factions.md § 4).
   'Plaque de givre': 'plaque-givre',
+  // Nappes d'ombre des Shado (shado.js) : dessinées à la main (IsoBoard), plus pâles au tour où elles vont disparaître.
+  'Nappe d\'ombre': 'nappe-ombre',
+  'Nappe d\'ombre (dernier tour)': 'nappe-ombre-pale',
 };
 
 /** Boucles à deux variantes, alternées d'une case à l'autre en damier (la seconde porte le suffixe « -b »). */

@@ -94,6 +94,14 @@ export const HEROS_LORE = {
   Hotaru: 'Luciole geisha de la Ruche d\'ambre : éventail et lanterne à la main, elle signale la proie et fait briller tout l\'essaim au même rythme.',
   Mitsuki: 'Reine abeille au miroir de bronze : elle englue le terrain de miel, scelle ses proies dans la cire et aveugle quiconque regarde son bouclier.',
   // Zamba
+  Rumi: 'Capybara en armure de jade à cornes, la pierre des Qomirs : il provoque, encaisse et garde ses nœuds tant que son jade tient.',
+  Yupanki: 'Jaguar aux yeux bandés, gardien des nœuds : six perles de jade au cou, deux tumis d\'or, et toujours une offrande d\'avance.',
+  Wayra: 'Lama des cimes à la fronde tressée : le seul tir des Qomirs, qui crache, entrave et repousse.',
+  Tuta: 'Puma de la nuit aux poignards d\'obsidienne : il disparaît, se replace et frappe plus fort depuis l\'ombre.',
+  Willka: 'Toucan prêtre du Soleil : il vole par-dessus la mêlée et fait payer à l\'ennemi chaque nœud rouge de l\'armée.',
+  Killari: 'Vieux paresseux sacrificateur : tumi, chicha et feuilles de coca, il donne son propre sang pour que les dieux répondent aux siens.',
+  Sinchi: 'Lama de caravane à la longue lance, têtu comme la montagne : rien ne le fait reculer.',
+  Samay: 'Paresseux rêveur accroché à son bâton : ses songes pèsent sur l\'ennemi, sans même le voir.',
   Bogo: 'Buffle au bouclier peint, rempart des Zamba : il défie l\'ennemi, protège ceux qui se tiennent contre lui et charge comme un troupeau.',
   Kifaru: 'Rhinocéros boxeur couvert de peintures de guerre : sa peau durcit au fil du combat et sa charge emporte tout.',
   Takouba: 'Hyène duelliste au sabre touareg, turban blanc et robe du désert : elle provoque, ricane et achève les blessés.',
@@ -111,4 +119,13 @@ export const HEROS_LORE = {
   Deneb: 'La comète, tout en lames : la seule Kosmo qui va au-devant de l\'ennemi, filant d\'une étoile à l\'autre avant de tirer de près.',
   Wezen: 'L\'étoile effondrée, drapée de noir et de braise : le rebelle des Kosmo ne pose pas une étoile mais un trou noir, qui avale la lumière et ne rend rien.',
   Algol: 'L\'éclipse, énorme coque blanche à l\'œil en losange : il ne frappe pas, il fige, il aveugle, et fait imploser une étoile.',
+  // Shado
+  Fanous: 'Petit chat noir à la lanterne étoilée : sa lumière projette l\'ombre des autres, et quand il la souffle, toute la troupe disparaît.',
+  Pashmak: 'Moine colosse au chapelet, les yeux mi-clos : son corps fait une ombre où ses alliés se cachent, et son regard apaise l\'ennemi.',
+  Nakhoun: 'Chat charbon aux griffes d\'acier : il sort d\'une nappe d\'ombre, frappe et replonge.',
+  Shabnam: 'Danseuse aux deux sabres, voilée : on la frappe, et la lame ne traverse qu\'une ombre.',
+  Arash: 'Arbalétrier au nazar, cape rouge et grappin : le seul tireur des Shado, qui tire depuis l\'ombre sans se montrer.',
+  'Shararé': 'Acrobate aux étincelles, lunettes de cuivre au front : il bondit par-dessus tout et aveugle ceux qu\'il frôle.',
+  Palang: 'Léopard noir à la lance perse : ses rosettes le fondent dans la nuit, et sa proie ne lui échappe plus.',
+  Sayeh: 'Mage d\'encre suivie de son ombre : ses sorts partent de n\'importe quelle nappe et laissent la nuit sous ses cibles.',
 };

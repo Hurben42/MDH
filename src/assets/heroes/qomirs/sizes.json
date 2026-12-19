@@ -1,0 +1,34 @@
+{
+  "killari-se": {
+    "h": 480,
+    "sheet": "Chaman paresseux albinos des Andes.png"
+  },
+  "rumi-se": {
+    "h": 480,
+    "sheet": "Guerrier capybara en armure de jade.png"
+  },
+  "samay-se": {
+    "h": 480,
+    "sheet": "Créature blanche au bâton rituel verdoyant.png"
+  },
+  "sinchi-se": {
+    "h": 480,
+    "sheet": "Guerrier lama Qomir au javelot.png"
+  },
+  "tuta-se": {
+    "h": 480,
+    "sheet": "Guerrier puma albinos aux lames d’obsidienne.png"
+  },
+  "wayra-se": {
+    "h": 480,
+    "sheet": "Guerrier lama andin aux yeux rouges.png"
+  },
+  "willka-se": {
+    "h": 480,
+    "sheet": "Prêtre toucan au disque solaire.png"
+  },
+  "yupanki-se": {
+    "h": 480,
+    "sheet": "Guerrier jaguar aux lames de jade.png"
+  }
+}

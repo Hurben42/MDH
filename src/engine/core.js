@@ -150,7 +150,9 @@ export const defiedBy = (s, h) => {
 };
 /** Voit-il cet ennemi invisible ? Écholocation (Tavaké) : à 3 cases ; Oreilles dressées (Kito) : à 2 cases. */
 // Langue fourchue (Komoh) : dans toute son aura (sa cadence).
-export const seesInvisible = (h, t) => (h.passives.includes('echolocation') && diagDistance(h, t) <= 3)
+// Veilleur (Fanous) : les invisibles près de lui sont vus de toute son équipe (`watchedBy`, shado.js).
+export const seesInvisible = (h, t) => (t.watchedBy && t.watchedBy === h.team)
+  || (h.passives.includes('echolocation') && diagDistance(h, t) <= 3)
   || (h.passives.includes('langueFourchue') && diagDistance(h, t) <= (h.cadence ?? 0))
   || (h.passives.includes('oreillesDressees') && diagDistance(h, t) <= 2);
 
@@ -652,10 +654,11 @@ export function addCondition(s, h, nom, turns, rng, { self = false } = {}) {
     log(s, `${h.nom} ignore ${nom} (Porteur de Grande Bannière).`, 'condition');
     return;
   }
-  // Écholocation (Tavaké), Yeux de nuit (toute l'armée des Kosmo) : jamais aveuglé.
-  if (nom === 'Aveuglement' && (hasPassive(h, 'echolocation') || hasPassive(h, 'yeuxDeNuit'))) {
+  // Écholocation (Tavaké), Yeux de nuit (toute l'armée des Kosmo), Paupières closes (Pashmak), Nazar (Arash) : jamais aveuglé.
+  const sightless = ['echolocation', 'yeuxDeNuit', 'paupieresCloses', 'nazar'].find((id) => hasPassive(h, id));
+  if (nom === 'Aveuglement' && sightless) {
     emit(s, { type: 'text', heroId: h.id, text: 'Insensible' });
-    log(s, `${h.nom} ignore ${nom} (${hasPassive(h, 'echolocation') ? 'Écholocation' : 'Yeux de nuit'}).`, 'condition');
+    log(s, `${h.nom} ignore ${nom} (${{ echolocation: 'Écholocation', yeuxDeNuit: 'Yeux de nuit', paupieresCloses: 'Paupières closes', nazar: 'Nazar' }[sightless]}).`, 'condition');
     return;
   }
   // Aura étincelante (Lirièn) : jamais aveuglée.
@@ -796,6 +799,11 @@ export function relocate(s, h, x, y, kind = 'forced') {
   const from = { x: h.x, y: h.y };
   breakEngagements(s, h);
   h.x = x; h.y = y;
+  // Quipu des Qomirs : repoussé, tiré ou aspiré par un autre, il perd son dernier nœud (sauf Rumi tant qu'il a de l'armure).
+  if (h.knots?.length && ['push', 'pull', 'forced'].includes(kind) && s.activeHeroId !== h.id && !(hasPassive(h, 'jadeEpais') && h.arm > 0)) {
+    h.knots = h.knots.slice(0, -1);
+    emit(s, { type: 'text', heroId: h.id, text: 'Nœud défait' });
+  }
   emit(s, { type: 'move', heroId: h.id, path: [from, { x, y }], kind });
 }
 

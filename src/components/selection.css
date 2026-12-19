@@ -719,6 +719,9 @@
 .fd-army .fa-tab:hover { color: #f3e5c4; border-color: rgba(242, 196, 107, .5); }
 .fd-army .fa-tab.on { color: var(--gold); background: rgba(242, 196, 107, .14); border-color: var(--gold); }
 .fd-army .fa-panel { min-height: 96px; animation: sk-fade .18s ease-out; }
+.fd-army .fa-tabs.icons .fa-tab { justify-content: center; padding: 4px; }
+.fd-army .fa-tabs.icons .fa-tab img { width: 30px; height: 30px; }
+.fd-army .fa-panel .fa-name { display: block; margin-bottom: 4px; color: var(--gold); font-family: var(--font-title, inherit); font-variant: small-caps; letter-spacing: .03em; }
 .fd-army .fa-panel .fa-steps { display: flex; }
 /* Règles secondaires : une icône chacune, côte à côte, sous un filet. */
 .fd-army .fa-more { display: flex; gap: 10px; margin-top: 10px; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--gold) 28%, transparent); }

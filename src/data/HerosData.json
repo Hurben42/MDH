@@ -649,7 +649,7 @@
         {
           "nom": "Marée de corail",
           "pe": "4 PE",
-          "description": "Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : **-2 PV** à chaque ennemi voisin d'un corail, **+2 PV** à chaque allié voisin.",
+          "description": "Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : **-2 PV** à chaque ennemi voisin d'un corail, **+1 PV** à chaque allié voisin.",
           "rang": 2
         }
       ]
@@ -684,7 +684,7 @@
         {
           "nom": "Ressac",
           "pe": "2 PE",
-          "description": "Une de ses bulles aspire **tous les ennemis** à 4 cases ou moins d'elle : chacun est tiré de **3 cases** vers elle. Ceux qui finissent dedans perdent **1 PV** et, sur **4+**, sont **immobilisés** ; la bulle éclate."
+          "description": "Désignez une de ses bulles : **tous les ennemis** à 4 cases ou moins de son centre avancent d'eux-mêmes de **3 cases** vers elle (le plateau montre leur arrivée). Ceux qui finissent dedans perdent **1 PV** et, sur **4+**, sont **immobilisés** ; la bulle éclate."
         },
         {
           "nom": "Marteau de corail",
@@ -4178,6 +4178,696 @@
           "nom": "Point de non-retour",
           "pe": "4 PE",
           "description": "Jusqu'à la fin du tour de jeu suivant, un ennemi dans le carré de **3 × 3** de son trou noir **ne peut plus en sortir** en se déplaçant, et perd **1 PV** au début de son activation."
+        }
+      ]
+    },
+    {
+      "nom": "Rumi",
+      "faction": "qomirs",
+      "role": "Tank",
+      "stats": {
+        "PV": 18,
+        "ARMURE": 3,
+        "DEF": 4,
+        "MOUV": 3,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Mur de Sacsayhuamán",
+          "pe": "Passif",
+          "description": "Offrande **rouge, bleu, vert** : là où ce déplacement s'arrête, Rumi et les alliés à son contact gagnent **+2 d'armure** jusqu'à la fin du tour."
+        },
+        {
+          "nom": "Jade épais",
+          "pe": "Passif",
+          "description": "Tant qu'il lui reste de l'armure, il ne perd **aucun nœud** quand on le repousse ou qu'on le tire."
+        },
+        {
+          "nom": "Provocation",
+          "pe": "2 PE",
+          "description": "Il provoque un ennemi à **4 cases** ou moins : jusqu'à la fin du tour de jeu, **au corps à corps**, cet ennemi ne peut plus attaquer que Rumi."
+        },
+        {
+          "nom": "Coup de masse",
+          "pe": "3 PE",
+          "description": "Un ennemi au contact perd **-2 PV** et recule de **2 cases**."
+        },
+        {
+          "nom": "Terrasse",
+          "pe": "4 PE",
+          "description": "Il frappe le sol : chaque ennemi à **2 cases** ou moins perd **-1 PV** et **2 MOUV**."
+        }
+      ]
+    },
+    {
+      "nom": "Yupanki",
+      "faction": "qomirs",
+      "role": "Chasseur",
+      "stats": {
+        "PV": 14,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Six perles",
+          "pe": "Passif",
+          "description": "Son quipu garde **six nœuds** : une offrande n'en dénoue que trois, il peut donc en préparer **deux à la fois**. Offrande **rouge, bleu, rouge** (Les Lames d'Inti) : l'attaque lance **+2D**."
+        },
+        {
+          "nom": "Tumis jumeaux",
+          "pe": "Passif",
+          "description": "Son attaque au corps à corps frappe aussi l'ennemi placé **juste derrière lui**, à l'opposé de la cible."
+        },
+        {
+          "nom": "Fil rouge",
+          "pe": "1 PE",
+          "description": "Il change la couleur de **son dernier nœud** : rouge, vert ou bleu."
+        },
+        {
+          "nom": "Demi-lune",
+          "pe": "3 PE",
+          "description": "Ses deux lames balaient : chaque ennemi à son contact perd **-2 PV**. Il noue un nœud **rouge** en plus du bleu."
+        },
+        {
+          "nom": "Le Compte est bon",
+          "pe": "4 PE",
+          "description": "Avec **six nœuds** seulement : il les dénoue tous. Chaque ennemi à **2 cases** ou moins perd **1 PV par couleur différente** dénouée et recule d'**1 case**."
+        }
+      ]
+    },
+    {
+      "nom": "Wayra",
+      "faction": "qomirs",
+      "role": "Chasseuse",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 5,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Vent des cimes",
+          "pe": "Passif",
+          "description": "Offrande **rouge, vert, rouge** : ce tir repousse la cible de **2 cases**."
+        },
+        {
+          "nom": "Pied sûr",
+          "pe": "Passif",
+          "description": "Après son tir de base, si elle a déjà marché, elle refait les cases de **MOUV** qu'il lui reste."
+        },
+        {
+          "nom": "Crachat",
+          "pe": "1 PE",
+          "description": "Elle crache au visage d'un ennemi à **4 cases** ou moins : **aveuglement**."
+        },
+        {
+          "nom": "Bolas",
+          "pe": "2 PE",
+          "description": "Un ennemi à **5 cases** ou moins perd **-1 PV** et subit **immobilisation**."
+        },
+        {
+          "nom": "Grêle de pierres",
+          "pe": "4 PE",
+          "description": "Zone de **3 × 3 cases** à 5 cases ou moins : chaque ennemi perd **-2 PV**."
+        }
+      ]
+    },
+    {
+      "nom": "Tuta",
+      "faction": "qomirs",
+      "role": "Assassin",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Nuit sans lune",
+          "pe": "Passif",
+          "description": "Offrande **vert, rouge, vert** : après ce déplacement, sa prochaine attaque lance **+2D**."
+        },
+        {
+          "nom": "Obsidienne",
+          "pe": "Passif",
+          "description": "**+1D** à son attaque de base tant qu'il est invisible."
+        },
+        {
+          "nom": "Pas de velours",
+          "pe": "1 PE",
+          "description": "Il se replace d'**1 case**. Il noue un nœud **vert** en plus du bleu."
+        },
+        {
+          "nom": "Coup au cœur",
+          "pe": "3 PE",
+          "description": "Une attaque au contact avec **+2D** ; critique sur **5 et 6**."
+        },
+        {
+          "nom": "Éclipse",
+          "pe": "3 PE",
+          "description": "Il bondit à **3 cases** ou moins et devient **invisible**."
+        }
+      ]
+    },
+    {
+      "nom": "Willka",
+      "faction": "qomirs",
+      "role": "Mage",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 5,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Colère d'Illapa",
+          "pe": "Passif",
+          "description": "Offrande **bleu, bleu, rouge** : la foudre saute de la cible à l'ennemi le plus proche d'elle (3 cases au plus) : **-2 PV**."
+        },
+        {
+          "nom": "Vol court",
+          "pe": "Passif",
+          "description": "Son déplacement passe **par-dessus** les héros et les décors."
+        },
+        {
+          "nom": "Rayon",
+          "pe": "2 PE",
+          "description": "Un ennemi à **6 cases** ou moins, en vue, perd **-2 PV**."
+        },
+        {
+          "nom": "Éblouissement",
+          "pe": "3 PE",
+          "description": "Son disque d'or flamboie : chaque ennemi à **2 cases** ou moins subit **aveuglement**."
+        },
+        {
+          "nom": "Inti Raymi",
+          "pe": "5 PE",
+          "description": "La fête du Soleil : chaque ennemi à **6 cases** ou moins perd **1 PV par nœud rouge** porté par les Qomirs de son camp (3 au plus)."
+        }
+      ]
+    },
+    {
+      "nom": "Killari",
+      "faction": "qomirs",
+      "role": "Soutien",
+      "stats": {
+        "PV": 16,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 2,
+        "ATT": 2,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Faveur de Mama Killa",
+          "pe": "Passif",
+          "description": "Offrande **bleu, rouge, bleu** : cette compétence ne lui coûte **aucun PV**."
+        },
+        {
+          "nom": "Sang versé",
+          "pe": "Passif",
+          "description": "Ses compétences lui coûtent des **PV** en plus des PE. À chaque sacrifice, l'allié visé noue un nœud **rouge**."
+        },
+        {
+          "nom": "Libation",
+          "pe": "1 PE",
+          "description": "Il verse la chicha et **1 PV** : un allié à **4 cases** ou moins lance **+2D** à sa prochaine attaque."
+        },
+        {
+          "nom": "Feuilles de coca",
+          "pe": "2 PE",
+          "description": "Il donne **2 PV** : un allié à **4 cases** ou moins **retrouve son déplacement** et gagne **+2 MOUV** jusqu'à la fin du tour."
+        },
+        {
+          "nom": "Capacocha",
+          "pe": "3 PE",
+          "description": "Il donne **4 PV** : jusqu'à la fin du tour de jeu, aucune attaque ne fait descendre un allié à **4 cases** ou moins **sous 1 PV**."
+        }
+      ]
+    },
+    {
+      "nom": "Sinchi",
+      "faction": "qomirs",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 16,
+        "ARMURE": 1,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Coup de sabot",
+          "pe": "Passif",
+          "description": "Offrande **bleu, rouge, vert** : là où ce déplacement s'arrête, chaque ennemi à son contact perd **-1 PV**."
+        },
+        {
+          "nom": "Têtu",
+          "pe": "Passif",
+          "description": "On ne peut ni le **repousser** ni le **tirer** : il ne perd jamais de nœud."
+        },
+        {
+          "nom": "Lance longue",
+          "pe": "2 PE",
+          "description": "Sa lance traverse les **2 cases** devant lui : chaque ennemi perd **-2 PV**."
+        },
+        {
+          "nom": "Ruade",
+          "pe": "2 PE",
+          "description": "Un ennemi au contact perd **-1 PV** et recule de **2 cases**. Il noue un nœud **rouge** en plus du bleu."
+        },
+        {
+          "nom": "Caravane",
+          "pe": "4 PE",
+          "description": "Il charge en ligne droite un ennemi à **4 cases** ou moins : **-2 PV**. À l'arrivée, les Qomirs à son contact nouent un nœud **vert**."
+        }
+      ]
+    },
+    {
+      "nom": "Samay",
+      "faction": "qomirs",
+      "role": "Mage",
+      "stats": {
+        "PV": 13,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 2,
+        "ATT": 2,
+        "CAC": 2,
+        "DIST": 6,
+        "SORT": 5,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Sommeil de la Terre",
+          "pe": "Passif",
+          "description": "Offrande **bleu, bleu, bleu** : la compétence touche aussi les ennemis **au contact de sa cible**."
+        },
+        {
+          "nom": "Rêveur",
+          "pe": "Passif",
+          "description": "Ses compétences **ne demandent pas de ligne de vue**."
+        },
+        {
+          "nom": "Torpeur",
+          "pe": "2 PE",
+          "description": "Un ennemi à **6 cases** ou moins perd **2 MOUV** et **1D d'attaque**."
+        },
+        {
+          "nom": "Lianes",
+          "pe": "3 PE",
+          "description": "Un ennemi à **5 cases** ou moins perd **-2 PV** et subit **immobilisation**."
+        },
+        {
+          "nom": "Songe",
+          "pe": "4 PE",
+          "description": "Un ennemi à **6 cases** ou moins subit **épuisement** et lance **-2D** à sa prochaine attaque."
+        }
+      ]
+    },
+    {
+      "nom": "Fanous",
+      "faction": "shado",
+      "role": "Soutien",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 5,
+        "SORT": 3,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Ombre portée",
+          "pe": "Passif",
+          "description": "À la fin de son activation, sa lanterne projette une **nappe d'ombre** au contact d'un allié à **3 cases** ou moins, du côté opposé à Fanous."
+        },
+        {
+          "nom": "Veilleur",
+          "pe": "Passif",
+          "description": "Les ennemis **invisibles** à **3 cases** ou moins de Fanous sont visibles pour toute son équipe."
+        },
+        {
+          "nom": "Mèche baissée",
+          "pe": "1 PE",
+          "description": "L'allié visé, à **5 cases** ou moins, **redevient gris**, même au contact d'un ennemi."
+        },
+        {
+          "nom": "Feu follet",
+          "pe": "2 PE",
+          "description": "L'orbe vole jusqu'à l'allié visé, à **5 cases** ou moins : il récupère **2 PV**."
+        },
+        {
+          "nom": "Lanterne éteinte",
+          "pe": "4 PE",
+          "description": "Fanous souffle sa lanterne : chaque allié à **3 cases** ou moins **redevient gris**, une **nappe d'ombre** s'étend sous lui, et il devient **invisible**."
+        }
+      ]
+    },
+    {
+      "nom": "Pashmak",
+      "faction": "shado",
+      "role": "Tank",
+      "taille": "imposant",
+      "stats": {
+        "PV": 18,
+        "ARMURE": 2,
+        "DEF": 4,
+        "MOUV": 3,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 4
+      },
+      "competences": [
+        {
+          "nom": "Paupières closes",
+          "pe": "Passif",
+          "description": "Ne peut pas être **aveuglé**. Tant qu'il ne s'est pas déplacé pendant ce tour, **+1 DEF**."
+        },
+        {
+          "nom": "Grande ombre",
+          "pe": "Passif",
+          "description": "Son corps fait une ombre : les alliés à son contact comptent comme **dans une nappe d'ombre** (passage d'ombre en ombre, coup de la nuit, retour au gris)."
+        },
+        {
+          "nom": "Regard apaisant",
+          "pe": "2 PE",
+          "description": "L'ennemi visé, à **4 cases** ou moins, croise son regard : jusqu'à la fin du tour, **au corps à corps**, il ne peut plus attaquer que Pashmak."
+        },
+        {
+          "nom": "Paumes jointes",
+          "pe": "2 PE",
+          "description": "**+2 d'armure** jusqu'à la fin du tour ; le premier ennemi qui l'attaque au corps à corps avant sa prochaine activation perd **1 PV**."
+        },
+        {
+          "nom": "Méditation",
+          "pe": "4 PE",
+          "description": "Échange sa place avec un allié à **6 cases** ou moins (téléportation), puis gagne **+2 d'armure** jusqu'à la fin du tour."
+        }
+      ]
+    },
+    {
+      "nom": "Nakhoun",
+      "faction": "shado",
+      "role": "Assassin",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 5,
+        "ATT": 5,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Griffes de nuit",
+          "pe": "Passif",
+          "description": "**+1D** à l'attaque de base s'il est passé d'ombre en ombre pendant cette activation (en plus du coup de la nuit)."
+        },
+        {
+          "nom": "Retour à l'ombre",
+          "pe": "Passif",
+          "description": "S'il met un ennemi **K.O.**, la case de sa victime devient une **nappe d'ombre**, il **redevient gris** et peut passer d'ombre en ombre **une fois de plus**."
+        },
+        {
+          "nom": "Trois griffes",
+          "pe": "1 PE",
+          "description": "Un ennemi à son contact perd **-1 PV**, puis **1D6** : sur **4+**, il **saigne**."
+        },
+        {
+          "nom": "Bond d'ombre",
+          "pe": "3 PE",
+          "description": "Depuis une nappe d'ombre : se téléporte au contact d'un ennemi à **5 cases** ou moins, puis l'attaque."
+        },
+        {
+          "nom": "Mille griffes",
+          "pe": "4 PE",
+          "description": "Chaque ennemi à son contact perd **-2 PV** ; puis il peut passer d'ombre en ombre **une fois de plus**."
+        }
+      ]
+    },
+    {
+      "nom": "Shabnam",
+      "faction": "shado",
+      "role": "Assassine",
+      "stats": {
+        "PV": 10,
+        "ARMURE": 0,
+        "DEF": 5,
+        "MOUV": 5,
+        "ATT": 4,
+        "CAC": 1,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Danse des voiles",
+          "pe": "Passif",
+          "description": "Attaquée au corps à corps alors qu'elle est **dans une nappe d'ombre**, **1D6** : sur **5+**, le coup ne frappe que l'ombre (aucun dégât), et elle pourra passer d'ombre en ombre une fois de plus."
+        },
+        {
+          "nom": "Deux sabres",
+          "pe": "Passif",
+          "description": "Son attaque de base au corps à corps frappe aussi un **second ennemi** à son contact, avec **1D de moins**."
+        },
+        {
+          "nom": "Pas de danse",
+          "pe": "1 PE",
+          "description": "Se déplace de **2 cases**, même engagée, sans attaque d'opportunité."
+        },
+        {
+          "nom": "Valse des ombres",
+          "pe": "2 PE",
+          "description": "Échange sa place avec un héros, allié ou ennemi, à **3 cases** ou moins."
+        },
+        {
+          "nom": "Mirage",
+          "pe": "4 PE",
+          "description": "Pose jusqu'à **trois nappes d'ombre** à **4 cases** ou moins, puis peut passer d'ombre en ombre **une fois de plus**."
+        }
+      ]
+    },
+    {
+      "nom": "Arash",
+      "faction": "shado",
+      "role": "Tireur",
+      "stats": {
+        "PV": 12,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 2,
+        "TIR": 5,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Nazar",
+          "pe": "Passif",
+          "description": "Ne peut pas être **aveuglé**, ni **provoqué**, ni trompé par un faux-semblant."
+        },
+        {
+          "nom": "Tir de l'ombre",
+          "pe": "Passif",
+          "description": "Un tir lancé **depuis une nappe d'ombre** ne le montre pas : il reste gris."
+        },
+        {
+          "nom": "Carreau marqué",
+          "pe": "1 PE",
+          "description": "Un ennemi à portée perd **-1 PV** ; jusqu'à la fin du tour il est **visible** même invisible, et chaque allié lance **+1D** contre lui."
+        },
+        {
+          "nom": "Ancre et corde",
+          "pe": "2 PE",
+          "description": "Lance son grappin sur une case libre à **4 cases** ou moins et s'y hisse, par-dessus les héros et les obstacles."
+        },
+        {
+          "nom": "Pluie de carreaux",
+          "pe": "4 PE",
+          "description": "Zone de **3 × 3 cases** à **6 cases** ou moins : chaque ennemi perd **-2 PV**."
+        }
+      ]
+    },
+    {
+      "nom": "Shararé",
+      "faction": "shado",
+      "role": "Assassin",
+      "stats": {
+        "PV": 10,
+        "ARMURE": 0,
+        "DEF": 4,
+        "MOUV": 6,
+        "ATT": 4,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Acrobate",
+          "pe": "Passif",
+          "description": "Son déplacement passe **par-dessus** les héros et les obstacles bas."
+        },
+        {
+          "nom": "Rebond",
+          "pe": "Passif",
+          "description": "Après son attaque de base, il peut se replacer d'**une case**, sans attaque d'opportunité."
+        },
+        {
+          "nom": "Gerbe d'étincelles",
+          "pe": "2 PE",
+          "description": "Chaque ennemi à son contact, **1D6** : sur **4+**, il est **aveuglé**."
+        },
+        {
+          "nom": "Crochet",
+          "pe": "2 PE",
+          "description": "Un ennemi à **3 cases** ou moins perd **-1 PV** et est attiré de **2 cases** vers lui."
+        },
+        {
+          "nom": "Saut de flamme",
+          "pe": "4 PE",
+          "description": "Bondit jusqu'à **5 cases**, par-dessus tout ; chaque ennemi à son contact à l'arrivée perd **-2 PV** et est **aveuglé**."
+        }
+      ]
+    },
+    {
+      "nom": "Palang",
+      "faction": "shado",
+      "role": "Guerrier",
+      "stats": {
+        "PV": 15,
+        "ARMURE": 1,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 5,
+        "CAC": 2,
+        "DIST": 0,
+        "SORT": 0,
+        "PE": 3
+      },
+      "competences": [
+        {
+          "nom": "Rosettes",
+          "pe": "Passif",
+          "description": "Redevient **gris au début de chaque activation**, même hors d'une nappe et au contact d'un ennemi."
+        },
+        {
+          "nom": "Regard du léopard",
+          "pe": "Passif",
+          "description": "L'ennemi qu'il a attaqué au corps à corps ne peut pas sortir de son allonge jusqu'à la fin du tour."
+        },
+        {
+          "nom": "Fer de lune",
+          "pe": "2 PE",
+          "description": "Frappe en ligne les **2 cases** devant lui : **-2 PV** à chaque ennemi."
+        },
+        {
+          "nom": "Garde perse",
+          "pe": "2 PE",
+          "description": "Jusqu'à sa prochaine activation, il attaque gratuitement le **premier ennemi** qui s'arrête dans son allonge."
+        },
+        {
+          "nom": "Bond du léopard",
+          "pe": "4 PE",
+          "description": "Bondit jusqu'à **4 cases**, au contact d'un ennemi, et l'attaque avec **+2D**."
+        }
+      ]
+    },
+    {
+      "nom": "Sayeh",
+      "faction": "shado",
+      "role": "Mage",
+      "stats": {
+        "PV": 11,
+        "ARMURE": 0,
+        "DEF": 3,
+        "MOUV": 4,
+        "ATT": 2,
+        "CAC": 1,
+        "DIST": 6,
+        "SORT": 5,
+        "PE": 5
+      },
+      "competences": [
+        {
+          "nom": "Ombre longue",
+          "pe": "Passif",
+          "description": "Chaque compétence qu'elle lance pose une **nappe d'ombre** sous sa cible (un ennemi y lance **1D de moins**)."
+        },
+        {
+          "nom": "L'ombre d'abord",
+          "pe": "Passif",
+          "description": "Ses compétences peuvent partir de **n'importe quelle nappe d'ombre** de son équipe : portée et ligne de vue se comptent depuis la nappe, et lancer ainsi ne la montre pas."
+        },
+        {
+          "nom": "Fil d'ombre",
+          "pe": "2 PE",
+          "description": "Un ennemi à **6 cases** ou moins perd **-2 PV**."
+        },
+        {
+          "nom": "Faux-semblant",
+          "pe": "3 PE",
+          "description": "Un ennemi à **6 cases** ou moins : sa prochaine attaque frappe le **héros le plus proche** de lui, **allié compris**."
+        },
+        {
+          "nom": "La nuit tombe",
+          "pe": "4 PE",
+          "description": "Toutes les nappes d'ombre de son équipe durent **un tour de plus** ; chaque Shado **redevient gris** et peut passer d'ombre en ombre une fois de plus ; chaque ennemi à **3 cases** ou moins est **aveuglé**."
         }
       ]
     }

@@ -36,6 +36,8 @@ import { BIRD, birdParts, birdOf, isScribs } from './scribs.js';
 import { elfSeasonOf, elementOf, isElf, isKawap, isDwarf, isGnome, hasForge, hasBench, gainCogs, forgeHeat, FORGE_MAX, QUENCH_ARMOR, BENCH, REPAIR_ARMOR, REFIT_PE, cogsOf } from './factions.js';
 import { initInsecti, advanceInsecti, applyInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
 import { CRATE_TDJS, planCrates, dropCrates, openCrate, dropItem } from './crates.js';
+import { quipuBefore, quipuAfter, quipuHappened } from './qomirs.js';
+import { shadoBefore, shadoAfter, shadoNewTdj, expireShadows, leashAllows, leopardLeash, shadowDice } from './shado.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
@@ -116,6 +118,8 @@ export function makeHero(raw, team) {
     stance: null, // posture choisie pour cette activation : { index, variant } (Tranchoir courroucé)
     escape: null, // fuite en attente de sa case d'arrivée : { index, range, max, disengaged } (Poudre d'escampette)
     invisible: false,
+    // Shado : un chat gris pour l'adversaire tant qu'il ne s'est pas montré (shado.js).
+    ...(raw.faction === 'shado' ? { grey: true } : {}),
     passiveUsed: [], // passives déclenchées ce TDJ
     skillsUsed: [], // compétences utilisées pendant l'activation
     bonusMove: 0,
@@ -219,7 +223,7 @@ export const teleports = (h) => (!!h?.passives?.includes('pasSpectral') || !!h?.
 /** Ailes du démon (Flink) : il vole par-dessus héros et obstacles, mais reste soumis à l'engagement. */
 // Vol stationnaire (Shinzu) : le même vol, le temps de son activation (`h.flying`).
 // Nuage d'orage (Wakinya), Vol de la reine (Mitsuki) : le même vol, en permanence.
-export const flies = (h) => (!!h?.passives?.includes('ailesDuDemon') || !!h?.passives?.includes('nuageDorage') || !!h?.passives?.includes('volDeLaReine') || !!h?.flying) && !h.banner;
+export const flies = (h) => (!!h?.passives?.includes('ailesDuDemon') || !!h?.passives?.includes('nuageDorage') || !!h?.passives?.includes('volDeLaReine') || !!h?.passives?.includes('volCourt') || !!h?.flying) && !h.banner;
 /**
  * Déplacement gratuit accordé par une compétence (Tir multiple, Pas feutré, Fumigène) : après avoir bougé, ou
  * avant s'il est engagé (il quitte alors le corps à corps sans riposte ni PE).
@@ -416,6 +420,8 @@ export function moveOptions(s) {
   const hole = heldByHole(s, h);
   const held = (cells) => {
     if (hole) for (const k of [...cells.keys()]) { const [x, y] = k.split(',').map(Number); if (Math.max(Math.abs(x - hole.x), Math.abs(y - hole.y)) > 1) cells.delete(k); }
+    // Regard du léopard (Palang) : il ne sort pas de l'allonge du léopard qui l'a attaqué.
+    if (leopardLeash(s, h)) for (const k of [...cells.keys()]) { const [x, y] = k.split(',').map(Number); if (!leashAllows(s, h, { x, y })) cells.delete(k); }
     return cells;
   };
   if (hops(h)) return held(teleportCells(s, h, max));
@@ -695,7 +701,7 @@ export function attackPreview(s, targetId, kind) {
   const h = activeHero(s), t = getHero(s, targetId);
   if (!h || !t) return null;
   const base = kind === 'melee' ? meleeStrike(h) : { kind };
-  const full = attackDice(h, t, { ...base, extraDice: (base.extraDice ?? 0) + crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') });
+  const full = attackDice(h, t, { ...base, extraDice: (base.extraDice ?? 0) + crateBonus(s, h, kind === 'ranged' ? 'tir' : 'melee') + shadowDice(s, h, t, true) });
   // Muraille de stalagmites (Ymir) : moitié des dés, arrondie au supérieur, pour le tir ou la magie qui le vise.
   const att = kind === 'ranged' && behindIce(s, h, t) ? iceDice(full) : full;
   const def = effStat(t, 'DEF');
@@ -1679,6 +1685,10 @@ export function startTdj(s) {
   const season = seasonOf(s);
   const pe = season?.id === 'ete' ? SUMMER_PE : TEAM_PE;
   s.pe = { A: pe, B: pe };
+  // Offrande au Soleil : l'énergie donnée à la fin du tour précédent.
+  for (const team of ['A', 'B']) if (s.offeringPe?.[team]) s.pe[team] -= s.offeringPe[team];
+  s.offeringPe = null;
+  s.offering = null;
   // Lune décroissante : l'armée des Kosmo a 1 PE de plus pour ce tour de jeu.
   if (moonOf(s)?.id === 'decroissante') {
     for (const team of ['A', 'B']) {
@@ -1721,6 +1731,8 @@ export function startTdj(s) {
     if (h.alive && h.placed && hasPassive(h, 'peauNeuve') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Peau neuve (+1 PV).`, 'heal', { heroId: h.id });
   });
   cadenceBeat(s);
+  // Shado : dans une nappe, ou sans ennemi au contact, on redevient un chat gris.
+  shadoNewTdj(s);
   // Tapis dans l'ombre (Fenka) : un critique sur un ennemi au tour de jeu d'avant, +1D DEF pour tout ce tour.
   s.heroes.forEach((h) => {
     if (h.tapisTdj === undefined) return;
@@ -1814,7 +1826,35 @@ export function startTdj(s) {
   if (activatable(s).length === 0) s.currentPlayer = OTHER[s.currentPlayer];
 }
 
-const needsCleanup = (s) => s.heroes.some((h) => h.alive && !isPawn(h) && s.pe[h.team] > 0
+/**
+ * Citadelle du Soleil (Qomirs) : l'offrande au Soleil, à chaque fin de tour sauf la dernière. Chaque camp choisit son
+ * sacrifice : le sang d'un de ses héros (-2 PV, jamais jusqu'au K.O. ; en échange, ce héros lance +1D à sa prochaine
+ * attaque) ou l'énergie (-1 PE au tour suivant, sans cible ni bénédiction). L'offrande est obligatoire : un camp ne valide pas la fin du
+ * tour sans l'avoir faite (seule la fin de tour forcée, END_TDJ, la fait à sa place : l'énergie, sans bénédiction).
+ */
+export const OFFERING_BLOOD = 2;
+export const offeringDue = (s, team) => !!s.map?.offrande && s.tdj < LAST_TDJ && !s.offering?.[team]
+  && s.heroes.some((h) => h.team === team && h.alive && !isPawn(h));
+function makeOffering(s, team, h, kind) {
+  if (kind === 'sang') {
+    h.pv -= OFFERING_BLOOD;
+    emit(s, { type: 'text', heroId: h.id, text: `-${OFFERING_BLOOD} PV` });
+    log(s, `Offrande au Soleil : ${h.nom} verse son sang (-${OFFERING_BLOOD} PV).`, 'skill', { heroId: h.id });
+    h.nextAttack = { ...h.nextAttack, att: (h.nextAttack?.att ?? 0) + 1 };
+    emit(s, { type: 'text', heroId: h.id, text: 'Béni par Inti : +1D' });
+  } else {
+    s.offeringPe = { ...s.offeringPe, [team]: 1 };
+    log(s, `Offrande au Soleil : ${TEAM_LABEL_LOG[team]} donne 1 PE du prochain tour.`, 'skill');
+  }
+  s.offering = { ...s.offering, [team]: { heroId: kind === 'sang' ? h.id : null, kind } };
+}
+const TEAM_LABEL_LOG = { A: 'le joueur 1', B: 'le joueur 2' };
+/** Fin de tour forcée (END_TDJ) : les camps qui n'ont pas fait leur offrande donnent l'énergie. */
+function settleOfferings(s, teams = ['A', 'B']) {
+  for (const team of teams) if (offeringDue(s, team)) makeOffering(s, team, null, 'pe');
+}
+
+const needsCleanup = (s) => (!!s.map?.offrande && s.tdj < LAST_TDJ) || s.heroes.some((h) => h.alive && !isPawn(h) && s.pe[h.team] > 0
   && h.conditions.some((c) => CONDITIONS[c.nom]?.removable))
   // Insecti-cycle : tant que le changement de cycle n'a pas servi, la fenêtre de fin de tour s'ouvre pour le proposer.
   || (s.tdj < LAST_TDJ && Object.entries(s.insecti ?? {}).some(([team, w]) => !w.shifted
@@ -1875,6 +1915,7 @@ function endOnPoints(s) {
 export const SONG_CRITS = 4;
 
 function finishTdj(s) {
+  settleOfferings(s);
   s.cleanupReady = null;
   // Repère pour l'interface : ce qui suit (malus de fin de tour, nouveau tour) s'anime après la fenêtre du tour.
   emit(s, { type: 'tdjEnd', tdj: s.tdj });
@@ -1927,6 +1968,8 @@ function finishTdj(s) {
   // Fumigène à vapeur : la fumée se dissipe. Sceau de lumière : il s'éteint à la fin du tour de jeu qui suit sa pose.
   s.smokes = [];
   s.glyphs = (s.glyphs ?? []).filter((g) => g.until > s.tdj);
+  // Nappes d'ombre des Shado : de même.
+  expireShadows(s);
   // La Forge refroidit : -1 à la fin d'un tour de jeu où aucun Nain n'a réussi d'attaque au corps à corps.
   for (const team of ['A', 'B']) {
     if (forgeHeat(s, team) > 0 && !s.forgeStruck?.[team]) {
@@ -2273,6 +2316,7 @@ const handlers = {
     if (!bonus && isEngaged(h) && !tele) fail(`${h.nom} est engagé au CàC : désengagez-vous d'abord.`);
     const planned = movePath(s, x, y, via);
     if (!planned.length) fail('Case hors de portée.');
+    if (!leashAllows(s, h, { x, y })) fail(`Regard du léopard : ${h.nom} ne peut pas sortir de l'allonge de ${leopardLeash(s, h).nom} ce tour.`);
     // Ennemi invisible sur le trajet : arrêt juste avant lui, il est débusqué ; le déplacement est dépensé.
     const path = bumpInto(s, h, planned);
     const from = { x: h.x, y: h.y };
@@ -2706,8 +2750,23 @@ const handlers = {
     if (s.phase !== 'CLEANUP') fail('Le tour n\'est pas terminé.');
     if (!['A', 'B'].includes(team)) fail('Équipe inconnue.');
     if (s.cleanupReady?.[team]) fail('Cette équipe a déjà validé la fin du tour.');
+    if (offeringDue(s, team)) fail('L\'offrande au Soleil est obligatoire avant de valider la fin du tour.');
     s.cleanupReady = { ...s.cleanupReady, [team]: true };
     if (s.cleanupReady.A && s.cleanupReady.B) finishTdj(s);
+  },
+
+  /** Offrande au Soleil (Citadelle du Soleil) : `kind` « sang » (-2 PV au héros `heroId`, +1D) ou « pe » (-1 PE au tour suivant, sans cible). */
+  OFFER(s, { team, heroId, kind }) {
+    if (s.phase !== 'CLEANUP') fail('L\'offrande se fait en fin de tour.');
+    if (!['A', 'B'].includes(team)) fail('Équipe inconnue.');
+    if (s.cleanupReady?.[team]) fail('Cette équipe a déjà validé la fin du tour.');
+    if (!offeringDue(s, team)) fail('Pas d\'offrande à faire.');
+    if (!['sang', 'pe'].includes(kind)) fail('Offrande inconnue.');
+    if (kind === 'pe') { makeOffering(s, team, null, 'pe'); return; }
+    const h = getHero(s, heroId);
+    if (!h?.alive || h.team !== team || isPawn(h)) fail('Choisissez un héros vivant de votre équipe.');
+    if (kind === 'sang' && h.pv <= OFFERING_BLOOD) fail(`${h.nom} n'a pas assez de PV pour verser son sang.`);
+    makeOffering(s, team, h, kind);
   },
 
   /** Fin du tour sans attendre (didacticiel, démo, tests, équipe adverse qui n'a rien à retirer). */
@@ -2845,7 +2904,13 @@ export function applyAction(state, action, rng = Math.random) {
   if (s.augurePending && action.type !== 'AUGURE_OMEN') augureOmen(s, rng);
   const watch = s.phase === 'BATTLE' ? stickyWatch(s) : [];
   if (s.heroes.some((m) => m.minion && !m.alive)) s.heroes = s.heroes.filter((m) => !m.minion || m.alive);
+  // Quipu des Qomirs : l'action noue un nœud, et l'offrande qu'elle termine la renforce (qomirs.js).
+  const quipu = quipuBefore(s, action, rng);
+  // Shado : nappes laissées, chats montrés ou regrisés (shado.js).
+  const shado = shadoBefore(s, action);
   handler(s, action, rng);
+  if (quipuHappened(s, action, quipu)) quipuAfter(s, action, quipu, rng);
+  shadoAfter(s, action, shado, rng);
   if (s.minionBursts || s.heroes.some((m) => m.minion)) settleMinions(s, rng);
   if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
   if (!s.insecti && ['PLACEMENT', 'BATTLE'].includes(s.phase) && hasHexapoda(s)) initInsecti(s, rng);

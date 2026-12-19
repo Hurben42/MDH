@@ -8,14 +8,14 @@ export function setTeamLabels(labels) { Object.assign(TEAM_LABEL, { A: 'Joueur 1
 
 const ROLE_ICON = {
   Guerrier: '⚔️', 'Guerrière': '⚔️', Tank: '🛡️', Archer: '🏹', Mage: '🔮',
-  Soutien: '🌿', Chasseur: '🐾', Chasseuse: '🐾', Assassin: '🗡️',
+  Soutien: '🌿', Chasseur: '🐾', Chasseuse: '🐾', Assassin: '🗡️', Assassine: '🗡️', Tireur: '🏹',
 };
 export const roleIcon = (role) => ROLE_ICON[role] ?? '◆';
 /**
  * Icône dessinée d'une classe (src/assets/icons/classes, docs/prompts-icones.md § Icônes de classe) : l'équipement qui
  * la résume. À ne pas confondre avec l'icône du passif de rôle (src/assets/icons/roles), nommée dans skillDefs.js.
  */
-const CLASS_FILE = { Chasseuse: 'chasseur', 'Guerrière': 'guerrier' };
+const CLASS_FILE = { Chasseuse: 'chasseur', 'Guerrière': 'guerrier', Assassine: 'assassin', Tireur: 'archer' };
 export const roleIconName = (role) => `classes/${CLASS_FILE[role] ?? String(role).toLowerCase()}`;
 
 /**

@@ -19,6 +19,7 @@ import {
 } from './core.js';
 import { strike, spellBonus, chanceRoll, veilIgnores, guardAbsorbs, markDrum, wingCells, wingZoneCells } from './combat.js';
 import { SKILL_DEFS, skillKey, passiveIndex } from './skillDefs.js';
+import { shadowExits, shadowStepBlocker, dissipateShadows, castOrigins, shadoActivationEnd, inShadow } from './shado.js';
 import { skillElement, boostSkill, hasReach } from './factions.js';
 import { skillRank, unlockHint, RANK_LABEL } from './ranks.js';
 import {
@@ -120,7 +121,7 @@ export const bombReady = (s, h) => { const b = pendingBomb(s, h); return !!b && 
 /** Une caisse de cette sorte (Zefyn) est-elle déjà posée par `h` ? */
 export const crateStanding = (s, h, type) => s.map.obstacles.some((o) => o.crate === type && o.owner === h.id);
 /** Coût en PE d'une compétence pour ce héros, maintenant. Lune croissante : un Kosmo pose son étoile sans rien payer. */
-export const skillPeCost = (s, h, def) => (def.kosmo === 'star' && isKosmo(h) && moonIs(s, 'croissante') ? 0
+export const skillPeCost = (s, h, def) => (h.freeSkill ? 0 : def.kosmo === 'star' && isKosmo(h) && moonIs(s, 'croissante') ? 0
   // Soleil (Harmonie élémentaire) : la première compétence de l'armée des Kawaps dans le tour coûte 1 PE de moins.
   : h.sunSpell && def.cost > 0 ? def.cost - 1 : def.cost);
 
@@ -138,6 +139,9 @@ export function skillBlocker(s, h, index) {
   // Compétence de faction : une fois par tour de jeu pour toute l'armée.
   if (def.factionOnce && s.factionSkill?.[h.team] === s.tdj) return 'Déjà lancée ce tour de jeu par un héros de la faction.';
   // Roulement final (Komoh) : il lui faut assez de cadence.
+  // D'ombre en ombre (Shado) : debout dans une nappe, avec une nappe libre où ressortir. Bond d'ombre : depuis une nappe.
+  if (def.shadowStep) { const why = shadowStepBlocker(s, h); if (why) return why; }
+  if (def.needsShadow && !inShadow(s, h)) return 'Il doit se tenir dans une nappe d\'ombre.';
   if (def.cadenceMin && (h.cadence ?? 0) < def.cadenceMin) return `Il faut ${def.cadenceMin} crans de cadence (${h.cadence ?? 0}).`;
   if (def.stance) return 'Se choisit au début de l\'activation.';
   if (def.passive && !def.activePassive) return 'Compétence passive : elle agit toute seule.';
@@ -179,6 +183,10 @@ export function skillBlocker(s, h, index) {
   // Folie furieuse (Marama) : autant de dés que de PV perdus.
   if (def.effects?.some((e) => e.strike?.dice === 'LOST_PV') && h.pv >= h.stats.PV) return 'Elle n\'a perdu aucun PV.';
   if (def.suck && !bubblesOf(s, h).length) return 'Aucune bulle d\'air en jeu.';
+  // Qomirs : Le Compte est bon demande six nœuds ; les compétences de Killari coûtent des PV qu'il doit avoir.
+  if (def.needKnots && (h.knots?.length ?? 0) < def.needKnots) return `Il lui faut ${def.needKnots} nœuds sur son quipu.`;
+  if (def.blood && h.pv <= def.blood) return `Il lui faut plus de ${def.blood} PV pour verser son sang.`;
+  if (def.recolor && !(h.knots?.length)) return 'Aucun nœud à changer.';
   if (def.summon === 'revenant' && minionsOf(s, h).filter((m) => m.minion === 'revenant').length >= MINIONS.revenant.max) return 'Il a déjà ses trois revenants.';
   if (def.summon === 'revenant' && !summonSpots(s, h).length) return 'Aucune case libre autour de lui.';
   if (def.preyOnly && !getHero(s, h.preyId)?.alive) return 'Aucune proie : elle doit d\'abord blesser un ennemi.';
@@ -242,9 +250,12 @@ export function skillTargets(s, h, index, variant, { alone = false } = {}) {
   // Fumigène à vapeur (Fenka) : elle voit à travers le décor de sa fumée.
   const sight = smokeClear(s, h, sightBlockers(s, { heroes: false }));
   // Double de Wyrn : la portée et la vue se mesurent depuis l'un ou l'autre corps (sauf `alone` ou un bond).
-  const bodies = alone || !fromEitherBody(def) ? [h] : bodiesOf(s, h);
+  // L'ombre d'abord (Sayeh) : ses compétences partent aussi de chaque nappe d'ombre de son équipe.
+  const bodies = alone || !fromEitherBody(def) ? [h] : [...bodiesOf(s, h), ...castOrigins(s, h)];
   const dist = (_, c) => Math.min(...bodies.map((b) => rawDist(b, c)));
   const sees = (c) => !needsLos(def) || bodies.some((b) => (distance(b, c) === 0 || hasLineOfSight(b, c, sight)) && rawDist(b, c) <= r);
+  // D'ombre en ombre (Shado) : les nappes libres de son équipe à 6 cases ou moins.
+  if (def.shadowStep) return shadowExits(s, h);
   // Ressac (Onu) : n'importe quelle case d'une de ses bulles, où qu'elle soit.
   if (def.suck && !def.suck.all) return bubblesOf(s, h).flatMap((b) => b.cells);
   // Bac à sable (Séí) : ses dunes, où qu'elles soient.
@@ -429,6 +440,32 @@ function suckInto(s, h, b, { reach, pull }, rng, only = null) {
   else log(s, 'Le courant ne prend personne : la bulle reste.');
 }
 
+/**
+ * Ressac et Maelström : où finirait chaque ennemi si le courant partait maintenant, sans rien jouer (pour l'aperçu sur
+ * le plateau). `bubbleIds` : les bulles regardées. Ressac (une bulle au choix) : chacune est essayée seule ; Maelström
+ * (toutes ensemble) : chaque ennemi ne suit que la bulle la plus proche, comme au lancement.
+ * Rend [{ id, bubbleId, from, to, caught, fixed }] : `caught` s'il finit dans la bulle, `fixed` s'il est inébranlable.
+ */
+export function suckPreview(state, heroId, suck, bubbleIds) {
+  const out = [];
+  const run = (ids) => {
+    const s = structuredClone(state), h = getHero(s, heroId);
+    const picked = bubblesOf(s, h).filter((b) => ids.includes(b.id));
+    const nearest = (e) => picked.filter((b) => diagDistance(e, b) <= suck.reach).sort((x, y) => diagDistance(e, x) - diagDistance(e, y))[0];
+    const share = new Map(picked.map((b) => [b.id, []]));
+    enemiesOf(s, h).forEach((e) => { const b = nearest(e); if (b) share.get(b.id).push(e); });
+    for (const b of picked) {
+      for (const e of share.get(b.id).sort((x, y) => diagDistance(x, b) - diagDistance(y, b))) {
+        const from = { x: e.x, y: e.y }, fixed = !!unmovable(e, h);
+        if (!fixed) drawToward(s, e, b, suck.pull);
+        out.push({ id: e.id, bubbleId: b.id, from, to: { x: e.x, y: e.y }, fixed, caught: b.cells.some((c) => c.x === e.x && c.y === e.y) });
+      }
+    }
+  };
+  if (suck.all) run(bubbleIds); else bubbleIds.forEach((id) => run([id]));
+  return out;
+}
+
 /** Cases libres à 2 cases ou moins de Félix, les plus proches d'abord : où sortent ses revenants. */
 function summonSpots(s, h) {
   const spots = [];
@@ -447,6 +484,8 @@ function heroesIn(s, h, cells, affects) {
   // Une zone qui frappe le sol débusque tous ceux qu'elle touche, alliés compris (zone « tout le monde ») ; une zone
   // réservée aux alliés (soin, bonus) ne débusque personne.
   if (affects !== 'allies') for (const t of hit) flushOut(s, t);
+  // Elle dissipe aussi les nappes d'ombre adverses (Shado) qu'elle couvre.
+  if (affects !== 'allies' && affects !== 'none') dissipateShadows(s, h, cells);
   return hit;
 }
 
@@ -668,7 +707,9 @@ export function applyEffects(s, h, t, effects, rng) {
       }
     }
     // Défi (Bogo) : jusqu'à la fin du tour de jeu, la cible ne peut frapper au corps à corps que lui.
-    if (e.defi && t.alive) {
+    // Nazar (Arash) : on ne le force pas à attaquer un autre héros que celui qu'il choisit.
+    if (e.defi && t.alive && hasPassive(t, 'nazar')) emit(s, { type: 'text', heroId: t.id, text: 'Nazar' });
+    else if (e.defi && t.alive) {
       t.defi = { by: h.id, tdj: s.tdj };
       emit(s, { type: 'text', heroId: t.id, text: 'Défié !' });
       log(s, `${h.nom} défie ${t.nom} : au corps à corps, il ne peut plus frapper que lui.`, 'skill', { heroId: h.id, targetId: t.id });
@@ -1016,7 +1057,7 @@ export function castSkill(s, args, rng) {
   return actFrom(h, mine ? null : bodies[1], () => castSkillFrom(s, args, rng));
 }
 
-function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, allyId, sprits, cells, drop }, rng) {
+function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, allyId, sprits, cells, drop, stay }, rng) {
   const h = activeHero(s);
   if (!h) fail('Aucun héros activé.');
   const def = skillDef(h, index, variant);
@@ -1275,7 +1316,9 @@ function castSkillFrom(s, { index, variant, targetId, targetIds, cell, cell2, al
     if (!def.dir) fail('Choisissez le sens du courant.');
     const [sx, sy] = def.dir;
     const along = (o) => (o.x - h.x) * sx + (o.y - h.y) * sy;
-    const riders = currentRiders(s, h, def).sort((a, b) => along(b) - along(a)); // le plus avancé d'abord : il libère la place des suivants
+    // `stay` : les alliés que le joueur laisse sur place (le lanceur, lui, part toujours).
+    const riders = currentRiders(s, h, def).filter((o) => o.id === h.id || !stay?.includes(o.id))
+      .sort((a, b) => along(b) - along(a)); // le plus avancé d'abord : il libère la place des suivants
     emit(s, { type: 'area', cells: riders.map((o) => ({ x: o.x, y: o.y })), heroId: h.id, name });
     for (const o of riders) {
       const from = { x: o.x, y: o.y };
@@ -2021,6 +2064,12 @@ export function afterMove(s, mover, path, rng) {
       log(s, `${e.nom} : Riposte rageuse !`, 'attack');
       strike(s, e, mover, { kind: 'melee', dice: 2, consumeNext: false, label: 'riposte contre', skill: passiveIndex(e, 'riposteRageuse'), passive: true }, rng);
     }
+    // Garde perse (Palang) : le premier ennemi qui s'arrête dans son allonge est frappé, gratuitement.
+    if (mover.alive && e.persianGuard && diagDistance(e, mover) <= effStat(e, 'CAC') && !isPawn(mover)) {
+      delete e.persianGuard;
+      log(s, `${e.nom} : Garde perse !`, 'attack');
+      strike(s, e, mover, { kind: 'melee', consumeNext: false, label: 'garde perse contre', skill: e.competences.findIndex((c) => c.nom === 'Garde perse'), passive: true }, rng);
+    }
     // Garde du loup (Elowen) : l'ennemi qui s'arrête à son contact (diagonales comprises) est mordu.
     if (mover.alive && diagDistance(e, mover) <= 1 && hasPassive(e, 'gardeDuLoup') && triggerPassive(e, 'gardeDuLoup')) {
       log(s, `Le loup de ${e.nom} mord ${mover.nom} !`, 'attack');
@@ -2047,6 +2096,8 @@ export function afterMove(s, mover, path, rng) {
 
 /** Fin d'activation : passives et expiration des bonus « pendant l'activation ». */
 export function onActivationEnd(s, h) {
+  // Ombre portée (Fanous) : sa lanterne projette une nappe derrière un allié proche.
+  shadoActivationEnd(s, h);
   if (h.alive && hasPassive(h, 'donMereNature') && h.pv < h.stats.PV) {
     healHero(s, h, 1);
     log(s, `${h.nom} : Don de mère nature (+1 PV).`, 'heal');

@@ -1247,3 +1247,15 @@ b.st-em, .abp-state b.st-em, .sr-tip b.st-em { color: #fff !important; font-weig
 .cu-cycle-txt { font-size: 10.5px; line-height: 1.25; color: #e2d2b4; }
 .cu-cycle-card .cu-btn { margin-top: auto; }
 .cu-cycle-card .cu-btn { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+
+/* Courant marin : « qui emmener ? », un oui / non par Nalga de la zone, avant le choix du sens. */
+.current-ask { width: min(440px, calc(100vw - 32px)); text-align: left; }
+.current-ask > p { margin: 0 0 12px; color: #cdbb98; }
+.current-ask ul { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.current-ask li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .22); }
+.current-ask li b { flex: 1; min-width: 0; font: 19px var(--font-title); font-variant: small-caps; color: #f6ead0; }
+.ca-choice { display: inline-flex; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(242, 196, 107, .35); }
+.ca-choice button { min-width: 58px; padding: 8px 12px; border: 0; cursor: pointer; font: inherit; font-weight: 700; color: #b9a47e; background: rgba(20, 13, 8, .8); }
+.ca-choice button.on { color: #10240f; background: linear-gradient(180deg, #a6e39a, #5fbf6a); }
+.ca-choice button.on.no { color: #2a0d0b; background: linear-gradient(180deg, #f0a59f, #c9574f); }
+.ca-actions { display: flex; justify-content: flex-end; gap: 10px; margin: 0; }

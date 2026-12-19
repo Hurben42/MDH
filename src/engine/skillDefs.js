@@ -287,7 +287,7 @@ export const SKILL_DEFS = {
   },
   'Onu|Ressac': {
     target: 'cell', los: false, suck: { reach: 4, pull: 3 },
-    note: 'On désigne une de ses bulles, où qu\'elle soit. La distance se compte depuis le centre de la bulle. Un ennemi inébranlable ne bouge pas ; un ennemi déjà dans la bulle est pris aussi. Un dé par ennemi pris. La bulle n\'éclate que si elle a pris quelqu\'un.',
+    note: 'On désigne une de ses bulles, où qu\'elle soit. Chaque ennemi avance tout seul, case par case, vers le centre de la bulle (les plus proches d\'abord) : on ne choisit pas sa case d\'arrivée, le plateau la montre avant de lancer. Un obstacle ou un héros sur sa route l\'arrête ; un inébranlable ne bouge pas ; un ennemi déjà dans la bulle est pris aussi. Un dé par ennemi pris. La bulle n\'éclate que si elle a pris quelqu\'un.',
   },
   'Onu|Marteau de corail': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', pushOnHit: 2 } }] },
   'Onu|Maelström': {
@@ -302,7 +302,7 @@ export const SKILL_DEFS = {
   },
   'Toa|Remous': { target: 'enemy', range: 3, effects: [{ push: 2 }] },
   'Toa|Chant de la conque': { target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'allies' }, effects: [M('DEF', 1), { cleanse: 1 }] },
-  'Toa|Marée de corail': { target: 'self', coralTide: { dmg: 2, heal: 2 }, note: 'Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin).' },
+  'Toa|Marée de corail': { target: 'self', coralTide: { dmg: 2, heal: 1 }, note: 'Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +1 PV aux alliés voisins (par corail voisin).' },
 
   // ---------------------------------------------------------------- Nains
   'Faria|Riposte rageuse': { passive: 'riposteRageuse', note: 'Un ennemi qui finit son déplacement dans votre allonge subit 2D ATT. 1 fois par tour.' },
@@ -1149,15 +1149,128 @@ export const SKILL_DEFS = {
     // `currentRadius` : les Nalga alliés à 4 cases ou moins du lanceur sont emportés avec lui, de `current` cases.
     current: 3, currentRadius: 4, currentZones: true, pickHint: 'Choisissez le sens du courant', factionOnce: true, afterRun: false,
     variants: [[1, 0], [-1, 0], [0, 1], [0, -1]].map((dir) => ({ label: 'Courant', detail: 'Lui et les Nalga à 4 cases ou moins avancent de 3 cases', target: 'self', dir })),
-    note: 'Le lanceur et chaque Nalga allié à 4 cases ou moins de lui avancent de 3 cases dans le sens choisi, sans MOUV, arrêtés par un obstacle ou un héros.',
+    note: 'Le lanceur et chaque Nalga allié à 4 cases ou moins de lui avancent de 3 cases dans le sens choisi, sans MOUV, arrêtés par un obstacle ou un héros. Le joueur choisit, allié par allié, qui il emmène.',
   },
   '*|Plaque de givre': {
     target: 'cell', range: 3, los: false, area: { shape: 'square', size: 2, affects: 'none' }, frost: { mouv: -2 }, factionOnce: true, afterRun: true,
     note: 'Jusqu\'à la fin du tour de jeu suivant. Un ennemi qui y entre ou y commence son activation a -2 MOUV (jusqu\'à la fin de sa prochaine activation, une fois à la fois).',
   },
+  // D'ombre en ombre (Shado) : gratuite, une fois par activation et par héros (`shadowSteps`, shado.js), pas par armée.
+  '*|D\'ombre en ombre': {
+    target: 'freeCell', range: 6, los: false, leap: 'cell', teleport: true, shadowStep: true, repeatable: true, afterRun: true,
+    note: 'Debout dans une nappe d\'ombre de son équipe (ou contre Pashmak), il ressort dans une autre nappe libre à 6 cases ou moins. Téléportation : il quitte le corps à corps. Une nappe où se tient un héros est fermée.',
+  },
   '*|Sprit gardien': {
     target: 'freeCell', range: 1, los: false, sprits: 1, spritKinds: ['pierre', 'boue'], factionOnce: true,
     note: '1 Sprit (pierre ou boue) sur une case libre du carré 3×3 autour du lanceur ; explosion 3×3 : pierre +1 armure aux alliés, -1 armure aux ennemis ; boue +1 MOUV aux alliés, -1 MOUV aux ennemis.',
+  },
+
+  // ---------------------------------------------------------------- Qomirs (13e faction) : le quipu, voir qomirs.js
+  // Champs propres : knot (nœud noué en plus du bleu), blood (PV versés par Killari), needKnots, recolor, quipuBurst,
+  // sunCount, tieAllies, refresh, capacocha. Les offrandes (premier passif de chacun) sont dans OWN_OFFERING.
+  'Rumi|Mur de Sacsayhuamán': { passive: 'offrandeMur', note: 'Offrande rouge, bleu, vert : elle part quand son déplacement noue le troisième nœud.' },
+  'Rumi|Jade épais': { passive: 'jadeEpais', note: 'Tant qu\'il lui reste au moins 1 point d\'armure.' },
+  'Rumi|Provocation': { target: 'enemy', range: 4, effects: [{ defi: true }], note: 'Attaque de base au corps à corps et compétences de corps à corps ; les tirs et les sorts restent libres.' },
+  'Rumi|Coup de masse': { target: 'enemy', range: 'CAC', effects: [{ dmg: 2 }, { push: 2 }] },
+  'Rumi|Terrasse': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ dmg: 1 }, MOUV(-2)] },
+
+  'Yupanki|Six perles': { passive: 'sixPerles', note: 'Son quipu garde six nœuds ; une offrande n\'en dénoue que trois. Son offrande à lui, Les Lames d\'Inti : rouge, bleu, rouge.' },
+  'Yupanki|Tumis jumeaux': { passive: 'tumisJumeaux', note: 'L\'ennemi sur la case juste derrière lui, à l\'opposé de la cible : un second jet d\'attaque.' },
+  'Yupanki|Fil rouge': {
+    target: 'self', afterRun: true, pickHint: 'Son dernier nœud devient…',
+    variants: [['R', 'Rouge', 'Inti : une attaque'], ['V', 'Vert', 'Pachamama : un déplacement'], ['B', 'Bleu', 'Illapa : une compétence']]
+      .map(([recolor, label, detail]) => ({ label, detail: `Son dernier nœud devient ${label.toLowerCase()} (${detail}).`, recolor })),
+    note: 'Choisissez la couleur : son dernier nœud la prend, puis le nœud bleu de la compétence se noue derrière lui.',
+  },
+  'Yupanki|Demi-lune': { target: 'self', area: { shape: 'radius', r: 'CAC', at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }], knot: 'R', note: 'Noue un nœud bleu, puis un rouge.' },
+  'Yupanki|Le Compte est bon': { target: 'self', needKnots: 6, quipuBurst: true, note: 'Ennemis à 2 cases ou moins : 1 PV par couleur différente parmi ses six nœuds, puis ils reculent d\'une case. Le quipu est vidé ; aucune offrande ne part.' },
+
+  'Wayra|Vent des cimes': { passive: 'offrandeVent', note: 'Offrande rouge, vert, rouge : elle part quand son tir noue le troisième nœud.' },
+  'Wayra|Pied sûr': { passive: 'tirEnCourse', note: 'Après son attaque à distance de base, si elle a déjà marché : un second déplacement des cases de MOUV qu\'il lui reste.' },
+  'Wayra|Crachat': { target: 'enemy', range: 4, effects: [{ cond: 'Aveuglement' }] },
+  'Wayra|Bolas': { target: 'enemy', range: 5, effects: [{ dmg: 1 }, { cond: 'Immobilisation' }] },
+  'Wayra|Grêle de pierres': { target: 'cell', range: 5, area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [{ dmg: 2 }] },
+
+  'Tuta|Nuit sans lune': { passive: 'offrandeNuit', note: 'Offrande vert, rouge, vert : elle part quand son déplacement noue le troisième nœud.' },
+  'Tuta|Obsidienne': { passive: 'obsidienne', note: 'Attaque de base seulement.' },
+  'Tuta|Pas de velours': { target: 'freeCell', range: 1, los: false, leap: 'cell', knot: 'V', afterRun: true, note: 'Noue un nœud bleu, puis un vert.' },
+  'Tuta|Coup au cœur': { target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', extraDice: 2, critMin: 5 } }], note: 'Critique sur 5 et 6.' },
+  'Tuta|Éclipse': { target: 'freeCell', range: 3, los: false, leap: 'cell', self: [{ invisible: true }], note: 'Bond (ignore les obstacles), puis il disparaît.' },
+
+  'Willka|Colère d\'Illapa': { passive: 'offrandeColere', note: 'Offrande bleu, bleu, rouge : elle part quand son attaque noue le troisième nœud.' },
+  'Willka|Vol court': { passive: 'volCourt', note: 'Il traverse héros et décors et finit sur une case libre ; il reste soumis à l\'engagement.' },
+  'Willka|Rayon': { target: 'enemy', range: 6, effects: [{ dmg: 2 }] },
+  'Willka|Éblouissement': { target: 'self', area: { shape: 'radius', r: 2, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }] },
+  'Willka|Inti Raymi': { target: 'self', sunCount: true, note: 'Ennemis à 6 cases ou moins, sans ligne de vue : 1 PV par nœud rouge porté par les Qomirs de son camp, 3 au plus. Les nœuds sont comptés avant le bleu de cette compétence.' },
+
+  'Killari|Faveur de Mama Killa': { passive: 'offrandeFaveur', note: 'Offrande bleu, rouge, bleu : elle part quand sa compétence noue le troisième nœud.' },
+  'Killari|Sang versé': { passive: 'sangVerse', note: 'L\'allié visé par la compétence, s\'il est Qomir. Rien sous la Faveur de Mama Killa (aucun sang versé).' },
+  'Killari|Libation': { target: 'ally', range: 4, los: false, blood: 1, effects: [{ next: { att: 2 } }], afterRun: true, note: 'Il lui faut plus de 1 PV.' },
+  'Killari|Feuilles de coca': { target: 'ally', range: 4, los: false, blood: 2, refresh: true, effects: [{ ...MOUV(2), until: 'tdj' }], afterRun: true, note: 'L\'allié peut se déplacer de nouveau, avec +2 MOUV jusqu\'à la fin du tour. Il lui faut plus de 2 PV.' },
+  'Killari|Capacocha': { target: 'ally', range: 4, los: false, blood: 4, capacocha: true, afterRun: true, note: 'Contre les attaques (de base et par compétence). Il lui faut plus de 4 PV.' },
+
+  'Sinchi|Coup de sabot': { passive: 'offrandeSabot', note: 'Offrande bleu, rouge, vert : elle part quand son déplacement noue le troisième nœud.' },
+  'Sinchi|Têtu': { passive: 'inebranlable', note: 'Ni repoussé, ni tiré, ni aspiré : il ne perd donc jamais de nœud.' },
+  'Sinchi|Lance longue': { target: 'cell', range: 2, area: { shape: 'line', length: 2, affects: 'enemies' }, effects: [{ dmg: 2 }] },
+  'Sinchi|Ruade': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { push: 2 }], knot: 'R', note: 'Noue un nœud bleu, puis un rouge.' },
+  'Sinchi|Caravane': {
+    target: 'enemy', range: 4, straight: true, leap: 'toTarget', effects: [{ dmg: 2 }], tieAllies: 'V',
+    note: 'La cible doit être en ligne droite (rang, colonne ou diagonale), en vue. À l\'arrivée, chaque Qomir allié à son contact noue un nœud vert.',
+  },
+
+  'Samay|Sommeil de la Terre': { passive: 'offrandeSommeil', note: 'Offrande bleu, bleu, bleu : elle part quand sa troisième compétence de suite noue le nœud.' },
+  'Samay|Rêveur': { passive: 'reveur', note: 'Ses trois compétences ignorent les obstacles et les héros sur la ligne.' },
+  'Samay|Torpeur': { target: 'enemy', range: 6, los: false, effects: [MOUV(-2), M('ATT', -1)] },
+  'Samay|Lianes': { target: 'enemy', range: 5, los: false, effects: [{ dmg: 2 }, { cond: 'Immobilisation' }] },
+  'Samay|Songe': { target: 'enemy', range: 6, los: false, effects: [{ cond: 'Epuisement' }, { next: { att: -2 } }], note: 'Épuisement, et -2D à sa prochaine attaque.' },
+
+  // ---------------------------------------------------------------- Shado (docs/faction-shado.md, shado.js)
+  // `shadoFx` : effet propre aux Shado, joué après la compétence (shadoAfter). `needsShadow` : depuis une nappe d'ombre.
+  'Fanous|Ombre portée': { passive: 'ombrePortee', note: 'À la fin de son activation : l\'allié le plus proche à 3 cases ou moins ; la case derrière lui, sinon la case libre à son contact la plus éloignée de Fanous.' },
+  'Fanous|Veilleur': { passive: 'veilleur', note: 'Ils peuvent être visés et ne bloquent plus la marche par surprise.' },
+  'Fanous|Mèche baissée': { target: 'ally', range: 5, los: false, effects: [], shadoFx: 'grey', afterRun: true, note: 'Pour l\'adversaire, l\'allié redevient un chat gris.' },
+  'Fanous|Feu follet': { target: 'ally', range: 5, effects: [{ heal: 2 }] },
+  'Fanous|Lanterne éteinte': { target: 'self', effects: [], shadoFx: 'lantern', note: 'Ses alliés à 3 cases ou moins (pas lui) : chat gris, nappe d\'ombre sous eux, invisibles jusqu\'à leur prochaine activation (ou leur attaque). Le porteur de la bannière ne disparaît pas.' },
+  'Pashmak|Paupières closes': { passive: 'paupieresCloses', note: '+1D DEF tant qu\'il ne s\'est pas déplacé pendant ce tour de jeu.' },
+  'Pashmak|Grande ombre': { passive: 'grandeOmbre', note: 'Un Shado à son contact peut passer d\'ombre en ombre comme depuis une nappe, et a le coup de la nuit.' },
+  'Pashmak|Regard apaisant': { target: 'enemy', range: 4, effects: [{ defi: true }], note: 'Comme une provocation : au corps à corps, la cible ne frappe plus que Pashmak jusqu\'à la fin du tour de jeu.' },
+  'Pashmak|Paumes jointes': { target: 'self', self: [{ tempArm: 2 }], shadoFx: 'paumes', note: 'L\'armure tient jusqu\'à la fin du tour de jeu ; la riposte (-1 PV), jusqu\'à sa prochaine activation.' },
+  'Pashmak|Méditation': { target: 'ally', range: 6, los: false, swap: true, self: [{ tempArm: 2 }], note: 'Téléportation : les deux héros quittent leurs corps à corps.' },
+  'Nakhoun|Griffes de nuit': { passive: 'griffesDeNuit' },
+  'Nakhoun|Retour à l\'ombre': { passive: 'retourALOmbre' },
+  'Nakhoun|Trois griffes': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement', chance: 4 }] },
+  'Nakhoun|Bond d\'ombre': { target: 'enemy', range: 5, los: false, leap: 'toTarget', teleport: true, needsShadow: true, effects: [{ strike: { kind: 'melee' } }], note: 'Depuis une nappe d\'ombre (ou contre Pashmak) : il ressort au contact de la cible.' },
+  'Nakhoun|Mille griffes': { target: 'self', area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }], shadoFx: 'stepAgain' },
+  'Shabnam|Danse des voiles': { passive: 'danseDesVoiles', note: 'Le passage gratuit gagné se joue à sa prochaine activation.' },
+  'Shabnam|Deux sabres': { passive: 'deuxSabres', note: 'Seulement pour l\'attaque de base au corps à corps.' },
+  'Shabnam|Pas de danse': { target: 'self', self: [{ disengage: true }, { bonusMove: 2 }], afterRun: true },
+  'Shabnam|Valse des ombres': { target: 'other', range: 3, los: false, swap: true },
+  'Shabnam|Mirage': { target: 'cell', range: 4, los: false, pits: 3, shadoFx: 'mirage', afterRun: true, note: 'De 1 à 3 cases à portée, où elle veut.' },
+  'Arash|Nazar': { passive: 'nazar' },
+  'Arash|Tir de l\'ombre': { passive: 'tirDeLOmbre', note: 'Son attaque de base à distance, s\'il se tient dans une nappe (ou contre Pashmak).' },
+  'Arash|Carreau marqué': { target: 'enemy', range: 'DIST', effects: [{ dmg: 1 }, { mark: true }], note: 'Jusqu\'à la fin du tour de jeu : plus d\'invisibilité, et +1D ATT pour ses alliés contre elle.' },
+  'Arash|Ancre et corde': { target: 'freeCell', range: 4, los: false, leap: 'cell', afterRun: true },
+  'Arash|Pluie de carreaux': { target: 'cell', range: 6, area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [{ dmg: 2 }] },
+  'Shararé|Acrobate': { passive: 'volCourt', note: 'Il passe par-dessus héros et décors et finit sur une case libre ; il reste soumis à l\'engagement.' },
+  'Shararé|Rebond': { passive: 'rebond', note: 'Une case de déplacement gratuite après son attaque de base, même engagé.' },
+  'Shararé|Gerbe d\'étincelles': { target: 'self', area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement', chance: 4 }] },
+  'Shararé|Crochet': { target: 'enemy', range: 3, effects: [{ dmg: 1 }, { pullBy: 2 }] },
+  'Shararé|Saut de flamme': {
+    target: 'freeCell', range: 5, los: false, leap: 'cell',
+    area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Aveuglement' }],
+  },
+  'Palang|Rosettes': { passive: 'rosettes' },
+  'Palang|Regard du léopard': { passive: 'regardDuLeopard', note: 'Après son attaque de base au corps à corps : la cible ne peut plus finir un déplacement hors de son allonge ce tour de jeu.' },
+  'Palang|Fer de lune': { target: 'cell', range: 2, area: { shape: 'line', length: 2, affects: 'enemies' }, effects: [{ dmg: 2 }] },
+  'Palang|Garde perse': { target: 'self', effects: [], shadoFx: 'garde', note: 'Une attaque de base gratuite sur le premier ennemi qui finit un déplacement dans son allonge, avant sa prochaine activation.' },
+  'Palang|Bond du léopard': { target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee', extraDice: 2 } }] },
+  'Sayeh|Ombre longue': { passive: 'ombreLongue', note: 'Sous le héros visé, ou sur la case visée.' },
+  'Sayeh|L\'ombre d\'abord': { passive: 'ombreDAbord', note: 'Elle ne se montre pas si elle se tient dans une nappe, ou si la cible est hors de sa propre portée.' },
+  'Sayeh|Fil d\'ombre': { target: 'enemy', range: 6, effects: [{ dmg: 2 }] },
+  'Sayeh|Faux-semblant': { target: 'enemy', range: 6, effects: [], shadoFx: 'feint', note: 'Sa prochaine attaque (de base ou par une compétence qui frappe), jusqu\'à la fin du tour de jeu suivant. Arash (Nazar) n\'y est pas sensible.' },
+  'Sayeh|La nuit tombe': {
+    target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }], shadoFx: 'nightfall',
+    note: 'Les nappes de son équipe durent un tour de jeu de plus ; chaque Shado redevient gris et gagne un passage d\'ombre en ombre (tout de suite pour Sayeh, à leur prochaine activation pour les autres).',
   },
 };
 
@@ -1172,6 +1285,10 @@ export const FACTION_SKILLS = {
   'dévian': {
     nom: 'Plaque de givre', pe: '1 PE', rang: 1, faction: true, icon: 'devian/plaque-de-givre',
     description: 'Choisissez une case à **3 cases ou moins** : une plaque de givre de **2 × 2** s\'y forme jusqu\'à la fin du tour de jeu suivant. Un ennemi qui y entre ou y commence son activation a **−2 MOUV**. **Une fois par tour de jeu** pour toute l\'armée.',
+  },
+  shado: {
+    nom: 'D\'ombre en ombre', pe: '0 PE', rang: 1, faction: true, icon: 'shado/ombre-en-ombre',
+    description: 'Debout dans une **nappe d\'ombre**, le héros plonge et ressort dans une autre nappe libre à **6 cases** ou moins (téléportation). **Une fois par activation**, sans PE. Une nappe où se tient un héros est fermée.',
   },
   'nécro': {
     nom: 'Sprit gardien', pe: '1 PE', rang: 1, faction: true, icon: 'necro/sprit-gardien',
@@ -1229,6 +1346,21 @@ const YEUX_DE_NUIT = {
   description: 'Passif d\'armée des Kosmo. Nés de la nuit, ils ne sont **jamais aveuglés** : l\'**Aveuglement** ne prend pas sur eux, d\'où qu\'il vienne.',
 };
 const KOSMO = [POUVOIR_LUNAIRE, ETOILES, YEUX_DE_NUIT, KOSMO_SANS_ARME];
+
+/** Passifs d'armée des Shado (docs/faction-shado.md) : leurs règles sont dans shado.js. */
+const NAPPES_D_OMBRE = {
+  id: 'nappesDOmbre', nom: 'Nappes d\'ombre', glyph: '◐', icon: 'shado/nappe-d-ombre',
+  description: 'Passif d\'armée des Shado. Quand un Shado se déplace, la case qu\'il quitte devient une **nappe d\'ombre** (une par activation), jusqu\'à la fin du tour de jeu suivant ; **six au plus** par équipe. Un **ennemi** dans une nappe lance **1D de moins**. Un effet de zone ennemi qui la touche la **dissipe**.',
+};
+const CHATS_GRIS = {
+  id: 'chatsGris', nom: 'La nuit, tous les chats sont gris', glyph: '?', icon: 'shado/chats-gris',
+  description: 'Passif d\'armée des Shado. Pour l\'adversaire, un Shado qui ne s\'est pas montré est un **chat gris** : ni nom, ni rôle, ni PV. Il se montre en **attaquant**, en lançant une compétence qui **touche un ennemi** ou en **perdant des PV**. Il **redevient gris** au début du tour de jeu s\'il se tient dans une nappe d\'ombre ou si aucun ennemi n\'est à son contact.',
+};
+const COUP_DE_LA_NUIT = {
+  id: 'coupDeLaNuit', nom: 'Coup de la nuit', glyph: '✶', icon: 'shado/coup-de-la-nuit',
+  description: 'Passif d\'armée des Shado. Son attaque de base lance **+1D** s\'il frappe **depuis une nappe d\'ombre** ou s\'il est **encore gris** (+1D en tout).',
+};
+const SHADO = [NAPPES_D_OMBRE, CHATS_GRIS, COUP_DE_LA_NUIT];
 
 /** Passif d'armée des Dévians : chaque héros de la faction l'a. */
 const ENGELURE = {
@@ -1305,6 +1437,7 @@ export const INNATE_PASSIVES = {
   Tavaké: [REGAIN_VICTORIEUX], Toa: [REGAIN_VICTORIEUX],
   Sukel: [CYCLE_DE_L_OISEAU], Kujom: [CYCLE_DE_L_OISEAU], Koav: [CYCLE_DE_L_OISEAU], Oka: [CYCLE_DE_L_OISEAU], Maboa: [CYCLE_DE_L_OISEAU], Skara: [CYCLE_DE_L_OISEAU], Kuntur: [CYCLE_DE_L_OISEAU],
   Vega: KOSMO, 'Altaïr': KOSMO, Rigel: KOSMO, Sirius: KOSMO, Mira: KOSMO, Deneb: KOSMO, Algol: KOSMO, Wezen: KOSMO,
+  Fanous: SHADO, Pashmak: SHADO, Nakhoun: SHADO, Shabnam: SHADO, Arash: SHADO, 'Shararé': SHADO, Palang: SHADO, Sayeh: SHADO,
   Bogo: ZAMBA, Kifaru: ZAMBA, Takouba: ZAMBA, Dzata: ZAMBA, Kito: ZAMBA, Bok: ZAMBA, Drill: ZAMBA, Sobek: ZAMBA,
   Alfred: [VOILE_NECROTIQUE],
   Amanda: [VOILE_NECROTIQUE],
@@ -1366,7 +1499,7 @@ export const ROLE_PASSIVES = {
 };
 const ROLE_KEYS = {
   Guerrier: 'guerrier', 'Guerrière': 'guerrier', Mage: 'mage', Tank: 'tank',
-  Archer: 'tireur', Chasseur: 'tireur', Chasseuse: 'tireur', Assassin: 'assassin', Soutien: 'soutien',
+  Archer: 'tireur', Tireur: 'tireur', Chasseur: 'tireur', Chasseuse: 'tireur', Assassin: 'assassin', Assassine: 'assassin', Soutien: 'soutien',
 };
 /** Passif de rôle d'un héros (son `role` : « Archer », « Tank »…), ou null. */
 export const rolePassive = (role) => ROLE_PASSIVES[ROLE_KEYS[role]] ?? null;

@@ -138,7 +138,8 @@ export const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
  * le suffixe `-nuit` (elyth-nuit-se.png, poses et animations « elyth-nuit »).
  */
 // `skin` : variante d'apparence d'une même unité (les trois revenants de Félix : revenant, revenant-2, revenant-3).
-const artName = (hero) => slug(hero.nom) + (hero.face === 'nuit' ? '-nuit' : '') + (hero.skin ? `-${hero.skin}` : '');
+// `artAs` : dessin d'un autre héros prêté (chat gris des Shado), le nom affiché restant le sien.
+const artName = (hero) => slug(hero.artAs ?? hero.nom) + (hero.face === 'nuit' ? '-nuit' : '') + (hero.skin ? `-${hero.skin}` : '');
 
 /**
  * Nom des images d'une animation de compétence. Crépuscule retourne la face d'Elyth : quand l'animation se joue, il
@@ -166,9 +167,10 @@ const FACTION_SCALE = { devian: 1.08, nain: 0.644, gnome: 0.425, scribs: 0.79 };
 // Zefyn : seul sur sa planche, et son ballon fait les 2/5 de son image ; agrandi pour que le gnome lui-même ait la carrure de Groum.
 // Kuntur : le condor, géant des Scribs, d'une tête de plus qu'Oka et bien plus large (ailes ouvertes).
 // Skara : seule sur sa planche et très large (coiffe d'ara, cheveux, bâton), réduite pour ne pas dominer les autres Scribs.
+// Rumi (Qomirs) : réduit sur le plateau (moitié, puis +15 %). Tuta et Wayra : -10 %.
 // Nains : tous à la même hauteur à l'écran (1,08 × l'échelle de la faction, soit Frym réduit de 10 %) ; les échelles
 // compensent la hauteur de chacun sur sa planche (sizes.json). Baldur : 15 % plus petit que les autres (1,378 × 0,85).
-const HERO_SCALE = { 'necro/amanda': 0.85, 'drakko/azrok': 0.82, 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'nalga/onu': 0.8, 'necro/philipp': 0.86, 'nain/frym': 1.08, 'nain/thorak': 1.08, 'nain/brenna': 1.08, 'nain/korso': 1.08, 'nain/bromm': 1.218, 'nain/faria': 1.218, 'nain/baldur': 1.171, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.204, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'elfe/malfuri': 1.1, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'devian/grim': 0.9, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.48, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'scribs/kuntur': 1.3, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1, 'devian/snaer': 0.85 };
+const HERO_SCALE = { 'qomirs/rumi': 0.575, 'qomirs/tuta': 0.9, 'qomirs/wayra': 0.9, 'necro/amanda': 0.85, 'drakko/azrok': 0.82, 'kawap/komoh': 0.8, 'gnome/zefyn': 1.55, 'gnome/brumin': 2, 'gnome/groum': 1.2, 'nalga/vanatu': 1.125, 'nalga/kraama': 0.675, 'nalga/aata': 0.85, 'nalga/onu': 0.8, 'necro/philipp': 0.86, 'nain/frym': 1.08, 'nain/thorak': 1.08, 'nain/brenna': 1.08, 'nain/korso': 1.08, 'nain/bromm': 1.218, 'nain/faria': 1.218, 'nain/baldur': 1.171, 'drakko/kalha': 1.25, 'drakko/flink': 0.95, 'nain/merlo': 1.204, 'necro/oktav': 0.86, 'elfe/vivecorce': 1.15, 'elfe/malfuri': 1.1, 'drakko/mouza': 0.42, 'devian/ymir': 1.04, 'devian/grim': 0.9, 'necro/ernest': 0.65, 'kawap/nahuk': 0.92, 'nalga/toa': 0.48, 'elfe/elyth': 0.76, 'zamba/kito': 0.675, 'zamba/dzata': 0.595, 'zamba/takouba': 0.7, 'scribs/skara': 0.82, 'scribs/kuntur': 1.3, 'zamba/bogo': 0.9, 'zamba/kifaru': 1.1, 'devian/snaer': 0.85 };
 // Héros larges (lance, queue) dispensés du plafond de largeur sans être agrandis pour autant.
 const WIDE_HEROES = new Set(['drakko/azrok', 'kawap/nahuk', 'kawap/komoh', 'elfe/elyth', 'hexapoda/kumado', 'hexapoda/mitsuki']);
 
@@ -180,7 +182,7 @@ const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: tr
  * tous les héros d'une même planche partagent alors la même échelle et gardent leurs proportions.
  */
 export function heroSize(hero) {
-  const f = slug(hero.faction), n = slug(hero.nom);
+  const f = slug(hero.faction), n = slug(hero.artAs ?? hero.nom);
   const scale = (FACTION_SCALE[f] ?? 1) * (HERO_SCALE[`${f}/${n}`] ?? 1);
   const sizes = SIZE_FILES[`../assets/heroes/${f}/sizes.json`] ?? {};
   const me = sizes[`${artName(hero)}-se`] ?? sizes[`${n}-se`];
@@ -620,7 +622,7 @@ export const diceIconUrl = (face) => ICON_URLS[`dice/${face}`];
 /** Icône d'une statistique (pv, armure, att, def, mouv, cac, dist, sort, pe, xp), ou undefined. */
 export const statIconUrl = (stat) => ICON_URLS[`stats/${stat.toLowerCase()}`];
 
-const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${artName(hero)}-${view}`] ?? URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${view}`];
+const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${artName(hero)}-${view}`] ?? URLS[`${slug(hero.faction)}/${slug(hero.artAs ?? hero.nom)}-${view}`];
 
 // url → { img, box } une fois chargée et mesurée ; 'loading' ; ou null si l'image est illisible.
 const cache = new Map();
@@ -908,7 +910,7 @@ const SOCLE_URLS = Object.fromEntries(
 );
 /** Hauteur des pieds du héros au-dessus du bas du socle, en part de sa largeur (le milieu du plateau, un peu en avant). */
 const SOCLE_FEET = {
-  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31, zamba: 0.32, kosmo: 0.41,
+  devian: 0.31, drakko: 0.31, elfe: 0.32, gnome: 0.33, hexapoda: 0.33, kawap: 0.32, nain: 0.33, nalga: 0.34, necro: 0.31, scribs: 0.31, zamba: 0.32, kosmo: 0.41, qomirs: 0.3, shado: 0.33,
   'elfe-nuit': 0.37,
 };
 /** Socle peint de la faction du héros ({ url, feet }), s'il existe (sinon l'écran dessine un disque). */
@@ -1003,9 +1005,9 @@ export const heroVideoUrl = (hero) => VIDEO_URLS[`${slug(hero.faction)}/${slug(h
 
 /** Illustration de l'événement propre à une arène (bison esprit, mains des trépassés, tempête, grande vague), sinon
  *  l'emblème de sa faction. Ce sont les mêmes peintures que les fenêtres d'annonce de ces événements. */
-const EVENT_ART = import.meta.glob('../assets/tiles/{kawap/bison-esprit,necro/mains-mortes,devian/tempete,nalga/vague,zamba/migration-annonce,kosmo/meteorites-annonce}.{png,webp}', { eager: true, query: '?url', import: 'default' });
+const EVENT_ART = import.meta.glob('../assets/tiles/{kawap/bison-esprit,necro/mains-mortes,devian/tempete,nalga/vague,zamba/migration-annonce,kosmo/meteorites-annonce,qomirs/offrande-annonce}.{png,webp}', { eager: true, query: '?url', import: 'default' });
 const eventArt = (name) => Object.entries(EVENT_ART).find(([k]) => k.includes(`/${name}.`))?.[1];
-const ARENA_EVENT_ART = [['meteors', 'meteorites-annonce'], ['migration', 'migration-annonce'], ['bison', 'bison-esprit'], ['hands', 'mains-mortes'], ['iceStorm', 'tempete'], ['depths', 'vague']];
+const ARENA_EVENT_ART = [['meteors', 'meteorites-annonce'], ['offrande', 'offrande-annonce'], ['migration', 'migration-annonce'], ['bison', 'bison-esprit'], ['hands', 'mains-mortes'], ['iceStorm', 'tempete'], ['depths', 'vague']];
 export const arenaIconUrl = (map) => {
   if (!map) return null;
   const hit = ARENA_EVENT_ART.find(([flag, name]) => map[flag] && eventArt(name));

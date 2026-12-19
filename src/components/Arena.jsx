@@ -3,7 +3,7 @@ import { InsectiDrawModal } from './Insecti';
 import IsoBoard from './IsoBoard';
 import { skillPeCost } from '../engine/skills';
 import {
-  ActionBar, AttackPreview, PhaseOverlay, Timeline, RichText,
+  ActionBar, AttackPreview, PhaseOverlay, Portrait, Timeline, RichText,
 } from './Hud';
 import { TeamChip } from './Hud';
 import { useIsPhone, useIsPortrait } from '../ui/useMobile';
@@ -54,7 +54,7 @@ import {
   seasonOf, depthOf, HEAL_COST, PYLON_NAMES, starLinks, moonOf, featherCells, FEATHER_RANGE, wingCells, wingZoneCells, wingsOpen,
   breakableDunes, DUNE_BREAK_COST, openableCrates, CRATE_OPEN_COST, itemById,
 } from '../engine/game';
-import { duneMoveCells, currentCells, currentAura, currentRiders } from '../engine/skills';
+import { duneMoveCells, currentCells, currentAura, currentRiders, suckPreview } from '../engine/skills';
 import DuneBreakModal from './DuneBreakModal';
 import { CrateOpenModal, CrateRevealModal } from './CrateModal';
 import { seesInvisible } from '../engine/core';
@@ -214,7 +214,7 @@ function rangedSlot(hero, options, mode) {
           : !options.rangedPe ? `Plus assez de PE pour l'équipe (${options.rangedCost} PE).`
             : 'Aucun ennemi à portée et en ligne de vue.';
   return {
-    id: 'ranged', icon: magic ? '✨' : '🎯', name: magic ? 'Attaque magique' : 'Tir', cost: `${options.rangedCost ?? 1} PE`, magic, dice: can ? dice : null,
+    id: 'ranged', none: !can, icon: magic ? '✨' : '🎯', name: magic ? 'Attaque magique' : 'Tir', cost: `${options.rangedCost ?? 1} PE`, magic, dice: can ? dice : null,
     desc: !can
       ? 'Ce héros n\'a pas d\'attaque à distance.'
       : magic
@@ -273,7 +273,8 @@ function buildSlots(game, hero, options, mode, veiled = [], moveLocked = null) {
       // Sans arme (les Kosmo, Blac) : aucune attaque au corps à corps, le bouton n'a pas lieu d'être.
       hidden: !!hero.passives?.includes('sansArme'),
     },
-    rangedSlot(hero, options, mode),
+    // Un héros sans attaque à distance n'a pas d'emplacement « Tir » du tout (plutôt qu'une icône toujours grisée).
+    ...(rangedSlot(hero, options, mode).none ? [] : [rangedSlot(hero, options, mode)]),
     ...(options.lens && hero.stats.DIST > 0 ? [lensSlot(hero, options, mode)] : []),
     {
       id: 'run', icon: '🏃', name: 'Course', cost: '1 PE',
@@ -822,6 +823,8 @@ const VIEW_NAMES = ['Vue de face', 'Vue de droite', 'Vue opposée', 'Vue de gauc
 
 /** Délai entre le geste (la bannière plantée, ses textes flottants) et l'annonce de la capture. */
 const BANNER_MODAL_DELAY_MS = 900;
+/** Chat gris (Shado) : le dessin prêté à tout Shado adverse qui ne s'est pas montré (le grand chat gris, en gris). */
+const GREY_CAT = 'Pashmak';
 
 /**
  * `guide` (didacticiel, voir src/tutorial) : { initialGame, guard(game, action, { auto }) → refus ou null,
@@ -896,6 +899,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   // Déplacement en deux temps : la case cliquée est retenue (trajet figé), le bouton « Se déplacer » le valide.
   // { x, y, heroId, stamp } ; `stamp` (longueur du journal) le périme dès qu'une action a été jouée.
   const [moveLock, setMoveLock] = useState(null);
+  // Courant marin : la fenêtre « qui emmener ? » (ouverte avant le choix du sens) et les alliés laissés sur place.
+  const [currentAsk, setCurrentAsk] = useState(false);
+  const [currentStay, setCurrentStay] = useState([]);
   const [wingFocus, setWingFocus] = useState(null); // Grande envergure : la zone survolée dans la barre d'action
   // Course : tant que son 1D6 roule dans le panneau des dés, la portée de déplacement reste cachée.
   const [runRolling, setRunRolling] = useState(false);
@@ -1280,7 +1286,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   const boardHeroes = useMemo(() => {
     if (!myTeam) return shown.heroes;
     const mine = shown.heroes.filter((v) => v.team === myTeam && v.alive && v.placed);
-    return shown.heroes.filter((h) => !(h.invisible && h.team !== myTeam && !mine.some((v) => seesInvisible(v, h))));
+    return shown.heroes.filter((h) => !(h.invisible && h.team !== myTeam && !mine.some((v) => seesInvisible(v, h))))
+      // La nuit, tous les chats sont gris : un Shado adverse qui ne s'est pas montré a la même silhouette que les autres.
+      .map((h) => (h.grey && h.team !== myTeam && h.faction === 'shado' ? { ...h, nom: 'Chat gris', artAs: GREY_CAT, greyCat: true } : h));
   }, [shown.heroes, myTeam]);
 
   const toPlace = game.phase === 'PLACEMENT'
@@ -1351,6 +1359,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       .concat(['A', 'B'].flatMap((team) => starLinks(game, team).map((l) => ({
         id: `trait-${l.a.id}-${l.b.id}`, team, name: `Trait ${l.a.nom}–${l.b.nom} : −1 PV à l'ennemi qui le franchit`, effects: [], cells: l.cells.slice(1, -1), link: [l.cells[0], l.cells[l.cells.length - 1]], colors: [l.a.nom, l.b.nom],
       }))).filter((z) => z.cells.length))
+      // Shado : les nappes d'ombre, visibles des deux camps ; plus pâles au tour où elles vont disparaître.
+      .concat((game.shadows ?? []).map((o) => ({ id: o.id, team: o.team, name: o.until <= game.tdj ? 'Nappe d\'ombre (dernier tour)' : 'Nappe d\'ombre', effects: [], cells: [{ x: o.x, y: o.y }], ground: true })))
       .concat((game.lightWalls ?? []).filter((w) => w.until >= game.tdj).map((w) => ({ id: w.id, team: w.team, name: 'Mur de lumière', effects: [], cells: w.cells })))
       // Ciel étoilé : la zone de chaque équipe (3 × 3 autour des étoiles, une case de chaque côté des traits), en
       // voile léger ; plus marquée quand on survole une de ses étoiles, un de ses traits ou sa pastille du bloc Kosmo.
@@ -1383,7 +1393,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       // La zone du courant (4 cases autour du lanceur) en voile, les Nalga qu'il emporte cerclés.
       const cdef = skillDef(active, variantPick);
       traps.push({ id: 'courant-zone', team: active.team, name: 'Courant marin : les Nalga de cette zone sont emportés', effects: [], cells: currentAura(game, active, cdef), aura: 'soft', rgb: '94, 200, 235', edge: '255, 255, 255' });
-      traps.push({ id: 'courant-emportes', team: active.team, name: 'Emporté par le courant', effects: [], cells: currentRiders(game, active, cdef).map((o) => ({ x: o.x, y: o.y })), aura: 'strong', rgb: '94, 200, 235' });
+      traps.push({ id: 'courant-emportes', team: active.team, name: 'Emporté par le courant', effects: [], cells: currentRiders(game, active, cdef).filter((o) => !currentStay.includes(o.id)).map((o) => ({ x: o.x, y: o.y })), aura: 'strong', rgb: '94, 200, 235' });
       skillDef(active, variantPick).variants.forEach((_, z) => {
         const cells = currentCells(game, active, skillDef(active, variantPick, z));
         if (!cells.length) return;
@@ -1603,7 +1613,15 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   const pointHeroes = game.phase === 'BATTLE' && game.currentPlayer === 'A' ? (guide?.point ?? []).filter((id) => id !== game.activeHeroId) : [];
   // Compétence ou soin en cours de visée : une flèche au-dessus de chaque héros qu'on peut choisir.
   const aimMarks = mode?.kind === 'skill' || mode?.kind === 'heal';
-  const highlights = { ...highlightsFor(mode ?? previewMode), aimMarks, rangeOff: previewOff, ...(guide ? { goalMarks: guide.goals ?? [], pointHeroes } : {}) };
+  // Ressac et Maelström : l'arrivée de chaque ennemi de la zone (trait et case), avant de lancer. Mêmes bulles que les
+  // zones bordées de blanc : celle qu'on survole, sinon toutes.
+  const pullMode = mode ?? previewMode;
+  const pullSuck = game.phase === 'BATTLE' && active && pullMode?.kind === 'skill' ? skillDef(casting(pullMode).hero, casting(pullMode).index, pullMode.variant)?.suck : null;
+  const pullBubbles = pullSuck ? bubblesOf(game, active) : [];
+  const pullOver = pullSuck && !pullSuck.all && hover ? pullBubbles.find((b) => b.cells.some((c) => sameCell(c, hover))) : null;
+  const pullIds = (pullOver ? [pullOver] : pullBubbles).map((b) => b.id).join('|');
+  const pulls = pullSuck && pullIds ? suckPreview(game, active.id, pullSuck, pullIds.split('|')) : [];
+  const highlights = { ...highlightsFor(mode ?? previewMode), pulls, aimMarks, rangeOff: previewOff, ...(guide ? { goalMarks: guide.goals ?? [], pointHeroes } : {}) };
 
   // Quelle attaque partirait sur l'ennemi survolé ?
   const attackKindOn = (h) => {
@@ -1734,7 +1752,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       }
       if (['cell', 'freeCell'].includes(skill.target)) {
         if (skillCellTargets.some((c) => sameCell(c, cell))) castSkill({ cell });
-        else setError(skill.suck ? 'Cliquez sur une de vos bulles : elle aspire les ennemis de la zone bordée de blanc (Échap pour annuler).' : (skillCellTargets.length ? 'Cette case n\'est pas à portée : cliquez une case en surbrillance (Échap pour annuler).' : 'Aucune case à portée d\'ici (Échap pour annuler).'));
+        else setError(skill.suck ? 'Cliquez sur une de vos bulles : elle aspire les ennemis de la zone bordée de blanc, les flèches montrent leur arrivée (Échap pour annuler).' : (skillCellTargets.length ? 'Cette case n\'est pas à portée : cliquez une case en surbrillance (Échap pour annuler).' : 'Aucune case à portée d\'ici (Échap pour annuler).'));
         return;
       }
       // Pillage (Korso) : l'ennemi visé ouvre la liste de ce qu'on peut lui voler.
@@ -1887,7 +1905,13 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   // Compétence à variantes (Scarification de Skara…) : le choix se fait dans la barre d'action, comme une posture,
   // avec un bouton pour renoncer. Les totems gardent leur fenêtre (TotemPicker).
   const variantDef = variantPick !== null && active ? skillDef(active, variantPick) : null;
-  const pickVariant = (v) => { setMode({ kind: 'skill', index: variantPick, variant: v }); setVariantPick(null); };
+  // Variante sans cible ni zone (Fil rouge, Marchandage) : le choix lance la compétence, sans viser ensuite.
+  const pickVariant = (v) => {
+    const vd = skillDef(active, variantPick, v);
+    if (vd?.target === 'self' && !vd.area && !vd.confirm) dispatch({ type: 'USE_SKILL', index: variantPick, variant: v });
+    else setMode({ kind: 'skill', index: variantPick, variant: v });
+    setVariantPick(null);
+  };
   // Bulle d'air (Onu) : avec deux bulles en jeu, on désigne celle qui disparaît (ou les deux) avant de poser la
   // nouvelle. Survoler un choix met sa bulle en lumière sur le plateau.
   const myBubbles = bubblePick !== null && active ? bubblesOf(game, active) : [];
@@ -1918,7 +1942,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   } : null;
   // Courant marin (Nalga) : un sens par bouton, de la couleur de son courant sur le plateau. Survoler un bouton fait
   // ressortir son courant ; le clic (ou un clic sur le courant, au sol) lance la compétence.
-  const pickCurrent = (z) => { const index = variantPick; setVariantPick(null); setWingFocus(null); dispatch({ type: 'USE_SKILL', index, variant: z }); };
+  const pickCurrent = (z) => { const index = variantPick; setVariantPick(null); setWingFocus(null); dispatch({ type: 'USE_SKILL', index, variant: z, ...(currentStay.length ? { stay: currentStay } : {}) }); };
   const currentChoice = variantDef?.currentZones ? {
     slot: slots.find((sl) => sl.index === variantPick) ?? { name: variantDef.comp.nom },
     hint: variantDef.pickHint,
@@ -2026,7 +2050,11 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       if (s.bomb === 'ready') { setMode(null); dispatch({ type: 'DROP_BOMB' }); return; }
       // Bulle d'air (Onu) : deux bulles déjà en jeu, on choisit d'abord celle qui disparaît.
       if (s.def.bubble && bubblesOf(game, active).length >= s.def.bubble.max) { setBubblePick(s.index); setMode(null); return; }
-      if (s.def.variants) { setVariantPick(s.index); setMode(null); return; }
+      if (s.def.variants) {
+        // Courant marin : avant le sens, on demande qui embarque (s'il y a des Nalga alliés dans la zone).
+        if (s.def.currentZones) { setCurrentStay([]); setCurrentAsk(currentRiders(game, active, s.def).length > 1); }
+        setVariantPick(s.index); setMode(null); return;
+      }
       // Compétence à confirmer (Ricochet) : le premier clic montre la zone, le second (ou Entrée) lance.
       if (s.def.target === 'self' && s.def.confirm) setMode({ kind: 'skill', index: s.index });
       else if (s.def.target === 'self') dispatch({ type: 'USE_SKILL', index: s.index });
@@ -2278,7 +2306,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       const noTarget = !skill.confirm && (heroAim ? skillHeroTargets.length === 0 && !mode.targetId : skillCellTargets.length === 0);
       const who = { enemy: 'un ennemi', ally: 'un allié', allyOrSelf: 'un allié ou lui-même', other: 'un autre héros' }[skill.target] ?? 'un héros';
       const prompt = skill.confirm ? 'Validez pour lancer'
-        : skill.suck ? (noTarget ? 'Aucune bulle en jeu' : 'Cliquez une de vos bulles : elle aspire la zone bordée de blanc')
+        : skill.suck ? (noTarget ? 'Aucune bulle en jeu' : 'Cliquez une de vos bulles : les flèches montrent où finit chaque ennemi (vert : pris dans la bulle)')
         : skill.moveTarget && mode.targetId ? 'Cliquez la case dorée où l\'envoyer'
         : skill.drainTo && mode.targetId ? 'Cliquez l\'allié qui reçoit les PV'
         : skill.allyStrike && mode.targetId ? 'Cliquez l\'allié qui frappe'
@@ -2487,6 +2515,33 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
       {insectiDraw && <InsectiDrawModal game={game} auto={ai?.team === 'both'} onClose={() => setInsectiSeen(true)} />}
       {(game.phase !== 'END' || endShown) && <PhaseOverlay game={game} dispatch={dispatch} onExit={onExit} feats={newFeats} aiTeam={ai?.team ?? (net ? (net.team === 'A' ? 'B' : 'A') : null)} online={!!net} solo={!!guide} />}
       <LeaveGuard onLeave={onExit} />
+      {currentAsk && variantDef?.currentZones && active && (
+        <div className="modal-back" role="presentation">
+          <div className="modal-box current-ask" role="dialog" aria-modal="true" aria-label="Courant marin : qui emmener ?">
+            <h2>Courant marin</h2>
+            <p>{active.nom} part avec le courant. Qui emmène-t-il ?</p>
+            <ul>
+              {currentRiders(game, active, variantDef).filter((o) => o.id !== active.id).map((o) => {
+                const goes = !currentStay.includes(o.id);
+                return (
+                  <li key={o.id}>
+                    <Portrait hero={o} size={48} />
+                    <b>{o.nom}</b>
+                    <span className="ca-choice" role="group" aria-label={`Emmener ${o.nom}`}>
+                      <button type="button" className={goes ? 'on' : ''} aria-pressed={goes} onClick={() => setCurrentStay((l) => l.filter((id) => id !== o.id))}>Oui</button>
+                      <button type="button" className={goes ? '' : 'on no'} aria-pressed={!goes} onClick={() => setCurrentStay((l) => (l.includes(o.id) ? l : [...l, o.id]))}>Non</button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="ca-actions">
+              <button type="button" className="btn" onClick={() => { setCurrentAsk(false); setVariantPick(null); setWingFocus(null); }}>Annuler</button>
+              <button type="button" className="btn primary" autoFocus onClick={() => setCurrentAsk(false)}>Choisir le sens</button>
+            </p>
+          </div>
+        </div>
+      )}
       {rotate && (
         <div className="m-rotate" role="alertdialog" aria-modal="true" aria-label="Basculez en paysage pour jouer">
           <span className="m-rotate-phone" aria-hidden="true" />

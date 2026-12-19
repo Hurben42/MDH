@@ -90,6 +90,8 @@ const RAW = [
   music('scribs', 'Tribal Drums Epic Action', 'stereo_color', 'percussion-tribal-drums-epic-action-493732', 'Arène Scribs : Aire des augures'),
   music('zamba', 'Spirit of the WIld', 'nakaradaalexander', 'adventure-spirit-of-the-wild-532703', 'Arène Zamba : Savane du grand acacia'),
   music('kosmo', 'Cyberpunk, synthwave', 'fidelfortune', 'synthwave-cyberpunk-synthwave-351505', 'Arène Kosmo : Verrière des constellations'),
+  // Lien à vérifier : la catégorie du morceau dans l'adresse Pixabay n'est pas connue (fichier reçu sans sa page).
+  { ...music('qomirs', 'The Mayan Temple', 'big_reggie', 'the-mayan-temple-398720', 'Arène Qomirs : Citadelle du Soleil'), verified: false },
 
   // --- Effets sonores ---------------------------------------------------------------------------------------
   sfx('achat-orbes', 'Level Complete', 'freesound_gamestudio', 'film-special-effects-level-complete-394515', 'Achat d\'orbes'),

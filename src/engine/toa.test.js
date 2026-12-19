@@ -99,7 +99,7 @@ test('Barrière de corail : un ennemi qui vient au contact au second tour la fai
   assert.equal(corals(s).length, 0, 'fin du second tour : le corail restant tombe');
 });
 
-test('Marée de corail : tous ses coraux éclatent, armés ou non, -2 PV et +2 PV', () => {
+test('Marée de corail : tous ses coraux éclatent, armés ou non, -2 PV et +1 PV', () => {
   let s = act(battle({ 'A:Toa': [5, 5], 'A:X': [7, 6], 'B:E': [8, 4], 'B:F': [2, 9] }), 'A:Toa');
   assert.throws(() => use(s, 'Marée de corail'), /Aucun corail/);
   s = use(s, 'Barrière de corail', { cells: [{ x: 7, y: 5 }, { x: 4, y: 5 }] });
@@ -108,8 +108,8 @@ test('Marée de corail : tous ses coraux éclatent, armés ou non, -2 PV et +2 P
   assert.equal(corals(s).length, 0);
   assert.equal(getHero(s, 'B:E').pv, 18);
   assert.equal(getHero(s, 'B:F').pv, 20);
-  assert.equal(getHero(s, 'A:X').pv, 12);
-  assert.equal(getHero(s, 'A:Toa').pv, 7, 'Toa, voisin de son corail, en profite aussi');
+  assert.equal(getHero(s, 'A:X').pv, 11);
+  assert.equal(getHero(s, 'A:Toa').pv, 6, 'Toa, voisin de son corail, en profite aussi');
 });
 
 test('Peau neuve : +1 PV au début de chaque tour de jeu', () => {

@@ -240,6 +240,45 @@ export const FACTIONS_LORE = {
       { hero: 'Kifaru', index: 3, text: 'Charge : +1 dégât par 2 cases parcourues' },
     ],
   },
+  qomirs: {
+    tagline: 'Bêtes blanches des Andes, aux yeux de braise : elles nouent leurs actes sur le quipu et les offrent aux dieux.',
+    strengths: ['Offrandes gratuites', 'Coups préparés sur deux tours', 'Soutien qui donne son sang'],
+    weaknesses: ['Aucun soin', 'Un seul tir', 'Une poussée défait un nœud'],
+    army: {
+      style: 'Jouez vos actions dans le bon ordre : le troisième nœud d\'une offrande renforce l\'action qui le noue.',
+      rules: [
+        { nom: 'Le quipu', text: 'Chaque action noue un nœud : rouge pour une attaque de base, vert pour un déplacement, bleu pour une compétence. Le héros garde ses trois derniers nœuds, d\'un tour à l\'autre. Repoussé ou tiré, il perd le dernier.' },
+        { nom: 'La Griffe de Pachamama', text: 'Vert, vert, rouge : l\'attaque blesse aussi chaque ennemi au contact de la cible (-1 PV).' },
+        { nom: 'Le Sang d\'Inti', text: 'Rouge, rouge, bleu : la compétence ne coûte aucun PE.' },
+        { nom: 'L\'Ombre du condor', text: 'Bleu, vert, rouge : après l\'attaque, le héros devient invisible.' },
+      ],
+    },
+    skills: [
+      { hero: 'Yupanki', index: 4, text: 'Six nœuds dénoués : 1 PV par couleur à tous les ennemis proches' },
+      { hero: 'Killari', index: 4, text: 'Donne 4 PV : un allié ne peut pas tomber sous 1 PV ce tour' },
+      { hero: 'Willka', index: 4, text: '1 PV par nœud rouge de l\'armée à tous les ennemis à 6 cases' },
+    ],
+  },
+  shado: {
+    tagline: 'Chats de l\'ombre d\'un vieux palais perse, aux yeux jaune fluo : la nuit, tous les chats sont gris.',
+    strengths: ['Téléportation d\'ombre en ombre', 'Identité cachée', 'Coups depuis l\'ombre'],
+    weaknesses: ['Très fragiles', 'Les zones dissipent leurs ombres', 'Un seul soin, faible'],
+    army: {
+      tabs: true,
+      style: 'Laissez des nappes d\'ombre derrière vous, frappez depuis l\'une, ressortez d\'une autre.',
+      rules: [
+        { nom: 'Nappes d\'ombre', icon: 'shado/nappe-d-ombre', text: 'La case que quitte un Shado qui se déplace devient une nappe d\'ombre, jusqu\'à la fin du tour suivant (six au plus). Un ennemi dans une nappe lance 1D de moins ; un effet de zone ennemi la dissipe.' },
+        { nom: 'D\'ombre en ombre', icon: 'shado/ombre-en-ombre', text: 'Une fois par activation, sans PE : d\'une nappe à une autre nappe libre à 6 cases ou moins. Une nappe occupée par un héros est fermée.' },
+        { nom: 'Chats gris', icon: 'shado/chats-gris', text: 'Tant qu\'il ne s\'est pas montré (attaque, compétence sur un ennemi, PV perdus), l\'adversaire ne voit qu\'un chat gris. Il redevient gris au tour suivant dans une nappe ou sans ennemi au contact.' },
+        { nom: 'Coup de la nuit', icon: 'shado/coup-de-la-nuit', text: 'Son attaque de base lance +1D depuis une nappe d\'ombre ou s\'il est encore gris.' },
+      ],
+    },
+    skills: [
+      { hero: 'Fanous', index: 4, text: 'Souffle sa lanterne : ses alliés proches disparaissent dans l\'ombre' },
+      { hero: 'Shabnam', index: 4, text: 'Trois nappes d\'ombre d\'un coup, et un passage de plus' },
+      { hero: 'Sayeh', index: 4, text: 'La nuit tombe : ombres prolongées, chats gris, ennemis aveuglés' },
+    ],
+  },
   kosmo: {
     tagline: 'Êtres de nuit étoilée : ils tracent des constellations sur le plateau et frappent de loin, au rythme de la lune.',
     strengths: ['Maîtres du terrain', 'Téléportation par les étoiles', 'Tirs et sorts à longue portée'],

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame, applyAction, getHero, skillBlocker, skillTargets, minionTargets, effStat } from './game.js';
+import { suckPreview } from './skills.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -302,6 +303,19 @@ test('Onu, Ressac : tous les ennemis à 4 cases de la bulle sont aspirés de 3 c
   const stuck = [e, f].filter((h) => h.conditions.some((c) => c.nom === 'Immobilisation'));
   assert.equal(stuck.length, 1, 'un dé par ennemi : 4 puis 3');
   assert.equal(bubbles(s).length, 0, 'la bulle éclate');
+});
+
+test('Onu, Ressac : l\'aperçu annonce l\'arrivée de chaque ennemi sans rien jouer, et le lancement s\'y conforme', () => {
+  let s = battle(['Onu'], { 'A:Onu': [2, 5], 'B:E': [9, 5], 'B:F': [5, 9], 'B:G': [11, 11] });
+  s.pe.A = 30;
+  s = use(act(s, 'A:Onu'), 'Onu', 'Bulle d\'air', { cell: { x: 5, y: 5 } });
+  const before = JSON.stringify(s);
+  const seen = suckPreview(s, 'A:Onu', { reach: 4, pull: 3 }, bubbles(s).map((b) => b.id));
+  assert.equal(JSON.stringify(s), before, 'la partie n\'est pas touchée');
+  assert.deepEqual(seen.map((p) => p.id).sort(), ['B:E', 'B:F'], 'G est trop loin');
+  assert.ok(seen.every((p) => p.caught && !p.fixed), 'les deux finissent dans la bulle');
+  s = use(s, 'Onu', 'Ressac', { cell: { x: 5, y: 5 } }, dice(1, 1));
+  for (const p of seen) assert.deepEqual([getHero(s, p.id).x, getHero(s, p.id).y], [p.to.x, p.to.y], `${p.id} arrive où l'aperçu le disait`);
 });
 
 test('Onu, Marteau de corail : repoussée dans une bulle, la cible la fait éclater', () => {

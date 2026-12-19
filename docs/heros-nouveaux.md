@@ -356,7 +356,7 @@ un corps crème. Un bâton de corail dans une main, une énorme conque sous l'au
 | Remous | 2 PE | Un coup de conque : un ennemi à **3 cases** ou moins est repoussé de **2 cases**. |
 | Peau neuve | Passif | L'axolotl se régénère : au début de chaque tour de jeu, Toa récupère **+1 PV**. 🆕 moteur |
 | Chant de la conque | 3 PE | Il souffle dans sa conque : chaque allié à **3 cases** ou moins gagne **+1D DEF** jusqu'à la fin du tour de jeu et perd **1 état**. |
-| Marée de corail | 4 PE | Tous ses coraux en jeu éclatent sur-le-champ, où qu'ils soient : **-2 PV** à chaque ennemi voisin d'un corail, **+2 PV** à chaque allié voisin. 🆕 moteur |
+| Marée de corail | 4 PE | Tous ses coraux en jeu éclatent sur-le-champ, où qu'ils soient : **-2 PV** à chaque ennemi voisin d'un corail, **+1 PV** à chaque allié voisin. 🆕 moteur |
 
 **Décidé par l'auteur** : le nom, le rôle, l'apparence, la Barrière de corail (2 PE, 3 par lancer, 5 en jeu, 2 tours de
 jeu, éclat au second tour : -1 PV ennemi, +1 PV allié).

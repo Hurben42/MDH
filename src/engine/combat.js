@@ -15,6 +15,7 @@ import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 export const BATTERY_MAX = 5;
 import { starAttack, starDefense, moonOf, horizonMalus } from './kosmo.js';
 import { couveeDie, swarmRange } from './hexapoda.js';
+import { shadowDice, feintTarget, inShadow } from './shado.js';
 import { forgeHeat, FORGE_MAX, FORGE_PER_ACTIVATION, LEAVES_RANGE, isDwarf, grudgeBonus } from './factions.js';
 
 export { chanceRoll };
@@ -206,6 +207,8 @@ export function strike(s, h, t, opts, rng) {
     kind = 'melee', noDefense = false, consumeNext = true, label, skill = null, passive = false,
     critBonus = 0, healOnKill = 0, healOnCrit = 0, healAllyOnHit = 0,
   } = opts;
+  // Faux-semblant (Sayeh) : l'attaque part sur le héros le plus proche de l'attaquant, allié compris.
+  if (h.feint && (opts.basic || opts.skill != null)) t = feintTarget(s, h, t);
   // Le double de Wyrn : il pare avec 3 dés de DEF ; s'il est touché (un critique, ou plus de touches que de parades),
   // il disparaît. Sinon il reste, et l'attaque ne fait rien.
   if (t.decoy) {
@@ -285,13 +288,17 @@ export function strike(s, h, t, opts, rng) {
   // réussi (évènement « dodge ») comme raté (`dodge` joint au jet d'attaque qui suit).
   let dodge = null;
   // Carapace de récif (Vanatü) : même jet, mais contre les tirs seulement, et à chaque tir.
+  // Danse des voiles (Shabnam) : même jet, au corps à corps, quand elle se tient dans une nappe d'ombre.
   const dodgeId = hasPassive(t, 'insaisissable') && triggerPassive(t, 'insaisissable') ? 'insaisissable'
-    : kind === 'ranged' && hasPassive(t, 'carapaceRecif') ? 'carapaceRecif' : null;
-  const dodgeName = dodgeId === 'carapaceRecif' ? 'protégé par sa carapace' : 'insaisissable';
+    : kind === 'ranged' && hasPassive(t, 'carapaceRecif') ? 'carapaceRecif'
+      : kind === 'melee' && hasPassive(t, 'danseDesVoiles') && inShadow(s, t) ? 'danseDesVoiles' : null;
+  const dodgeName = dodgeId === 'carapaceRecif' ? 'protégé par sa carapace' : dodgeId === 'danseDesVoiles' ? 'dans les voiles' : 'insaisissable';
   if (dodgeId) {
     const d = roll(6, rng);
     dodge = { heroId: t.id, die: d, skill: passiveIndex(t, dodgeId), success: d >= 5 };
     if (dodge.success) {
+      // La lame n'a frappé que l'ombre : Shabnam pourra passer d'ombre en ombre une fois de plus.
+      if (dodgeId === 'danseDesVoiles') t.shadowExtra = (t.shadowExtra ?? 0) + 1;
       log(s, `${t.nom} est ${dodgeName} (${d}) : l'attaque de ${h.nom} est annulée.`, 'attack', { heroId: t.id, targetId: h.id, action: 'dodge', die: d });
       emit(s, { type: 'dodge', heroId: t.id, byId: h.id, kind });
       emit(s, { type: 'text', heroId: t.id, text: 'Esquive !' });
@@ -344,7 +351,10 @@ export function strike(s, h, t, opts, rng) {
   // Feuilles mortes (Cycle des saisons des Elfes, automne) : -1D à l'ennemi qui attaque un Elfe à plus de 3 cases.
   const leaves = t.elfSeason === 'automne' && t.team !== h.team && diagDistance(h, t) > LEAVES_RANGE ? 1 : 0;
   if (leaves) emit(s, { type: 'text', heroId: t.id, text: 'Feuilles mortes' });
-  let n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie + hatch - horizon - leaves });
+  // Shado : coup de la nuit, Griffes de nuit ; un ennemi dans une nappe d'ombre lance 1D de moins.
+  const night = shadowDice(s, h, t, opts.basic);
+  if (night > 0) emit(s, { type: 'text', heroId: h.id, text: 'Coup de la nuit' });
+  let n = attackDice(h, t, { ...opts, extraDice: (opts.extraDice ?? 0) + swarm + drum + crateDie + starDie + hatch + night - horizon - leaves });
   // Muraille de stalagmites (Ymir) : les tirs et la magie qui le visent perdent la moitié de leurs dés.
   if (kind === 'ranged' && behindIce(s, h, t)) { n = iceDice(n); emit(s, { type: 'text', heroId: t.id, text: 'Muraille' }); }
   if (halved) { n = iceDice(n); emit(s, { type: 'text', heroId: t.id, text: 'Envergure' }); }
@@ -448,7 +458,7 @@ export function strike(s, h, t, opts, rng) {
   const hide = onField(s).find((a) => a.team === t.team && a.id !== t.id && a.team !== h.team && hasPassive(a, 'peauDeBete') && diagDistance(a, t) <= 1);
   if (hide && !noDefense) noteMod(hide, 'peauDeBete');
   // Couvée (Insecti-cycle des Hexapoda) : +1D DEF au contact d'un autre Hexapoda.
-  let defDice = noDefense ? [] : rollMany(Math.max(0, effStat(t, 'DEF') + (hide ? 1 : 0) + starDefense(s, t) + couveeDie(s, t)), 6, rng);
+  let defDice = noDefense ? [] : rollMany(Math.max(0, effStat(t, 'DEF') + (hide ? 1 : 0) + starDefense(s, t) + couveeDie(s, t) + (hasPassive(t, 'paupieresCloses') && !t.moved ? 1 : 0)), 6, rng);
   // Rature (Blac) : l'ennemi qu'il attaque relance tout son jet de défense s'il est bon.
   if (hasPassive(h, 'rature') && t.team !== h.team && good(defDice) && triggerPassive(h, 'rature')) {
     log(s, `${h.nom} : Rature, ${t.nom} relance son jet de défense (${defDice.join(', ')}).`, 'skill');
@@ -538,6 +548,13 @@ export function strike(s, h, t, opts, rng) {
     pvLoss = Math.max(0, t.pv - 1);
     emit(s, { type: 'text', heroId: t.id, text: 'Dormance' });
     log(s, `${t.nom} : Dormance, il reste à 1 PV.`, 'skill', { heroId: t.id });
+  }
+
+  // Capacocha (Killari) : jusqu'à la fin du tour de jeu, une attaque ne fait pas passer l'allié protégé sous 1 PV.
+  if (foe && t.capacocha === s.tdj && pvLoss >= t.pv) {
+    pvLoss = Math.max(0, t.pv - 1);
+    emit(s, { type: 'text', heroId: t.id, text: 'Capacocha' });
+    log(s, `${t.nom} : Capacocha, il reste à 1 PV.`, 'skill', { heroId: t.id });
   }
 
   const result = {

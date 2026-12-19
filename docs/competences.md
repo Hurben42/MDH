@@ -154,7 +154,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Barrière de corail | 2 PE | Toa fait pousser jusqu'à 3 coraux d'un coup, sur des cases libres à 2 cases ou moins, où il veut. Un corail bloque le passage, pas la vue ; Toa et ses alliés le traversent (sans s'y arrêter), les ennemis non. Il reste 2 tours de jeu et est armé dès la fin de l'activation de Toa : il éclate dès qu'un ennemi est sur une case voisine, -1 PV à chaque ennemi voisin et +1 PV à chaque allié voisin. Il n'a que 1 PV : une attaque adverse réussie ou des dégâts de zone le brisent. 5 coraux en jeu au plus : au-delà, les plus anciens tombent. | une case libre · 2 case(s) · sans ligne de vue | Cases libres, pas forcément voisines. Obstacles bas : ils bloquent le passage, pas la vue, et Toa et ses alliés les traversent. 1 PV chacun : une attaque adverse réussie (un dé à 4+) ou des dégâts de zone le brisent, sans le faire éclater. Armé dès la fin de l'activation de Toa : il éclate dès qu'un ennemi est sur une case voisine (diagonales comprises), -1 PV aux ennemis voisins, +1 PV aux alliés voisins. Sinon il disparaît à la fin du tour N+1. |
 | Remous | 2 PE | Un coup de conque : un ennemi à 3 cases ou moins est repoussé de 2 cases. | un ennemi · 3 case(s) → repousse de 2 |  |
 | Chant de la conque | 3 PE | Toa souffle dans sa conque : chaque allié à 3 cases ou moins gagne +1D DEF jusqu'à la fin du tour de jeu et perd 1 état. | sur soi · zone : 3 case(s) autour du lanceur, alliés → +1 DEF, retire 1 condition(s) |  |
-| Marée de corail | 4 PE | Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : -2 PV à chaque ennemi voisin d'un corail, +2 PV à chaque allié voisin. | sur soi | Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +2 PV aux alliés voisins (par corail voisin). |
+| Marée de corail | 4 PE | Tous les coraux de Toa en jeu éclatent sur-le-champ, où qu'ils soient : -2 PV à chaque ennemi voisin d'un corail, +1 PV à chaque allié voisin. | sur soi | Tous ses coraux en jeu éclatent, armés ou non : -2 PV aux ennemis voisins, +1 PV aux alliés voisins (par corail voisin). |
 
 ### Onu (Soutien)
 
@@ -162,7 +162,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | À contre-courant | Passif | Aucun ennemi ne peut le repousser, l'attirer ni le déplacer. | ✦ Passive automatique |  |
 | Bulle d'air | 2 PE | Pose une bulle d'air à 4 cases ou moins : elle couvre 3 × 3 cases. C'est un piège, sans PV, qui reste jusqu'à ce qu'il se referme. Deux bulles au plus : avec deux bulles en jeu, il choisit d'abord laquelle disparaît (ou les deux), sans éclater ni blesser. | une case · 4 case(s) · sans ligne de vue · zone 3×3, undefined | La bulle se pose sur n'importe quelle case, occupée ou non. Elle ne fait rien tant qu'un courant d'Onu n'y jette personne. Une bulle posée par activation. Avec deux bulles en jeu, on désigne d'abord celle qui disparaît, ou les deux. |
-| Ressac | 2 PE | Une de ses bulles aspire tous les ennemis à 4 cases ou moins d'elle : chacun est tiré de 3 cases vers elle. Ceux qui finissent dedans perdent 1 PV et, sur 4+, sont immobilisés ; la bulle éclate. | une case · sans ligne de vue | On désigne une de ses bulles, où qu'elle soit. La distance se compte depuis le centre de la bulle. Un ennemi inébranlable ne bouge pas ; un ennemi déjà dans la bulle est pris aussi. Un dé par ennemi pris. La bulle n'éclate que si elle a pris quelqu'un. |
+| Ressac | 2 PE | Désignez une de ses bulles : tous les ennemis à 4 cases ou moins de son centre avancent d'eux-mêmes de 3 cases vers elle (le plateau montre leur arrivée). Ceux qui finissent dedans perdent 1 PV et, sur 4+, sont immobilisés ; la bulle éclate. | une case · sans ligne de vue | On désigne une de ses bulles, où qu'elle soit. Chaque ennemi avance tout seul, case par case, vers le centre de la bulle (les plus proches d'abord) : on ne choisit pas sa case d'arrivée, le plateau la montre avant de lancer. Un obstacle ou un héros sur sa route l'arrête ; un inébranlable ne bouge pas ; un ennemi déjà dans la bulle est pris aussi. Un dé par ennemi pris. La bulle n'éclate que si elle a pris quelqu'un. |
 | Marteau de corail | 3 PE | Attaque au corps à corps. Si elle blesse, la cible est repoussée de 2 cases. Repoussée dans une de ses bulles, elle la fait éclater : -1 PV et, sur 4+, immobilisée. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) |  |
 | Maelström | 4 PE | Toutes ses bulles aspirent en même temps : chaque ennemi à 3 cases ou moins d'une bulle est tiré de 2 cases vers elle, et pris comme avec le Ressac s'il finit dedans. Chaque allié dans une bulle regagne 1 PV. | sur soi | Les alliés (Onu compris) qui se tiennent dans une bulle regagnent 1 PV avant qu'elle n'aspire. |
 
@@ -979,3 +979,167 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Absorption | 2 PE | Il avale la lumière d'un ennemi à portée : celui-ci perd tous ses bonus du moment. S'il en avait, Wezen regagne 1 PV. | un ennemi · portée DIST | Retire les bonus du moment (dés, mouvement, coup préparé), pas ceux acquis pour la partie. |
 | Lentille | 3 PE | Son trou noir courbe la lumière : jusqu'à la fin du tour de jeu, chaque Kosmo allié peut mesurer la portée et la ligne de vue de son tir ou de son attaque de magie depuis le trou noir. | sur soi | Pour le tir et l'attaque de magie des Kosmo alliés. |
 | Point de non-retour | 4 PE | Jusqu'à la fin du tour de jeu suivant, un ennemi dans le carré de 3 × 3 de son trou noir ne peut plus en sortir en se déplaçant, et perd 1 PV au début de son activation. | sur soi | Marche et course seulement : une compétence peut encore en faire sortir. |
+
+## Qomirs
+
+### Rumi (Tank)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Mur de Sacsayhuamán | Passif | Offrande rouge, bleu, vert : là où ce déplacement s'arrête, Rumi et les alliés à son contact gagnent +2 d'armure jusqu'à la fin du tour. | ✦ Passive automatique | Offrande rouge, bleu, vert : elle part quand son déplacement noue le troisième nœud. |
+| Jade épais | Passif | Tant qu'il lui reste de l'armure, il ne perd aucun nœud quand on le repousse ou qu'on le tire. | ✦ Passive automatique | Tant qu'il lui reste au moins 1 point d'armure. |
+| Provocation | 2 PE | Il provoque un ennemi à 4 cases ou moins : jusqu'à la fin du tour de jeu, au corps à corps, cet ennemi ne peut plus attaquer que Rumi. | un ennemi · 4 case(s) → {"defi":true} | Attaque de base au corps à corps et compétences de corps à corps ; les tirs et les sorts restent libres. |
+| Coup de masse | 3 PE | Un ennemi au contact perd -2 PV et recule de 2 cases. | un ennemi · allonge CàC → -2 PV, repousse de 2 |  |
+| Terrasse | 4 PE | Il frappe le sol : chaque ennemi à 2 cases ou moins perd -1 PV et 2 MOUV. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → -1 PV, -2 MOUV |  |
+
+### Yupanki (Chasseur)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Six perles | Passif | Son quipu garde six nœuds : une offrande n'en dénoue que trois, il peut donc en préparer deux à la fois. Offrande rouge, bleu, rouge (Les Lames d'Inti) : l'attaque lance +2D. | ✦ Passive automatique | Son quipu garde six nœuds ; une offrande n'en dénoue que trois. Son offrande à lui, Les Lames d'Inti : rouge, bleu, rouge. |
+| Tumis jumeaux | Passif | Son attaque au corps à corps frappe aussi l'ennemi placé juste derrière lui, à l'opposé de la cible. | ✦ Passive automatique | L'ennemi sur la case juste derrière lui, à l'opposé de la cible : un second jet d'attaque. |
+| Fil rouge | 1 PE | Il change la couleur de son dernier nœud : rouge, vert ou bleu. | sur soi — au choix : 1) Rouge ; 2) Vert ; 3) Bleu | Choisissez la couleur : son dernier nœud la prend, puis le nœud bleu de la compétence se noue derrière lui. |
+| Demi-lune | 3 PE | Ses deux lames balaient : chaque ennemi à son contact perd -2 PV. Il noue un nœud rouge en plus du bleu. | sur soi · zone : allonge autour du lanceur, ennemis → -2 PV | Noue un nœud bleu, puis un rouge. |
+| Le Compte est bon | 4 PE | Avec six nœuds seulement : il les dénoue tous. Chaque ennemi à 2 cases ou moins perd 1 PV par couleur différente dénouée et recule d'1 case. | sur soi | Ennemis à 2 cases ou moins : 1 PV par couleur différente parmi ses six nœuds, puis ils reculent d'une case. Le quipu est vidé ; aucune offrande ne part. |
+
+### Wayra (Chasseuse)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Vent des cimes | Passif | Offrande rouge, vert, rouge : ce tir repousse la cible de 2 cases. | ✦ Passive automatique | Offrande rouge, vert, rouge : elle part quand son tir noue le troisième nœud. |
+| Pied sûr | Passif | Après son tir de base, si elle a déjà marché, elle refait les cases de MOUV qu'il lui reste. | ✦ Passive automatique | Après son attaque à distance de base, si elle a déjà marché : un second déplacement des cases de MOUV qu'il lui reste. |
+| Crachat | 1 PE | Elle crache au visage d'un ennemi à 4 cases ou moins : aveuglement. | un ennemi · 4 case(s) → Aveuglement |  |
+| Bolas | 2 PE | Un ennemi à 5 cases ou moins perd -1 PV et subit immobilisation. | un ennemi · 5 case(s) → -1 PV, Immobilisation |  |
+| Grêle de pierres | 4 PE | Zone de 3 × 3 cases à 5 cases ou moins : chaque ennemi perd -2 PV. | une case · 5 case(s) · zone 3×3, ennemis → -2 PV |  |
+
+### Tuta (Assassin)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Nuit sans lune | Passif | Offrande vert, rouge, vert : après ce déplacement, sa prochaine attaque lance +2D. | ✦ Passive automatique | Offrande vert, rouge, vert : elle part quand son déplacement noue le troisième nœud. |
+| Obsidienne | Passif | +1D à son attaque de base tant qu'il est invisible. | ✦ Passive automatique | Attaque de base seulement. |
+| Pas de velours | 1 PE | Il se replace d'1 case. Il noue un nœud vert en plus du bleu. | une case libre · 1 case(s) · sans ligne de vue · bond sur la case | Noue un nœud bleu, puis un vert. |
+| Coup au cœur | 3 PE | Une attaque au contact avec +2D ; critique sur 5 et 6. | un ennemi · allonge CàC → attaque (ATT + ATT de la cible) | Critique sur 5 et 6. |
+| Éclipse | 3 PE | Il bondit à 3 cases ou moins et devient invisible. | une case libre · 3 case(s) · sans ligne de vue · bond sur la case · lanceur : invisible | Bond (ignore les obstacles), puis il disparaît. |
+
+### Willka (Mage, capitaine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Colère d'Illapa | Passif | Offrande bleu, bleu, rouge : la foudre saute de la cible à l'ennemi le plus proche d'elle (3 cases au plus) : -2 PV. | ✦ Passive automatique | Offrande bleu, bleu, rouge : elle part quand son attaque noue le troisième nœud. |
+| Vol court | Passif | Son déplacement passe par-dessus les héros et les décors. | ✦ Passive automatique | Il traverse héros et décors et finit sur une case libre ; il reste soumis à l'engagement. |
+| Rayon | 2 PE | Un ennemi à 6 cases ou moins, en vue, perd -2 PV. | un ennemi · 6 case(s) → -2 PV |  |
+| Éblouissement | 3 PE | Son disque d'or flamboie : chaque ennemi à 2 cases ou moins subit aveuglement. | sur soi · zone : 2 case(s) autour du lanceur, ennemis → Aveuglement |  |
+| Inti Raymi | 5 PE | La fête du Soleil : chaque ennemi à 6 cases ou moins perd 1 PV par nœud rouge porté par les Qomirs de son camp (3 au plus). | sur soi | Ennemis à 6 cases ou moins, sans ligne de vue : 1 PV par nœud rouge porté par les Qomirs de son camp, 3 au plus. Les nœuds sont comptés avant le bleu de cette compétence. |
+
+### Killari (Soutien)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Faveur de Mama Killa | Passif | Offrande bleu, rouge, bleu : cette compétence ne lui coûte aucun PV. | ✦ Passive automatique | Offrande bleu, rouge, bleu : elle part quand sa compétence noue le troisième nœud. |
+| Sang versé | Passif | Ses compétences lui coûtent des PV en plus des PE. À chaque sacrifice, l'allié visé noue un nœud rouge. | ✦ Passive automatique | L'allié visé par la compétence, s'il est Qomir. Rien sous la Faveur de Mama Killa (aucun sang versé). |
+| Libation | 1 PE | Il verse la chicha et 1 PV : un allié à 4 cases ou moins lance +2D à sa prochaine attaque. | un allié · 4 case(s) · sans ligne de vue → prochaine attaque : +2D ATT | Il lui faut plus de 1 PV. |
+| Feuilles de coca | 2 PE | Il donne 2 PV : un allié à 4 cases ou moins retrouve son déplacement et gagne +2 MOUV jusqu'à la fin du tour. | un allié · 4 case(s) · sans ligne de vue → +2 MOUV | L'allié peut se déplacer de nouveau, avec +2 MOUV jusqu'à la fin du tour. Il lui faut plus de 2 PV. |
+| Capacocha | 3 PE | Il donne 4 PV : jusqu'à la fin du tour de jeu, aucune attaque ne fait descendre un allié à 4 cases ou moins sous 1 PV. | un allié · 4 case(s) · sans ligne de vue | Contre les attaques (de base et par compétence). Il lui faut plus de 4 PV. |
+
+### Sinchi (Guerrier)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Coup de sabot | Passif | Offrande bleu, rouge, vert : là où ce déplacement s'arrête, chaque ennemi à son contact perd -1 PV. | ✦ Passive automatique | Offrande bleu, rouge, vert : elle part quand son déplacement noue le troisième nœud. |
+| Têtu | Passif | On ne peut ni le repousser ni le tirer : il ne perd jamais de nœud. | ✦ Passive automatique | Ni repoussé, ni tiré, ni aspiré : il ne perd donc jamais de nœud. |
+| Lance longue | 2 PE | Sa lance traverse les 2 cases devant lui : chaque ennemi perd -2 PV. | une case · 2 case(s) · ligne de 2 case(s), ennemis → -2 PV |  |
+| Ruade | 2 PE | Un ennemi au contact perd -1 PV et recule de 2 cases. Il noue un nœud rouge en plus du bleu. | un ennemi · allonge CàC → -1 PV, repousse de 2 | Noue un nœud bleu, puis un rouge. |
+| Caravane | 4 PE | Il charge en ligne droite un ennemi à 4 cases ou moins : -2 PV. À l'arrivée, les Qomirs à son contact nouent un nœud vert. | un ennemi · 4 case(s) · charge à côté de la cible → -2 PV | La cible doit être en ligne droite (rang, colonne ou diagonale), en vue. À l'arrivée, chaque Qomir allié à son contact noue un nœud vert. |
+
+### Samay (Mage)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Sommeil de la Terre | Passif | Offrande bleu, bleu, bleu : la compétence touche aussi les ennemis au contact de sa cible. | ✦ Passive automatique | Offrande bleu, bleu, bleu : elle part quand sa troisième compétence de suite noue le nœud. |
+| Rêveur | Passif | Ses compétences ne demandent pas de ligne de vue. | ✦ Passive automatique | Ses trois compétences ignorent les obstacles et les héros sur la ligne. |
+| Torpeur | 2 PE | Un ennemi à 6 cases ou moins perd 2 MOUV et 1D d'attaque. | un ennemi · 6 case(s) · sans ligne de vue → -2 MOUV, -1 ATT |  |
+| Lianes | 3 PE | Un ennemi à 5 cases ou moins perd -2 PV et subit immobilisation. | un ennemi · 5 case(s) · sans ligne de vue → -2 PV, Immobilisation |  |
+| Songe | 4 PE | Un ennemi à 6 cases ou moins subit épuisement et lance -2D à sa prochaine attaque. | un ennemi · 6 case(s) · sans ligne de vue → Epuisement, prochaine attaque : +-2D ATT | Épuisement, et -2D à sa prochaine attaque. |
+
+## Shado
+
+### Fanous (Soutien)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Ombre portée | Passif | À la fin de son activation, sa lanterne projette une nappe d'ombre au contact d'un allié à 3 cases ou moins, du côté opposé à Fanous. | ✦ Passive automatique | À la fin de son activation : l'allié le plus proche à 3 cases ou moins ; la case derrière lui, sinon la case libre à son contact la plus éloignée de Fanous. |
+| Veilleur | Passif | Les ennemis invisibles à 3 cases ou moins de Fanous sont visibles pour toute son équipe. | ✦ Passive automatique | Ils peuvent être visés et ne bloquent plus la marche par surprise. |
+| Mèche baissée | 1 PE | L'allié visé, à 5 cases ou moins, redevient gris, même au contact d'un ennemi. | un allié · 5 case(s) · sans ligne de vue | Pour l'adversaire, l'allié redevient un chat gris. |
+| Feu follet | 2 PE | L'orbe vole jusqu'à l'allié visé, à 5 cases ou moins : il récupère 2 PV. | un allié · 5 case(s) → +2 PV |  |
+| Lanterne éteinte | 4 PE | Fanous souffle sa lanterne : chaque allié à 3 cases ou moins redevient gris, une nappe d'ombre s'étend sous lui, et il devient invisible. | sur soi | Ses alliés à 3 cases ou moins (pas lui) : chat gris, nappe d'ombre sous eux, invisibles jusqu'à leur prochaine activation (ou leur attaque). Le porteur de la bannière ne disparaît pas. |
+
+### Pashmak (Tank)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Paupières closes | Passif | Ne peut pas être aveuglé. Tant qu'il ne s'est pas déplacé pendant ce tour, +1 DEF. | ✦ Passive automatique | +1D DEF tant qu'il ne s'est pas déplacé pendant ce tour de jeu. |
+| Grande ombre | Passif | Son corps fait une ombre : les alliés à son contact comptent comme dans une nappe d'ombre (passage d'ombre en ombre, coup de la nuit, retour au gris). | ✦ Passive automatique | Un Shado à son contact peut passer d'ombre en ombre comme depuis une nappe, et a le coup de la nuit. |
+| Regard apaisant | 2 PE | L'ennemi visé, à 4 cases ou moins, croise son regard : jusqu'à la fin du tour, au corps à corps, il ne peut plus attaquer que Pashmak. | un ennemi · 4 case(s) → {"defi":true} | Comme une provocation : au corps à corps, la cible ne frappe plus que Pashmak jusqu'à la fin du tour de jeu. |
+| Paumes jointes | 2 PE | +2 d'armure jusqu'à la fin du tour ; le premier ennemi qui l'attaque au corps à corps avant sa prochaine activation perd 1 PV. | sur soi · lanceur : {"tempArm":2} | L'armure tient jusqu'à la fin du tour de jeu ; la riposte (-1 PV), jusqu'à sa prochaine activation. |
+| Méditation | 4 PE | Échange sa place avec un allié à 6 cases ou moins (téléportation), puis gagne +2 d'armure jusqu'à la fin du tour. | un allié · 6 case(s) · sans ligne de vue · lanceur : {"tempArm":2} | Téléportation : les deux héros quittent leurs corps à corps. |
+
+### Nakhoun (Assassin)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Griffes de nuit | Passif | +1D à l'attaque de base s'il est passé d'ombre en ombre pendant cette activation (en plus du coup de la nuit). | ✦ Passive automatique |  |
+| Retour à l'ombre | Passif | S'il met un ennemi K.O., la case de sa victime devient une nappe d'ombre, il redevient gris et peut passer d'ombre en ombre une fois de plus. | ✦ Passive automatique |  |
+| Trois griffes | 1 PE | Un ennemi à son contact perd -1 PV, puis 1D6 : sur 4+, il saigne. | un ennemi · allonge CàC → -1 PV, Saignement |  |
+| Bond d'ombre | 3 PE | Depuis une nappe d'ombre : se téléporte au contact d'un ennemi à 5 cases ou moins, puis l'attaque. | un ennemi · 5 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible) | Depuis une nappe d'ombre (ou contre Pashmak) : il ressort au contact de la cible. |
+| Mille griffes | 4 PE | Chaque ennemi à son contact perd -2 PV ; puis il peut passer d'ombre en ombre une fois de plus. | sur soi · zone : 1 case(s) autour du lanceur, ennemis → -2 PV |  |
+
+### Shabnam (Assassine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Danse des voiles | Passif | Attaquée au corps à corps alors qu'elle est dans une nappe d'ombre, 1D6 : sur 5+, le coup ne frappe que l'ombre (aucun dégât), et elle pourra passer d'ombre en ombre une fois de plus. | ✦ Passive automatique | Le passage gratuit gagné se joue à sa prochaine activation. |
+| Deux sabres | Passif | Son attaque de base au corps à corps frappe aussi un second ennemi à son contact, avec 1D de moins. | ✦ Passive automatique | Seulement pour l'attaque de base au corps à corps. |
+| Pas de danse | 1 PE | Se déplace de 2 cases, même engagée, sans attaque d'opportunité. | sur soi · lanceur : {"disengage":true}, repli gratuit 2 |  |
+| Valse des ombres | 2 PE | Échange sa place avec un héros, allié ou ennemi, à 3 cases ou moins. | 3 case(s) · sans ligne de vue |  |
+| Mirage | 4 PE | Pose jusqu'à trois nappes d'ombre à 4 cases ou moins, puis peut passer d'ombre en ombre une fois de plus. | une case · 4 case(s) · sans ligne de vue | De 1 à 3 cases à portée, où elle veut. |
+
+### Arash (Tireur)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Nazar | Passif | Ne peut pas être aveuglé, ni provoqué, ni trompé par un faux-semblant. | ✦ Passive automatique |  |
+| Tir de l'ombre | Passif | Un tir lancé depuis une nappe d'ombre ne le montre pas : il reste gris. | ✦ Passive automatique | Son attaque de base à distance, s'il se tient dans une nappe (ou contre Pashmak). |
+| Carreau marqué | 1 PE | Un ennemi à portée perd -1 PV ; jusqu'à la fin du tour il est visible même invisible, et chaque allié lance +1D contre lui. | un ennemi · portée DIST → -1 PV, {"mark":true} | Jusqu'à la fin du tour de jeu : plus d'invisibilité, et +1D ATT pour ses alliés contre elle. |
+| Ancre et corde | 2 PE | Lance son grappin sur une case libre à 4 cases ou moins et s'y hisse, par-dessus les héros et les obstacles. | une case libre · 4 case(s) · sans ligne de vue · bond sur la case |  |
+| Pluie de carreaux | 4 PE | Zone de 3 × 3 cases à 6 cases ou moins : chaque ennemi perd -2 PV. | une case · 6 case(s) · zone 3×3, ennemis → -2 PV |  |
+
+### Shararé (Assassin)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Acrobate | Passif | Son déplacement passe par-dessus les héros et les obstacles bas. | ✦ Passive automatique | Il passe par-dessus héros et décors et finit sur une case libre ; il reste soumis à l'engagement. |
+| Rebond | Passif | Après son attaque de base, il peut se replacer d'une case, sans attaque d'opportunité. | ✦ Passive automatique | Une case de déplacement gratuite après son attaque de base, même engagé. |
+| Gerbe d'étincelles | 2 PE | Chaque ennemi à son contact, 1D6 : sur 4+, il est aveuglé. | sur soi · zone : 1 case(s) autour du lanceur, ennemis → Aveuglement |  |
+| Crochet | 2 PE | Un ennemi à 3 cases ou moins perd -1 PV et est attiré de 2 cases vers lui. | un ennemi · 3 case(s) → -1 PV, {"pullBy":2} |  |
+| Saut de flamme | 4 PE | Bondit jusqu'à 5 cases, par-dessus tout ; chaque ennemi à son contact à l'arrivée perd -2 PV et est aveuglé. | une case libre · 5 case(s) · sans ligne de vue · zone : 1 case(s) autour du lanceur, ennemis · bond sur la case → -2 PV, Aveuglement |  |
+
+### Palang (Guerrier)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Rosettes | Passif | Redevient gris au début de chaque activation, même hors d'une nappe et au contact d'un ennemi. | ✦ Passive automatique |  |
+| Regard du léopard | Passif | L'ennemi qu'il a attaqué au corps à corps ne peut pas sortir de son allonge jusqu'à la fin du tour. | ✦ Passive automatique | Après son attaque de base au corps à corps : la cible ne peut plus finir un déplacement hors de son allonge ce tour de jeu. |
+| Fer de lune | 2 PE | Frappe en ligne les 2 cases devant lui : -2 PV à chaque ennemi. | une case · 2 case(s) · ligne de 2 case(s), ennemis → -2 PV |  |
+| Garde perse | 2 PE | Jusqu'à sa prochaine activation, il attaque gratuitement le premier ennemi qui s'arrête dans son allonge. | sur soi | Une attaque de base gratuite sur le premier ennemi qui finit un déplacement dans son allonge, avant sa prochaine activation. |
+| Bond du léopard | 4 PE | Bondit jusqu'à 4 cases, au contact d'un ennemi, et l'attaque avec +2D. | un ennemi · 4 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible) |  |
+
+### Sayeh (Mage, capitaine)
+
+| Compétence | Coût | Carte | En jeu | Note |
+|---|---|---|---|---|
+| Ombre longue | Passif | Chaque compétence qu'elle lance pose une nappe d'ombre sous sa cible (un ennemi y lance 1D de moins). | ✦ Passive automatique | Sous le héros visé, ou sur la case visée. |
+| L'ombre d'abord | Passif | Ses compétences peuvent partir de n'importe quelle nappe d'ombre de son équipe : portée et ligne de vue se comptent depuis la nappe, et lancer ainsi ne la montre pas. | ✦ Passive automatique | Elle ne se montre pas si elle se tient dans une nappe, ou si la cible est hors de sa propre portée. |
+| Fil d'ombre | 2 PE | Un ennemi à 6 cases ou moins perd -2 PV. | un ennemi · 6 case(s) → -2 PV |  |
+| Faux-semblant | 3 PE | Un ennemi à 6 cases ou moins : sa prochaine attaque frappe le héros le plus proche de lui, allié compris. | un ennemi · 6 case(s) | Sa prochaine attaque (de base ou par une compétence qui frappe), jusqu'à la fin du tour de jeu suivant. Arash (Nazar) n'y est pas sensible. |
+| La nuit tombe | 4 PE | Toutes les nappes d'ombre de son équipe durent un tour de plus ; chaque Shado redevient gris et peut passer d'ombre en ombre une fois de plus ; chaque ennemi à 3 cases ou moins est aveuglé. | sur soi · zone : 3 case(s) autour du lanceur, ennemis → Aveuglement | Les nappes de son équipe durent un tour de jeu de plus ; chaque Shado redevient gris et gagne un passage d'ombre en ombre (tout de suite pour Sayeh, à leur prochaine activation pour les autres). |

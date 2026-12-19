@@ -48,7 +48,25 @@ function drawTrapFallback(ctx, loop, cells, toScreen, tw, th, now, seed) {
     const { px, py } = toScreen(cell.x, cell.y);
     const cy = py + th / 2;
     const k = hash(cell.x, cell.y, seed);
-    if (loop === 'sceau-lumiere' || loop === 'piege-sceau') {
+    if (loop.startsWith('nappe-ombre')) {
+      // Nappe d'ombre (Shado) : une flaque d'encre aux bords irréguliers, qui ne remplit pas la case, piquée de
+      // reflets jaune fluo qui battent lentement.
+      const pale = loop.endsWith('-pale') ? 0.55 : 1;
+      ctx.fillStyle = `rgba(8, 6, 14, ${0.82 * pale})`;
+      for (let i = 0; i < 5; i++) {
+        const a = hash(cell.x, cell.y, 11 + i) * Math.PI * 2, d = i ? 0.16 + hash(cell.x, cell.y, 21 + i) * 0.1 : 0;
+        const rx = tw * (i ? 0.12 + hash(cell.x, cell.y, 31 + i) * 0.08 : 0.3), ry = th * (i ? 0.12 + hash(cell.x, cell.y, 41 + i) * 0.08 : 0.3);
+        ctx.beginPath(); ctx.ellipse(px + Math.cos(a) * tw * d, cy + Math.sin(a) * th * d, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        const pulse = Math.sin(now / 700 + k * 9 + i * 2.1) * 0.5 + 0.5;
+        const a = hash(cell.x, cell.y, 51 + i) * Math.PI * 2, d = 0.06 + hash(cell.x, cell.y, 61 + i) * 0.12;
+        ctx.fillStyle = `rgba(232, 255, 58, ${(0.25 + pulse * 0.6) * pale})`;
+        ctx.beginPath(); ctx.ellipse(px + Math.cos(a) * tw * d, cy + Math.sin(a) * th * d, tw * 0.05, th * 0.028, -0.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    } else if (loop === 'sceau-lumiere' || loop === 'piege-sceau') {
       // Sceau doré au sol (Bromm) : anneau qui pulse et rayons.
       const pulse = Math.sin(now / 420 + k * 6) * 0.5 + 0.5;
       ctx.globalCompositeOperation = 'lighter';
@@ -177,6 +195,12 @@ function drawStalagmite(ctx, px, cy, tw, seed) {
     ctx.beginPath(); ctx.moveTo(sp.x - sp.w, cy); ctx.lineTo(sp.x, cy - sp.h); ctx.lineTo(sp.x + sp.w, cy); ctx.stroke();
   }
 }
+
+/** Corail au repos (tour de sa pose) : réduit de 30 %, puis encore de 15 % (0,7 × 0,85). */
+const CORAL_REST_SCALE = 0.595;
+/** Planche `corail` : milieu et pied du dessin de chaque image (px, mesurés). L'ancre commune de la planche décalait
+ *  le corail de sa case, et les deux images de l'état armé sautaient l'une par rapport à l'autre. */
+const CORAL_AX = [138, 134.5, 135, 135, 132], CORAL_FOOT = [377, 379, 377, 377, 379];
 
 /**
  * Corail de Toa : un buisson de cinq branches à facettes (corail et saumon, pointes turquoise), en attendant son image.
@@ -1221,7 +1245,7 @@ export default function IsoBoard({
     const {
       move = new Set(), path = [], zone = [], zoneTeam, range = [], targets = new Set(), heal = new Set(), los, lens,
       area = [], areaTrap = false, traps = [], cellTargets = [], landingMarks = [], rings = [], ringTargets, tone: rawTone, pitMarks = [], pickMarks = [],
-      pickedMove = false, goalMarks = [], pointHeroes = [], aimMarks = false, rangeOff = false, areaHints = [],
+      pickedMove = false, goalMarks = [], pointHeroes = [], aimMarks = false, rangeOff = false, areaHints = [], pulls = [],
     } = highlights;
     // Teinte de l'action, remplacée par celle de l'arène quand elle se perd dans son sol (jaune sur le désert).
     const tone = theme.tones?.[rawTone] ?? rawTone;
@@ -1234,7 +1258,8 @@ export default function IsoBoard({
     const auraCells = new Map();
     // Vue dégagée : le tapis de plumes (Grande envergure) montre sa zone en hachures, comme un piège posé.
     if (xray) traps.forEach((t) => { if (t.feathers) t.cells.forEach((c) => trapCells.set(`${c.x},${c.y}`, t.team)); });
-    traps.forEach((t) => t.cells.forEach((c) => (t.aura ? auraCells.set(`${c.x},${c.y}`, t) : t.link ? null : trapCells.set(`${c.x},${c.y}`, t.team))));
+    // `ground` (nappes d'ombre) : rien sous la flaque, le plateau reste visible autour.
+    traps.forEach((t) => t.cells.forEach((c) => (t.aura ? auraCells.set(`${c.x},${c.y}`, t) : t.link || t.ground ? null : trapCells.set(`${c.x},${c.y}`, t.team))));
     const zoneSet = new Set(zone.map((c) => `${c.x},${c.y}`));
     const pathSet = new Set(path.map((c) => `${c.x},${c.y}`));
     const rangeMap = new Map(range.map((c) => [`${c.x},${c.y}`, c]));
@@ -1905,6 +1930,36 @@ export default function IsoBoard({
       ctx.lineWidth = 2.5; ctx.strokeStyle = pickedMove ? '#ffd76a' : theme.moveEdge; ctx.stroke();
       ctx.restore();
     }
+    // Aperçu d'un courant (Ressac, Maelström) : de chaque ennemi à sa case d'arrivée, un trait fléché et la case
+    // cerclée ; vert s'il finit dans la bulle (pris), orange s'il s'arrête avant, croix grise s'il ne bouge pas.
+    for (const p of pulls) {
+      const a = toScreen(p.from.x, p.from.y), b = toScreen(p.to.x, p.to.y);
+      const ax = a.px, ay = a.py + th / 2, bx = b.px, by = b.py + th / 2;
+      const col = p.fixed ? '200, 200, 200' : p.caught ? '120, 230, 130' : '255, 170, 70';
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (p.fixed || (ax === bx && ay === by)) {
+        if (!p.caught) { // ne bouge pas et reste dehors : une croix
+          const r = tw * 0.12;
+          ctx.beginPath(); ctx.moveTo(ax - r, ay - r / 2); ctx.lineTo(ax + r, ay + r / 2); ctx.moveTo(ax + r, ay - r / 2); ctx.lineTo(ax - r, ay + r / 2);
+          ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0, 0, 0, .55)'; ctx.stroke();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = `rgb(${col})`; ctx.stroke();
+        }
+      } else {
+        const ang = Math.atan2(by - ay, bx - ax), head = tw * 0.16;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+        ctx.moveTo(bx - head * Math.cos(ang - 0.5), by - head * Math.sin(ang - 0.5)); ctx.lineTo(bx, by);
+        ctx.lineTo(bx - head * Math.cos(ang + 0.5), by - head * Math.sin(ang + 0.5));
+        ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0, 0, 0, .55)'; ctx.stroke();
+        ctx.lineWidth = 3; ctx.strokeStyle = `rgb(${col})`; ctx.stroke();
+      }
+      if (p.caught || !(ax === bx && ay === by)) {
+        diamond(b.px, b.py, 0, 4);
+        ctx.fillStyle = `rgba(${col}, .28)`; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = `rgba(${col}, .95)`; ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (rings.length) {
       ctx.save();
       ctx.lineCap = 'round';
@@ -2510,12 +2565,14 @@ export default function IsoBoard({
         const cs = fxSprite('corail', onSpriteReady);
         if (cs) {
           const frame = !armed ? 2 : calm ? 3 : 3 + (Math.floor(now / 420) % 2);
-          const k = (tw * 0.74) / (2 * cs.rx);
-          ctx.drawImage(cs.img, frame * cs.w, 0, cs.w, cs.h, px - cs.ax * k, cy - cs.ay * k, cs.w * k, cs.h * k);
+          // Au tour de sa pose (au repos), le corail est plus petit (CORAL_REST_SCALE) et centré sur sa case (son dessin est
+          // décalé dans la planche, voir CORAL_AX) : trois coraux voisins ne se chevauchent plus.
+          const k = ((tw * 0.74) / (2 * cs.rx)) * (armed ? 1 : CORAL_REST_SCALE);
+          ctx.drawImage(cs.img, frame * cs.w, 0, cs.w, cs.h, px - CORAL_AX[frame] * k, cy - (cs.ay + CORAL_FOOT[frame] - 377) * k, cs.w * k, cs.h * k);
         } else drawCoral(ctx, px, cy, tw, hash(o.x, o.y, 23), armed, glow);
         ctx.restore();
         // 1 PV, comme une dune : sa jauge au-dessus des branches.
-        drawObstacleHp(ctx, px, cy - (cs ? cs.ay * ((tw * 0.74) / (2 * cs.rx)) : tw * 0.7) - tw * 0.1, tw, o.team);
+        drawObstacleHp(ctx, px, cy - (cs ? cs.ay * ((tw * 0.74) / (2 * cs.rx)) * (armed ? 1 : CORAL_REST_SCALE) : tw * 0.7) - tw * 0.1, tw, o.team);
         continue;
       }
       if (o.layer === 'obstacle' && o.kind === 'caisse') {
@@ -2714,7 +2771,10 @@ export default function IsoBoard({
             : aimMarks && !pickMarks.some((c) => !c.preview && c.x === o.h.x && c.y === o.h.y) && highlights.picked !== o.h.id
               ? (targets.has(o.h.id) ? 'foe' : heal.has(o.h.id) ? 'ally' : false) : false,
         }];
+        // Chat gris (Shado) : pour l'adversaire, la même silhouette grise pour tous.
+        if (o.h.greyCat) { ctx.save(); ctx.filter = 'grayscale(1) brightness(0.62) contrast(0.85)'; }
         drawHero(ctx, ...heroArgs);
+        if (o.h.greyCat) ctx.restore();
         heroShapes.push(heroArgs);
       }
     }

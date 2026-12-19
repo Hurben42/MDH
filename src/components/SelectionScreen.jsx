@@ -585,14 +585,16 @@ function FactionArmy({ army, info, mobile = false }) {
       <h4>Compétences de faction</h4>
       {tabbed ? (
         <>
-          <div className="fa-tabs" role="tablist">
+          {/* Plus de trois règles (Shado) : les onglets ne gardent que leur icône, le nom passe en tête du texte. */}
+          <div className={`fa-tabs ${full.length > 3 ? 'icons' : ''}`} role="tablist">
             {full.map((r, i) => (
-              <button key={r.nom} type="button" role="tab" aria-selected={i === tab} className={`fa-tab ${i === tab ? 'on' : ''}`} onClick={() => setTab(i)}>
-                <GameIcon name={r.icon} size={22} fallback="" /><span>{r.nom}</span>
+              <button key={r.nom} type="button" role="tab" aria-selected={i === tab} aria-label={r.nom} title={r.nom} className={`fa-tab ${i === tab ? 'on' : ''}`} onClick={() => setTab(i)}>
+                <GameIcon name={r.icon} size={full.length > 3 ? 30 : 22} fallback="" />{full.length > 3 ? null : <span>{r.nom}</span>}
               </button>
             ))}
           </div>
           <div className="fa-panel" role="tabpanel" key={shown.nom}>
+            {full.length > 3 && <b className="fa-name">{shown.nom}</b>}
             {shown.image ? wheel(shown) : <>{shown.text}{steps(shown)}</>}
           </div>
         </>

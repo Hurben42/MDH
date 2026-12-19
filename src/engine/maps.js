@@ -1221,6 +1221,47 @@ function verriereKosmo() {
 }
 DRAFT_ARENAS.kosmo = verriereKosmo();
 
+/**
+ * Citadelle du Soleil (Qomirs), 16 × 16, EN PRÉPARATION (19 décembre) : seulement dans DRAFT_ARENAS, pour le gabarit du
+ * plateau peint (node scripts/plateau-gabarit.mjs --bordure=2 qomirs) ; elle se joue par ?arene=qomirs. Une esplanade
+ * de pierre blanche au sommet d'une cité inca, bordée de piliers de jade et de cordelettes à nœuds. Ni bannière, ni
+ * portail, ni orbe : la partie se joue aux points. Tous les décors sont bas (on voit et on tire par-dessus).
+ * Symétrique par le centre ((x, y) → (15 - x, 15 - y)). Une chaîne par rangée (y = 0 en premier) :
+ *   `.` sol · `a` / `b` case de départ du joueur 1 / 2 · `P` grosse perle de jade · `p` pavé herbu.
+ */
+export const QOMIRS_PLAN = [
+  'aa............bb',
+  'a.....p.....P..b',
+  'a..P.......p...b',
+  'a.......P......b',
+  'a.p.........p..b',
+  'a.....pP.......b',
+  'a..........P...b',
+  'a...P...p......b',
+  'a......p...P...b',
+  'a...P..........b',
+  'a.......Pp.....b',
+  'a..p.........p.b',
+  'a......P.......b',
+  'a...p.......P..b',
+  'a..P.....p.....b',
+  'aa............bb',
+];
+const QOMIRS_KINDS = { P: 'perle', p: 'pave' };
+function citadelleQomirs() {
+  const obstacles = [], startZones = { A: [], B: [] };
+  QOMIRS_PLAN.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (QOMIRS_KINDS[ch]) obstacles.push({ x, y, kind: QOMIRS_KINDS[ch], low: true });
+    else if (ch === 'a' || ch === 'b') startZones[ch.toUpperCase()].push({ x, y });
+  }));
+  return {
+    id: 'qomirs', nom: 'Citadelle du Soleil', faction: 'Qomirs', width: QOMIRS_PLAN.length, height: QOMIRS_PLAN.length,
+    // Offrande au Soleil : à chaque fin de tour, chaque camp offre le sang ou l'énergie d'un héros (voir game.js).
+    obstacles, props: [], deploy: 'arene', startZones, orbCells: [], bases: [], offrande: true,
+  };
+}
+DRAFT_ARENAS.qomirs = citadelleQomirs();
+
 // L'ancien Atelier à vapeur, hors du tirage (le Hangar à vapeur l'a remplacé) : il se joue par « ?arene=atelier »
 // (« ?arene=gnome » ouvre le Hangar, voir drawArena).
 DRAFT_ARENAS.gnome = atelier();
