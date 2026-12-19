@@ -613,6 +613,90 @@ heads side by side, each with two neon yellow eyes, the middle one with a questi
 pool under a thin crescent moon, one neon yellow glint on the edge; midnight blue background.
 ```
 
+## 14. Boucle au sol : Nappe d'ombre (2 variantes × 4 images) <a id="nappe"></a>
+
+**Installée** (src/assets/fx/nappe-ombre.png, nappe-ombre-b.png).
+
+La nappe reste jusqu'à la fin du tour de jeu suivant : c'est une **boucle de 4 images** sur **une seule case**, comme
+la Plaque de givre ([prompts-mecaniques-factions.md § 4](prompts-mecaniques-factions.md#givre)). Deux variantes, que
+le jeu alterne d'une nappe à l'autre (et retourne une fois sur deux) pour que les six nappes d'une équipe ne soient
+pas identiques. Au tour où elle va disparaître, le jeu la pâlit lui-même : pas de troisième rangée à peindre.
+
+Règles des zones au sol : **forme libre, jamais un losange plein** ; une flaque d'encre aux bords irréguliers et
+quelques gouttes autour, le plateau visible entre elles ; tout reste à plat ; les hachures de l'équipe restent dessous,
+dessinées par le jeu.
+
+Pièces jointes : [plaque-givre.png](../src/assets/fx/plaque-givre.png) et [piege-feu.png](../src/assets/fx/piege-feu.png)
+(cadrage et style d'une boucle de case), [sayeh-se.png](../src/assets/heroes/shado/sayeh-se.png) (le noir et le jaune
+fluo des Shado, « only for the colors »).
+
+```text
+Visual effects sprite sheet for a fantasy tactics video game: two looping ground zones, four animation frames each,
+8 images in total. Use the attached images only as a reference for the art style, the colors and the framing; do not
+draw any character.
+
+Layout: a strict grid of 2 rows and 4 columns of equal cells. Image format: landscape with a 2:1 aspect ratio. Each
+row is one variant of the same pool of shadow. In every row the four columns are four frames of a seamless loop that
+plays forever: frame 4 must lead smoothly back into frame 1. There is no start and no end: all four frames have the
+same size and the same darkness, only small glints and ripples move from one frame to the next.
+
+Camera and ground: every zone is seen from the same 3/4 view from above as an isometric game board. It lies on one
+square floor tile, seen as a flat diamond (rhombus) about twice as wide as it is tall, with its four points left,
+right, top and bottom. In each cell the diamond is centred, at exactly the same place and size in the four cells of a
+row. But do NOT draw the floor tile itself: no ground, no stone, no sand. IMPORTANT: the pool is NOT a filled diamond
+and does NOT follow the outline of the diamond. It is one flat puddle of thick black ink with a soft, rounded,
+irregular outline (lobes and small bays, like spilled ink), lying inside the diamond and covering about 60% of it,
+with three or four small separate round drops of ink around it and wide empty gaps of background between them. The
+whole puddle and its drops are about 75% of the width of the cell. Everything is completely flat on the ground,
+seen in perspective like the diamond: nothing stands up, no splash, no smoke column.
+
+The ink: deep black with very dark indigo facets, as if it were a hole into the night; a thin rim of dark charcoal grey
+along its edge; on its surface, two or three tiny neon yellow glints (like #E8FF1A), like the eyes of a cat seen in the
+dark or stars reflected in black water.
+
+ROW 1, pool of shadow, variant A: one wide puddle with two big lobes (left and right) and a narrow waist, three drops
+near the top and bottom points.
+1) A tiny neon yellow four-pointed glint on the left lobe.
+2) The glint moves to the middle, a thin dark grey ripple ring opening around it.
+3) The glint on the right lobe, the ripple a little wider and fainter.
+4) The ripple gone, a new glint appearing on the left lobe, back toward frame 1.
+
+ROW 2, pool of shadow, variant B: a rounder puddle with three small lobes (top, left, bottom right), four drops spread
+around it.
+1) Two tiny neon yellow glints side by side near the top lobe, like a pair of eyes.
+2) The pair of glints half closed (thin slits), a small ripple ring near the left lobe.
+3) The glints closed (gone), the ripple wider and fainter.
+4) The pair of glints opening again, back toward frame 1.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, every shape made of flat opaque facets with hard
+straight edges, 2 or 3 flat tones per material, no outlines. No gradients, no soft glow, no halo, no blur, no
+transparency, no haze: ink, ripples and glints are solid opaque faceted shapes with sharp edges. Light from the upper
+left.
+
+Do not use any pink, magenta, purple or violet color in the pools (only black, indigo, charcoal grey and neon yellow).
+No character, no creature, no cat, no ground tiles, no floor texture, no scenery and no cast shadow: only the ink
+pools, floating on the background.
+
+Spacing: wide empty magenta gaps between the columns and between the rows; nothing touches or crosses into another
+cell; nothing is cropped by the edges of the image.
+
+On a plain flat solid magenta (#FF00FF) background: no grid lines, no cell borders, no text, no labels, no numbers, no
+frame, no watermark.
+```
+
+```bash
+python3 scripts/fx-sheet.py <planche> 4 nappe-ombre nappe-ombre-b
+```
+
+## 15. Bannières (4 bannières) <a id="bannieres"></a>
+
+Le prompt est avec ceux des autres factions : [prompts-bannieres.md § Shado](prompts-bannieres.md#shado).
+
+## 16. Salon d'attente du duel en ligne <a id="salon"></a>
+
+Le prompt est avec ceux des autres factions : [prompts-salons.md § Shado](prompts-salons.md#shado), avec la planche
+des huit héros [docs/salons/shado.webp](salons/shado.webp).
+
 ## Animations des compétences
 
 Elles seront écrites une fois la faction jouable : ombres noires et fumées grises, lumière jaune fluo.

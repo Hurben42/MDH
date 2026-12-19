@@ -25,13 +25,24 @@ export const ZONE_LOOP = {
   'Mine magnétique': 'piege-mine',
   // Plaque de givre des Dévian (docs/prompts-mecaniques-factions.md § 4).
   'Plaque de givre': 'plaque-givre',
-  // Nappes d'ombre des Shado (shado.js) : dessinées à la main (IsoBoard), plus pâles au tour où elles vont disparaître.
+  // Nappes d'ombre des Shado (shado.js, docs/prompts-shado.md § 14) : deux variantes en damier ; « -pale » joue la même
+  // boucle à demi effacée, au tour où la nappe va disparaître.
   'Nappe d\'ombre': 'nappe-ombre',
   'Nappe d\'ombre (dernier tour)': 'nappe-ombre-pale',
 };
 
 /** Boucles à deux variantes, alternées d'une case à l'autre en damier (la seconde porte le suffixe « -b »). */
-export const ZONE_ALT = new Set(['plaque-givre']);
+export const ZONE_ALT = new Set(['plaque-givre', 'nappe-ombre']);
+
+/** Taille d'une boucle sur sa case, en part de la taille ordinaire (les nappes d'ombre, plus petites). */
+export const ZONE_SCALE = { 'nappe-ombre': 0.7 };
+/** Boucles centrées sur la case (le milieu de l'image), et non sur le point d'appui de la découpe. */
+export const ZONE_CENTER = new Set(['nappe-ombre']);
+
+/** Boucle « -pale » : la boucle de base, jouée à cette opacité. */
+export const PALE_ALPHA = 0.5;
+/** Boucle de base d'une boucle pâlie (« nappe-ombre-pale » → « nappe-ombre »), sinon la boucle elle-même. */
+export const loopBase = (loop) => (loop.endsWith('-pale') ? loop.slice(0, -5) : loop);
 
 /** Boucles qui masquent ce qu'elles couvrent (fumée) : dessinées par-dessus les héros, pas au sol. */
 export const ZONE_ABOVE = new Set(['fumee']);

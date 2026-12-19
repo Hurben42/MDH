@@ -16,7 +16,7 @@ lumineux seulement, jamais par du texte.
 | Écran d'attente | En haut, au centre : c'est le point de lumière de l'image |
 | Zone calme | Le **tiers du bas, au centre**, plus calme et un peu plus sombre : le jeu y pose le message d'attente et le bouton doré. Aucun héros ni objet important à cet endroit |
 | Bords | Plus calmes : l'image peut être un peu rognée selon la taille de la fenêtre |
-| Fichier | `src/assets/ui/salons/<faction>.webp`, avec le slug exact : `devian`, `drakko`, `elfe`, `gnome`, `hexapoda`, `kawap`, `kosmo`, `nain`, `nalga`, `necro`, `scribs`, `zamba` |
+| Fichier | `src/assets/ui/salons/<faction>.webp`, avec le slug exact : `devian`, `drakko`, `elfe`, `gnome`, `hexapoda`, `kawap`, `kosmo`, `nain`, `nalga`, `necro`, `scribs`, `shado`, `zamba` |
 | Références à joindre | Les planches des héros de la faction, `src/assets/heroes/<faction>/*-se.png`, et `src/assets/ui/en-ligne.webp` pour le style |
 
 Chaque prompt se suffit à lui-même : le copier tel quel, une faction à la fois. Si l'outil limite le nombre d'images
@@ -893,6 +893,87 @@ signature, no frame, no border.
 - Si le décor tourne au marécage : « a dry, sunny mountain top above the clouds: no swamp, no water, no mud ».
 
 ---
+
+## Shado
+
+| Point | Attendu |
+|---|---|
+| Lieu | La cour intérieure d'un palais perse, la nuit : coupoles, arcades, bassin, lanternes de laiton ajourées |
+| Héros présents | Fanous, Pashmak, Nakhoun, Shabnam, Arash, Shararé, Palang, Sayeh |
+| Fichier | `src/assets/ui/salons/shado.webp` |
+| État | **Installé** |
+
+Planche des héros à joindre (une seule pièce jointe) : `docs/salons/shado.webp`
+
+![Les héros shado](salons/shado.webp)
+
+### Prompt
+
+```text
+16:9 illustration for a fantasy tactics video game: the waiting lounge of the Shado faction, shadow cats standing on
+their hind legs in an ancient Persian world, shown while the player waits for an online opponent to join. Like a cozy
+airport lounge before a flight, but in the faction's own world. A funny, warm scene where all eight heroes of the
+faction wait together, each doing something in character. The attached board shows all eight heroes side by side,
+each with their name under them (the names are only to tell them apart: never write them in the image): use it as the
+exact designs of the heroes (same heads, fur colors, outfits and props). Use the attached online-duel illustration as
+the style reference.
+
+Setting: the inner courtyard of a Persian palace at night. Pointed arcades with blue and turquoise tile work, a low
+onion dome against a deep indigo starry sky with a thin crescent moon, a long rectangular reflecting pool with a small
+fountain, potted cypress trees and orange trees, thick patterned carpets thrown on the stone floor, low cushions and
+bolsters, brass trays, many pierced brass lanterns hanging from the arches and throwing little star-shaped spots of
+warm light, and deep pools of soft black shadow in every corner.
+The waiting screen: high in the upper center, inside the tallest pointed arch, a large round brass astrolabe mirror;
+on its dark surface a ring of small neon yellow stars lights up one by one, slowly closing into a circle, as if
+someone far away were on the way. This is the brightest point of the image.
+The "coffee machine": a tall brass samovar on a low carved table, with small tulip-shaped tea glasses on a tray, a
+bowl of sugar cubes and a plate of dates.
+
+The heroes, all eight, full body, clearly separated:
+- Fanous, a small black cat in a big embroidered hood, with a star-pierced lantern hanging from the end of his staff.
+  He hangs his lantern on a hook above the others to give them light, standing on tiptoe on a cushion.
+- Pashmak, a huge long-haired grey cat in a saffron and indigo robe with a big prayer bead necklace. He sits
+  cross-legged in meditation on a carpet, eyes half closed, paws joined, two tiny yellow flames floating around his
+  paws; a small cat dozes curled up against his belly fur.
+- Nakhoun, a lean charcoal cat with a blade-shaped tuft of fur, a gold ring in one ear and three long steel claws on
+  each forearm. He sharpens his claws one by one on a whetstone, sparks flying, with a bored look.
+- Shabnam, a long-haired grey she-cat with an embroidered veil over her muzzle, a big bushy tail and two scimitars.
+  She practises a slow dance step near the pool, a scimitar balanced flat on her head.
+- Arash, a tortoiseshell cat with a torn red cape, a spiked shoulder pad, a carved crossbow, a coiled rope with a
+  grappling anchor at his belt and a blue nazar eye amulet at his neck. At the samovar, he pours tea from very high
+  into a tulip glass, proud of himself.
+- Shararé, a thin black cat with a striped tail, copper goggles pushed up on his forehead and a long saffron coat. He
+  hangs upside down by his tail from an arch, holding his hooked staff, playfully batting at a hanging lantern.
+- Palang, a tall black leopard-cat with barely visible rosettes, yellow ribbons on his ears, a skirt with gold
+  diamonds and a long Persian spear. He stands guard by a column, very serious, while a moth lands on the tip of his
+  spear.
+- Sayeh, an ink-black she-cat with a cream turban, brown baggy trousers and a saffron sash; behind her floats a large
+  translucent grey cat spirit with one yellow eye, her shadow. She reads an old book on a cushion while her shadow,
+  behind her, reads over her shoulder and turns the page before her.
+
+Composition: a wide courtyard scene seen from the front and slightly above. The heroes are spread across the whole
+width, in small groups on the left and right and a few in the middle distance, all full body and readable, none cut
+by the edges. The astrolabe mirror stands high in the upper center. The center of the bottom third stays calm,
+uncluttered and a little darker: an empty stretch of patterned stone floor in the shadow of the arcades, with no hero
+and no important object, because the game places a message and a button there. The edges and corners are calmer too.
+
+Art style: flat 2D vector illustration in a low-poly faceted style, every form built from large angular polygonal
+facets like geometric papercraft; no outlines, shapes defined only by color, 2 or 3 flat tones per material separated
+by hard edges; exaggerated chunky cartoon proportions; deep indigo and night blue, black and charcoal shadows, warm
+brass and saffron lantern light, turquoise tiles, with fluorescent neon yellow (like #E8FF1A) as the only vivid accent,
+on the cats' eyes, the embroidery, the little flames and the stars of the mirror. No pink. Calm, cosy, slightly
+mischievous mood.
+
+No text anywhere, no letters, no words or icons on the mirror, no logo, no watermark, no signature, no frame, no
+border.
+```
+
+### Variantes utiles
+
+- Si l'outil limite les pièces jointes : joindre Sayeh, Pashmak, Arash et Shararé.
+- Si Sayeh a deux corps solides : « her shadow is a pale translucent grey spirit floating behind her, not a second
+  solid cat ».
+- Si tous les chats se ressemblent : « each cat keeps the exact fur color and outfit of the attached sheet ».
 
 ## Zamba
 

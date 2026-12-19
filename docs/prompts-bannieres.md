@@ -143,3 +143,48 @@ a thin gold circle and four small off-white dots. No pink, no purple, no violet 
 No characters, no ground, no text, no letters, no labels, no numbers, no signature, no watermark, no frame, no grid lines.
 Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
 ```
+
+## Shado (14ᵉ faction, 4 bannières) <a id="shado"></a>
+
+**Installées** (planche découpée, ramenée à la taille des autres : 300 px plantée, 190 px portée). Une planche de 4 bannières, à
+joindre avec le médaillon Shado ([shado.png](../src/assets/factions/emblems/shado.png)) et, pour le style et les
+proportions, une bannière déjà faite ([kosmo-bleu.png](../src/assets/banners/kosmo-bleu.png)).
+
+Fichiers : `src/assets/banners/shado-bleu.png`, `shado-rouge.png`, `shado-bleu-portee.png`, `shado-rouge-portee.png`.
+
+```bash
+python3 scripts/slice-sheet.py <planche> src/assets/banners shado-bleu shado-rouge shado-bleu-portee shado-rouge-portee
+```
+
+```text
+Game asset sheet for a fantasy tactics video game: exactly 4 war banners in a single row, all separated by wide empty
+gaps: no banner touches or overlaps another one. Every banner entirely visible, nothing cropped, all seen in a 3/4
+view from slightly above. From left to right: 1) blue PLANTED banner, 2) red PLANTED banner, 3) blue CARRIED banner,
+4) red CARRIED banner. The two planted banners are large; the two carried banners are about two thirds of their size.
+Use the attached banner as the exact reference for the shape, the proportions and the rendering.
+
+Art style: stylized low-poly game asset, large clean facets, 2 or 3 flat tones per material, crisp edges, no outlines,
+no gradients, no glow; soft light from the upper left.
+
+The banner, the same design for all 4: a tall vertical hanging war banner, not a flag. A long rectangular cloth hangs
+straight down from an ornate horizontal crossbar; the cloth ends in two points (swallowtail), with a wide pale gold
+trim, a row of small gold studs under the crossbar and two gold tassels. In the middle of the cloth, the Shado emblem
+taken from the attached medallion (a pointed Persian onion arch framing one large cat eye with a narrow vertical
+slit pupil), redrawn flat in pale gold, large and centered, the eye filled with fluorescent neon yellow (like
+#E8FF1A). Blue banners: royal blue cloth (#3b82f6). Red banners: red cloth (#e0493c). A blue banner and its red twin
+are identical except for the cloth color.
+
+PLANTED: the crossbar sits on a slender pole that ends in a small round foot.
+CARRIED: the same cloth and crossbar on a short back mount with two leather straps; no pole below, no foot.
+
+Faction style (Shado, shadow cats of an ancient Persian world): the crossbar is dark ebony wood with pierced brass
+caps at each end, each cap shaped like a small Persian lantern with star-shaped holes; the pole is dark ebony inlaid
+with a thin spiral of brass arabesques; on top of the pole, a small brass eight-pointed star (two overlapping squares)
+with a neon yellow center; two thin black silk cords with small brass bells hang from the crossbar on each side of
+the cloth; the foot of the planted banner is a round low brass base pierced with a ring of small star-shaped holes.
+Only one vivid color besides the cloth: the neon yellow of the eye and of the star center. No pink, no purple, no
+violet anywhere.
+
+No characters, no ground, no text, no letters, no labels, no numbers, no signature, no watermark, no frame, no grid lines.
+Background: plain flat solid chroma green (#00FF00), no gradient, no shadow on the background.
+```

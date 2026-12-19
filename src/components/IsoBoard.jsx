@@ -13,7 +13,7 @@ const NO_PLAN = { anims: {} };
 import { BLOCK_CODES } from '../ui/blockCodes';
 import { heroPose, koShowing, movePose, walkFrame } from '../ui/heroAnim';
 import { FX_STYLE, fxFrame } from '../ui/skillFx';
-import { loopFrame, zoneAbove, zoneBox, zoneLoop, ZONE_ALT } from '../ui/zoneLoops';
+import { loopBase, loopFrame, PALE_ALPHA, zoneAbove, zoneBox, zoneLoop, ZONE_ALT, ZONE_CENTER, ZONE_SCALE } from '../ui/zoneLoops';
 import { arenaTheme, tileAnimProgress, mistAt } from '../ui/arenaThemes';
 import { awakenOptions } from '../engine/ranks';
 import { seasonOf } from '../engine/core';
@@ -1858,9 +1858,11 @@ export default function IsoBoard({
       if (!trap.cells?.length) return;
       const loop = zoneLoop(trap);
       const seed = hash(trap.cells[0].x, trap.cells[0].y, 3) * 10;
-      const sprite0 = fxSprite(loop, onSpriteReady), sprite = sprite0;
-      // Variante « -b » en damier (Plaque de givre), si sa bande existe.
-      const alt = ZONE_ALT.has(loop) ? fxSprite(`${loop}-b`, onSpriteReady) : null;
+      // Boucle « -pale » (nappe d'ombre à son dernier tour) : la boucle de base, à demi effacée.
+      const base = loopBase(loop), fade = base === loop ? 1 : PALE_ALPHA;
+      const sprite0 = fxSprite(base, onSpriteReady), sprite = sprite0;
+      // Variante « -b » en damier (Plaque de givre, Nappe d'ombre), si sa bande existe.
+      const alt = ZONE_ALT.has(base) ? fxSprite(`${base}-b`, onSpriteReady) : null;
       if (sprite) {
         // Une boucle par case, de l'arrière vers l'avant : l'animation reste exactement sur les cases de la zone, même
         // rognée par un décor, le bord du plateau ou la portée. La bande est un rectangle alors que la case est un
@@ -1875,13 +1877,15 @@ export default function IsoBoard({
           const c = toScreen(spot.x, spot.y);
           const cy = c.py + th / 2;
           const sprite = alt && (spot.x + spot.y) % 2 ? alt : sprite0;
-          const scale = (spot.size * (tw / 2)) / sprite.rx;
+          const scale = (spot.size * (ZONE_SCALE[base] ?? 1) * (tw / 2)) / sprite.rx;
+          // Nappe d'ombre : le milieu de l'image au milieu de la case.
+          const ax = ZONE_CENTER.has(base) ? sprite.w / 2 : sprite.ax, ay = ZONE_CENTER.has(base) ? sprite.h / 2 : sprite.ay;
           const { frame, next, mix } = calm ? { frame: 0, next: 0, mix: 0 } : loopFrame(sprite.frames, now, spot.seed);
           const blit = (f, alpha) => {
             if (alpha <= 0) return;
-            ctx.globalAlpha = alpha;
+            ctx.globalAlpha = alpha * fade;
             ctx.drawImage(sprite.img, f * sprite.w, 0, sprite.w, sprite.h,
-              c.px - sprite.ax * scale, cy - sprite.ay * scale, sprite.w * scale, sprite.h * scale);
+              c.px - ax * scale, cy - ay * scale, sprite.w * scale, sprite.h * scale);
           };
           blit(frame, 1 - mix * 0.5);
           blit(next, mix);

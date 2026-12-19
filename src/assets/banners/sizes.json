@@ -14,5 +14,21 @@
   "kosmo-rouge-portee": {
     "h": 461,
     "sheet": "Bannières Kosmo bleue et rouge.png"
+  },
+  "shado-bleu": {
+    "h": 832,
+    "sheet": "Bannières Shado bleues et rouges en formation.png"
+  },
+  "shado-bleu-portee": {
+    "h": 477,
+    "sheet": "Bannières Shado bleues et rouges en formation.png"
+  },
+  "shado-rouge": {
+    "h": 833,
+    "sheet": "Bannières Shado bleues et rouges en formation.png"
+  },
+  "shado-rouge-portee": {
+    "h": 477,
+    "sheet": "Bannières Shado bleues et rouges en formation.png"
   }
 }
