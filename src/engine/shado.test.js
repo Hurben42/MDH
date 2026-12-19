@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame, applyAction, getHero, skillBlocker, skillTargets, attackPreview } from './game.js';
 import { addShadow, shadowsOf, SHADOW_MAX } from './shado.js';
+import { maskGame } from '../ui/greyCats.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -150,4 +151,24 @@ test('Nazar : Arash ni aveuglé ni provoqué', () => {
   assert.ok(getHero(s, 'B:E').defi);
   getHero(s, 'A:Arash').conditions = [];
   assert.ok(!getHero(s, 'A:Arash').defi);
+});
+
+test('l\'adversaire voit un chat gris : ni nom ni PV, et le journal tait son nom tant qu\'il est gris', () => {
+  let s = battle(['Palang']);
+  s = act(s, 'A:Palang');
+  const p = getHero(s, 'A:Palang');
+  s = applyAction(s, { type: 'MOVE', x: p.x + 1, y: p.y });
+  assert.equal(getHero(s, 'A:Palang').grey, true);
+  const line = s.log.findLast((e) => e.text.includes('Palang'));
+  assert.ok(line.grey?.includes('A:Palang'), 'la ligne retient que Palang était gris');
+  const foe = maskGame(s, 'B');
+  const cat = foe.heroes.find((h) => h.id === 'A:Palang');
+  assert.equal(cat.nom, 'Chat gris');
+  assert.equal(cat.greyCat, true);
+  assert.equal(cat.competences.length, 0);
+  assert.ok(!foe.log.some((e) => e.text.includes('Palang')), 'aucune ligne ne nomme Palang pour l\'adversaire');
+  assert.ok(foe.log.some((e) => /^Un chat gris /.test(e.text)));
+  // Son propre camp, et le jeu à deux sur le même écran, voient tout.
+  assert.equal(maskGame(s, 'A'), s);
+  assert.equal(maskGame(s, null), s);
 });

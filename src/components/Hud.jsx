@@ -20,6 +20,7 @@ const MIN_ORBS = Math.min(...Object.values(ORB_SHOP).map((o) => o.cost));
 import GameIcon, { LockIcon } from './GameIcon';
 import StateIcon from './StateIcon';
 import { BATTERY_MAX } from '../engine/combat';
+import { isShado, shadowsOf, SHADOW_MAX } from '../engine/shado';
 import { isQomir, KNOT_COLOR, KNOT_NAME, knotMax, offeringsAhead } from '../engine/qomirs';
 import InitiativeModal from './InitiativeModal';
 import { OfferingAnnounce, OfferingTeams } from './OfferingModal';
@@ -81,9 +82,10 @@ export const StatusText = ({ text }) => (
 );
 
 export function Portrait({ hero, size = 44, onClick, title }) {
-  const pct = Math.round((hero.pv / hero.stats.PV) * 100);
+  // Chat gris (Shado adverse) : anneau plein, sa vie dirait qui il est.
+  const pct = hero.greyCat ? 100 : Math.round((hero.pv / hero.stats.PV) * 100);
   return (
-    <button type="button" className={`portrait team-${hero.team} ${hero.alive ? '' : 'dead'}`}
+    <button type="button" className={`portrait team-${hero.team} ${hero.alive ? '' : 'dead'} ${hero.greyCat ? 'grey-cat' : ''}`}
       style={{ '--size': `${size}px`, '--pv': `${pct}%`, '--pv-color': hpTier(hero.pv, hero.stats.PV).mid }} onClick={onClick} title={title ?? hero.nom}>
       {heroImageUrl(hero)
         ? <span className="portrait-face"><img {...faceFocus(hero, '', true)} src={heroImageUrl(hero)} alt="" draggable={false} /></span>
@@ -130,7 +132,7 @@ export function Timeline({ game, onPick, onInspect, below = null }) {
     <div key={h.id} data-hero={h.id} onMouseEnter={() => onInspect(h.id)} onMouseLeave={() => onInspect(null)}
       className={`tl-item ${state} team-${h.team} ${h.id === firstNext ? 'first-next' : ''}`}>
       <Portrait hero={h} size={42} onClick={() => onPick(h)}
-        title={`${h.nom} — ${h.pv}/${h.stats.PV} PV${state === 'done' ? ' (activé)' : ''}`} />
+        title={`${h.nom}${h.greyCat ? '' : ` — ${h.pv}/${h.stats.PV} PV`}${state === 'done' ? ' (activé)' : ''}`} />
       <span className="tl-name">{h.nom}</span>
     </div>
   );
@@ -500,6 +502,65 @@ export function InsectiCounter({ game, team }) {
 
 const MOON_ICON = { nouvelle: 'kosmo/lune-nouvelle', croissante: 'kosmo/lune-croissante', pleine: 'kosmo/lune-pleine', decroissante: 'kosmo/lune-decroissante' };
 const kosmoSlug = (nom) => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+const plainSlug = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Bloc des Shado sous le bloc de l'équipe : les nappes d'ombre en jeu (six au plus, une pastille par nappe) et les
+ * chats gris. Pour son propre camp, une pastille par héros, allumée tant qu'il est gris ; pour un camp adverse masqué
+ * (src/ui/greyCats.js), seulement leur nombre, sans dire lesquels. Rien sans Shado.
+ */
+export function ShadoCounter({ game, team }) {
+  const crew = teamHeroes(game, team).filter((h) => isShado(h) && h.alive);
+  if (!crew.length) return null;
+  const pools = shadowsOf(game, team), fading = pools.filter((o) => o.until <= game.tdj).length;
+  const masked = crew.some((h) => h.greyCat);
+  const grey = crew.filter((h) => h.grey).length;
+  const poolIco = iconUrl('shado/nappe-d-ombre'), catIco = iconUrl('shado/chats-gris');
+  return (
+    <div className="tg-kosmo tg-shado" role="group" aria-label={`Shado : ${pools.length} nappe${pools.length > 1 ? 's' : ''} d'ombre sur ${SHADOW_MAX}, ${grey} chat${grey > 1 ? 's' : ''} gris.`}>
+      <div className="tgk-row">
+        <span className="tgc-name">Nappes d'ombre</span>
+        <div className="tgc-bonus tgs-pools">
+          {Array.from({ length: SHADOW_MAX }, (_, i) => {
+            const on = i < pools.length, pale = on && i >= pools.length - fading;
+            return (
+              <span key={i} className={`tgc-badge tgs-pool ${on ? (pale ? 'pale' : '') : 'off'}`} tabIndex={0}
+                aria-label={on ? `Nappe d'ombre${pale ? ', dernier tour' : ''}.` : 'Pas de nappe.'}>
+                {poolIco ? <img className="tgc-ico" src={poolIco} alt="" draggable={false} /> : <b>◐</b>}
+                <span className="tgc-tip" role="tooltip">
+                  <b>Nappes d'ombre : {pools.length} / {SHADOW_MAX}</b>
+                  <small>La case qu'un Shado quitte devient une nappe jusqu'à la fin du tour suivant ; une 7e efface la plus ancienne.
+                    {fading ? ` ${fading} disparaî${fading > 1 ? 'ssent' : 't'} à la fin de ce tour.` : ''} Un ennemi posté sur une nappe la ferme.</small>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      <div className="tgk-row">
+        <span className="tgc-name">Chats gris</span>
+        <div className="tgc-bonus">
+          {crew.map((h, i) => {
+            const on = masked ? i < grey : h.grey;
+            const url = masked ? catIco : iconUrl(`shado/${plainSlug(h.nom)}-1`) ?? catIco;
+            const who = masked ? 'Un Shado' : h.nom;
+            return (
+              <span key={h.id} className={`tgc-badge ${on ? '' : 'off'}`} tabIndex={0} aria-label={`${who} : ${on ? 'gris' : 'montré'}.`}>
+                {url ? <img className="tgc-ico" src={url} alt="" draggable={false} /> : <b>{who[0]}</b>}
+                <span className="tgc-tip" role="tooltip">
+                  <b className="tgc-plain">{masked ? `${grey} chat${grey > 1 ? 's' : ''} gris sur ${crew.length}` : h.nom}</b>
+                  <small>{masked ? 'L\'adversaire ne sait pas qui est qui tant qu\'un Shado ne s\'est pas montré.'
+                    : on ? 'Gris : l\'adversaire ne sait pas qui il est. +1D à son attaque de base.' : 'Montré : il redevient gris au tour suivant dans une nappe, ou loin des ennemis.'}</small>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Bloc des Kosmo sous le bloc de l'équipe : la lune du tour de jeu (les
@@ -879,7 +940,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
   return (
     <div ref={barRef} className={`action-bar ${fr.cls} ${perched && !pending ? 'has-passives' : ''} ${peek && !peek.live ? 'peek' : ''}`} style={fr.style}>
       {fr.layer}
-      <div className={`ab-hero ${heroImageUrl(hero) ? 'has-bust' : ''}`}>
+      <div className={`ab-hero ${heroImageUrl(hero) ? 'has-bust' : ''} ${hero.greyCat ? 'grey-cat' : ''}`}>
         {heroImageUrl(hero)
           ? (
             // Le héros entier, debout dans la barre : le haut du corps dépasse du cadre.
@@ -896,7 +957,7 @@ export function ActionBar({ game, hero, options, slots, onSlot, onEnd, timer, pl
           <div className="ab-name">
             <span>{hero.nom}</span>
           </div>
-          <VitalBars hero={hero} className="ab-vitals" />
+          {hero.greyCat ? <span className="ab-vitals ab-grey">Un Shado qui ne s'est pas montré</span> : <VitalBars hero={hero} className="ab-vitals" />}
         </div>
       </div>
       {escape ? (

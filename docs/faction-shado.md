@@ -187,8 +187,15 @@ translucide à l'œil jaune, son ombre, qui bouge avant elle (sur son dessin seu
 - **Les nappes d'ombre** : des flaques d'encre noire aux bords irréguliers, piquées de reflets jaune fluo, qui ne
   remplissent pas la case ; le plateau reste visible autour. Elles pâlissent au tour où elles vont disparaître.
 - **Le chat gris** : pour l'adversaire, une même silhouette grise aux yeux jaunes remplace le dessin du héros ; dans
-  la frise et le panneau, un portrait gris et « ? » à la place du nom et des PV.
-- **Pour le joueur Shado**, un petit œil barré sur le portrait dit que le héros est encore gris pour l'adversaire.
+  la frise et le panneau, un portrait gris et « ? » à la place du nom et des PV. Les chats gris sont rangés en fin
+  d'équipe dans un ordre mêlé ; leur barre de vie sur le plateau est grise et pleine ; à leur tour, la barre d'action
+  ne montre ni nom, ni compétences, ni portées, ni zone de déplacement ; le journal et les dés disent « un chat gris »
+  et « une ruse d'ombre » pour ce qui s'est fait pendant qu'il était gris ; sa fiche ne s'ouvre pas
+  (src/ui/greyCats.js).
+- **Pour le joueur Shado**, un petit œil barré jaune fluo sur le médaillon dit que le héros est encore gris pour
+  l'adversaire.
+- **Le bloc des Shado**, sous le panneau d'équipe : les nappes en jeu (six pastilles, pâles au dernier tour) et les
+  chats gris (pour son camp, une pastille par héros ; pour l'adversaire, seulement leur nombre).
 - **Passer d'ombre en ombre** : un bouton dans la barre d'action ; les nappes à portée s'allument, on clique
   l'arrivée. Le chat s'enfonce dans la flaque et ressort de l'autre.
 - Toute la magie des Shado est teintée de **jaune fluo**.

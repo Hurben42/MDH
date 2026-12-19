@@ -14,7 +14,7 @@ import { baseStat, effStat, skillDef, teamHeroes } from '../engine/game';
 import { faceFocus, factionBgUrl, factionEmblemUrl, heroImageUrl, heroKoPose } from './sprites';
 import { CortegeSwitch, CortegeRule } from './Cortege';
 import { hasCortege, cortegeFigure } from './cortegeHero';
-import { SongCounter, CadenceCounter, CrateCounter, BatteryCounter, QuipuCounter, MinionCounter, KosmoCounter, BirdCounter, InsectiCounter, TeamGauge, StatusText } from './Hud';
+import { SongCounter, CadenceCounter, CrateCounter, BatteryCounter, QuipuCounter, MinionCounter, KosmoCounter, ShadoCounter, BirdCounter, InsectiCounter, TeamGauge, StatusText } from './Hud';
 import StatIcon from './StatIcon';
 import { FACTIONS_INFO } from '../data/factionsInfo';
 import { HEROS_LORE } from '../data/herosLore';
@@ -212,9 +212,9 @@ export function HeroCard({ hero, active, hovered, side, onOpen }) {
       </span>
       <span className="hc-body">
         <span className="hc-name">{hero.nom}</span>
-        <VitalBars hero={hero} />
+        {!hero.greyCat && <VitalBars hero={hero} />}
         <span className="hc-res">
-          {hero.stats.ARM > 0 && <span className="hc-arm" title="Armure"><StatIcon stat="armure" size={16} />{hero.arm}</span>}
+          {hero.stats.ARM > 0 && !hero.greyCat && <span className="hc-arm" title="Armure"><StatIcon stat="armure" size={16} />{hero.arm}</span>}
           <span className="hc-xp" title={xpTitle(hero)}><StatIcon stat="xp" size={17} />{hero.xp}{nextXpTier(hero.xp, hero) ? <small>/{nextXpTier(hero.xp, hero)}</small> : null}</span>
         </span>
         <span className="hc-bar xp" title={xpTitle(hero)}><i style={{ width: `${xpProgress(hero.xp, hero) * 100}%` }} /></span>
@@ -315,7 +315,7 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
   const awakenXp = awakenOptions(hero).length > 0;
   const next = nextXpTier(hero.xp, hero);
   const cls = [
-    'hero-medal', `team-${hero.team}`, side,
+    'hero-medal', `team-${hero.team}`, side, hero.greyCat && 'grey-cat',
     active && 'active', hovered && 'hovered', hero.activated && !active && 'done', !hero.alive && 'dead', awakenXp && 'can-awaken',
   ].filter(Boolean).join(' ');
   return (
@@ -326,14 +326,20 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
       <div role="button" tabIndex={0} className="hm-main" onClick={() => (onPick ? onPick(hero) : onOpen(hero.id))}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (onPick ? onPick(hero) : onOpen(hero.id)); } }}
         onContextMenu={(e) => { e.preventDefault(); onOpen(hero.id); }}
-        title={`${hero.nom} — ${hero.pv}/${hero.stats.PV} PV${hero.stats.ARM > 0 ? `, ${hero.arm}/${hero.stats.ARM} armure` : ''}`}>
+        title={hero.greyCat ? 'Chat gris : un Shado qui ne s\'est pas encore montré' : `${hero.nom} — ${hero.pv}/${hero.stats.PV} PV${hero.stats.ARM > 0 ? `, ${hero.arm}/${hero.stats.ARM} armure` : ''}`}>
         <button type="button" className="hm-medal" aria-label={`Fiche de ${hero.nom}`} title={`Fiche de ${hero.nom}`}
           onClick={(e) => { e.stopPropagation(); onOpen(hero.id); }}>
-          <VitalRing hero={hero} />
+          {!hero.greyCat && <VitalRing hero={hero} />}
           {/* Le visage cadré exactement comme les portraits de la frise. */}
           <span className="hm-face portrait-face">
             {heroImageUrl(hero) ? <img {...faceFocus(hero, '', true)} src={heroImageUrl(hero)} alt="" draggable={false} /> : <span className="hc-emoji">{roleIcon(hero.role)}</span>}
           </span>
+          {/* Shado encore gris pour l'adversaire : un petit œil barré sur le médaillon (son propre camp). */}
+          {hero.faction === 'shado' && hero.grey && hero.alive && !hero.greyCat && (
+            <span className="hm-veil" title="Encore gris : l'adversaire ne sait pas qui il est">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="12" cy="12" r="3" fill="currentColor" /><path d="M4 20 20 4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+            </span>
+          )}
           {/* Hors combat : une tête de mort et « K.O. » en blanc, centrés sur le visage. */}
           {!hero.alive && <span className="hm-ko"><GameIcon name="ui/ko" size={22} fallback="☠" /><b>K.O.</b></span>}
           {/* Compétence à éveiller : une pastille violette sur le médaillon (un clic ouvre la fiche pour l'éveiller). */}
@@ -343,8 +349,10 @@ export function HeroMedal({ hero, active, hovered, side, onOpen, onPick }) {
           <span className="hm-name">{hero.nom}</span>
           <span className="hm-nums">
             {/* Chaque valeur avec son icône et son maximum, aux couleurs de l'anneau (vie verte, armure bleue). */}
-            <b className="pv" title="Points de vie"><StatIcon stat="pv" size={13} />{Math.max(0, hero.pv)}<small>/{hero.stats.PV}</small></b>
-            {hero.stats.ARM > 0 && <b className="arm" title="Armure"><StatIcon stat="armure" size={13} />{hero.arm}<small>/{hero.stats.ARM}</small></b>}
+            {/* Chat gris (Shado adverse) : ni PV ni armure, ils diraient qui il est. */}
+            {hero.greyCat ? <b className="pv" title="Points de vie inconnus"><StatIcon stat="pv" size={13} />?</b>
+              : <b className="pv" title="Points de vie"><StatIcon stat="pv" size={13} />{Math.max(0, hero.pv)}<small>/{hero.stats.PV}</small></b>}
+            {hero.stats.ARM > 0 && !hero.greyCat && <b className="arm" title="Armure"><StatIcon stat="armure" size={13} />{hero.arm}<small>/{hero.stats.ARM}</small></b>}
             <b className="xp" title={xpTitle(hero)}><StatIcon stat="xp" size={13} />{hero.xp}{next ? <small>/{next}</small> : null}</b>
             {/* L'XP permet d'éveiller une compétence : un vrai bouton, à côté de l'XP, qui ouvre la fiche pour choisir. */}
             {awakenXp && (
@@ -392,6 +400,7 @@ export function TeamPanel({ game, team, side, hoveredId, onOpen, onOrbs, onPick,
         <QuipuCounter game={game} team={team} />
         <MinionCounter game={game} team={team} picked={minionId} onMinion={onMinion} />
         <KosmoCounter game={game} team={team} onStar={onCrate} />
+        <ShadoCounter game={game} team={team} />
         <BirdCounter game={game} team={team} />
         <InsectiCounter game={game} team={team} />
       </div>

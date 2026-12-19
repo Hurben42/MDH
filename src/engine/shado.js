@@ -197,6 +197,7 @@ export function shadoBefore(s, action) {
   const h = activeHero(s);
   const def = h && action.type === 'USE_SKILL' ? skillDef(h, action.index, action.variant) : null;
   return {
+    logLen: s.log.length,
     heroId: h?.id ?? null,
     from: h ? { x: h.x, y: h.y } : null,
     inShadow: !!h && inShadow(s, h),
@@ -204,6 +205,17 @@ export function shadoBefore(s, action) {
     pv: Object.fromEntries(s.heroes.filter(isShado).map((o) => [o.id, o.pv])),
     foes: h ? enemiesOf(s, h).map((e) => ({ id: e.id, x: e.x, y: e.y })) : [],
   };
+}
+
+/**
+ * Journal : chaque ligne écrite par l'action retient les Shado encore gris à la fin de l'action (`grey`), pour que
+ * l'écran de l'adversaire efface leurs noms et leurs compétences (src/ui/greyCats.js).
+ */
+export function tagGreyLog(s, q) {
+  if (!q) return;
+  const grey = s.heroes.filter((o) => isShado(o) && o.alive && o.grey).map((o) => o.id);
+  if (!grey.length) return;
+  for (let i = q.logLen; i < s.log.length; i++) s.log[i] = { ...s.log[i], grey };
 }
 
 /** Après l'action : nappes laissées, chats montrés ou regrisés, effets des compétences Shado. */

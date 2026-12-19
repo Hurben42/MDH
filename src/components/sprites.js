@@ -571,7 +571,7 @@ const AUTO_ZOOM = 2.2;
  * défaut. `auto` : à défaut de réglage manuel, centre sur le visage repéré par scripts/face-focus.swift.
  */
 export function faceFocus(hero, className = '', auto = false) {
-  const key = `${slug(hero.faction)}/${slug(hero.nom)}`;
+  const key = `${slug(hero.faction)}/${slug(hero.artAs ?? hero.nom)}`;
   const a = auto && FACE_AUTO[key];
   const f = (hero.skin && FACE_FOCUS[`${key}-${hero.skin}`]) ?? FACE_FOCUS[key] ?? (a ? { ...a, zoom: AUTO_ZOOM } : null);
   if (!f) return { className };

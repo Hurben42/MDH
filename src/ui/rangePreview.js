@@ -10,7 +10,7 @@
  */
 import { diagDistance, hasLineOfSight, isObstacle } from '../engine/grid.js';
 import { sightBlockers, castsMagic, effStat, enemiesOf, getHero, isEngaged, rangedStat, attackDist } from '../engine/core.js';
-import { skillDef, skillRangeCells, skillTargets } from '../engine/skills.js';
+import { skillDef, skillRangeCells, skillTargets, skillBlocker } from '../engine/skills.js';
 import { rangedCost } from '../engine/game.js';
 
 import { GROUND_COLOR, skillGroundColor } from './heroUi.js';
@@ -57,6 +57,8 @@ export function rangesFrom(s, h, cell) {
   h.competences.forEach((comp, index) => {
     const def = skillDef(h, index);
     if (!skillPlayable(s, h, index, def)) return;
+    // Shado : D'ombre en ombre et Bond d'ombre ne partent que d'une nappe, pas de portée à montrer sinon.
+    if ((def.shadowStep || def.needsShadow) && skillBlocker(s2, at, index)) return;
     const cells = skillRangeCells(s2, at, index);
     if (!cells.length) return;
     const radius = Math.max(...cells.map((c) => diagDistance(at, c)));

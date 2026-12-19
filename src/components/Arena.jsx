@@ -11,6 +11,7 @@ import { MobilePage } from './MobilePage';
 import './mobile.css';
 import './arena-mobile.css';
 import { JournalModal } from './Journal';
+import { hiddenCat, catView, maskGame } from '../ui/greyCats';
 import { RulesModal } from './RulesBook';
 import BlockLegend from './BlockLegend';
 import { DicePanel } from './DicePanel';
@@ -824,7 +825,6 @@ const VIEW_NAMES = ['Vue de face', 'Vue de droite', 'Vue opposée', 'Vue de gauc
 /** Délai entre le geste (la bannière plantée, ses textes flottants) et l'annonce de la capture. */
 const BANNER_MODAL_DELAY_MS = 900;
 /** Chat gris (Shado) : le dessin prêté à tout Shado adverse qui ne s'est pas montré (le grand chat gris, en gris). */
-const GREY_CAT = 'Pashmak';
 
 /**
  * `guide` (didacticiel, voir src/tutorial) : { initialGame, guard(game, action, { auto }) → refus ou null,
@@ -935,6 +935,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
     return () => clearTimeout(id);
   }, [holds]);
   const shown = useMemo(() => heldView(game, holds), [game, holds]);
+  // Shado : la partie vue par ce joueur, les chats gris adverses sans nom ni PV (src/ui/greyCats.js).
+  const seen = useMemo(() => maskGame(shown, myTeam), [shown, myTeam]);
+  const seenNow = useMemo(() => maskGame(game, myTeam), [game, myTeam]);
   const [menuOpen, setMenuOpen] = useState(false);
   // Vue mobile (application) : les panneaux d'équipe quittent le plateau ; une pastille par équipe ouvre le sien en pleine page.
   const mobile = useIsPhone();
@@ -1285,11 +1288,10 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   const hovered = hover ? seenAt(hover.x, hover.y) : null;
   const boardHeroes = useMemo(() => {
     if (!myTeam) return shown.heroes;
-    const mine = shown.heroes.filter((v) => v.team === myTeam && v.alive && v.placed);
-    return shown.heroes.filter((h) => !(h.invisible && h.team !== myTeam && !mine.some((v) => seesInvisible(v, h))))
-      // La nuit, tous les chats sont gris : un Shado adverse qui ne s'est pas montré a la même silhouette que les autres.
-      .map((h) => (h.grey && h.team !== myTeam && h.faction === 'shado' ? { ...h, nom: 'Chat gris', artAs: GREY_CAT, greyCat: true } : h));
-  }, [shown.heroes, myTeam]);
+    const mine = seen.heroes.filter((v) => v.team === myTeam && v.alive && v.placed);
+    // La nuit, tous les chats sont gris : un Shado adverse qui ne s'est pas montré a la même silhouette que les autres.
+    return seen.heroes.filter((h) => !(h.invisible && h.team !== myTeam && !mine.some((v) => seesInvisible(v, h))));
+  }, [shown.heroes, seen.heroes, myTeam]);
 
   const toPlace = game.phase === 'PLACEMENT'
     ? (teamHeroes(game, game.currentPlayer).find((h) => h.id === placingId && !h.placed)
@@ -1406,6 +1408,8 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
     for (const g of game.glyphs ?? []) if (doomed.includes(g.id)) traps.push({ id: `${g.id}-focus`, team: g.team, name: g.name, effects: [], cells: g.cells, aura: 'lit' });
     if (game.phase === 'PLACEMENT') return { zone: placementCells(game), zoneTeam: game.currentPlayer, traps };
     if (game.phase !== 'BATTLE' || !active) return { traps };
+    // Tour adverse d'un chat gris : ni zone de déplacement ni portées (elles diraient qui il est).
+    if (hiddenCat(active, myTeam)) return { traps };
     // Ressac et Maelström (Onu) : la zone d'aspiration de chaque bulle (survol de la compétence, ou visée en cours),
     // pour voir quels ennemis seront tirés vers elle.
     const suck = mode?.kind === 'skill' ? skillDef(casting(mode).hero, casting(mode).index, mode.variant)?.suck : null;
@@ -1855,7 +1859,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
   const slots = (active && options ? buildSlots(game, active, options, mode, veiled, highlights.moveLocked ?? null) : [])
     .map((sl) => (awakenHold && sl.awaken ? { ...sl, awaken: null } : sl));
   // Barre d'aperçu : les options du héros comme s'il était actif, toutes désactivées (on regarde, on ne joue pas).
-  const peekHero = game.phase === 'BATTLE' && peekId && peekId !== active?.id ? getHero(game, peekId) : null;
+  const peekHero = game.phase === 'BATTLE' && peekId && peekId !== active?.id && !hiddenCat(getHero(game, peekId), myTeam) ? getHero(game, peekId) : null;
   const peekOptions = peekHero?.alive ? heroOptions({ ...game, activeHeroId: peekHero.id, currentPlayer: peekHero.team }, peekHero.id) : null;
   const peekSlots = peekOptions
     ? buildSlots({ ...game, activeHeroId: peekHero.id, currentPlayer: peekHero.team }, peekHero, peekOptions, null, [])
@@ -2445,7 +2449,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
             {game.augure?.awake && game.phase !== 'END' && <AugureBadge augure={game.augure} tdj={game.tdj} />}
           </MapBadge>
         </div>
-        <Timeline game={shown} onInspect={setInspectId}
+        <Timeline game={seen} onInspect={setInspectId}
           onPick={pickHero}
           below={game.augure?.awake && game.phase !== 'END' ? <AugureScroll augure={game.augure} tdj={game.tdj} onOpen={() => setMapInfoOpen(true)} /> : null} />
         {hudTools}
@@ -2454,27 +2458,27 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
 
       {/* Tant que les héros ne sont pas tous placés, ni colonnes d'équipe ni journal : le plateau prend toute la place. */}
       {!PREPARATION_PHASES.includes(game.phase) && !mobile && <>
-        <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
-        <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
+        <TeamPanel game={seen} team="A" side="left" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('A')} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
+        <TeamPanel game={seen} team="B" side="right" hoveredId={focusId} onOpen={setSheetId} onPick={pickHero} onOrbs={() => setOrbShop('B')} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
       </>}
       {/* Vue mobile : deux pastilles sous la frise ; l'équipe choisie s'ouvre en pleine page. */}
       {!PREPARATION_PHASES.includes(game.phase) && mobile && (
         <div className="m-teams">
-          <TeamChip game={shown} team="A" onOpen={() => setTeamPage('A')} />
-          <TeamChip game={shown} team="B" onOpen={() => setTeamPage('B')} />
+          <TeamChip game={seen} team="A" onOpen={() => setTeamPage('A')} />
+          <TeamChip game={seen} team="B" onOpen={() => setTeamPage('B')} />
         </div>
       )}
       {mobile && teamPage && !PREPARATION_PHASES.includes(game.phase) && (
         <MobilePage title={TEAM_LABEL[teamPage]} onClose={() => setTeamPage(null)}>
           {teamPage === 'A'
-            ? <TeamPanel game={shown} team="A" side="left" hoveredId={focusId} onOpen={(id) => { setTeamPage(null); setSheetId(id); }} onPick={pickHero} onOrbs={() => { setTeamPage(null); setOrbShop('A'); }} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
-            : <TeamPanel game={shown} team="B" side="right" hoveredId={focusId} onOpen={(id) => { setTeamPage(null); setSheetId(id); }} onPick={pickHero} onOrbs={() => { setTeamPage(null); setOrbShop('B'); }} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />}
+            ? <TeamPanel game={seen} team="A" side="left" hoveredId={focusId} onOpen={(id) => { setTeamPage(null); setSheetId(id); }} onPick={pickHero} onOrbs={() => { setTeamPage(null); setOrbShop('A'); }} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />
+            : <TeamPanel game={seen} team="B" side="right" hoveredId={focusId} onOpen={(id) => { setTeamPage(null); setSheetId(id); }} onPick={pickHero} onOrbs={() => { setTeamPage(null); setOrbShop('B'); }} onAura={setAuraFocus} onCrate={setCrateFocus} minionId={minion?.id} onMinion={pickMinion} />}
         </MobilePage>
       )}
-      <AttackPreview preview={preview} target={hovered} />
+      <AttackPreview preview={preview} target={hiddenCat(hovered, myTeam) ? catView(hovered) : hovered} />
 
       {/* Résultats de combat toujours en haut : la frise des héros s'efface le temps de les lire (gameui.css). */}
-      <DicePanel game={game} dock="top" />
+      <DicePanel game={seenNow} dock="top" />
       {spritsOpen ? (
         <SpritPanel name={skill.comp.nom} cost={skill.comp.pe} iconUrl={modeIconUrl(mode)}
           total={skill.sprits} kinds={skill.spritKinds} placed={mode.sprits ?? []} kind={mode.spritKind ?? skill.spritKinds?.[0] ?? 'feu'} onKind={setSpritKind}
@@ -2497,8 +2501,9 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
           </div>
         )}
         <ActionBar
-          game={game} hero={minionSlots ? minion : peekOptions ? peekHero : game.phase === 'BATTLE' ? active : null}
-          options={minionSlots ? {} : peekOptions ?? options} slots={minionSlots ?? (peekOptions ? peekSlots : slots)}
+          // Tour adverse d'un chat gris : son portrait gris, sans nom ni compétences.
+          game={game} hero={minionSlots ? minion : peekOptions ? peekHero : game.phase === 'BATTLE' ? (hiddenCat(active, myTeam) ? catView(active) : active) : null}
+          options={minionSlots ? {} : peekOptions ?? (hiddenCat(active, myTeam) ? {} : options)} slots={minionSlots ?? (peekOptions ? peekSlots : hiddenCat(active, myTeam) ? [] : slots)}
           peek={minionSlots ? { live: true, back: active.nom, note: 'Invocation · Échap', onClose: () => setMinionId(null) }
             : peekOptions ? { activated: peekHero.activated, back: active?.nom, onClose: () => setPeekId(null) } : null}
           onSlot={minionSlots ? onMinionSlot : peekOptions ? () => {} : onSlot} timer={timer}
@@ -2549,7 +2554,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
           <small>Le combat se joue téléphone à l'horizontale.</small>
         </div>
       )}
-      {sheetId && (
+      {sheetId && !hiddenCat(getHero(game, sheetId), myTeam) && (
         <HeroSheet hero={getHero(game, sheetId)} onClose={() => setSheetId(null)}
           onAwaken={['BATTLE', 'CLEANUP'].includes(game.phase)
             // Éveil confirmé dans l'arbre : la fiche se ferme et la fenêtre d'éveil prend le relais.
@@ -2570,7 +2575,7 @@ export default function Arena({ teamA, teamB, onExit, guide = null, ai = null, n
         <OrbShop game={game} team={orbShop} dispatch={dispatch} onClose={() => setOrbShop(null)} />
       )}
       {roundModal && <RoundModal game={game} tdj={roundModal} onClose={closeRoundModal} />}
-      {journalOpen && <JournalModal game={game} onClose={closeJournal} />}
+      {journalOpen && <JournalModal game={seenNow} onClose={closeJournal} />}
       {rulesOpen && <RulesModal onClose={() => setRulesOpen(false)} />}
       {legalOpen && <LegalPage onClose={() => setLegalOpen(false)} />}
       {creditsOpen && <CreditsPage back="Retour" onClose={() => setCreditsOpen(false)} />}

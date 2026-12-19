@@ -37,7 +37,7 @@ import { elfSeasonOf, elementOf, isElf, isKawap, isDwarf, isGnome, hasForge, has
 import { initInsecti, advanceInsecti, applyInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
 import { CRATE_TDJS, planCrates, dropCrates, openCrate, dropItem } from './crates.js';
 import { quipuBefore, quipuAfter, quipuHappened } from './qomirs.js';
-import { shadoBefore, shadoAfter, shadoNewTdj, expireShadows, leashAllows, leopardLeash, shadowDice } from './shado.js';
+import { shadoBefore, shadoAfter, tagGreyLog, shadoNewTdj, expireShadows, leashAllows, leopardLeash, shadowDice } from './shado.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
@@ -2911,6 +2911,7 @@ export function applyAction(state, action, rng = Math.random) {
   handler(s, action, rng);
   if (quipuHappened(s, action, quipu)) quipuAfter(s, action, quipu, rng);
   shadoAfter(s, action, shado, rng);
+  tagGreyLog(s, shado);
   if (s.minionBursts || s.heroes.some((m) => m.minion)) settleMinions(s, rng);
   if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
   if (!s.insecti && ['PLACEMENT', 'BATTLE'].includes(s.phase) && hasHexapoda(s)) initInsecti(s, rng);
