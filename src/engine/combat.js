@@ -15,7 +15,7 @@ import { SKILL_DEFS, ROLE_NEED, passiveIndex, skillKey } from './skillDefs.js';
 export const BATTERY_MAX = 5;
 import { starAttack, starDefense, moonOf, horizonMalus } from './kosmo.js';
 import { couveeDie, swarmRange } from './hexapoda.js';
-import { shadowDice, feintTarget, inShadow } from './shado.js';
+import { shadowDice, feintTarget, isShado } from './shado.js';
 import { forgeHeat, FORGE_MAX, FORGE_PER_ACTIVATION, LEAVES_RANGE, isDwarf, grudgeBonus } from './factions.js';
 
 export { chanceRoll };
@@ -288,17 +288,13 @@ export function strike(s, h, t, opts, rng) {
   // réussi (évènement « dodge ») comme raté (`dodge` joint au jet d'attaque qui suit).
   let dodge = null;
   // Carapace de récif (Vanatü) : même jet, mais contre les tirs seulement, et à chaque tir.
-  // Danse des voiles (Shabnam) : même jet, au corps à corps, quand elle se tient dans une nappe d'ombre.
   const dodgeId = hasPassive(t, 'insaisissable') && triggerPassive(t, 'insaisissable') ? 'insaisissable'
-    : kind === 'ranged' && hasPassive(t, 'carapaceRecif') ? 'carapaceRecif'
-      : kind === 'melee' && hasPassive(t, 'danseDesVoiles') && inShadow(s, t) ? 'danseDesVoiles' : null;
-  const dodgeName = dodgeId === 'carapaceRecif' ? 'protégé par sa carapace' : dodgeId === 'danseDesVoiles' ? 'dans les voiles' : 'insaisissable';
+    : kind === 'ranged' && hasPassive(t, 'carapaceRecif') ? 'carapaceRecif' : null;
+  const dodgeName = dodgeId === 'carapaceRecif' ? 'protégé par sa carapace' : 'insaisissable';
   if (dodgeId) {
     const d = roll(6, rng);
     dodge = { heroId: t.id, die: d, skill: passiveIndex(t, dodgeId), success: d >= 5 };
     if (dodge.success) {
-      // La lame n'a frappé que l'ombre : Shabnam pourra passer d'ombre en ombre une fois de plus.
-      if (dodgeId === 'danseDesVoiles') t.shadowExtra = (t.shadowExtra ?? 0) + 1;
       log(s, `${t.nom} est ${dodgeName} (${d}) : l'attaque de ${h.nom} est annulée.`, 'attack', { heroId: t.id, targetId: h.id, action: 'dodge', die: d });
       emit(s, { type: 'dodge', heroId: t.id, byId: h.id, kind });
       emit(s, { type: 'text', heroId: t.id, text: 'Esquive !' });
@@ -473,6 +469,13 @@ export function strike(s, h, t, opts, rng) {
     defDice = defDice.map((v, j) => (j === i ? roll(6, rng) : v));
     emit(s, { type: 'text', heroId: t.id, text: 'Métal chaud' });
     log(s, `${t.nom} : Métal chaud, il relance un dé de défense (${from} → ${defDice[i]}).`, 'skill', { heroId: t.id });
+  }
+  // La nuit, tous les chats sont gris (passif d'armée des Shado) : à chaque attaque subie, il relance 1 dé de défense raté.
+  if (t.team !== h.team && isShado(t) && hasPassive(t, 'chatsGris') && defDice.some((v) => v < 4)) {
+    const i = defDice.indexOf(Math.min(...defDice)), from = defDice[i];
+    defDice = defDice.map((v, j) => (j === i ? roll(6, rng) : v));
+    emit(s, { type: 'text', heroId: t.id, text: 'Chat gris' });
+    log(s, `${t.nom} : la nuit, tous les chats sont gris, il relance un dé de défense (${from} → ${defDice[i]}).`, 'skill', { heroId: t.id });
   }
   let { blocks, crits: defCrits } = readDefenseDice(defDice);
   // Perse muraille : après un déplacement (charge), un dé de défense est ignoré.

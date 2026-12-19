@@ -7,10 +7,8 @@
  *   ennemi la dissipe.
  * - D'ombre en ombre : compétence de faction gratuite, une fois par activation (`shadowSteps`), d'une nappe à une
  *   autre nappe libre à 6 cases ou moins. Une nappe où se tient un héros est fermée.
- * - Chats gris (`grey`) : tant qu'il ne s'est pas montré, l'adversaire ne voit qu'un chat gris (affichage). Il se
- *   montre en attaquant, en lançant une compétence qui touche un ennemi ou en perdant des PV ; il redevient gris au
- *   début du tour de jeu s'il se tient dans une nappe ou si aucun ennemi n'est à son contact.
- * - Coup de la nuit : +1D à l'attaque de base depuis une nappe ou en étant encore gris.
+ * - La nuit, tous les chats sont gris : à chaque attaque subie, il relance 1 dé de défense raté (combat.js).
+ * - Coup de la nuit : +1D à l'attaque de base depuis une nappe.
  */
 import { getHero, activeHero, onField, enemiesOf, hasPassive, log, emit, effStat, isFree } from './core.js';
 import { diagDistance, inBounds, isObstacle } from './grid.js';
@@ -82,27 +80,12 @@ export function shadowStepBlocker(s, h) {
   return null;
 }
 
-/** Le Shado se montre : l'adversaire voit qui il est. */
-export function showCat(s, h) {
-  if (!h?.grey) return;
-  h.grey = false;
-  emit(s, { type: 'text', heroId: h.id, text: 'Démasqué' });
-  log(s, `${h.nom} se montre.`, 'info', { heroId: h.id });
-}
-/** Le Shado redevient un chat gris pour l'adversaire. */
-export function greyCat(s, h) {
-  if (!h?.alive || h.grey) return;
-  h.grey = true;
-  emit(s, { type: 'text', heroId: h.id, text: 'Chat gris' });
-  log(s, `${h.nom} redevient un chat gris.`, 'info', { heroId: h.id });
-}
-
 /** Dés en plus (ou en moins) d'une attaque de `h` sur `t` dus aux ombres. */
 export function shadowDice(s, h, t, basic) {
   let n = 0;
   if (basic && isShado(h) && t && t.team !== h.team) {
-    // Coup de la nuit : +1D depuis une nappe ou en étant encore gris (+1D en tout).
-    if (inShadow(s, h) || h.grey) n += 1;
+    // Coup de la nuit : +1D depuis une nappe.
+    if (inShadow(s, h)) n += 1;
     // Griffes de nuit (Nakhoun) : +1D s'il est passé d'ombre en ombre pendant cette activation.
     if (h.shadowStepped && hasPassive(h, 'griffesDeNuit')) n += 1;
   }
@@ -136,14 +119,6 @@ const struck = (s, heroId, targetId) => s.lastEvent?.type === 'attack' && s.last
 /** Les Shado placés et vivants. */
 const cats = (s) => onField(s).filter(isShado);
 
-/** Début du tour de jeu : chaque Shado dans une nappe, ou sans ennemi au contact, redevient gris. */
-export function shadoNewTdj(s) {
-  for (const h of cats(s)) {
-    if (h.grey) continue;
-    if (inShadow(s, h) || !enemiesOf(s, h).some((e) => diagDistance(e, h) <= 1)) greyCat(s, h);
-  }
-}
-
 /** Début d'activation d'un Shado. */
 function onActivate(s, h) {
   h.shadowSteps = 1 + (h.shadowExtra ?? 0);
@@ -152,7 +127,12 @@ function onActivate(s, h) {
   h.shadowStepped = false;
   delete h.paumes;
   delete h.persianGuard;
-  if (hasPassive(h, 'rosettes')) greyCat(s, h);
+  // Rosettes (Palang) : une nappe d'ombre s'étend sous lui au début de chaque activation.
+  if (hasPassive(h, 'rosettes') && h.placed) {
+    addShadow(s, h.team, h.x, h.y, h.id);
+    emit(s, { type: 'text', heroId: h.id, text: 'Rosettes' });
+    log(s, `${h.nom} : Rosettes, une nappe d'ombre s'étend sous lui.`, 'skill', { heroId: h.id });
+  }
 }
 
 /** Fin d'activation : Ombre portée (Fanous). */
@@ -182,47 +162,23 @@ function syncWatch(s) {
   }
 }
 
-/** Une compétence touche-t-elle un ennemi (elle montre alors le Shado qui la lance) ? */
-const hitsEnemy = (s, h, def, action) => {
-  if (!def || def.shadowStep) return false;
-  if (def.target === 'enemy') return true;
-  const t = action.targetId ? getHero(s, action.targetId) : null;
-  if (t && t.team !== h.team) return true;
-  return !!def.area && ['enemies', 'all'].includes(def.area.affects) && !!def.effects?.length;
-};
-
 /** Avant l'action : ce qu'il faut savoir pour la suite (qui joue, d'où, PV des Shado, ennemis debout). */
 export function shadoBefore(s, action) {
   if (s.phase !== 'BATTLE' || !s.heroes.some(isShado)) return null;
   const h = activeHero(s);
   const def = h && action.type === 'USE_SKILL' ? skillDef(h, action.index, action.variant) : null;
   return {
-    logLen: s.log.length,
     heroId: h?.id ?? null,
     from: h ? { x: h.x, y: h.y } : null,
     inShadow: !!h && inShadow(s, h),
     def,
-    pv: Object.fromEntries(s.heroes.filter(isShado).map((o) => [o.id, o.pv])),
     foes: h ? enemiesOf(s, h).map((e) => ({ id: e.id, x: e.x, y: e.y })) : [],
   };
 }
 
-/**
- * Journal : chaque ligne écrite par l'action retient les Shado encore gris à la fin de l'action (`grey`), pour que
- * l'écran de l'adversaire efface leurs noms et leurs compétences (src/ui/greyCats.js).
- */
-export function tagGreyLog(s, q) {
-  if (!q) return;
-  const grey = s.heroes.filter((o) => isShado(o) && o.alive && o.grey).map((o) => o.id);
-  if (!grey.length) return;
-  for (let i = q.logLen; i < s.log.length; i++) s.log[i] = { ...s.log[i], grey };
-}
-
-/** Après l'action : nappes laissées, chats montrés ou regrisés, effets des compétences Shado. */
+/** Après l'action : nappes laissées, effets des compétences Shado. */
 export function shadoAfter(s, action, q, rng) {
   if (!q) return;
-  // Un Shado qui perd des PV se montre.
-  for (const o of s.heroes) if (isShado(o) && o.alive && q.pv[o.id] != null && o.pv < q.pv[o.id]) showCat(s, o);
   const h = q.heroId ? getHero(s, q.heroId) : null;
   // Paumes jointes (Pashmak) : le premier ennemi qui l'attaque au corps à corps perd 1 PV.
   const hit = action.type === 'MELEE' && action.targetId ? getHero(s, action.targetId) : null;
@@ -248,8 +204,12 @@ function after(s, h, action, q, rng) {
   }
   if (action.type === 'MELEE' || action.type === 'RANGED') {
     const done = struck(s, h.id, t?.id);
-    // Tir de l'ombre (Arash) : un tir depuis une nappe ne le montre pas.
-    if (!(action.type === 'RANGED' && q.inShadow && hasPassive(h, 'tirDeLOmbre'))) showCat(s, h);
+    // Tir de l'ombre (Arash) : après un tir depuis une nappe, il peut passer d'ombre en ombre une fois de plus.
+    if (action.type === 'RANGED' && done && q.inShadow && hasPassive(h, 'tirDeLOmbre') && h.alive) {
+      h.shadowSteps = (h.shadowSteps ?? 0) + 1;
+      say('Tir de l\'ombre');
+      log(s, `${h.nom} : Tir de l'ombre, il peut passer d'ombre en ombre une fois de plus.`, 'skill', { heroId: h.id });
+    }
     if (action.type === 'MELEE' && t && done) {
       // Regard du léopard (Palang) : l'ennemi attaqué ne sort plus de son allonge ce tour de jeu.
       if (hasPassive(h, 'regardDuLeopard') && t.alive) { t.leopard = { by: h.id, tdj: s.tdj }; emit(s, { type: 'text', heroId: t.id, text: 'Regard du léopard' }); }
@@ -269,13 +229,12 @@ function after(s, h, action, q, rng) {
     }
   }
   if (action.type === 'USE_SKILL' && q.def) skillAfter(s, h, action, q, t, say);
-  // Retour à l'ombre (Nakhoun) : sa victime laisse une nappe, il redevient gris et repasse d'ombre en ombre.
+  // Retour à l'ombre (Nakhoun) : sa victime laisse une nappe, et il repasse d'ombre en ombre.
   if (hasPassive(h, 'retourALOmbre') && h.alive) {
     for (const f of q.foes) {
       const e = getHero(s, f.id);
       if (e && !e.alive) {
         addShadow(s, h.team, f.x, f.y, h.id);
-        greyCat(s, h);
         h.shadowSteps = (h.shadowSteps ?? 0) + 1;
         log(s, `Retour à l'ombre : ${h.nom} replonge dans la nuit.`, 'skill', { heroId: h.id });
       }
@@ -290,14 +249,12 @@ function skillAfter(s, h, action, q, t, say) {
     h.shadowStepped = true;
     return;
   }
-  // L'ombre d'abord (Sayeh) : lancée depuis une nappe (la sienne, ou hors de sa propre portée), elle ne se montre pas.
-  if (hitsEnemy(s, h, def, action) && !hiddenCast(s, h, def, action, q)) showCat(s, h);
   const ally = (o) => o.alive && o.team === h.team;
   switch (def.shadoFx) {
-    case 'grey': if (t) greyCat(s, t); break;
+    // Mèche baissée (Fanous) : une nappe d'ombre s'étend sous l'allié visé.
+    case 'wick': if (t?.placed) addShadow(s, h.team, t.x, t.y, h.id); break;
     case 'lantern':
       for (const o of onField(s).filter((a) => ally(a) && a.id !== h.id && diagDistance(a, h) <= 3)) {
-        greyCat(s, o);
         addShadow(s, h.team, o.x, o.y, h.id);
         if (!o.banner) applyEffects(s, h, o, [{ invisible: true }]);
       }
@@ -315,7 +272,6 @@ function skillAfter(s, h, action, q, t, say) {
     case 'nightfall':
       for (const o of s.shadows ?? []) if (o.team === h.team) o.until += 1;
       for (const o of cats(s).filter((c) => c.team === h.team)) {
-        greyCat(s, o);
         if (o.id === h.id) o.shadowSteps = (o.shadowSteps ?? 0) + 1; else o.shadowExtra = (o.shadowExtra ?? 0) + 1;
       }
       break;
@@ -326,20 +282,6 @@ function skillAfter(s, h, action, q, t, say) {
     const spot = t ?? action.cell;
     if (spot?.x != null) addShadow(s, h.team, spot.x, spot.y, h.id);
   }
-}
-
-/**
- * L'ombre d'abord (Sayeh) : lancée depuis une nappe, la compétence ne la montre pas. Elle compte comme partie d'une
- * nappe si Sayeh s'y tient, ou si la cible est hors de sa propre portée.
- */
-function hiddenCast(s, h, def, action, q) {
-  if (!hasPassive(h, 'ombreDAbord')) return false;
-  if (q.inShadow) return true;
-  const t = action.targetId ? getHero(s, action.targetId) : null;
-  const spot = t ?? action.cell;
-  if (!spot) return false;
-  const r = def.range === 'DIST' ? effStat(h, 'DIST') : typeof def.range === 'number' ? def.range : null;
-  return r != null && diagDistance(h, spot) > r;
 }
 
 /** Les nappes d'où Sayeh peut lancer ses compétences (L'ombre d'abord). */

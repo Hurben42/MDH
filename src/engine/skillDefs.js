@@ -1228,9 +1228,9 @@ export const SKILL_DEFS = {
   // `shadoFx` : effet propre aux Shado, joué après la compétence (shadoAfter). `needsShadow` : depuis une nappe d'ombre.
   'Fanous|Ombre portée': { passive: 'ombrePortee', note: 'À la fin de son activation : l\'allié le plus proche à 3 cases ou moins ; la case derrière lui, sinon la case libre à son contact la plus éloignée de Fanous.' },
   'Fanous|Veilleur': { passive: 'veilleur', note: 'Ils peuvent être visés et ne bloquent plus la marche par surprise.' },
-  'Fanous|Mèche baissée': { target: 'ally', range: 5, los: false, effects: [], shadoFx: 'grey', afterRun: true, note: 'Pour l\'adversaire, l\'allié redevient un chat gris.' },
+  'Fanous|Mèche baissée': { target: 'ally', range: 5, los: false, effects: [], shadoFx: 'wick', afterRun: true, note: 'La nappe s\'étend sous l\'allié, même au contact d\'un ennemi.' },
   'Fanous|Feu follet': { target: 'ally', range: 5, effects: [{ heal: 2 }] },
-  'Fanous|Lanterne éteinte': { target: 'self', effects: [], shadoFx: 'lantern', note: 'Ses alliés à 3 cases ou moins (pas lui) : chat gris, nappe d\'ombre sous eux, invisibles jusqu\'à leur prochaine activation (ou leur attaque). Le porteur de la bannière ne disparaît pas.' },
+  'Fanous|Lanterne éteinte': { target: 'self', effects: [], shadoFx: 'lantern', note: 'Ses alliés à 3 cases ou moins (pas lui) : nappe d\'ombre sous eux, invisibles jusqu\'à leur prochaine activation (ou leur attaque). Le porteur de la bannière ne disparaît pas.' },
   'Pashmak|Paupières closes': { passive: 'paupieresCloses', note: '+1D DEF tant qu\'il ne s\'est pas déplacé pendant ce tour de jeu.' },
   'Pashmak|Grande ombre': { passive: 'grandeOmbre', note: 'Un Shado à son contact peut passer d\'ombre en ombre comme depuis une nappe, et a le coup de la nuit.' },
   'Pashmak|Regard apaisant': { target: 'enemy', range: 4, effects: [{ defi: true }], note: 'Comme une provocation : au corps à corps, la cible ne frappe plus que Pashmak jusqu\'à la fin du tour de jeu.' },
@@ -1241,13 +1241,16 @@ export const SKILL_DEFS = {
   'Nakhoun|Trois griffes': { target: 'enemy', range: 'CAC', effects: [{ dmg: 1 }, { cond: 'Saignement', chance: 4 }] },
   'Nakhoun|Bond d\'ombre': { target: 'enemy', range: 5, los: false, leap: 'toTarget', teleport: true, needsShadow: true, effects: [{ strike: { kind: 'melee' } }], note: 'Depuis une nappe d\'ombre (ou contre Pashmak) : il ressort au contact de la cible.' },
   'Nakhoun|Mille griffes': { target: 'self', area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }], shadoFx: 'stepAgain' },
-  'Shabnam|Danse des voiles': { passive: 'danseDesVoiles', note: 'Le passage gratuit gagné se joue à sa prochaine activation.' },
+  'Shabnam|Danse des voiles': {
+    target: 'enemy', range: 'CAC', effects: [{ strike: { kind: 'melee', dice: 4, critConds: ['Saignement', 'Poison'] } }],
+    note: 'Toujours 4 dés, quels que soient ses dés d\'ATT. Au moins un critique : saignement et poison, même si l\'attaque ne blesse pas.',
+  },
   'Shabnam|Deux sabres': { passive: 'deuxSabres', note: 'Seulement pour l\'attaque de base au corps à corps.' },
   'Shabnam|Pas de danse': { target: 'self', self: [{ disengage: true }, { bonusMove: 2 }], afterRun: true },
   'Shabnam|Valse des ombres': { target: 'other', range: 3, los: false, swap: true },
   'Shabnam|Mirage': { target: 'cell', range: 4, los: false, pits: 3, shadoFx: 'mirage', afterRun: true, note: 'De 1 à 3 cases à portée, où elle veut.' },
   'Arash|Nazar': { passive: 'nazar' },
-  'Arash|Tir de l\'ombre': { passive: 'tirDeLOmbre', note: 'Son attaque de base à distance, s\'il se tient dans une nappe (ou contre Pashmak).' },
+  'Arash|Tir de l\'ombre': { passive: 'tirDeLOmbre', note: 'Après son attaque de base à distance, s\'il se tient dans une nappe (ou contre Pashmak) : un passage d\'ombre en ombre de plus pendant cette activation.' },
   'Arash|Carreau marqué': { target: 'enemy', range: 'DIST', effects: [{ dmg: 1 }, { mark: true }], note: 'Jusqu\'à la fin du tour de jeu : plus d\'invisibilité, et +1D ATT pour ses alliés contre elle.' },
   'Arash|Ancre et corde': { target: 'freeCell', range: 4, los: false, leap: 'cell', afterRun: true },
   'Arash|Pluie de carreaux': { target: 'cell', range: 6, area: { shape: 'square', size: 3, affects: 'enemies' }, effects: [{ dmg: 2 }] },
@@ -1259,18 +1262,18 @@ export const SKILL_DEFS = {
     target: 'freeCell', range: 5, los: false, leap: 'cell',
     area: { shape: 'radius', r: 1, at: 'self', affects: 'enemies' }, effects: [{ dmg: 2 }, { cond: 'Aveuglement' }],
   },
-  'Palang|Rosettes': { passive: 'rosettes' },
+  'Palang|Rosettes': { passive: 'rosettes', note: 'Au début de chaque activation, même s\'il est déjà dans une nappe (elle dure alors plus longtemps).' },
   'Palang|Regard du léopard': { passive: 'regardDuLeopard', note: 'Après son attaque de base au corps à corps : la cible ne peut plus finir un déplacement hors de son allonge ce tour de jeu.' },
   'Palang|Fer de lune': { target: 'cell', range: 2, area: { shape: 'line', length: 2, affects: 'enemies' }, effects: [{ dmg: 2 }] },
   'Palang|Garde perse': { target: 'self', effects: [], shadoFx: 'garde', note: 'Une attaque de base gratuite sur le premier ennemi qui finit un déplacement dans son allonge, avant sa prochaine activation.' },
   'Palang|Bond du léopard': { target: 'enemy', range: 4, los: false, leap: 'toTarget', effects: [{ strike: { kind: 'melee', extraDice: 2 } }] },
   'Sayeh|Ombre longue': { passive: 'ombreLongue', note: 'Sous le héros visé, ou sur la case visée.' },
-  'Sayeh|L\'ombre d\'abord': { passive: 'ombreDAbord', note: 'Elle ne se montre pas si elle se tient dans une nappe, ou si la cible est hors de sa propre portée.' },
+  'Sayeh|L\'ombre d\'abord': { passive: 'ombreDAbord' },
   'Sayeh|Fil d\'ombre': { target: 'enemy', range: 6, effects: [{ dmg: 2 }] },
   'Sayeh|Faux-semblant': { target: 'enemy', range: 6, effects: [], shadoFx: 'feint', note: 'Sa prochaine attaque (de base ou par une compétence qui frappe), jusqu\'à la fin du tour de jeu suivant. Arash (Nazar) n\'y est pas sensible.' },
   'Sayeh|La nuit tombe': {
     target: 'self', area: { shape: 'radius', r: 3, at: 'self', affects: 'enemies' }, effects: [{ cond: 'Aveuglement' }], shadoFx: 'nightfall',
-    note: 'Les nappes de son équipe durent un tour de jeu de plus ; chaque Shado redevient gris et gagne un passage d\'ombre en ombre (tout de suite pour Sayeh, à leur prochaine activation pour les autres).',
+    note: 'Les nappes de son équipe durent un tour de jeu de plus ; chaque Shado gagne un passage d\'ombre en ombre (tout de suite pour Sayeh, à leur prochaine activation pour les autres).',
   },
 };
 
@@ -1354,11 +1357,11 @@ const NAPPES_D_OMBRE = {
 };
 const CHATS_GRIS = {
   id: 'chatsGris', nom: 'La nuit, tous les chats sont gris', glyph: '?', icon: 'shado/chats-gris',
-  description: 'Passif d\'armée des Shado. Pour l\'adversaire, un Shado qui ne s\'est pas montré est un **chat gris** : ni nom, ni rôle, ni PV. Il se montre en **attaquant**, en lançant une compétence qui **touche un ennemi** ou en **perdant des PV**. Il **redevient gris** au début du tour de jeu s\'il se tient dans une nappe d\'ombre ou si aucun ennemi n\'est à son contact.',
+  description: 'Passif d\'armée des Shado. La nuit, on ne sait jamais quel chat on frappe : **chaque fois qu\'il est attaqué**, il **relance un de ses dés de défense ratés**.',
 };
 const COUP_DE_LA_NUIT = {
   id: 'coupDeLaNuit', nom: 'Coup de la nuit', glyph: '✶', icon: 'shado/coup-de-la-nuit',
-  description: 'Passif d\'armée des Shado. Son attaque de base lance **+1D** s\'il frappe **depuis une nappe d\'ombre** ou s\'il est **encore gris** (+1D en tout).',
+  description: 'Passif d\'armée des Shado. Son attaque de base lance **+1D** s\'il frappe **depuis une nappe d\'ombre**.',
 };
 const SHADO = [NAPPES_D_OMBRE, CHATS_GRIS, COUP_DE_LA_NUIT];
 

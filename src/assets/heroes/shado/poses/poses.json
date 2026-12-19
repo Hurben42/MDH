@@ -1,0 +1,158 @@
+{
+  "arash": {
+    "frames": {
+      "hurt": {
+        "ax": 168,
+        "ay": 420
+      },
+      "idle": {
+        "ax": 203,
+        "ay": 449
+      },
+      "ko": {
+        "ax": 237,
+        "ay": 135
+      },
+      "prep": {
+        "ax": 202,
+        "ay": 422
+      },
+      "strike": {
+        "ax": 192,
+        "ay": 419
+      }
+    },
+    "ref": 448,
+    "sheet": "117.webp"
+  },
+  "fanous": {
+    "frames": {
+      "hurt": {
+        "ax": 206,
+        "ay": 383
+      },
+      "idle": {
+        "ax": 178,
+        "ay": 428
+      },
+      "ko": {
+        "ax": 208,
+        "ay": 128
+      },
+      "prep": {
+        "ax": 182,
+        "ay": 438
+      },
+      "strike": {
+        "ax": 153,
+        "ay": 405
+      }
+    },
+    "ref": 427,
+    "sheet": "105.webp"
+  },
+  "nakhoun": {
+    "frames": {
+      "hurt": {
+        "ax": 187,
+        "ay": 406
+      },
+      "idle": {
+        "ax": 166,
+        "ay": 446
+      },
+      "ko": {
+        "ax": 235,
+        "ay": 82
+      },
+      "prep": {
+        "ax": 130,
+        "ay": 385
+      },
+      "strike": {
+        "ax": 226,
+        "ay": 332
+      }
+    },
+    "ref": 445,
+    "sheet": "111.webp"
+  },
+  "pashmak": {
+    "frames": {
+      "hurt": {
+        "ax": 243,
+        "ay": 389
+      },
+      "idle": {
+        "ax": 194,
+        "ay": 384
+      },
+      "ko": {
+        "ax": 217,
+        "ay": 156
+      },
+      "prep": {
+        "ax": 210,
+        "ay": 371
+      },
+      "strike": {
+        "ax": 212,
+        "ay": 349
+      }
+    },
+    "ref": 383,
+    "sheet": "108.webp"
+  },
+  "shabnam": {
+    "frames": {
+      "hurt": {
+        "ax": 272,
+        "ay": 375
+      },
+      "idle": {
+        "ax": 215,
+        "ay": 446
+      },
+      "ko": {
+        "ax": 208,
+        "ay": 120
+      },
+      "prep": {
+        "ax": 148,
+        "ay": 500
+      },
+      "strike": {
+        "ax": 312,
+        "ay": 422
+      }
+    },
+    "ref": 445,
+    "sheet": "shabnam-poses-fix.png"
+  },
+  "sharare": {
+    "frames": {
+      "hurt": {
+        "ax": 222,
+        "ay": 361
+      },
+      "idle": {
+        "ax": 248,
+        "ay": 437
+      },
+      "ko": {
+        "ax": 216,
+        "ay": 113
+      },
+      "prep": {
+        "ax": 168,
+        "ay": 251
+      },
+      "strike": {
+        "ax": 346,
+        "ay": 425
+      }
+    },
+    "ref": 436,
+    "sheet": "image-c3b41c51152915837d1eaca86c83a4ab027586388672582798941d3af83a3dfa.webp"
+  }
+}

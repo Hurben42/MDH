@@ -2771,10 +2771,7 @@ export default function IsoBoard({
             : aimMarks && !pickMarks.some((c) => !c.preview && c.x === o.h.x && c.y === o.h.y) && highlights.picked !== o.h.id
               ? (targets.has(o.h.id) ? 'foe' : heal.has(o.h.id) ? 'ally' : false) : false,
         }];
-        // Chat gris (Shado) : pour l'adversaire, la même silhouette grise pour tous.
-        if (o.h.greyCat) { ctx.save(); ctx.filter = 'grayscale(1) brightness(0.62) contrast(0.85)'; }
         drawHero(ctx, ...heroArgs);
-        if (o.h.greyCat) ctx.restore();
         heroShapes.push(heroArgs);
       }
     }
@@ -4023,11 +4020,10 @@ function drawHero(ctx, h, cx, cy, tw, {
     ctx.restore();
   }
   ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-  // Chat gris (Shado adverse) : une barre grise pleine, sa vie et son armure diraient qui il est.
-  const pct = h.greyCat ? 1 : h.pv / h.stats.PV;
-  ctx.fillStyle = h.greyCat ? '#8d8d8d' : hpTier(h.pv, h.stats.PV).mid; // même code couleur que les barres de l'interface (ui/health.js)
+  const pct = h.pv / h.stats.PV;
+  ctx.fillStyle = hpTier(h.pv, h.stats.PV).mid; // même code couleur que les barres de l'interface (ui/health.js)
   ctx.fillRect(bx, by, bw * pct, bh);
-  if (h.stats.ARM > 0 && !h.greyCat) {
+  if (h.stats.ARM > 0) {
     ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx - 1, by + bh + 1, bw + 2, bh * 0.6 + 2);
     ctx.fillStyle = '#93c5fd'; ctx.fillRect(bx, by + bh + 2, bw * (h.arm / h.stats.ARM), bh * 0.6);
   }

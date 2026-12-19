@@ -12,6 +12,6 @@ export const FACTIONS_INFO = {
   zamba: { nom: 'Zamba', icon: '🥁', color: '#e2552f', orientation: 'Bêtes guerrières de la savane : ils traquent leur proie ou la défient en duel, et frappent plus fort à plusieurs sur la même cible.' },
   kosmo: { nom: 'Kosmo', icon: '✦', color: '#7fb2ff', orientation: 'Êtres de nuit étoilée, sans corps à corps : ils posent des étoiles sur le plateau et s\'en servent comme portails, puits de gravité et murs, au rythme de la lune.' },
   qomirs: { nom: 'Qomirs', icon: '◆', color: '#3fbf7f', orientation: 'Bêtes blanches des Andes : chaque action noue un nœud sur leur quipu, et la bonne suite de trois vaut une offrande qui renforce l\'action en cours.' },
-  shado: { nom: 'Shado', icon: '◐', color: '#e8ff3a', orientation: 'Chats de l\'ombre du monde perse : ils laissent des nappes d\'ombre au sol, passent de l\'une à l\'autre et restent des chats gris tant qu\'ils ne se montrent pas.' },
+  shado: { nom: 'Shado', icon: '◐', color: '#e8ff3a', orientation: 'Chats de l\'ombre du monde perse : ils laissent des nappes d\'ombre au sol, passent de l\'une à l\'autre et esquivent les coups : la nuit, tous les chats sont gris.' },
   scribs: { nom: 'Scribs', icon: '📜', color: '#a78bfa', orientation: 'Mobiles comme les elfes, ils jouent à distance par la magie et le contrôle des ennemis.' },
 };

@@ -1070,16 +1070,16 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 |---|---|---|---|---|
 | Ombre portée | Passif | À la fin de son activation, sa lanterne projette une nappe d'ombre au contact d'un allié à 3 cases ou moins, du côté opposé à Fanous. | ✦ Passive automatique | À la fin de son activation : l'allié le plus proche à 3 cases ou moins ; la case derrière lui, sinon la case libre à son contact la plus éloignée de Fanous. |
 | Veilleur | Passif | Les ennemis invisibles à 3 cases ou moins de Fanous sont visibles pour toute son équipe. | ✦ Passive automatique | Ils peuvent être visés et ne bloquent plus la marche par surprise. |
-| Mèche baissée | 1 PE | L'allié visé, à 5 cases ou moins, redevient gris, même au contact d'un ennemi. | un allié · 5 case(s) · sans ligne de vue | Pour l'adversaire, l'allié redevient un chat gris. |
+| Mèche baissée | 1 PE | Une nappe d'ombre s'étend sous l'allié visé, à 5 cases ou moins, même au contact d'un ennemi. | un allié · 5 case(s) · sans ligne de vue | La nappe s'étend sous l'allié, même au contact d'un ennemi. |
 | Feu follet | 2 PE | L'orbe vole jusqu'à l'allié visé, à 5 cases ou moins : il récupère 2 PV. | un allié · 5 case(s) → +2 PV |  |
-| Lanterne éteinte | 4 PE | Fanous souffle sa lanterne : chaque allié à 3 cases ou moins redevient gris, une nappe d'ombre s'étend sous lui, et il devient invisible. | sur soi | Ses alliés à 3 cases ou moins (pas lui) : chat gris, nappe d'ombre sous eux, invisibles jusqu'à leur prochaine activation (ou leur attaque). Le porteur de la bannière ne disparaît pas. |
+| Lanterne éteinte | 4 PE | Fanous souffle sa lanterne : sous chaque allié à 3 cases ou moins s'étend une nappe d'ombre, et il devient invisible. | sur soi | Ses alliés à 3 cases ou moins (pas lui) : nappe d'ombre sous eux, invisibles jusqu'à leur prochaine activation (ou leur attaque). Le porteur de la bannière ne disparaît pas. |
 
 ### Pashmak (Tank)
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Paupières closes | Passif | Ne peut pas être aveuglé. Tant qu'il ne s'est pas déplacé pendant ce tour, +1 DEF. | ✦ Passive automatique | +1D DEF tant qu'il ne s'est pas déplacé pendant ce tour de jeu. |
-| Grande ombre | Passif | Son corps fait une ombre : les alliés à son contact comptent comme dans une nappe d'ombre (passage d'ombre en ombre, coup de la nuit, retour au gris). | ✦ Passive automatique | Un Shado à son contact peut passer d'ombre en ombre comme depuis une nappe, et a le coup de la nuit. |
+| Grande ombre | Passif | Son corps fait une ombre : les alliés à son contact comptent comme dans une nappe d'ombre (passage d'ombre en ombre, coup de la nuit). | ✦ Passive automatique | Un Shado à son contact peut passer d'ombre en ombre comme depuis une nappe, et a le coup de la nuit. |
 | Regard apaisant | 2 PE | L'ennemi visé, à 4 cases ou moins, croise son regard : jusqu'à la fin du tour, au corps à corps, il ne peut plus attaquer que Pashmak. | un ennemi · 4 case(s) → {"defi":true} | Comme une provocation : au corps à corps, la cible ne frappe plus que Pashmak jusqu'à la fin du tour de jeu. |
 | Paumes jointes | 2 PE | +2 d'armure jusqu'à la fin du tour ; le premier ennemi qui l'attaque au corps à corps avant sa prochaine activation perd 1 PV. | sur soi · lanceur : {"tempArm":2} | L'armure tient jusqu'à la fin du tour de jeu ; la riposte (-1 PV), jusqu'à sa prochaine activation. |
 | Méditation | 4 PE | Échange sa place avec un allié à 6 cases ou moins (téléportation), puis gagne +2 d'armure jusqu'à la fin du tour. | un allié · 6 case(s) · sans ligne de vue · lanceur : {"tempArm":2} | Téléportation : les deux héros quittent leurs corps à corps. |
@@ -1089,7 +1089,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Griffes de nuit | Passif | +1D à l'attaque de base s'il est passé d'ombre en ombre pendant cette activation (en plus du coup de la nuit). | ✦ Passive automatique |  |
-| Retour à l'ombre | Passif | S'il met un ennemi K.O., la case de sa victime devient une nappe d'ombre, il redevient gris et peut passer d'ombre en ombre une fois de plus. | ✦ Passive automatique |  |
+| Retour à l'ombre | Passif | S'il met un ennemi K.O., la case de sa victime devient une nappe d'ombre et il peut passer d'ombre en ombre une fois de plus. | ✦ Passive automatique |  |
 | Trois griffes | 1 PE | Un ennemi à son contact perd -1 PV, puis 1D6 : sur 4+, il saigne. | un ennemi · allonge CàC → -1 PV, Saignement |  |
 | Bond d'ombre | 3 PE | Depuis une nappe d'ombre : se téléporte au contact d'un ennemi à 5 cases ou moins, puis l'attaque. | un ennemi · 5 case(s) · sans ligne de vue · charge à côté de la cible → attaque (ATT + ATT de la cible) | Depuis une nappe d'ombre (ou contre Pashmak) : il ressort au contact de la cible. |
 | Mille griffes | 4 PE | Chaque ennemi à son contact perd -2 PV ; puis il peut passer d'ombre en ombre une fois de plus. | sur soi · zone : 1 case(s) autour du lanceur, ennemis → -2 PV |  |
@@ -1098,7 +1098,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Danse des voiles | Passif | Attaquée au corps à corps alors qu'elle est dans une nappe d'ombre, 1D6 : sur 5+, le coup ne frappe que l'ombre (aucun dégât), et elle pourra passer d'ombre en ombre une fois de plus. | ✦ Passive automatique | Le passage gratuit gagné se joue à sa prochaine activation. |
+| Danse des voiles | 2 PE | Une attaque au corps à corps à 4D. Au moins un critique : la cible saigne et est empoisonnée. | un ennemi · allonge CàC → attaque 4D | Toujours 4 dés, quels que soient ses dés d'ATT. Au moins un critique : saignement et poison, même si l'attaque ne blesse pas. |
 | Deux sabres | Passif | Son attaque de base au corps à corps frappe aussi un second ennemi à son contact, avec 1D de moins. | ✦ Passive automatique | Seulement pour l'attaque de base au corps à corps. |
 | Pas de danse | 1 PE | Se déplace de 2 cases, même engagée, sans attaque d'opportunité. | sur soi · lanceur : {"disengage":true}, repli gratuit 2 |  |
 | Valse des ombres | 2 PE | Échange sa place avec un héros, allié ou ennemi, à 3 cases ou moins. | 3 case(s) · sans ligne de vue |  |
@@ -1109,7 +1109,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Nazar | Passif | Ne peut pas être aveuglé, ni provoqué, ni trompé par un faux-semblant. | ✦ Passive automatique |  |
-| Tir de l'ombre | Passif | Un tir lancé depuis une nappe d'ombre ne le montre pas : il reste gris. | ✦ Passive automatique | Son attaque de base à distance, s'il se tient dans une nappe (ou contre Pashmak). |
+| Tir de l'ombre | Passif | Après un tir lancé depuis une nappe d'ombre, il peut passer d'ombre en ombre une fois de plus. | ✦ Passive automatique | Après son attaque de base à distance, s'il se tient dans une nappe (ou contre Pashmak) : un passage d'ombre en ombre de plus pendant cette activation. |
 | Carreau marqué | 1 PE | Un ennemi à portée perd -1 PV ; jusqu'à la fin du tour il est visible même invisible, et chaque allié lance +1D contre lui. | un ennemi · portée DIST → -1 PV, {"mark":true} | Jusqu'à la fin du tour de jeu : plus d'invisibilité, et +1D ATT pour ses alliés contre elle. |
 | Ancre et corde | 2 PE | Lance son grappin sur une case libre à 4 cases ou moins et s'y hisse, par-dessus les héros et les obstacles. | une case libre · 4 case(s) · sans ligne de vue · bond sur la case |  |
 | Pluie de carreaux | 4 PE | Zone de 3 × 3 cases à 6 cases ou moins : chaque ennemi perd -2 PV. | une case · 6 case(s) · zone 3×3, ennemis → -2 PV |  |
@@ -1128,7 +1128,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
-| Rosettes | Passif | Redevient gris au début de chaque activation, même hors d'une nappe et au contact d'un ennemi. | ✦ Passive automatique |  |
+| Rosettes | Passif | Au début de chaque activation, une nappe d'ombre s'étend sous lui, même au contact d'un ennemi. | ✦ Passive automatique | Au début de chaque activation, même s'il est déjà dans une nappe (elle dure alors plus longtemps). |
 | Regard du léopard | Passif | L'ennemi qu'il a attaqué au corps à corps ne peut pas sortir de son allonge jusqu'à la fin du tour. | ✦ Passive automatique | Après son attaque de base au corps à corps : la cible ne peut plus finir un déplacement hors de son allonge ce tour de jeu. |
 | Fer de lune | 2 PE | Frappe en ligne les 2 cases devant lui : -2 PV à chaque ennemi. | une case · 2 case(s) · ligne de 2 case(s), ennemis → -2 PV |  |
 | Garde perse | 2 PE | Jusqu'à sa prochaine activation, il attaque gratuitement le premier ennemi qui s'arrête dans son allonge. | sur soi | Une attaque de base gratuite sur le premier ennemi qui finit un déplacement dans son allonge, avant sa prochaine activation. |
@@ -1139,7 +1139,7 @@ Règles communes : « −X PV » = dégâts directs (sans armure) ; « +X DMG su
 | Compétence | Coût | Carte | En jeu | Note |
 |---|---|---|---|---|
 | Ombre longue | Passif | Chaque compétence qu'elle lance pose une nappe d'ombre sous sa cible (un ennemi y lance 1D de moins). | ✦ Passive automatique | Sous le héros visé, ou sur la case visée. |
-| L'ombre d'abord | Passif | Ses compétences peuvent partir de n'importe quelle nappe d'ombre de son équipe : portée et ligne de vue se comptent depuis la nappe, et lancer ainsi ne la montre pas. | ✦ Passive automatique | Elle ne se montre pas si elle se tient dans une nappe, ou si la cible est hors de sa propre portée. |
+| L'ombre d'abord | Passif | Ses compétences peuvent partir de n'importe quelle nappe d'ombre de son équipe : portée et ligne de vue se comptent depuis la nappe. | ✦ Passive automatique |  |
 | Fil d'ombre | 2 PE | Un ennemi à 6 cases ou moins perd -2 PV. | un ennemi · 6 case(s) → -2 PV |  |
 | Faux-semblant | 3 PE | Un ennemi à 6 cases ou moins : sa prochaine attaque frappe le héros le plus proche de lui, allié compris. | un ennemi · 6 case(s) | Sa prochaine attaque (de base ou par une compétence qui frappe), jusqu'à la fin du tour de jeu suivant. Arash (Nazar) n'y est pas sensible. |
-| La nuit tombe | 4 PE | Toutes les nappes d'ombre de son équipe durent un tour de plus ; chaque Shado redevient gris et peut passer d'ombre en ombre une fois de plus ; chaque ennemi à 3 cases ou moins est aveuglé. | sur soi · zone : 3 case(s) autour du lanceur, ennemis → Aveuglement | Les nappes de son équipe durent un tour de jeu de plus ; chaque Shado redevient gris et gagne un passage d'ombre en ombre (tout de suite pour Sayeh, à leur prochaine activation pour les autres). |
+| La nuit tombe | 4 PE | Toutes les nappes d'ombre de son équipe durent un tour de plus ; chaque Shado peut passer d'ombre en ombre une fois de plus ; chaque ennemi à 3 cases ou moins est aveuglé. | sur soi · zone : 3 case(s) autour du lanceur, ennemis → Aveuglement | Les nappes de son équipe durent un tour de jeu de plus ; chaque Shado gagne un passage d'ombre en ombre (tout de suite pour Sayeh, à leur prochaine activation pour les autres). |

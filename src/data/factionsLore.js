@@ -261,7 +261,7 @@ export const FACTIONS_LORE = {
   },
   shado: {
     tagline: 'Chats de l\'ombre d\'un vieux palais perse, aux yeux jaune fluo : la nuit, tous les chats sont gris.',
-    strengths: ['Téléportation d\'ombre en ombre', 'Identité cachée', 'Coups depuis l\'ombre'],
+    strengths: ['Téléportation d\'ombre en ombre', 'Esquivent les coups', 'Coups depuis l\'ombre'],
     weaknesses: ['Très fragiles', 'Les zones dissipent leurs ombres', 'Un seul soin, faible'],
     army: {
       tabs: true,
@@ -269,14 +269,14 @@ export const FACTIONS_LORE = {
       rules: [
         { nom: 'Nappes d\'ombre', icon: 'shado/nappe-d-ombre', text: 'La case que quitte un Shado qui se déplace devient une nappe d\'ombre, jusqu\'à la fin du tour suivant (six au plus). Un ennemi dans une nappe lance 1D de moins ; un effet de zone ennemi la dissipe.' },
         { nom: 'D\'ombre en ombre', icon: 'shado/ombre-en-ombre', text: 'Une fois par activation, sans PE : d\'une nappe à une autre nappe libre à 6 cases ou moins. Une nappe occupée par un héros est fermée.' },
-        { nom: 'Chats gris', icon: 'shado/chats-gris', text: 'Tant qu\'il ne s\'est pas montré (attaque, compétence sur un ennemi, PV perdus), l\'adversaire ne voit qu\'un chat gris. Il redevient gris au tour suivant dans une nappe ou sans ennemi au contact.' },
-        { nom: 'Coup de la nuit', icon: 'shado/coup-de-la-nuit', text: 'Son attaque de base lance +1D depuis une nappe d\'ombre ou s\'il est encore gris.' },
+        { nom: 'La nuit, tous les chats sont gris', icon: 'shado/chats-gris', text: 'Chaque fois qu\'il est attaqué, il relance un de ses dés de défense ratés.' },
+        { nom: 'Coup de la nuit', icon: 'shado/coup-de-la-nuit', text: 'Son attaque de base lance +1D depuis une nappe d\'ombre.' },
       ],
     },
     skills: [
       { hero: 'Fanous', index: 4, text: 'Souffle sa lanterne : ses alliés proches disparaissent dans l\'ombre' },
       { hero: 'Shabnam', index: 4, text: 'Trois nappes d\'ombre d\'un coup, et un passage de plus' },
-      { hero: 'Sayeh', index: 4, text: 'La nuit tombe : ombres prolongées, chats gris, ennemis aveuglés' },
+      { hero: 'Sayeh', index: 4, text: 'La nuit tombe : ombres prolongées, passages en plus, ennemis aveuglés' },
     ],
   },
   kosmo: {

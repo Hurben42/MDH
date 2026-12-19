@@ -124,7 +124,7 @@ export const HEROS_LORE = {
   Pashmak: 'Moine colosse au chapelet, les yeux mi-clos : son corps fait une ombre où ses alliés se cachent, et son regard apaise l\'ennemi.',
   Nakhoun: 'Chat charbon aux griffes d\'acier : il sort d\'une nappe d\'ombre, frappe et replonge.',
   Shabnam: 'Danseuse aux deux sabres, voilée : on la frappe, et la lame ne traverse qu\'une ombre.',
-  Arash: 'Arbalétrier au nazar, cape rouge et grappin : le seul tireur des Shado, qui tire depuis l\'ombre sans se montrer.',
+  Arash: 'Arbalétrier au nazar, cape rouge et grappin : le seul tireur des Shado, qui tire depuis l\'ombre puis s\'y replonge.',
   'Shararé': 'Acrobate aux étincelles, lunettes de cuivre au front : il bondit par-dessus tout et aveugle ceux qu\'il frôle.',
   Palang: 'Léopard noir à la lance perse : ses rosettes le fondent dans la nuit, et sa proie ne lui échappe plus.',
   Sayeh: 'Mage d\'encre suivie de son ombre : ses sorts partent de n\'importe quelle nappe et laissent la nuit sous ses cibles.',

@@ -1,10 +1,9 @@
-// Shado (14e faction) : nappes d'ombre, passage d'ombre en ombre, chats gris, coup de la nuit, compétences.
+// Shado (14e faction) : nappes d'ombre, passage d'ombre en ombre, relance du chat gris, coup de la nuit, compétences.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createGame, applyAction, getHero, skillBlocker, skillTargets, attackPreview } from './game.js';
 import { addShadow, shadowsOf, SHADOW_MAX } from './shado.js';
-import { maskGame } from '../ui/greyCats.js';
 
 const HEROS = JSON.parse(readFileSync(new URL('../data/HerosData.json', import.meta.url))).HerosData;
 const byName = (n) => HEROS.find((h) => h.nom === n);
@@ -41,7 +40,6 @@ test('les huit Shado existent, avec les PE de la faction et leur passage d\'ombr
   assert.equal(q.reduce((n, h) => n + h.stats.PE, 0), 28);
   const s = battle(['Nakhoun']);
   assert.ok(getHero(s, 'A:Nakhoun').competences.some((c) => c.nom === STEP));
-  assert.equal(getHero(s, 'A:Nakhoun').grey, true, 'un Shado commence en chat gris');
 });
 
 test('ombre laissée : la case quittée devient une nappe, une seule par activation', () => {
@@ -69,7 +67,6 @@ test('d\'ombre en ombre : depuis une nappe vers une nappe libre ; une nappe occu
   s = use(s, 'A:Nakhoun', STEP, { cell: { x: 6, y: 7 } });
   const h = getHero(s, 'A:Nakhoun');
   assert.deepEqual([h.x, h.y], [6, 7]);
-  assert.equal(h.grey, true, 'passer d\'ombre en ombre ne le montre pas');
   assert.match(skillBlocker(s, h, i), /Déjà passé/);
 });
 
@@ -80,16 +77,12 @@ test('hors d\'une nappe, pas de passage', () => {
   assert.match(skillBlocker(s, getHero(s, 'A:Nakhoun'), index(s, 'A:Nakhoun', STEP)), /nappe d'ombre/);
 });
 
-test('coup de la nuit : +1D en étant gris ; il se montre en attaquant', () => {
-  let s = battle(['Palang'], { 'A:Palang': [5, 5], 'B:E': [6, 5] });
-  s = act(s, 'A:Palang');
-  const grey = attackPreview(s, 'B:E', 'melee');
-  getHero(s, 'A:Palang').grey = false;
-  const shown = attackPreview(s, 'B:E', 'melee');
-  getHero(s, 'A:Palang').grey = true;
-  assert.equal(grey.att, shown.att + 1);
-  s = applyAction(s, { type: 'MELEE', targetId: 'B:E' }, dice(6));
-  assert.equal(getHero(s, 'A:Palang').grey, false);
+test('coup de la nuit : +1D à l\'attaque de base depuis une nappe', () => {
+  let s = battle(['Nakhoun'], { 'A:Nakhoun': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Nakhoun');
+  const bare = attackPreview(s, 'B:E', 'melee').att;
+  addShadow(s, 'A', 5, 5);
+  assert.equal(attackPreview(s, 'B:E', 'melee').att, bare + 1);
 });
 
 test('un ennemi dans une nappe d\'ombre lance 1D de moins', () => {
@@ -101,13 +94,21 @@ test('un ennemi dans une nappe d\'ombre lance 1D de moins', () => {
   assert.equal(attackPreview(s, 'A:Pashmak', 'melee').att, before - 1);
 });
 
-test('un Shado qui perd des PV se montre ; un effet de zone ennemi dissipe les nappes', () => {
+test('la nuit, tous les chats sont gris : attaqué, un Shado relance un dé de défense raté', () => {
   let s = battle(['Arash'], { 'A:Arash': [5, 5], 'B:E': [6, 5] });
-  addShadow(s, 'A', 4, 4);
   s = act(s, 'A:X'); s = applyAction(s, { type: 'END_ACTIVATION' });
   s = act(s, 'B:E');
-  s = applyAction(s, { type: 'MELEE', targetId: 'A:Arash' }, dice(6, 6, 1, 1));
-  assert.equal(getHero(s, 'A:Arash').grey, false);
+  // Attaque 5, 5 ; défense d'Arash (3 dés) 1, 2, 4 ; le 1 est relancé en 5 : les deux touches sont parées.
+  s = applyAction(s, { type: 'MELEE', targetId: 'A:Arash' }, dice(5, 5, 1, 2, 4, 5));
+  assert.ok(s.log.some((e) => /Arash : la nuit, tous les chats sont gris, il relance un dé de défense \(1 → 5\)/.test(e.text)));
+  assert.equal(getHero(s, 'A:Arash').pv, getHero(s, 'A:Arash').stats.PV);
+});
+
+test('un héros qui n\'est pas Shado ne relance pas sa défense', () => {
+  let s = battle(['Arash'], { 'A:Arash': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Arash');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(5));
+  assert.ok(!s.log.some((e) => /tous les chats sont gris/.test(e.text)));
 });
 
 test('Mille griffes : -2 PV autour de lui, puis un passage de plus', () => {
@@ -116,7 +117,6 @@ test('Mille griffes : -2 PV autour de lui, puis un passage de plus', () => {
   s = use(s, 'A:Nakhoun', 'Mille griffes');
   assert.equal(getHero(s, 'B:E').pv, 18);
   assert.equal(getHero(s, 'A:Nakhoun').shadowSteps, 2);
-  assert.equal(getHero(s, 'A:Nakhoun').grey, false, 'une compétence qui touche un ennemi le montre');
 });
 
 test('Mirage : trois nappes posées, et Sayeh lance depuis une nappe', () => {
@@ -131,7 +131,6 @@ test('Mirage : trois nappes posées, et Sayeh lance depuis une nappe', () => {
   assert.ok(skillTargets(s, getHero(s, 'A:Sayeh'), fil).includes('B:E'), 'L\'ombre d\'abord : la portée se compte depuis une nappe');
   s = use(s, 'A:Sayeh', 'Fil d\'ombre', { targetId: 'B:E' });
   assert.equal(getHero(s, 'B:E').pv, 18);
-  assert.equal(getHero(s, 'A:Sayeh').grey, true, 'lancée depuis une nappe, elle ne se montre pas');
   assert.ok(shadowsOf(s, 'A').some((o) => o.x === 9 && o.y === 3), 'Ombre longue : une nappe sous sa cible');
 });
 
@@ -153,22 +152,41 @@ test('Nazar : Arash ni aveuglé ni provoqué', () => {
   assert.ok(!getHero(s, 'A:Arash').defi);
 });
 
-test('l\'adversaire voit un chat gris : ni nom ni PV, et le journal tait son nom tant qu\'il est gris', () => {
-  let s = battle(['Palang']);
+test('Rosettes : une nappe sous Palang au début de son activation', () => {
+  let s = battle(['Palang'], { 'A:Palang': [5, 5] });
   s = act(s, 'A:Palang');
-  const p = getHero(s, 'A:Palang');
-  s = applyAction(s, { type: 'MOVE', x: p.x + 1, y: p.y });
-  assert.equal(getHero(s, 'A:Palang').grey, true);
-  const line = s.log.findLast((e) => e.text.includes('Palang'));
-  assert.ok(line.grey?.includes('A:Palang'), 'la ligne retient que Palang était gris');
-  const foe = maskGame(s, 'B');
-  const cat = foe.heroes.find((h) => h.id === 'A:Palang');
-  assert.equal(cat.nom, 'Chat gris');
-  assert.equal(cat.greyCat, true);
-  assert.equal(cat.competences.length, 0);
-  assert.ok(!foe.log.some((e) => e.text.includes('Palang')), 'aucune ligne ne nomme Palang pour l\'adversaire');
-  assert.ok(foe.log.some((e) => /^Un chat gris /.test(e.text)));
-  // Son propre camp, et le jeu à deux sur le même écran, voient tout.
-  assert.equal(maskGame(s, 'A'), s);
-  assert.equal(maskGame(s, null), s);
+  assert.ok(shadowsOf(s, 'A').some((o) => o.x === 5 && o.y === 5));
+});
+
+test('Mèche baissée : une nappe sous l\'allié visé', () => {
+  let s = battle(['Fanous'], { 'A:Fanous': [5, 5], 'A:X': [7, 6] });
+  s = act(s, 'A:Fanous');
+  s = use(s, 'A:Fanous', 'Mèche baissée', { targetId: 'A:X' });
+  assert.ok(shadowsOf(s, 'A').some((o) => o.x === 7 && o.y === 6));
+});
+
+test('Tir de l\'ombre : un tir depuis une nappe donne à Arash un passage de plus', () => {
+  let s = battle(['Arash'], { 'A:Arash': [3, 5], 'B:E': [7, 5] });
+  addShadow(s, 'A', 3, 5);
+  s = act(s, 'A:Arash');
+  s = applyAction(s, { type: 'RANGED', targetId: 'B:E' }, dice(5));
+  assert.equal(getHero(s, 'A:Arash').shadowSteps, 2);
+});
+
+test('Danse des voiles : 4D au contact, un critique fait saigner et empoisonne', () => {
+  const conds = (s) => getHero(s, 'B:E').conditions.map((c) => c.nom).sort();
+  // Un critique (6) : saignement et poison, même si la cible n'est pas blessée.
+  let s = battle(['Shabnam'], { 'A:Shabnam': [5, 5], 'B:E': [6, 5] }, { DEF: 9, ARMURE: 9 });
+  s = act(s, 'A:Shabnam');
+  s = use(s, 'A:Shabnam', 'Danse des voiles', { targetId: 'B:E' }, dice(6, 1, 1, 1));
+  assert.deepEqual(conds(s), ['Poison', 'Saignement']);
+  // Aucun critique : aucun état.
+  s = battle(['Shabnam'], { 'A:Shabnam': [5, 5], 'B:E': [6, 5] });
+  s = act(s, 'A:Shabnam');
+  s = use(s, 'A:Shabnam', 'Danse des voiles', { targetId: 'B:E' }, dice(5, 5, 5, 5));
+  assert.deepEqual(conds(s), []);
+  assert.ok(getHero(s, 'B:E').pv < 20);
+  // Compétence active de rang I, acquise dès le départ.
+  const comp = byName('Shabnam').competences.find((c) => c.nom === 'Danse des voiles');
+  assert.deepEqual([comp.pe, comp.rang], ['2 PE', 1]);
 });

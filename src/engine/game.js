@@ -37,7 +37,7 @@ import { elfSeasonOf, elementOf, isElf, isKawap, isDwarf, isGnome, hasForge, has
 import { initInsecti, advanceInsecti, applyInsecti, shiftInsecti, hasHexapoda } from './hexapoda.js';
 import { CRATE_TDJS, planCrates, dropCrates, openCrate, dropItem } from './crates.js';
 import { quipuBefore, quipuAfter, quipuHappened } from './qomirs.js';
-import { shadoBefore, shadoAfter, tagGreyLog, shadoNewTdj, expireShadows, leashAllows, leopardLeash, shadowDice } from './shado.js';
+import { shadoBefore, shadoAfter, expireShadows, leashAllows, leopardLeash, shadowDice } from './shado.js';
 import { WANING_PE, moonOf, hiddenByNewMoon, syncStars, syncStarAura, sheltered, nearStar, isKosmo, shining, lensOf, heldByHole, NO_RETURN_DMG } from './kosmo.js';
 import { initialUnlocked, skillRank, RANK_LABEL, pointUsable } from './ranks.js';
 import { castSkill, afterMove, onActivationEnd, applyEffects, escapeTo, skillDef, usableAfterRun, smokeKeys, syncCorals, setFace, pendingBomb, bombReady, crateBlast, dropBombs } from './skills.js';
@@ -118,8 +118,6 @@ export function makeHero(raw, team) {
     stance: null, // posture choisie pour cette activation : { index, variant } (Tranchoir courroucé)
     escape: null, // fuite en attente de sa case d'arrivée : { index, range, max, disengaged } (Poudre d'escampette)
     invisible: false,
-    // Shado : un chat gris pour l'adversaire tant qu'il ne s'est pas montré (shado.js).
-    ...(raw.faction === 'shado' ? { grey: true } : {}),
     passiveUsed: [], // passives déclenchées ce TDJ
     skillsUsed: [], // compétences utilisées pendant l'activation
     bonusMove: 0,
@@ -1731,8 +1729,6 @@ export function startTdj(s) {
     if (h.alive && h.placed && hasPassive(h, 'peauNeuve') && healHero(s, h, 1) > 0) log(s, `${h.nom} : Peau neuve (+1 PV).`, 'heal', { heroId: h.id });
   });
   cadenceBeat(s);
-  // Shado : dans une nappe, ou sans ennemi au contact, on redevient un chat gris.
-  shadoNewTdj(s);
   // Tapis dans l'ombre (Fenka) : un critique sur un ennemi au tour de jeu d'avant, +1D DEF pour tout ce tour.
   s.heroes.forEach((h) => {
     if (h.tapisTdj === undefined) return;
@@ -2906,12 +2902,11 @@ export function applyAction(state, action, rng = Math.random) {
   if (s.heroes.some((m) => m.minion && !m.alive)) s.heroes = s.heroes.filter((m) => !m.minion || m.alive);
   // Quipu des Qomirs : l'action noue un nœud, et l'offrande qu'elle termine la renforce (qomirs.js).
   const quipu = quipuBefore(s, action, rng);
-  // Shado : nappes laissées, chats montrés ou regrisés (shado.js).
+  // Shado : nappes laissées, effets des compétences (shado.js).
   const shado = shadoBefore(s, action);
   handler(s, action, rng);
   if (quipuHappened(s, action, quipu)) quipuAfter(s, action, quipu, rng);
   shadoAfter(s, action, shado, rng);
-  tagGreyLog(s, shado);
   if (s.minionBursts || s.heroes.some((m) => m.minion)) settleMinions(s, rng);
   if (s.map.augure && !s.augure && s.phase === 'BATTLE') initAugure(s, rng);
   if (!s.insecti && ['PLACEMENT', 'BATTLE'].includes(s.phase) && hasHexapoda(s)) initInsecti(s, rng);

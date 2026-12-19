@@ -1,8 +1,8 @@
 # Shado, les chats de l'ombre (14ᵉ faction, en projet)
 
 *Des chats dressés sur leurs pattes, au pelage sombre et aux yeux jaune fluo, dans un monde perse ancien : palais à
-coupoles, jardins à bassins, lanternes de laiton ajourées, nuits du désert. Leur façon de jouer : l'illusion. La nuit,
-tous les chats sont gris : l'adversaire ne sait pas qui est qui. Ils laissent derrière eux des nappes d'ombre au sol,
+coupoles, jardins à bassins, lanternes de laiton ajourées, nuits du désert. Leur façon de jouer : l'esquive. La nuit,
+tous les chats sont gris : on ne sait jamais lequel on frappe. Ils laissent derrière eux des nappes d'ombre au sol,
 frappent, puis plongent dans l'une et ressortent d'une autre.*
 
 Rien n'est dans le jeu : cette fiche est une proposition à valider. Les règles, les noms et tous les chiffres sont de
@@ -37,26 +37,22 @@ L'adversaire peut donc se poster sur une nappe pour bloquer cette sortie.
 
 ### 3. La nuit, tous les chats sont gris
 
-Pour l'adversaire, un Shado qui ne s'est pas encore montré est un **chat gris** : une silhouette grise aux yeux
-jaunes, la même pour tous. Il voit qu'il y a là un Shado, mais ni son nom, ni son rôle, ni ses PV, ni ses
-compétences ; il ne sait pas lequel est le tank et lequel est l'assassin.
+**Chaque fois qu'un Shado est attaqué**, il **relance un de ses dés de défense ratés** (le plus bas). Corps à corps,
+tir ou magie, à chaque attaque, sans limite par tour.
 
-- **Le Shado se montre** quand il fait une attaque de base, lance une compétence qui touche un ennemi ou perd des PV.
-  Se déplacer, passer d'ombre en ombre ou aider un allié ne le montre pas.
-- **Il redevient gris** au début de chaque tour de jeu s'il se tient **dans une nappe d'ombre**, ou si aucun ennemi
-  n'est à son contact.
+Décidé par l'auteur le 19 décembre 2026, à la place de l'identité cachée (un Shado qui ne s'était pas montré était un
+chat gris sans nom ni PV pour l'adversaire) : trop lourde à lire, et inutile à l'IA.
 
 ### 4. Le coup de la nuit
 
-L'attaque de base d'un Shado lance **+1D** s'il frappe **depuis une nappe d'ombre** ou s'il est **encore gris**
-(+1D en tout, pas +2D).
+L'attaque de base d'un Shado lance **+1D** s'il frappe **depuis une nappe d'ombre**.
 
 ## Faiblesses voulues
 
 - **Fragiles** : peu de PV, presque pas d'armure (Pashmak et Palang seulement).
 - **Les zones** dissipent les nappes et privent les Shado de leurs sorties.
 - **La lumière** : tout ce qui révèle un invisible (Signal de Hotaru, Flamme témoin d'Amanda, Sonar de Tavaké,
-  Oreilles dressées de Kito, Pas de l'ombre de Kraama) dissipe les nappes à portée et montre les chats gris.
+  Oreilles dressées de Kito, Pas de l'ombre de Kraama) dissipe les nappes à portée.
 - **Lisibles au sol** : l'adversaire voit les nappes et peut se poster dessus pour bloquer une sortie.
 - **Un seul soin**, faible (Feu follet de Fanous), et aucun retrait de malus.
 - **Un seul tireur** (Arash) et une seule mage (Sayeh).
@@ -86,9 +82,9 @@ main. Sa lanterne projette les ombres des autres. « Fanous » : la lanterne.
 |---|---|---|---|
 | Ombre portée | Passif | — | À la fin de son activation, sa lanterne projette une **nappe d'ombre** au contact d'un allié à 3 cases ou moins, du côté opposé à Fanous. |
 | Veilleur | Passif | — | Les ennemis invisibles à 3 cases ou moins de Fanous sont visibles pour toute son équipe. |
-| Mèche baissée | I | 1 PE | L'allié visé, à 5 cases, **redevient gris**, même au contact d'un ennemi. |
+| Mèche baissée | I | 1 PE | Une **nappe d'ombre** s'étend sous l'allié visé, à 5 cases ou moins, même au contact d'un ennemi. |
 | Feu follet | II | 2 PE | L'orbe vole jusqu'à l'allié visé, à 5 cases : il récupère **2 PV**. |
-| Lanterne éteinte | III | 4 PE | Fanous souffle sa lanterne : tous les alliés à 3 cases ou moins redeviennent gris, une nappe d'ombre s'étend sous chacun, et ils deviennent **invisibles** jusqu'à leur prochaine attaque. |
+| Lanterne éteinte | III | 4 PE | Fanous souffle sa lanterne : une nappe d'ombre s'étend sous chaque allié à 3 cases ou moins, et ils deviennent **invisibles** jusqu'à leur prochaine attaque. |
 
 ## Pashmak — Tank (le moine colosse)
 
@@ -99,7 +95,7 @@ papa persane.
 | Compétence | Rang | PE | Effet |
 |---|---|---|---|
 | Paupières closes | Passif | — | Ne peut pas être **aveuglé**. Tant qu'il ne s'est pas déplacé pendant son activation, **+1 DEF**. |
-| Grande ombre | Passif | — | Son corps fait une ombre : les alliés à son contact comptent comme **dans une nappe d'ombre** (passage d'ombre en ombre, coup de la nuit, retour au gris). |
+| Grande ombre | Passif | — | Son corps fait une ombre : les alliés à son contact comptent comme **dans une nappe d'ombre** (passage d'ombre en ombre, coup de la nuit). |
 | Regard apaisant | I | 2 PE | L'ennemi visé, à 4 cases, croise son regard : il ne peut plus attaquer que Pashmak jusqu'à la fin du tour. |
 | Paumes jointes | II | 2 PE | **+2 d'armure** jusqu'à sa prochaine activation ; le premier ennemi qui l'attaque au corps à corps perd **1 PV**. |
 | Méditation | III | 4 PE | Échange sa place avec un allié à 6 cases ou moins (téléportation), puis gagne **+2 d'armure** jusqu'à sa prochaine activation. |
@@ -112,19 +108,19 @@ avant-bras. Il sort d'une nappe d'ombre, frappe et replonge. « Nakhoun » : l'o
 | Compétence | Rang | PE | Effet |
 |---|---|---|---|
 | Griffes de nuit | Passif | — | **+1D** à l'attaque de base s'il est passé d'ombre en ombre pendant cette activation (en plus du coup de la nuit). |
-| Retour à l'ombre | Passif | — | S'il met un ennemi K.O., la case de sa victime devient une nappe d'ombre, il redevient gris et peut passer d'ombre en ombre une seconde fois pendant cette activation. |
+| Retour à l'ombre | Passif | — | S'il met un ennemi K.O., la case de sa victime devient une nappe d'ombre et il peut passer d'ombre en ombre une seconde fois pendant cette activation. |
 | Trois griffes | I | 1 PE | Au contact : **-1 PV** et **saignement** sur 4+. |
 | Bond d'ombre | II | 3 PE | Depuis une nappe d'ombre : se téléporte dans le dos d'un ennemi à 5 cases ou moins, puis l'attaque. |
 | Mille griffes | III | 4 PE | Frappe tous les ennemis à son contact : **-2 PV** chacun, puis passe d'ombre en ombre même s'il l'a déjà fait. |
 
 ## Shabnam — Assassine (la danseuse aux deux sabres)
 
-Chatte grise au long poil, voile brodé sur le museau, grande queue touffue, deux cimeterres. Elle danse : on frappe,
-et la lame passe à travers une ombre. « Shabnam » : la rosée.
+Chatte grise au long poil, voile brodé sur le museau, grande queue touffue, deux cimeterres. Elle danse, et ses
+sabres laissent des plaies qui saignent et empoisonnent. « Shabnam » : la rosée.
 
 | Compétence | Rang | PE | Effet |
 |---|---|---|---|
-| Danse des voiles | Passif | — | Attaquée au corps à corps alors qu'elle est **dans une nappe d'ombre**, sur **5+** le coup ne frappe que l'ombre : aucun dégât, et elle peut passer d'ombre en ombre aussitôt. |
+| Danse des voiles | I | 2 PE | Une attaque au corps à corps à **4D**. Au moins un **critique** : la cible **saigne** et est **empoisonnée**. |
 | Deux sabres | Passif | — | Son attaque de base touche aussi un **second ennemi** à son contact, avec 1D de moins. |
 | Pas de danse | I | 1 PE | Se déplace de 2 cases, même engagée, sans attaque d'opportunité. |
 | Valse des ombres | II | 2 PE | Échange sa place avec un héros, allié ou ennemi, à 3 cases ou moins. |
@@ -138,7 +134,7 @@ ceinture ; au cou, l'œil bleu du nazar contre le mauvais œil. « Arash » : le
 | Compétence | Rang | PE | Effet |
 |---|---|---|---|
 | Nazar | Passif | — | Ne peut pas être **aveuglé** ni forcé à attaquer un autre héros que celui qu'il choisit. |
-| Tir de l'ombre | Passif | — | Un tir lancé **depuis une nappe d'ombre** ne le montre pas : il reste gris. |
+| Tir de l'ombre | Passif | — | Après un tir lancé **depuis une nappe d'ombre**, il peut passer d'ombre en ombre **une fois de plus**. |
 | Carreau marqué | I | 1 PE | Tir : **-1 PV**, et jusqu'à la fin du tour la cible est visible de son équipe même invisible, et chaque allié lance **+1D** contre elle. |
 | Ancre et corde | II | 2 PE | Lance son grappin sur une case à 4 cases ou moins et s'y hisse, par-dessus les héros et les obstacles. |
 | Pluie de carreaux | III | 4 PE | Zone de 3 × 3 cases à 6 cases : **-2 PV** à chaque ennemi. |
@@ -163,7 +159,7 @@ Ses taches le fondent dans la nuit. « Palang » : le léopard.
 
 | Compétence | Rang | PE | Effet |
 |---|---|---|---|
-| Rosettes | Passif | — | Redevient **gris au début de chaque activation**, même hors d'une nappe et au contact d'un ennemi. |
+| Rosettes | Passif | — | Au début de chaque activation, une **nappe d'ombre** s'étend sous lui, même au contact d'un ennemi. |
 | Regard du léopard | Passif | — | L'ennemi qu'il a attaqué ne peut pas s'éloigner de lui (sortir de son allonge) jusqu'à la fin du tour. |
 | Fer de lune | I | 2 PE | Frappe en ligne les deux cases devant lui : **-2 PV** à chaque ennemi. |
 | Garde perse | II | 2 PE | Jusqu'à sa prochaine activation, attaque gratuitement le premier ennemi qui entre dans son allonge. |
@@ -177,25 +173,17 @@ translucide à l'œil jaune, son ombre, qui bouge avant elle (sur son dessin seu
 | Compétence | Rang | PE | Effet |
 |---|---|---|---|
 | Ombre longue | Passif | — | Chaque compétence qu'elle lance pose une **nappe d'ombre** sous sa cible (ennemi compris : il y lance 1D de moins). |
-| L'ombre d'abord | Passif | — | Ses compétences peuvent partir de **n'importe quelle nappe d'ombre** de son équipe : portée et ligne de vue se comptent depuis la nappe, et lancer ainsi ne la montre pas. |
+| L'ombre d'abord | Passif | — | Ses compétences peuvent partir de **n'importe quelle nappe d'ombre** de son équipe : portée et ligne de vue se comptent depuis la nappe. |
 | Fil d'ombre | I | 2 PE | À 6 cases : **-2 PV**. |
 | Faux-semblant | II | 3 PE | À 6 cases : à sa prochaine attaque, la cible frappe le héros le plus proche d'elle, **allié compris**. |
-| La nuit tombe | III | 4 PE | Toutes les nappes d'ombre durent un tour de plus ; tous les Shado en jeu redeviennent gris et peuvent passer d'ombre en ombre ; les ennemis à 3 cases ou moins de Sayeh sont **aveuglés** jusqu'à la fin du tour. |
+| La nuit tombe | III | 4 PE | Toutes les nappes d'ombre durent un tour de plus ; tous les Shado en jeu peuvent passer d'ombre en ombre une fois de plus ; les ennemis à 3 cases ou moins de Sayeh sont **aveuglés** jusqu'à la fin du tour. |
 
 ## À l'écran
 
 - **Les nappes d'ombre** : des flaques d'encre noire aux bords irréguliers, piquées de reflets jaune fluo, qui ne
   remplissent pas la case ; le plateau reste visible autour. Elles pâlissent au tour où elles vont disparaître.
-- **Le chat gris** : pour l'adversaire, une même silhouette grise aux yeux jaunes remplace le dessin du héros ; dans
-  la frise et le panneau, un portrait gris et « ? » à la place du nom et des PV. Les chats gris sont rangés en fin
-  d'équipe dans un ordre mêlé ; leur barre de vie sur le plateau est grise et pleine ; à leur tour, la barre d'action
-  ne montre ni nom, ni compétences, ni portées, ni zone de déplacement ; le journal et les dés disent « un chat gris »
-  et « une ruse d'ombre » pour ce qui s'est fait pendant qu'il était gris ; sa fiche ne s'ouvre pas
-  (src/ui/greyCats.js).
-- **Pour le joueur Shado**, un petit œil barré jaune fluo sur le médaillon dit que le héros est encore gris pour
-  l'adversaire.
-- **Le bloc des Shado**, sous le panneau d'équipe : les nappes en jeu (six pastilles, pâles au dernier tour) et les
-  chats gris (pour son camp, une pastille par héros ; pour l'adversaire, seulement leur nombre).
+- **La relance du chat gris** : « Chat gris » s'affiche au-dessus du Shado attaqué, et le journal donne le dé relancé.
+- **Le bloc des Shado**, sous le panneau d'équipe : les nappes en jeu (six pastilles, pâles au dernier tour).
 - **Passer d'ombre en ombre** : un bouton dans la barre d'action ; les nappes à portée s'allument, on clique
   l'arrivée. Le chat s'enfonce dans la flaque et ressort de l'autre.
 - Toute la magie des Shado est teintée de **jaune fluo**.
@@ -210,12 +198,11 @@ chats sont gris »).
 ## Écarté par l'auteur
 
 - Les ombres en figures sur le plateau (un faux chat gris par héros) : pas de héros ni de clone en plus.
+- L'identité cachée des chats gris (19 décembre 2026) : remplacée par la relance d'un dé de défense raté.
+- Un -1D aux tirs et à la magie lancés contre un Shado : essayé, il n'améliorait pas leurs résultats en partie IA.
 
 ## À trancher
 
-- **L'information cachée** : le chat gris marche contre l'IA et en ligne. À deux sur le même écran, le joueur adverse
-  voit tout ; il faudrait soit l'accepter, soit masquer les Shado à l'écran pendant le tour adverse.
-- **L'IA contre les Shado** : elle ne doit pas « tricher » en lisant les vrais héros ; à coder avec soin.
 - **Le passage d'ombre en ombre** gratuit à chaque activation : peut-être trop fort ; les zones, la lumière et les
   ennemis postés sur les nappes sont les parades. Variante plus sage : il coûte 1 PE.
 - **Six nappes au plus** et une durée d'un tour : assez pour circuler, sans couvrir le plateau.

@@ -4554,7 +4554,7 @@
         {
           "nom": "Mèche baissée",
           "pe": "1 PE",
-          "description": "L'allié visé, à **5 cases** ou moins, **redevient gris**, même au contact d'un ennemi."
+          "description": "Une **nappe d'ombre** s'étend sous l'allié visé, à **5 cases** ou moins, même au contact d'un ennemi."
         },
         {
           "nom": "Feu follet",
@@ -4564,7 +4564,7 @@
         {
           "nom": "Lanterne éteinte",
           "pe": "4 PE",
-          "description": "Fanous souffle sa lanterne : chaque allié à **3 cases** ou moins **redevient gris**, une **nappe d'ombre** s'étend sous lui, et il devient **invisible**."
+          "description": "Fanous souffle sa lanterne : sous chaque allié à **3 cases** ou moins s'étend une **nappe d'ombre**, et il devient **invisible**."
         }
       ]
     },
@@ -4593,7 +4593,7 @@
         {
           "nom": "Grande ombre",
           "pe": "Passif",
-          "description": "Son corps fait une ombre : les alliés à son contact comptent comme **dans une nappe d'ombre** (passage d'ombre en ombre, coup de la nuit, retour au gris)."
+          "description": "Son corps fait une ombre : les alliés à son contact comptent comme **dans une nappe d'ombre** (passage d'ombre en ombre, coup de la nuit)."
         },
         {
           "nom": "Regard apaisant",
@@ -4637,7 +4637,7 @@
         {
           "nom": "Retour à l'ombre",
           "pe": "Passif",
-          "description": "S'il met un ennemi **K.O.**, la case de sa victime devient une **nappe d'ombre**, il **redevient gris** et peut passer d'ombre en ombre **une fois de plus**."
+          "description": "S'il met un ennemi **K.O.**, la case de sa victime devient une **nappe d'ombre** et il peut passer d'ombre en ombre **une fois de plus**."
         },
         {
           "nom": "Trois griffes",
@@ -4674,8 +4674,9 @@
       "competences": [
         {
           "nom": "Danse des voiles",
-          "pe": "Passif",
-          "description": "Attaquée au corps à corps alors qu'elle est **dans une nappe d'ombre**, **1D6** : sur **5+**, le coup ne frappe que l'ombre (aucun dégât), et elle pourra passer d'ombre en ombre une fois de plus."
+          "pe": "2 PE",
+          "rang": 1,
+          "description": "Une attaque au corps à corps à **4D**. Au moins un **critique** : la cible **saigne** et est **empoisonnée**."
         },
         {
           "nom": "Deux sabres",
@@ -4725,7 +4726,7 @@
         {
           "nom": "Tir de l'ombre",
           "pe": "Passif",
-          "description": "Un tir lancé **depuis une nappe d'ombre** ne le montre pas : il reste gris."
+          "description": "Après un tir lancé **depuis une nappe d'ombre**, il peut passer d'ombre en ombre **une fois de plus**."
         },
         {
           "nom": "Carreau marqué",
@@ -4807,7 +4808,7 @@
         {
           "nom": "Rosettes",
           "pe": "Passif",
-          "description": "Redevient **gris au début de chaque activation**, même hors d'une nappe et au contact d'un ennemi."
+          "description": "Au début de chaque activation, une **nappe d'ombre** s'étend sous lui, même au contact d'un ennemi."
         },
         {
           "nom": "Regard du léopard",
@@ -4856,7 +4857,7 @@
         {
           "nom": "L'ombre d'abord",
           "pe": "Passif",
-          "description": "Ses compétences peuvent partir de **n'importe quelle nappe d'ombre** de son équipe : portée et ligne de vue se comptent depuis la nappe, et lancer ainsi ne la montre pas."
+          "description": "Ses compétences peuvent partir de **n'importe quelle nappe d'ombre** de son équipe : portée et ligne de vue se comptent depuis la nappe."
         },
         {
           "nom": "Fil d'ombre",
@@ -4871,7 +4872,7 @@
         {
           "nom": "La nuit tombe",
           "pe": "4 PE",
-          "description": "Toutes les nappes d'ombre de son équipe durent **un tour de plus** ; chaque Shado **redevient gris** et peut passer d'ombre en ombre une fois de plus ; chaque ennemi à **3 cases** ou moins est **aveuglé**."
+          "description": "Toutes les nappes d'ombre de son équipe durent **un tour de plus** ; chaque Shado peut passer d'ombre en ombre une fois de plus ; chaque ennemi à **3 cases** ou moins est **aveuglé**."
         }
       ]
     }

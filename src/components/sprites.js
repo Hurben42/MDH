@@ -138,8 +138,7 @@ export const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
  * le suffixe `-nuit` (elyth-nuit-se.png, poses et animations « elyth-nuit »).
  */
 // `skin` : variante d'apparence d'une même unité (les trois revenants de Félix : revenant, revenant-2, revenant-3).
-// `artAs` : dessin d'un autre héros prêté (chat gris des Shado), le nom affiché restant le sien.
-const artName = (hero) => slug(hero.artAs ?? hero.nom) + (hero.face === 'nuit' ? '-nuit' : '') + (hero.skin ? `-${hero.skin}` : '');
+const artName = (hero) => slug(hero.nom) + (hero.face === 'nuit' ? '-nuit' : '') + (hero.skin ? `-${hero.skin}` : '');
 
 /**
  * Nom des images d'une animation de compétence. Crépuscule retourne la face d'Elyth : quand l'animation se joue, il
@@ -183,7 +182,7 @@ const SIZE_FILES = import.meta.glob('../assets/heroes/*/sizes.json', { eager: tr
  * tous les héros d'une même planche partagent alors la même échelle et gardent leurs proportions.
  */
 export function heroSize(hero) {
-  const f = slug(hero.faction), n = slug(hero.artAs ?? hero.nom);
+  const f = slug(hero.faction), n = slug(hero.nom);
   const scale = (FACTION_SCALE[f] ?? 1) * (HERO_SCALE[`${f}/${n}`] ?? 1);
   const sizes = SIZE_FILES[`../assets/heroes/${f}/sizes.json`] ?? {};
   const me = sizes[`${artName(hero)}-se`] ?? sizes[`${n}-se`];
@@ -572,7 +571,7 @@ const AUTO_ZOOM = 2.2;
  * défaut. `auto` : à défaut de réglage manuel, centre sur le visage repéré par scripts/face-focus.swift.
  */
 export function faceFocus(hero, className = '', auto = false) {
-  const key = `${slug(hero.faction)}/${slug(hero.artAs ?? hero.nom)}`;
+  const key = `${slug(hero.faction)}/${slug(hero.nom)}`;
   const a = auto && FACE_AUTO[key];
   const f = (hero.skin && FACE_FOCUS[`${key}-${hero.skin}`]) ?? FACE_FOCUS[key] ?? (a ? { ...a, zoom: AUTO_ZOOM } : null);
   if (!f) return { className };
@@ -623,7 +622,7 @@ export const diceIconUrl = (face) => ICON_URLS[`dice/${face}`];
 /** Icône d'une statistique (pv, armure, att, def, mouv, cac, dist, sort, pe, xp), ou undefined. */
 export const statIconUrl = (stat) => ICON_URLS[`stats/${stat.toLowerCase()}`];
 
-const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${artName(hero)}-${view}`] ?? URLS[`${slug(hero.faction)}/${slug(hero.artAs ?? hero.nom)}-${view}`];
+const urlFor = (hero, view) => URLS[`${slug(hero.faction)}/${artName(hero)}-${view}`] ?? URLS[`${slug(hero.faction)}/${slug(hero.nom)}-${view}`];
 
 // url → { img, box } une fois chargée et mesurée ; 'loading' ; ou null si l'image est illisible.
 const cache = new Map();

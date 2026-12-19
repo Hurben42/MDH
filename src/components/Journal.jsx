@@ -67,7 +67,7 @@ function useLinks(game) {
     const names = new Map(); // nom → [{ kind: 'hero' | 'skill' | 'innate', hero, index?, passive? }]
     const add = (nom, item) => { if (!nom) return; if (!names.has(nom)) names.set(nom, []); names.get(nom).push(item); };
     for (const h of game.heroes) {
-      if (h.decoy || h.minion || h.greyCat) continue;
+      if (h.decoy || h.minion) continue;
       add(h.nom, { kind: 'hero', hero: h });
       (h.competences ?? []).forEach((c, index) => {
         add(c.nom, { kind: 'skill', hero: h, index });
